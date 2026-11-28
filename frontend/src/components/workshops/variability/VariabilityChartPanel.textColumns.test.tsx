@@ -57,6 +57,23 @@ const pick = (name: string, label: string) => {
 };
 
 describe("Variability chart on a CSV with text columns", () => {
+  it("opens on the text columns, not the id column, and runs without a pick", async () => {
+    render(<VariabilityChartPanel />);
+    const shown = (name: string) => (screen.getByRole("combobox", { name }) as HTMLSelectElement).selectedOptions[0].textContent;
+    expect([shown("Response (Y)"), shown("Factor A (outer)"), shown("Factor B (nested in A)")]).toEqual(["val", "grp", "sub"]);
+    await waitFor(() => expect(statsNestedAnova).toHaveBeenLastCalledWith([[[1, 2, 3], [10, 11, 12]], [[20, 21, 22], [30, 31, 32]]]));
+  });
+
+  it("asks for a factor on a sheet with only an id column, and runs after the user picks one", async () => {
+    const ids = { ...TEXT_GROUP_DS, data: { ...TEXT_GROUP_DS.data, metadata: {} } };
+    useApp.setState({ datasets: [ids] });
+    render(<VariabilityChartPanel />);
+    expect(await screen.findByText(/pick a factor/)).toBeInTheDocument();
+    expect(statsNestedAnova).not.toHaveBeenCalled();
+    pick("Factor A (outer)", "id");
+    await waitFor(() => expect(screen.queryByText(/pick a factor/)).not.toBeInTheDocument());
+  });
+
   it("nests sub under grp and sends the response groups pandas finds", async () => {
     render(<VariabilityChartPanel />);
     pick("Response (Y)", "val");

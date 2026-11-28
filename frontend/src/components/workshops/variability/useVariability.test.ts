@@ -6,6 +6,7 @@ import { reportEmit, statsNestedAnova, statsVarianceComponents, statsVariability
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { useVariabilityStore } from "../../../store/variability";
+import { TEXT_GROUP_DS } from "../textGroupFixture";
 import { useVariability } from "./useVariability";
 
 vi.mock("../../../lib/api", async (importOriginal) => ({
@@ -163,9 +164,32 @@ describe("useVariability — nested grouping + fetch", () => {
     };
     useApp.setState({ datasets: [{ id: "d2", name: "single.dat", data: ONE_LEVEL }], activeId: "d2", selection: null });
     const { result } = renderHook(() => useVariability());
+    // Left to its defaults the sheet offers one grouping column, so the tool asks for a pick.
+    await waitFor(() => expect(result.current.error).toContain("pick a factor"));
+    // A deliberate pick of the one-level column is the user's call: the old refusal applies.
+    act(() => result.current.setFactorACol(0));
     await waitFor(() => expect(result.current.tooFewLevels).toBe(true));
     expect(result.current.error).toContain("at least 2");
     expect(statsNestedAnova).not.toHaveBeenCalled();
+  });
+
+  it("does not open on an id column (a level per row): it asks for a factor, and runs once one is picked", async () => {
+    // id (12 levels over 12 rows) cannot nest; grp and sub are the text columns of the plain CSV (id,grp,sub,val).
+    useApp.setState({ datasets: [TEXT_GROUP_DS], activeId: "tg", selection: null });
+    const { result } = renderHook(() => useVariability());
+    await waitFor(() => expect(result.current.columns.map((c) => c.label)).toContain("grp"));
+    const label = (i: number) => result.current.columns.find((c) => c.index === i)?.label;
+    expect([label(result.current.factorACol), label(result.current.factorBCol), label(result.current.responseCol)]).toEqual(["grp", "sub", "val"]);
+    await waitFor(() => expect(result.current.anova).not.toBeNull());
+  });
+
+  it("asks for a factor when no column can group rows (only an id column)", async () => {
+    const IDS: DataStruct = { time: [1, 2, 3, 4, 5, 6], values: [1, 2, 3, 4, 5, 6].map((i) => [i, i * 1.5]), labels: ["id", "val"], units: ["", ""], cat_levels: { 0: ["a", "b", "c", "d", "e", "f"] }, metadata: {} };
+    useApp.setState({ datasets: [{ id: "d3", name: "ids.csv", data: IDS }], activeId: "d3", selection: null });
+    const { result } = renderHook(() => useVariability());
+    await waitFor(() => expect(result.current.error).toContain("pick a factor"));
+    expect(statsNestedAnova).not.toHaveBeenCalled();
+    expect(result.current.anova).toBeNull();
   });
 });
 
