@@ -116,6 +116,25 @@ describe("FieldPlotPanel", () => {
     expect(screen.queryByAltText("Vector field preview")).not.toBeInTheDocument();
   });
 
+  it("opens X, Y, U, V on the columns of those names when the CSV's x is the X column", async () => {
+    // `x,y,u,v` imports with x as the X column and y, u, v as channels 0..2 (acceptance pass 16, U-c).
+    const csv: Dataset = { ...ds, data: { ...ds.data, labels: ["y", "u", "v"], units: ["mm", "", ""], values: ds.data.values.map((r) => [r[1], r[2], r[3]]), time: [0, 1, 0, 1], metadata: { x_column_name: "X" } } };
+    useApp.setState({ datasets: [csv] });
+    render(<FieldPlotPanel />);
+    for (const [label, name] of [["X", "X"], ["Y", "y"], ["U (x component)", "u"], ["V (y component)", "v"]]) {
+      const select = screen.getByRole("combobox", { name: label }) as HTMLSelectElement;
+      expect(select.selectedOptions[0].textContent).toBe(name);
+    }
+  });
+
+  it("falls back to the first four channels when the names do not match", () => {
+    const odd: Dataset = { ...ds, data: { ...ds.data, labels: ["a", "b", "c", "d"] } };
+    useApp.setState({ datasets: [odd] });
+    render(<FieldPlotPanel />);
+    expect((screen.getByRole("combobox", { name: "X" }) as HTMLSelectElement).selectedOptions[0].textContent).toBe("a");
+    expect((screen.getByRole("combobox", { name: "V (y component)" }) as HTMLSelectElement).selectedOptions[0].textContent).toBe("d");
+  });
+
   it("asks for a dataset when none is active", () => {
     useApp.setState({ datasets: [], activeId: null });
     render(<FieldPlotPanel />);
