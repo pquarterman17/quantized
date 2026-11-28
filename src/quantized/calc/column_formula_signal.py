@@ -37,6 +37,13 @@ Edge rules, the same as the app:
   components with ``low <= k / n <= high`` are kept and the rest zeroed
   (``fftlow`` is ``low = 0``, so it keeps the mean). Computed as
   ``irfft(rfft(a) * mask, n)``.
+* ``lowess(A, frac, it)``: LOWESS of the column against the sheet's ``x``
+  column, ``statsmodels.nonparametric.lowess(A, x, frac, it, delta=0)`` (``it``
+  is the number of robustifying passes; 3 is statsmodels' default). Rows are
+  ordered by ``x`` with ties kept in row order, and the fit is returned in row
+  order. ``frac`` is above 0 and at most 1; both columns have no blanks. It
+  needs statsmodels, an optional extra (``quantized[stats]``): without it the
+  script stops with a message saying so, rather than a different smoother.
 * ``movavg`` / ``movmedian`` / ``movrms`` / ``movsum`` / ``movsd`` ``(A, back,
   fwd)`` and ``movslope`` (the slope of A against ``x`` over the window), and
   ``emovavg(A, n)`` (alpha = 2 / (n + 1), seeded with the first finite value;
@@ -59,6 +66,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.ndimage import percentile_filter
 from scipy.signal import savgol_filter
+
+from quantized.heavy_import import heavy_imports
 
 Vec = NDArray[np.float64]
 
@@ -164,6 +173,29 @@ def _percfilt(y: Vec, window: float, p: float, mode: str = "reflect", cval: floa
     return np.asarray(percentile_filter(y, p, size=w, mode=mode, cval=cval), dtype=float)
 
 
+def _lowess(y: Vec, x: Vec, frac: float, it: float) -> Vec:
+    if not 0 < frac <= 1:
+        raise ValueError("lowess(): frac must be above 0 and at most 1")
+    passes = _whole("lowess", "it", it, 0)
+    if len(y) < 3:
+        raise ValueError("lowess(): needs at least 3 rows")
+    if not (np.all(np.isfinite(y)) and np.all(np.isfinite(x))):
+        raise ValueError("lowess(): the column and x have blank cells; fill or remove them first")
+    try:
+        with heavy_imports("statsmodels.nonparametric.smoothers_lowess"):
+            from statsmodels.nonparametric.smoothers_lowess import lowess
+    except ImportError as err:
+        raise ValueError(
+            "lowess(): needs statsmodels, which is in the optional stats extra "
+            "(pip install quantized-lab[stats]); it is not installed here"
+        ) from err
+    order = np.argsort(x, kind="stable")  # ties keep row order, as the app
+    fit = lowess(y[order], x[order], frac=frac, it=passes, delta=0.0, is_sorted=True, return_sorted=False)
+    out = np.empty(len(y))
+    out[order] = fit
+    return out
+
+
 def _fft_band(fname: str, y: Vec, low: float, high: float) -> Vec:
     ok = 0 < high <= 0.5 if fname == "fftlow" else 0 <= low < high <= 0.5
     if not ok:
@@ -224,6 +256,7 @@ WHOLE_COLUMN_FUNCS: dict[str, tuple[Callable[..., Vec], int]] = {
     "cumprod": (_cumprod, 0),
     "savgol": (_savgol, 2),
     "percfilt": (_percfilt, 2),
+    "lowess": (_lowess, 2),
     "fftlow": (lambda y, cutoff: _fft_band("fftlow", y, 0.0, cutoff), 1),
     "fftband": (lambda y, low, high: _fft_band("fftband", y, low, high), 2),
     "movavg": (_moving("movavg", lambda w: float(np.mean(w)), True), 2),
@@ -234,7 +267,7 @@ WHOLE_COLUMN_FUNCS: dict[str, tuple[Callable[..., Vec], int]] = {
     "movslope": (_movslope, 2),
     "emovavg": (_emovavg, 1),
 }
-_NEEDS_X = {"movslope"}  # also reads the x column, which the app reads as `x`
+_NEEDS_X = {"movslope", "lowess"}  # also reads the x column, which the app reads as `x`
 
 
 def whole_call(

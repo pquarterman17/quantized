@@ -206,3 +206,45 @@ def test_fft_filters_are_inclusive_at_the_cutoff_and_keep_the_mean_in_a_low_pass
     np.testing.assert_allclose(evaluate_formula(data, "fftlow(A, 0.24)"), 5.0, atol=1e-12)
     np.testing.assert_allclose(evaluate_formula(data, "fftband(A, 0.25, 0.3)"), wave, atol=1e-12)
     np.testing.assert_allclose(evaluate_formula(data, "fftband(A, 0.01, 0.2)"), 0.0, atol=1e-12)
+
+
+def test_lowess_matches_statsmodels_with_ties_and_unsorted_rows() -> None:
+    from statsmodels.nonparametric.smoothers_lowess import lowess
+
+    x = np.array([3, 1, 2, 2, 5, 4, 4, 4, 9, 7, 8, 6, 10, 2.5], float)
+    y = np.array([2.0, 3.1, 2.5, 4.0, 3.2, 5.5, 4.4, 6.0, 5.1, 7.7, 1.0, 3.3, 2.2, 9.9])
+    data = DataStruct.create(x, y.reshape(-1, 1), labels=["A"])
+    order = np.argsort(x, kind="stable")
+    want = np.empty(len(x))
+    want[order] = lowess(
+        y[order], x[order], frac=0.5, it=3, delta=0.0, is_sorted=True, return_sorted=False
+    )
+    np.testing.assert_allclose(
+        evaluate_formula(data, "lowess(A, 0.5, 3)"), want, rtol=1e-12, atol=1e-14
+    )
+
+
+@pytest.mark.parametrize(
+    ("expr", "why"),
+    [
+        ("lowess(A, 0, 3)", "lowess(): frac must be above 0 and at most 1"),
+        ("lowess(A, 1.5, 3)", "lowess(): frac must be above 0 and at most 1"),
+        ("lowess(A, 0.5, 1.5)", "lowess(): it must be a whole number, 0 or more"),
+        ("lowess(B, 0.5, 3)", "lowess(): the column and x have blank cells"),
+    ],
+)
+def test_lowess_values_are_refused_naming_the_function(expr: str, why: str) -> None:
+    assert formula_problem(expr) is None
+    with pytest.raises(ValueError) as err:
+        evaluate_formula(DATA, expr)
+    assert why in str(err.value)
+
+
+def test_lowess_without_statsmodels_stops_with_a_clear_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "statsmodels.nonparametric.smoothers_lowess", None)
+    with pytest.raises(ValueError, match="needs statsmodels.*stats extra"):
+        evaluate_formula(DATA, "lowess(A, 0.5, 3)")

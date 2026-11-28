@@ -78,6 +78,7 @@ const REAL = [
   ["pf", "percfilt(A, 3, 50, mirror)"], // the percentile and FFT filters: the script runs scipy / numpy
   ["lowp", "fftlow(B, 0.3)"],
   ["band", "fftband(A, 0.1, 0.4)"],
+  ["lo", "lowess(A, 0.8, 3)"], // against x; the script needs the statsmodels extra (in the dev group)
   ["avg3", "movavg(A, 1, 1)"], // the moving-window family, formerly app-only in a script
   ["sd3", "movsd(B, 1, 1)"],
   ["slp", "movslope(A, 2, 2)"],

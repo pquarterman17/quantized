@@ -22,6 +22,7 @@ export const STAT_ENTRIES: StatHelpEntry[] = [
   { label: "percfilt(A, window, p, mode) — mode: reflect (the default), nearest, mirror, wrap or constant (pads 0, or constant, 1.5 pads with that number); a bare word", text: "percfilt(|, 5, 50, mirror)" },
   { label: "fftlow(A, cutoff) — ideal FFT low-pass; cutoff in cycles per row (0.5 is Nyquist), keeps the mean; no blanks, rows equally spaced", text: "fftlow(|, 0.1)" },
   { label: "fftband(A, low, high) — keeps the Fourier components with low <= k/n <= high (cycles per row); the mean only when low is 0", text: "fftband(|, 0.05, 0.2)" },
+  { label: "lowess(A, frac, it) — LOWESS of A against x (statsmodels' lowess): frac of the rows per local line, it robustifying passes (3 is the usual); no blanks; a script needs the statsmodels extra", text: "lowess(|, 0.3, 3)" },
   { label: "cummax / cummin / cumprod(A) — running max / min / product down to this row; a blank cell stays blank", text: "cummax(|)" },
   { label: "correl(A, B) — correlation of two columns", text: "correl(|, B)" },
   { label: "cov(A, B) — sample covariance", text: "cov(|, B)" },

@@ -19,6 +19,9 @@
 //   percfilt(A, window, p[, mode[, fill]])   percentile filter (scipy.ndimage.percentile_filter); fftlow(A, cutoff)
 //   and fftband(A, low, high)                ideal FFT filters in cycles per row: see lib/formulaFilters.ts
 //
+//   lowess(A, frac, it)                      LOWESS of A against the sheet's x column (statsmodels' lowess, delta 0;
+//                                            it = the robustifying passes, 3 is statsmodels' default): lib/formulaLowess.ts
+//
 // The first argument is a bare column (not an expression, not rng() or A[i:j]: a
 // whole-column function has no row range to cut), the rest are plain unsigned
 // numbers, checked when the formula is ENTERED. So the exported script, which
@@ -26,13 +29,14 @@
 
 import type { ParserOps } from "./formulaRowFns";
 import { fftBand, percentileFilter } from "./formulaFilters";
+import { lowess } from "./formulaLowess";
 import { modeWordsOf, SIGNAL_NAMES } from "./formulaStatNames";
 import { movingWindow } from "./formulaStats";
 import type { FormulaFn, Tok } from "./formulaTypes";
 
 const finite = (v: number): boolean => Number.isFinite(v);
 const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && t.v === v;
-const ARITY: Record<string, number> = { movmax: 2, movmin: 2, savgol: 2, cummax: 0, cummin: 0, cumprod: 0, percfilt: 2, fftlow: 1, fftband: 2 };
+const ARITY: Record<string, number> = { movmax: 2, movmin: 2, savgol: 2, cummax: 0, cummin: 0, cumprod: 0, percfilt: 2, fftlow: 1, fftband: 2, lowess: 2 };
 
 function whole(fname: string, what: string, v: number, min = 0): number {
   if (!Number.isInteger(v) || v < min) throw new Error(`${fname}(): ${what} must be a whole number, ${min} or more`);
@@ -150,6 +154,14 @@ function checkFft(fname: string, lo: number, hi: number, y: readonly number[]): 
   if (!y.every(finite)) throw new Error(`${fname}(): the column has blank cells; fill or remove them first`);
 }
 
+function checkLowess(frac: number, it: number, y: readonly number[], x: readonly number[] | undefined): void {
+  if (!(frac > 0 && frac <= 1)) throw new Error("lowess(): frac must be above 0 and at most 1");
+  whole("lowess", "it", it, 0);
+  if (!x) throw new Error("lowess(): the sheet has no x column");
+  if (y.length < 3) throw new Error("lowess(): needs at least 3 rows");
+  if (!y.every(finite) || !x.every(finite)) throw new Error("lowess(): the column and x have blank cells; fill or remove them first");
+}
+
 /** `fname(` (name and paren eaten) as one of this family, or undefined. */
 export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record<string, number>): FormulaFn | undefined {
   if (!SIGNAL_NAMES.has(fname)) return undefined;
@@ -187,7 +199,7 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
   ops.expectOp(")");
   const col = t.v;
   const memo = new WeakMap<readonly number[], number[]>();
-  const compute = (y: readonly number[]): number[] => {
+  const compute = (y: readonly number[], x?: readonly number[]): number[] => {
     if (fname === "savgol") {
       checkSavgol(nums[0], nums[1], y);
       return savgol(y, nums[0], nums[1], mode, cval);
@@ -195,6 +207,10 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
     if (fname === "percfilt") {
       checkPercfilt(nums[0], nums[1], y);
       return percentileFilter(y, nums[0], nums[1], mode, cval);
+    }
+    if (fname === "lowess") {
+      checkLowess(nums[0], nums[1], y, x);
+      return lowess(x!, y, nums[0], nums[1]);
     }
     if (fname === "fftlow" || fname === "fftband") {
       const [lo, hi] = fname === "fftlow" ? [0, nums[0]] : nums;
@@ -209,7 +225,7 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
     const y = ex.columns[col];
     if (!y) throw new Error(`unknown variable "${col}"`);
     let out = memo.get(y);
-    if (!out) memo.set(y, (out = compute(y)));
+    if (!out) memo.set(y, (out = compute(y, ex.columns.x)));
     return out[ex.row] ?? NaN;
   };
 }

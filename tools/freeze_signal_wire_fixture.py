@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import percentile_filter
 from scipy.signal import savgol_filter
+from statsmodels.nonparametric.smoothers_lowess import lowess
 
 OUT = (
     Path(__file__).resolve().parent.parent
@@ -111,6 +112,17 @@ for col in ("A", "C", "x"):
     for lo, hi in [(0.1, 0.3), (0.0, 0.2), (0.21, 0.5), (0.08, 0.12)]:
         cases.append((f"fftband({col}, {lo}, {hi})", fft_keep(y, lo, hi)))
 cases.append(("A - fftlow(A, 0.2)", A - fft_keep(A, 0.0, 0.2)))
+
+
+for col in "AC":
+    for frac, passes in [(0.3, 3), (0.5, 0), (0.67, 3), (1.0, 2), (0.1, 1), (0.25, 5)]:
+        cases.append(
+            (
+                f"lowess({col}, {frac}, {passes})",
+                lowess(COLS[col], X, frac=frac, it=passes, delta=0.0, return_sorted=False),
+            )
+        )
+cases.append(("A - lowess(A, 0.4, 3)", A - lowess(A, X, frac=0.4, it=3, delta=0.0, return_sorted=False)))
 
 
 def slope_window(y: np.ndarray, back: int, fwd: int) -> np.ndarray:
@@ -209,6 +221,10 @@ doc = {
         "percfilt(A, 5, 50, constant, B)",
         "percfilt(A, 5, 50, reflect, wrap)",
         "percfilt(A, 5, 50, interp)",
+        "lowess(A, 0.5)",
+        "lowess(A + B, 0.5, 3)",
+        "lowess(A, 0.5, 3, 4)",
+        "lowess(A, B, 3)",
         "fftlow(A)",
         "fftlow(A, B)",
         "fftlow(A, 0.2, 0.3)",
