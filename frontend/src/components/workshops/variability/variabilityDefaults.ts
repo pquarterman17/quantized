@@ -5,15 +5,12 @@
 // not find two, so the panel shows a "pick a factor" state instead of running a design that cannot
 // work (acceptance pass 16, U-d).
 
+import { columnOf, levelCountOf } from "../../../lib/categorical";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import type { Dataset } from "../../../lib/types";
 
-/** Distinct levels the channel takes (its category list, else its distinct finite values). */
-function levelCount(ds: Dataset, channel: number): number {
-  const levels = ds.data.cat_levels?.[channel];
-  if (levels) return levels.length;
-  return new Set(ds.data.values.map((row) => row[channel]).filter(Number.isFinite)).size;
-}
+/** Distinct levels the channel takes (the same count the category-level accessor reports). */
+const levelCount = (ds: Dataset, channel: number): number => levelCountOf(columnOf(ds.data, channel));
 
 /** Channels that can be a factor, in sheet order. */
 export function factorCandidates(ds: Dataset | null): number[] {
