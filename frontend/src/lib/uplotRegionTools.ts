@@ -10,6 +10,7 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { trapz } from "./integrate";
 import { fwhm, type FwhmResult } from "./peakwidth";
+import { pointerVal } from "./uplotPointerPx";
 
 /** Index of the first *visible* y data column (skips legend-hidden series), or 0
  *  if the plot has no series. The integrate/FWHM tools operate on this series —
@@ -55,18 +56,18 @@ export function integratePlugin(
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const rect = over.getBoundingClientRect();
-                const x0 = u.posToVal(e.clientX - rect.left, "x");
+                const x0 = pointerVal(u, rect, e, "x");
                 band = { x0, x1: x0 };
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
-                  band = { x0, x1: u.posToVal(ev.clientX - rect.left, "x") };
+                  band = { x0, x1: pointerVal(u, rect, ev, "x") };
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
                   document.removeEventListener("mousemove", onMove);
                   document.removeEventListener("mouseup", onUp);
                   setActiveGestureCancel(null);
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   band = null;
                   const dpx = Math.abs(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
@@ -184,18 +185,18 @@ export function fwhmPlugin(
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const rect = over.getBoundingClientRect();
-                const x0 = u.posToVal(e.clientX - rect.left, "x");
+                const x0 = pointerVal(u, rect, e, "x");
                 band = { x0, x1: x0 };
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
-                  band = { x0, x1: u.posToVal(ev.clientX - rect.left, "x") };
+                  band = { x0, x1: pointerVal(u, rect, ev, "x") };
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
                   document.removeEventListener("mousemove", onMove);
                   document.removeEventListener("mouseup", onUp);
                   setActiveGestureCancel(null);
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   band = null;
                   const dpx = Math.abs(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),

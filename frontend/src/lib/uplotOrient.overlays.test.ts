@@ -209,12 +209,12 @@ describe("uprightView", () => {
 });
 
 describe("orientArgs (pointer tools on a turned plot)", () => {
-  const args = { tool: "measure" as const, wheelZoom: true, annotationEdit: {}, shapeEdit: {}, onRefLineMove: () => {} };
+  const args = { tool: "future-tool" as unknown as "measure", wheelZoom: true, annotationEdit: {}, shapeEdit: {}, onRefLineMove: () => {} };
   it("falls back to zoom and switches drag editing and wheel zoom off", () => {
-    const out = orientArgs({ ...args, seriesStyles: TURNED });
+    const out = orientArgs({ ...args, seriesStyles: TURNED }); // a tool the turned plot does not offer
     expect(out).toMatchObject({ tool: "zoom", wheelZoom: false, annotationEdit: null, shapeEdit: null });
     expect(out.onRefLineMove).toBeUndefined();
-    for (const tool of TURNED_TOOLS) expect(orientArgs({ ...args, tool, seriesStyles: TURNED }).tool).toBe(tool);
+    for (const tool of [...TURNED_TOOLS, "pan", "measure", "stats", "integ", "fwhm", "qfit"] as const) expect(orientArgs({ ...args, tool, seriesStyles: TURNED }).tool).toBe(tool);
   });
   it("leaves an upright plot's args as they are", () => {
     const upright = { ...args, seriesStyles: [{ bars: true }] };

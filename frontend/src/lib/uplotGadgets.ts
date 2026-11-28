@@ -11,6 +11,7 @@ import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
 import { normalizeRange } from "./regionSelect";
+import { pointerOff, pointerVal } from "./uplotPointerPx";
 
 export { gadgetMarkersPlugin } from "./uplotGadgetMarkers";
 export { measureWhy } from "./gadgetMarkerPlace";
@@ -97,7 +98,7 @@ export function quickFitPlugin(
                   return;
                 }
                 const rect = over.getBoundingClientRect();
-                const pointerPx = e.clientX - rect.left;
+                const pointerPx = pointerOff(u, rect, e, "x");
                 const loPx = u.valToPos(Math.min(c[0], c[1]), "x", true);
                 const hiPx = u.valToPos(Math.max(c[0], c[1]), "x", true);
                 const hit = hitTestRoiHandles(loPx, hiPx, pointerPx);
@@ -109,7 +110,7 @@ export function quickFitPlugin(
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const rect = over.getBoundingClientRect();
-                const downPx = e.clientX - rect.left;
+                const downPx = pointerOff(u, rect, e, "x");
                 const bounds = xDataExtent(u);
                 const c = current();
                 let hit: RoiHandle | null = null;
@@ -123,7 +124,7 @@ export function quickFitPlugin(
                 if (c && (hit === "left" || hit === "right")) {
                   const fixed = hit === "left" ? Math.max(c[0], c[1]) : Math.min(c[0], c[1]);
                   const onMove = (ev: MouseEvent) => {
-                    const v = u.posToVal(ev.clientX - rect.left, "x");
+                    const v = pointerVal(u, rect, ev, "x");
                     commit(normalizeRange(fixed, v, bounds ? { min: bounds[0], max: bounds[1] } : undefined) ?? c, onRoiChange);
                     u.redraw();
                   };
@@ -155,7 +156,7 @@ export function quickFitPlugin(
                   const width = hi0 - lo0;
                   const x0 = u.posToVal(downPx, "x");
                   const onMove = (ev: MouseEvent) => {
-                    const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                    const x1 = pointerVal(u, rect, ev, "x");
                     let newLo = lo0 + (x1 - x0);
                     let newHi = hi0 + (x1 - x0);
                     if (bounds) {
@@ -196,7 +197,7 @@ export function quickFitPlugin(
                 commit([x0, x0], onRoiChange);
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   commit([Math.min(x0, x1), Math.max(x0, x1)], onRoiChange);
                   u.redraw();
                 };
@@ -205,7 +206,7 @@ export function quickFitPlugin(
                   document.removeEventListener("mouseup", onUp);
                   dragging = false;
                   setActiveGestureCancel(null);
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   const dpx = Math.abs(u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true));
                   if (dpx < 6) {
                     commit(null, onRoiChange); // a click, not a region
@@ -330,7 +331,7 @@ export function gadgetCursorsPlugin(
                   return;
                 }
                 const rect = over.getBoundingClientRect();
-                const pointerPx = e.clientX - rect.left;
+                const pointerPx = pointerOff(u, rect, e, "x");
                 const aPx = u.valToPos(c[0], "x", true);
                 const bPx = u.valToPos(c[1], "x", true);
                 over.style.cursor = hitTestCursorHandles(aPx, bPx, pointerPx) != null ? "ew-resize" : "crosshair";
@@ -340,7 +341,7 @@ export function gadgetCursorsPlugin(
                 if (e.button !== 0) return;
                 e.preventDefault();
                 const rect = over.getBoundingClientRect();
-                const downPx = e.clientX - rect.left;
+                const downPx = pointerOff(u, rect, e, "x");
                 const bounds = xDataExtent(u);
                 const c = current();
                 let hit: CursorHandle | null = null;
@@ -354,7 +355,7 @@ export function gadgetCursorsPlugin(
                 if (c && hit != null) {
                   const other = hit === 0 ? c[1] : c[0];
                   const onMove = (ev: MouseEvent) => {
-                    let v = u.posToVal(ev.clientX - rect.left, "x");
+                    let v = pointerVal(u, rect, ev, "x");
                     if (bounds) v = Math.min(bounds[1], Math.max(bounds[0], v));
                     commit(hit === 0 ? [v, other] : [other, v], onCursorsChange);
                     u.redraw();
@@ -384,7 +385,7 @@ export function gadgetCursorsPlugin(
                 commit([x0, x0], onCursorsChange);
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   commit([x0, x1], onCursorsChange);
                   u.redraw();
                 };
@@ -393,7 +394,7 @@ export function gadgetCursorsPlugin(
                   document.removeEventListener("mouseup", onUp);
                   dragging = false;
                   setActiveGestureCancel(null);
-                  const x1 = u.posToVal(ev.clientX - rect.left, "x");
+                  const x1 = pointerVal(u, rect, ev, "x");
                   const dpx = Math.abs(u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true));
                   if (dpx < 6) {
                     commit(null, onCursorsChange); // a click, not a placement

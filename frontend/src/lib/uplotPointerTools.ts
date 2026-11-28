@@ -14,6 +14,7 @@ import { setActiveGestureCancel } from "./gestureCancel";
 import { computeMeasurement, type Measurement } from "./measure";
 import { nearestIndex } from "./plotHitTest";
 import { computeRegionStats, type RegionStats } from "./regionStats";
+import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
 
@@ -42,7 +43,7 @@ export function panPlugin(): uPlot.Plugin {
             lastX = ev.clientX;
             lastY = ev.clientY;
             setScalesPx(u, (k, s) => {
-              const d = k === "x" ? dx : dy;
+              const d = scaleVertical(u, k) ? dy : dx; // X runs up the side on a turned plot
               return [u.valToPos(s.min ?? 0, k) - d, u.valToPos(s.max ?? 1, k) - d];
             });
           };
@@ -90,15 +91,15 @@ export function measurePlugin(
           if (e.button !== 0) return;
           e.preventDefault();
           const rect = over.getBoundingClientRect();
-          const x0 = u.posToVal(e.clientX - rect.left, "x");
-          const y0 = u.posToVal(e.clientY - rect.top, "y");
+          const x0 = pointerVal(u, rect, e, "x");
+          const y0 = pointerVal(u, rect, e, "y");
           seg = computeMeasurement(x0, y0, x0, y0);
           onMeasure(seg);
           u.redraw();
 
           const onMove = (ev: MouseEvent) => {
-            const x1 = u.posToVal(ev.clientX - rect.left, "x");
-            const y1 = u.posToVal(ev.clientY - rect.top, "y");
+            const x1 = pointerVal(u, rect, ev, "x");
+            const y1 = pointerVal(u, rect, ev, "y");
             seg = computeMeasurement(x0, y0, x1, y1);
             onMeasure(seg);
             u.redraw();
@@ -193,12 +194,12 @@ export function statsPlugin(
           if (e.button !== 0) return;
           e.preventDefault();
           const rect = over.getBoundingClientRect();
-          const x0 = u.posToVal(e.clientX - rect.left, "x");
+          const x0 = pointerVal(u, rect, e, "x");
           band = { x0, x1: x0 };
           recompute(u);
           u.redraw();
           const onMove = (ev: MouseEvent) => {
-            band = { x0, x1: u.posToVal(ev.clientX - rect.left, "x") };
+            band = { x0, x1: pointerVal(u, rect, ev, "x") };
             recompute(u);
             u.redraw();
           };
