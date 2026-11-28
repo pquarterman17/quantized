@@ -29,6 +29,7 @@ import { sliceRowSidecars } from "./rowSidecars";
 import { breakComposition, facetComposition, type Composition } from "./composition";
 import { buildColumns, defaultDenseChannels, type PlotPayload } from "./plotdata";
 import { analysisData } from "./rowstate";
+import { TEXT_FACET_BASE, textFacetRows } from "./textFacet";
 import type { DataStruct, Dataset } from "./types";
 
 export interface FacetPanel {
@@ -77,10 +78,12 @@ export interface FacetSlice {
  *  non-finite belong to no slice (dropped everywhere). `[]` when `facetCol`
  *  has no finite levels at all. */
 export function facetSlices(data: DataStruct, facetCol: number): FacetSlice[] {
-  const by = facetCol < 0 ? data.time : data.values.map((row) => row[facetCol]);
-  const levels = categoryLevels(data, facetCol);
+  // A text-column facet key (lib/textFacet.ts): each row's level is its text, the levels in order of first appearance.
+  const text = facetCol >= TEXT_FACET_BASE ? textFacetRows(data, facetCol) : null;
+  const by: unknown[] = text ?? (facetCol < 0 ? data.time : data.values.map((row) => row[facetCol]));
+  const levels = text ? ([...new Set(text)].filter(Boolean) as unknown as number[]) : categoryLevels(data, facetCol);
   if (levels.length === 0) return [];
-  const labels = resolveCategoryLabels(data, facetCol, levels);
+  const labels = text ? (levels as unknown as string[]) : resolveCategoryLabels(data, facetCol, levels);
   return levels.map((lvl, i) => {
     const rows: number[] = [];
     for (let r = 0; r < by.length; r++) if (by[r] === lvl) rows.push(r);

@@ -6,6 +6,8 @@
 
 import { askParams } from "../components/overlays/ParamDialog";
 import { withTextGroupChannels } from "../lib/groupableColumns";
+import { textColumnEntries } from "../lib/originTextColumnCells";
+import { TEXT_FACET_BASE } from "../lib/textFacet";
 import { toast } from "../store/toasts";
 import type { StoreGet } from "../lib/exportActive";
 
@@ -24,9 +26,8 @@ export async function runFacetByColumn(s: StoreGet): Promise<void> {
   // a column name) so the reverse `indexOf` lookup below always maps
   // the picked option back to the SAME channel the user saw.
   // The sheet's CSV text columns are listed too (appended after the real channels), so a plain
-  // `id,grp,sub,val` file shows what it can be grouped by. A facet is saved by column NUMBER
-  // (`facetKey`, read back from the sheet by the stage, the greyed-row and export paths), which a text
-  // column does not have: picking one is refused below with the reason, never faceted by something else.
+  // `id,grp,sub,val` file shows what it can be grouped by. A text column has no channel number, so its
+  // facet key is `textFacetKey` (lib/textFacet.ts); the panels are its levels, like a pandas groupby.
   const realWidth = ds.data.labels.length;
   const raw = withTextGroupChannels(ds).data.labels.map((lab, i) => lab || `Column ${i + 1}`);
   const counts = new Map<string, number>();
@@ -46,7 +47,12 @@ export async function runFacetByColumn(s: StoreGet): Promise<void> {
   const col = options.indexOf(String(params.column));
   if (col < 0) return;
   if (col >= realWidth) {
-    toast(`"${raw[col]}" is a text column. Facet by column saves its column by number, which a text column does not have, so it cannot be faceted yet. Use Facet by in the Statistics stage, or Data > Split by column value.`, "info");
+    const entry = textColumnEntries(ds.data).findIndex(([name]) => name === raw[col]);
+    if (entry < 0) {
+      toast(`"${raw[col]}" is no longer a text column of this sheet.`, "info");
+      return;
+    }
+    s().facetByColumn(ds.id, TEXT_FACET_BASE + entry);
     return;
   }
   s().facetByColumn(ds.id, col);
