@@ -72,6 +72,7 @@ import { facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { asksText, facetTextRefusal, plainTextStyles } from "../../lib/facetTextRefusal";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
+import { droppedRows } from "../../lib/rowstate";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { canExportSpatialPage } from "../../lib/spatialPageExport";
 import { resolvePlotBg } from "../../lib/uplotOpts";
@@ -157,7 +158,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const shown = useGreyedFacets(composition, rows, facetKey, xKey, excludedDisplay); // F4.2c (a)
   // Item 24: ONE refusal, the predicate the export calls too (`facetTextRefusal`); a refused grid draws plain markers.
   const facetGrid = facetPanelsOf(shown);
-  const textRefusal = facetGrid ? facetTextRefusal({ split: !!encodedFacets || groupKey !== null, grey: excludedDisplay === "grey" }) : null;
+  const textRefusal = facetGrid ? facetTextRefusal({ split: !!encodedFacets || groupKey !== null, grey: excludedDisplay === "grey" && droppedRows(rows).size > 0 }) : null;
   const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, textRefusal !== null); // item 24
   const gridStyles = textRefusal === null ? seriesStyles : plainStyles;
   const textNote = textRefusal !== null && asksText(seriesStyles, facetGrid?.flatMap((p) => p.channels) ?? []) ? textRefusal : null; // said on the grid, which has no series to select

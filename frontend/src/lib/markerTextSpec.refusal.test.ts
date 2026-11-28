@@ -23,4 +23,10 @@ describe("withSpecTexts on a facet request", () => {
   it("is untouched when the grid is not refused and nothing asks", () => {
     expect(run(false, false)).toBe(spec);
   });
+  it("keeps a literal-only symbol when the grid is refused", () => {
+    const lit = { color: "#123456", marker: true, marker_text: "Q", marker_text_size: 12 };
+    const only = { ...spec, facets: [{ label: "0", x: [0], series: [{ label: "y", y: [1], style: lit }] }] } as unknown as FigureSpec;
+    const out = withSpecTexts(only, { ...defaultPlotView(), facetKey: 1, yKeys: [0] }, only.dataset as never, null, null, false, true, true);
+    expect(out.facets![0].series[0].style).toEqual(lit);
+  });
 });

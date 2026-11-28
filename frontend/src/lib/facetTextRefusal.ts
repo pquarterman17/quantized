@@ -18,16 +18,27 @@ export function facetTextRefusal(o: { split: boolean; grey: boolean }): string |
   return o.grey ? "Text symbols are not drawn on a facet grid that greys excluded rows." : null;
 }
 
-/** Does any of `channels`' styles ask for a text symbol (a literal string or a per-point source)? */
-export function asksText(styles: Record<number, SeriesStyle>, channels: readonly number[]): boolean {
-  return channels.some((ch) => styles[ch]?.markerText || styles[ch]?.markerTextFrom != null);
+/** Does `style` ask for PER-POINT text (a source), as `markerTextRows.textSourceOf` reads it? A literal-only symbol
+ *  (`markerText` alone) is one string on every point, needs no row alignment, and is never refused. */
+function hasSource(style: SeriesStyle | undefined): boolean {
+  const from = style?.markerTextFrom;
+  if (from === "letters" || from === "rows") return true;
+  if (typeof from === "object" && from !== null) return typeof from.name === "string" && from.name !== "";
+  return Number.isInteger(from) && (from as number) >= 0;
 }
 
-/** `styles` with the text fields removed (the same object when none has them). */
+/** Does any of `channels`' styles ask for per-point text? */
+export function asksText(styles: Record<number, SeriesStyle>, channels: readonly number[]): boolean {
+  return channels.some((ch) => hasSource(styles[ch]));
+}
+
+/** `styles` with the text fields removed from the series that ask for per-point text; literal-only symbols stay
+ *  (the same object when no series asks). */
 export function plainTextStyles(styles: Record<number, SeriesStyle>): Record<number, SeriesStyle> {
-  if (!Object.values(styles).some((s) => s?.markerText || s?.markerTextFrom != null || s?.markerTextSize != null)) return styles;
+  if (!Object.values(styles).some(hasSource)) return styles;
   const out: Record<number, SeriesStyle> = {};
   for (const [k, s] of Object.entries(styles)) {
+    if (!hasSource(s)) { out[Number(k)] = s; continue; }
     const { markerText: _t, markerTextFrom: _f, markerTextSize: _s, ...rest } = s ?? {};
     void _t; void _f; void _s;
     out[Number(k)] = rest;
@@ -35,10 +46,11 @@ export function plainTextStyles(styles: Record<number, SeriesStyle>): Record<num
   return out;
 }
 
-/** A wire series style without its text-symbol fields (the same object when it has none). */
+/** A wire series style without its text-symbol fields when it carries a per-point source (`marker_text_from` or
+ *  `marker_texts`); a literal-only style, and one with neither, is returned as it is. */
 export function plainWireStyle<T extends object>(style: T): T {
   const k = style as Record<string, unknown>;
-  if (!("marker_text" in k || "marker_text_from" in k || "marker_text_size" in k || "marker_texts" in k)) return style;
+  if (k.marker_text_from == null && k.marker_texts == null) return style;
   const { marker_text: _a, marker_text_from: _b, marker_text_size: _c, marker_texts: _d, ...rest } = k;
   void _a; void _b; void _c; void _d;
   return rest as T;

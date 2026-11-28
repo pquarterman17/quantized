@@ -44,6 +44,7 @@ const DS: Dataset = {
   data: { time, values: time.map((r) => [r % 3, [0, 0, 0, 1, 1, 1][r], 10 + r]), labels: ["x", "g", "y"], units: ["", "", ""], metadata: {} },
 };
 const TEXT: SeriesStyle = { markerText: "A", markerTextFrom: "letters", markerTextSize: 12, marker: true };
+const LITERAL: SeriesStyle = { markerText: "Q", marker: true };
 const OPTS = { fmt: "svg", style: "default", dpi: 100, title: "", xLabel: "", yLabel: "" };
 
 beforeAll(async () => { await loadMarks(); });
@@ -63,10 +64,10 @@ afterEach(() => {
 });
 
 const grid = () => created.slice(-2);
-const wireStyles = (grey: boolean) => {
-  const view = { ...defaultPlotView(), xKey: 0, yKeys: [2], facetKey: 1, seriesStyles: { 2: TEXT } };
+const wireStyles = (grey: boolean, style: SeriesStyle = TEXT, ds: Dataset = DS) => {
+  const view = { ...defaultPlotView(), xKey: 0, yKeys: [2], facetKey: 1, seriesStyles: { 2: style } };
   const doc = createFigureDocument({ id: "w", name: "w", datasetId: "ft", view, facetKey: 1, mark: "line" });
-  const request = buildFigureSpecFromDocument(doc, DS, "ft", { ...OPTS, ...(grey ? { greyExcluded: withExcludedGhosts } : {}) });
+  const request = buildFigureSpecFromDocument(doc, ds, "ft", { ...OPTS, ...(grey ? { greyExcluded: withExcludedGhosts } : {}) });
   return request.facets!.flatMap((f) => f.series.map((s) => s.style as Record<string, unknown> | null | undefined));
 };
 const TEXT_KEYS = ["marker_text", "marker_text_from", "marker_text_size", "marker_texts"];
@@ -102,5 +103,27 @@ describe("text symbols on a facet grid that greys excluded rows", () => {
       for (const k of TEXT_KEYS) expect(s ?? {}).not.toHaveProperty(k);
       expect(s).toHaveProperty("marker"); // the plain marker still rides
     }
+  });
+
+  it("grey mode with NO excluded rows greys nothing: texts are drawn and sent", async () => {
+    const clean: Dataset = { ...DS, excludedRows: undefined };
+    useApp.setState({ datasets: [clean] });
+    useApp.getState().setPref("excludedDisplay", "grey");
+    useApp.getState().facetByColumn("ft", 1);
+    render(<MultiPanelStage />);
+    await waitFor(() => expect(grid().every((c) => c.opts.series[1]?.points?.show === false)).toBe(true));
+    expect(screen.queryByText(/Text symbols are not drawn/)).toBeNull();
+    expect(wireStyles(true, TEXT, clean).every((s) => Array.isArray(s?.marker_texts))).toBe(true);
+  });
+
+  it("a literal-only symbol is never refused: drawn on screen and sent, on a greyed grid", async () => {
+    useApp.setState({ seriesStyles: { 2: LITERAL } });
+    useApp.getState().setPref("excludedDisplay", "grey");
+    useApp.getState().facetByColumn("ft", 1);
+    render(<MultiPanelStage />);
+    await waitFor(() => expect(grid()).toHaveLength(2));
+    await waitFor(() => expect(grid().every((c) => c.opts.series[1]?.points?.show === false)).toBe(true));
+    expect(screen.queryByText(/Text symbols are not drawn/)).toBeNull();
+    expect(wireStyles(true, LITERAL).every((s) => s?.marker_text === "Q")).toBe(true);
   });
 });
