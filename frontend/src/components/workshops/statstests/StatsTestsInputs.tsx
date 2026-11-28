@@ -109,7 +109,7 @@ export default function StatsTestsInputs({ t }: { t: StatsTestsState }) {
         <div style={row}>
           {pick("Time", t.sel.x, (x) => t.setSel({ x }))}
           {pick("Event (0/1)", t.sel.y, (y) => t.setSel({ y }))}
-          {grouped && pick("Group by", t.sel.byCol, (byCol) => t.setSel({ byCol }))}
+          {grouped && pick("Group by", t.sel.byCol, (byCol) => t.setSel({ byCol }), groupOpts)}
         </div>
         {t.testId === "kaplan-meier" && (
           <div style={{ marginTop: 8 }}>
