@@ -13,6 +13,7 @@
 
 import type { FigureFacetSpec } from "./api/figures";
 import { facetPayloads, type FacetPanel } from "./facet";
+import { facetTextRefusal } from "./facetTextRefusal";
 import type { PlotView } from "./plotview";
 import { markerTextRows, textSourceOf, type TextRowsStyle } from "./markerTextRows";
 import { panelSheetRows } from "./panelSheetRows";
@@ -21,11 +22,7 @@ import type { DataStruct, Dataset, SeriesStyle } from "./types";
 
 export { panelSheetRows }; // (it moved to lib/panelSheetRows.ts, which the box select shares)
 
-/** Why a facet grid draws no per-point text, or null when it can. */
-export function facetTextRefusal(o: { split: boolean; grey: boolean }): string | null {
-  if (o.split) return "Text symbols are not drawn on a facet grid split by a group or an encoding.";
-  return o.grey ? "Text symbols are not drawn on a facet grid that greys excluded rows." : null;
-}
+export { facetTextRefusal }; // (it moved to lib/facetTextRefusal.ts, which the screen and the export both call)
 
 /** Each panel's style list (aligned to its `channels`) with per-point texts for the series that ask, or null when
  *  no plotted channel asks or no panel can read its rows. `view` is the sheet the panels were cut from (the
@@ -66,11 +63,10 @@ export function withFacetTexts(
   data: DataStruct,
   src: Dataset | null | undefined,
   live: Dataset | null | undefined,
-  split: boolean,
 ): FigureFacetSpec[] {
   const { seriesStyles: styles, facetKey } = view;
   const offset = view.rowRange?.from ?? 0;
-  if (!src || !live || facetKey == null || split) return facets;
+  if (!src || !live || facetKey == null) return facets;
   if (offset + live.data.time.length > src.data.time.length) return facets; // not this sheet's rows (a per-series-X view repeats them)
   const panels = facetPayloads(pruneToLiveDataset(data, live), facetKey, view.xKey, view.yKeys);
   if (panels.length !== facets.length || panels.some((p, i) => p.label !== facets[i].label)) return facets;

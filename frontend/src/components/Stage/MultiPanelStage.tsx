@@ -68,9 +68,11 @@ import { useMemo } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
-import { spatialPanelsOf } from "../../lib/composition";
+import { facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
+import { asksText, facetTextRefusal, plainTextStyles } from "../../lib/facetTextRefusal";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
+import { droppedRows } from "../../lib/rowstate";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { canExportSpatialPage } from "../../lib/spatialPageExport";
 import { resolvePlotBg } from "../../lib/uplotOpts";
@@ -148,12 +150,18 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const groupKey = useApp((s) => s.groupKey);
   const picks = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document?.bindings.encoding);
   const rows = useMemo(() => windowedDataset(active, rowRange), [active, rowRange]); // the sheet's rows the facet and break panels are built from
+  const plainStyles = useMemo(() => plainTextStyles(seriesStyles), [seriesStyles]); // a refused grid's plain markers
   const encodedFacets = useFacetEncoding(
-    rows, picks, canvasGroupCol(groupKey, y2Keys), y2Keys, facetKey, xKey, yKeys, seriesLabels, seriesStyles,
+    rows, picks, canvasGroupCol(groupKey, y2Keys), y2Keys, facetKey, xKey, yKeys, seriesLabels, plainStyles, // (a split grid refuses text)
     excludedDisplay,
   );
   const shown = useGreyedFacets(composition, rows, facetKey, xKey, excludedDisplay); // F4.2c (a)
-  const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, !!encodedFacets || groupKey !== null || excludedDisplay === "grey"); // item 24
+  // Item 24: ONE refusal, the predicate the export calls too (`facetTextRefusal`); a refused grid draws plain markers.
+  const facetGrid = facetPanelsOf(shown);
+  const textRefusal = facetGrid ? facetTextRefusal({ split: !!encodedFacets || groupKey !== null, grey: excludedDisplay === "grey" && droppedRows(rows).size > 0 }) : null;
+  const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, textRefusal !== null); // item 24
+  const gridStyles = textRefusal === null ? seriesStyles : plainStyles;
+  const textNote = textRefusal !== null && asksText(seriesStyles, facetGrid?.flatMap((p) => p.channels) ?? []) ? textRefusal : null; // said on the grid, which has no series to select
   // Item 22: a Select rows box drawn inside one panel (a facet level, a break segment) selects that panel's rows.
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null });
   const rampedStyles = useFocusedRampedStyles(active, useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document)); // G1, as the flat plot
@@ -186,7 +194,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     baseLineWidth: canvasLineWidth(plotTemplate, defaultLineWidth),
     defaultTrace,
     refLines,
-    seriesStyles,
+    seriesStyles: gridStyles,
     breakSeriesStyles,
     seriesLabels,
     autoSeriesStyles,
@@ -212,6 +220,13 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   return (
     <div className="qzk-stage">
       <div ref={hostRef} style={hostStyle} />
+      {textNote && (
+        <div className="qzk-rowchip qzk-rowchip-alt" style={{ top: 8, bottom: "auto" }}>
+          <div className="qzk-glass qzk-result-chip" role="status" title={textNote}>
+            <span className="v">{textNote}</span>
+          </div>
+        </div>
+      )}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
       {showLegend
         ? spatialLegends.map((legend) =>
