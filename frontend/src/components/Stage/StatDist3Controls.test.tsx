@@ -175,4 +175,18 @@ describe("what a variant cannot draw says so (item 20)", () => {
     st.facetCol = null;
     expect(variantNotes(st, plain)).toEqual([]);
   });
+
+  it("a Y-axis break: drawn on the plots with a numeric Y axis, named where it cannot be (item 51)", () => {
+    const yFmt = useApp.getState().yFmt;
+    useApp.setState({ yFmt: { ...yFmt, breaks: [[5, 18]] } });
+    const { container, rerender } = render(<StatDist3Controls st={state({ mode: "paired" })} />);
+    expect(screen.queryByRole("note")).toBeNull(); // drawn: nothing to say
+    const horizontal = state({ mode: "lollipop" });
+    horizontal.dist2 = { ...horizontal.dist2, lollipopHoriz: true };
+    rerender(<StatDist3Controls st={horizontal} />);
+    expect(screen.getByRole("note")).toHaveTextContent(/y-axis break .* not drawn on a horizontal lollipop/);
+    rerender(<StatDist3Controls st={state({ mode: "sideviolin", facetCol: 2 } as Partial<StatStageState>)} />);
+    expect(container.textContent).toMatch(/not drawn on a facet grid/);
+    useApp.setState({ yFmt });
+  });
 });

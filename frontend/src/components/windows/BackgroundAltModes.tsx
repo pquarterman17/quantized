@@ -90,6 +90,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     showGroupN: view.statShowGroupN,
     marks: view.statMarks,
     picks,
+    yBreaks: view.yFmt.breaks,
     rowRange: view.rowRange,
   });
   return (

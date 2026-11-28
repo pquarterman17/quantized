@@ -19,7 +19,9 @@ import {
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
+import { valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { drawBrokenValueAxis, rowOf } from "./statRenderBreaks";
 
 export const SIDE_FILL_ALPHA = 0.7;
 const LINE_ALPHA = 0.5;
@@ -46,6 +48,8 @@ export interface SideViolinDraw {
   meanMarker?: boolean;
   rain?: boolean;
   valueLabel: string;
+  /** Elided stretches of the value (Y) axis, stamped on from the plot's Y axis format (`statBreakStamp`). */
+  yBreaks?: [number, number][];
 }
 export interface PairedDraw {
   mode: "paired";
@@ -57,6 +61,7 @@ export interface PairedDraw {
   tol?: number;
   labels: [string, string];
   valueLabel: string;
+  yBreaks?: [number, number][];
 }
 export interface LollipopDraw {
   mode: "lollipop";
@@ -68,14 +73,21 @@ export interface LollipopDraw {
   /** Opt-in bars across the whisker ends. */
   caps?: boolean;
   valueLabel: string;
+  yBreaks?: [number, number][];
 }
 
 /** Data -> pixel maps for a rect and the two domains. */
-function mapper(rect: Rect, xd: [number, number], yd: [number, number]) {
+function mapper(rect: Rect, xd: [number, number], yd: [number, number], axis: BrokenValueAxis | null = null) {
   return {
     sx: (v: number) => rect.x + ((v - xd[0]) / (xd[1] - xd[0])) * rect.w,
-    sy: (v: number) => rect.y + rect.h - ((v - yd[0]) / (yd[1] - yd[0])) * rect.h,
+    sy: (v: number) => rowOf(rect, yd, axis, v),
   };
+}
+
+/** The value axis: the broken one when the draw carries breaks, else the plain one. */
+function drawValue(ctx: CanvasRenderingContext2D, rect: Rect, domain: [number, number], axis: BrokenValueAxis | null, caption: string, ink: string, muted: string) {
+  if (axis) drawBrokenValueAxis(ctx, rect, axis, caption, ink, muted);
+  else drawValueAxis(ctx, rect, domain, caption, ink, muted);
 }
 
 /** Tick marks and names at integer positions 0..n-1 under the plot. */
@@ -117,8 +129,9 @@ function trace(ctx: CanvasRenderingContext2D, pts: readonly Pt[], sx: (v: number
 
 export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: SideViolinDraw, ink: string, muted: string) {
   const geo = sideViolinGeometry(d.wire, d.positions, d.sides, d.style, d.groups, d.innerMarks, { mean: d.meanMarker, rain: d.rain && d.style === "half" });
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain);
-  drawValueAxis(ctx, rect, geo.y_domain, d.valueLabel, ink, muted);
+  const axis = valueAxis(d.yBreaks, geo.y_domain);
+  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
+  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
   const names = d.slotLabels.length === geo.slots ? d.slotLabels : Array.from({ length: geo.slots }, (_, i) => String(i + 1));
   drawPositions(ctx, rect, sx, names, ink, muted);
   ctx.save();
@@ -189,8 +202,9 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
 
 export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedDraw, ink: string, muted: string) {
   const geo = pairedGeometry(d.series, d.ci, !!d.direction, d.tol ?? 0);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain);
-  drawValueAxis(ctx, rect, geo.y_domain, d.valueLabel, ink, muted);
+  const axis = valueAxis(d.yBreaks, geo.y_domain);
+  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
+  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
   drawPositions(ctx, rect, sx, d.labels, ink, muted);
   ctx.save();
   clipTo(ctx, rect);
@@ -279,13 +293,14 @@ export const lollipopYLabel = (d: Pick<LollipopDraw, "series" | "valueLabel">): 
 export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: LollipopDraw, ink: string, muted: string) {
   const horizontal = !!d.horizontal;
   const geo = lollipopGeometry(d.series, horizontal, !!d.caps);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain);
+  const axis = horizontal ? null : valueAxis(d.yBreaks, geo.y_domain); // a horizontal Y axis holds names
+  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
   const names = d.series.order.map((i) => d.labels[i] ?? `group ${i + 1}`);
   if (geo.positions) {
     drawNumericXAxis(ctx, rect, geo.x_domain, lollipopYLabel(d), ink, muted);
     drawPositionsY(ctx, rect, sy, geo.positions, names, ink, muted);
   } else {
-    drawValueAxis(ctx, rect, geo.y_domain, lollipopYLabel(d), ink, muted);
+    drawValue(ctx, rect, geo.y_domain, axis, lollipopYLabel(d), ink, muted);
     drawPositions(ctx, rect, sx, names, ink, muted);
   }
   ctx.save();

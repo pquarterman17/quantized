@@ -7,6 +7,7 @@
 
 import type { ReactNode } from "react";
 
+import { breaksApply } from "../../lib/statBreaks";
 import { resolveRug } from "../../lib/statCdf";
 import { useApp } from "../../store/useApp";
 import { LOLLIPOP_SORTS, LOLLIPOP_STATS, LOLLIPOP_WHISKERS, VIOLIN_MARKS, VIOLIN_SIDES } from "../../lib/plotviewSanitize";
@@ -161,7 +162,7 @@ function Controls({ st }: { st: StatStageState }) {
  *  and a faceted histogram has no rug (the export refuses it too). */
 export function variantNotes(
   st: Pick<StatStageState, "mode" | "facetCol" | "dist2" | "groupCol" | "rug" | "fit">,
-  plot: { breaks: boolean; inset: boolean },
+  plot: { breaks: boolean; inset: boolean; yBreaks?: boolean },
 ): string[] {
   const variant = st.mode === "sideviolin" || st.mode === "lollipop" || st.mode === "paired" || (st.mode === "histogram" && st.dist2.histSplit && st.groupCol != null);
   const plainFacetHist = st.mode === "histogram" && st.facetCol != null;
@@ -170,6 +171,7 @@ export function variantNotes(
   if (st.mode === "sideviolin" && st.dist2.violinSide === "split" && st.dist2.violinRain) out.push("Rain points are drawn beside a half violin only: none on a split violin.");
   if (st.mode === "lollipop" && st.dist2.lollipopStat !== "mean" && st.dist2.lollipopWhisker !== "none") out.push("Whiskers are drawn for the mean only: none on a median lollipop.");
   if (plainFacetHist && st.dist2.histPercent && !st.dist2.histStack) out.push("100 % needs the stacked histogram.");
+  if (plot.yBreaks && !yBreaksDrawn(st)) out.push(yBreakNote(st));
   if (plot.breaks) out.push("This plot is not drawn with axis breaks: the breaks stay saved but do not apply here.");
   if (plot.inset) out.push("This plot is not drawn with an inset: the inset stays saved but does not apply here.");
   if (st.mode === "histogram" && st.facetCol != null && resolveRug(st.rug)) out.push("The rug is not drawn on a faceted histogram.");
@@ -177,14 +179,27 @@ export function variantNotes(
   return out;
 }
 
+/** Whether the plot's Y-axis breaks are drawn: the SAME predicate the canvas stamp and the export use
+ *  (`lib/statBreaks.breaksApply`), and never on a facet grid (each panel is drawn alone). */
+function yBreaksDrawn(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): boolean {
+  return st.facetCol == null && breaksApply(st.mode, st.mode === "lollipop" && st.dist2.lollipopHoriz);
+}
+
+function yBreakNote(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): string {
+  if (st.facetCol != null) return "The y-axis break stays saved but is not drawn on a facet grid.";
+  if (st.mode === "histogram") return "The y-axis break stays saved but is not drawn on a histogram (its Y axis counts).";
+  return "The y-axis break stays saved but is not drawn on a horizontal lollipop (its Y axis names the groups).";
+}
+
 /** Whether the focused plot carries axis breaks / an inset the variants cannot draw. */
-function usePlotExtras(): { breaks: boolean; inset: boolean } {
+function usePlotExtras(): { breaks: boolean; inset: boolean; yBreaks: boolean } {
   const breaks = useApp((s) => {
     const b = s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document?.plot.axisBreaks;
     return !!b && b.x.length + b.y.length + b.y2.length > 0;
   });
   const inset = useApp((s) => s.insetMode);
-  return { breaks, inset };
+  const yBreaks = useApp((s) => !!s.yFmt.breaks?.length);
+  return { breaks, inset, yBreaks };
 }
 
 export default function StatDist3Controls({ st }: { st: StatStageState }) {

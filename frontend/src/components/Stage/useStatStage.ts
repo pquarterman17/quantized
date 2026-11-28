@@ -65,6 +65,7 @@ import {
 import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
 import { computeGroupedDraw, computePairedDraw } from "./statDist3Draw";
 import { isDistGroupMode } from "./statDrawKinds";
+import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
@@ -413,7 +414,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // Rug ticks (histogram / CDF): stamped on the settled draw, so toggling them never refetches.
   const rugged = useStampedDraw(cmp.draw, data, histCols, valueCol, rug, dist2); // + the item 20 options (statDist3Stamp)
   const stampedFacets = useStampedFacets(marked.drawFacets, dist2); // the same options on every panel
-  const shown = useMemo(() => ({ draw: rugged, drawFacets: stampedFacets }), [rugged, stampedFacets]);
+  const broken = useBrokenDraw(rugged, params.yBreaks); // the plot's Y-axis breaks, on the plots whose value axis is Y
+  const shown = useMemo(() => ({ draw: broken, drawFacets: stampedFacets }), [broken, stampedFacets]);
   // P2.6 box 1: the error-bar footnote, from the SAME draws the screen shows.
   const errorNote = useMemo(() => figureErrorNote(shown.draw, shown.drawFacets), [shown]);
 

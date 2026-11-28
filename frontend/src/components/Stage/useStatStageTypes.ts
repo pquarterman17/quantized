@@ -56,6 +56,9 @@ export interface UseStatStageParams {
    *  histogram / bar options) and its writer — see `useStatStagePicks`.
    *  Both absent = the hook keeps the picks itself (not persisted). */
   picks?: StatPicks | null;
+  /** The plot's Y-axis breaks (`AxisFormat.breaks`): elided on the value axis of a half / split violin, paired
+   *  and vertical lollipop plot (`lib/statBreaks`). Absent = none. */
+  yBreaks?: readonly (readonly [number, number])[] | null;
   onPicksChange?: (update: (p: StatPicks) => StatPicks, label?: string) => void;
 }
 

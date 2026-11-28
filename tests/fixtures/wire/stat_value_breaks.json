@@ -45,7 +45,7 @@
      "C"
     ],
     "fmt": "svg",
-    "y_label": "mean of v",
+    "y_label": "mean of value",
     "dist3": {
      "type": "lollipop",
      "stat": "mean",
@@ -58,7 +58,7 @@
       ]
      ]
     },
-    "filename": "lollipop_v"
+    "filename": "lollipop_value"
    },
    "response": {
     "stat": "mean",

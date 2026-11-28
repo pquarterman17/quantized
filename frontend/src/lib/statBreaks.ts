@@ -1,0 +1,49 @@
+// Value-axis breaks of the half / split violin, paired and (vertical) lollipop plots.
+//
+// The Axis dialog's Y "Break" rows elide a stretch of the plot's Y axis (`lib/axisBreaks.ts`).
+// The value axis of these three plots IS their Y axis, so it breaks the same way, as one broken
+// linear axis. Mirror of `calc/statplots_breaks.py`: the same predicate (`breaksApply`), the same
+// gap (a share of the kept span of the plot's own final domain) and the same positions, pinned
+// by `tests/fixtures/wire/stat_value_breaks.json`. Pure and lazy (the Stat Stage only).
+
+import { breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
+import { normalizeBreaks } from "./axisFormat";
+
+export interface BrokenValueAxis {
+  breaks: AxisBreak[];
+  gap: number;
+  domain: [number, number];
+  /** The forward positions of the domain's two ends. */
+  lo: number;
+  hi: number;
+}
+
+/** THE refusal, called by the stamp (screen) and mirrored by the export request validator:
+ *  a numeric Y axis exists for the half / split violin, paired and a VERTICAL lollipop only (a
+ *  horizontal lollipop's Y axis holds category names, a histogram's holds counts). */
+export function breaksApply(mode: string, horizontal?: boolean): boolean {
+  if (mode === "sideviolin" || mode === "paired") return true;
+  return mode === "lollipop" && !horizontal;
+}
+
+/** The broken axis over `domain` (the plot's final Y domain), or null for no valid break or a
+ *  degenerate domain. */
+export function valueAxis(raw: unknown, domain: readonly [number, number]): BrokenValueAxis | null {
+  const breaks = normalizeBreaks(raw);
+  const [d0, d1] = domain;
+  if (!breaks || !Number.isFinite(d0) || !Number.isFinite(d1) || !(d1 > d0)) return null;
+  const gap = breakGap(breaks, d0, d1);
+  const lo = breakForward(d0, breaks, gap);
+  const hi = breakForward(d1, breaks, gap);
+  return hi > lo ? { breaks, gap, domain: [d0, d1], lo, hi } : null;
+}
+
+/** `v`'s position along the broken axis as a fraction of it (0 at the domain's low end). */
+export function valuePosition(a: BrokenValueAxis, v: number): number {
+  return (breakForward(v, a.breaks, a.gap) - a.lo) / (a.hi - a.lo);
+}
+
+/** The major ticks: never inside a break nor on its edge. */
+export function valueTicks(a: BrokenValueAxis): number[] {
+  return breakTicks(a.domain[0], a.domain[1], a.breaks);
+}

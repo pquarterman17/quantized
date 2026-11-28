@@ -14,11 +14,14 @@ import StatStage from "./StatStage";
 import type { StatDrawData } from "./statRender";
 import type { StatStageState } from "./useStatStage";
 
-const { stateRef } = vi.hoisted(() => ({ stateRef: { current: null as StatStageState | null } }));
+const { stateRef } = vi.hoisted(() => ({ stateRef: { current: null as StatStageState | null, params: undefined as { yBreaks?: unknown } | undefined } }));
 
 vi.mock("./useStatStage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./useStatStage")>()),
-  useStatStage: () => stateRef.current,
+  useStatStage: (params: { yBreaks?: unknown }) => {
+    stateRef.params = params;
+    return stateRef.current;
+  },
 }));
 
 class MockResizeObserver {
@@ -516,5 +519,14 @@ describe("StatStage — the app's figure commands route to its export", () => {
     expect(activeStatExporter({ statMode: true, polarMode: false })).toBe(exportFigure);
     unmount();
     expect(activeStatExporter({ statMode: true, polarMode: false })).toBeNull();
+  });
+
+  it("the focused stage hands the plot's Y-axis breaks to the hook (item 51)", () => {
+    const yFmt = useApp.getState().yFmt;
+    useApp.setState({ yFmt: { ...yFmt, breaks: [[5, 18]] } });
+    stateRef.current = makeState({ mode: "lollipop" });
+    render(<StatStage />);
+    expect(stateRef.params?.yBreaks).toEqual([[5, 18]]);
+    useApp.setState({ yFmt });
   });
 });
