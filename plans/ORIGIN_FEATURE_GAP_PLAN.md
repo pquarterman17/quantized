@@ -13,7 +13,7 @@ evidence stays in the appendix `ORIGIN_STUDENT_GAP_FINDINGS.md`.
 **Contracts:** `ROW_RANGE_CONTRACT.md` (items 31, 34) and `PRESET_BAR_CONTRACT.md` (item 40), both accepted 2026-11-26
 **Related:** `SCIENTIFIC_WORKBENCH_REPLACEMENT_PLAN.md` (cross-product journeys and acceptance criteria; its criteria for items 31, 34, 43, 44 and 47 are booked on those items)
 **Created:** 2026-11-25
-**Updated:** 2026-11-28 (wave 18 closed: #1246–#1253, seven residue lanes plus pass 15's U3; item 51 keeps a smaller remainder; 16 items open; the owner answered U3: the map jobs follow the focused map window. Before that, wave 17 closed: #1241–#1244; items 39 and 44 complete; acceptance pass 15 found 0 broken and 0 wrong; OG24 opened)
+**Updated:** 2026-11-28 (acceptance pass 16 over waves 17 and 18, on `b887542b4`: 0 broken, 2 wrong, 1 cosmetic, 4 usability; every pass 15 fix holds; the findings are booked under item 51 for wave 19. Before that, wave 18 closed: #1246–#1253; the owner answered U3: the map jobs follow the focused map window. Before that, wave 17 closed: #1241–#1244; items 39 and 44 complete; acceptance pass 15 found 0 broken and 0 wrong; OG24 opened)
 **Baseline:** `origin/main` at `0f4b7bac0` (v0.45.0 + #1032)
 
 ---
@@ -130,6 +130,7 @@ design-heavy.
 
 ### Running a lane wave
 
+- **A refusal is one predicate, called by the screen and the export (pass 16).** #1251 refused per-point text on a facet grid that greys excluded rows, but only the screen asked (`MultiPanelStage` passes the grey state); the export's flag (`figureSpec.ts`) names a group or an encoding only, so the export drew the letters the screen refused, and the reason sat in a Plot details note a facet grid cannot reach. Pass the same inputs to one shared check from both sides, pin it with a test that builds both, and show the reason where the refused thing would be.
 - **A change to a shared path runs that path's tests, wherever they live (wave 18).** Three of eight lane PRs failed CI in tests their lane never ran. #1248's text-pick check also caught response picks (`analysisselection/statisticsInputSummary.test.tsx`); #1250's exact break y domain clipped error bars and counted overlays (`test_figure_break_errorbars.py`, `test_export_overlay_autoscale.py`), so it was split out; #1252's multi-channel axis title reached the CDF and item 20's plots through the shared `useStatStage` (`statCdfParity`, `statDist3Parity`). Before finishing, grep the changed function's name across `tests/` and `frontend/src`, run every file that names it, and say which callers a widening applies to.
 - **A formula-grammar change adds a case to the tree-printer corpus (wave 18).** #1246 parsed `savgol`'s bare mode word, but the unit and error-propagation tree printed it quoted, which the evaluator refuses. `derivedExprAst.test.ts` round-trips print(parse(e)) only over its corpus, which had no such case; review caught it, and the case is there now.
 - **A changed dialog needs its e2e specs run (2026-11-28).** #1211 relabelled one confirm button and turned main's e2e red; no spec used a renamed label, so the lane never looked. A lane that changes a dialog's fields, buttons or confirm label, or adds a step to a command, greps `frontend/e2e/specs` for the command or dialog name and runs the matches. Where the e2e app cannot load locally, it names the specs so their CI run is watched.
@@ -253,10 +254,11 @@ avoid:
     for R2's +1.1 kB; about 8.5 kB of headroom remains (`BUNDLE_HEADROOM.md` holds the figures).
   - **A flaky test is booked, not retried until green:** `CurveFitPanel.york.test.tsx` was, and #1152 forced and fixed its race.
 
-**Next wave candidates (ungated):** acceptance pass 16 over waves 17 and 18 (item 47; copy pass 15's harness
-forward). Then wave 19, anchored on the plot tools on turned plots (#1225), with item 51's remainder: Facet by a text
-column and the other By pickers, the axis-break export y range, propagated errors and `fit()` in scripts, Stat-stage
-break and inset panels, and per-panel row windows. OG24 is open but blocks nothing; OG15 and OG23 are to be revisited after the owner tests them.
+**Next wave candidates (ungated):** wave 19: pass 16's two wrong values first (text symbols on a greyed facet grid,
+Sibson on the hull edge), with its cosmetic and usability findings; the plot tools on turned plots (#1225); and item
+51's remainder: Facet by a text column and the other By pickers, the axis-break export y range, propagated errors and
+`fit()` in scripts, Stat-stage break and inset panels, and per-panel row windows. Then acceptance pass 17 over wave 19
+(item 47; pass 16's harness is local to the PC, under `.claude/acceptance/`). OG24 is open but blocks nothing; OG15 and OG23 are to be revisited after the owner tests them.
 
 ### Resolved decisions
 
@@ -378,8 +380,8 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
 
 | # | Item | Workstream | Why first | Model |
 |---|------|------------|-----------|-------|
-| 47 | Pass 16 over waves 17 and 18, plus what pass 15 did not reach: #1207 spatial-panel windows, Volume's trapezoid and backgrounds, gridding beyond Linear, a Variability chart with text factors | W2 | Every pass so far found a defect behind a green suite | Sonnet 5.5 |
-| 51 | Wave 19: the plot tools on turned plots, and item 51's remainder | W4 | Booked from the wave 16–18 lanes' own Not done lists | Sonnet 5.5 |
+| 51 | Wave 19: pass 16's two wrong values first, then the plot tools on turned plots and item 51's remainder | W4 | A visible wrong value blocks; the rest is booked from the wave 16–18 lanes' own Not done lists | Sonnet 5.5 |
+| 47 | Pass 17 over wave 19, plus what pass 16 did not reach: #1207's spatial panel set, a bootstrap Distribution interval's round trip, #1241 in classic Map, a polygon volume with a plane background | W2 | Every pass so far found a defect behind a green suite | Sonnet 5.5 |
 | 9 | The 23 functions Origin cannot fit headless and the other fit-library remainders | W1 | Imported fits cannot find the functions yet | Sonnet 5.5 on the Origin PC |
 ---
 
@@ -459,7 +461,7 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - [x] Text columns as point labels (#1075; persisted, remap-safe, exported)
     - [x] Follow-ups: `min_snr` and a follow-the-peak window in Align to peak (#1076), the map-peaks minimum label and `n_merged` (#1076), jitter-tolerant cell labels with an Inspector note (#1080)
     - [x] Point-label font sizes: labels are drawn at the export's size relative to the ticks, so a crowded label lands in the same slot (#1115)
-    - [ ] Not yet exercised: the map formula and extraction jobs (#32) and the Curve measurements panel's own modes, including intersection (#2). The third pass covered the clipboard, conditional formats, ROI volume, the tangent baseline, the derivative finder, Change Worksheet and repeat; all work
+    - [x] The map formula and extraction jobs (#32) and the Curve measurements panel's own modes, intersection included (#2): pass 15 found them equal to numpy and scipy. The third pass covered the clipboard, conditional formats, ROI volume, the tangent baseline, the derivative finder, Change Worksheet and repeat; all work
     - [x] The same pass over wave 4 (2026-11-26, on `10091c0e3`): 15 work, 3 cosmetic, 1 wrong (an Align to peak false peak on a sloped baseline), with the earlier fixes re-verified in the app; fixed in #1082 and #1084
     - [x] The same pass over wave 5 (2026-11-26, on `f3a93abe2`, scripted by the replacement plan's journey): 38 work, 14 cosmetic, 1 wrong (Curve Fit ignored its range under the window layout's auto-pin, fixed in #1100); the cosmetics fixed in #1101, including the unreachable stack-total and X-error controls
     - [x] The same pass over wave 6 (#1089–#1101), pass 4 (2026-11-27): 0 broken, 3 wrong, 10 cosmetic. Fixed: W1 (#1116), W2, C4 and C8 (#1118), W3, C7 and C10 (#1119), C1, C2 and C3 (#1117: X leads the ternary composition only on evidence), C5 (#1121); gadget markers now sit on their curve's own Y scale (#1121)
@@ -484,7 +486,8 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - [x] Pass 12 over #1211–#1220 (2026-11-28, on `e0a8b43ba`): 2 broken, 1 wrong, 5 cosmetic. Fixed in #1227: the Sample gallery's cards stacked on one spot, Map stack fit crashed with no maps, text symbols were missing from a colour-by scatter's export, Show formulas from the palette missed the side-by-side Data pane, the heat-map sample opened a stray plot, the solver's zero-derivative wording, facet export axes starting at 0 (a rug's axes-fraction collection was read as error-bar ends)
     - [x] A CI flake (a Column list rename on a protected sheet) was a real race: a text field's mount-time draft reset could overwrite the first keystrokes (#1228, forced-race test); the same shape fixed in six more fields, the annotation text dialog among them, and a guard test that passed vacuously now reads the real stylesheets (#1229)
     - [x] Pass 13 over #1221–#1230 (2026-11-28, on `0237e549a`): 4 broken, 7 usability; every number checked matched numpy. The broken: the Column list lost focus on the first key, Edit annotation text reopened after Enter, a Stat stage error covered its own mode tabs, and the group and facet pickers ignored CSV text columns (so the #1223 facet variants were unreachable from a plain CSV)
-    - [ ] Pass 13's fixes (lane running), then acceptance pass 14 over #1231 onward
+    - [x] Pass 13's fixes (#1234); passes 14 and 15 and their fixes are recorded under item 51
+    - [x] Pass 16 over waves 17 and 18 (#1241–#1253) and pass 15's not-reached list (2026-11-28, on `b887542b4`): about 45 checks, 0 broken, 2 wrong, 1 cosmetic, 4 usability; every pass 15 fix holds. Volume over a region (6 rule and background pairs), five more gridding methods, a Variability chart and Pareto by text columns, and #1207's facet row window all equal numpy, scipy or pandas. The findings are booked under item 51
     - [x] Owner gates OG15–OG21 built (2026-11-27): Curve Fit docks in the right column after Style at a 0.6 share, one flip point `RIGHT_DOCKED_TOOLS` (#1148, provisional); a "Toolbar button labels" preference, off by default (#1147); Python 3.14 nightly (#1145); the macOS nightly's ternary wire tests compare floats at rel 1e-9 (#1146)
     - [x] Toolbar button labels on the Map toolbar; the Data window toolbar needed none, since every action already shows its word (#1212)
     - [x] The macOS legs are green after #1146: a full-matrix run on main passed all nine backend legs (Windows, Ubuntu, macOS × Python 3.11, 3.13, 3.14), 2026-11-27
@@ -576,6 +579,11 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - [x] Pass 15's findings (#1252, #1253): far-tail p-values use the survival function on every ANOVA, regression and t path and equal scipy at rtol 1e-9; a multi-channel Stat Box titles its axis over every channel; a break plot lists its curves, and removing the break is one undo step with a toast; Pareto defaults to a usable category; replacing a style template asks first; a stale snapshot result's Library row says Out of date; the map jobs act on the focused map window (owner, 2026-11-28)
     - [x] Staleness (#1249): the raw source fingerprint carries the text cells, for linked recalc outputs and fit freshness; a numeric-only record stays comparable, so no saved fit turns stale on load
     - [x] CSV time of day (#1250): direct CSV import reads every time-of-day column, and AM/PM, as the wizard does
+    - [ ] Pass 16's findings (2026-11-28):
+      - W1 (#1251): on a facet grid that greys excluded rows, the screen refuses per-point text and draws the literal symbol, while the export draws the letters; the refusal's reason is in a Plot details note that a facet grid cannot reach. One predicate for both sides (the screen passes `excludedDisplay === "grey"`, the export's flag does not), and the reason shown on the grid
+      - W2: Natural neighbour (Sibson) is off on the convex hull: a query on a hull edge is collinear with that edge only up to rounding (det 2.8e-14, not 0), so the `ZeroDivisionError` fallback misses it and a far circumcentre skews the stolen areas. On a plane with the box corners, 1 cell of 10,000 is 8.79342 against 8.636364, and 4 more across 20 random sets, all on the hull, none inside. On the hull Sibson reduces to linear interpolation along the edge; test with a tolerance, then pin linear precision on the hull
+      - C: Distribution's Review inputs reads "By: missing" for a CSV text column: `statsInputReviewRows.ts` names any index past the real channels as missing (#1248 widened the picks, not this reader), and its second By row shares it
+      - U: a linked output stays Current after an in-session text edit, and both read Current after a save and reopen (#1249's own gap); a Library click on the map that is already active did not retarget the map jobs (the lane reached that state through a `setActive` setup poke, so reproduce it through clicks first); Vector field and the Variability chart open with unusable default columns
     - [ ] Axis-break export y range: the export pads its y range where the screen uses one exact domain (#1227). A first try (branch `claude/break-ydomain`, split out of #1250) clipped error bars, counted overlays the canvas skips, and dropped the decade rounding on log y, so decide first whether the screen's domain should cover error bars, then pin screen = export
     - [ ] Groupable text columns: By partition, Statistical tests' Group by and factors, and Split by column value… offer text columns (#1248). Open: Facet by column… refuses a text column with the reason (`facetKey` holds a column number); the survival group, season, SPC subgroup and life-by-X pickers list real channels only; a recorded Split step replays by column number
     - [ ] Plot tools: a box on a per-channel stack, a page of other sheets' panels or a split grid refuses; Pan, Measure, Region stats, Integrate, Peak / FWHM and Live fit stay off on turned plots (#1225)
