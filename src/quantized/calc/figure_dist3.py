@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -22,6 +23,7 @@ from quantized.calc.figure_styles import figure_style
 from quantized.calc.statplots_lollipop import lollipop_geometry, lollipop_series
 from quantized.calc.statplots_paired import DIRECTIONS, paired_geometry, paired_series
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_series
+from quantized.calc.statplots_breaks import breaks_apply
 from quantized.calc.statplots_sideviolin import sideviolin_geometry
 from quantized.heavy_import import heavy_imports
 
@@ -213,7 +215,9 @@ def draw_dist3_panel(
     line_width: float,
 ) -> None:
     """Draw one half / split violin, paired or lollipop panel on ``ax`` (a flat figure's only
-    panel, or one panel of a facet grid: ``calc.figure_facets_dist3``)."""
+    panel, or one panel of a facet grid: ``calc.figure_facets_dist3``). ``opts["breaks"]`` elides
+    stretches of the value (Y) axis, sized from the panel's own final domain
+    (``calc.statplots_breaks``)."""
     if kind == "sideviolin":
         draw_sideviolin(ax, data, opts, colors=colors, line_width=line_width)
     elif kind == "paired":
@@ -227,6 +231,11 @@ def draw_dist3_panel(
                       horizontal=bool(opts.get("horizontal", False)),
                       whisker=str(opts.get("whisker", "none")),
                       caps=bool(opts.get("caps", False)))
+    if opts.get("breaks"):
+        if not breaks_apply(kind, opts):
+            raise ValueError("a break needs a numeric Y axis: not a horizontal lollipop")
+        lo, hi = ax.get_ylim()
+        apply_y_breaks(ax, opts["breaks"], extent=(float(lo), float(hi)))
 
 
 def render_dist3_figure(

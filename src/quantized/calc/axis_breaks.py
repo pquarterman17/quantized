@@ -304,12 +304,21 @@ def _draw_marks(ax: Any, breaks: Breaks, right: bool) -> None:
 
 
 def apply_y_breaks(
-    ax: Any, raw_breaks: Any, minor: Any = None, data_axes: Sequence[Any] | None = None
+    ax: Any,
+    raw_breaks: Any,
+    minor: Any = None,
+    data_axes: Sequence[Any] | None = None,
+    extent: tuple[float, float] | None = None,
 ) -> bool:
     """Break ``ax``'s Y axis at ``raw_breaks`` (module doc). Returns whether a
     break was applied -- nothing happens off a linear scale or with no valid
     break. Call after the tick formatter and any typed increment are in
-    place: both are kept."""
+    place: both are kept.
+
+    ``extent`` (a statistics plot, ``calc.figure_dist3_breaks``) sizes the gap
+    from that span instead of the drawn series' points and keeps the axes'
+    own limits: its shapes are polygons and segments the series scan does not
+    read, and its limits are already the plot's final domain."""
     breaks = normalize_breaks(raw_breaks)
     if not breaks or ax.get_yscale() != "linear":
         return False
@@ -319,8 +328,8 @@ def apply_y_breaks(
     step = _typed_step(locator)
     # Panels sharing this y (an X break, `calc.figure_break`) size the gap
     # and the range from ALL their data, as the screen's shared range does.
-    pts = _series_values(list(data_axes) if data_axes else ax)
-    d_lo, d_hi = (float(pts.min()), float(pts.max())) if pts.size else (0.0, 0.0)
+    pts = np.empty(0) if extent else _series_values(list(data_axes) if data_axes else ax)
+    d_lo, d_hi = extent if extent else (float(pts.min()), float(pts.max())) if pts.size else (0.0, 0.0)
     gap = break_gap(breaks, d_lo, d_hi)
     lim = ax.get_ylim()
     ax.set_yscale(
