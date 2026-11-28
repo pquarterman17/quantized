@@ -329,7 +329,7 @@ def apply_y_breaks(
     # Panels sharing this y (an X break, `calc.figure_break`) size the gap
     # and the range from ALL their data, as the screen's shared range does.
     pts = np.empty(0) if extent else _series_values(list(data_axes) if data_axes else ax)
-    d_lo, d_hi = extent if extent else (float(pts.min()), float(pts.max())) if pts.size else (0.0, 0.0)
+    d_lo, d_hi = extent or ((float(pts.min()), float(pts.max())) if pts.size else (0.0, 0.0))
     gap = break_gap(breaks, d_lo, d_hi)
     lim = ax.get_ylim()
     ax.set_yscale(

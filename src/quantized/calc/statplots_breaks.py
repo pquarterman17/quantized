@@ -57,9 +57,9 @@ def value_axis(raw: Any, domain: Sequence[float]) -> dict[str, Any] | None:
 
 
 def value_position(axis: dict[str, Any], v: float) -> float:
-    """``v``'s position along the broken axis as a fraction of the axis (0 at the domain's low end)."""
+    """``v``'s position along the broken axis, as a fraction of it (0 at the domain's low end)."""
     pos = float(break_forward(v, [tuple(b) for b in axis["breaks"]], axis["gap"]))
-    return (pos - axis["lo"]) / (axis["hi"] - axis["lo"])
+    return float((pos - axis["lo"]) / (axis["hi"] - axis["lo"]))
 
 
 def value_ticks(axis: dict[str, Any]) -> list[float]:

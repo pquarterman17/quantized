@@ -178,7 +178,8 @@ def test_export_route_renders_and_validates(name: str) -> None:
     assert sum(1 for _ in ET.fromstring(r.text).iter()) > 10
 
     def code(breaks: Any) -> int:
-        return client.post(URL, json={**req, "dist3": {**req["dist3"], "breaks": breaks}}).status_code
+        body = {**req, "dist3": {**req["dist3"], "breaks": breaks}}
+        return client.post(URL, json=body).status_code
 
     assert code([[1.0, 5.0], [4.0, 9.0]]) == 422  # overlapping
     assert code([[float(i * 10), float(i * 10 + 1)] for i in range(5)]) == 422  # more than four

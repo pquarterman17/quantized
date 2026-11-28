@@ -20,10 +20,10 @@ from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.statplots_breaks import breaks_apply
 from quantized.calc.statplots_lollipop import lollipop_geometry, lollipop_series
 from quantized.calc.statplots_paired import DIRECTIONS, paired_geometry, paired_series
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_series
-from quantized.calc.statplots_breaks import breaks_apply
 from quantized.calc.statplots_sideviolin import sideviolin_geometry
 from quantized.heavy_import import heavy_imports
 
