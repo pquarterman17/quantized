@@ -17,6 +17,7 @@
 
 import { channelLetter } from "./formula";
 import type { TransformParams } from "./transformRun";
+import { resolveSplitColumn } from "./splitTextColumn";
 import type { Dataset } from "./types";
 
 /** The reason `p` can't be replayed on `ds`, or null when it can. */
@@ -32,6 +33,7 @@ export function replayRefusal(p: TransformParams, ds: Dataset): string | null {
       return bad === undefined ? null : missing(bad);
     }
     case "split":
+      if (p.colName !== undefined) return resolveSplitColumn(ds.data, p.col, p.colName) === null ? named(p.colName) : null;
       return p.col < labels.length ? null : missing(p.col);
     case "sims": {
       const need = [p.normalization?.reference, ...(p.background?.keep ?? [])].filter((n): n is string => !!n);

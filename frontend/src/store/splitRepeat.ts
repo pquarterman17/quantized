@@ -5,10 +5,11 @@
 // Every selected dataset must have the column, else nothing is split.
 
 import { rememberRepeat } from "../lib/lastAction";
+import { resolveSplitColumn } from "../lib/splitTextColumn";
 import { replayRefusal } from "../lib/repeatGuards";
 import type { SliceGet } from "./split";
 
-export function rememberSplitRepeat(get: SliceGet, col: number, tolerance: number | undefined): void {
+export function rememberSplitRepeat(get: SliceGet, col: number, tolerance: number | undefined, colName?: string): void {
   if (get().pipelineRunning) return;
   rememberRepeat({
     label: "Split by column value",
@@ -18,10 +19,13 @@ export function rememberSplitRepeat(get: SliceGet, col: number, tolerance: numbe
       if (ids.length === 0) throw new Error("select a dataset first");
       for (const id of ids) {
         const ds = st.datasets.find((d) => d.id === id);
-        const why = ds && replayRefusal({ op: "split", col, tolerance: tolerance ?? null }, ds);
+        const why = ds && replayRefusal({ op: "split", col, ...(colName ? { colName } : {}), tolerance: tolerance ?? null }, ds);
         if (why) throw new Error(`${why}; nothing was split`);
       }
-      for (const id of ids) await get().splitDatasetByColumn(id, col, tolerance);
+      for (const id of ids) {
+        const data = st.datasets.find((d) => d.id === id)!.data;
+        await get().splitDatasetByColumn(id, resolveSplitColumn(data, col, colName) ?? col, tolerance);
+      }
     },
   });
 }

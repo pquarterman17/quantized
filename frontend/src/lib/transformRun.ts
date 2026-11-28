@@ -70,6 +70,7 @@ import type { DataStruct, Dataset } from "./types";
 import { joinWorksheets, stackWorksheet, transposeWorksheet, unstackWorksheet, type AggregateMode, type JoinMode } from "./worksheetTransforms";
 import type { JoinKey, JoinKeyMode } from "./worksheetJoin";
 import { nextDatasetId, type AppState } from "../store/useApp";
+import { resolveSplitColumn } from "./splitTextColumn";
 
 export { transformParamsOf } from "./transformParams";
 export { ALGEBRA_SYMBOL, isInPlaceOp, refsOf, transformStepText };
@@ -97,7 +98,7 @@ export type TransformParams =
   // came from (P2.5 "Metadata → factors"); absent = no such column.
   | { op: "merge"; with: DatasetRef[]; match?: AppendMatch; sourceFactor?: string }
   | { op: "algebra"; operation: string; interp: string; with: DatasetRef }
-  | { op: "split"; col: number; tolerance: number | null }
+  | { op: "split"; col: number; colName?: string; tolerance: number | null }
   | ResampleParams
   | SigopParams
   | SpectrogramParams
@@ -366,8 +367,11 @@ export async function runTransform(
   skipDuplicate = false,
 ): Promise<TransformOutcome | null> {
   if (p.op === "split") {
-    if (!s().datasets.some((d) => d.id === primaryId)) throw new Error("the input dataset is unavailable");
-    const ids = await s().splitDatasetByColumn(primaryId, p.col, p.tolerance ?? undefined);
+    const src = s().datasets.find((d) => d.id === primaryId);
+    if (!src) throw new Error("the input dataset is unavailable");
+    const col = resolveSplitColumn(src.data, p.col, p.colName);
+    if (col === null) throw new Error(`"${src.name}" has no text column named "${p.colName}"`);
+    const ids = await s().splitDatasetByColumn(primaryId, col, p.tolerance ?? undefined);
     // The store action already said why (a notification): fewer than two
     // groups, or more than the group cap. Point at it rather than guess.
     if (!ids.length) throw new Error("the split was refused — see the notification for why");

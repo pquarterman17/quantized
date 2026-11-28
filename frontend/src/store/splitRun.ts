@@ -5,6 +5,7 @@
 import { childFolders, createFolder as treeCreateFolder } from "../lib/foldertree";
 import { rememberSplitRepeat } from "./splitRepeat";
 import { lit } from "../lib/macro";
+import { splitColumnName } from "../lib/splitTextColumn";
 import { nextStageTab } from "../lib/stagetab";
 import type { Dataset } from "../lib/types";
 import { refreshFitRefs } from "../lib/derivedFitRefs";
@@ -104,20 +105,22 @@ export async function runSplit(
     splitDialogTargetId: null,
   }));
 
-  get().recordMacro(`Split ${src.name} by column value`, `qz.transform("split", "<active>", ${lit({ col, tolerance: tolerance ?? null })})`, {
+  const colName = splitColumnName(src.data, col); // a text column is recorded by NAME (lib/splitTextColumn.ts)
+  get().recordMacro(`Split ${src.name} by column value`, `qz.transform("split", "<active>", ${lit({ col, ...(colName ? { colName } : {}), tolerance: tolerance ?? null })})`, {
     kind: "transform",
     // Same provenance shape as lib/transformRun.recordedProvenance (not
     // imported, so a split does not also load the whole transform runner).
     params: {
       op: "split",
       col,
+      ...(colName ? { colName } : {}),
       tolerance: tolerance ?? null,
       input: { id, name: src.name },
       inputIsTarget,
       outputs: children.map((c, k) => ({ id: c.id, key: groups[k].label })),
     },
   });
-  rememberSplitRepeat(get, col, tolerance);
+  rememberSplitRepeat(get, col, tolerance, colName);
   get().setStatus(`split "${src.name}" into ${children.length} datasets`);
   toast(`split into ${children.length} datasets`, "ok");
   return children.map((c) => c.id);
