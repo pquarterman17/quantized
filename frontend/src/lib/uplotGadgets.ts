@@ -18,7 +18,7 @@ export { measureWhy } from "./gadgetMarkerPlace";
 
 export type RoiHandle = "left" | "right" | "move";
 
-/** Which part of a committed [lo,hi] band (given in PIXELS) the pointer (also
+/** Which part of a committed [lo,hi] band (given in plot-area CSS px, as `pointerOff` reads the pointer) the pointer (also
  *  pixels) is over, within `tol` px — mirrors uplotOverlays.pickRefLine's
  *  tolerance-based hit-test. Edge checks win over "move" so a narrow band
  *  (edges closer than 2·tol) still exposes both resize handles; ties prefer
@@ -99,8 +99,8 @@ export function quickFitPlugin(
                 }
                 const rect = over.getBoundingClientRect();
                 const pointerPx = pointerOff(u, rect, e, "x");
-                const loPx = u.valToPos(Math.min(c[0], c[1]), "x", true);
-                const hiPx = u.valToPos(Math.max(c[0], c[1]), "x", true);
+                const loPx = u.valToPos(Math.min(c[0], c[1]), "x", false);
+                const hiPx = u.valToPos(Math.max(c[0], c[1]), "x", false);
                 const hit = hitTestRoiHandles(loPx, hiPx, pointerPx);
                 over.style.cursor =
                   hit === "left" || hit === "right" ? "ew-resize" : hit === "move" ? "move" : "crosshair";
@@ -115,8 +115,8 @@ export function quickFitPlugin(
                 const c = current();
                 let hit: RoiHandle | null = null;
                 if (c) {
-                  const loPx = u.valToPos(Math.min(c[0], c[1]), "x", true);
-                  const hiPx = u.valToPos(Math.max(c[0], c[1]), "x", true);
+                  const loPx = u.valToPos(Math.min(c[0], c[1]), "x", false);
+                  const hiPx = u.valToPos(Math.max(c[0], c[1]), "x", false);
                   hit = hitTestRoiHandles(loPx, hiPx, downPx);
                 }
                 dragging = true;
@@ -332,8 +332,8 @@ export function gadgetCursorsPlugin(
                 }
                 const rect = over.getBoundingClientRect();
                 const pointerPx = pointerOff(u, rect, e, "x");
-                const aPx = u.valToPos(c[0], "x", true);
-                const bPx = u.valToPos(c[1], "x", true);
+                const aPx = u.valToPos(c[0], "x", false);
+                const bPx = u.valToPos(c[1], "x", false);
                 over.style.cursor = hitTestCursorHandles(aPx, bPx, pointerPx) != null ? "ew-resize" : "crosshair";
               });
 
@@ -346,8 +346,8 @@ export function gadgetCursorsPlugin(
                 const c = current();
                 let hit: CursorHandle | null = null;
                 if (c) {
-                  const aPx = u.valToPos(c[0], "x", true);
-                  const bPx = u.valToPos(c[1], "x", true);
+                  const aPx = u.valToPos(c[0], "x", false);
+                  const bPx = u.valToPos(c[1], "x", false);
                   hit = hitTestCursorHandles(aPx, bPx, downPx);
                 }
                 dragging = true;
