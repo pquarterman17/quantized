@@ -172,7 +172,10 @@ def test_misplaced_fill_value_is_refused_with_a_reason(expr: str, why: str) -> N
         ("fftlow(A, 0)", "fftlow(): cutoff must be above 0 and at most 0.5 (cycles per row)"),
         ("fftlow(A, 0.6)", "fftlow(): cutoff must be above 0 and at most 0.5"),
         ("fftband(A, 0.3, 0.2)", "fftband(): low and high must satisfy 0 <= low < high <= 0.5"),
-        ("fftband(B, 0.1, 0.2)", "fftband(): the column has blank cells; fill or remove them first"),
+        (
+            "fftband(B, 0.1, 0.2)",
+            "fftband(): the column has blank cells; fill or remove them first",
+        ),
     ],
 )
 def test_filter_values_are_refused_naming_the_function(expr: str, why: str) -> None:
@@ -194,7 +197,8 @@ def test_percfilt_modes_and_rank_rule_match_scipy() -> None:
                 rtol=1e-12,
             )
     np.testing.assert_array_equal(
-        evaluate_formula(DATA, "percfilt(A, 7, 50)"), evaluate_formula(DATA, "percfilt(A, 7, 50, reflect)")
+        evaluate_formula(DATA, "percfilt(A, 7, 50)"),
+        evaluate_formula(DATA, "percfilt(A, 7, 50, reflect)"),
     )
 
 

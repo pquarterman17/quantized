@@ -157,7 +157,8 @@ _MODE_WORDS = {"savgol": SAVGOL_MODES, "percfilt": PERCFILT_MODES}
 
 def _bad_mode(fname: str, mode: str) -> str:
     # The same text as lib/formulaSignal.ts.
-    return f'{fname}(): unknown boundary mode "{mode}"; use {", ".join(_MODE_WORDS[fname])} (a bare word)'
+    words = ", ".join(_MODE_WORDS[fname])
+    return f'{fname}(): unknown boundary mode "{mode}"; use {words} (a bare word)'
 
 
 def _percfilt(y: Vec, window: float, p: float, mode: str = "reflect", cval: float = 0.0) -> Vec:
@@ -190,7 +191,9 @@ def _lowess(y: Vec, x: Vec, frac: float, it: float) -> Vec:
             "(pip install quantized-lab[stats]); it is not installed here"
         ) from err
     order = np.argsort(x, kind="stable")  # ties keep row order, as the app
-    fit = lowess(y[order], x[order], frac=frac, it=passes, delta=0.0, is_sorted=True, return_sorted=False)
+    fit = lowess(
+        y[order], x[order], frac=frac, it=passes, delta=0.0, is_sorted=True, return_sorted=False
+    )
     out = np.empty(len(y))
     out[order] = fit
     return out
@@ -315,7 +318,7 @@ def whole_call(
             val = tok(pos + 2 if neg else pos + 1)
             if val[0] != "num":
                 raise ValueError(_bad_fill(name))
-            mode.append(-float(val[1]) if neg else float(val[1]))  # type: ignore[arg-type]
+            mode.append(-float(val[1]) if neg else float(val[1]))
             pos += 3 if neg else 2
     if tok(pos) != ("op", ")"):
         raise ValueError(
