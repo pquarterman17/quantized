@@ -5,6 +5,7 @@
 // made reads "not picked"; a column that no longer exists reads "missing".
 
 import { analysisColumnName, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import type { StatsTestId } from "../../../lib/api/statsTests";
 import { testDef, type TestParams, type TestSelection } from "../../../lib/statsTests";
 import { moreSettings } from "../../../lib/statsTestsMore";
@@ -25,8 +26,10 @@ function name(dataset: Dataset | null, key: number | null | undefined): string {
   if (key === null || key === undefined) return "not picked";
   // No resolved worksheet (loading / failed): the pick exists but cannot be named.
   if (!dataset) return key < 0 ? "X column" : `column ${key + 1}`;
-  if (key < -1 || key >= dataset.data.labels.length) return "missing";
-  return analysisColumnName(dataset, key);
+  // A group pick may be a CSV text column: an index past the real channels (lib/groupableColumns).
+  const named = withTextGroupChannels(dataset);
+  if (key < -1 || key >= named.data.labels.length) return "missing";
+  return analysisColumnName(named, key);
 }
 
 function names(dataset: Dataset | null, keys: readonly number[]): string {
