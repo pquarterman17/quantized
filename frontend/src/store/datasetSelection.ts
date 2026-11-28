@@ -166,6 +166,9 @@ export function createDatasetSelectionSlice(set: SliceSet, get: SliceGet): Datas
         if (ds && !focusWindowShowing(s, id)) retargetPassiveRebind(s, id, undefined, { protectEdits: true }); // figures audit B1, below
         get().setActive(id);
         set({ stageTab: s.stageTab });
+        // A map whose window is already open comes forward (restored if minimized), so the map jobs, which
+        // follow the map window in use, follow the click (pass 16 U-b). No window is opened for it.
+        if (ds && is2DMap(ds.data) && s.plotWindows.some((w) => w.kind === "map" && w.datasetId === id)) openMapFromLibrary(id);
         return;
       }
       // Window layout only (owner decision 2026-11-24, plan m-1): a parser-flagged
