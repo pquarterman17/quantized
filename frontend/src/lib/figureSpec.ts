@@ -414,7 +414,7 @@ function buildFigureSpecForView(
   // A document whose publication styles are explicitly `null` asked for
   // matplotlib's own styling, so it keeps the preset's line width too.
   // Item 24: per-point texts, read from the sheet's rows (lazy: the marks chunk the canvas loaded to draw them).
-  const texted = marks()?.withSpecTexts(spec, st, data, textSrc, extras.liveDataset, encoding !== null, !!facetYKeys && (encoding !== null || groupCol !== null)) ?? spec;
+  const texted = marks()?.withSpecTexts(spec, st, data, textSrc, extras.liveDataset, encoding !== null, !!facetYKeys && (encoding !== null || groupCol !== null), Boolean(o.greyExcluded)) ?? spec;
   const traced = withCanvasLineWidth(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
