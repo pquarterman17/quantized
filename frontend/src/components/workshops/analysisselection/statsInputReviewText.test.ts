@@ -25,6 +25,15 @@ describe("By rows name a text-column pick", () => {
     expect(value(distributionRows(inputs, { col: 0, byCol: 9, fit: "none" }), "By")).toBe("missing");
   });
 
+  it("a stale response / value pick past the real channels reads missing, never a text column's name", () => {
+    expect(value(distributionRows(inputs, { col: grp, byCol: null, fit: "none" }), "Column")).toBe("missing");
+    expect(value(fitYByXRows(inputs, { xCol: 0, yCol: grp, kind: "oneway", order: 1, band: "confidence", byCol: null }), "Y (response)")).toBe("missing");
+    const sel = { ...DEFAULT_SELECTION, x: grp, byCol: grp, groupMode: "category" as const };
+    const rows = statsTestsRows(inputs, { testId: "dunnett", sel, params: DEFAULT_PARAMS });
+    expect(value(rows, "Value")).toBe("missing");
+    expect(value(rows, "Groups by")).toBe("grp");
+  });
+
   it("Statistical tests' Groups by", () => {
     const sel = { ...DEFAULT_SELECTION, x: 0, byCol: grp, groupMode: "category" as const };
     const rows = statsTestsRows(inputs, { testId: "dunnett", sel, params: DEFAULT_PARAMS });
