@@ -30,7 +30,7 @@ export interface FactorDefaults {
   a: number;
   b: number;
   response: number;
-  /** False when fewer than two factor candidates exist: the picks are placeholders the panel must not run. */
+  /** False when fewer than two factor candidates exist: the picks are placeholders the tool must not run. */
   ok: boolean;
 }
 
@@ -46,8 +46,8 @@ function responseFor(ds: Dataset | null, avoid: number[]): number {
 export function factorDefaults(ds: Dataset | null): FactorDefaults {
   const [first, second] = factorCandidates(ds);
   const ok = first !== undefined && second !== undefined;
+  // Placeholders when not ok keep the picks the tool always opened on (the first channel, repeated).
   const a = first ?? 0;
-  // Placeholders when not ok: any other channel, so the three picks stay distinct.
-  const b = second ?? (ds && ds.data.labels.length > 1 ? (a === 0 ? 1 : 0) : a);
-  return { a, b, response: responseFor(ds, [first ?? -99, second ?? b]), ok };
+  const b = second ?? first ?? 0;
+  return { a, b, response: responseFor(ds, [first ?? -99, b]), ok };
 }
