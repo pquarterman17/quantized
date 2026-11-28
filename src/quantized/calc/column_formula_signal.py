@@ -20,7 +20,8 @@ Edge rules, the same as the app:
   padded by repeating the first / last value (Origin's "Repeat" boundary
   condition), i.e. scipy's ``mode="nearest"``. ``mode`` is an optional bare
   word, scipy's ``savgol_filter`` options: ``nearest``, ``mirror``,
-  ``constant`` (pads with 0), ``wrap`` or ``interp``. ``window`` is odd, at
+  ``constant`` (pads with 0, or with the plain number after it:
+  ``constant, -1.5``, scipy's ``cval``), ``wrap`` or ``interp``. ``window`` is odd, at
   least 3 and at most the row count; ``order`` is a whole number below
   ``window``.
 * ``movavg`` / ``movmedian`` / ``movrms`` / ``movsum`` / ``movsd`` ``(A, back,
@@ -103,7 +104,7 @@ def _cumprod(y: Vec) -> Vec:
 SAVGOL_MODES = ("mirror", "nearest", "constant", "wrap", "interp")
 
 
-def _savgol(y: Vec, window: float, order: float, mode: str = "nearest") -> Vec:
+def _savgol(y: Vec, window: float, order: float, mode: str = "nearest", cval: float = 0.0) -> Vec:
     w = _whole("savgol", "window", window, 3)
     p = _whole("savgol", "order", order)
     if w % 2 == 0:
@@ -116,7 +117,11 @@ def _savgol(y: Vec, window: float, order: float, mode: str = "nearest") -> Vec:
         raise ValueError(_bad_mode(mode))
     if not np.all(np.isfinite(y)):
         raise ValueError("savgol(): the column has blank cells; fill or remove them first")
-    return np.asarray(savgol_filter(y, w, p, mode=mode), dtype=float)
+    return np.asarray(savgol_filter(y, w, p, mode=mode, cval=cval), dtype=float)
+
+
+_FILL_ONLY_CONSTANT = "savgol(): a fill value goes only with the constant mode, e.g. savgol(A, 5, 2, constant, 1.5)"
+_BAD_FILL = "savgol(): the fill value after constant must be a plain number, e.g. -1.5"
 
 
 def _bad_mode(mode: str) -> str:
@@ -209,13 +214,22 @@ def whole_call(
             raise ValueError(f"{name}() takes the column and {n_nums} plain numbers")
         nums.append(float(tok(pos + 1)[1]))
         pos += 2
-    mode: list[str] = []
+    mode: list[str | float] = []
     if name in _MODE_FUNCS and tok(pos) == ("op", ","):
         word = tok(pos + 1)
         if word[0] != "name" or str(word[1]) not in SAVGOL_MODES:
             raise ValueError(_bad_mode(str(word[1])))
         mode.append(str(word[1]))
         pos += 2
+        if tok(pos) == ("op", ","):  # `constant, -1.5`: the fill value (scipy cval)
+            if mode[0] != "constant":
+                raise ValueError(_FILL_ONLY_CONSTANT)
+            neg = tok(pos + 1) == ("op", "-")
+            val = tok(pos + 2 if neg else pos + 1)
+            if val[0] != "num":
+                raise ValueError(_BAD_FILL)
+            mode.append(-float(val[1]) if neg else float(val[1]))  # type: ignore[arg-type]
+            pos += 3 if neg else 2
     if tok(pos) != ("op", ")"):
         raise ValueError(
             f"{name}() takes the column and {n_nums} plain numbers"

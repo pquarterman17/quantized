@@ -67,6 +67,16 @@ for col in "AC":
         for w, p in [(3, 0), (5, 2), (7, 3), (9, 2), (23, 4)]:
             want = savgol_filter(COLS[col], w, p, mode=mode)
             cases.append((f"savgol({col}, {w}, {p}, {mode})", want))
+for col in "AC":
+    for cval in (1.5, -2.0, 0.0):
+        for w, p in [(5, 2), (9, 2), (23, 4)]:
+            cases.append(
+                (
+                    f"savgol({col}, {w}, {p}, constant, {cval})",
+                    savgol_filter(COLS[col], w, p, mode="constant", cval=cval),
+                )
+            )
+cases.append(("savgol(A, 5, 2, constant, 7) - A", savgol_filter(A, 5, 2, mode="constant", cval=7.0) - A))
 for mode in ("mirror", "constant", "wrap", "interp"):
     cases.append((f"savgol(x, 5, 2, {mode})", savgol_filter(X, 5, 2, mode=mode)))
 
@@ -154,6 +164,11 @@ doc = {
         "savgol(A, 5, 2, 1)",
         "savgol(A, 5, 2, B)",
         "savgol(A, 5, 2, mirror, wrap)",
+        "savgol(A, 5, 2, mirror, 1.5)",
+        "savgol(A, 5, 2, constant, B)",
+        "savgol(A, 5, 2, constant, 1, 2)",
+        "savgol(A, 5, 2, constant, )",
+        "savgol(A, 5, 2, constant, - B)",
         "savgol(A, 5, 2, Mirror)",
         "movavg(A, 1)",
         "movavg(A + B, 1, 1)",

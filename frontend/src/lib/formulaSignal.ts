@@ -13,7 +13,8 @@
 //                                  equally spaced. By default the ends repeat the first / last
 //                                  value (Origin's "Repeat" boundary; scipy mode="nearest"). The
 //                                  optional bare word is one of scipy's other modes: mirror,
-//                                  constant (pads 0), wrap, interp (polynomial fit of the edge window)
+//                                  constant (pads 0, or the plain number after it: `constant, -1.5`), wrap,
+//                                  interp (polynomial fit of the edge window)
 //
 // The first argument is a bare column (not an expression, not rng() or A[i:j]: a
 // whole-column function has no row range to cut), the rest are plain unsigned
@@ -102,13 +103,13 @@ function edgeFit(y: readonly number[], lo: number, window: number, order: number
 }
 
 /** Savitzky-Golay smoothing. `mode` is scipy's `savgol_filter` boundary mode (default: ends repeat the first / last value). */
-export function savgol(y: readonly number[], window: number, order: number, mode = "nearest"): number[] {
+export function savgol(y: readonly number[], window: number, order: number, mode = "nearest", cval = 0): number[] {
   const w = savgolWeights(window, order);
   const m = (window - 1) / 2;
   const n = y.length;
   const at = (i: number): number => {
     const k = padIndex(mode, i, n);
-    return k < 0 ? 0 : y[k];
+    return k < 0 ? cval : y[k];
   };
   return y.map((_, r) => {
     if (mode === "interp" && r < m) return edgeFit(y, 0, window, order, r);
@@ -117,6 +118,8 @@ export function savgol(y: readonly number[], window: number, order: number, mode
   });
 }
 
+const FILL_ONLY_CONSTANT = "savgol(): a fill value goes only with the constant mode, e.g. savgol(A, 5, 2, constant, 1.5)";
+const BAD_FILL = "savgol(): the fill value after constant must be a plain number, e.g. -1.5";
 const badMode = (v: string | number): string => `savgol(): unknown boundary mode "${v}"; use ${SAVGOL_MODES.join(", ")} (a bare word)`;
 
 function checkSavgol(window: number, order: number, y: readonly number[]): void {
@@ -145,11 +148,21 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
     nums.push(n.v);
   }
   let mode: string | undefined;
+  let cval = 0;
   if (fname === "savgol" && isOp(ops.peek(), ",")) {
     ops.eat();
     const w = ops.eat();
     if (w.t !== "name" || !SAVGOL_MODES.includes(w.v)) throw new Error(badMode(w.v));
     mode = w.v;
+    if (isOp(ops.peek(), ",")) { // `constant, -1.5`: the fill value (scipy cval)
+      if (mode !== "constant") throw new Error(FILL_ONLY_CONSTANT);
+      ops.eat();
+      const neg = isOp(ops.peek(), "-");
+      if (neg) ops.eat();
+      const v = ops.eat();
+      if (v.t !== "num") throw new Error(BAD_FILL);
+      cval = neg ? -v.v : v.v;
+    }
   }
   if (!isOp(ops.peek(), ")")) throw new Error(ARITY[fname] ? `${fname}() takes the column and ${ARITY[fname]} plain numbers` : `${fname}() takes just a column`);
   ops.expectOp(")");
@@ -158,7 +171,7 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
   const compute = (y: readonly number[]): number[] => {
     if (fname === "savgol") {
       checkSavgol(nums[0], nums[1], y);
-      return savgol(y, nums[0], nums[1], mode);
+      return savgol(y, nums[0], nums[1], mode, cval);
     }
     if (fname === "movmax" || fname === "movmin") return movingWindow(fname === "movmax" ? "max" : "min", y, whole(fname, "back", nums[0]), whole(fname, "forward", nums[1]));
     return running(fname as "cummax" | "cummin" | "cumprod", y);

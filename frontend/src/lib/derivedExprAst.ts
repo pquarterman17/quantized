@@ -220,7 +220,7 @@ export function parseExpr(src: string): Node {
   function textArg(fn: string): Node {
     const t = peek();
     if (t?.t === "str") return { k: "str", v: text() };
-    if (fn === "savgol" && t?.t === "name" && SAVGOL_MODES.includes(t.v) && isOp(peek(1), ")")) { // savgol's boundary word, not a column (printed bare)
+    if (fn === "savgol" && t?.t === "name" && SAVGOL_MODES.includes(t.v) && (isOp(peek(1), ")") || (t.v === "constant" && isOp(peek(1), ",")))) { // savgol's boundary word, not a column (printed bare)
       pos++;
       return { k: "str", v: t.v };
     }

@@ -129,3 +129,33 @@ def test_unknown_savgol_mode_is_refused_naming_the_choices(expr: str) -> None:
     why = formula_problem(expr)
     assert why is not None and "unknown boundary mode" in why
     assert "mirror, nearest, constant, wrap, interp" in why
+
+
+def test_savgol_constant_fill_value_is_scipy_cval_and_defaults_to_zero() -> None:
+    from scipy.signal import savgol_filter
+
+    a = DATA.values[:, 0]
+    for cval in (1.5, -2.5, 0.0):
+        np.testing.assert_allclose(
+            evaluate_formula(DATA, f"savgol(A, 7, 2, constant, {cval})"),
+            savgol_filter(a, 7, 2, mode="constant", cval=cval),
+            rtol=1e-12,
+            atol=1e-14,
+        )
+    np.testing.assert_array_equal(
+        evaluate_formula(DATA, "savgol(A, 7, 2, constant)"),
+        evaluate_formula(DATA, "savgol(A, 7, 2, constant, 0)"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("expr", "why"),
+    [
+        ("savgol(A, 5, 2, mirror, 1.5)", "a fill value goes only with the constant mode"),
+        ("savgol(A, 5, 2, constant, B)", "fill value after constant must be a plain number"),
+        ("savgol(A, 5, 2, constant, - B)", "fill value after constant must be a plain number"),
+    ],
+)
+def test_misplaced_fill_value_is_refused_with_a_reason(expr: str, why: str) -> None:
+    got = formula_problem(expr)
+    assert got is not None and why in got
