@@ -57,6 +57,8 @@ const CORPUS = [
   "fit('say \"hi\"', 'p0') + 1",
   "savgol(A, 3, 1) + savgol(B, 3, 1, mirror) - savgol(C, 3, 2, interp)",
   "savgol(A, 3, 1, constant, -1.5) + savgol(B, 3, 1, constant, 2)",
+  "percfilt(A, 3, 50) + percfilt(B, 3, 25, mirror) - percfilt(C, 3, 75, constant, -1.5)",
+  "fftlow(A, 0.2) + fftband(B, 0.1, 0.3)",
 ];
 
 const cols: Record<string, number[]> = { x: [0.5, 1, 1.5], A: [2, -3, 0.25], B: [5, 4, -2], C: [3, 7, 11] };

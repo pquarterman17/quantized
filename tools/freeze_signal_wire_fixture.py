@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import percentile_filter
 from scipy.signal import savgol_filter
 
 OUT = (
@@ -79,6 +80,37 @@ for col in "AC":
 cases.append(("savgol(A, 5, 2, constant, 7) - A", savgol_filter(A, 5, 2, mode="constant", cval=7.0) - A))
 for mode in ("mirror", "constant", "wrap", "interp"):
     cases.append((f"savgol(x, 5, 2, {mode})", savgol_filter(X, 5, 2, mode=mode)))
+
+
+for col in "AC":
+    for w in (3, 5, 9, 23):
+        for pct in (0, 25, 50, 90, 100):
+            cases.append((f"percfilt({col}, {w}, {pct})", percentile_filter(COLS[col], pct, size=w)))
+for mode in ("reflect", "nearest", "mirror", "constant", "wrap"):
+    for w, pct in [(5, 50), (9, 30)]:
+        cases.append((f"percfilt(A, {w}, {pct}, {mode})", percentile_filter(A, pct, size=w, mode=mode)))
+for cval in (1.5, -2.0):
+    cases.append((f"percfilt(C, 7, 70, constant, {cval})", percentile_filter(C, 70, size=7, mode="constant", cval=cval)))
+cases.append(("percfilt(A, 5, 33.3)", percentile_filter(A, 33.3, size=5)))
+cases.append(("A - percfilt(A, 5, 50)", A - percentile_filter(A, 50, size=5)))
+
+
+def fft_keep(y: np.ndarray, low: float, high: float) -> np.ndarray:
+    """Ideal filter written with the FULL transform and the frequency of bin k as k / n (not rfft / irfft)."""
+    n = len(y)
+    spec = np.fft.fft(y)
+    f = np.array([min(k, n - k) / n for k in range(n)])
+    spec[(f < low) | (f > high)] = 0
+    return np.fft.ifft(spec).real
+
+
+for col in ("A", "C", "x"):
+    y = X if col == "x" else COLS[col]
+    for cut in (0.05, 0.2, 0.3, 0.5):
+        cases.append((f"fftlow({col}, {cut})", fft_keep(y, 0.0, cut)))
+    for lo, hi in [(0.1, 0.3), (0.0, 0.2), (0.21, 0.5), (0.08, 0.12)]:
+        cases.append((f"fftband({col}, {lo}, {hi})", fft_keep(y, lo, hi)))
+cases.append(("A - fftlow(A, 0.2)", A - fft_keep(A, 0.0, 0.2)))
 
 
 def slope_window(y: np.ndarray, back: int, fwd: int) -> np.ndarray:
@@ -170,6 +202,20 @@ doc = {
         "savgol(A, 5, 2, constant, )",
         "savgol(A, 5, 2, constant, - B)",
         "savgol(A, 5, 2, Mirror)",
+        "percfilt(A, 5)",
+        "percfilt(A + B, 5, 50)",
+        "percfilt(A, 5, 50, bogus)",
+        "percfilt(A, 5, 50, mirror, 2)",
+        "percfilt(A, 5, 50, constant, B)",
+        "percfilt(A, 5, 50, reflect, wrap)",
+        "percfilt(A, 5, 50, interp)",
+        "fftlow(A)",
+        "fftlow(A, B)",
+        "fftlow(A, 0.2, 0.3)",
+        "fftband(A, 0.1)",
+        "fftband(A + B, 0.1, 0.2)",
+        "fftband(A, 0.1, 0.2, 0.3)",
+        "fftlow(rng(\"W\"), 0.2)",
         "movavg(A, 1)",
         "movavg(A + B, 1, 1)",
         "movavg(A, -1, 1)",

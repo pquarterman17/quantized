@@ -159,3 +159,50 @@ def test_savgol_constant_fill_value_is_scipy_cval_and_defaults_to_zero() -> None
 def test_misplaced_fill_value_is_refused_with_a_reason(expr: str, why: str) -> None:
     got = formula_problem(expr)
     assert got is not None and why in got
+
+
+@pytest.mark.parametrize(
+    ("expr", "why"),
+    [
+        ("percfilt(A, 4, 50)", "percfilt(): window must be odd"),
+        ("percfilt(A, 0, 50)", "percfilt(): window must be a whole number, 1 or more"),
+        ("percfilt(A, 25, 50)", "percfilt(): window (25) is larger than the column (24 rows)"),
+        ("percfilt(A, 5, 101)", "percfilt(): p must be from 0 to 100"),
+        ("percfilt(B, 5, 50)", "percfilt(): the column has blank cells; fill or remove them first"),
+        ("fftlow(A, 0)", "fftlow(): cutoff must be above 0 and at most 0.5 (cycles per row)"),
+        ("fftlow(A, 0.6)", "fftlow(): cutoff must be above 0 and at most 0.5"),
+        ("fftband(A, 0.3, 0.2)", "fftband(): low and high must satisfy 0 <= low < high <= 0.5"),
+        ("fftband(B, 0.1, 0.2)", "fftband(): the column has blank cells; fill or remove them first"),
+    ],
+)
+def test_filter_values_are_refused_naming_the_function(expr: str, why: str) -> None:
+    assert formula_problem(expr) is None  # the shape is fine; the VALUES are refused
+    with pytest.raises(ValueError) as err:
+        evaluate_formula(DATA, expr)
+    assert why in str(err.value)
+
+
+def test_percfilt_modes_and_rank_rule_match_scipy() -> None:
+    from scipy.ndimage import percentile_filter
+
+    a = DATA.values[:, 0]
+    for mode in ("reflect", "nearest", "mirror", "constant", "wrap"):
+        for pct in (0, 10, 50, 62.5, 100):
+            np.testing.assert_allclose(
+                evaluate_formula(DATA, f"percfilt(A, 7, {pct}, {mode})"),
+                percentile_filter(a, pct, size=7, mode=mode),
+                rtol=1e-12,
+            )
+    np.testing.assert_array_equal(
+        evaluate_formula(DATA, "percfilt(A, 7, 50)"), evaluate_formula(DATA, "percfilt(A, 7, 50, reflect)")
+    )
+
+
+def test_fft_filters_are_inclusive_at_the_cutoff_and_keep_the_mean_in_a_low_pass() -> None:
+    n = 24
+    wave = np.cos(2 * np.pi * 6 * np.arange(n) / n)  # component k = 6, frequency 6 / 24 = 0.25
+    data = DataStruct.create(np.arange(n, dtype=float), (wave + 5.0).reshape(n, 1), labels=["A"])
+    np.testing.assert_allclose(evaluate_formula(data, "fftlow(A, 0.25)"), wave + 5.0, atol=1e-12)
+    np.testing.assert_allclose(evaluate_formula(data, "fftlow(A, 0.24)"), 5.0, atol=1e-12)
+    np.testing.assert_allclose(evaluate_formula(data, "fftband(A, 0.25, 0.3)"), wave, atol=1e-12)
+    np.testing.assert_allclose(evaluate_formula(data, "fftband(A, 0.01, 0.2)"), 0.0, atol=1e-12)

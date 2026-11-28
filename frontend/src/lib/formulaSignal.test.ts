@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyFormulasWithErrors } from "./formula";
 import { headlessFormulaProblem } from "./formulaHeadless";
+import { fft, fftBand, percentileFilter } from "./formulaFilters";
 import { savgolWeights } from "./formulaSignal";
 import { STAT_ENTRIES } from "./formulaStatHelp";
 import { HEADLESS_STAT_NAMES, SAVGOL_MODES, SIGNAL_NAMES } from "./formulaStatNames";
@@ -106,6 +107,64 @@ describe("edge rules", () => {
   });
   it("is not an incremental, row-local formula (it reads other rows)", () => {
     expect(out("savgol(A, 5, 2)").error).toBeUndefined();
+  });
+});
+
+describe("the filter kernels", () => {
+  it("fft agrees with a naive DFT for powers of two and for other lengths (Bluestein)", () => {
+    for (const n of [1, 2, 7, 16, 17, 24, 31]) {
+      const y = Array.from({ length: n }, (_, i) => Math.sin(i * 1.3) + 0.1 * i * i - 2);
+      const re = [...y];
+      const im = new Array<number>(n).fill(0);
+      fft(re, im);
+      for (let k = 0; k < n; k++) {
+        let wr = 0;
+        let wi = 0;
+        y.forEach((v, j) => {
+          wr += v * Math.cos((2 * Math.PI * j * k) / n);
+          wi -= v * Math.sin((2 * Math.PI * j * k) / n);
+        });
+        expect(re[k], `n=${n} k=${k} re`).toBeCloseTo(wr, 9);
+        expect(im[k], `n=${n} k=${k} im`).toBeCloseTo(wi, 9);
+      }
+    }
+  });
+  it("a band that keeps every component returns the column; the mean-only band is the mean", () => {
+    const y = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3]; // 16 rows: the radix-2 path
+    fftBand(y, 0, 0.5).forEach((v, i) => expect(v).toBeCloseTo(y[i], 12));
+    const mean = y.reduce((s, v) => s + v, 0) / y.length;
+    fftBand(y, 0, 0.01).forEach((v) => expect(v).toBeCloseTo(mean, 12));
+  });
+  it("the cutoff is inclusive: a component exactly at k / n is kept (n = 24, k = 6, 0.25)", () => {
+    const y = Array.from({ length: 24 }, (_, i) => Math.cos((2 * Math.PI * 6 * i) / 24));
+    fftBand(y, 0, 0.25).forEach((v, i) => expect(v).toBeCloseTo(y[i], 12));
+    fftBand(y, 0, 0.24).forEach((v) => expect(v).toBeCloseTo(0, 12));
+  });
+  it("percentile filter picks the order statistic, with scipy's rank rule and boundary words", () => {
+    const y = [5, 1, 4, 2, 3];
+    expect(percentileFilter(y, 3, 50)).toEqual([5, 4, 2, 3, 3]); // scipy percentile_filter(y, 50, size=3)
+    expect(percentileFilter(y, 3, 0)).toEqual([1, 1, 1, 2, 2]);
+    expect(percentileFilter(y, 3, 100)).toEqual([5, 5, 4, 4, 3]);
+    expect(percentileFilter(y, 3, 50, "constant", -10)).toEqual([1, 4, 2, 3, 2]); // pads -10
+    expect(percentileFilter(y, 3, 50, "wrap")).toEqual([3, 4, 2, 3, 3]);
+  });
+});
+
+describe("percfilt / fftlow / fftband reasons", () => {
+  it.each([
+    ["percfilt(A, 4, 50)", "percfilt(): window must be odd"],
+    ["percfilt(A, 0, 50)", "percfilt(): window must be a whole number, 1 or more"],
+    ["percfilt(A, 25, 50)", "percfilt(): window (25) is larger than the column (24 rows)"],
+    ["percfilt(A, 5, 101)", "percfilt(): p must be from 0 to 100"],
+    ["percfilt(B, 5, 50)", "percfilt(): the column has blank cells; fill or remove them first"],
+    ["percfilt(A, 5, 50, bogus)", 'percfilt(): unknown boundary mode "bogus"; use reflect, nearest, mirror, constant, wrap (a bare word)'],
+    ["percfilt(A, 5, 50, wrap, 1)", "percfilt(): a fill value goes only with the constant mode, e.g. constant, 1.5"],
+    ["fftlow(A, 0)", "fftlow(): cutoff must be above 0 and at most 0.5 (cycles per row)"],
+    ["fftlow(A, 0.6)", "fftlow(): cutoff must be above 0 and at most 0.5 (cycles per row)"],
+    ["fftband(A, 0.3, 0.2)", "fftband(): low and high must satisfy 0 <= low < high <= 0.5 (cycles per row)"],
+    ["fftband(B, 0.1, 0.2)", "fftband(): the column has blank cells; fill or remove them first"],
+  ])("%s", (expr, why) => {
+    expect(out(expr).error).toBe(why);
   });
 });
 

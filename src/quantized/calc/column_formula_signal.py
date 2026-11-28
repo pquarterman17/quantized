@@ -24,6 +24,19 @@ Edge rules, the same as the app:
   ``constant, -1.5``, scipy's ``cval``), ``wrap`` or ``interp``. ``window`` is odd, at
   least 3 and at most the row count; ``order`` is a whole number below
   ``window``.
+* ``percfilt(A, window, p[, mode[, fill]])``: scipy's ``percentile_filter``
+  over the ``window`` rows centred on each row (no interpolation: the value of
+  rank ``floor(window * p / 100)``, so ``p`` 50 is the median, 0 the minimum
+  and 100 the maximum). ``window`` is odd and at most the row count, ``p`` is
+  from 0 to 100, the column has no blanks. ``mode`` is scipy.ndimage's:
+  ``reflect`` (the default), ``nearest``, ``mirror``, ``constant`` (pads 0, or
+  the plain number after it) or ``wrap``.
+* ``fftlow(A, cutoff)`` / ``fftband(A, low, high)``: an ideal (brick-wall) FFT
+  filter of a column with no blanks, rows equally spaced. Component ``k`` of
+  ``n`` rows has frequency ``k / n`` in CYCLES PER ROW (Nyquist is 0.5); the
+  components with ``low <= k / n <= high`` are kept and the rest zeroed
+  (``fftlow`` is ``low = 0``, so it keeps the mean). Computed as
+  ``irfft(rfft(a) * mask, n)``.
 * ``movavg`` / ``movmedian`` / ``movrms`` / ``movsum`` / ``movsd`` ``(A, back,
   fwd)`` and ``movslope`` (the slope of A against ``x`` over the window), and
   ``emovavg(A, n)`` (alpha = 2 / (n + 1), seeded with the first finite value;
@@ -44,6 +57,7 @@ from collections.abc import Callable, Mapping
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.ndimage import percentile_filter
 from scipy.signal import savgol_filter
 
 Vec = NDArray[np.float64]
@@ -114,19 +128,57 @@ def _savgol(y: Vec, window: float, order: float, mode: str = "nearest", cval: fl
     if w > len(y):
         raise ValueError(f"savgol(): window ({w}) is larger than the column ({len(y)} rows)")
     if mode not in SAVGOL_MODES:
-        raise ValueError(_bad_mode(mode))
+        raise ValueError(_bad_mode("savgol", mode))
     if not np.all(np.isfinite(y)):
         raise ValueError("savgol(): the column has blank cells; fill or remove them first")
     return np.asarray(savgol_filter(y, w, p, mode=mode, cval=cval), dtype=float)
 
 
-_FILL_ONLY_CONSTANT = "savgol(): a fill value goes only with the constant mode, e.g. savgol(A, 5, 2, constant, 1.5)"
-_BAD_FILL = "savgol(): the fill value after constant must be a plain number, e.g. -1.5"
+def _fill_only_constant(fname: str) -> str:
+    return f"{fname}(): a fill value goes only with the constant mode, e.g. constant, 1.5"
 
 
-def _bad_mode(mode: str) -> str:
+def _bad_fill(fname: str) -> str:
+    return f"{fname}(): the fill value after constant must be a plain number, e.g. -1.5"
+
+
+PERCFILT_MODES = ("reflect", "nearest", "mirror", "constant", "wrap")
+_MODE_WORDS = {"savgol": SAVGOL_MODES, "percfilt": PERCFILT_MODES}
+
+
+def _bad_mode(fname: str, mode: str) -> str:
     # The same text as lib/formulaSignal.ts.
-    return f'savgol(): unknown boundary mode "{mode}"; use {", ".join(SAVGOL_MODES)} (a bare word)'
+    return f'{fname}(): unknown boundary mode "{mode}"; use {", ".join(_MODE_WORDS[fname])} (a bare word)'
+
+
+def _percfilt(y: Vec, window: float, p: float, mode: str = "reflect", cval: float = 0.0) -> Vec:
+    w = _whole("percfilt", "window", window, 1)
+    if w % 2 == 0:
+        raise ValueError("percfilt(): window must be odd")
+    if w > len(y):
+        raise ValueError(f"percfilt(): window ({w}) is larger than the column ({len(y)} rows)")
+    if p > 100:
+        raise ValueError("percfilt(): p must be from 0 to 100")
+    if not np.all(np.isfinite(y)):
+        raise ValueError("percfilt(): the column has blank cells; fill or remove them first")
+    return np.asarray(percentile_filter(y, p, size=w, mode=mode, cval=cval), dtype=float)
+
+
+def _fft_band(fname: str, y: Vec, low: float, high: float) -> Vec:
+    ok = 0 < high <= 0.5 if fname == "fftlow" else 0 <= low < high <= 0.5
+    if not ok:
+        raise ValueError(
+            f"{fname}(): cutoff must be above 0 and at most 0.5 (cycles per row)"
+            if fname == "fftlow"
+            else f"{fname}(): low and high must satisfy 0 <= low < high <= 0.5 (cycles per row)"
+        )
+    if len(y) < 2:
+        raise ValueError(f"{fname}(): needs at least 2 rows")
+    if not np.all(np.isfinite(y)):
+        raise ValueError(f"{fname}(): the column has blank cells; fill or remove them first")
+    spec = np.fft.rfft(y)
+    freq = np.arange(len(spec)) / len(y)
+    return np.asarray(np.fft.irfft(spec * ((freq >= low) & (freq <= high)), len(y)), dtype=float)
 
 
 def _sd(w: Vec) -> float:
@@ -171,6 +223,9 @@ WHOLE_COLUMN_FUNCS: dict[str, tuple[Callable[..., Vec], int]] = {
     "cummin": (_running(min), 0),
     "cumprod": (_cumprod, 0),
     "savgol": (_savgol, 2),
+    "percfilt": (_percfilt, 2),
+    "fftlow": (lambda y, cutoff: _fft_band("fftlow", y, 0.0, cutoff), 1),
+    "fftband": (lambda y, low, high: _fft_band("fftband", y, low, high), 2),
     "movavg": (_moving("movavg", lambda w: float(np.mean(w)), True), 2),
     "movmedian": (_moving("movmedian", lambda w: float(np.median(w)), True), 2),
     "movrms": (_moving("movrms", lambda w: float(np.sqrt(np.mean(w * w))), True), 2),
@@ -180,7 +235,6 @@ WHOLE_COLUMN_FUNCS: dict[str, tuple[Callable[..., Vec], int]] = {
     "emovavg": (_emovavg, 1),
 }
 _NEEDS_X = {"movslope"}  # also reads the x column, which the app reads as `x`
-_MODE_FUNCS = {"savgol"}  # takes an optional trailing bare word
 
 
 def whole_call(
@@ -215,19 +269,19 @@ def whole_call(
         nums.append(float(tok(pos + 1)[1]))
         pos += 2
     mode: list[str | float] = []
-    if name in _MODE_FUNCS and tok(pos) == ("op", ","):
+    if name in _MODE_WORDS and tok(pos) == ("op", ","):
         word = tok(pos + 1)
-        if word[0] != "name" or str(word[1]) not in SAVGOL_MODES:
-            raise ValueError(_bad_mode(str(word[1])))
+        if word[0] != "name" or str(word[1]) not in _MODE_WORDS[name]:
+            raise ValueError(_bad_mode(name, str(word[1])))
         mode.append(str(word[1]))
         pos += 2
         if tok(pos) == ("op", ","):  # `constant, -1.5`: the fill value (scipy cval)
             if mode[0] != "constant":
-                raise ValueError(_FILL_ONLY_CONSTANT)
+                raise ValueError(_fill_only_constant(name))
             neg = tok(pos + 1) == ("op", "-")
             val = tok(pos + 2 if neg else pos + 1)
             if val[0] != "num":
-                raise ValueError(_BAD_FILL)
+                raise ValueError(_bad_fill(name))
             mode.append(-float(val[1]) if neg else float(val[1]))  # type: ignore[arg-type]
             pos += 3 if neg else 2
     if tok(pos) != ("op", ")"):

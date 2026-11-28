@@ -19,6 +19,9 @@ const SG52 = [2.2285714285714273, 2.542857142857142, 1.9428571428571415, 2.71428
 const SG52_MIRROR = [1.457142857142856, 2.7142857142857135, 1.9428571428571415, 2.714285714285712, 5.342857142857141, 6.171428571428569, 5.2571428571428545, 4.285714285714284, 4.914285714285712, 3.6857142857142833, 5.34285714285714, 6.799999999999997];
 // scipy.signal.savgol_filter(Y, 5, 2, mode="constant", cval=-2.5)
 const SG52_CVAL = [0.814285714285714, 3.014285714285714, 1.9428571428571415, 2.714285714285712, 5.342857142857141, 6.171428571428569, 5.2571428571428545, 4.285714285714284, 4.914285714285712, 3.6857142857142833, 5.985714285714284, 4.699999999999999];
+// scipy.ndimage.percentile_filter(Y, 75, size=5, mode="mirror"); np.fft.irfft(rfft(Y) * (0.05 <= k/12 <= 0.2), 12)
+const PF5_75_MIRROR = [4, 3, 4, 5, 5, 6, 6, 6, 5, 6, 5, 5];
+const FFTBAND = [-0.199358737117772, -2.166666666666666, -2.760362971081845, -1.394337567297406, 0.7723290993692601, 1.9389957660359265, 1.3660254037844388, 2.9605947323337506e-16, -0.5729703622514881, 0.22767090063073972, 1.3943375672974059, 1.3943375672974059];
 const MOVAVG11 = [2, 8 / 3, 2, 10 / 3, 5, 16 / 3, 17 / 3, 13 / 3, 14 / 3, 13 / 3, 16 / 3, 6.5];
 const CUMMAX = [3, 3, 4, 4, 5, 9, 9, 9, 9, 9, 9, 9];
 
@@ -104,6 +107,28 @@ describe("signal functions through Set Column Values", () => {
     await user.click(await screen.findByRole("button", { name: "Add column" }));
     await waitFor(() => expect(ds().formulas?.length).toBe(1));
     near(newCol(), SG52_CVAL);
+  });
+
+  it("percfilt(A, 5, 75, mirror) matches scipy's percentile_filter; a bad p is an alert", async () => {
+    const user = userEvent.setup();
+    render(<Host target={{ kind: "new" }} />);
+    fireEvent.change(formulaBox(), { target: { value: "percfilt(A, 5, 175, mirror)" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("percfilt(): p must be from 0 to 100");
+    expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled();
+    fireEvent.change(formulaBox(), { target: { value: "percfilt(A, 5, 75, mirror)" } });
+    await user.click(await screen.findByRole("button", { name: "Add column" }));
+    await waitFor(() => expect(ds().formulas?.length).toBe(1));
+    near(newCol(), PF5_75_MIRROR);
+  });
+
+  it("fftband(A, 0.05, 0.2) through the formula bar matches numpy's rfft / irfft", async () => {
+    const user = userEvent.setup();
+    render(<WorksheetPane datasetId="b" />);
+    await user.type(screen.getByRole("textbox", { name: "Formula" }), "fftband(A, 0.05, 0.2)");
+    await user.click(screen.getByRole("button", { name: "Add column" }));
+    await waitFor(() => expect(ds().formulas?.length).toBe(1));
+    expect(ds().formulaErrors ?? {}).toEqual({});
+    near(newCol(), FFTBAND);
   });
 
   it("movavg(A, 1, 1) through the formula bar matches numpy (the same numbers the exported script gives)", async () => {
