@@ -13,7 +13,7 @@ evidence stays in the appendix `ORIGIN_STUDENT_GAP_FINDINGS.md`.
 **Contracts:** `ROW_RANGE_CONTRACT.md` (items 31, 34) and `PRESET_BAR_CONTRACT.md` (item 40), both accepted 2026-11-26
 **Related:** `SCIENTIFIC_WORKBENCH_REPLACEMENT_PLAN.md` (cross-product journeys and acceptance criteria; its criteria for items 31, 34, 43, 44 and 47 are booked on those items)
 **Created:** 2026-11-25
-**Updated:** 2026-11-28 (wave 17 closed: #1241–#1244; items 39 and 44 complete; 16 items open; acceptance pass 15 found 0 broken and 0 wrong; OG24 opened; wave 18 booked under item 51. Before that, wave 16 closed: #1186–#1238; 15 items completed overnight; 18 items open including the new item 51 for the wave's residue; OG22 and seven follow-ups answered; OG15 and OG23 to revisit after testing)
+**Updated:** 2026-11-28 (wave 18 closed: #1246–#1253, seven residue lanes plus pass 15's U3; item 51 keeps a smaller remainder; 16 items open; the owner answered U3: the map jobs follow the focused map window. Before that, wave 17 closed: #1241–#1244; items 39 and 44 complete; acceptance pass 15 found 0 broken and 0 wrong; OG24 opened)
 **Baseline:** `origin/main` at `0f4b7bac0` (v0.45.0 + #1032)
 
 ---
@@ -130,6 +130,8 @@ design-heavy.
 
 ### Running a lane wave
 
+- **A change to a shared path runs that path's tests, wherever they live (wave 18).** Three of eight lane PRs failed CI in tests their lane never ran. #1248's text-pick check also caught response picks (`analysisselection/statisticsInputSummary.test.tsx`); #1250's exact break y domain clipped error bars and counted overlays (`test_figure_break_errorbars.py`, `test_export_overlay_autoscale.py`), so it was split out; #1252's multi-channel axis title reached the CDF and item 20's plots through the shared `useStatStage` (`statCdfParity`, `statDist3Parity`). Before finishing, grep the changed function's name across `tests/` and `frontend/src`, run every file that names it, and say which callers a widening applies to.
+- **A formula-grammar change adds a case to the tree-printer corpus (wave 18).** #1246 parsed `savgol`'s bare mode word, but the unit and error-propagation tree printed it quoted, which the evaluator refuses. `derivedExprAst.test.ts` round-trips print(parse(e)) only over its corpus, which had no such case; review caught it, and the case is there now.
 - **A changed dialog needs its e2e specs run (2026-11-28).** #1211 relabelled one confirm button and turned main's e2e red; no spec used a renamed label, so the lane never looked. A lane that changes a dialog's fields, buttons or confirm label, or adds a step to a command, greps `frontend/e2e/specs` for the command or dialog name and runs the matches. Where the e2e app cannot load locally, it names the specs so their CI run is watched.
 - **A lane that could not run its e2e keeps auto-merge off until the PR's E2E is in (wave 17).** E2E is not a required check, so #1243 merged with two red shards: it had changed the spec of a dialog it did not convert (the Y3 Axis parameter dialog still confirms with Apply), and #1244 fixed main forward. When a lane edited specs it could not run, arm auto-merge only after its E2E passes.
 - **A fold over a shared stack checks that nothing else moved it (wave 17).** #1243's popup session folded every history entry since its first Apply, so an entry another action pushed in between (a fit finishing, an undo pressed mid-session) would have been reverted with the popup's step. Review caught it; the fix and a test that fails without it landed in the same PR.
@@ -251,14 +253,16 @@ avoid:
     for R2's +1.1 kB; about 8.5 kB of headroom remains (`BUNDLE_HEADROOM.md` holds the figures).
   - **A flaky test is booked, not retried until green:** `CurveFitPanel.york.test.tsx` was, and #1152 forced and fixed its race.
 
-**Next wave candidates (ungated):** wave 18, from item 51: text columns in the remaining group-by pickers; the raw
-fingerprint and text cells; `savgol` boundary modes and the `movavg` family in scripts; the axis-break export range and
-CSV time-of-day columns; lollipop caps and a shared ridgeline scale; the row window on ternary and vector-field figures
-and on colour-by series; and pass 15's fixes. Then the plot tools on turned plots. OG24 is open but blocks nothing;
-OG15 and OG23 are to be revisited after the owner tests them.
+**Next wave candidates (ungated):** acceptance pass 16 over waves 17 and 18 (item 47; copy pass 15's harness
+forward). Then wave 19, anchored on the plot tools on turned plots (#1225), with item 51's remainder: Facet by a text
+column and the other By pickers, the axis-break export y range, propagated errors and `fit()` in scripts, Stat-stage
+break and inset panels, and per-panel row windows. OG24 is open but blocks nothing; OG15 and OG23 are to be revisited after the owner tests them.
 
 ### Resolved decisions
 
+- **2026-11-28 (owner), pass 15's U3:** in windows layout the map jobs (Map gridding's formula and pixel extraction)
+  act on the focused map window's map, not on `activeId`. A Library click still leaves `activeId` alone (m-1 stands),
+  and classic layout is unchanged (#1253).
 - **2026-11-28 (owner), OG22 and seven follow-up questions answered:**
   - **OG22:** Shift+F2 stays the column-header editor; the cell-note editor stays on Alt+Shift+F2.
   - **Item 44 (staged edits):** the figure popups become Origin-style. Apply updates the plot and keeps the popup open, OK applies and closes, and Cancel closes and keeps what was already applied, discarding only later edits (Origin's Plot Details). One Ctrl+Z afterwards undoes the whole popup session. Built in #1243 for the Axis, Plot details, Legend and Color gradient popups.
@@ -374,8 +378,8 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
 
 | # | Item | Workstream | Why first | Model |
 |---|------|------------|-----------|-------|
-| 51 | Wave 18: item 51's residue lanes and pass 15's fixes | W4 | Booked from the lanes' own Not done lists and pass 15 | Sonnet 5.5 |
 | 47 | Pass 16 over waves 17 and 18, plus what pass 15 did not reach: #1207 spatial-panel windows, Volume's trapezoid and backgrounds, gridding beyond Linear, a Variability chart with text factors | W2 | Every pass so far found a defect behind a green suite | Sonnet 5.5 |
+| 51 | Wave 19: the plot tools on turned plots, and item 51's remainder | W4 | Booked from the wave 16–18 lanes' own Not done lists | Sonnet 5.5 |
 | 9 | The 23 functions Origin cannot fit headless and the other fit-library remainders | W1 | Imported fits cannot find the functions yet | Sonnet 5.5 on the Origin PC |
 ---
 
@@ -564,19 +568,20 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - Model: interaction design by **ChatGPT Sol high**, implementation by **ChatGPT Terra high**; Claude Sonnet 5.5 reviews the canonical-state writes. Size L.
     - Source: H2 idea 4.
 
-51. **Wave 16 residue** — the open remainders the wave 16 lanes reported, booked in one place so nothing lives only in a lane report. *Booked 2026-11-28.*
+51. **Wave 16 residue** — the open remainders the wave 16 lanes reported, booked in one place so nothing lives only in a lane report. *Booked 2026-11-28; wave 18 (#1246–#1253) took the first round.*
     - Model: **Claude Sonnet 5.5** lanes. Size S each.
-    - Source: the Not done sections of #1186–#1244, and acceptance pass 15.
+    - Source: the Not done sections of #1186–#1253, and acceptance pass 15.
     - [x] Owner answers Q4 and Q5 built (#1241): Distribution CI settings are safe-drop (v0.45.0 has no CI feature, read from its source); Publication Preview with a map in front says it is for plots and offers Export map
     - [x] Pass 14's fixes (#1240). Acceptance pass 15 (2026-11-28, on `a1b85ad65`) confirmed every one, C4 included at 380 px, and found 0 broken, 0 wrong, 2 cosmetic and 6 usability
-    - [ ] Pass 15's findings: Fit Y by X and Statistical tests differ in the 5th digit of a far-tail p-value (1.62037e-12 against scipy's 1.620405e-12, likely `1 − cdf` where `sf` belongs); a 3-channel Stat Box titles its Y axis with the first channel only; on a break plot the Curve is missing from Style's object list, and a stray click on the break square removes the break silently; a Library double-click does not activate a derived map row; Pareto defaults to a continuous Category and errors at once; saving a graph template under an existing name overwrites it with no notice; a stale snapshot result's Library row does not say Out of date
-    - [ ] Groupable text columns: By partition's Distribution, Curve fit and By-level runs still use real channels only (#1237); Facet by column…, Split by column value… and Statistical tests do not offer text columns either (pass 15)
-    - [ ] Staleness: the raw `dataFingerprint` (linked recalc outputs, fit freshness) still ignores text cells (#1238)
+    - [x] Pass 15's findings (#1252, #1253): far-tail p-values use the survival function on every ANOVA, regression and t path and equal scipy at rtol 1e-9; a multi-channel Stat Box titles its axis over every channel; a break plot lists its curves, and removing the break is one undo step with a toast; Pareto defaults to a usable category; replacing a style template asks first; a stale snapshot result's Library row says Out of date; the map jobs act on the focused map window (owner, 2026-11-28)
+    - [x] Staleness (#1249): the raw source fingerprint carries the text cells, for linked recalc outputs and fit freshness; a numeric-only record stays comparable, so no saved fit turns stale on load
+    - [x] CSV time of day (#1250): direct CSV import reads every time-of-day column, and AM/PM, as the wizard does
+    - [ ] Axis-break export y range: the export pads its y range where the screen uses one exact domain (#1227). A first try (branch `claude/break-ydomain`, split out of #1250) clipped error bars, counted overlays the canvas skips, and dropped the decade rounding on log y, so decide first whether the screen's domain should cover error bars, then pin screen = export
+    - [ ] Groupable text columns: By partition, Statistical tests' Group by and factors, and Split by column value… offer text columns (#1248). Open: Facet by column… refuses a text column with the reason (`facetKey` holds a column number); the survival group, season, SPC subgroup and life-by-X pickers list real channels only; a recorded Split step replays by column number
     - [ ] Plot tools: a box on a per-channel stack, a page of other sheets' panels or a split grid refuses; Pan, Measure, Region stats, Integrate, Peak / FWHM and Live fit stay off on turned plots (#1225)
-    - [ ] Statistics plots: the #1183 variants under breaks and insets need Stat-stage break and inset panels; lollipop whiskers have no caps; ridgeline facet panels each use their own scale; text symbols refuse on a split or greyed facet grid (#1217, #1223, #1231, #1235)
-    - [ ] Row windows: per-panel windows for other sheets need a contract; ternary and vector-field figures ignore the window; colour-by and size-by series draw no row states (#1224, #1236)
-    - [ ] Formulas in scripts: `savgol` has only the Repeat boundary; the `movavg` family, propagated errors and `fit()` references stay app-only in scripts; no percentile, LOWESS or FFT filter functions (#1202, #1209)
-    - [ ] Export and import: the axis-break export pads its y range where the screen uses one exact domain (#1227); a second time-of-day column in direct CSV import stays text, and AM/PM columns differ between the wizard and direct import (#1214)
+    - [ ] Statistics plots: lollipop whisker caps and a shared ridgeline scale shipped as opt-in options (#1251). Open: the #1183 variants under breaks and insets need Stat-stage break and inset panels; text symbols on a split or greyed facet grid are refused with the cause named, not drawn (#1217, #1223, #1231, #1235)
+    - [ ] Row windows: ternary and vector-field figures honour the window, and colour-by and size-by series draw row states, on screen and in export (#1247). Open: per-panel windows for other sheets need a contract (#1224)
+    - [ ] Formulas in scripts: `savgol` takes scipy's boundary modes and the `movavg` family runs in exported scripts (#1246). Open: propagated errors and `fit()` references stay app-only in scripts; no percentile, LOWESS or FFT filter functions; `savgol`'s `constant` mode pads 0 only (#1202, #1209)
     - [ ] Smaller: polygons in named ROI files and polygon editing gestures (#1197); frozen figures carry no freeze date and Trash restore is not an undo step (#1222); legend and plot-title fonts have no store field for format by parts (#1211); the hint log's toast actions are not clickable and the gallery has no thumbnails (#1218); map-stack fits are registry models only, unweighted and sequential (#1215)
 
 ### Tier 3 — Nice-to-Have
