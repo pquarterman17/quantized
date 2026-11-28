@@ -33,6 +33,7 @@ from scipy.spatial._qhull import QhullError
 __all__ = ["sibson_interpolate"]
 
 _COINCIDE_TOL2 = 1e-18  # (distance)^2 below which a query is "at" a data node
+_HULL_EDGE_RTOL = 1e-10  # distance to a hull edge, relative to the data extent
 
 
 def _circumcenters(
@@ -104,6 +105,42 @@ def _linear_bary(
     )
 
 
+def _hull_edge_value(
+    q: NDArray[np.float64],
+    simplex: NDArray[np.intp],
+    nbrs: NDArray[np.intp],
+    points: NDArray[np.float64],
+    values: NDArray[np.float64],
+    tol: float,
+) -> float | None:
+    """1-D linear value when ``q`` lies on (or within ``tol`` of) a hull edge.
+
+    On the convex hull the Sibson cell of ``q`` is unbounded, and the
+    coordinates reduce to linear interpolation along the hull edge. The old
+    exact-zero collinearity test never fired, because a query on the edge is
+    collinear only up to rounding, so a near-infinite circumcentre skewed the
+    stolen areas. A hull edge is a simplex edge with no neighbour (``-1``);
+    ``None`` means ``q`` is not on one.
+    """
+    for i in range(3):
+        if int(nbrs[i]) >= 0:
+            continue
+        a = points[int(simplex[(i + 1) % 3])]
+        b = points[int(simplex[(i + 2) % 3])]
+        ab = b - a
+        length = float(np.hypot(ab[0], ab[1]))
+        if length == 0.0:
+            continue
+        aq = q - a
+        if abs(float(ab[0] * aq[1] - ab[1] * aq[0])) / length > tol:
+            continue
+        t = min(max(float(np.dot(ab, aq)) / (length * length), 0.0), 1.0)
+        za = float(values[int(simplex[(i + 1) % 3])])
+        zb = float(values[int(simplex[(i + 2) % 3])])
+        return (1.0 - t) * za + t * zb
+    return None
+
+
 def _sibson_one(
     q: NDArray[np.float64],
     s0: int,
@@ -113,6 +150,7 @@ def _sibson_one(
     values: NDArray[np.float64],
     centers: NDArray[np.float64],
     radii2: NDArray[np.float64],
+    hull_tol: float,
 ) -> float:
     """Sibson-interpolated value at one query point (NaN outside the hull)."""
     if s0 < 0:
@@ -125,6 +163,10 @@ def _sibson_one(
         dy0 = q[1] - points[vi, 1]
         if dx0 * dx0 + dy0 * dy0 <= _COINCIDE_TOL2:
             return float(values[vi])
+
+    on_edge = _hull_edge_value(q, simplices[s0], neighbors[s0], points, values, hull_tol)
+    if on_edge is not None:
+        return on_edge
 
     # Cavity = triangles whose circumcircle contains q (squared-distance test).
     cavity: set[int] = set()
@@ -209,11 +251,12 @@ def sibson_interpolate(
     radii2 = np.asarray(((a - centers) ** 2).sum(axis=1), dtype=float)
 
     values = np.asarray(zv, dtype=float)
+    hull_tol = _HULL_EDGE_RTOL * float(np.ptp(pts, axis=0).max())
     queries = np.column_stack([xqv.ravel(), yqv.ravel()])
     loc = tri.find_simplex(queries)  # vectorised hull/containment query
     out = np.empty(queries.shape[0], dtype=float)
     for k in range(queries.shape[0]):
         out[k] = _sibson_one(
-            queries[k], int(loc[k]), simplices, neighbors, pts, values, centers, radii2
+            queries[k], int(loc[k]), simplices, neighbors, pts, values, centers, radii2, hull_tol
         )
     return out
