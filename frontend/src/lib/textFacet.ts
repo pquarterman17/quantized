@@ -19,7 +19,7 @@ export function textFacetRows(d: DataStruct, key: number): (string | null)[] {
   const cells = textColumnEntries(d)[key - TEXT_FACET_BASE]?.[1];
   if (cells?.length !== d.values.length) return [];
   return cells.map((c) => {
-    const t = `${c ?? ""}`.trim();
+    const t = String(c ?? "").trim();
     return /^(nan)?$/i.test(t) ? null : t;
   });
 }
