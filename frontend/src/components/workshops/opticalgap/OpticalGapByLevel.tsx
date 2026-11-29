@@ -8,6 +8,8 @@ import type { ByLevel } from "../useByPartition";
 import ByLevelRunSection from "../byrun/ByLevelRunSection";
 import type { ByCell } from "../byrun/useByLevelRun";
 import { usePickedBy } from "../byrun/usePlottedPair";
+import { fitRangeSet } from "../../../lib/analysisRangeRule";
+import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { finiteColumns } from "../analysisextras/columnPicks";
 import { TAUC_SUMMARY_HEADERS, runTauc, taucOptions, type TaucSettings } from "./opticalGapRun";
 import type { OpticalGapState } from "./useOpticalGap";
@@ -15,6 +17,8 @@ import type { OpticalGapState } from "./useOpticalGap";
 export default function OpticalGapByLevel({ g }: { g: TaucSettings & Pick<OpticalGapState, "xCol" | "yCol"> }) {
   const { xUnit, signal, percent, thickness, kind, eMin, eMax, xCol, yCol } = g;
   const { active, data, columns } = usePickedBy([xCol, yCol]);
+  // By levels read the whole worksheet; a subset range would be silently ignored, so it is refused.
+  const ranged = useAnalysisSelection((s) => fitRangeSet(toolSelectionOf(s, "optical-gap")?.items.find((i) => i.datasetId === active?.id)));
   const options = useMemo(
     () => taucOptions({ xUnit, signal, percent, thickness, kind, eMin, eMax }),
     [xUnit, signal, percent, thickness, kind, eMin, eMax],
@@ -33,7 +37,7 @@ export default function OpticalGapByLevel({ g }: { g: TaucSettings & Pick<Optica
       headers={TAUC_SUMMARY_HEADERS}
       run={run}
       runKey={`${xCol}|${yCol}|${JSON.stringify(options)}`}
-      blockedReason={active?.pending ? "wait for the full dataset to load" : typeof options === "string" ? options : null}
+      blockedReason={ranged ? "By levels run on the whole worksheet: choose Whole data in the optical gap range first." : active?.pending ? "wait for the full dataset to load" : typeof options === "string" ? options : null}
       save={{ toolId: "optical-gap", parameters: { xUnit, signal, percent, thickness, kind, eMin, eMax }, xKey: xCol >= 0 ? xCol : null, yKeys: [yCol] }}
     />
   );

@@ -8,6 +8,7 @@ import { Button } from "../../primitives";
 import { fmtNum } from "../../../lib/format";
 import { clearSelectionForTool } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -44,6 +45,7 @@ export default function HysteresisPanel() {
     }}>
       <ReopenBanner tool="hysteresis-background" />
       <AnalysisInputReview toolId="hysteresis" singleY supportsBatch />
+      <AnalysisRangeSection toolId="hysteresis" active={active} noun="Hysteresis range" testId="hysteresis-range" />
       {!active && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select an M-H dataset.

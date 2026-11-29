@@ -6,7 +6,7 @@
 // `sims_region` report kind). Measuring creates no dataset and records no
 // pipeline step: the summary is a report about a profile, not derived data.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { reportEmit } from "../../../lib/api/report";
 import { measureSimsRegion, type SimsRegionResult } from "../../../lib/api/sims";
@@ -14,6 +14,11 @@ import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { xExtent } from "../../../lib/plotDecimate";
 import { tokenOf } from "../../../lib/previewKey";
+import { ANALYSIS_SELECTION_VERSION } from "../../../lib/analysisSelection";
+import { fitRangeText } from "../../../lib/analysisRangeRule";
+import { putToolSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
+import { simsRegionRows } from "./simsRegionRange";
+import type { Dataset } from "../../../lib/types";
 import { simsDepthUnit, simsSource, simsWireDataset, speciesOf } from "../../../lib/transformSims";
 import { useSimsDialog } from "../../../store/simsDialog";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -35,6 +40,8 @@ export interface RegionForm {
 }
 
 export interface SimsRegionState {
+  /** The profile measured (the range section's worksheet). */
+  profile: Dataset | null;
   datasets: { id: string; name: string }[];
   datasetId: string;
   setDatasetId: (id: string) => void;
@@ -96,17 +103,33 @@ export function useSimsRegion(active: boolean): SimsRegionState {
     datasets.some((d) => d.id === seed) ? (seed as string) : (datasets[0]?.id ?? ""),
   );
   const dataset = datasets.find((d) => d.id === datasetId);
-  const source = useMemo(() => (dataset ? simsSource(dataset) : undefined), [dataset]);
-  const labels = useMemo(() => (source ? speciesOf(source) : []), [source]);
-  const [form, setFormState] = useState<RegionForm>(() => defaultForm(labels, source?.time));
+  const whole = useMemo(() => (dataset ? simsSource(dataset) : undefined), [dataset]);
+  // The tool's own subset range (never the focused window's): the measure reads its rows only.
+  const own = useAnalysisSelection((s) => toolSelectionOf(s, "sims"));
+  const item = own?.items.find((entry) => entry.datasetId === datasetId) ?? null;
+  useEffect(() => {
+    if (!active || !datasetId) return;
+    // The slot follows the profile picked here; a new profile starts on its whole data.
+    if (!toolSelectionOf(useAnalysisSelection.getState(), "sims")?.items.some((entry) => entry.datasetId === datasetId)) {
+      putToolSelection("sims", {
+        version: ANALYSIS_SELECTION_VERSION, source: "tool-default", createdAt: new Date().toISOString(),
+        items: [{ datasetId, xKey: null, yKeys: [], errorBindings: [], errorKeys: {}, factorKeys: [], rowIds: null, range: null, roi: null }],
+      });
+    }
+  }, [active, datasetId]);
+  const ranged = useMemo(() => (dataset ? simsRegionRows(dataset, item) : null), [dataset, item]);
+  const source = ranged && !ranged.refusal ? ranged.data : whole;
+  const labels = useMemo(() => (whole ? speciesOf(whole) : []), [whole]);
+  const [form, setFormState] = useState<RegionForm>(() => defaultForm(labels, whole?.time));
   const [busy, setBusy] = useState(false);
 
   // Indices into the SOURCE's own labels (categorical columns never picked).
-  const parsed = useMemo(() => regionRequest(form, source?.labels ?? []), [form, source]);
+  const parsed = useMemo(() => regionRequest(form, whole?.labels ?? []), [form, whole]);
+  const rangeRefusal = ranged?.refusal ?? null;
   // Finding 9: no preview fires while this tab is mounted-but-hidden.
   const key = useMemo(
-    () => (!active || typeof parsed === "string" || !dataset ? "" : JSON.stringify([parsed, dataset.id, tokenOf(dataset)])),
-    [active, parsed, dataset],
+    () => (!active || typeof parsed === "string" || rangeRefusal || !dataset ? "" : JSON.stringify([parsed, dataset.id, tokenOf(dataset), fitRangeText(item), item?.rowIds ?? null])),
+    [active, parsed, dataset, rangeRefusal, item],
   );
   const preview = useWorkbenchPreview<SimsRegionResult>({
     key,
@@ -119,7 +142,7 @@ export function useSimsRegion(active: boolean): SimsRegionState {
           dataset: simsWireDataset(source),
           // The CSV's provenance line: measured on the ANALYSIS rows, and says so
           // when exclusions or a row filter left some out.
-          dataset_name: leftOut(dataset.data.time.length, source.time.length, dataset.name),
+          dataset_name: leftOut(dataset.data.time.length, whole?.time.length ?? 0, dataset.name) + (fitRangeText(item) ? ` (range: ${fitRangeText(item)})` : ""),
           ...parsed,
         },
         signal,
@@ -170,6 +193,7 @@ export function useSimsRegion(active: boolean): SimsRegionState {
   }
 
   return {
+    profile: dataset ?? null,
     datasets: datasets.map((d) => ({ id: d.id, name: d.name })),
     datasetId,
     setDatasetId,
@@ -178,7 +202,7 @@ export function useSimsRegion(active: boolean): SimsRegionState {
     xName: String(source?.metadata?.x_column_name ?? "") || "x",
     form,
     setForm: (patch) => setFormState((f) => ({ ...f, ...patch })),
-    formError: typeof parsed === "string" ? parsed : null,
+    formError: typeof parsed === "string" ? parsed : rangeRefusal,
     result,
     previewError: preview.error || null,
     loading: preview.loading,

@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { hysteresisAnalysis, subtractHysteresisBackground } from "../../../lib/api/magnetometry";
 import { analysisSeries, resolveAnalysisInputs, ROW_POLICY } from "../../../lib/analysisInputs";
+import { fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
+import { loopBranchRefusal } from "../../../lib/loopBranches";
 import { fitYRefusal } from "../../../lib/fitselection";
 import { plottedYKey } from "../../../lib/fitselectionActions";
 import { ownXKey } from "../../../lib/perSeriesX";
@@ -49,6 +51,13 @@ export function hysteresisInputs(
   });
   if (!inputs.ok) return { ok: false, reason: inputs.code === "no-response" ? NO_RESPONSE : inputs.reason };
   const { x, y } = analysisSeries(inputs);
+  // A chosen range is refused (never widened) when it leaves too few points or only one branch of the loop.
+  if (selection && fitRangeSet(selection)) {
+    const pairs = dropGapRows(x, y);
+    const why = fitRangeRefusal(selection, ds.data.time.length, { points: pairs.x.length, free: MIN_LOOP_POINTS, need: "points" }, "hysteresis range")
+      ?? loopBranchRefusal(pairs.x, "hysteresis range");
+    if (why) return { ok: false, reason: why };
+  }
   return { ok: true, h: x, m: y, yKey };
 }
 
@@ -163,6 +172,11 @@ export function useHysteresis(): HysteresisState {
   // so no vertical shift remains). Writes an "(bg-sub)" dataset, never mutates.
   async function subtractBackground(): Promise<void> {
     if (!active) return;
+    // The background fit reads the whole loop; a subset range would be silently ignored, so it is refused.
+    if (fitRangeSet(selected)) {
+      setError("Subtract linear background works on the whole loop: choose Whole data in the hysteresis range first.");
+      return;
+    }
     const sourceId = active.id;
     const startApp = useApp.getState();
     const startSelectionState = useAnalysisSelection.getState();

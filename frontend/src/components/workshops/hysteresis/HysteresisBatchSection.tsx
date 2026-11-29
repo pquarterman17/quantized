@@ -13,6 +13,7 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
+import { batchItemRange } from "../analysisselection/batchRange";
 import { hysteresisInputs } from "./useHysteresis";
 import { TREND_MANUAL, TREND_NONE, useTrendAxis } from "./useTrendAxis";
 
@@ -63,8 +64,9 @@ export default function HysteresisBatchSection() {
 
   const runItem = useCallback(async (
     dataset: Dataset,
-    selection: AnalysisSelectionItem,
+    given: AnalysisSelectionItem,
   ): Promise<AnalysisBatchOutcome> => {
+    const selection = batchItemRange("hysteresis", given); // one shared X range; a row range refuses
     const input = hysteresisInputs(dataset, selection.xKey, selection.yKeys, null, selection);
     if (!input.ok) throw new Error(input.reason);
     const axis = magXAxis(dataset.data, ownXKey(dataset, selection.xKey, input.yKey)); // h is the Y's own X
