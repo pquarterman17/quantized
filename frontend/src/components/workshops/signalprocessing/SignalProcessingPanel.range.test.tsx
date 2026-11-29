@@ -108,6 +108,22 @@ describe("Signal Processing over a subset range", () => {
     await waitFor(() => expect(sent().time).not.toContain(X[17]));
   });
 
+  it("the 'Use excluded/filtered rows' option is disabled, with the reason, while a range is set", async () => {
+    await shown();
+    const box = () => screen.getByRole("checkbox", { name: "Use excluded/filtered rows" });
+    expect(box()).toBeEnabled();
+    expect(box()).toBeChecked();
+    open();
+    type("X from", "5");
+    type("X to", "14.5");
+    await waitFor(() => expect(box()).toBeDisabled());
+    expect(box()).not.toBeChecked(); // what the run reads: the analysis view
+    expect(box().closest("label")).toHaveAttribute("title", expect.stringMatching(/always reads the analysis view/));
+    fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
+    await waitFor(() => expect(box()).toBeEnabled());
+    expect(box()).toBeChecked();
+  });
+
   it("Create records the range in the recipe, with the analysis-view row choice", async () => {
     await shown();
     open();

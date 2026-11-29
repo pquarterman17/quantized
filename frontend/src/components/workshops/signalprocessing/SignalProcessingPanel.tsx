@@ -261,7 +261,7 @@ export default function SignalProcessingPanel() {
         {!active ? <p className="qz-error">Select a dataset to begin.</p> : sigop ? <SigopBody active={active} method={sigop} onPick={pick} onClose={close} /> : spectrogram ? <SpectrogramBody key={spectrogramScope} active={active} onPick={pick} onClose={close} /> : (
           <>
             <SignalPresetBar panel={{ settings, setSettings, spectral: spectralSettings, setSpectral: setSpectralSettings }} fromResult={fromResult} running={busy} />
-            <SignalInputSummary channels={channels} useAllRows={useRows} onUseAllRows={(useAllRows) => setSettings((c) => ({ ...c, useAllRows }))} />
+            <SignalInputSummary channels={channels} useAllRows={useRows} rangeSet={!!sr.range} onUseAllRows={(useAllRows) => setSettings((c) => ({ ...c, useAllRows }))} />
             <SignalOperationPicker value={settings.operation} onChange={pick} />
             {settings.operation === "correlation" ? (
               <CorrelationInputs

@@ -85,6 +85,11 @@ export const CORRECTION_RECIPE_PARAMS: Classify<Pick<CorrectionParams, RecipePar
   normReferenceMax: V, detrendOrder: V, derivativeMode: V,
 };
 
+/** The Spectrogram result's saved settings (`AnalysisResult.parameters.settings`): `fitRange` is the subset range it ran on.
+ *  MEASURED by `git show v0.45.0:frontend/src/lib/spectrogramReopenSeed.ts`: `spectrogramSeed` reads the named settings only,
+ *  so v0.45.0's "Open in Signal Processing" reopens the result with no range and re-runs it on the WHOLE data. Gated. */
+export const SPECTROGRAM_SETTINGS: Record<"fitRange", RecipeClass> = { fitRange: G };
+
 /** The Distribution workshop's saved recipe (`AnalysisResult.parameters.recipe`). v0.45.0's `distributionRecipe`
  *  keeps the five fields it knows and v0.45.0 has no confidence-interval feature at all (no CI table, no level
  *  setting: MEASURED by `git show v0.45.0:frontend/src/lib/distributionAnalysisResult.ts` and a grep of its
@@ -111,6 +116,7 @@ export const RECIPE_CLASSIFICATIONS: Readonly<Record<string, Readonly<Record<str
   IirSpec: IIR_SPEC,
   CorrectionRecipe: CORRECTION_RECIPE,
   RangedStep: RANGED_STEP,
+  SpectrogramSettings: SPECTROGRAM_SETTINGS,
   SignalChannel: SIGNAL_CHANNEL,
   CorrectionRecipeParams: CORRECTION_RECIPE_PARAMS,
   DistributionRecipe: DISTRIBUTION_RECIPE,
@@ -142,6 +148,10 @@ export function checkSignalRecipe(o: Obj, found: Set<string>): void {
 
 /** Add the gated recipe features a saved `AnalysisResult` holds in `parameters.recipe`. */
 export function checkResultRecipe(result: unknown, found: Set<string>): void {
+  if (isObj(result) && isObj(result.producer) && result.producer.id === "signal-spectrogram" && isObj(result.parameters)) {
+    const settings = result.parameters.settings;
+    if (isObj(settings) && settings.fitRange !== undefined && settings.fitRange !== null) found.add("SpectrogramSettings.fitRange");
+  }
   if (!isObj(result) || !isObj(result.parameters) || !isObj(result.parameters.recipe)) return;
   if (isObj(result.producer) && result.producer.id === "distribution-analysis") {
     checkRecipe(result.parameters.recipe, "DistributionRecipe", DISTRIBUTION_RECIPE, found);

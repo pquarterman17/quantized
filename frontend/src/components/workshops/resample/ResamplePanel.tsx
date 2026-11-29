@@ -11,6 +11,7 @@ import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { RESAMPLE_METHODS, resampleSource, type OutOfRange, type ResampleMethod, type ResampleMode } from "../../../lib/transformResample";
+import { useApp } from "../../../store/useApp";
 import { useResampleDialog } from "../../../store/resampleDialog";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import ReopenBanner from "../resultcommit/ReopenBanner";
@@ -115,8 +116,9 @@ export default function ResamplePanel() {
 
 function ResampleWorkshop() {
   const r = useResample();
-  useReopenScope("resample");
   const [tool, setTool] = useState<"grid" | "reduce">("grid");
+  const plottedSheet = useApp((s) => s.datasets.find((d) => d.id === s.activeId)) ?? null; // Reduce rows works on the active sheet
+  useReopenScope("resample");
   const matchName = r.form.mode === "match" ? r.datasets.find((d) => d.id === r.form.matchId)?.name : undefined;
   const n = r.targets.length;
   return (
@@ -128,6 +130,7 @@ function ResampleWorkshop() {
         onChange={(e) => setTool(e.target.value as "grid" | "reduce")}
         style={{ marginBottom: 8 }}
       />
+      <AnalysisRangeSection toolId={RESAMPLE_TOOL} active={tool === "reduce" ? plottedSheet : r.rangeDataset} noun="Resample range" testId="resample-range" />
       {tool === "grid" && <ReopenBanner tool="resample" />}
       {tool === "grid" && r.datasets.length > 0 && <ResamplePresetBar r={r} />}
       {tool === "reduce" ? <ReduceXYSection onClose={r.close} /> : !r.datasets.length ? (
@@ -143,7 +146,6 @@ function ResampleWorkshop() {
             ))}
           </div>
 
-          <AnalysisRangeSection toolId={RESAMPLE_TOOL} active={r.rangeDataset} noun="Resample range" testId="resample-range" />
           <label className="qzk-field-lbl" style={gap}>Target grid</label>
           <Select
             aria-label="Target grid"

@@ -275,6 +275,13 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
     const recipe = { kind: "signal-correction", version: 1, operation: "Detrend", xUnit: "", channels: [{ index: 0, label: "R1", unit: "" }], params: { signalChannels: [0], detrendOrder: 1 }, inputRows: "analysis-view", fitRange: { rows: [1, 8] } };
     Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe as never });
   },
+  "SpectrogramSettings.fitRange": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-sg", name: "Spectrogram", producer: { id: "signal-spectrogram", label: "Spectrogram", version: 2 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-11-29T00:00:00.000Z",
+      parameters: { settings: { channel: 0, fitRange: { rows: [0, 20] } } },
+    }];
+  },
   "RangedStep.sigop": (ws) => { ws.macroSteps = [...(ws.macroSteps ?? []), makeStep("transform", "Median", "", { op: "sigop", method: "median", channels: [0], args: { window: 5 }, fitRange: { x: [1, 2] } })]; },
   "RangedStep.spectrogram": (ws) => {
     ws.macroSteps = [...(ws.macroSteps ?? []), makeStep("transform", "Spectrogram", "", { op: "spectrogram", channel: 0, segment_len: 8, window: "hann", overlap: 0.5, scaling: "psd", detrend: "mean", resample: false, fitRange: { rows: [0, 20] } })];

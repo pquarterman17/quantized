@@ -69,7 +69,7 @@ describe("classification maps agree with the sanitizers that read the recipes", 
   it("the gated list is exactly the `gated` entries, all in NEW_SINCE_V045 (the top rung), and the CI default is pinned", () => {
     const gated = Object.entries(RECIPE_CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "gated").map((k) => `${t}.${k}`));
     expect(sorted(RECIPE_GATED_FEATURES)).toEqual(sorted(gated));
-    expect(sorted(gated)).toEqual(["CorrectionRecipe.fitRange", "RangedStep.resample", "RangedStep.sigop", "RangedStep.spectrogram", "SpectralRecipe.fitRange", "SpectralRecipe.psdScaling"]);
+    expect(sorted(gated)).toEqual(["CorrectionRecipe.fitRange", "RangedStep.resample", "RangedStep.sigop", "RangedStep.spectrogram", "SpectralRecipe.fitRange", "SpectralRecipe.psdScaling", "SpectrogramSettings.fitRange"]);
     for (const f of gated) expect(NEW_SINCE_V045.has(f)).toBe(true);
     expect(DEFAULT_CI_PERCENT).toBe(95); // v0.45.0 has no CI feature; the fallback an older release shows is 95 %
     expect(DISTRIBUTION_RECIPE.ciPercent).toBe("safe-drop");

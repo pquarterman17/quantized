@@ -17,7 +17,9 @@ import ResamplePanel from "./ResamplePanel";
 
 vi.mock("../../../store/toasts", () => ({ toast: vi.fn() }));
 vi.mock("../../../lib/api/resample", () => ({ resampleDataset: vi.fn() }));
+vi.mock("../../../lib/api/sigop", () => ({ sigopDataset: vi.fn() }));
 const { resampleDataset } = await import("../../../lib/api/resample");
+const { sigopDataset } = await import("../../../lib/api/sigop");
 
 const X: number[] = fx.x;
 const Y: number[] = fx.y;
@@ -133,6 +135,17 @@ describe("Resample over a subset range", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "other" }));
     expect(await screen.findByText(/A subset range reads one worksheet/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Create/ })).toBeDisabled();
+  });
+
+  it("Reduce rows reads the same range: the reduction is computed on exactly the subset", async () => {
+    vi.mocked(sigopDataset).mockImplementation(async (body) => ({ dataset: { ...body.dataset }, warnings: [], flagged: {}, rows_in: body.dataset.time.length, rows_out: body.dataset.time.length }));
+    await shown();
+    fireEvent.change(screen.getByLabelText("Operation"), { target: { value: "reduce" } });
+    open();
+    type("X from", "5");
+    type("X to", "14.5");
+    await waitFor(() => expect(vi.mocked(sigopDataset).mock.calls.at(-1)![0].dataset.time).toEqual(X.filter(inX(5, 14.5))));
+    expect(vi.mocked(sigopDataset).mock.calls.at(-1)![0].dataset.values.map((r) => r[0])).toEqual(Y.filter(inX(5, 14.5)));
   });
 
   it("another window taking focus leaves this window's range and result unchanged, and nothing reruns", async () => {

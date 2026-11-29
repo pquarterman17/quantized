@@ -8,7 +8,10 @@ import { useMemo, useState } from "react";
 
 import { analysisData } from "../../../lib/rowstate";
 import { xUnitOf } from "../../../lib/transformResample";
+import { signalRangeOf } from "../../../lib/signalRange";
+import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { RESAMPLE_TOOL } from "./useResampleRange";
 import { Button, Select } from "../../primitives";
 import SigopFields from "../signalprocessing/SigopFields";
 import SignalChannelInputs from "../signalprocessing/SignalChannelInputs";
@@ -34,7 +37,13 @@ export default function ReduceXYSection({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<number[] | null>(null); // null = every measured column
   const available = useMemo(() => (active ? measuredChannels(active) : []), [active]);
   const channels = picked ? picked.filter((c) => available.includes(c)) : available;
-  const params = useMemo(() => sigopParamsFromForm(method, form, channels), [method, form, channels]);
+  // The window's subset range (the section above the tabs): Reduce rows reads X-Y rows, so it reads the same range.
+  const item = useAnalysisSelection((s) => toolSelectionOf(s, RESAMPLE_TOOL)?.items.find((entry) => entry.datasetId === activeId) ?? null);
+  const range = useMemo(() => signalRangeOf(item), [item?.range, item?.rowRange, item?.rowIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const params = useMemo(() => {
+    const made = sigopParamsFromForm(method, form, channels);
+    return typeof made === "string" || !range ? made : { ...made, fitRange: range };
+  }, [method, form, channels, range]);
   const run = useSigopRun(active, params);
   if (!active) return <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Select a dataset to reduce.</div>;
 
