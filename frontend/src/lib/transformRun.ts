@@ -47,13 +47,13 @@ import {
 } from "./signalTransform";
 import { computeAverage, type AverageParams } from "./transformAverage";
 import { cleanLabel, computeClean, type CleanParams } from "./transformClean";
-import { computeResample, type ResampleParams } from "./transformResample";
+import { computeResampleRanged, type ResampleParams } from "./transformResample";
 import { rememberRepeat } from "./lastAction";
 import { repeatableTransform } from "./repeatTransform";
 import { reviewTransform } from "./transformReview";
 import { ALGEBRA_SYMBOL, isInPlaceOp, refsOf, transformStepText } from "./transformStepText";
-import { computeSigop, sigopLabel, type SigopParams } from "./transformSigop";
-import { computeSpectrogram, spectrogramLabel, type SpectrogramParams } from "./transformSpectrogram";
+import { computeSigopRanged, sigopLabel, type SigopParams } from "./transformSigop";
+import { computeSpectrogramRanged, spectrogramLabel, type SpectrogramParams } from "./transformSpectrogram";
 import { computeSims, type SimsParams } from "./transformSims";
 import { computeSimsAlign, type SimsAlignParams } from "./transformSimsAlign";
 import { computeSimsCompare, type SimsCompareParams } from "./transformSimsCompare";
@@ -238,17 +238,17 @@ export async function computeTransform(
     case "resample": {
       // One compute for the workshop's live preview and this commit/replay.
       const m = others[0];
-      const r = await computeResample(p, { name: primary.name, data: src }, m ? { name: m.name, data: m.data } : null, { signal });
+      const r = await computeResampleRanged(p, primary, m ? { name: m.name, data: m.data } : null, { signal });
       return { data: r.data, name: r.name, preview: preview("Resample", r.data, r.warnings, [[primary.name, src]]) };
     }
     case "sigop": {
       assertStepXUnit(p as unknown as Record<string, unknown>, dataXUnit(src));
-      const r = await computeSigop(p, { name: primary.name, data: src }, { signal });
+      const r = await computeSigopRanged(p, primary, { signal });
       return { data: r.data, name: r.name, preview: preview(sigopLabel(p, primary.name), r.data, r.warnings, [[primary.name, src]]) };
     }
     case "spectrogram": {
       assertStepXUnit(p as unknown as Record<string, unknown>, dataXUnit(src));
-      const r = await computeSpectrogram(p, { name: primary.name, data: src }, { signal });
+      const r = await computeSpectrogramRanged(p, primary, { signal });
       return { data: r.data, name: r.name, preview: preview(spectrogramLabel(primary.name), r.data, [], [[primary.name, src]]) };
     }
     case "dedupe": case "fillmissing": case "standardize": {

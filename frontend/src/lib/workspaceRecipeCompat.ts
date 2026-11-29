@@ -55,6 +55,8 @@ export const SPECTRAL_RECIPE: Classify<SpectralAnalysisRecipe> = {
   outputType: V, sided: V, window: V, detrend: V, zeroPad: V, segmentLen: V, overlap: V, filterType: V, cutoff: V,
   bandwidth: V, order: V, correlationDemean: V, iir: V, inputRows: V,
   psdScaling: G,
+  // The subset range the transform ran on (lane range-signal). v0.45.0's sanitizer drops it and re-runs on the WHOLE data.
+  fitRange: G,
 };
 export const SPECTRAL_CHANNEL: Classify<SpectralChannelRef> = { index: V, label: V, unit: V };
 export const SPECTRAL_SECONDARY: Classify<SpectralSecondarySource> = { datasetId: V, datasetName: V, channel: V, xUnit: V };
@@ -65,7 +67,12 @@ export const IIR_SPEC: Classify<IirSpec> = {
 /** A correction-backed signal recipe (Smooth, Normalise, Detrend, derivatives). Nothing is new since v0.45.0. */
 export const CORRECTION_RECIPE: Classify<SignalCorrectionRecipe> = {
   kind: V, version: V, operation: V, channels: V, xUnit: V, params: V, inputRows: V,
+  fitRange: G, // as the spectral recipe's: v0.45.0 drops it and re-runs on the whole data
 };
+/** `fitRange` on a recorded sigop / spectrogram / resample transform step (`pipeline[].params`, a saved transformation
+ *  recipe): v0.45.0's `sigopParamsOf` / `spectrogramParamsOf` / `resampleParamsOf` pick their own keys, so the range is
+ *  dropped and the step re-runs on the whole data. Keyed by the step's `op`. */
+export const RANGED_STEP: Record<"sigop" | "spectrogram" | "resample", RecipeClass> = { sigop: G, spectrogram: G, resample: G };
 export const SIGNAL_CHANNEL: Classify<SignalChannelRef> = { index: V, label: V, unit: V };
 /** The `CorrectionParams` keys a signal recipe's sanitizer (`sanitizeCorrectionParams`) allows, and no others. */
 type RecipeParamKey =
@@ -77,6 +84,11 @@ export const CORRECTION_RECIPE_PARAMS: Classify<Pick<CorrectionParams, RecipePar
   smoothMethod: V, smoothPolyOrder: V, normMethod: V, normReferenceValue: V, normReferenceMin: V,
   normReferenceMax: V, detrendOrder: V, derivativeMode: V,
 };
+
+/** The Spectrogram result's saved settings (`AnalysisResult.parameters.settings`): `fitRange` is the subset range it ran on.
+ *  MEASURED by `git show v0.45.0:frontend/src/lib/spectrogramReopenSeed.ts`: `spectrogramSeed` reads the named settings only,
+ *  so v0.45.0's "Open in Signal Processing" reopens the result with no range and re-runs it on the WHOLE data. Gated. */
+export const SPECTROGRAM_SETTINGS: Record<"fitRange", RecipeClass> = { fitRange: G };
 
 /** The Distribution workshop's saved recipe (`AnalysisResult.parameters.recipe`). v0.45.0's `distributionRecipe`
  *  keeps the five fields it knows and v0.45.0 has no confidence-interval feature at all (no CI table, no level
@@ -103,6 +115,8 @@ export const RECIPE_CLASSIFICATIONS: Readonly<Record<string, Readonly<Record<str
   SpectralSecondary: SPECTRAL_SECONDARY,
   IirSpec: IIR_SPEC,
   CorrectionRecipe: CORRECTION_RECIPE,
+  RangedStep: RANGED_STEP,
+  SpectrogramSettings: SPECTROGRAM_SETTINGS,
   SignalChannel: SIGNAL_CHANNEL,
   CorrectionRecipeParams: CORRECTION_RECIPE_PARAMS,
   DistributionRecipe: DISTRIBUTION_RECIPE,
@@ -128,10 +142,16 @@ function checkRecipe(o: Obj, type: string, map: Readonly<Record<string, RecipeCl
  *  a dataset, a pipeline step or a saved transformation recipe). */
 export function checkSignalRecipe(o: Obj, found: Set<string>): void {
   if (o.kind === "spectral" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "SpectralRecipe", SPECTRAL_RECIPE, found);
+  if (o.kind === "signal-correction" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "CorrectionRecipe", CORRECTION_RECIPE, found);
+  if ((o.op === "sigop" || o.op === "spectrogram" || o.op === "resample") && o.fitRange !== undefined && o.fitRange !== null) found.add(`RangedStep.${o.op}`);
 }
 
 /** Add the gated recipe features a saved `AnalysisResult` holds in `parameters.recipe`. */
 export function checkResultRecipe(result: unknown, found: Set<string>): void {
+  if (isObj(result) && isObj(result.producer) && result.producer.id === "signal-spectrogram" && isObj(result.parameters)) {
+    const settings = result.parameters.settings;
+    if (isObj(settings) && settings.fitRange !== undefined && settings.fitRange !== null) found.add("SpectrogramSettings.fitRange");
+  }
   if (!isObj(result) || !isObj(result.parameters) || !isObj(result.parameters.recipe)) return;
   if (isObj(result.producer) && result.producer.id === "distribution-analysis") {
     checkRecipe(result.parameters.recipe, "DistributionRecipe", DISTRIBUTION_RECIPE, found);

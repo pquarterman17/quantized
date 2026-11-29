@@ -10,6 +10,7 @@ import { runSpectrogram } from "../../../lib/api/spectrogram";
 import { tokenOf } from "../../../lib/previewKey";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { analysisData, rowStateIdentity } from "../../../lib/rowstate";
+import type { SignalRange } from "../../../lib/signalRange";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { useAnalysisCommit, type AnalysisCommitState } from "../resultcommit/useAnalysisCommit";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
@@ -29,13 +30,13 @@ export interface SpectrogramRun {
   add: () => ReturnType<AnalysisCommitState["commit"]>;
 }
 
-export function useSpectrogramRun(dataset: Dataset | null, params: SpectrogramRequestParams | string | null): SpectrogramRun {
+export function useSpectrogramRun(dataset: Dataset | null, params: SpectrogramRequestParams | string | null, subset?: { input: DataStruct; range: SignalRange } | null): SpectrogramRun {
   const ready = dataset && !dataset.pending && typeof params === "object" && params ? params : null;
   const key = !ready ? "" : JSON.stringify([dataset!.id, ...rowStateIdentity(dataset!).map(token), ready]);
   const preview = useWorkbenchPreview({
     key,
     delayMs: 220,
-    run: (signal) => runSpectrogram(spectrogramRequest(analysisData(dataset!) ?? dataset!.data, ready!), signal),
+    run: (signal) => runSpectrogram(spectrogramRequest(subset?.input ?? analysisData(dataset!) ?? dataset!.data, ready!), signal) // the subset range's rows when one is set,
   });
   const result = preview.current;
   const xWindow = ready ? xWindowOf(ready.x_min, ready.x_max) : undefined;
@@ -46,7 +47,7 @@ export function useSpectrogramRun(dataset: Dataset | null, params: SpectrogramRe
     xKey: null, // the spectrogram runs along the worksheet's own X (time axis)
     ...(xWindow ? { xWindow } : {}), // the optional X range it actually read
     yChannel: ready.channel, // rows with a non-finite Y are dropped by the backend too
-    settings: { ...ready, cells: result.time.length },
+    settings: { ...ready, cells: result.time.length, ...(subset ? { fitRange: subset.range } : {}) },
     reopenExtra: recordedPickExtra(dataset.data.labels, [ready.channel]), // the signal column by position and name, for "Open in"
     status: `added spectrogram of ${dataset.data.labels[ready.channel] ?? "the signal"}`,
     output: (source) => ({

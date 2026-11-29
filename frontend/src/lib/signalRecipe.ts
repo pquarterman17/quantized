@@ -3,6 +3,7 @@ import {
   type SpectralAnalysisRecipe,
 } from "./spectralWorkbench";
 import { analysisData } from "./rowstate";
+import { blankOutside, correctionNeed, rangedInput, signalRangeParse, SPECTRAL_NEED, type RangedInput, type SignalRange } from "./signalRange";
 import type { CorrectionParams, DataStruct, Dataset } from "./types";
 
 /** Which rows of the source a signal recipe reads. Absent = every worksheet row
@@ -20,13 +21,37 @@ export function inputRowsOption(useAllRows: boolean): { inputRows?: SignalInputR
 
 /** The exact input a recipe analyses for `source` (the one place the choice is
  *  applied, so preview, commit, replay and recompute cannot disagree). */
-export function signalRecipeInputData(recipe: { inputRows?: SignalInputRows }, source: Dataset): DataStruct {
+export function signalRecipeInputData(recipe: { inputRows?: SignalInputRows; fitRange?: SignalRange }, source: Dataset): DataStruct {
+  if (recipe.fitRange) return signalRecipeRanged(recipe as SignalAnalysisRecipe, source).input;
   if (recipe.inputRows !== "analysis-view") return source.data;
   const view = analysisData(source) ?? source.data;
   if (view.time.length === 0 && source.data.time.length > 0) {
     throw new Error(`no rows of "${source.name}" remain after excluded and filtered-out rows are left out`);
   }
   return view;
+}
+
+/** The subset a recipe's recorded range keeps of `source`'s analysis view (the whole view when none is recorded;
+ *  a range set always reads the view). Throws the refusal when the range no longer fits: never the whole data. */
+export function signalRecipeRanged(recipe: SignalAnalysisRecipe, source: Dataset): RangedInput {
+  const need = recipe.kind === "spectral" ? SPECTRAL_NEED
+    : correctionNeed(recipe.operation, recipe.params.smoothWindow, recipe.params.detrendOrder);
+  return rangedInput(source, recipe.fitRange, need, "signal range");
+}
+
+/** Run a correction-backed recipe: `apply` gets the subset (the analysis view when no range), and a recorded range's
+ *  output is written on the view's rows, blank outside. `raw` is the input the output rows align with. */
+export async function runCorrectionRecipe(
+  recipe: SignalCorrectionRecipe,
+  source: Dataset,
+  apply: (input: DataStruct) => Promise<DataStruct>,
+): Promise<{ raw: DataStruct; data: DataStruct }> {
+  if (!recipe.fitRange) {
+    const raw = signalRecipeInputData(recipe, source);
+    return { raw, data: await apply(raw) };
+  }
+  const ranged = signalRecipeRanged(recipe, source);
+  return { raw: ranged.base, data: blankOutside(ranged, await apply(ranged.input)) };
 }
 
 export interface SignalChannelRef {
@@ -45,6 +70,8 @@ export interface SignalCorrectionRecipe {
   xUnit: string;
   params: CorrectionParams;
   inputRows?: SignalInputRows;
+  /** The subset range the transform ran on (absent = the whole data); the output is blank outside it. */
+  fitRange?: SignalRange;
 }
 
 export type SignalAnalysisRecipe = SignalCorrectionRecipe | SpectralAnalysisRecipe;
@@ -187,6 +214,9 @@ export function sanitizeCorrectionRecipe(value: unknown): SignalCorrectionRecipe
       !signalChannels.every((value, index) => value === channels[index].index)) return undefined;
   const safeParams = sanitizeCorrectionParams(params, raw.operation, channels.map((channel) => channel.index));
   if (!safeParams) return undefined;
+  let fitRange: SignalRange | undefined;
+  try { fitRange = signalRangeParse(raw.fitRange); } catch { return undefined; } // a malformed range rejects the recipe
+  if (fitRange && (safeParams.xTrimMin !== undefined)) return undefined; // two ranges on one transform: refused
   return {
     kind: "signal-correction",
     version: 1,
@@ -194,7 +224,8 @@ export function sanitizeCorrectionRecipe(value: unknown): SignalCorrectionRecipe
     channels,
     xUnit: raw.xUnit.trim(),
     params: safeParams,
-    ...(raw.inputRows === "analysis-view" ? { inputRows: "analysis-view" as const } : {}),
+    ...(raw.inputRows === "analysis-view" || fitRange ? { inputRows: "analysis-view" as const } : {}),
+    ...(fitRange ? { fitRange } : {}),
   };
 }
 

@@ -35,6 +35,8 @@ import {
   type SpectrogramWindow,
 } from "./spectrogramModel";
 import { useSpectrogramRun } from "./useSpectrogramRun";
+import { useSignalRange } from "./useSignalRange";
+import { SPECTRAL_NEED, signalRangeParse, type SignalRange } from "../../../lib/signalRange";
 import { fmtInt } from "../../../lib/locale";
 
 export default function SpectrogramBody({ active, onPick, onClose }: {
@@ -64,7 +66,17 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
       : (plotted ?? []).find((c) => available.includes(c)) ?? available[0] ?? null));
   }, [available, plotted]);
 
-  const source = analysisData(active) ?? active.data;
+  // The window's shared subset range (mounted by the panel); a reopened result puts its recorded range back, and a
+  // recorded range that no longer fits is refused by the range predicate, never run on the whole data.
+  const sr = useSignalRange(active, Math.max(SPECTRAL_NEED, Number(form.segmentLen) || 0));
+  const [saved, savedError] = useMemo((): [SignalRange | undefined, string] => {
+    try { return [signalRangeParse(reopened?.settings.fitRange), ""]; } catch (e) { return [undefined, `The saved result's ${e instanceof Error ? e.message.replace(/^The recorded /, "") : "range is not valid"}`]; }
+  }, [reopened]);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (saved && sr.ready && !restored.current) { restored.current = true; sr.restore(saved); }
+  }, [saved, sr.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const source = sr.ranged?.input ?? analysisData(active) ?? active.data;
   // Seed the range from the data extent when the worksheet changes, or while the range is off;
   // never overwrite a range the user has ticked on when only the data's identity changed.
   const seededFor = useRef<string | null>(null);
@@ -81,8 +93,8 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
     () => spectrogramParams(form, channel, source.time.length, source.time, channel === null ? undefined : source.values.map((row) => row[channel])),
     [form, channel, source],
   );
-  const run = useSpectrogramRun(active, params);
-  const validation = active.pending ? "Wait for the full dataset to load." : typeof params === "string" ? params : "";
+  const run = useSpectrogramRun(active, params, sr.ranged && sr.range ? { input: sr.ranged.input, range: sr.range } : null);
+  const validation = active.pending ? "Wait for the full dataset to load." : savedError || sr.refusal || (typeof params === "string" ? params : "");
   const dropped = droppedRows(active).size;
   const rangeNote = rangeNoteFor(source.time, form);
   const xUnit = xUnitOf(active.data);
@@ -150,7 +162,7 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
       >
         <SignalSaveRecipeButton
           dataset={active}
-          params={typeof params === "object" ? spectrogramTransformParams(params) : null}
+          params={typeof params === "object" ? { ...spectrogramTransformParams(params), ...(sr.range ? { fitRange: sr.range } : {}) } : null}
           defaultName={`Spectrogram · ${channel === null ? active.name : active.data.labels[channel] ?? active.name}`}
           disabledReason={validation}
         />

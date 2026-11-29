@@ -35,6 +35,10 @@ import SpectralReadout from "./SpectralReadout";
 import SignalInputSummary from "./SignalInputSummary";
 import SignalScopeAndBy from "./SignalScopeAndBy";
 import SignalUncertaintyControls from "./SignalUncertaintyControls";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { useSignalPlotXGuard } from "./useSignalPlotXGuard";
+import { SIGNAL_TOOL, useSignalRange, useSignalRangeSeed } from "./useSignalRange";
+import { blankOutside, correctionNeed, SPECTRAL_NEED } from "../../../lib/signalRange";
 import {
   DEFAULT_SIGNAL_SETTINGS,
   boundErrorBlock,
@@ -124,8 +128,14 @@ export default function SignalProcessingPanel() {
     setSettings((current) => (changed || !current.useRange ? { ...current, ...extent } : current));
   }, [activeId, active?.data.time]);
 
-  const inputData = useMemo(() => active ? signalInputData(active, settings.useAllRows) : undefined, [active, settings.useAllRows]);
-  const secondaryInput = useMemo(() => secondary ? signalInputData(secondary, settings.useAllRows) : undefined, [secondary, settings.useAllRows]);
+  // The shared subset range: a range set reads the analysis view (exclusions stay excluded), whatever the row option says.
+  const need = spectral ? SPECTRAL_NEED : correctionNeed(operationLabel(settings.operation), settings.smoothWindow, settings.detrendOrder);
+  useSignalRangeSeed();
+  const guard = useSignalPlotXGuard(active);
+  const sr = useSignalRange(active, need);
+  const useRows = settings.useAllRows && !sr.range;
+  const inputData = useMemo(() => active ? sr.ranged?.input ?? signalInputData(active, useRows) : undefined, [active, sr.ranged, useRows]);
+  const secondaryInput = useMemo(() => secondary ? signalInputData(secondary, useRows) : undefined, [secondary, useRows]);
   const params = useMemo(
     () => spectral ? null : settingsToParams(settings, channels),
     [settings, channels, spectral],
@@ -143,8 +153,8 @@ export default function SignalProcessingPanel() {
               ? { dataset: secondary, channel: secondaryChannel }
               : undefined,
           )
-        : buildCorrectionRecipe(settings, channels, active), settings.useAllRows),
-    [active, channels, crossWorksheet, secondary, secondaryChannel, settings, spectralOperation, spectralSettings],
+        : buildCorrectionRecipe(settings, channels, active), useRows, sr.range),
+    [active, channels, crossWorksheet, secondary, secondaryChannel, settings, spectralOperation, spectralSettings, useRows, sr.range],
   );
   const nyquist = useMemo(() => nyquistOf((inputData ?? active?.data)?.time ?? []), [inputData, active]);
   const boundTargets = active ? selectedBoundErrorTargets(active, channels) : [];
@@ -175,6 +185,9 @@ export default function SignalProcessingPanel() {
     ? "Select a dataset first."
     : active.pending
       ? "Wait for the full dataset to load."
+      : sr.refusal ? sr.refusal
+      : sr.range && crossWorksheet ? "A subset range reads one worksheet: row numbers mean different points on two. Clear the range or use one worksheet."
+      : sr.range && !spectral && settings.useRange ? "Use either the signal range or \"Limit output to an X range\", not both."
       : inputData?.time.length === 0 ? "No rows remain after excluded and filtered-out rows are left out."
       : channels.length === 0
         ? "Select at least one signal column."
@@ -195,7 +208,7 @@ export default function SignalProcessingPanel() {
           dataset: inputData!,
           params: params!,
           ...(active!.errorRoles ? { error_bindings: active!.errorRoles } : {}),
-        }, signal),
+        }, signal).then((out) => sr.ranged ? blankOutside(sr.ranged, out) : out), // blank outside the range
   });
   const displayedPreview = preview.current;
   const previewError = preview.error;
@@ -246,10 +259,11 @@ export default function SignalProcessingPanel() {
     <ToolWindow id="signal-processing" title="Signal processing" width={620} y={90} dockable onClose={close}>
       <div className="qz-signal-workbench">
         <p className="qz-signal-intro">Transform selected signals with a live preview. Apply creates a new worksheet linked to its source; the source is never overwritten.</p>
+        <AnalysisRangeSection toolId={SIGNAL_TOOL} active={active} noun="Signal range" testId="signal-range" {...guard} />
         {!active ? <p className="qz-error">Select a dataset to begin.</p> : sigop ? <SigopBody active={active} method={sigop} onPick={pick} onClose={close} /> : spectrogram ? <SpectrogramBody key={spectrogramScope} active={active} onPick={pick} onClose={close} /> : (
           <>
             <SignalPresetBar panel={{ settings, setSettings, spectral: spectralSettings, setSpectral: setSpectralSettings }} fromResult={fromResult} running={busy} />
-            <SignalInputSummary channels={channels} useAllRows={settings.useAllRows} onUseAllRows={(useAllRows) => setSettings((c) => ({ ...c, useAllRows }))} />
+            <SignalInputSummary channels={channels} useAllRows={useRows} rangeSet={!!sr.range} onUseAllRows={(useAllRows) => setSettings((c) => ({ ...c, useAllRows }))} />
             <SignalOperationPicker value={settings.operation} onChange={pick} />
             {settings.operation === "correlation" ? (
               <CorrelationInputs
@@ -324,7 +338,7 @@ export default function SignalProcessingPanel() {
             )}
             {spectralOperation && <SpectralControls operation={spectralOperation} settings={spectralSettings} setSettings={setSpectralSettings} xUnit={xUnitOf(active.data)} nyquist={nyquist} />}
             <WorkbenchPreviewFrame loading={preview.loading}>
-              <SignalPreview source={inputData ?? active.data} result={displayedPreview} channel={channels[0] ?? available[0] ?? 0} resultChannel={spectral ? 0 : channels[0] ?? available[0] ?? 0} showOriginal={!spectral || settings.operation === "filter"} />
+              <SignalPreview source={(!spectral && sr.ranged?.base) || inputData || active.data} result={displayedPreview} channel={channels[0] ?? available[0] ?? 0} resultChannel={spectral ? 0 : channels[0] ?? available[0] ?? 0} showOriginal={!spectral || settings.operation === "filter"} />
               {spectral && <SpectralReadout result={displayedPreview} />}
             </WorkbenchPreviewFrame>
             {correctionOp && <SignalUncertaintyControls operation={correctionOp} boundLabels={boundTargets.map((c) => active.data.labels[c])} blocked={Boolean(errorBlock)} drop={settings.dropUncertainty} setDrop={(dropUncertainty) => setSettings((current) => ({ ...current, dropUncertainty }))} />}

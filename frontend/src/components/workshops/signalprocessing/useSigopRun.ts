@@ -8,8 +8,8 @@
 import { useState } from "react";
 
 import { tokenOf } from "../../../lib/previewKey";
-import { analysisData, rowStateIdentity } from "../../../lib/rowstate";
-import { computeSigop, type SigopComputed, type SigopParams } from "../../../lib/transformSigop";
+import { rowStateIdentity } from "../../../lib/rowstate";
+import { computeSigopRanged, type SigopComputed, type SigopParams } from "../../../lib/transformSigop";
 import type { Dataset } from "../../../lib/types";
 import { createSigopFromApp } from "../../../store/sigopCommand";
 import { useWorkbenchCommit } from "../workbench/useWorkbenchCommit";
@@ -38,7 +38,7 @@ export function useSigopRun(dataset: Dataset | null, params: SigopParams | strin
   const preview = useWorkbenchPreview({
     key,
     delayMs: 180,
-    run: (signal) => computeSigop(params as SigopParams, { name: dataset!.name, data: analysisData(dataset!) ?? dataset!.data }, { signal }),
+    run: (signal) => computeSigopRanged(params as SigopParams, dataset!, { signal }), // the analysis view read through the params' range
   });
   const committing = useWorkbenchCommit();
   // A commit failure belongs to the inputs it ran on: an edit clears it.
