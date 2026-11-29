@@ -18,6 +18,7 @@ describe("isHiddenMetaKey", () => {
       "origin_results_log_records",
       "origin_notes",
       "origin_report_sheets",
+      "origin_fit_sessions",
       "origin_text_columns",
     ]) {
       expect(isHiddenMetadataKey(k)).toBe(true);

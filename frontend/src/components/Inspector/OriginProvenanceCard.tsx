@@ -17,6 +17,7 @@
 // expands to the full string list.
 
 import { copyText } from "../../lib/clipboard";
+import { lazyRegion } from "../../lib/lazyRegion";
 import { formatMetaValue } from "../../lib/metadata";
 import { bookLosses, UNVERIFIED_KIND } from "../../lib/originWorksheetFidelity";
 import type { Dataset } from "../../lib/types";
@@ -24,6 +25,8 @@ import { useApp } from "../../store/useApp";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import OriginWorksheetLosses from "./OriginWorksheetLosses";
+
+const FitSessions = lazyRegion(() => import("./OriginFitSessions"), "Origin fits");
 
 interface ResultsLogRecord {
   timestamp: string;
@@ -154,9 +157,10 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
 
   const hasLog = records.length > 0 || rawLog.length > 0;
   const hasColumnSections = reportKeys.length > 0 || textKeys.length > 0;
+  const hasFits = Array.isArray(meta.origin_fit_sessions);
   if (
     !active ||
-    (noteWindows.length === 0 && !hasLog && !hasColumnSections && !xUnrecovered && losses.length === 0 && !unavailable)
+    (noteWindows.length === 0 && !hasLog && !hasColumnSections && !hasFits && !xUnrecovered && losses.length === 0 && !unavailable)
   )
     return null;
 
@@ -201,6 +205,8 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
       )}
 
       <OriginWorksheetLosses entries={losses} />
+
+      {hasFits && <FitSessions datasetId={active.id} meta={meta} />}
 
       {noteWindows.length > 0 && (
         <div style={{ marginBottom: hasLog ? 10 : 0 }}>

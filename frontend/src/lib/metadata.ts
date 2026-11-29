@@ -40,6 +40,7 @@ const HIDDEN_METADATA_KEYS = new Set([
   "origin_results_log_records",
   "origin_notes",
   "origin_report_sheets",
+  "origin_fit_sessions",
   "origin_text_columns",
   "origin_worksheet_losses",
   "origin_worksheet_fidelity",
