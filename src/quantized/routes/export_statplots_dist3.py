@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from quantized.calc.axis_breaks import MAX_AXIS_BREAKS, normalize_breaks
+from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
 from quantized.calc.statplots_breaks import breaks_apply
 from quantized.heavy_import import heavy_imports
 

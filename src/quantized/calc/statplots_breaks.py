@@ -13,7 +13,8 @@ sides share:
   as ``statBreaks.ts`` does, so a point and a tick sit at the same fraction of the axis on the
   canvas and in the matplotlib figure; ``tests/fixtures/wire/stat_value_breaks.json`` pins them.
 
-Pure: numpy only (via ``calc.axis_breaks``).
+Pure: numpy only (via ``calc.axis_break_math``, never matplotlib: the export
+routes import this at startup).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.axis_breaks import (
+from quantized.calc.axis_break_math import (
     break_forward,
     break_gap,
     break_ticks,
