@@ -6,14 +6,14 @@
 
 import type { AnalysisResult } from "../../../lib/analysisResult";
 import { distributionRecipe } from "../../../lib/distributionAnalysisResult";
-import { fitModelRecipe } from "../../../lib/fitModelRecipe";
+import { fitModelRecipe, FIT_MODEL_PRODUCER } from "../../../lib/fitModelRecipe";
 import { fitYByXRecipe } from "../../../lib/fitYByXAnalysisResult";
 import { resolvedRecipe, textPicksHold } from "../../../lib/textPickResult";
 import { multivariateRecipe } from "../../../lib/multivariateAnalysisResult";
 import { outlierScreeningRecipe } from "../../../lib/outlierScreeningAnalysisResult";
 import { statisticalTestRecipe } from "../../../lib/statisticalTestAnalysisResult";
 import { testColumns } from "../../../lib/statsTests";
-import { clusterRecipe, doeDesignRecipe, doeEffectsRecipe, profilerRecipe, timeSeriesRecipe } from "../../../lib/toolResultKinds";
+import { clusterRecipe, doeDesignRecipe, doeEffectsRecipe, profilerRecipe, timeSeriesRecipe, TIME_SERIES_RESULT } from "../../../lib/toolResultKinds";
 import type { Dataset } from "../../../lib/types";
 import { variabilityRecipe } from "../../../lib/variabilityAnalysisResult";
 import { williamsonHallRecipe } from "../../../lib/williamsonHallRecipe";
@@ -70,4 +70,17 @@ export function snapshotReopener(
     useMultivarStore.getState().openTab({ tab: "cluster", cluster: cluster.tool });
   };
   return null;
+}
+
+/** Whether the tool a ranged snapshot result reopens in is open now, for the producers whose tool carries NO range of
+ *  its own (they read the worksheet row range): lets a recorded window land the moment the tool seeds its slot
+ *  (store/recordedRangeNav). Undefined for any other producer. */
+export function snapshotToolOpen(result: AnalysisResult | undefined): (() => boolean) | undefined {
+  switch (result?.producer.id) {
+    case "fit-y-by-x": return () => useFitYByXStore.getState().open;
+    case "variability-analysis": return () => useVariabilityStore.getState().open;
+    case FIT_MODEL_PRODUCER: return () => useFitModelStore.getState().open;
+    case TIME_SERIES_RESULT: return () => useAnalysisExtras.getState().open.includes("time-series");
+    default: return undefined;
+  }
 }
