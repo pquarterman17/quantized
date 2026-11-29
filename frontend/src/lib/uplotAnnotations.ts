@@ -33,6 +33,7 @@ import {
   type AnnotationEditOpts,
 } from "./annotationGeometry";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
+import { canvasToView, isTurned } from "./uplotTurnView";
 import { clampAnnotationSize } from "./uplotOverlays";
 import { pointerVal } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
@@ -375,7 +376,11 @@ export function annotationPlugin(
           const layout = annotationLayout(u, a, font);
           if (!layout) continue;
           const { px, py, tx, ty, align } = layout;
-          if (px < 0 || px > cw || py < 0 || py > chh) continue;
+          // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
+          // anchor is tested in CANVAS pixels (the view's transform is its own inverse, `canvasToView`), never against the
+          // canvas's width, which culled an anchor near the top of a tall canvas early.
+          const on = isTurned(u) ? canvasToView(u, px, py) : { x: px, y: py };
+          if (on.x < 0 || on.x > cw || on.y < 0 || on.y > chh) continue;
           // Frame (MAIN #27 "text box") draws BEHIND the dot+text, padded
           // around the same box the hit-test/selection outline use.
           if (a.text && a.frame) drawAnnotationFrame(ctx, annotationBox(layout), a.frame, color, opts?.paperColor ?? "transparent");

@@ -50,11 +50,14 @@ export function staleKeys(ranges: PanelRowRanges | null | undefined, panels: rea
   return Object.keys(ranges ?? {}).filter((key) => !live.has(key));
 }
 
-/** A stored entry as a plain window: only its positions are read (never a named link, a "was" or a "refused" it might carry),
- *  and a value that is not a window at all becomes one the resolver refuses ("The row range is not valid."). */
+/** A stored entry as a window: its positions, plus a NAMED LINK (`named` the range's id, `namedAs` its name, `refused` why it
+ *  cannot be read now) when it follows a named range (`store/panelRangeLinkSync` keeps its positions current). A "was" it
+ *  might carry is never read, and a value that is not a window at all becomes one the resolver refuses ("The row range is
+ *  not valid."). */
 export function plainRange(value: unknown): RowRange {
-  const { from, to } = (value && typeof value === "object" ? value : {}) as Partial<RowRange>;
-  return { from: from as number, to: to as number };
+  const { from, to, named, namedAs, refused } = (value && typeof value === "object" ? value : {}) as Partial<RowRange>;
+  const link = typeof named === "string" && named ? { named, ...(typeof namedAs === "string" ? { namedAs } : {}), ...(typeof refused === "string" ? { refused } : {}) } : {};
+  return { from: from as number, to: to as number, ...link };
 }
 
 /** A panel's own window, or undefined. `ranges` may come from a hand-edited file: anything not an object is ignored. */
@@ -64,10 +67,12 @@ export function ownWindow(ranges: PanelRowRanges | null | undefined, key: string
 
 /** The text a window shows next to its panel ("rows 21-44 of 200", or why it is not applied). */
 export function panelWindowText(range: RowRange, ds: Dataset | undefined): { text: string; refusal: string | null } {
-  if (!ds || ds.pending != null) return { text: rowRangeLabel(range), refusal: null };
+  const tag = range.namedAs ? `${range.namedAs}: ` : ""; // a window that follows a named range says whose
+  if (range.refused !== undefined) return { text: `${tag}no rows`, refusal: `${range.refused}. The panel draws no rows until the named range can be read, or this link is replaced` };
+  if (!ds || ds.pending != null) return { text: `${tag}${rowRangeLabel(range)}`, refusal: null };
   const rows = ds.data.time.length;
   const refusal = rowRangeRefusal(range, rows);
-  return refusal ? { text: `${rowRangeLabel(range)} not applied`, refusal } : { text: `${rowRangeLabel(range)} of ${rows.toLocaleString()}`, refusal: null };
+  return refusal ? { text: `${tag}${rowRangeLabel(range)} not applied`, refusal } : { text: `${tag}${rowRangeLabel(range)} of ${rows.toLocaleString()}`, refusal: null };
 }
 
 export interface PanelWindowInfo {

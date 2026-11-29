@@ -57,7 +57,7 @@ import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatia
 import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
-import { panelRangeSelect } from "./panelBoxSelect";
+import { boxCursor, clampBoxDragToPanel, panelRangeSelect } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
 import type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
@@ -287,7 +287,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           baseLineWidth,
           defaultTrace,
           tool,
-          onRangeSelect: panelRangeSelect(onPanelBox, "spatial", i),
+          onRangeSelect: panelRangeSelect(onPanelBox, "spatial", i, pp),
           onReadout: setReadout,
           seriesStyles: cellStyles,
           seriesCycle: cellCycle,
@@ -310,7 +310,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           linearPaths: LINEAR_PATHS,
           pointsPaths: POINTS_PATHS,
         });
-        opts.cursor = { ...opts.cursor, sync: { key: syncKey } };
+        opts.cursor = boxCursor(opts, tool, { key: syncKey }); // a Select rows box belongs to its own panel
         // Only a panel that actually owns decoded legend content needs the
         // frame-variable bridge. Keeping it conditional leaves every other
         // spatial uPlot's plugin set byte-for-byte unchanged.
@@ -324,7 +324,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         if (suppressed.has(i) && opts.axes?.[0]) {
           opts.axes[0] = { ...opts.axes[0], label: undefined, values: (_u, splits) => splits.map(() => "") };
         }
-        plotsRef.current.push(new uPlot(opts, pp.data, div));
+        plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, pp.data, div), tool));
         if (p.emptyNote) div.appendChild(spatialEmptyNote(p.emptyNote));
         if (legendEntries.length > 0 || p.legendTitle) {
           const target = document.createElement("div");

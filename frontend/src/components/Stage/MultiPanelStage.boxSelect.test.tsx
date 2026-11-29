@@ -3,7 +3,7 @@
 // panel's own data coordinates, with the sheet's excluded rows removed and a row window's offset applied
 // (`tests/fixtures/wire/box_select_panels.json`, kept honest by `tests/test_box_select_panels_fixture.py`).
 // A per-channel stack names the sheet rows from each panel's own payload (verified); a grid that greys excluded rows
-// refuses with its reason; one split by a group names its rows through each panel's own `rowIds`, verified.
+// is selected through its non-excluded points; one split by a group names its rows through each panel's own `rowIds`, verified.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -210,13 +210,23 @@ describe("a facet grid", () => {
       await waitFor(() => expect(selected()).toEqual(F.facet.window.rows));
     });
 
-    it("a panel that greys an excluded row keeps the refusal, with its reason, and selects nothing", async () => {
-      const level = F.facet.g[F.facet.excluded[0]];
+    it("a panel that greys an excluded row selects the drawn, non-excluded rows, as the flat grid does", async () => {
+      const level = F.facet.g[F.facet.excluded[0]]; // the panel that holds the excluded row
+      expect(level).toBe(F.facet.level);
       const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "grey" });
       const [a, b] = corners(ps[level], F.facet.box);
       drag(ps[level], a, b);
-      await waitFor(() => expect(toasts()).toContain("couldn't select those points"));
-      expect(selected()).toBeUndefined();
+      await waitFor(() => expect(selected()).toEqual(F.facet.rows)); // numpy's rows: the excluded row 13 is in the box's panel but not selected
+      expect(F.facet.rows).not.toContain(F.facet.excluded[0]);
+      expect(toasts()).not.toContain("couldn't select those points");
+    });
+
+    it("the same greyed panel with the plot's row window offsets its rows", async () => {
+      const win = { from: F.facet.window.from, to: F.facet.window.to };
+      const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "grey", rowRange: win });
+      const [a, b] = corners(ps[F.facet.level], F.facet.box);
+      drag(ps[F.facet.level], a, b);
+      await waitFor(() => expect(selected()).toEqual(F.facet.window.rows));
     });
   });
 });

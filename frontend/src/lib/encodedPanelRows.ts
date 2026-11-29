@@ -3,10 +3,13 @@
 // the sheet row `offset + rowIds[j]`: `offset` is the plot's row window start). Like a stack panel's rows
 // (lib/stackBoxRows.ts) that is VERIFIED, point by point, and never guessed by position: the X of every point must be
 // its row's X, and a series' value at a point either empty (the row is in another level's cell) or its channel's value
-// at that row. Anything else, including a panel that carries greyed companions or a series whose channel it does not
+// at that row. A GREYED panel (excluded rows shown, `facetEncodedExcluded`) also carries one muted "(excluded)" companion
+// per Y channel after the split series: they are checked to hold values only at dropped rows and are never selectable,
+// so a box takes the drawn, non-excluded rows only. Anything else, including a series whose channel the panel does not
 // name, is refused. Pure; loaded on demand from lib/panelBoxRows.ts.
 
 import type { FacetPanel } from "./facet";
+import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
 const same = (a: number | null | undefined, b: number | null | undefined): boolean =>
@@ -22,8 +25,11 @@ export function encodedPanelSheetRows(
   const ids = panel.rowIds;
   const { data, series } = panel.payload;
   const xs = data[0] as ArrayLike<number | null | undefined>;
-  // A greyed panel adds companion series after the encoded ones: its points are not all selectable ones.
-  if (!ids || ids.length !== xs.length || series.length !== panel.channels.length || data.length !== series.length + 1) return null;
+  const n = panel.channels.length;
+  // A greyed panel adds muted companion series after the encoded ones; anything else past `channels` is not understood.
+  if (!ids || ids.length !== xs.length || series.length < n || data.length !== series.length + 1) return null;
+  if (series.slice(n).some((s) => s.muted !== true || s.kind !== "points")) return null;
+  const dropped = droppedRows(view);
   const { time, values } = view.data;
   const out: number[] = [];
   for (let j = 0; j < ids.length; j++) {
@@ -33,7 +39,9 @@ export function encodedPanelSheetRows(
     for (let i = 0; i < series.length; i++) {
       const v = (data[i + 1] as ArrayLike<number | null | undefined>)[j];
       if (v == null) continue; // outside this series' level, or a break
-      if (!same(v, values[r]?.[panel.channels[i]])) return null;
+      if (i >= n) {
+        if (!dropped.has(r)) return null; // a companion draws dropped rows only
+      } else if (dropped.has(r) || !same(v, values[r]?.[panel.channels[i]])) return null; // a split series draws kept rows only
     }
     out.push(offset + r);
   }

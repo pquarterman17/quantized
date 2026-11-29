@@ -36,6 +36,17 @@ describe("encodedPanelSheetRows", () => {
     expect(encodedPanelSheetRows(bad, view, null, 0)).toBeNull();
   });
 
+  it("a greyed panel's muted companions are never selectable, and a companion on a kept row is refused", () => {
+    const greyView: Dataset = { ...view, excludedRows: [2] };
+    const grey = (comp: (number | undefined)[]) => panel({ payload: { data: [[1, 2, 4], [11, undefined, 14], comp], series: [{ label: "odd" }, { label: "(excluded)", muted: true, kind: "points" }], xLabel: "t", xUnit: "" } as never, channels: [0] });
+    expect(encodedPanelSheetRows(grey([undefined, 12, undefined]), greyView, null, 0)).toEqual([1, 2, 4]);
+    // the box takes row 4 (14) but never the excluded row 2, drawn only by its companion
+    expect(panelBoxRows(grey([undefined, 12, undefined]), greyView, null, 0, { x0: 0, x1: 9, y: [11.5, 14.5] })).toEqual([4]);
+    expect(panelBoxRows(grey([undefined, 12, undefined]), greyView, null, 0, { x0: 0, x1: 9 })).toEqual([1, 4]); // an x band too
+    expect(encodedPanelSheetRows(grey([11, 12, undefined]), greyView, null, 0)).toBeNull(); // a companion draws only dropped rows
+    expect(encodedPanelSheetRows(grey([undefined, 12, undefined]), { ...view }, null, 0)).toBeNull(); // not dropped here: stale
+  });
+
   it("refuses a row out of range, a length mismatch, and a panel with companion series", () => {
     expect(encodedPanelSheetRows(panel({ rowIds: [1, 2, 60] }), view, null, 0)).toBeNull();
     expect(encodedPanelSheetRows(panel({ rowIds: [1, 2] }), view, null, 0)).toBeNull();

@@ -90,12 +90,14 @@ export function markRowsReplaced(datasetId: string, rowsChanged: boolean, whole 
   shiftNamedRanges((r) => markNamedRangesRowsStale(r, datasetId, whole));
   // A plot window is positions too: it no longer means the same rows, so it is cleared (never left showing other rows,
   // never widened silently) and the status line says why. It follows the caller's own undo step (its snapshot holds the views).
-  const status = useApp.getState().status;
-  mapPanelRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => `The panel row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced.`);
-  mapPlotRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => {
-    const note = `The plot row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced, so it no longer means the same rows.`;
+  // One re-import can clear BOTH a plot window and a panel window: each note is appended to what the status line says at that
+  // moment (the caller's own status, then the panel's note), so neither replaces the other.
+  const said = (note: string): string => {
+    const status = useApp.getState().status;
     return status ? `${status}; ${note}` : note;
-  });
+  };
+  mapPanelRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => said(`The panel row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced`));
+  mapPlotRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => said(`The plot row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced, so it no longer means the same rows.`));
 }
 
 export function shiftRowRangesForInsert(datasetId: string, at: number, count: number): void {

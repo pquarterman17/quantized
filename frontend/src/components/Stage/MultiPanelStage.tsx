@@ -170,8 +170,6 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const { refusal: textRefusal, note: textNote } = facetGridRefusal(facetGrid, { split: !!encodedFacets || groupKey !== null, grey: excludedDisplay === "grey" && droppedRows(rows).size > 0 }, seriesStyles); // said on the grid, which has no series to select
   const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, textRefusal !== null); // item 24
   const gridStyles = textRefusal === null ? seriesStyles : plainStyles;
-  // Item 22: a Select rows box drawn inside one panel (a facet level, a break segment) selects that panel's rows.
-  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null });
   const rampedStyles = useFocusedRampedStyles(active, useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document)); // G1, as the flat plot
   // S1 (b): an x-break exports as the flat figure, so its panels cycle exactly when that figure does.
   const breakSeriesStyles = useBreakSeriesStyles(
@@ -183,6 +181,9 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   // panel of another sheet draws its own window (P2, `PlotView.panelRowRanges`), else all its rows and the chip says so.
   const spatialWin = useSpatialPanelWindows(drawn, spatialPanels, datasets, active?.id ?? null);
   const spatialSheets = spatialWin?.sheets ?? datasets;
+  // Item 22: a Select rows box drawn inside one panel (a facet level, a break segment, a page's panel) selects that panel's rows.
+  const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
+  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
   const { hostRef, hostStyle, readout, tool, spatialLegends } = useMultiPanelStage({
     active: stackActive,
