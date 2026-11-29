@@ -28,7 +28,7 @@ from quantized.calc.fit_equation import (
 )
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
-from quantized.calc.fit_holds import check_held_starts
+from quantized.calc.fit_holds import check_held_starts, check_vector_lengths
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
@@ -112,6 +112,10 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         return evaluate(req.model, xx, pp)
 
     try:
+        check_vector_lengths(
+            req.model, FIT_MODELS[req.model]["paramNames"],
+            p0=req.p0, lower=req.lower, upper=req.upper, fixed=req.fixed,
+        )
         auto = req.p0 is None
         p0 = req.p0 if req.p0 is not None else auto_guess(req.model, x, y)
         lower, upper = with_domain_bounds(req.model, req.lower, req.upper)

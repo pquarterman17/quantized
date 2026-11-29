@@ -203,3 +203,24 @@ def test_global_job_solver_flags_the_same() -> None:
 def test_global_fit_with_a_held_parameter_is_left_alone() -> None:
     r = _global("FarazdaghiHarris", p0=FH_STALLED, fixed=[False, False, True])
     assert not any("stalled from the start values" in w for w in r["warnings"])
+
+
+# -- a wrong-length parameter vector is refused, not broadcast ---------------------
+
+
+@pytest.mark.parametrize("field", ["p0", "lower", "upper", "fixed"])
+@pytest.mark.parametrize("held", [False, True])
+def test_fit_refuses_a_wrong_length_vector_naming_the_model(field: str, held: bool) -> None:
+    x = np.linspace(-5, 5, 40)
+    y = 3 * np.exp(-((x - 0.5) ** 2) / 2)
+    four = {"p0": [1.0, 0.0, 1.0, 0.0], "lower": [0.0, None, 0.1, None],
+            "upper": [None] * 4, "fixed": [False, False, False, False]}
+    body: dict[str, Any] = {"model": "Gaussian", "x": x.tolist(), "y": y.tolist(),
+                            field: four[field]}
+    if held:
+        body["fixed"] = four["fixed"] if field == "fixed" else [False, True, False]
+    resp = client.post("/api/fitting/fit", json=body)
+    assert resp.status_code == 422, resp.text
+    detail = resp.json()["detail"]
+    assert "Gaussian has 3 parameters" in detail and field in detail and "4 values" in detail
+    assert "broadcast" not in detail
