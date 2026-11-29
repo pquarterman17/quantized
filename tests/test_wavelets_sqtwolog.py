@@ -77,7 +77,7 @@ def test_threshold_ignores_data_scale_offset_and_tone() -> None:
     """Same noise at 0.1x, 1x, 10x: the kept counts follow the data against a fixed T."""
     case = next(c for c in CASES if c["id"] == "sigma_n256")
     kept = {}
-    for name, y, out in _signals(case):
+    for name, _, out in _signals(case):
         od = np.concatenate(wo.origin_wavedec(pywt, out, "db4", 3)[1:])
         kept[name] = int(np.count_nonzero(np.abs(od) > 1e-8))
     assert kept["small"] == 0 and kept["tone"] == 0
