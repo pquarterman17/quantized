@@ -118,7 +118,10 @@ export function useResample(): ResampleState {
   // The window's subset range bounds the input and the output grid (lib/transformResample `computeResampleRanged`).
   const recordedParams = reopened?.settings?.["params"];
   const rr = useResampleRange(targets, typeof recordedParams === "object" && recordedParams !== null ? (recordedParams as Record<string, unknown>)["fitRange"] : undefined);
-  const parsed = typeof formParsed === "string" ? formParsed : rr.problem ? rr.problem : rr.range ? { ...formParsed, fitRange: rr.range } : formParsed;
+  const parsed = useMemo(
+    () => (typeof formParsed === "string" ? formParsed : rr.problem ? rr.problem : rr.range ? { ...formParsed, fitRange: rr.range } : formParsed),
+    [formParsed, rr.problem, rr.range],
+  );
   // Everything the preview depends on: the grid, the pick, and the data of
   // every picked dataset and of the match dataset (by object identity —
   // `tokenOf`).
