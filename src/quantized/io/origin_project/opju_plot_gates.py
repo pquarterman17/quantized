@@ -18,6 +18,11 @@ the other byte-17 values (``docs/origin_re/curve_axis_fidelity.md``) are
 not read -- the item-52 revert forbids inferring a connect mode without an
 oracle.
 
+Byte 17 = 12 is ``line.connect`` 8, step vertical (``cdf`` specimen: COM
+``line_connect`` 8, PNG rises at each point's own X; the 25 real records
+carrying 12 are all the cumulative-percent column of histogram + probability
+pages): handled the same way, as ``"step_pre"`` (ledger F-129).
+
 **Error-bar plots are not curves.** Byte 76 is Origin's plot type
 (``0xc8`` = 200 line ...); ``0xe7`` = 231 and ``0xe9`` = 233 are the Y- and
 X-error-bar plots (OriginLab ``plotxy`` ids; ``tools/plot_corpus`` README).
