@@ -416,7 +416,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                         // drag can't commit coords unreachable by a later click
                         // (mirrors annotationPlugin's dot-drag clamp — shared
                         // via uplotOverlays.clampToCanvas).
-                        const c = clampToCanvas(u, pointerVal(u, overRect, ev, "x"), pointerVal(u, overRect, ev, "y"));
+                        const c = clampToCanvas(u, pointerVal(u, overRect, ev, "x"), pointerVal(u, overRect, ev, "y"), 6, { root: rect, over: overRect });
                         patch[xField] = c.x;
                         patch[yField] = c.y;
                       }
@@ -462,6 +462,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   const s = shapes.find((x) => x.id === hit)!;
                   dragMove = { id: hit, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 };
                   const overRect = over.getBoundingClientRect();
+                  const gesture = { root: rect, over: overRect }; // read before the rebuild a selection causes
                   const onMoveEv = (ev: MouseEvent) => {
                     if (s.anchor === "page") {
                       const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
@@ -482,8 +483,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     // off-canvas drag can't commit coords unreachable by a
                     // later click (mirrors the page-anchor branch above,
                     // which already clamps c1/c2 independently via clampPageXY).
-                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData);
-                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData);
+                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData, 6, gesture);
+                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData, 6, gesture);
                     dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
                     u.redraw();
                   };

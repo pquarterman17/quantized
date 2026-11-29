@@ -54,7 +54,9 @@ async function mount(turned: boolean, extra: Partial<BuildOptsArgs>): Promise<uP
   // The plot area sits at its bbox offset inside the (unlaid-out, so zero-origin) root: client px = canvas px.
   const [l, t] = [u.bbox.left, u.bbox.top];
   const box = { left: l, top: t, right: l + w, bottom: t + h, width: w, height: h, x: l, y: t };
-  u.over.getBoundingClientRect = () => ({ ...box, toJSON: () => box });
+  const none = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
+  // A browser reads a DETACHED element (a plot destroyed by a rebuild) as an all-zero rect.
+  u.over.getBoundingClientRect = () => (u.root.isConnected ? { ...box, toJSON: () => box } : { ...none, toJSON: () => none });
   expect(u.scales.x.ori).toBe(turned ? 1 : 0);
   return u;
 }
@@ -214,5 +216,52 @@ describe("shape drag and resize on a turned plot", () => {
       hit.push(onSelect.mock.calls.some((c) => c[0] === "g1"));
     }
     expect(hit).toEqual([true, false]);
+  });
+});
+
+/** What the app does on the first mousedown of an unselected object: `onSelect` rebuilds the plot (a new
+ *  `annotationEdit` / `shapeEdit` identity re-runs PlotViewport's create effect), which destroys the instance the
+ *  gesture is still driving. The result must equal the same drag on an already-selected object (pass 19, W4). */
+describe("the first drag of an UNSELECTED object (the plot is rebuilt under the gesture)", () => {
+  // React flushes the store update after the mousedown handler returns, so the rebuild lands between mousedown and move.
+  const gesture = async (u: uPlot, at: [number, number], by: [number, number]): Promise<void> => {
+    const mouse = (type: string, x: number, y: number) => new MouseEvent(type, { button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true });
+    u.root.dispatchEvent(mouse("mousedown", ...at));
+    await tick();
+    document.dispatchEvent(mouse("mousemove", at[0] + by[0], at[1] + by[1]));
+    document.dispatchEvent(mouse("mouseup", at[0] + by[0], at[1] + by[1]));
+  };
+
+  it("moves an annotation exactly as a selected one, upright and turned", async () => {
+    for (const turned of both) {
+      const got: number[][] = [];
+      for (const rebuild of [false, true]) {
+        const onMove = vi.fn();
+        let u!: uPlot;
+        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => u.destroy()));
+        u = await mount(turned, { annotations: [note], annotationEdit: { selectedId: rebuild ? null : "a1", onMove, onSelect } });
+        const [px, py] = canvasPx(u, 3, 2);
+        await gesture(u, [px, py], [100, 0]);
+        got.push((onMove.mock.calls[0] as number[]).slice(1));
+      }
+      expect(got[1][0]).toBeCloseTo(got[0][0], 6);
+      expect(got[1][1]).toBeCloseTo(got[0][1], 6);
+    }
+  });
+
+  it("moves a shape and reshapes through a handle the same way", async () => {
+    for (const turned of both) {
+      const moved: number[][] = [];
+      for (const rebuild of [false, true]) {
+        const onMove = vi.fn();
+        let u!: uPlot;
+        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => u.destroy()));
+        u = await mount(turned, { shapes: [box], shapeEdit: { selectedId: rebuild ? null : "s1", onMove, onSelect } });
+        const [px, py] = canvasPx(u, 2, 2);
+        await gesture(u, [px, py], turned ? [0, -60] : [100, 0]);
+        moved.push((onMove.mock.calls[0] as number[]).slice(1, 5));
+      }
+      moved[0].forEach((v, i) => expect(moved[1][i]).toBeCloseTo(v, 6));
+    }
   });
 });

@@ -118,17 +118,23 @@ export function clampPageXY(
  *  handle-reshape drags reuse the SAME ONE clamp rather than reimplementing
  *  it. Degenerate (zero/negative) canvas dims skip the clamp (return x/y
  *  unchanged), matching `clampPageXY`'s same-case fallback. */
+/** The part of a DOMRect the clamp reads. */
+export type RectLike = { left: number; top: number; width: number };
+
 export function clampToCanvas(
   u: Pick<uPlot, "valToPos" | "posToVal" | "ctx" | "root" | "over"> & Partial<Pick<uPlot, "scales">>,
   x: number,
   y: number,
   pad = 6,
+  rects?: { root: RectLike; over: RectLike },
 ): { x: number; y: number } {
   const cw = u.ctx.canvas?.width ?? 0;
   const chh = u.ctx.canvas?.height ?? 0;
   if (cw <= 0 || chh <= 0) return { x, y };
-  const rootRect = u.root.getBoundingClientRect();
-  const overRect = u.over.getBoundingClientRect();
+  // A drag passes the rects it read at mousedown: selecting the object rebuilds the plot, which detaches this
+  // instance, and a detached element reads as an all-zero rect (the plot-area offset would drop out).
+  const rootRect = rects?.root ?? u.root.getBoundingClientRect();
+  const overRect = rects?.over ?? u.over.getBoundingClientRect();
   const s = rootRect.width > 0 ? cw / rootRect.width : 1;
   // Each value is clamped along ITS scale's own canvas axis: X runs up the side of a turned plot (uPlot's `ori` 1).
   const one = (v: number, key: "x" | "y"): number => {

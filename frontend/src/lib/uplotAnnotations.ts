@@ -311,7 +311,7 @@ export function annotationPlugin(
                     // Each axis reads the pointer along ITS OWN direction (a turned plot runs X up the side).
                     const dxData = pointerVal(u, overRect, ev, "x") - pointerVal(u, overRect, e, "x");
                     const dyData = pointerVal(u, overRect, ev, "y") - pointerVal(u, overRect, e, "y");
-                    const clamped = clampToCanvas(u, a.x + dxData, a.y + dyData);
+                    const clamped = clampToCanvas(u, a.x + dxData, a.y + dyData, 6, { root: rect, over: overRect });
                     dragMove = { id: hit, x: clamped.x, y: clamped.y };
                     u.redraw();
                   };
