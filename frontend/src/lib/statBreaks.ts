@@ -30,6 +30,18 @@ export function breaksApply(mode: string, horizontal?: boolean, series = 0): boo
   return mode === "lollipop" && !horizontal;
 }
 
+/** WHY a saved Y break is not drawn, or null when it is (or nothing is known yet): `breaksApply`'s reading in words,
+ *  for the controls. The export gives the same reasons (`routes/export_statplots_dist3.check_hist_breaks`). `series`:
+ *  the histogram's drawn series, or null while its draw is not there. */
+export function yBreakRefusal(mode: string, facet: boolean, horizontal: boolean, series: number | null): string | null {
+  if (facet) return "The y-axis break stays saved but is not drawn on a facet grid.";
+  if (mode === "histogram") {
+    if (series === null || breaksApply(mode, false, series)) return null;
+    return "The y-axis break stays saved but is not drawn on a single-series histogram (it also carries the fit and the density axis): split it by a column or plot several columns.";
+  }
+  return breaksApply(mode, horizontal) ? null : "The y-axis break stays saved but is not drawn on a horizontal lollipop (its Y axis names the groups).";
+}
+
 /** The broken axis over `domain` (the plot's final Y domain), or null for no valid break or a
  *  degenerate domain. */
 export function valueAxis(raw: unknown, domain: readonly [number, number]): BrokenValueAxis | null {

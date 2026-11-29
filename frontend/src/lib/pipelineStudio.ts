@@ -2,6 +2,7 @@ import { describeFitTemplate, sanitizeFitTemplate } from "./fitTemplates";
 import { validateExpression } from "./pipeline";
 import type { PipelineStep } from "./pipelineStep";
 import { transformParamsOf } from "./transformRun";
+import { resolveSplitColumn } from "./splitTextColumn";
 import type { Dataset } from "./types";
 import type { PipelineStructuralAction } from "./pipelineStructuralEdit";
 
@@ -107,7 +108,19 @@ function problem(
     const primaryColumns = explicit
       ? loadedDatasets.get(explicit.id)?.data.labels.length ?? null
       : columnCount;
-    const channelOnly = [step.params.col];
+    // A text-column split records its pick by NAME (`colName`; the index is only where the column sat on the
+    // recording sheet), so it is checked by name against the sheet the step reads, like the runner does; the
+    // index of such a step is never compared with the channel count. No known sheet (after a transform) defers
+    // to the runner, which refuses with the same reason.
+    const byName = step.params.op === "split" && typeof step.params.colName === "string";
+    if (byName) {
+      const source = explicit ? loadedDatasets.get(explicit.id) : schemaDataset;
+      const name = step.params.colName as string;
+      if (source && resolveSplitColumn(source.data, Number(step.params.col), name) === null) {
+        return `“${source.name}” has no text column named “${name}”.`;
+      }
+    }
+    const channelOnly = [byName ? undefined : step.params.col];
     if (Array.isArray(step.params.channels)) channelOnly.push(...step.params.channels);
     const signalRecipe = step.params.op === "signal"
       ? step.params.recipe as { channels?: unknown } | undefined
