@@ -48,6 +48,13 @@ function Row({ label, sheetRows, value, onChange }: {
   );
 }
 
+/** The header's account of which range is in force: the shared one, the shared one except the series with their own, or each series' own. */
+export function rangeHeader(shared: string, own: readonly string[], total: number): string {
+  if (own.length === 0) return `Fit range per series (shared: ${shared})`;
+  if (own.length === total) return "Fit range per series (each series has its own range)";
+  return `Fit range per series (shared: ${shared}, except ${own.join(", ")})`;
+}
+
 export default function FitRangeOverrides({ members, sheetRows, overrides, onChange, shared }: {
   members: readonly GlobalMember[];
   /** Rows of each member's worksheet. */
@@ -58,9 +65,10 @@ export default function FitRangeOverrides({ members, sheetRows, overrides, onCha
   shared: string;
 }) {
   if (members.length === 0) return null;
+  const own = members.filter((m) => overrides[memberKey(m)]?.range || overrides[memberKey(m)]?.rowRange).map((m) => m.label);
   return (
     <div role="group" aria-label="Fit range per series" style={{ marginTop: 8 }}>
-      <label className="qzk-field-lbl">Fit range per series (shared: {shared})</label>
+      <label className="qzk-field-lbl">{rangeHeader(shared, own, members.length)}</label>
       {members.map((m) => (
         <Row key={memberKey(m)} label={m.label} sheetRows={sheetRows(m)} value={overrides[memberKey(m)]} onChange={(range) => onChange(memberKey(m), range)} />
       ))}
