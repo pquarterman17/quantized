@@ -11,6 +11,7 @@ import type { FigureDocument } from "./figureDocument";
 import { parseEditableFigures } from "./workspaceEditableFigures";
 import { sanitizePageDocuments, type PageDocument } from "./pageDocument";
 import { sanitizeSteps, type PipelineStep } from "./pipeline";
+import { dropStaleFitSteps } from "./pipelineFitRefs";
 import { sanitizeSavedPlotSpecs, type SavedPlotSpec } from "./plotspec";
 import type { PlotRecipe } from "./plotRecipe";
 import { sanitizeRecipes } from "./plotRecipeIO";
@@ -374,7 +375,7 @@ export function parseWorkspace(
   const nullWarning = legacyNullWarning(legacyNulls);
   if (nullWarning) migrationWarnings.unshift(nullWarning); // first: the status line shows only [0]
   if (mapXWarning) migrationWarnings.push(mapXWarning);
-  const macroSteps = sanitizeSteps(o.pipeline);
+  const macroSteps = dropStaleFitSteps(sanitizeSteps(o.pipeline), datasets);
   const recalcMode: RecalcMode =
     o.recalcMode === "manual" || o.recalcMode === "off" ? o.recalcMode : "auto";
   // Legacy Publication Preview FigureDocs stay unchanged until F2 preserves their unsupported overrides.

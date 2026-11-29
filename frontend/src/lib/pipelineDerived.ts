@@ -40,6 +40,7 @@ export interface DerivedExport {
 export function derivedExport(p: PipelineStep["params"]): DerivedExport {
   const sigma = p.propagate === true ? sigmaOf(p) : undefined;
   if (p.propagate === true && !sigma) return { unmapped: "it was recorded before its propagated error formula was kept, so the script cannot add the error column" };
+  if (p.fitsStale === true) return { unmapped: "the fit changed since this step was recorded, so the numbers it read are out of date; re-add the column" };
   const value = typeof p.expr === "string" ? inlineFitConstants(p.expr, p.fits) : undefined;
   if (value && "problem" in value) return { unmapped: value.problem };
   const sigmaFit = sigma ? inlineFitConstants(sigma.expr, p.fits) : undefined;

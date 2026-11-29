@@ -9,6 +9,8 @@
 // parameter, a non-finite number) is refused too: fail closed.
 
 import type { FitRefSnapshot } from "./formulaTypes";
+import type { PipelineStep } from "./pipelineStep";
+import type { Dataset } from "./types";
 
 /** The part of a snapshot the script needs (what the recorded step keeps). */
 export type KeptFit = Pick<FitRefSnapshot, "model" | "paramNames" | "params">;
@@ -22,6 +24,20 @@ const FIT_CALL = /\bfit\s*\(\s*"([^"\\]*)"\s*(?:,\s*"([^"\\]*)"\s*\)|\)\s*\.\s*(
 export function keptFits(fits: readonly FitRefSnapshot[] | undefined): KeptFit[] | undefined {
   const kept = (fits ?? []).filter((f) => !f.missing).map((f) => ({ model: f.model, paramNames: [...f.paramNames], params: [...f.params] }));
   return kept.length ? kept : undefined;
+}
+
+/** A loaded step whose kept fit numbers differ from the numbers a same-named column holds now (a refit in a
+ *  session that did not track it, e.g. an older release that kept the step's params but not this check):
+ *  the numbers are dropped and the step marked, so the script refuses it. Fail closed. */
+export function dropStaleFitSteps(steps: PipelineStep[], datasets: readonly Dataset[]): PipelineStep[] {
+  return steps.map((s) => {
+    const kept = s.params.fits;
+    if (!kept) return s;
+    const now = datasets.flatMap((d) => d.formulas ?? []).filter((f) => f.name === s.params.name && f.derived?.fits);
+    if (!now.some((f) => JSON.stringify(keptFits(f.derived?.fits)) !== JSON.stringify(kept))) return s;
+    const { fits: _fits, ...rest } = s.params;
+    return { ...s, params: { ...rest, fitsStale: true } };
+  });
 }
 
 /** `expr` with every fit parameter reference written as its number, or why it cannot be. */
