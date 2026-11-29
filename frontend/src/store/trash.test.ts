@@ -1,6 +1,6 @@
 // Project trash (MAIN_PLAN #32; extended to every deletable object type by
-// PRIMARY_SOFTWARE_AUDIT_PLAN P3.7). Trash is NOT undo: undo is a
-// session-scoped edit history, trash answers "I deleted that and only noticed
+// PRIMARY_SOFTWARE_AUDIT_PLAN P3.7). Trash is not the undo stack: undo is a
+// session-scoped edit history (a restore IS one step of it), trash answers "I deleted that and only noticed
 // later". The eviction rules are pure so the policy is testable without a
 // store.
 
@@ -212,16 +212,29 @@ describe("trash slice — dataset (unchanged behaviour, P3.7 return-envelope upd
     expect(entry.bytes).toBeGreaterThan(datasetByteEstimate(ds("a")));
   });
 
-  it("undo after a restore never removes the restored object again (restore is not an undo step)", async () => {
-    // `trash` is not in the history snapshot, so if restore recorded history,
-    // Ctrl+Z after it would remove the dataset AGAIN with its trash entry
-    // already consumed — the one sequence that makes the trash lose data.
+  it("a restore is ONE undo step: undo takes the object out AND puts its entry back in the Trash", async () => {
+    // `trash` is outside the history snapshot (a purge is permanent), so the step carries the entries it consumed
+    // (store/historyTrash.ts): without that, Ctrl+Z removed the dataset with its entry already gone.
     useApp.getState().removeDataset("a");
     const historyAfterDelete = useApp.getState().history.length;
     await useApp.getState().restoreFromTrash("dataset:a");
-    expect(useApp.getState().history).toHaveLength(historyAfterDelete); // no new step
+    expect(useApp.getState().history).toHaveLength(historyAfterDelete + 1);
     useApp.getState().undo();
+    expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["b"]);
+    expect(useApp.getState().trash.map((e) => `${e.kind}:${(e as DatasetTrashEntry).dataset.id}`)).toEqual(["dataset:a"]);
+    useApp.getState().redo();
     expect(useApp.getState().datasets.map((d) => d.id).sort()).toEqual(["a", "b"]);
+    expect(useApp.getState().trash).toHaveLength(0);
+    // and the entry that came back by undo can be restored again
+    useApp.getState().undo();
+    expect((await useApp.getState().restoreFromTrash("dataset:a")).ok).toBe(true);
+    expect(useApp.getState().datasets.map((d) => d.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("a refused restore records no undo step", async () => {
+    const before = useApp.getState().history.length;
+    expect((await useApp.getState().restoreFromTrash("dataset:nope")).ok).toBe(false);
+    expect(useApp.getState().history).toHaveLength(before);
   });
 });
 

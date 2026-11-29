@@ -334,39 +334,11 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       if (!get().trash.some((e) => trashEntryId(e) === entryId)) {
         return { ok: false, reason: "that entry is no longer in the trash" };
       }
-      // Deliberately NOT an undo step (review finding, P3.7). `trash` is not
-      // part of the history snapshot (store/history.ts's `snapshotOf`), so a
-      // restore that recorded history would let Ctrl+Z remove the restored
-      // object AGAIN while its trash entry stayed consumed — the one sequence
-      // that turns "recoverable" into "gone". Restore is reversed by deleting
-      // the object again, which lands it back in the trash.
-
-      // Every kind's restore rule lives in a dynamically-imported chunk
-      // (bundle-size — see trashRestore.ts's header): reached only from the
-      // already-lazy TrashPanel, on an explicit click.
-      const { computeRestore } = await import("./trashRestore");
-      let result: RestoreResult = { ok: true };
-      set((s) => {
-        // Review finding on #292: a per-row "Sure?" or Empty trash can purge
-        // the entry while the chunk loads — restoring a payload captured
-        // before the await would undo a deletion the user was promised was
-        // permanent. Look the entry up again INSIDE the transaction and
-        // refuse if it is gone.
-        const entry = s.trash.find((e) => trashEntryId(e) === entryId);
-        if (!entry) {
-          result = { ok: false, reason: "that entry is no longer in the trash" };
-          return {};
-        }
-        const withoutEntry = (extraIds: readonly string[] = []) =>
-          s.trash.filter((e) => {
-            const id = trashEntryId(e);
-            return id !== entryId && !extraIds.includes(id);
-          });
-        const { patch, result: computed } = computeRestore(s, entry, withoutEntry);
-        result = computed;
-        return patch;
-      });
-      return result;
+      // ONE undo step (store/historyTrash.ts): Ctrl+Z takes the object out again and puts the consumed entries back.
+      // Every kind's restore rule lives in a dynamically-imported chunk (bundle-size — see trashRestore.ts's header):
+      // reached only from the already-lazy TrashPanel, on an explicit click.
+      const { applyRestore } = await import("./trashRestore");
+      return applyRestore(get, set, entryId);
     },
 
     purgeTrash: (entryId) =>

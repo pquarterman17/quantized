@@ -15,6 +15,7 @@
 
 import { navigationView, type NavigationView } from "../lib/plotview";
 import type { HistorySnapshot } from "./historySnapshot";
+import { mirrorTrash } from "./historyTrash";
 import type { AppState } from "./useApp";
 
 const expected = new WeakMap<HistorySnapshot, NavigationView>();
@@ -29,6 +30,7 @@ export function markNavUndoable(snap: HistorySnapshot, after: NavigationView): v
  *  counterpart (`to`, the snapshot of the state being left). Returns `to`. */
 export function mirrorNav(from: HistorySnapshot, to: HistorySnapshot): HistorySnapshot {
   if (expected.has(from)) expected.set(to, navigationView(from.view));
+  mirrorTrash(from, to);
   return to;
 }
 

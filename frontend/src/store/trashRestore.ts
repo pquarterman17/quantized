@@ -17,6 +17,7 @@ import type { MapViewMap, MapViewState } from "../lib/mapView";
 import type { NamedRange } from "../lib/namedRanges";
 import type { Dataset } from "../lib/types";
 import { deriveWorkbooks, type WorkbookNode } from "../lib/workbooks";
+import { markTrashRestore } from "./historyTrash";
 import { trashEntryId, type DatasetTrashEntry, type FolderTrashMember, type RestoreResult, type TrashEntry } from "./trash";
 import type { AppState } from "./useApp";
 import { refreshRestoredReaders, restoreNamedRanges } from "./trashNamedRanges";
@@ -287,4 +288,32 @@ export function computeRestore(
       };
     }
   }
+}
+
+/** `restoreFromTrash`'s synchronous body, run after the chunk loaded. It looks the entry up AGAIN (a per-row "Sure?" or
+ *  Empty trash can purge it while the chunk loads: restoring a payload captured before the await would undo a deletion
+ *  the user was promised was permanent), and records ONE undo step ("restore from Trash") only for a restore that
+ *  succeeded. Undo takes the object out again AND puts the consumed entries back into the Trash (store/historyTrash.ts),
+ *  so Ctrl+Z never turns "recoverable" into "gone"; redo restores it once more. */
+export function applyRestore(
+  get: () => AppState,
+  set: (patch: Partial<AppState>) => void,
+  entryId: string,
+): RestoreResult {
+  const s = get();
+  const entry = s.trash.find((e) => trashEntryId(e) === entryId);
+  if (!entry) return { ok: false, reason: "that entry is no longer in the trash" };
+  const withoutEntry = (extraIds: readonly string[] = []) =>
+    s.trash.filter((e) => {
+      const id = trashEntryId(e);
+      return id !== entryId && !extraIds.includes(id);
+    });
+  const { patch, result } = computeRestore(s, entry, withoutEntry);
+  if (!result.ok) return result;
+  const kept = new Set((patch.trash ?? s.trash).map(trashEntryId));
+  get().recordHistory("restore from Trash");
+  const recorded = get().history;
+  markTrashRestore(recorded[recorded.length - 1].snapshot, s.trash.filter((e) => !kept.has(trashEntryId(e))));
+  set(patch);
+  return result;
 }
