@@ -67,7 +67,7 @@ describe("Map stack fit: your own equation", () => {
     fireEvent.change(screen.getByLabelText("c start"), { target: { value: "0" } });
     fireEvent.click(screen.getByLabelText("Hold c"));
     fireEvent.click(screen.getByRole("button", { name: /Fit every pixel/ }));
-    await waitFor(() => expect(submitMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(useApp.getState().analysisResults.length).toBe(1));
     const req = submitMock.mock.calls[0]![0] as { model: string; equation: string; p0: (number | null)[]; fixed: boolean[] };
     expect(req.model).toBe("");
     expect(req.equation).toBe("a*exp(-x/tau)+c");
@@ -113,7 +113,7 @@ describe("Map stack fit: error maps paired by name", () => {
     for (const n of extras.slice(0, 3)) fireEvent.click(screen.getByLabelText(n));
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "sigma" } });
     fireEvent.click(screen.getByRole("button", { name: /Fit every pixel/ }));
-    await waitFor(() => expect(submitMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(useApp.getState().analysisResults.length).toBe(1));
     const req = submitMock.mock.calls[0]![0] as { error_datasets: DataStruct[] };
     expect(req.error_datasets.map((d) => d.values[0]![2])).toEqual([3, 4, 5]);
   });
