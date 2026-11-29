@@ -13510,6 +13510,11 @@ export interface components {
          *     categories run down the Y axis (a dot chart).
          */
         LollipopOptions: {
+            /** Breaks */
+            breaks?: [
+                number,
+                number
+            ][];
             /**
              * Caps
              * @default false
@@ -14834,6 +14839,11 @@ export interface components {
          *     per direction, the client's theme tokens as hex) and a legend row each.
          */
         PairedOptions: {
+            /** Breaks */
+            breaks?: [
+                number,
+                number
+            ][];
             /**
              * Ci
              * @default false
@@ -17231,6 +17241,11 @@ export interface components {
          *     quartile segments (``calc.statplots_vmarks``).
          */
         SideViolinOptions: {
+            /** Breaks */
+            breaks?: [
+                number,
+                number
+            ][];
             /**
              * Bw
              * @default scott

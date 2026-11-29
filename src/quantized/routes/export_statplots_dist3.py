@@ -9,9 +9,22 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
+from quantized.calc.statplots_breaks import breaks_apply
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["FACET_KINDS", "LISTED_KINDS", "Dist3Options", "check_dist_options", "render_facets"]
+
+
+def _checked_breaks(raw: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """The value-axis breaks as given when each is a finite ``lo < hi`` pair and the list is
+    sorted, non-overlapping and short enough; never repaired (the screen sends valid ones)."""
+    if normalize_breaks([list(b) for b in raw]) != [tuple(b) for b in raw]:
+        raise ValueError(
+            f"breaks must be sorted, non-overlapping [lo, hi] pairs with lo < hi, "
+            f"at most {MAX_AXIS_BREAKS}"
+        )
+    return raw
 
 
 class SideViolinOptions(BaseModel):
@@ -30,6 +43,13 @@ class SideViolinOptions(BaseModel):
     marks: Literal["none", "median", "quartiles", "both"] = "none"
     mean: bool = False  # a mean marker on each violin
     rain: bool = False  # the raw points beside a half violin (a raincloud)
+    # Elided stretches of the value (Y) axis (``calc.statplots_breaks``).
+    breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
+
+    @model_validator(mode="after")
+    def _breaks_valid(self) -> SideViolinOptions:
+        _checked_breaks(self.breaks)
+        return self
 
     @model_validator(mode="after")
     def _rain_needs_a_half(self) -> SideViolinOptions:
@@ -49,6 +69,12 @@ class PairedOptions(BaseModel):
     direction_colors: list[str] = Field(default_factory=list, max_length=3)
     # Absolute "no change" tolerance of the direction (0 = exact equality).
     tol: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
+    breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
+
+    @model_validator(mode="after")
+    def _breaks_valid(self) -> PairedOptions:
+        _checked_breaks(self.breaks)
+        return self
 
 
 class LollipopOptions(BaseModel):
@@ -61,9 +87,13 @@ class LollipopOptions(BaseModel):
     horizontal: bool = False
     whisker: Literal["none", "sd", "sem", "ci"] = "none"  # spread of the mean (mean only)
     caps: bool = False  # a bar across each whisker end (needs a whisker)
+    breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")
     def _whisker_needs_the_mean(self) -> LollipopOptions:
+        _checked_breaks(self.breaks)
+        if self.breaks and not breaks_apply("lollipop", {"horizontal": self.horizontal}):
+            raise ValueError("a break needs a numeric Y axis: not a horizontal lollipop")
         if self.whisker != "none" and self.stat != "mean":
             raise ValueError("whiskers are drawn for the mean only")
         if self.caps and self.whisker == "none":
