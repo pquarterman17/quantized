@@ -335,14 +335,14 @@ describe("import / export", () => {
 
   // Review #7: a stored record this app cannot read keeps its name.
   it("rename, duplicate and import treat an unreadable peak recipe's name as taken", () => {
-    const future = { ...DEFAULT_RECIPE, name: "Later", version: 3 };
+    const future = { ...DEFAULT_RECIPE, name: "Later", version: 4 };
     localStorage.setItem("qz.peakRecipes", JSON.stringify([future]));
     savePeakRecipe({ ...DEFAULT_RECIPE, name: "Mine" });
     expect(renameNameKeyed("peak", "Mine", "Later")).toEqual({ ok: true, name: "Later (2)" });
     expect(duplicateNameKeyed("peak", "Later (2)")).toMatchObject({ ok: true });
     expect(importNameKeyed("peak", JSON.stringify({ ...DEFAULT_RECIPE, name: "Later" }))).toEqual({ ok: true, name: "Later (3)" });
     const raw = JSON.parse(localStorage.getItem("qz.peakRecipes")!) as { name: string; version: number }[];
-    expect(raw.find((r) => r.name === "Later")).toMatchObject({ version: 3 }); // untouched
+    expect(raw.find((r) => r.name === "Later")).toMatchObject({ version: 4 }); // untouched
   });
 
   it("imports a v1 file as v2 with the default fit, and refuses a bad fit or a newer version by name", () => {
@@ -355,9 +355,9 @@ describe("import / export", () => {
       ok: false,
       reason: "not a valid peak recipe file (fit.engine: not one of model / classic)",
     });
-    expect(importNameKeyed("peak", JSON.stringify({ ...DEFAULT_RECIPE, name: "Future", version: 3 }))).toEqual({
+    expect(importNameKeyed("peak", JSON.stringify({ ...DEFAULT_RECIPE, name: "Future", version: 4 }))).toEqual({
       ok: false,
-      reason: "not a valid peak recipe file (unsupported version 3)",
+      reason: "not a valid peak recipe file (unsupported version 4)",
     });
     expect(loadPeakRecipes().map((r) => r.name)).toEqual(["Old file"]);
   });
@@ -577,7 +577,7 @@ describe("import validates FIELDS at the file boundary, not just the shape (revi
         lower: [null], upper: [null], ...patch,
       });
     const cases: [string, Record<string, unknown>, RegExp][] = [
-      ["newer version", { version: 3 }, /unsupported version 3/],
+      ["newer version", { version: 4 }, /unsupported version 4/],
       ["misaligned units", { units: ["V", "s"] }, /not a valid fit model file/],
       ["non-string unit", { units: [5] }, /not a valid fit model file/],
       ["non-string description", { description: ["x"] }, /not a valid fit model file/],

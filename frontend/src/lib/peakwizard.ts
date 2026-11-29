@@ -22,7 +22,14 @@ import { DEFAULT_FIT, parseRecipeFit, type PeakRecipeFit } from "./peakRecipeFit
 import { parseRecipeSubset, type RecipeSubset } from "./peakRecipeRange";
 import { warnStorageRefused } from "./storageWarning";
 
-export const PEAK_RECIPE_VERSION = 2;
+/** The highest recipe version this build READS. v3 is a v2 recipe that carries a `subset` range (lib/peakRecipeRange):
+ *  written ONLY then (`recipeVersion`), so an older release, which refuses a version above its own, never loads it and
+ *  runs it on the whole data in place of the range it carries. A recipe without one stays v2, readable by every release. */
+export const PEAK_RECIPE_VERSION = 3;
+export const PEAK_RECIPE_PLAIN_VERSION = 2;
+
+/** The version a recipe is written as: 3 only when it carries a subset range. */
+export const recipeVersion = (recipe: Pick<PeakRecipe, "subset">): 2 | 3 => (recipe.subset ? 3 : 2);
 
 /** The peak detector's Advanced settings — every other knob
  *  `/api/peaks/find` takes beyond the three the wizard's step ② has always
@@ -62,7 +69,7 @@ export const INTEGRATE_BASELINES = ["linear", "tangent", "none"] as const;
 export type IntegrateBaseline = (typeof INTEGRATE_BASELINES)[number];
 
 export interface PeakRecipe {
-  version: 2;
+  version: 2 | 3;
   name: string;
   range: { lo: number | null; hi: number | null };
   baseline: {
@@ -206,14 +213,14 @@ const KEY = "qz.peakRecipes";
  *  this app reads (v1 or v2): a name and the five v1 sections as objects.
  *  Exported (P3.5) so `lib/nameKeyedRecipes.ts` checks an imported file with
  *  the SAME envelope rule storage uses; `upgradePeakRecipe` does the rest. */
-export type StoredPeakRecipe = Omit<PeakRecipe, "version" | "fit"> & { version: 1 | 2; fit?: unknown };
+export type StoredPeakRecipe = Omit<PeakRecipe, "version" | "fit"> & { version: 1 | 2 | 3; fit?: unknown };
 
 export function isPeakRecipe(v: unknown): v is StoredPeakRecipe {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
   const obj = (k: string) => typeof o[k] === "object" && o[k] !== null;
   return (
-    (o.version === 1 || o.version === 2) &&
+    (o.version === 1 || o.version === 2 || o.version === 3) &&
     typeof o.name === "string" &&
     ["range", "baseline", "find", "model", "report"].every(obj)
   );
@@ -235,7 +242,7 @@ export function upgradePeakRecipe(v: unknown, warnings?: string[]): PeakRecipe {
   const fit = v.version === 1 ? DEFAULT_FIT : parseRecipeFit(v.fit, warnings);
   const { subset: raw, ...rest } = v;
   const subset = parseRecipeSubset(raw); // throws when malformed: the record is skipped with that reason, never half-loaded
-  return { ...rest, version: 2, fit, ...(subset ? { subset } : {}) };
+  return { ...rest, version: recipeVersion({ subset }), fit, ...(subset ? { subset } : {}) };
 }
 
 function readRaw(): unknown[] {
@@ -323,7 +330,7 @@ export function saveRecipe(recipe: PeakRecipe): PeakRecipe[] {
   if (unreadablePeakRecipeNames().includes(recipe.name)) {
     throw new Error(`a saved peak recipe named "${recipe.name}" could not be read (a newer or damaged record) — save under another name`);
   }
-  return writeRaw([...readRaw().filter((r) => fieldOf(r, "name") !== recipe.name), recipe]);
+  return writeRaw([...readRaw().filter((r) => fieldOf(r, "name") !== recipe.name), { ...recipe, version: recipeVersion(recipe) }]);
 }
 
 /** Delete the READABLE record(s) of that name; an unreadable one is kept. */

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { exportNameKeyed, importNameKeyed } from "./nameKeyedRecipes";
 import { parseRecipeSubset, recipeSubsetBatchBlock, recipeWindow } from "./peakRecipeRange";
-import { DEFAULT_RECIPE, loadRecipesChecked, saveRecipe } from "./peakwizard";
+import { DEFAULT_RECIPE, loadRecipesChecked, PEAK_RECIPE_PLAIN_VERSION, saveRecipe } from "./peakwizard";
 
 beforeEach(() => localStorage.clear());
 
@@ -59,5 +59,32 @@ describe("batch", () => {
     expect(recipeWindow({ range: { lo: null, hi: null }, subset: { x: [2, 5] } })).toEqual({ lo: 2, hi: 5 });
     expect(recipeWindow({ range: { lo: 3, hi: 9 }, subset: { x: [2, 5] } })).toEqual({ lo: 3, hi: 5 });
     expect(recipeWindow({ range: { lo: 1, hi: null }, subset: undefined })).toEqual({ lo: 1, hi: null });
+  });
+});
+
+describe("an older release never runs a ranged recipe on the whole data", () => {
+  const stored = () => JSON.parse(localStorage.getItem("qz.peakRecipes")!) as { name: string; version: number }[];
+
+  it("a plain recipe keeps the version every release reads; one with a subset is written above it", () => {
+    saveRecipe({ ...DEFAULT_RECIPE, name: "plain" });
+    saveRecipe({ ...DEFAULT_RECIPE, name: "ranged", subset: { x: [1, 2] } });
+    const byName = Object.fromEntries(stored().map((r) => [r.name, r.version]));
+    expect(byName.plain).toBe(PEAK_RECIPE_PLAIN_VERSION);
+    expect(byName.ranged).toBeGreaterThan(PEAK_RECIPE_PLAIN_VERSION); // a release that reads up to v2 refuses it by number
+  });
+
+  it("the recipe file carries the same versions, and the parser reads both", () => {
+    saveRecipe({ ...DEFAULT_RECIPE, name: "plain" });
+    saveRecipe({ ...DEFAULT_RECIPE, name: "ranged", subset: { x: [1, 2] } });
+    const file = (name: string) => { const out = exportNameKeyed("peak", name); if (!out.ok) throw new Error(out.reason); return out.text; };
+    expect((JSON.parse(file("plain")) as { version: number }).version).toBe(PEAK_RECIPE_PLAIN_VERSION);
+    expect((JSON.parse(file("ranged")) as { version: number }).version).toBeGreaterThan(PEAK_RECIPE_PLAIN_VERSION);
+    const texts = [file("plain"), file("ranged")];
+    localStorage.clear();
+    for (const text of texts) expect(importNameKeyed("peak", text).ok).toBe(true);
+    const back = loadRecipesChecked();
+    expect(back.warnings).toEqual([]);
+    expect(back.recipes.find((r) => r.name === "ranged")?.subset).toEqual({ x: [1, 2] });
+    expect(back.recipes.find((r) => r.name === "plain")?.version).toBe(PEAK_RECIPE_PLAIN_VERSION);
   });
 });

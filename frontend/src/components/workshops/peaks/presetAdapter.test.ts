@@ -105,7 +105,7 @@ describe("peak recipes are this workshop's presets", () => {
   });
 
   it("a newer-version or malformed recipe is listed locked or rejected, never applied, and survives other writes byte for byte", () => {
-    const newer = { ...wizardRecipe("Newer"), version: 3, extra: { a: 1 } };
+    const newer = { ...wizardRecipe("Newer"), version: 4, extra: { a: 1 } };
     const bad = { ...wizardRecipe("Bad fit"), fit: { engine: "nope" } };
     const foreign = { hello: "world" };
     localStorage.setItem(KEY, JSON.stringify([newer, bad, foreign]));

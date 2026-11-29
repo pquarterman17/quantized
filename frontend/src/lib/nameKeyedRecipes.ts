@@ -55,6 +55,7 @@ import {
   PEAK_BASELINE_METHODS,
   PEAK_LINK_MODES,
   PEAK_RECIPE_VERSION,
+  recipeVersion,
   PEAK_SHAPES,
   type PeakRecipe,
   saveRecipe as savePeakRecipe,
@@ -211,7 +212,7 @@ function parsePeakRecipeFile(text: string): NamedRecord {
   // (lib/peakRecipeFit), rebuilt from known fields; a v1 file migrates to the
   // default, which is exactly how the wizard ran every v1 recipe.
   let fit = DEFAULT_FIT;
-  if (o.version === 2) {
+  if (o.version === 2 || o.version === 3) {
     try {
       fit = parseRecipeFit(o.fit);
     } catch (e) {
@@ -256,7 +257,7 @@ function parsePeakRecipeFile(text: string): NamedRecord {
     bad(e instanceof Error ? e.message : "subset");
   }
   const record: PeakRecipe = {
-    version: 2,
+    version: recipeVersion({ subset }),
     name: o.name as string,
     range: { lo: range.lo as number | null, hi: range.hi as number | null },
     baseline: {
