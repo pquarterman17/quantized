@@ -55,8 +55,8 @@ CASES: list[dict[str, Any]] = [
     {"model": "Gaussian"},
     {"model": "Gaussian", "weighted": True},
     {"model": "Linear", "weighted": "direct"},
-    {"model": "Gaussian", "p0": [900, 50, 4, 0], "fixed": [False, True, False, False],
-     "lower": [0, None, 0.1, None], "upper": [None, None, 20, None]},
+    {"model": "Gaussian", "p0": [900, 50, 4], "fixed": [False, True, False],
+     "lower": [0, None, 0.1], "upper": [None, None, 20]},
 ]
 
 

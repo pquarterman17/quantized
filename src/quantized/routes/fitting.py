@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_bootstrap import fit_posterior
+from quantized.calc.fit_collapse import flag_pole_collapse
 from quantized.calc.fit_equation import (
     EquationSyntaxError,
     check_param_vectors,
@@ -27,7 +28,7 @@ from quantized.calc.fit_equation import (
 )
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
-from quantized.calc.fit_holds import check_held_starts
+from quantized.calc.fit_holds import check_held_starts, check_vector_lengths
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
@@ -111,6 +112,10 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         return evaluate(req.model, xx, pp)
 
     try:
+        check_vector_lengths(
+            req.model, FIT_MODELS[req.model]["paramNames"],
+            p0=req.p0, lower=req.lower, upper=req.upper, fixed=req.fixed,
+        )
         auto = req.p0 is None
         p0 = req.p0 if req.p0 is not None else auto_guess(req.model, x, y)
         lower, upper = with_domain_bounds(req.model, req.lower, req.upper)
@@ -140,15 +145,27 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
             result = fit_with_start_fallback(
                 run, p0, FIT_MODELS[req.model]["p0"], x, y, weighted=weights is not None
             )
-        elif not (req.fixed and any(req.fixed)):
-            # The user's own start stands, but a fit that stalled on it is not
-            # presented as converged (calc.fit_start_fallback).
-            result = flag_stalled_user_start(
-                run, run(p0), lambda: auto_guess(req.model, x, y),
-                FIT_MODELS[req.model]["p0"], x, y, weighted=weights is not None,
-            )
+        elif auto:
+            result = run(p0)  # held parameters keep the start they were checked against
         else:
-            result = run(p0)
+            # The user's own start stands, but a fit that stalled on it is not
+            # presented as converged (calc.fit_start_fallback). A held parameter
+            # keeps the user's value in every alternative start, so the
+            # comparison is between fits of the same problem.
+            held = list(req.fixed or [])
+
+            def keep_held(start: Sequence[float]) -> list[float]:
+                return [float(p0[j]) if j < len(held) and held[j] else float(v)
+                        for j, v in enumerate(start)]
+
+            result = flag_stalled_user_start(
+                lambda start: run(keep_held(start)), run(p0),
+                lambda: keep_held(auto_guess(req.model, x, y)),
+                keep_held(FIT_MODELS[req.model]["p0"]), x, y, weighted=weights is not None,
+            )
+        if not (req.fixed and any(req.fixed)):
+            # A fit that ended with its poles on top of each other is not converged.
+            result = flag_pole_collapse(req.model, result, x, y)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out = fit_response(result, (x, y), weights, req.return_residuals, req.display_points)

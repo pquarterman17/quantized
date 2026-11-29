@@ -46,6 +46,7 @@ from quantized.calc.global_multi_model import (
     union_names,
     validate_constraints,
 )
+from quantized.calc.global_stalled import flag_stalled_global
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._global_members import resolve_member
@@ -123,6 +124,8 @@ class _Problem:
     fixed: list[list[bool]] | list[bool] | None
     covariance: str
     max_iter: int
+    model: str | None = None  # the registry name (None: equation or per-dataset models)
+    typed_start: bool = False  # the caller supplied p0 (not derived from the data)
 
 
 def _bounds(v: list[float | None] | None, fill: float, n: int, side: str) -> list[float] | None:
@@ -218,6 +221,8 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
         fixed=req.fixed,
         covariance=req.covariance,
         max_iter=req.max_iter,
+        model=req.model,
+        typed_start=req.p0 is not None,
     )
 
 
@@ -264,12 +269,25 @@ def _solve(
             covariance=prob.covariance, max_iter=prob.max_iter,
             progress_callback=progress, abort_check=abort_check)
         return to_jsonable({**fit, **joint_statistics(fit, prob.weights)})  # type: ignore[no-any-return]
-    result = global_curve_fit(
-        list(prob.series), prob.fcn, prob.names, prob.constraints,
-        init_guess=prob.p0, lower=prob.lower, upper=prob.upper, weights=prob.weights,
-        fixed=prob.fixed, covariance=prob.covariance, max_iter=prob.max_iter,
-        progress_callback=progress, abort_check=abort_check,
-    )
+
+    def run(start: Any) -> dict[str, Any]:
+        return global_curve_fit(
+            list(prob.series), prob.fcn, prob.names, prob.constraints,
+            init_guess=start, lower=prob.lower, upper=prob.upper, weights=prob.weights,
+            fixed=prob.fixed, covariance=prob.covariance, max_iter=prob.max_iter,
+            progress_callback=progress, abort_check=abort_check,
+        )
+
+    result = run(prob.p0)
+    if prob.typed_start and prob.model is not None:
+        # A typed start stands, but a fit that stalled on it is not presented as
+        # converged (calc.fit_start_fallback, the same predicate as /fit).
+        model = prob.model
+        result = flag_stalled_global(
+            run, result, lambda: [auto_guess(model, xs, ys) for xs, ys in prob.series],
+            FIT_MODELS[model]["p0"], prob.series, weighted=prob.weights is not None,
+            held=prob.fixed,
+        )
     out: dict[str, Any] = to_jsonable({**result, **joint_statistics(result, prob.weights)})
     out["paramNames"] = prob.names
     return out

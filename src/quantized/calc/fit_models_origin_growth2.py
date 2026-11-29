@@ -93,4 +93,4 @@ define("BiDoseResp", GROWTH, "A1,A2,LOGx01,LOGx02,h1,h2,p",
        lambda x, a1, a2, c1, c2, h1, h2, p:
        a1 + (a2 - a1) * p / (1 + 10 ** ((c1 - x) * h1))
        + (a2 - a1) * (1 - p) / (1 + 10 ** ((c2 - x) * h2)),
-       lin="A1,A2", kinds="LOGx01=x5 LOGx02=x5 h1=kp4 h2=kp4 p=u3")
+       lin="A1,A2", kinds="LOGx01=x5 LOGx02=x5 h1=kp4 h2=kp4 p=pu")

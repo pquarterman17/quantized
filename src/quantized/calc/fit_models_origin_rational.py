@@ -75,9 +75,12 @@ def _g_reciprocal(x: FloatArray, y: FloatArray) -> list[float] | None:
 
 
 def _g_betmod(x: FloatArray, y: FloatArray) -> list[float] | None:
-    # x/y = a*(1 - x^2) + b*(x - x^2)
-    xs, ys = _nonzero(x, y)
-    return _solve([1 - xs**2, xs - xs**2], xs / ys) if xs.size > 2 else None
+    # y*D = x with D = a*(1 - x^2) + b*(x - x^2) = (1 - x)(a + (a + b) x): linear in
+    # (a, b) once multiplied through, so it is stable through the pole at x = 1 that
+    # every BETMod curve has (the old x/y regression blew up beside it).
+    if x.size < 3:
+        return None
+    return _solve([y * (1 - x**2), y * (x - x**2)], x)
 
 
 def _g_gunary(x: FloatArray, y: FloatArray) -> list[float] | None:

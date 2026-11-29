@@ -15,7 +15,28 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-__all__ = ["check_held_starts"]
+__all__ = ["check_held_starts", "check_vector_lengths"]
+
+
+def check_vector_lengths(
+    model: str,
+    names: Sequence[str],
+    **vectors: Sequence[object] | None,
+) -> None:
+    """Refuse a per-parameter vector whose length is not the model's parameter count.
+
+    ``vectors`` maps a request field (``p0``, ``lower``, ``upper``, ``fixed``) to
+    its value (None = not given). Raises ValueError naming the model, its parameter
+    count and names, and the offending field and length: a longer or shorter
+    vector would otherwise be zipped, broadcast or clipped against the wrong
+    parameters.
+    """
+    for label, vec in vectors.items():
+        if vec is not None and len(vec) != len(names):
+            raise ValueError(
+                f"{model} has {len(names)} parameters ({', '.join(names)}); "
+                f"{label} has {len(vec)} values"
+            )
 
 
 def check_held_starts(

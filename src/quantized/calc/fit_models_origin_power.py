@@ -126,7 +126,7 @@ define("Belehradek", POWER, "a,b,c", lambda x, a, b, c: a * (x - b) ** c,
 define("Pow2P1", POWER, "a,b", lambda x, a, b: a * (1 - x ** (-b)),
        lin="a", kinds="b=e", positive_x=True)
 define("Pow2P2", POWER, "a,b", lambda x, a, b: a * (1 + x) ** b, lin="a", kinds="b=e")
-define("Pow2P3", POWER, "a,b", lambda x, a, b: 1 - 1 / (1 + a * x) ** b, kinds="a=kp b=ep")
+define("Pow2P3", POWER, "a,b", lambda x, a, b: 1 - 1 / (1 + a * x) ** b, kinds="a=k b=e")
 define("Pareto", POWER, "A", lambda x, a: 1 - 1 / x**a, kinds="A=ep", positive_x=True)
 define("Pareto2", POWER, "a,b", lambda x, a, b: 1 - (b / x) ** a, kinds="a=ep b=w",
        positive_x=True)
