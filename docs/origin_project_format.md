@@ -33,6 +33,7 @@ written (annotated inline below).
    - 3.4 [Non-double column values (`.opju`) — report-sheet residue](#34-non-double-column-values-opju--report-sheet-residue)
    - 3.5 [`.opju` (CPYUA) dataset records — the structural grammar](#35-opju-cpyua-dataset-records--the-structural-grammar)
    - 3.6 [`.opju` matrix books](#36-opju-matrix-books)
+   - 3.7 [Two findings from wave 23](#37-two-findings-from-wave-23-opju-lib-ledger-f-124-f-125)
 4. [Windows-section metadata (names/units/designations)](#4-windows-section-metadata-namesunitsdesignations)
    - 4.1 [`.opj` windows section](#41-opj-windows-section)
    - 4.2 [`.opju` windows section](#42-opju-windows-section)
@@ -1141,6 +1142,34 @@ documented matrix convention, not something the oracle's values test.
 matrix object (no specimen; the dataset naming is unknown), and the corpus's
 "virtual matrix" series (`VM…` datasets, 195 records), which have a
 different record shape and are reported as undecoded.
+
+### 3.7 Two findings from wave 23 (`opju-lib`; ledger F-124, F-125)
+
+**A page that is "not in the library" may only be under a shut workbook.**
+`PNR.opj` Graph33 (9 layers) and `MnN_Diffusion_PNR.opj` Graph22 (4 layers)
+were reported missing after import (acceptance passes 19 and 20). They are
+decoded, unfiltered and in the import payload (the window decoder, the route
+and the Library store all hold them: 208 of 208 and 84 of 84 figures, checked
+through the running app). The probe counted `.qzk-fig-name` rows in the DOM; a
+project import lands COLLAPSED (UX-R3), so a page under a shut workbook has no
+row, and the Library filter finds it at once. No decode was changed. A corpus
+sweep (440 projects under 40 MB) finds no `.opj` window dropped; the 69 `.opju`
+graph pages it does report are the already-diagnosed `unrecovered_graphs`
+class, none of them these two files.
+
+**`.opju` sheet names: partly readable, not proven (gap).** The window section
+writes each sheet under a `82 02 50 64` ("Pd") mark, and the sheet's own name
+follows as a length-prefixed string (`.. 94 04 ff ff 01 00 <len> <name> 0a 00`
+in one framing, ahead of `_SEPD` in another; the paired Altaxo `.opj` files
+name the same sheets). Over 357 `.opju`, 4,017 marks: the first framing names
+only 226, the segments of a fit-report book alternate named and unnamed, and
+the second framing differs from file to file. No single decode covers the
+distribution, so no sheet NAME is read. The fit attach (`opju_fit_sessions`)
+therefore still resolves `Sheet1` only, as the book's first sheet. The corpus
+holds NO fit session whose data range names another sheet (4 sessions in 357
+files: one on `Sheet1`, three with no single data range), so there is neither a
+positive control nor an oracle for an attach by name. Revisit when a specimen
+fit on a renamed or later sheet exists.
 
 ---
 
