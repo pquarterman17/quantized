@@ -35,9 +35,11 @@ ysc        a y-like scale (0.3 .. 3 times max |y|)
 slope      a positive y-per-x slope scale
 iy         1/y-like scale
 pkx        peak centre estimate (and +- a quarter width)
+pkxs       pkx plus centres up to 0.7 widths away (a skewed peak: ECS)
 pkw        peak width estimate times 0.3 .. 3
 lw         SchulzFlory's log10 width, from the peak width and centre (log10 axis)
-c3         small signed shape coefficient
+c3         small signed shape coefficient; c3w the same over a wider range (ECS, InvsPoly)
+pu         a mixing fraction that may leave (0, 1): BiDoseResp's p (steps of opposite sign)
 sq         a signed shape number (-5 .. 5, never 0)
 b23        a shape exponent above 1 (1.5 .. 5); pm a Pearson VII exponent
 per        dominant period times 0.85 .. 1.2
@@ -73,9 +75,21 @@ def _pole_positions(x: FloatArray, y: FloatArray) -> list[float]:
     midpoints on both sides (a pole lies between two samples more often than on
     one), plus a few quantiles for a pole whose spike the sampling missed.
     """
-    i = int(np.argmax(np.abs(y)))
-    near = [float(x[j]) for j in range(max(0, i - 2), min(x.size, i + 3))]
+    a = np.abs(y)
+    order = np.argsort(a)[::-1]
+    spikes: list[int] = []  # the largest local maxima of |y|, at least 3 samples apart
+    for j in (int(v) for v in order):
+        peak = (j == 0 or a[j] >= a[j - 1]) and (j == a.size - 1 or a[j] >= a[j + 1])
+        if peak and all(abs(j - k) > 2 for k in spikes):
+            spikes.append(j)
+        if len(spikes) == 3:
+            break
+    # A pole also flips the sign of y between two samples, with a large jump.
+    flips = [j for j in range(a.size - 1) if y[j] * y[j + 1] < 0]
+    flips = sorted(flips, key=lambda j: -abs(y[j + 1] - y[j]))[:3]
+    near = sorted({float(x[j]) for i in spikes for j in range(max(0, i - 2), min(x.size, i + 3))})
     mids = [0.5 * (near[j] + near[j + 1]) for j in range(len(near) - 1)]
+    mids += [0.5 * float(x[j] + x[j + 1]) for j in flips]
     quant = [float(v) for v in np.quantile(x, (0.1, 0.3, 0.5, 0.7, 0.9))]
     return sorted(set(near + mids + quant))
 
@@ -147,6 +161,9 @@ def _candidates(kind: str, x: FloatArray, y: FloatArray) -> list[float]:
     elif kind == "pkx":
         est = peak_estimate(x, y)
         out = [est.xc + d * est.fwhm for d in (0.0, -0.25, 0.25)]
+    elif kind == "pkxs":  # a skewed peak: its centre is well off the data maximum
+        est = peak_estimate(x, y)
+        out = [est.xc + d * est.fwhm for d in (0.0, -0.25, 0.25, -0.7, 0.7)]
     elif kind == "pkw":
         est = peak_estimate(x, y)
         out = [float(v) for v in geomspace_around(est.fwhm, 3.0, 6)]
@@ -159,6 +176,10 @@ def _candidates(kind: str, x: FloatArray, y: FloatArray) -> list[float]:
         out = [centre + float(d) for d in np.linspace(-0.9, 0.9, 7)]
     elif kind == "c3":
         out = [-0.3, 0.0, 0.3, 1.0]
+    elif kind == "c3w":
+        out = [-2.5, -1.0, -0.3, 0.0, 0.3, 1.0, 2.5]
+    elif kind == "pu":
+        out = [-1.0, 0.25, 0.5, 0.75, 1.5, 2.5]
     elif kind == "sq":
         out = [-5.0, -2.0, -1.0, -0.5, 0.5, 1.0, 2.0, 5.0]
     elif kind == "b23":
@@ -199,6 +220,14 @@ def _well_conditioned(a: FloatArray) -> bool:
     if not np.all(np.isfinite(norms)) or np.any(norms <= 0):
         return False
     return bool(np.linalg.cond(a / norms) < 3e3)
+
+
+_POLE_KINDS = ("wpole", "shpole", "kpole")
+
+
+def _pole_position(kind: str, v: float) -> float:
+    """x of the pole a ``*pole`` parameter value puts in 1/(x + a) or 1/(1 + k x)."""
+    return -1.0 / v if kind == "kpole" and v != 0 else -v
 
 
 def generic_guess(spec: Spec) -> Guess:
@@ -249,8 +278,16 @@ def generic_guess(spec: Spec) -> Guess:
         def accept(coef: FloatArray) -> bool:
             return bool(np.all(coef >= lb[li]) and np.all(coef <= ub[li]))
 
+        poles = [k for k, i in enumerate(ni) if spec.kinds[spec.params[i]] in _POLE_KINDS]
+        span = float(x[-1] - x[0])
+
+        def apart(theta: FloatArray) -> bool:
+            # Two poles that do not tie: a tied pair mimics one pole but fits far worse.
+            pos = [_pole_position(spec.kinds[spec.params[ni[k]]], float(theta[k])) for k in poles]
+            return all(abs(u - v) > 0.05 * span for u, v in itertools.combinations(pos, 2))
+
         out = varpro(design, y, grid, offset=offset, accept=accept, max_iter=600,
-                     refine=spec.polish, starts=4)
+                     refine=spec.polish, starts=4, distinct=apart if len(poles) > 1 else None)
         if out is None:
             return None
         theta, coef = out

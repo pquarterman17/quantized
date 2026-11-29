@@ -44,6 +44,7 @@ __all__ = [
     "STALL_FACTOR",
     "fit_is_poor",
     "fit_with_start_fallback",
+    "pooled_fit_is_poor",
     "flag_stalled_user_start",
 ]
 
@@ -53,7 +54,12 @@ RUNAWAY = 1e6
 # A fit from a user-typed start is flagged stalled when another start fits this many times better.
 STALL_FACTOR = 2.0
 
-FitRun = Callable[[Sequence[float]], dict[str, Any]]
+FitRun = Callable[[Any], dict[str, Any]]  # a start vector, or one per dataset (global fit)
+
+
+def _ssr(result: dict[str, Any]) -> float:
+    """The residual sum of squares: ``chiSq`` is a number, or one per dataset (global fit)."""
+    return float(np.sum(result["chiSq"]))
 
 
 def _noise_floor_ssr(x: ArrayLike, y: ArrayLike) -> float | None:
@@ -89,7 +95,31 @@ def fit_is_poor(
     if weighted:
         return False
     floor = _noise_floor_ssr(x, y)
-    return floor is not None and float(result["chiSq"]) > NOISE_FACTOR * floor
+    return floor is not None and _ssr(result) > NOISE_FACTOR * floor
+
+
+def pooled_fit_is_poor(
+    result: dict[str, Any],
+    p0_catalogue: Sequence[float],
+    series: Sequence[tuple[ArrayLike, ArrayLike]],
+    *,
+    weighted: bool = False,
+) -> bool:
+    """:func:`fit_is_poor` for a global fit: ``params`` is one row per dataset and
+    the noise floor is the sum of every dataset's own floor (a floor taken over
+    the concatenated data would count the jumps between datasets as noise)."""
+    if result["exitFlag"] == 0:
+        return True
+    params = np.asarray(result["params"], dtype=float)
+    if not bool(np.all(np.isfinite(params))):
+        return True
+    scale = np.maximum(1.0, np.abs(np.asarray(p0_catalogue, dtype=float)))
+    if bool(np.any(np.abs(params) > RUNAWAY * scale)):
+        return True
+    floors = [_noise_floor_ssr(xs, ys) for xs, ys in series]
+    if weighted or any(f is None for f in floors):
+        return False
+    return _ssr(result) > NOISE_FACTOR * sum(f for f in floors if f is not None)
 
 
 def fit_with_start_fallback(
@@ -118,7 +148,7 @@ def fit_with_start_fallback(
         alt = run(p0_catalogue)
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
         return best
-    alt_ssr, best_ssr = float(alt["chiSq"]), float(best["chiSq"])
+    alt_ssr, best_ssr = _ssr(alt), _ssr(best)
     if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
         return best
     alt["start"] = "catalogue"
@@ -133,12 +163,13 @@ def fit_with_start_fallback(
 def flag_stalled_user_start(
     run: FitRun,
     result: dict[str, Any],
-    auto_start: Callable[[], Sequence[float]],
-    p0_catalogue: Sequence[float],
+    auto_start: Callable[[], Sequence[Any]],
+    p0_catalogue: Sequence[Any],
     x: ArrayLike,
     y: ArrayLike,
     *,
     weighted: bool = False,
+    is_poor: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Refuse to present a stalled fit from a start the user supplied as a good one.
 
@@ -150,11 +181,14 @@ def flag_stalled_user_start(
     (Origin's FarazdaghiHarris start ``a = -3975, b = 3977, c = 5e-6`` is a
     cancelling pair on one) and "converged" is false: ``exitFlag`` becomes 0 and
     ``warnings`` names the lower residual and the start that reached it.
-    ``auto_start`` is only called when the fit is poor.
+    ``auto_start`` is only called when the fit is poor. ``is_poor`` replaces the
+    single-curve :func:`fit_is_poor` test for a fit of several curves at once
+    (the global fit pools the noise floor of every dataset).
     """
-    if result["exitFlag"] == 0 or not fit_is_poor(result, p0_catalogue, x, y, weighted=weighted):
+    poor = is_poor or (lambda r: fit_is_poor(r, p0_catalogue, x, y, weighted=weighted))
+    if result["exitFlag"] == 0 or not poor(result):
         return result
-    own = float(result["chiSq"])
+    own = _ssr(result)
     try:
         candidates = [("automatic", list(auto_start())), ("catalogue", list(p0_catalogue))]
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
@@ -164,7 +198,7 @@ def flag_stalled_user_start(
             alt = run(start)
         except (ValueError, ArithmeticError, np.linalg.LinAlgError):
             continue
-        alt_ssr = float(alt["chiSq"])
+        alt_ssr = _ssr(alt)
         if math.isfinite(alt_ssr) and (not math.isfinite(own) or alt_ssr * STALL_FACTOR <= own):
             result["exitFlag"] = 0
             result["warnings"] = [

@@ -114,6 +114,7 @@ def varpro(
     accept: Callable[[FloatArray], bool] | None = None,
     offset: Offset | None = None,
     starts: int = 1,
+    distinct: Callable[[FloatArray], bool] | None = None,
 ) -> tuple[FloatArray, FloatArray] | None:
     """Best ``(theta, linear_coefs)`` over ``grid``, optionally NM-polished.
 
@@ -127,6 +128,10 @@ def varpro(
     run twice, the second time as a Nelder-Mead restart that escapes a stalled
     simplex) and keeps the lowest residual: a coarse grid often ranks a
     wrong basin first for a shape with correlated nonlinear parameters.
+    ``distinct(theta)`` marks grid points of a structurally different kind of
+    solution (e.g. two poles kept apart); the best ``starts`` of those are
+    polished too, because a near-tied pair of poles scores best on the grid
+    yet is the wrong basin.
     """
 
     def score(theta: FloatArray) -> tuple[FloatArray | None, float]:
@@ -149,7 +154,11 @@ def varpro(
     if best_coef is None:
         return None
     if refine and best_theta.size:
-        for _, k in scored[: max(1, starts)]:
+        picks = [k for _, k in scored[: max(1, starts)]]
+        if distinct is not None:
+            apart = [k for _, k in scored if distinct(points[k]) and k not in picks]
+            picks += apart[: max(1, starts)]
+        for k in picks:
             theta = points[k]
             for _pass in range(2 if starts > 1 else 1):
                 res = minimize(
