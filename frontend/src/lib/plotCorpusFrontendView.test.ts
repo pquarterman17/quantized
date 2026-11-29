@@ -79,9 +79,9 @@ function kindOf(curves: OriginCurve[]): string {
   const kinds = new Set(
     curves.map((curve) => {
       const st = originCurveSeriesStyle(curve);
-      if (st?.bars === "horizontal") return "bar";
+      if (st?.bars === "horizontal") return st.stack ? "stacked_bar" : "bar";
       if (st?.bars === true) return "column";
-      if (st?.fill === "under") return "area";
+      if (st?.fill === "under") return st.stack ? "stacked_area" : "area";
       if (st?.step === "post") return "step";
       return curve.style ?? "default";
     }),
