@@ -4,7 +4,7 @@
 // (tests/test_range_peaks_numpy.py recomputes it against the backend), and the subtracted column
 // is numpy's y - fit on the subset rows and BLANK on every other row (decision 3).
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import fixture from "../../../../../tests/fixtures/wire/range_peaks.json";
@@ -13,6 +13,8 @@ import { regionPickOwner } from "../../../lib/regionPickOwner";
 import type { DataStruct } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useRangeEdges } from "../../../store/rangeEdges";
+import { useToolReopen } from "../../../store/toolReopen";
+import { openCommittedResultInTool } from "../../../store/toolReopenOpen";
 import { useApp } from "../../../store/useApp";
 import BaselinePanel from "./BaselinePanel";
 
@@ -37,11 +39,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   useAnalysisSelection.setState({ toolId: null, selection: null, parked: {}, offeredRanges: {} });
   useRangeEdges.setState({ focused: null, byTool: {} });
+  useToolReopen.setState({ sessions: {} });
   useApp.setState({
     datasets: [{ id: "d1", name: "scan.dat", data: DATA, excludedRows: fixture.excludedRows }],
     activeId: "d1", baselineOpen: true, baselineOverlay: null, baselineAnchorEdit: null, plotTool: "pointer", regionPicked: null,
     xKey: null, yKeys: null, seriesOrder: null, xLim: null, qfitRoi: null, qfitRoiFor: null, integral: null, selection: null,
-    history: [], future: [], status: "",
+    history: [], future: [], status: "", analysisResults: [], staleDatasets: [],
   });
   // The backend's answer is numpy's polyfit on the rows it is sent (tests/test_range_peaks_numpy.py).
   vi.mocked(baselineRegion).mockImplementation(async (body: { x: number[] }) => {
@@ -169,5 +172,36 @@ describe("Baseline over a chosen range", () => {
     expect(header()).toHaveTextContent(`Baseline range: X ${LO} – ${HI}`);
     expect(screen.getByRole("button", { name: /Subtract/ })).toBeEnabled();
     expect(vi.mocked(baselineRegion)).toHaveBeenCalledTimes(calls);
+  });
+  it("Open in Baseline reopens on the recorded range, and refuses it when it no longer fits", async () => {
+    await shown();
+    fireEvent.click(header());
+    type("X from", String(LO));
+    type("X to", String(HI));
+    await estimate();
+    await subtract();
+    await waitFor(() => expect(outputs()).toHaveLength(1));
+    const saved = useApp.getState().analysisResults[0]!;
+    cleanup();
+    useApp.setState({ activeId: "d1" });
+    act(() => { expect(openCommittedResultInTool(saved.id)).toBe(true); });
+    render(<BaselinePanel />);
+    await screen.findByTestId("baseline-range");
+    await waitFor(() => expect(header()).toHaveTextContent(`Baseline range: X ${LO} – ${HI}`));
+    vi.mocked(baselineRegion).mockClear();
+    await estimate();
+    expect(sent().x).toEqual(ROWS.map((r) => T[r]));
+    // A recorded range that no longer fits the worksheet is refused with the reason, never widened.
+    cleanup();
+    useToolReopen.setState({ sessions: {} });
+    const moved = (text: string) => text.replace(`"x":[${LO},${HI}]`, '"rows":[30,90]');
+    useApp.setState({ analysisResults: useApp.getState().analysisResults.map((r) => JSON.parse(moved(JSON.stringify(r)))) });
+    vi.mocked(baselineRegion).mockClear();
+    act(() => { expect(openCommittedResultInTool(saved.id)).toBe(true); });
+    render(<BaselinePanel />);
+    await screen.findByTestId("baseline-range");
+    await estimate();
+    expect(baselineRegion).not.toHaveBeenCalled();
+    expect(await screen.findByText(/The saved baseline range cannot be replayed: .*beyond the worksheet's 41 rows/)).toBeTruthy();
   });
 });
