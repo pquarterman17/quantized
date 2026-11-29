@@ -17,7 +17,10 @@ xmin       exactly x[0] (a held origin such as ExpAssoc's TD)
 xmean      exactly the mean of x (a held centre)
 below      positions below x[0] (so x - value > 0)
 sh         shifts a with x + a never crossing 0
+shpole     sh, plus a pole of 1/(x + a) inside the data
+kpole      k, plus a pole of 1/(1 + k x) inside the data (k = -1/position)
 w          a positive length scale (span/100 .. 2 span)
+wpole      w, plus a pole of 1/(x + a) at a data position (a = -position)
 k          a rate 1/length of either sign
 kp         a positive rate
 base       a base b = exp(+-1/length), for b**x
@@ -62,6 +65,21 @@ _MAX_GRID = 1500
 _HELD = ("xmin", "xmean")
 
 
+def _pole_positions(x: FloatArray, y: FloatArray) -> list[float]:
+    """Where a pole inside the data could sit: around the largest |y| and the data quartiles.
+
+    Data that run through a pole of ``1/(x + a)`` blow up there, so the largest
+    |y| marks it; the positions are x of that point, its neighbours and the
+    midpoints on both sides (a pole lies between two samples more often than on
+    one), plus a few quantiles for a pole whose spike the sampling missed.
+    """
+    i = int(np.argmax(np.abs(y)))
+    near = [float(x[j]) for j in range(max(0, i - 2), min(x.size, i + 3))]
+    mids = [0.5 * (near[j] + near[j + 1]) for j in range(len(near) - 1)]
+    quant = [float(v) for v in np.quantile(x, (0.1, 0.3, 0.5, 0.7, 0.9))]
+    return sorted(set(near + mids + quant))
+
+
 def _candidates(kind: str, x: FloatArray, y: FloatArray) -> list[float]:
     span = float(x[-1] - x[0])
     x0, x1 = float(x[0]), float(x[-1])
@@ -86,11 +104,19 @@ def _candidates(kind: str, x: FloatArray, y: FloatArray) -> list[float]:
         out = [float(np.mean(x))]
     elif kind == "below":
         out = [x0 - float(v) for v in np.geomspace(span / 200, 3 * span, 8)]
-    elif kind == "sh":
+    elif kind in ("sh", "shpole"):
         d = np.geomspace(span / 100, 3 * span, 8)
         out = [float(-x0 + v) for v in d] + [float(-x1 - v) for v in d]
+        if kind == "shpole":  # also a pole of 1/(x + a) inside the data
+            out += [-v for v in _pole_positions(x, y)]
     elif kind == "w":
         out = [float(v) for v in lengths]
+    elif kind == "wpole":  # w, plus a pole of 1/(x + a) at a data position (a = -position)
+        out = [float(v) for v in lengths] + [-v for v in _pole_positions(x, y)]
+    elif kind == "kpole":  # k, plus a pole of 1/(1 + k x) at a data position (k = -1/position)
+        rate = 1.0 / np.geomspace(span / 50, 3 * span, 7)
+        out = [float(v) for v in rate] + [float(-v) for v in rate]
+        out += [-1.0 / v for v in _pole_positions(x, y) if v > 0]
     elif kind in ("k", "kp"):
         rate = 1.0 / np.geomspace(span / 50, 3 * span, 7)
         out = [float(v) for v in rate] + ([float(-v) for v in rate] if kind == "k" else [])

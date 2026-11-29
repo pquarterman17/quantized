@@ -119,12 +119,13 @@ def _g_log2p2(x: FloatArray, y: FloatArray) -> list[float] | None:
 
 
 # ── Hyperbola ───────────────────────────────────────────────────────────
-define("Hyperbl", HYPERBOLA, "P1,P2", lambda x, p1, p2: p1 * x / (p2 + x), lin="P1", kinds="P2=w")
+define("Hyperbl", HYPERBOLA, "P1,P2", lambda x, p1, p2: p1 * x / (p2 + x), lin="P1",
+       kinds="P2=wpole")
 define("RectHyperbola", HYPERBOLA, "a,b", lambda x, a, b: a * b * x / (1 + b * x),
-       lin="a", kinds="b=k")
+       lin="a", kinds="b=kpole")
 define("Dhyperbl", HYPERBOLA, "P1,P2,P3,P4,P5",
        lambda x, p1, p2, p3, p4, p5: p1 * x / (p2 + x) + p3 * x / (p4 + x) + p5 * x,
-       lin="P1,P3,P5", kinds="P2=w P4=w")
+       lin="P1,P3,P5", kinds="P2=wpole P4=wpole")
 define("HyperbolaGen", HYPERBOLA, "a,b,c,d", lambda x, a, b, c, d: a - b / (1 + c * x) ** (1 / d),
        lin="a,b", kinds="c=kp d=ep")
 define("HyperbolaMod", HYPERBOLA, "T1,T2", lambda x, t1, t2: x / (t1 * x + t2),
@@ -155,7 +156,8 @@ define("Rational2", RATIONAL, "a,b,c", lambda x, a, b, c: (b + c * x) / (a + x),
        lin="b,c", kinds="a=sh")
 define("Rational3", RATIONAL, "a,b,c", lambda x, a, b, c: (b + x) / (a + c * x),
        guess=_g_rational3)
-define("Rational4", RATIONAL, "a,b,c", lambda x, a, b, c: c + b / (x + a), lin="b,c", kinds="a=sh")
+define("Rational4", RATIONAL, "a,b,c", lambda x, a, b, c: c + b / (x + a), lin="b,c",
+       kinds="a=shpole")
 define("Rational5", RATIONAL, "a,b,c,d",
        lambda x, a, b, c, d: (a + b * x) / (1 + c * x + d * x**2), guess=_g_rational5)
 define("Holliday", RATIONAL, "a,b,c", lambda x, a, b, c: 1 / (a + b * x + c * x**2),
