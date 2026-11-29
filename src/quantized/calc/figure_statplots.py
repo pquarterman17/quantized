@@ -33,6 +33,7 @@ from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
 from quantized.calc.figure_stat_comparisons import draw_comparisons
+from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import (
     draw_violin_inner,
     overlay_summary,
@@ -45,6 +46,7 @@ from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots import qq_plot as _qq_plot
+from quantized.calc.statplots_inset import inset_refusal
 
 __all__ = ["STATPLOT_KINDS", "render_statplot_figure"]
 
@@ -101,6 +103,7 @@ def render_statplot_figure(
     rug: dict[str, Any] | None = None,
     dist2: dict[str, Any] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
+    inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -191,6 +194,13 @@ def render_statplot_figure(
         raise ValueError(f"kind must be one of {STATPLOT_KINDS}")
     if comparisons and kind not in _GROUPED:
         raise ValueError(f"significance marks apply to {_GROUPED}, not {kind!r}")
+    if inset is not None:  # the one predicate the screen's note and the route's 422 call too
+        why = inset_refusal(
+            kind, nested=bool((axis_style or {}).get("tiered")),
+            broken=bool((dist2 or {}).get("breaks")),
+        )
+        if why:
+            raise ValueError(why)
     if cdf is not None and kind != "cdf":
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
@@ -241,16 +251,21 @@ def render_statplot_figure(
         labels = [safe_mathtext_label(str(g)) for g in labels] if labels else labels
         fig = new_figure(figsize=figsize)
         ax = fig.subplots()
-        outer = _draw_statplot(
-            ax, kind, data, labels, dist, bins, fit, st,
-            show_points=show_points, point_row_indices=point_row_indices,
-            show_mean_ci=show_mean_ci, show_connect_means=show_connect_means,
-            show_n=show_n, connect_breaks=connect_breaks, marks=marks, axis_style=axis_style,
-            raw_labels=raw_labels, colors=colors, comparisons=comparisons, cdf=cdf, rug=rug,
-            hist_opts=dist2,
-        )
+        def draw_on(a: Any, *, magnifier: bool = False) -> Any:  # the plot, or its inset's repeat
+            return _draw_statplot(
+                a, kind, data, labels, dist, bins, fit, st,
+                show_points=show_points, point_row_indices=point_row_indices,
+                show_mean_ci=show_mean_ci, show_connect_means=show_connect_means,
+                show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
+                axis_style=axis_style, raw_labels=raw_labels, colors=colors,
+                comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
+            )
+
+        outer = draw_on(ax)
         if y_domain is not None:
             ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+        if inset is not None:
+            draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
         layout_rect = add_caveat(fig, caveat)
         if title:
             ax.set_title(title)

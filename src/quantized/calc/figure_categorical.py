@@ -22,9 +22,11 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_stat_colors import bar_colors, check_aligned
 from quantized.calc.figure_stat_comparisons import draw_comparisons
+from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import overlay_bar_marks
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
+from quantized.calc.statplots_inset import inset_refusal
 
 __all__ = ["render_categorical_figure"]
 
@@ -209,6 +211,7 @@ def render_categorical_figure(
     y_domain: tuple[float, float] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     comparisons: dict[str, Any] | None = None,
+    inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
     """Render a grouped or stacked bar chart to image bytes.
 
@@ -228,12 +231,16 @@ def render_categorical_figure(
     category), see ``_draw_categorical_bars``. ``y_domain``: the screen's
     fixed value-axis range (``ax.set_ylim``, bars cut at the frame as on
     screen); ``None`` autoscales. ``comparisons``: significance brackets /
-    letters over the categories (``calc.figure_stat_comparisons``; grouped bars).
+    letters over the categories (``calc.figure_stat_comparisons``; grouped bars). ``inset``: the
+    bars drawn again on a second axes pinned over the plot (``calc.figure_stat_inset``); the main
+    axes take the request's ``domain``, bar ``k`` sits at ``x = k``.
     """
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
     if not groups:
         raise ValueError("groups must be non-empty")
+    if inset is not None and (why := inset_refusal("bar")):
+        raise ValueError(why)
     if not series:
         raise ValueError("series must be non-empty")
     n_groups, n_series = len(groups), len(series)
@@ -270,6 +277,13 @@ def render_categorical_figure(
             ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
             colors, palette, comparisons,
         )
+        if y_domain is not None:
+            ax.set_ylim(*y_domain)
+        if inset is not None:  # the bars alone: no counts, comparisons or marks in the magnifier
+            draw_stat_inset(ax, inset, lambda a: _draw_categorical_bars(
+                a, groups, series, vals, errs, stacked, None, axis_style, raw_groups, None,
+                colors, palette,
+            ))
         layout_rect = add_caveat(fig, caveat)
         if title:
             ax.set_title(title)
@@ -284,8 +298,6 @@ def render_categorical_figure(
             (outer or ax).set_xlabel(x_label)
         if y_label:
             ax.set_ylabel(y_label)
-        if y_domain is not None:
-            ax.set_ylim(*y_domain)
         if not st.box_on:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)

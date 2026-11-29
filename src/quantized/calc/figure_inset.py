@@ -46,7 +46,7 @@ from quantized.calc.figure_autoscale import log_auto_range
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 
-__all__ = ["apply_inset", "inset_connectors", "validate_inset"]
+__all__ = ["apply_inset", "indicate_region", "inset_connectors", "validate_inset"]
 
 _EDGE = "0.35"  # the outline/connector ink: a soft grey, as the screen's dimmed ink
 _EDGE_WIDTH = 0.8
@@ -184,6 +184,9 @@ def _indicate(
             [sx, bx], [sy, by], transform=ax.transAxes, color=_EDGE, linewidth=_EDGE_WIDTH,
             zorder=4.5, clip_on=False, label="_inset_connector",
         ))
+
+
+indicate_region = _indicate  # the stat plots' inset outlines its source the same way
 
 
 def _y_range(

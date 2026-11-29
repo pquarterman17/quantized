@@ -9437,6 +9437,7 @@ export interface components {
             fmt?: string;
             /** Groups */
             groups: string[];
+            inset?: components["schemas"]["StatInset"] | null;
             /** Jitter Width */
             jitter_width?: number | null;
             /** Palette */
@@ -18126,6 +18127,45 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** StatInset */
+        StatInset: {
+            /** At */
+            at: [
+                number,
+                number,
+                number,
+                number
+            ];
+            domain: components["schemas"]["StatInsetDomain"];
+            /**
+             * Lines
+             * @default true
+             */
+            lines?: boolean;
+            /** X */
+            x: [
+                number,
+                number
+            ];
+            /** Y */
+            y: [
+                number,
+                number
+            ];
+        };
+        /** StatInsetDomain */
+        StatInsetDomain: {
+            /** X */
+            x: [
+                number,
+                number
+            ];
+            /** Y */
+            y: [
+                number,
+                number
+            ];
+        };
         /** StationarityRequest */
         StationarityRequest: {
             /**
@@ -18237,6 +18277,7 @@ export interface components {
              * @default pdf
              */
             fmt?: string;
+            inset?: components["schemas"]["StatInset"] | null;
             /** Jitter Width */
             jitter_width?: number | null;
             /** Kind */
