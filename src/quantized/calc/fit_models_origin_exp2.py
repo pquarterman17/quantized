@@ -107,7 +107,7 @@ define("ExpAssocDelay2", EXPONENTIAL, "TD1,TD2,Yb,A1,A2,Tau1,Tau2",
            x < td1, yb,
            yb + a1 * (1 - E(-(x - td1) / t1))
            + np.where(x < td2, 0.0, a2 * (1 - E(-(x - td2) / t2)))),
-       lin="Yb,A1,A2", kinds="TD1=x TD2=x Tau1=w Tau2=w")
+       lin="Yb,A1,A2", kinds="TD1=x TD2=x Tau1=w4 Tau2=w4")
 define("ExpGrowDec", EXPONENTIAL, "y0,xc,Ag,tg,Ad,td",
        lambda x, y0, xc, ag, tg, ad, td: np.where(
            x < xc, y0 + ad + ag * (E(-xc / tg) - E(-x / tg)), y0 + ad * E(-(x - xc) / td)),

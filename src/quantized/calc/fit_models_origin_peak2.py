@@ -109,7 +109,7 @@ define("InvsPoly", PEAK, "y0,xc,w,A,A1,A2,A3",
        lambda x, y0, xc, w, a, a1, a2, a3: y0 + a / (1 + a1 * (2 * (x - xc) / w) ** 2
                                                     + a2 * (2 * (x - xc) / w) ** 4
                                                     + a3 * (2 * (x - xc) / w) ** 6),
-       lin="y0,A", kinds=f"{_PK} A1=c3 A2=c3 A3=c3", lb=_W)
+       lin="y0,A", kinds=f"{_PK} A1=c3w A2=c3 A3=c3", lb=_W)
 
 
 def _beta(x, y0, xc, a, w1, w2, w3):  # type: ignore[no-untyped-def]
@@ -156,7 +156,8 @@ def _gcas(x, y0, xc, a, w, a3, a4):  # type: ignore[no-untyped-def]
     return y0 + a / (w * _SQ2PI) * E(-(u**2) / 2) * series
 
 
-define("ECS", PEAK, "y0,xc,A,w,a3,a4", _ecs, lin="y0,A", kinds=f"{_PK} a3=c3 a4=c3",
+define("ECS", PEAK, "y0,xc,A,w,a3,a4", _ecs, lin="y0,A",
+       kinds="xc=pkxs w=pkw a3=c3w a4=c3w",
        lb={"A": 0.0, "w": 0.0})
 define("GCAS", PEAK, "y0,xc,A,w,a3,a4", _gcas, lin="y0,A", kinds=f"{_PK} a3=c3 a4=c3", lb=_W)
 

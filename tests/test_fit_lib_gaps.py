@@ -133,8 +133,8 @@ def test_a_good_user_fit_is_not_flagged_and_does_not_call_the_auto_guess() -> No
     assert res["exitFlag"] == 1 and calls == []
 
 
-def test_held_parameters_skip_the_stall_check() -> None:
-    """With a parameter held the start is not replaceable, so nothing is compared."""
+def test_held_parameter_is_not_flagged_when_no_start_does_better() -> None:
+    """c held at 5e-6 is the problem; no alternative start (same hold) beats it, so no flag."""
     _, y = _noisy("FarazdaghiHarris", FH_TRUTH, seed=7)
     r = _post("FarazdaghiHarris", X, y, p0=FH_ORIGIN_START, fixed=[False, False, True])
     assert not any("stalled from the start" in w for w in r["warnings"])
@@ -223,13 +223,8 @@ sys.path.insert(0, str(TOOLS))
 # of the pole fits above.
 PICKER_GAPS: dict[str, str] = {
     "fit_beta": "outside its support the model is y0 and Origin drops the points (FORMULA_DIFFERS)",
-    "fit_betmod": "pole of x/(a + b x - (a + b) x^2) inside the data; custom guess misses it",
-    "fit_bidoseresp": "seven parameters, two steps: the grid start lands in a one-step minimum",
-    "fit_ecs": "asymmetric peak with signed shape terms: the grid start lands on the wrong lobe",
     "fit_expassoc2": "Origin's own fit is a 4e3-sized cancelling pair, not a well-posed optimum",
-    "fit_expassocdelay2": "two delayed associations: the grid start misses the second delay",
-    "fit_invspoly": "seven-parameter inverse polynomial, shallow valley",
-    "fit_pow2p3": "planted a and b are negative: outside the kp/ep candidate grid",
+    "fit_invspoly": "the planted denominator crosses zero near x = 3.2: a pole inside the data",
 }
 EXCLUDED = {"fit_doubleexpoffset"}  # Origin's own rss is 0 on its noiseless fixture: no ratio
 
