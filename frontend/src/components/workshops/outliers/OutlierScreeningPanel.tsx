@@ -12,6 +12,8 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
 import { useOutlierScreeningStore } from "../../../store/outlierScreening";
+import { useActiveDataset } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { outlierRows } from "../analysisselection/statsInputReviewRows";
@@ -27,6 +29,7 @@ const OutlierPresetBar = lazyRegion(() => import("./OutlierPresetBar"), "Presets
 export default function OutlierScreeningPanel() {
   const setOpen = useOutlierScreeningStore((s) => s.setOpen);
   const o = useOutlierScreening();
+  const active = useActiveDataset();
   // Opened from a saved result (its request is waiting at mount): the result outranks a preset.
   const [fromResult] = useState(() => useOutlierScreeningStore.getState().request !== null);
   const colOptions = o.columns.map((c) => ({ value: String(c.index), label: c.label }));
@@ -41,6 +44,7 @@ export default function OutlierScreeningPanel() {
         <>
           <OutlierPresetBar o={o} fromResult={fromResult} />
           <StatsInputReview inputs={o.inputs} rows={outlierRows(o.inputs, o)} />
+          <AnalysisRangeSection toolId="outlier-screening" active={active} noun="Outlier range" rowsOnly />
           <div style={{ display: "flex", gap: 10 }}>
             <div style={{ flex: 1 }}>
               <label className="qzk-field-lbl">Channel</label>

@@ -49,6 +49,8 @@ export interface AnalysisRowPolicy {
   /** "narrow": the selection's contiguous row range (lib/rowRange) restricts
    *  the input, before everything else. "ignore": the tool keeps its own. */
   rowRange: "narrow" | "ignore";
+  /** True when the selected rows narrow the input only once the user takes them in the tool's range section. */
+  offered?: boolean;
 }
 
 export const ROW_POLICY = {
@@ -62,6 +64,9 @@ export const ROW_POLICY = {
   /** A statistics-style tool whose own data path does not read a row range
    *  (Pie, Ternary): the analysis view, and its line says a range is not applied. */
   analysisViewAllRows: { exclusions: "drop", selectedRows: "ignore", range: "ignore", rowRange: "ignore" },
+  /** A statistics tool with its own subset range (no X role): the analysis view, then the tool's row range and the
+   *  selected rows it was offered. */
+  analysisSubset: { exclusions: "drop", selectedRows: "narrow", range: "ignore", rowRange: "narrow", offered: true },
 } as const satisfies Record<string, AnalysisRowPolicy>;
 
 export interface AnalysisInputRequest {
@@ -74,6 +79,8 @@ export interface AnalysisInputRequest {
    *  The selection item's own range wins. Ignored under a `rowRange: "ignore"`
    *  policy. */
   rowRange?: RowRange | null;
+  /** The same for the tool's selected rows, under a `selectedRows: "narrow"` policy. */
+  rowIds?: readonly number[] | null;
   /** True when `selection` is the live plot capture ("tool-default"): a
    *  missing worksheet then means "re-seeding", so the active one is used. */
   followActive?: boolean;
@@ -220,7 +227,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   const windowAt = rowRange ? viewRows.flatMap((row, index) => row >= rowRange.from && row <= rowRange.to ? [index] : []) : null;
   const baseData = windowAt ? sliceDataStruct(viewData, windowAt) : viewData;
   const baseRows = windowAt ? windowAt.map((index) => viewRows[index]) : viewRows;
-  const pickedRows = policy.selectedRows === "narrow" ? selection?.rowIds ?? null : null;
+  const pickedRows = policy.selectedRows === "narrow" ? selection?.rowIds ?? request.rowIds ?? null : null;
   if (pickedRows !== null && pickedRows.length === 0) {
     return refuse("no-rows", "The row selection is empty, so there is nothing to analyse.", dataset);
   }
@@ -308,6 +315,7 @@ export interface InputRule {
   exclusions: AnalysisRowPolicy["exclusions"];
   selectedRows: AnalysisRowPolicy["selectedRows"];
   range: AnalysisRowPolicy["range"] | "fit";
+  offered?: boolean;
 }
 
 /** THE input-rule sentence every analysis tool prints (UX10 P1-12): always the
@@ -324,7 +332,7 @@ export function inputRuleSentence(
     : ` (${rowsOf(counts.excludedCount, "excluded")}, ${rowsOf(counts.filteredCount, "filtered-out")})`;
   const rows = `Excluded and filtered-out rows are ${rule.exclusions === "drop" ? "left out" : "included"}${tally}.`;
   const selection = rule.selectedRows === "narrow"
-    ? facts.rowsNarrowed ? "Only the selected rows are used." : "Selected rows narrow the input when present."
+    ? facts.rowsNarrowed ? "Only the selected rows are used." : rule.offered ? "Selected rows are used only when taken in the range section." : "Selected rows narrow the input when present."
     : "Selected rows are not used.";
   const range = rule.range === "narrow"
     ? facts.rangeSet ? "Limited to the X range." : "The plot X range narrows the input when set."

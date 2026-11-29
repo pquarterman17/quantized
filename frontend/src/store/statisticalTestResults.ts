@@ -1,6 +1,7 @@
 import type { StatsTestId } from "../lib/api/statsTests";
 import { statisticalTestAnalysisResult } from "../lib/statisticalTestAnalysisResult";
 import type { TestParams, TestSelection } from "../lib/statsTests";
+import type { RecordedRowRange } from "../lib/inputRowRange";
 import { parametersWithoutInputs } from "../lib/resultInputsRecord";
 import type { TestOutput } from "../lib/statsTestsResults";
 import type { DataStruct, Dataset } from "../lib/types";
@@ -20,9 +21,11 @@ export function publishStatisticalTestResult(
   /** The exact rows a row range limited the run to: the recorded inputs then
    *  count these rows, not the whole analysis view. */
   view: DataStruct | null = null,
+  /** The window itself (source rows): recorded beside the rows, and part of the duplicate check. */
+  rowRange: RecordedRowRange | null = null,
 ): string {
   const result = statisticalTestAnalysisResult(
-    nextAnalysisResultId(), source, testId, selection, params, labels, output, undefined, view,
+    nextAnalysisResultId(), source, testId, selection, params, labels, output, undefined, view, rowRange,
   );
   const state = useApp.getState();
   // A repeat Run of the same question on the same data (same tables) adds nothing:

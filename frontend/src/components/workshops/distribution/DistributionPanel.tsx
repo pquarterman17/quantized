@@ -15,7 +15,8 @@ import { Switch } from "../../primitives/Switch";
 import { Select } from "../../primitives";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useDistributionRequestStore } from "../../../store/distribution";
-import { useApp } from "../../../store/useApp";
+import { useActiveDataset, useApp } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { distributionRows } from "../analysisselection/statsInputReviewRows";
@@ -32,6 +33,7 @@ export default function DistributionPanel() {
   // Opened from a saved result (its request is waiting at mount): the result outranks a preset.
   const [fromResult] = useState(() => useDistributionRequestStore.getState().request !== null);
   const d = useDistribution();
+  const active = useActiveDataset();
   const colOptions = d.columns.map((c) => ({ value: String(c.index), label: c.label }));
   const byActive = d.byLevels.length > 0;
 
@@ -45,6 +47,7 @@ export default function DistributionPanel() {
         <>
           <DistributionPresetBar d={d} fromResult={fromResult} />
           <StatsInputReview inputs={d.inputs} rows={distributionRows(d.inputs, { col: d.col, byCol: d.byCol, fit: d.fitDist })} />
+          <AnalysisRangeSection toolId="distribution" active={active} noun="Distribution range" rowsOnly />
           <label className="qzk-field-lbl">Column</label>
           <Select
             options={colOptions}

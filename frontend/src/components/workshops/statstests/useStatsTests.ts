@@ -15,6 +15,8 @@ import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { ROW_POLICY, resolveAnalysisInputs, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { resolvedSubsetKey, withSubsetRefusal } from "../../../lib/analysisSubset";
+import { recordRowRange, type RecordedRowRange } from "../../../lib/inputRowRange";
 import {
   DEFAULT_PARAMS,
   buildTestRequest,
@@ -38,11 +40,10 @@ import { useGroupableActive } from "../useGroupableActive";
 import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import { kmRunOf, type KmRun } from "./useKmCurveCommit";
 import { rowTRunOf, type RowTRun } from "./useRowTCommit";
-import { rowRangeKey } from "../../../lib/rangedView";
-import { rowRangeOn } from "../../../store/analysisSelection";
-import { useRowRangeOf } from "../analysisselection/useRowRangeOf";
+import { selectionItemForTool } from "../../../store/analysisSelection";
+import { SELECTED_ROWS_REFUSAL } from "../../../store/savedRowRange";
 import { rowsColumns } from "../../../lib/statsTestsRows";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
@@ -92,6 +93,9 @@ export interface StatsTestsState {
   toReport: () => Promise<void>;
 }
 
+/** What a subset leaves the tests: at least the two rows any test reads (a test that needs more says so itself). */
+const SUBSET_RULE = { noun: "test range", min: 2 } as const;
+
 export function useStatsTests(): StatsTestsState {
   const active = useActiveDataset();
   const setStatus = useApp((s) => s.setStatus);
@@ -136,18 +140,16 @@ export function useStatsTests(): StatsTestsState {
   const seq = useRef(0);
   // Lane WB6: a settings change still drops the output (invalidate); a change to
   // the SOURCE rows / data after the run marks it out of date instead.
-  // A change of the row range after a run marks the output out of date, like a data edit.
-  const rowRange = useRowRangeOf(active?.id);
-  const stamp = useRunStamp(testDef(testId).input === "none" ? "" : `${datasetInputsToken(active)}|${rowRangeKey(rowRange)}`);
-  const stale = output !== null && stamp.stale;
-
   // The shared input contract (lib/analysisInputs): the active worksheet's
-  // analysis view over the columns the picked test reads. Run resolves the same
-  // contract against the FULLY LOADED worksheet, so a lazy Origin preview is
-  // never tested and a refusal is the error shown.
-  const inputs = useAnalysisInputs({
-    noX: true, yKeys: testColumns(testId, sel, params), policy: ROW_POLICY.analysisView, load: testDef(testId).input !== "none", textGroups: true,
+  // analysis view over the columns the picked test reads, narrowed by this tool's own
+  // subset range. Run resolves the same contract against the FULLY LOADED worksheet,
+  // so a lazy Origin preview is never tested and a refusal is the error shown.
+  const inputs = useSubsetInputs("stats-tests", SUBSET_RULE, {
+    yKeys: testColumns(testId, sel, params), load: testDef(testId).input !== "none", textGroups: true,
   });
+  // A change of the subset after a run marks the output out of date, like a data edit.
+  const stamp = useRunStamp(testDef(testId).input === "none" ? "" : `${datasetInputsToken(active)}|${resolvedSubsetKey(inputs)}`);
+  const stale = output !== null && stamp.stale;
 
   const invalidate = () => {
     seq.current++;
@@ -198,6 +200,8 @@ export function useStatsTests(): StatsTestsState {
     // when a range applied, exactly that data, so the saved record names its rows.
     let ranRows: number[] | null = null;
     let ranView: DataStruct | null = null;
+    let ranRange: RecordedRowRange | null = null;
+    let ranPicked = false;
     if (prefill.filled.length) setStatus(`${prefill.filled.join(", ")} taken from the spec limits of "${prefill.column}"`);
     setBusy(true);
     setError(null);
@@ -226,11 +230,18 @@ export function useStatsTests(): StatsTestsState {
         if (textPick && picked.some((c) => c >= readable.data.labels.length)) {
           return { ok: false as const, error: "A picked group column is no longer on this worksheet; pick the column again." };
         }
-        const input = resolveAnalysisInputs({
-          datasets: [readable], activeId: readable.id, noX: true, yKeys: picked.length > 0 ? picked : [-1], policy: ROW_POLICY.analysisView,
-          rowRange: rowRangeOn(ds.id),
-        });
-        if (input.ok) { ranRows = input.rowIds; ranView = input.rowRange ? input.data : null; }
+        // The tool's OWN subset, read now (never the shared slot's owner): the same predicate the panel's line uses.
+        const mine = selectionItemForTool("stats-tests", ds.id);
+        const input = withSubsetRefusal(resolveAnalysisInputs({
+          datasets: [readable], activeId: readable.id, noX: true, yKeys: picked.length > 0 ? picked : [-1], policy: ROW_POLICY.analysisSubset,
+          rowRange: mine?.rowRange ?? null, rowIds: mine?.rowIds ?? null,
+        }), mine, SUBSET_RULE);
+        if (input.ok) {
+          ranRows = input.rowIds;
+          ranView = input.rowRange || input.rowsNarrowed ? input.data : null;
+          ranRange = input.rowRange ? recordRowRange(input.rowRange, input.totalRows) : null;
+          ranPicked = input.rowsNarrowed;
+        }
         return input.ok ? buildTestRequest(id, input.data, runSelection, runParams) : { ok: false as const, error: input.reason };
       });
       if (request !== seq.current) return;
@@ -272,7 +283,9 @@ export function useStatsTests(): StatsTestsState {
       // A save failure must not read as "deleted or undone": the output stays
       // (the test did run) and the book says it could not be saved.
       try {
-        setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, runParams, built.labels, described, ranView));
+        // Selected rows are not a window a result can record: the test ran, but it is not saved as if it read every row.
+        if (ranPicked) setSaveError(SELECTED_ROWS_REFUSAL);
+        else setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, runParams, built.labels, described, ranView, ranRange));
       } catch (e) {
         setSaveError(`This run could not be saved to the Library (${e instanceof Error ? e.message : "unknown error"}); run the test again.`);
       }

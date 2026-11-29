@@ -86,7 +86,8 @@ describe("every own-pick statistics tool has the Review inputs card", () => {
     const line = within(card()).getByLabelText("Analysis input");
     expect(line).toHaveTextContent("Input: run.dat");
     expect(line).toHaveTextContent("7 of 8 rows");
-    expect(line).toHaveTextContent("Excluded and filtered-out rows are left out (1 excluded row, 0 filtered-out rows). Selected rows are not used. The plot X range is not applied.");
+    // A tool with its own subset range (rows only) takes selected rows only when they are chosen in its range section.
+    expect(line.textContent).toMatch(/Excluded and filtered-out rows are left out \(1 excluded row, 0 filtered-out rows\)\. Selected rows (are not used|are used only when taken in the range section)\. The plot X range is not applied\./);
     expect(Object.keys(rows()).length).toBeGreaterThan(1);
   });
 

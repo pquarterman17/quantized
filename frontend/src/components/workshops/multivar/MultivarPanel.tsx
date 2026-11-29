@@ -15,6 +15,8 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { useMultivarStore } from "../../../store/multivar";
+import { useActiveDataset } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import ColumnPicker from "./ColumnPicker";
 import CorrelationView from "./CorrelationView";
@@ -45,6 +47,7 @@ const TAB_OPTIONS: { value: Tab; label: string }[] = [
 export default function MultivarPanel() {
   const setOpen = useMultivarStore((s) => s.setOpen);
   const m = useMultivar();
+  const active = useActiveDataset();
   const launch = useMultivarStore((s) => s.launch);
   // Opened from a saved result (a pending request): its settings outrank a preset or last used.
   const [fromResult] = useState(() => useMultivarStore.getState().request !== null);
@@ -62,6 +65,7 @@ export default function MultivarPanel() {
         <>
           {/* The PLS / LDA and Clustering tabs show their own block: their settings live in the tab. */}
           {(tab === "correlation" || tab === "splom" || tab === "pca") && <StatsInputReview inputs={m.inputs} rows={multivarTabRows(tab, m.inputs, m)} />}
+          <AnalysisRangeSection toolId="multivar" active={active} noun="Multivariate range" rowsOnly />
           <MultivarPresetBar m={m} fromResult={fromResult} />
           <ColumnPicker m={m} />
           {/* Clustering keeps its own result book (its Save result, its tables); the book below is the correlation / PCA one. */}

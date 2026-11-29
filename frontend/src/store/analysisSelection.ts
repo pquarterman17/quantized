@@ -155,8 +155,11 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
 /** The row range set on worksheet `datasetId` in the shared selection, whichever
  *  tool owns it (null = none). Read by the statistics tools, which consume no
  *  selection item of their own; `selection` defaults to the live one. */
-export function rowRangeOn(datasetId: string, selection: AnalysisSelection | null = useAnalysisSelection.getState().selection): RowRange | null {
-  return selection?.items.find((item) => item.datasetId === datasetId)?.rowRange ?? null;
+export function rowRangeOn(datasetId: string, selection?: AnalysisSelection | null): RowRange | null {
+  const held = useAnalysisSelection.getState();
+  // A range tool's window owns the shared slot while it is focused: its range is its own, never another tool's.
+  const used = selection === undefined ? (RANGE_TOOLS.has(held.toolId ?? "") ? null : held.selection) : selection;
+  return used?.items.find((item) => item.datasetId === datasetId)?.rowRange ?? null;
 }
 
 /** Write `selection` as `toolId`'s own slot without taking the shared one from the focused window. */

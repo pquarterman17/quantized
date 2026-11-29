@@ -11,6 +11,7 @@ import type { TestOutput } from "./statsTestsResults";
 import type { DataStruct, Dataset } from "./types";
 import { withTextGroupChannels } from "./groupableColumns";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
+import { ROW_RANGE_PARAM, type RecordedRowRange } from "./inputRowRange";
 
 export interface StatisticalTestRecipe {
   testId: StatsTestId;
@@ -123,6 +124,8 @@ export function statisticalTestAnalysisResult(
   createdAt = new Date().toISOString(),
   /** The rows the run read when a row range narrowed them (default: the analysis view). */
   view: DataStruct | null = null,
+  /** The row window the run read (source rows), recorded so a reopen replays it (lib/recordedRangeNav). */
+  rowRange: RecordedRowRange | null = null,
 ): AnalysisResult {
   const def = testDef(testId);
   const bounded = boundedTables(output);
@@ -157,6 +160,7 @@ export function statisticalTestAnalysisResult(
       selection: { ...selection, cols: [...selection.cols] },
       params: { ...params },
       labels: [...labels],
+      ...(rowRange ? { [ROW_RANGE_PARAM]: { ...rowRange } } : {}),
       ...(source ? { [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined, ...(view ? { views: [view] } : {}) }) } : {}),
     },
     tables: bounded.tables,

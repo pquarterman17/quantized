@@ -22,6 +22,7 @@ import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useOutlierScreeningStore } from "../../../store/outlierScreening";
 import { openWorksheetRowRange } from "../../../store/worksheetAnalysisHandoff";
 import { useApp } from "../../../store/useApp";
+import { typeRowRange } from "./rangeTestkit";
 import DistributionPanel from "../distribution/DistributionPanel";
 import { useDistribution } from "../distribution/useDistribution";
 import { useFitYByX } from "../fityx/useFitYByX";
@@ -62,6 +63,8 @@ const DATA: DataStruct = {
 };
 const SHEET: Dataset = { id: "d1", name: "run.csv", data: DATA, excludedRows: EXCLUDED };
 
+/** The tools that carry their own subset range (RANGE_TOOLS): the range is set in THEIR slot, after they mount. */
+const setOwn = (toolId: string) => act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: RANGE }, toolId));
 const setRange = () => openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
 const lastArg = <T,>(fn: unknown): T => (fn as { mock: { calls: unknown[][] } }).mock.calls.at(-1)![0] as T;
 
@@ -91,9 +94,10 @@ beforeEach(() => {
 
 describe("a row range narrows the statistics tools (real store)", () => {
   it("Distribution: the line says rows 21-44, 21 rows reach the backend, N and the mean are those rows'", async () => {
-    setRange();
     render(<DistributionPanel />);
     await screen.findByLabelText("histogram");
+    await typeRowRange("distribution", 21, 44);
+    await waitFor(() => expect(lastArg<number[]>(statsDescriptive)).toHaveLength(21));
     const sent = lastArg<number[]>(statsDescriptive);
     expect(sent).toEqual(USED.map(v));
     expect(sent).toHaveLength(21);
@@ -104,9 +108,9 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Distribution: brushing a bin selects SOURCE worksheet rows, not positions in the window", async () => {
-    setRange();
     // One bin holding every analysed value: brushing it selects exactly the analysed rows.
     const { result } = renderHook(() => useDistribution());
+    setOwn("distribution");
     await waitFor(() => expect(result.current.hist).not.toBeNull());
     expect(result.current.inputs).toMatchObject({ ok: true, rowCount: 21, rowIds: USED });
     act(() => result.current.brushBins(0, 0, false));
@@ -125,13 +129,12 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Multivariate: the columns are read over the 21 rows, with their source rows", () => {
-    setRange();
     const { result } = renderHook(() => useMultivar());
+    setOwn("multivar");
     expect(result.current.inputs).toMatchObject({ ok: true, rowCount: 21, rowIds: USED, rowRange: RANGE });
   });
 
   it("Outlier screening: the column sent has 21 rows and the flagged row is a SOURCE row", async () => {
-    setRange();
     // The outlier sits at source row 31 (1-based 32): position 11 of the 21 analysed rows.
     const position = USED.indexOf(31);
     vi.mocked(statsGrubbs).mockResolvedValue({
@@ -139,6 +142,7 @@ describe("a row range narrows the statistics tools (real store)", () => {
       alpha: 0.05, N: 21, excluded_indices: [], method: "Grubbs test (single outlier)",
     } as never);
     const { result } = renderHook(() => useOutlierScreening());
+    setOwn("outlier-screening");
     act(() => result.current.setCol(2));
     await waitFor(() => expect(result.current.flaggedRowIndices).toEqual([31]));
     const values = vi.mocked(statsGrubbs).mock.calls.at(-1)![0] as number[];
@@ -147,8 +151,8 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Statistical tests: Run reads the 21 rows and the saved record counts them", async () => {
-    setRange();
     const { result } = renderHook(() => useStatsTests());
+    setOwn("stats-tests");
     act(() => result.current.setTestId("anderson"));
     act(() => result.current.setSel({ ...result.current.sel, x: 0 }));
     await act(async () => { await result.current.run(); });
