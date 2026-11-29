@@ -7,6 +7,7 @@ import { fmtNum } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { useStatsTestsStore } from "../../../store/statsTests";
 import ToolWindow from "../../overlays/ToolWindow";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { chooserRows } from "../analysisselection/statsInputReviewRows";
@@ -34,6 +35,7 @@ export default function StatsChooserPanel() {
       ) : (
         <>
           <StatsInputReview inputs={c.inputs} rows={chooserRows(c.inputs, { ...c, paired: c.paired && c.pairable })} />
+          <AnalysisRangeSection toolId="statschooser" active={c.active} noun="Test range" rowsOnly />
           <SegmentedControl
             options={[
               { value: "columns", label: "Columns as groups" },

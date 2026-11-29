@@ -22,15 +22,16 @@ import { useEffect, useMemo, useState } from "react";
 
 import { statsDixonQ, statsGrubbs, statsMadOutliers, statsRosner, type OutlierDixonResult, type OutlierGrubbsResult, type OutlierMadResult, type OutlierRosnerResult } from "../../../lib/api";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import type { AnalysisInputs } from "../../../lib/analysisInputs";
+import { resolvedSubsetKey } from "../../../lib/analysisSubset";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import type { DataStruct } from "../../../lib/types";
 import type { OutlierScreeningRecipe, OutlierScreeningSnapshot } from "../../../lib/outlierScreeningAnalysisResult";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import type { ToolResultBook } from "../resultbook/useToolResultBook";
-import { outlierMinimumRefusal } from "./outlierMinimum";
+import { outlierMinimum, outlierMinimumRefusal } from "./outlierMinimum";
 import { useOutlierScreeningResultBridge } from "./useOutlierScreeningResultBridge";
 import { defaultAlpha } from "../../../lib/locale";
 
@@ -149,14 +150,14 @@ export function useOutlierScreening(): OutlierScreeningState {
   // The shared input contract (lib/analysisInputs): the active worksheet's
   // analysis view; selected rows ("Select flagged rows" writes them) and the
   // plot range are not read. A lazy Origin preview is refused, never screened.
-  const inputs = useAnalysisInputs({ noX: true, yKeys: [col], policy: ROW_POLICY.analysisView });
+  const inputs = useSubsetInputs("outlier-screening", { noun: "outlier range", min: outlierMinimum(method, k) }, { yKeys: [col] });
   const data = inputs.ok ? inputs.data : null;
   const values = useMemo(() => (data ? colValues(data, col) : []), [data, col]);
   const recipe = useMemo<OutlierScreeningRecipe>(() => ({ col, method, alpha, k, threshold }),
     [alpha, col, k, method, threshold]);
   const sourceFingerprint = useMemo(() => active && !active.pending ? analysisDataFingerprint(active) : "pending",
     [active]);
-  const runKey = `${sourceFingerprint}:${col}:${method}:${method === "mad" ? threshold : alpha}:${method === "rosner" ? k : ""}`;
+  const runKey = `${sourceFingerprint}:${resolvedSubsetKey(inputs)}:${col}:${method}:${method === "mad" ? threshold : alpha}:${method === "rosner" ? k : ""}`;
 
   useEffect(() => {
     if (!data || values.length === 0) {

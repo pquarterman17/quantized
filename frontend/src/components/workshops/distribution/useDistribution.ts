@@ -41,8 +41,8 @@ import { statsDescriptive } from "../../../lib/api/statsDescriptive";
 import { type DistFitAllResponse, type DistFitResult, statsFitDistributions, statsHistogram, statsShapiro } from "../../../lib/api";
 import { type DistFamily, distPdfCurve, distQuantile } from "../../../lib/distpdf";
 import { rowsInBins } from "../../../lib/distribution";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import type { AnalysisInputs } from "../../../lib/analysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import type { CalcResult } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { ByColumnOption, ByLevel } from "../useByPartition";
@@ -206,7 +206,7 @@ export function useDistribution(): DistributionState {
   // The shared input contract (lib/analysisInputs): the active worksheet's
   // analysis view; selected rows (which brushing writes) and the plot range
   // are not read. A lazy Origin preview is refused, never profiled.
-  const inputs = useAnalysisInputs({ noX: true, yKeys: [col], policy: ROW_POLICY.analysisView });
+  const inputs = useSubsetInputs("distribution", { noun: "distribution range", min: 2 }, { yKeys: [col] });
   const data = inputs.ok ? inputs.data : null;
 
   // JMP_GAP J7 — By-column partitioning (./useDistributionByLevels). `data`

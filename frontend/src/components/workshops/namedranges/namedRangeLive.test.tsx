@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
 import { listFitModels } from "../../../lib/api/curvefit";
-import { savedInputRowsLine } from "../../../lib/inputRowRange";
+import { recordRowRange, savedInputRowsLine } from "../../../lib/inputRowRange";
 import { loadFormulaExtension } from "../../../lib/formulaExt";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
@@ -18,7 +18,6 @@ import { useConfirm } from "../../../store/confirmDialog";
 import { retargetNamedRange } from "../../../store/namedRanges";
 import { resetRangeLinkSyncForTests } from "../../../store/rangeLinkSync";
 import { markRowsReplaced } from "../../../store/rowRangeShift";
-import { snapshotSaveRange } from "../../../store/savedRowRange";
 import { useApp } from "../../../store/useApp";
 import PlotRowRangeChip from "../../Stage/PlotRowRangeChip";
 import { usePlotPayload, type PlotPayloadParams } from "../../Stage/usePlotPayload";
@@ -205,7 +204,8 @@ describe("a fit run from a named range", () => {
     expect(b1).toBeCloseTo(NUMPY_21_44.b, 9);
 
     // The saved result carries the window AND the name it was read through.
-    const saved = snapshotSaveRange("fit-model", useApp.getState().datasets[0], "this fit");
+    // (Curve Fit owns its own range: no other tool's save reads it, so the record is built from Curve Fit's slot.)
+    const saved = { range: recordRowRange(useAnalysisSelection.getState().selection!.items[0].rowRange!, N) };
     expect(saved.range).toEqual({ from: 20, to: 43, rows: N, name: "Window", rangeId: "nr1:w" });
     expect(savedInputRowsLine({ rowRange: saved.range })).toBe("rows 21-44 of 60 (named range Window) (when saved)");
 

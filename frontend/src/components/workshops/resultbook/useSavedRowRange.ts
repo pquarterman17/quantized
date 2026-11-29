@@ -2,18 +2,27 @@
 // result with it (lib/snapshotResultKey `rangedSnapshotKey`, the function the save also builds its key with), so a save
 // under a range reads "Saved" afterwards, and clearing the range reads "Not saved" for the unranged question.
 // `snapshotSaveRange` is the save's own range (producers that do not read a range get none; a range whose rows are
-// gone is refused there and reads as none here).
+// gone is refused there and reads as none here). A result that read SELECTED rows cannot be saved at all (the save
+// refuses it): its key is a window no saved result can hold, so it never reads as the unranged result being "Saved".
 
 import type { RowRange } from "../../../lib/rowRange";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { snapshotSaveRange } from "../../../store/savedRowRange";
+import { SELECTED_ROWS_REFUSAL, snapshotSaveRange } from "../../../store/savedRowRange";
+
+const UNSAVABLE: RowRange = { from: -1, to: -1 };
+
+const savedRangeOf = (producerId: string, active: Dataset | null): RowRange | null => {
+  if (!active || active.pending) return null;
+  const { range, refusal } = snapshotSaveRange(producerId, active, "this result");
+  return refusal === SELECTED_ROWS_REFUSAL ? UNSAVABLE : range;
+};
 
 export function useSavedRowRange(producerId: string, active: Dataset | null): RowRange | null {
-  // Re-render when the shared selection's window on this sheet changes; the value itself comes from the save's reader.
-  useAnalysisSelection((s) => {
-    const r = s.selection?.items.find((item) => item.datasetId === active?.id)?.rowRange;
-    return r ? `${r.from}:${r.to}:${r.was ?? ""}` : "";
+  // Re-render when the window this result would be saved under changes; the value itself comes from the save's reader.
+  useAnalysisSelection(() => {
+    const r = savedRangeOf(producerId, active);
+    return r ? `${r.from}:${r.to}` : "";
   });
-  return active && !active.pending ? snapshotSaveRange(producerId, active, "this result").range : null;
+  return savedRangeOf(producerId, active);
 }

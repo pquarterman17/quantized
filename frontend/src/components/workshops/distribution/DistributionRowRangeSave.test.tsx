@@ -30,7 +30,7 @@ import type { DataStruct, Dataset } from "../../../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../../../lib/workspace";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
-import { openWorksheetRowRange } from "../../../store/worksheetAnalysisHandoff";
+import { typeRowRange } from "../analysisselection/rangeTestkit";
 import AnalysisResultPanel from "../analysisresults/AnalysisResultPanel";
 import DistributionPanel from "./DistributionPanel";
 
@@ -66,8 +66,8 @@ beforeEach(() => {
 
 describe("saving Distribution under rows 21-44", () => {
   it("saves the numbers the tool showed for those rows, records the window, and the result panel says so", async () => {
-    openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
     render(<DistributionPanel />);
+    await typeRowRange("distribution", 21, 44);
     await screen.findByLabelText("histogram");
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
@@ -89,8 +89,8 @@ describe("saving Distribution under rows 21-44", () => {
   });
 
   it("after a ranged save the panel reads Saved and enables its actions; clearing the range reads Not saved (the live key carries the window)", async () => {
-    openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
     render(<DistributionPanel />);
+    await typeRowRange("distribution", 21, 44);
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0);
@@ -101,14 +101,14 @@ describe("saving Distribution under rows 21-44", () => {
     expect(screen.getByRole("button", { name: "Save result" })).toBeDisabled(); // already saved, not a duplicate
     // The same question over EVERY row is another computation: not saved, and Save is offered again.
     vi.mocked(statsDescriptive).mockResolvedValue(NUMPY as never);
-    act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: null }));
+    act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: null }, "distribution"));
     await waitFor(() => expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save result" })).toBeEnabled());
   });
 
   it("the saved result survives a .dwk save and reopen and still shows its range", async () => {
-    openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
     render(<DistributionPanel />);
+    await typeRowRange("distribution", 21, 44);
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);

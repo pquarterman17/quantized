@@ -21,6 +21,7 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { useRevealResult } from "../resultbook/useRevealResult";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { statsTestsRows } from "../analysisselection/statsInputReviewRows";
 import StatsTestsInputs from "./StatsTestsInputs";
@@ -66,6 +67,7 @@ export default function StatsTestsPanel() {
       </div>
 
       {(t.def.input === "none" || (t.inputs && t.active)) && <StatsInputReview inputs={t.inputs} rows={statsTestsRows(t.inputs, t)} />}
+      {t.def.input !== "none" && <AnalysisRangeSection toolId="stats-tests" active={t.active} noun="Test range" rowsOnly />}
       <StatsTestsInputs t={t} />
 
       <div style={{ marginTop: 10 }}>

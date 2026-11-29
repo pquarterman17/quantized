@@ -16,6 +16,9 @@ const limit = (method: OutlierMethodName, k: number): Limit => {
   }
 };
 
+/** The fewest finite values `method` reads: what a subset range must leave (lib/analysisSubset). */
+export const outlierMinimum = (method: OutlierMethodName, k: number): number => limit(method, k).min;
+
 /** Why `finite` values cannot be screened by `method` (`k` is Rosner's), or null when there are enough. */
 export function outlierMinimumRefusal(method: OutlierMethodName, finite: number, k: number): string | null {
   const { name, min, max } = limit(method, k);

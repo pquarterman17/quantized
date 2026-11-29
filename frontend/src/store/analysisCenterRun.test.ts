@@ -76,6 +76,18 @@ describe("Analysis Center launch bridge", () => {
     });
   });
 
+  it("hands a worksheet row range to the Test chooser under its WINDOW id (the command is stats-chooser)", async () => {
+    const source = dataset();
+    const chooser: AnalysisTool = { ...tool(), action: { id: "stats-chooser", group: "Analyze", label: "Test chooser…", run: vi.fn() } };
+    useApp.setState({ datasets: [source], activeId: source.id });
+    seedWorksheetAnalysisSelection(source.id, [0], [], { from: 0, to: 1 });
+
+    await launchAnalysisCenterTool(chooser, source.id, vi.fn());
+
+    expect(useAnalysisSelection.getState().toolId).toBe("statschooser");
+    expect(useAnalysisSelection.getState().selection?.items[0]?.rowRange).toEqual({ from: 0, to: 1 });
+  });
+
   it("does not launch against a different active worksheet after lazy data resolves", async () => {
     const preview = {
       ...dataset(),

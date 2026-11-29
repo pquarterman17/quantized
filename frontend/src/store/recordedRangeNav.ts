@@ -4,7 +4,8 @@
 import type { AnalysisResult } from "../lib/analysisResult";
 import { planRecordedRanges, type RecordedRangePlan } from "../lib/recordedRangeNav";
 import { rowRangeLabel } from "../lib/rowRange";
-import { useAnalysisSelection } from "./analysisSelection";
+import { toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
+import { rangeToolOfProducer } from "./savedRowRange";
 import { installRangeLinkSync } from "./rangeLinkSync";
 import { useApp } from "./useApp";
 import { openWorksheet } from "./worksheetOpen";
@@ -23,17 +24,22 @@ const APPLY_WAIT_MS = 1500;
  *  selection when it mounts, which replaces whatever was held, so a window set before that would be lost: wait for the
  *  selection to change, and if it never does (a tool already holding its own) apply to the held one. Says so when it
  *  could not. */
-function applyWhenSeeded(plans: readonly Okay[]): void {
-  const before = useAnalysisSelection.getState().selection;
+function applyWhenSeeded(plans: readonly Okay[], toolId?: string): void {
+  if (toolId) return applyToOwnSlot(plans, toolId);
+  // A range tool keeps its OWN slot (whichever window owns the shared one): the window lands there.
+  const slot = (state: ReturnType<typeof useAnalysisSelection.getState>) => (toolId ? toolSelectionOf(state, toolId) : state.selection);
+  const before = slot(useAnalysisSelection.getState());
   let finished = false;
   let unsubscribe = (): void => undefined;
   let applying = false; // updateItem notifies the subscriber below: do not apply again from inside it
   const tryApply = (): boolean => {
-    const { selection, updateItem } = useAnalysisSelection.getState();
+    const state = useAnalysisSelection.getState();
+    const { updateItem } = state;
+    const selection = slot(state);
     if (applying || !selection || !plans.every((p) => selection.items.some((item) => item.datasetId === p.datasetId))) return false;
     applying = true;
     try {
-      for (const p of plans) updateItem(p.datasetId, { rowRange: p.link ?? { from: p.range.from, to: p.range.to } });
+      for (const p of plans) updateItem(p.datasetId, { rowRange: p.link ?? { from: p.range.from, to: p.range.to } }, toolId);
     } finally {
       applying = false;
     }
@@ -48,7 +54,40 @@ function applyWhenSeeded(plans: readonly Okay[]): void {
     if (!applied) useApp.getState().setStatus("the tool did not take the recorded rows: set them in its Input rows", "danger");
   }
   unsubscribe = useAnalysisSelection.subscribe((state) => {
-    if (!finished && state.selection !== before && tryApply()) finish(true);
+    if (!finished && slot(state) !== before && tryApply()) finish(true);
+  });
+}
+
+/** A tool with its own range (RANGE_TOOLS), reopened on a recorded window. Driven by its slot, never a timer: a tool that is
+ *  already open has its slot now, so the window lands at once; a tool that is opening seeds its slot when it mounts (which
+ *  clears the one before), so the window lands the moment that slot appears. If the mount's seed replaces a slot we already
+ *  filled, the next change puts the window back once (a user's own edit after that is left alone). */
+function applyToOwnSlot(plans: readonly Okay[], toolId: string): void {
+  const read = () => toolSelectionOf(useAnalysisSelection.getState(), toolId);
+  const ready = (selection: ReturnType<typeof read>) => !!selection && plans.every((p) => selection.items.some((item) => item.datasetId === p.datasetId));
+  let applied: ReturnType<typeof read> = null;
+  let busy = false; // updateItem notifies the subscriber below
+  const put = (): void => {
+    busy = true;
+    try {
+      for (const p of plans) useAnalysisSelection.getState().updateItem(p.datasetId, { rowRange: p.link ?? { from: p.range.from, to: p.range.to } }, toolId);
+    } finally {
+      busy = false;
+    }
+    applied = read();
+  };
+  let unsubscribe = (): void => undefined;
+  if (ready(read())) put();
+  unsubscribe = useAnalysisSelection.subscribe(() => {
+    const now = read();
+    if (busy || now === applied) return;
+    if (applied === null) {
+      if (ready(now)) put(); // the tool just mounted and seeded: this is the slot to fill
+      return;
+    }
+    // The slot was replaced after we filled it: a fresh seed carries no window, an edit does.
+    if (ready(now) && plans.every((p) => !now!.items.find((item) => item.datasetId === p.datasetId)?.rowRange)) put();
+    unsubscribe();
   });
 }
 
@@ -66,7 +105,7 @@ export function reopenOnRecordedRows(result: AnalysisResult, outputMetadata: Rea
   if (open() === false) return false;
   const oks = plans.filter((p): p is Okay => p.ok);
   if (oks.length) {
-    applyWhenSeeded(oks);
+    applyWhenSeeded(oks, rangeToolOfProducer(result.producer.id));
     const linked = oks.filter((p) => p.link);
     if (linked.length) installRangeLinkSync();
     const recorded = oks.filter((p) => !p.link);

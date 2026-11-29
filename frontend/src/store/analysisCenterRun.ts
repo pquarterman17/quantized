@@ -1,4 +1,6 @@
 import { buildAnalysisCommands } from "../commands/analysisCommands";
+import { toolWindowOf } from "../lib/windowLayout/toolCatalog";
+import { RANGE_TOOLS } from "./analysisRangeSeed";
 import { analysisTools, type AnalysisTool } from "../lib/analysisCenter";
 import { withAnalysisRequirements } from "../lib/analysisRequirements";
 import { ensureMapGate } from "../lib/mapdata";
@@ -78,10 +80,13 @@ export async function launchAnalysisCenterTool(
       if (typeof revealStage === "function") await revealStage(resolved);
       else if (revealStage) state.setStageTab(plotIntentStageTab(resolved));
       const handoff = useAnalysisSelection.getState();
+      // A tool with its own range keeps the selection under its WINDOW id (the chooser's command is `stats-chooser`).
+      const window = toolWindowOf(tool.action.id);
+      const slot = window && RANGE_TOOLS.has(window) ? window : tool.action.id;
       if (handoff.toolId === "analysis-center" && handoff.selection?.source === "worksheet") {
-        handoff.setSelection(tool.action.id, handoff.selection);
+        handoff.setSelection(slot, handoff.selection);
       } else {
-        seedAnalysisSelection(tool.action.id, "analysis-center");
+        seedAnalysisSelection(slot, "analysis-center");
       }
       beforeRun();
       runAction(tool.action);

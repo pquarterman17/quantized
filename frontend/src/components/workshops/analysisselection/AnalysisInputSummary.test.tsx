@@ -82,7 +82,7 @@ describe("migrated tools show the shared summary", () => {
 
   it("Outlier screening states its input and policy", () => {
     render(<OutlierScreeningPanel />);
-    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Selected rows are not used. The plot X range is not applied.");
+    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Selected rows are used only when taken in the range section. The plot X range is not applied.");
   });
 
   it("a lazy Origin preview is refused (not profiled or screened) and its full load is requested", async () => {

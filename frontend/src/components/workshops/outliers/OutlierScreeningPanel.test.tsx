@@ -10,7 +10,7 @@ import type { DataStruct } from "../../../lib/types";
 import { useOutlierScreeningStore } from "../../../store/outlierScreening";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
-import { openWorksheetRowRange } from "../../../store/worksheetAnalysisHandoff";
+import { typeRowRange } from "../analysisselection/rangeTestkit";
 import OutlierScreeningPanel from "./OutlierScreeningPanel";
 
 const { grubbsMock, rosnerMock, dixonMock, madMock } = vi.hoisted(() => ({
@@ -109,15 +109,15 @@ describe("OutlierScreeningPanel", () => {
   });
 
   it("a save under rows 2-6 reads Saved with its actions enabled; clearing the range reads Not saved", async () => {
-    openWorksheetRowRange("d1", [1, 2, 3, 4, 5]);
     render(<OutlierScreeningPanel />);
+    await typeRowRange("outlier-screening", 2, 6);
     const save = await screen.findByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     expect(useApp.getState().analysisResults[0]!.parameters?.rowRange).toEqual({ from: 1, to: 5, rows: 7 });
     expect(await screen.findByRole("button", { name: "Open saved result" })).toBeEnabled();
     expect(screen.getAllByText("Saved").length).toBeGreaterThan(0);
-    act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: null }));
+    act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: null }, "outlier-screening"));
     await waitFor(() => expect(screen.getAllByText("Not saved").length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save result" })).toBeEnabled());
   });

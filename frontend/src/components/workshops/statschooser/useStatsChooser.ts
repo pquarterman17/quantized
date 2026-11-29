@@ -9,8 +9,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { reportEmit, statsRecommend, statsRunTest } from "../../../lib/api";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import type { AnalysisInputs } from "../../../lib/analysisInputs";
+import { resolvedSubsetKey } from "../../../lib/analysisSubset";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import {
   buildRunRequest,
   groupsByCategory,
@@ -116,14 +117,14 @@ export function useStatsChooser(): StatsChooserState {
   // to the SOURCE rows / data after it landed marks it out of date and withholds
   // Run / Report. `seq` makes an answer for dropped picks land nowhere.
   const seq = useRef(0);
-  const stamp = useRunStamp(datasetInputsToken(active));
+  // The shared input contract (lib/analysisInputs): the active worksheet's analysis view over the columns the
+  // current mode reads, narrowed by this tool's own subset range. A lazy Origin preview is refused here;
+  // "Recommend" still queues behind the full load.
+  const inputs = useSubsetInputs("statschooser", { noun: "test range", min: 2 }, { yKeys: mode === "columns" ? cols : [valueCol, byCol], textGroups: true });
+  const stamp = useRunStamp(`${datasetInputsToken(active)}|${resolvedSubsetKey(inputs)}`);
   const stale = (rec !== null || testResult !== null) && stamp.stale;
   const staleNow = useLatestRef(stale);
 
-  // The shared input contract (lib/analysisInputs): the active worksheet's
-  // analysis view over the columns the current mode reads. A lazy Origin
-  // preview is refused here; "Recommend" still queues behind the full load.
-  const inputs = useAnalysisInputs({ noX: true, yKeys: mode === "columns" ? cols : [valueCol, byCol], policy: ROW_POLICY.analysisView, textGroups: true });
   const data = inputs.ok ? inputs.data : null;
 
   const groups = useMemo<GroupSpec[]>(() => {

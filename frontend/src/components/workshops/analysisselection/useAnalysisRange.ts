@@ -17,11 +17,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { AnalysisRangeSelection, AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { fitRangeShapeRefusal, fitRangeText } from "../../../lib/analysisRangeRule";
+import { rowRangeLabel } from "../../../lib/rowRange";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { plotRangeSelection, type PlotRangeInputs } from "../../../lib/plotRangeSelection";
 import { armRegionPick, regionPickOwner, releaseRegionPick } from "../../../lib/regionPickOwner";
 import type { Dataset } from "../../../lib/types";
-import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
+import { rowRangeOn, toolSelectionOf, useAnalysisSelection, worksheetSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { finiteExtent, zoomedRange } from "../curvefit/fitRange";
 import { focusRangeTool, releaseRangeTool, setRangeEdges } from "./rangeEdgeLines";
@@ -64,6 +65,8 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
   const picked = useApp((s) => s.selection);
   const selection = useAnalysisSelection((s) => toolSelectionOf(s, toolId));
   const updateItem = useAnalysisSelection((s) => s.updateItem);
+  // The worksheet's "Use as row range" (held by the Analysis Center): offered, never applied on its own.
+  const sheetRows = useAnalysisSelection((s) => (active ? rowRangeOn(active.id, worksheetSelection(s)) : null));
   const [armed, setArmed] = useState<{ back: typeof plotTool } | null>(null);
 
   const id = active?.id ?? null;
@@ -117,9 +120,12 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
       if (rowsOnly) out.push({ label, apply: () => set({ rowIds: rows, range: null, rowRange: null }) });
       else one(label, { selection: picked }, rows);
     }
+    if (sheetRows && sheetRows.was === undefined && sheetRows.refused === undefined && !(rowRange && rowRange.from === sheetRows.from && rowRange.to === sheetRows.to)) {
+      out.push({ label: `Use the worksheet row range (${rowRangeLabel(sheetRows)})`, apply: () => set({ rowRange: { from: sheetRows.from, to: sheetRows.to }, range: null }) });
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, item, range?.lo, range?.hi, activeId, xKey, qfitRoi, qfitRoiFor, integral, picked, rowsOnly]);
+  }, [active, item, range?.lo, range?.hi, rowRange?.from, rowRange?.to, sheetRows, activeId, xKey, qfitRoi, qfitRoiFor, integral, picked, rowsOnly]);
 
   // The edge lines: the range's ends in X (a row range: the X span of its rows).
   const ends = useMemo<[number, number] | null>(() => {

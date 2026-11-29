@@ -6,6 +6,8 @@ import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import { bookFetchSettled, lastBookError, truncateReason } from "../../../lib/bookData";
 import type { Dataset } from "../../../lib/types";
 import { useRowRangeOf } from "./useRowRangeOf";
+import { withSubsetRefusal, type SubsetRule } from "../../../lib/analysisSubset";
+import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 
 interface Options {
@@ -22,6 +24,9 @@ interface Options {
    *  (lib/groupableColumns), so a pick may name one. The resolved `dataset` and `data`
    *  then carry them; the store's dataset is untouched. */
   textGroups?: boolean;
+  /** A statistics tool with its own subset range: rows come from THIS tool's selection item (never whichever window
+   *  owns the shared slot), narrowed by its row range and selected rows, and refused by `rule` (lib/analysisSubset). */
+  subset?: SubsetRule & { toolId: string };
 }
 
 /** Live `resolveAnalysisInputs` over the store. A lazy Origin preview is
@@ -29,7 +34,7 @@ interface Options {
  *  refusal clears itself once the real rows land. If that load FAILS the
  *  refusal becomes "load-failed" with the recorded reason (lib/bookData's
  *  `lastBookError`), which a retry (Re-import / Relink) replaces. */
-export function useAnalysisInputs({ selection, followActive = false, xKey, yKeys, noX, policy, load = true, textGroups = false }: Options): AnalysisInputs {
+export function useAnalysisInputs({ selection, followActive = false, xKey, yKeys, noX, policy, load = true, textGroups = false, subset }: Options): AnalysisInputs {
   // Memo on the TARGET dataset only: an edit to an unrelated worksheet must
   // not hand the tool a new `data` object (and a refetch).
   const target = useApp((state) => {
@@ -39,16 +44,24 @@ export function useAnalysisInputs({ selection, followActive = false, xKey, yKeys
   // A tool that consumes no selection item of its own (the statistics tools)
   // still honours a row range set on its worksheet in the shared analysis
   // selection (ROW_RANGE_CONTRACT 3.3): the resolver narrows it first.
-  const setRange = useRowRangeOf(target?.id);
+  const shared = useRowRangeOf(subset ? null : target?.id);
+  const mine = useAnalysisSelection((state) => (subset && target ? toolSelectionOf(state, subset.toolId)?.items.find((item) => item.datasetId === target.id) ?? null : null));
+  const setRange = subset ? mine?.rowRange ?? null : shared;
+  const rowIds = mine?.rowIds ?? null;
   // (Also under an `ignore` policy: the line then says the range is not applied.)
   const rowRange = selection ? null : setRange;
+  const noun = subset?.noun;
+  const min = subset?.min;
   const yKeyText = yKeys === undefined ? undefined : yKeys.join(",");
   const inputs = useMemo(
-    () => resolveAnalysisInputs({
-      datasets: target ? [target] : [], activeId: target?.id ?? null, selection, followActive, xKey, noX, policy, rowRange,
-      yKeys: yKeyText === undefined ? undefined : yKeyText === "" ? [] : yKeyText.split(",").map(Number),
-    }),
-    [target, selection, followActive, xKey, noX, yKeyText, policy, rowRange],
+    () => {
+      const resolved = resolveAnalysisInputs({
+        datasets: target ? [target] : [], activeId: target?.id ?? null, selection, followActive, xKey, noX, policy, rowRange, rowIds,
+        yKeys: yKeyText === undefined ? undefined : yKeyText === "" ? [] : yKeyText.split(",").map(Number),
+      });
+      return noun === undefined || min === undefined ? resolved : withSubsetRefusal(resolved, { rowRange }, { noun, min });
+    },
+    [target, selection, followActive, xKey, noX, yKeyText, policy, rowRange, rowIds, noun, min],
   );
   const ensureBookData = useApp((state) => state.ensureBookData);
   const pendingDataset = !inputs.ok && inputs.code === "pending" ? inputs.dataset : null;

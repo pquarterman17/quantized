@@ -25,7 +25,7 @@ import { FIT_MODEL_PRODUCER } from "../lib/fitModelRecipe";
 import type { RowRange } from "../lib/rowRange";
 import { CLUSTER_RESULT, TIME_SERIES_RESULT } from "../lib/toolResultKinds";
 import type { Dataset } from "../lib/types";
-import { rowRangeOn } from "./analysisSelection";
+import { rowRangeOn, toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
 
 /** Snapshot results (their tables live in the envelope). */
 const RANGED_SNAPSHOT_PRODUCERS: ReadonlySet<string> = new Set([
@@ -39,6 +39,33 @@ const RANGED_OUTPUT_PRODUCERS: ReadonlySet<string> = new Set([
   "multivar-cluster", "multivar-ext", "km-curve", "row-t-tests", "fit-model-columns",
 ]);
 
+/** Producers whose tool carries its own subset range (store/analysisRangeSeed RANGE_TOOLS): the range they save under is
+ *  read from THAT tool's selection, never from whichever window owns the shared one. */
+const PRODUCER_TOOL: Readonly<Record<string, string>> = {
+  "distribution-analysis": "distribution", "outlier-screening": "outlier-screening", "multivariate-analysis": "multivar",
+  "multivar-cluster": "multivar", "multivar-ext": "multivar", [CLUSTER_RESULT]: "multivar",
+  "km-curve": "stats-tests", "row-t-tests": "stats-tests", "statistical-test": "stats-tests",
+};
+
+/** The range tool whose own slot a producer's result reopens on (undefined: the shared one). */
+export const rangeToolOfProducer = (producerId: string): string | undefined => PRODUCER_TOOL[producerId];
+
+/** The selection a producer's range is read from: its own tool's slot, or undefined (the shared one) for any other. */
+const selectionOfProducer = (producerId: string): AnalysisSelection | null | undefined => {
+  const tool = PRODUCER_TOOL[producerId];
+  // A tool that is not open has no slot: its producer then reads the shared worksheet range, as it always did.
+  return tool === undefined ? undefined : toolSelectionOf(useAnalysisSelection.getState(), tool) ?? undefined;
+};
+
+/** The worksheet rows a tool's SELECTED rows pick are not a window a result can record, so a result that read them is
+ *  never saved: it would reopen on every row. Set on a source's item, in the tool's own slot. */
+export const SELECTED_ROWS_REFUSAL = "These results read selected rows, which a saved result cannot record. Use a Rows range instead, or Whole data.";
+
+const pickedRows = (producerId: string, sourceId: string): boolean => {
+  const own = selectionOfProducer(producerId);
+  return !!own?.items.find((item) => item.datasetId === sourceId)?.rowIds;
+};
+
 export interface SavedRange {
   /** One entry per source, in order; null = that source has no range. */
   ranges: (RecordedRowRange | null)[];
@@ -46,10 +73,13 @@ export interface SavedRange {
   refusal: string | null;
 }
 
-function rangesFor(producers: ReadonlySet<string>, producerId: string, sources: readonly Dataset[], what: string, selection?: AnalysisSelection | null): SavedRange {
+function rangesFor(producers: ReadonlySet<string>, producerId: string, sources: readonly Dataset[], what: string, passed?: AnalysisSelection | null): SavedRange {
   const ranges: (RecordedRowRange | null)[] = [];
   if (!producers.has(producerId)) return { ranges: sources.map(() => null), refusal: null };
+  const own = selectionOfProducer(producerId);
+  const selection = own === undefined ? passed : own;
   for (const source of sources) {
+    if (pickedRows(producerId, source.id)) return { ranges: [], refusal: SELECTED_ROWS_REFUSAL };
     const live: RowRange | null = selection === undefined ? rowRangeOn(source.id) : rowRangeOn(source.id, selection);
     if (!live) { ranges.push(null); continue; }
     const rows = source.data.time.length;
@@ -74,8 +104,10 @@ export function outputSaveRanges(producerId: string, sources: readonly Dataset[]
 /** The live windows a commit of `producerId` over `sourceIds` would read, as `[from, to]` per source (null =
  *  none; a range whose rows are gone reads as none, because the commit refuses it). Unvalidated: the commit key
  *  only needs to tell one window from another, and a view can show "already added" before it commits. */
-export function liveOutputRanges(producerId: string, sourceIds: readonly string[], selection?: AnalysisSelection | null): (readonly [number, number] | null)[] {
+export function liveOutputRanges(producerId: string, sourceIds: readonly string[], passed?: AnalysisSelection | null): (readonly [number, number] | null)[] {
   if (!RANGED_OUTPUT_PRODUCERS.has(producerId)) return sourceIds.map(() => null);
+  const own = selectionOfProducer(producerId);
+  const selection = own === undefined ? passed : own;
   return sourceIds.map((id) => {
     const live = selection === undefined ? rowRangeOn(id) : rowRangeOn(id, selection);
     return live && live.was === undefined ? [live.from, live.to] as const : null;

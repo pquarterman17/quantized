@@ -95,6 +95,8 @@ describe("a snapshot result saved through named range Base", () => {
 
 describe("a committed output saved through named range Base", () => {
   it("records the id on the output's metadata, goes out of date with the range, and Go to Source is refused while it is", () => {
+    // Tabulate reads the shared worksheet range: a range tool (Distribution, set in beforeEach) owning the slot is not it.
+    expect(analysisInputFromNamedRange(rangeId, "tabulate")).toEqual({ ok: true });
     expect(commit()).toMatchObject({ kind: "created" });
     const output = st().datasets.find((d) => d.id !== "d1")!;
     expect(readOutputRowRanges(output.data.metadata)).toEqual([{ datasetId: "d1", from: 1, to: 3, rows: 6, name: "Base", rangeId }]);

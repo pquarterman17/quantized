@@ -26,8 +26,8 @@ import {
   transposeRows,
   type MultivarColumn,
 } from "../../../lib/multivar";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import type { AnalysisInputs } from "../../../lib/analysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import { useActiveDataset } from "../../../store/useApp";
 import type { ToolResultBook } from "../resultbook/useToolResultBook";
 import type { CorrMethod } from "./multivarMethods";
@@ -96,7 +96,7 @@ export function useMultivar(): MultivarState {
 
   // The shared input contract (lib/analysisInputs): the active worksheet's
   // analysis view over the picked columns; a lazy Origin preview is refused.
-  const inputs = useAnalysisInputs({ noX: true, yKeys: selected, policy: ROW_POLICY.analysisView });
+  const inputs = useSubsetInputs("multivar", { noun: "multivariate range", min: 3 }, { yKeys: selected });
   const data = inputs.ok ? inputs.data : null;
   const rowIds = inputs.ok ? inputs.rowIds : null;
 
