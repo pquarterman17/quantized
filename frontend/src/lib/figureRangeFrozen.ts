@@ -14,7 +14,25 @@ import type { Dataset } from "./types";
 export function frozenRangeNote(doc: FigureDocument): string | null {
   // `?.`: a Library fixture or a hand-built node may carry a partial document; none is "frozen from a range".
   const range = (doc.data as FigureDocument["data"] | undefined)?.mode === "frozen" ? doc.plot.view.rowRange : undefined;
-  return range?.named ? `rows frozen from range ${range.namedAs ?? "(unnamed)"}` : null;
+  if (!range?.named) return null;
+  const on = frozenOnDate(doc);
+  return `rows frozen from range ${range.namedAs ?? "(unnamed)"}${on ? ` on ${on}` : ""}`;
+}
+
+/** The calendar day (UTC, YYYY-MM-DD) a frozen figure was frozen, or null when it is live or carries no date. */
+export function frozenOnDate(doc: FigureDocument): string | null {
+  const data = (doc.data as FigureDocument["data"] | undefined);
+  const at = data?.mode === "frozen" ? data.frozenAt : undefined;
+  return at && Number.isFinite(Date.parse(at)) ? new Date(at).toISOString().slice(0, 10) : null;
+}
+
+/** What the Library says beside a frozen saved figure: where its rows came from and when it was frozen, or null for a
+ *  live figure and for a frozen one that has neither a range nor a date (nothing is invented). */
+export function frozenFigureNote(doc: FigureDocument): string | null {
+  const ranged = frozenRangeNote(doc);
+  if (ranged) return ranged;
+  const on = frozenOnDate(doc);
+  return on ? `frozen on ${on}` : null;
 }
 
 export type RelinkPlan =
