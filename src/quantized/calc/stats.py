@@ -142,8 +142,13 @@ def descriptive_stats(x: NDArray[np.float64]) -> dict[str, Any]:
 
     if n >= 4 and not math.isnan(zstd) and zstd > 0:
         m4 = float(np.mean((z - zmean) ** 4))
-        raw_kurt = m4 / zstd**4
-        s["kurtosis"] = ((n + 1) * raw_kurt - 3 * (n - 1)) * (n - 1) / ((n - 2) * (n - 3))
+        # Bias-corrected excess kurtosis G2 (scipy ``kurtosis(bias=False)``,
+        # Excel KURT, Origin): the fourth moment is over the POPULATION
+        # variance m2 squared (ddof=0), not the sample sd (the MATLAB port
+        # froze that mistake until 2026-11-29).
+        m2 = float(np.mean((z - zmean) ** 2))
+        g2 = m4 / m2**2 - 3.0
+        s["kurtosis"] = (n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 + 6.0)
     else:
         s["kurtosis"] = nan
 
