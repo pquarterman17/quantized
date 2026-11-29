@@ -1,6 +1,7 @@
 // "Open in Statistical tests" for a Kaplan-Meier curve grouped by a CSV TEXT column. The recorded picks name the
 // text column ("arm"), so the panel reopens on exactly that grouping while the column is still there under its
-// name, and fails closed (no settings, the reason shown, Replace off) once it is renamed, moved or gone.
+// name, finds it again BY NAME when it only moved (exact name first, else a unique case-insensitive match), and fails
+// closed (no settings, the reason shown, Replace off) once it is renamed, gone or ambiguous.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +25,7 @@ const CURVE: KaplanMeierCurve = {
   atRisk: [6, 6, 4], events: [0, 1, 2], medianSurvival: 7, medianCiLow: 6, medianCiHigh: null, N: 6,
 };
 const ARM = ["a", "a", "a", "b", "b", "b"];
+const OTHER = ["p", "q", "p", "q", "p", "q"];
 const sheet = (text: Record<string, string[]>): Dataset => ({
   id: "s1", name: "trial",
   data: {
@@ -79,9 +81,24 @@ describe("Open in Statistical tests: a Kaplan-Meier curve grouped by a text colu
   });
 
   it.each([
+    ["moved behind another text column", { aaa: OTHER, arm: ARM }, "arm"],
+    ["a case-insensitive unique match", { aaa: OTHER, ARM }, "ARM"],
+    ["an exact name beside a case-insensitive twin", { aaa: OTHER, arm: ARM, ARM: OTHER }, "arm"],
+  ])("a text column that moved (%s) is found again by its name", async (_name, text, shown) => {
+    await commitGroupedByArm();
+    setSheet(text);
+    act(() => { expect(openCommittedResultInTool(kmResult().id)).toBe(true); });
+    render(<StatsTestsPanel />);
+    expect(session().seed).not.toBeNull();
+    expect(session().notice ?? "").not.toContain("without this result's settings");
+    expect(field("Group by").selectedOptions[0]!.text).toBe(shown);
+    expect((screen.getByLabelText("One curve per group") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it.each([
     ["renamed", { team: ARM }],
     ["gone", {}],
-    ["moved behind another text column", { aaa: ARM, arm: ARM }],
+    ["ambiguous (two case-insensitive matches, no exact one)", { ARM, Arm: ARM }],
   ])("a text column that is %s is not guessed: no settings, the reason shown, Replace off", async (_name, text) => {
     await commitGroupedByArm();
     setSheet(text);

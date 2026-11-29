@@ -306,6 +306,8 @@ export function compileFormula(src: string, onRef?: (name: string, tokenIndex: n
     const fn = Object.hasOwn(FUNCS, fname) ? FUNCS[fname] : x && Object.hasOwn(x.funcs, fname) ? x.funcs[fname] : undefined;
     if (!fn) throw new Error(`unknown function "${fname}"`); // before lib/formulaRefs loads: cumsum/sheet/col/row* too (recomputed on load)
     const args = parseArgs();
+    const bad = x?.argumentRefusal(fname, args); // constant arguments invalid for every row (lib/formulaArgChecks.ts)
+    if (bad) return () => { throw bad; };
     return cxm ? cxm.op(fname, args, fn) : (c, ex) => fn(...args.map((a) => a(c, ex)));
   }
 
