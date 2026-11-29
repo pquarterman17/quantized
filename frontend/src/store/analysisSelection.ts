@@ -159,6 +159,13 @@ export function rowRangeOn(datasetId: string, selection: AnalysisSelection | nul
   return selection?.items.find((item) => item.datasetId === datasetId)?.rowRange ?? null;
 }
 
+/** Write `selection` as `toolId`'s own slot without taking the shared one from the focused window. */
+export function putToolSelection(toolId: string, selection: AnalysisSelection): void {
+  const state = useAnalysisSelection.getState();
+  if (state.toolId === toolId || state.parked[toolId] === undefined) state.setSelection(toolId, selection);
+  else useAnalysisSelection.setState({ parked: { ...state.parked, [toolId]: selection } });
+}
+
 export function selectionForTool(toolId: string): AnalysisSelection {
   return toolSelectionOf(useAnalysisSelection.getState(), toolId) ?? seedAnalysisSelection(toolId, "tool-default");
 }

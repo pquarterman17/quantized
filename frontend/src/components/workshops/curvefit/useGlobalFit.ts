@@ -40,7 +40,7 @@ import { cancelJob, JobCancelledError, pollJob } from "../../../lib/jobs";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { fitChannelOf } from "../../../lib/fitselection";
 import { fitRangeRefusal, type FitRangeInput } from "../../../lib/analysisRangeRule";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { analysisData } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -135,7 +135,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   const [overrides, setOverrides] = useState<Record<string, FitRangeInput>>({});
   // The shared range is the Curve Fit selection's X range on the active worksheet. A row range is never shared
   // (row numbers mean different points on different worksheets); it is refused at the run.
-  const sharedItem = useAnalysisSelection((s) => (s.toolId === "curvefit" ? s.selection?.items.find((i) => i.datasetId === active?.id) ?? null : null));
+  const sharedItem = useAnalysisSelection((s) => toolSelectionOf(s, "curvefit")?.items.find((i) => i.datasetId === active?.id) ?? null);
   const sharedX = sharedItem?.range ?? null;
   const sharedRows = sharedItem?.rowRange ?? null;
   const [memberModels, setMemberModels] = useState<Record<string, string>>({});

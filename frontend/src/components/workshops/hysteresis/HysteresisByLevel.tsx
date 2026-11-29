@@ -15,7 +15,7 @@ import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
 import { plottedYKey } from "../../../lib/fitselectionActions";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult } from "../../../lib/types";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import ByLevelRunSection from "../byrun/ByLevelRunSection";
 import { byCandidates, levelPairs } from "../byrun/byLevelPairs";
@@ -32,15 +32,14 @@ const num = (result: CalcResult, key: string): number | null => {
 export const HYSTERESIS_BY_MIN_POINTS = 20;
 
 export default function HysteresisByLevel() {
-  const owner = useAnalysisSelection((s) => s.toolId);
-  const selection = useAnalysisSelection((s) => s.selection);
+  const selection = useAnalysisSelection((s) => toolSelectionOf(s, "hysteresis"));
   const datasets = useApp((s) => s.datasets);
   const fallback = useActiveDataset();
   const liveX = useApp((s) => s.xKey);
   const liveY = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
   // The panel's own source: its reviewed selection when it has one.
-  const selected = owner === "hysteresis" ? selection?.items[0] ?? null : null;
+  const selected = selection?.items[0] ?? null;
   const active = selected ? datasets.find((d) => d.id === selected.datasetId) ?? null : fallback;
   const xKey = selected?.xKey ?? liveX;
   const yKeys = selected?.yKeys ?? liveY;

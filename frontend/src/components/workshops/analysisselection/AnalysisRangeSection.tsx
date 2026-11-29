@@ -8,7 +8,7 @@
 // in the tool's window makes it the focused range tool: its edge lines are the ones
 // drawn on the main plot and its selection is the shared one.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
@@ -60,18 +60,19 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const [xHi, setXHi] = useState(text(r.range?.hi));
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
-  const root = useRef<HTMLElement>(null);
   const focus = r.focus;
-  // The window last clicked or typed in is the focused range tool (a new window is the newest).
+  // The window last clicked or typed in is the focused range tool (a new window is the newest). Listening on
+  // the document survives the window being re-parented (docking, a portal) after this section mounts.
   useEffect(() => {
-    const win = root.current?.closest(`[data-tool-window="${toolId}"]`);
     focus();
-    if (!win) return;
-    win.addEventListener("mousedown", focus, true);
-    win.addEventListener("focusin", focus);
+    const inside = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${toolId}"]`)) focus();
+    };
+    document.addEventListener("mousedown", inside, true);
+    document.addEventListener("focusin", inside);
     return () => {
-      win.removeEventListener("mousedown", focus, true);
-      win.removeEventListener("focusin", focus);
+      document.removeEventListener("mousedown", inside, true);
+      document.removeEventListener("focusin", inside);
     };
   }, [toolId]); // eslint-disable-line react-hooks/exhaustive-deps
   // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
@@ -111,7 +112,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     : !(r.rowRange && String(r.rowRange.from + 1) === rowFrom.trim() && String(r.rowRange.to + 1) === rowTo.trim()));
 
   return (
-    <section ref={root} className="qzk-fit-range" aria-label={noun} style={{ marginTop: 4 }}>
+    <section className="qzk-fit-range" aria-label={noun} style={{ marginTop: 4 }}>
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         style={{ background: "none", border: "none", padding: 0, display: "flex", gap: 6, color: "var(--text)", font: "inherit", textAlign: "left" }}
         data-testid={testId ?? `${toolId}-range`}>

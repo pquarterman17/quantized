@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { analysisInputSummary, analysisRowPolicyNote, resolveAnalysisInputs, ROW_POLICY, type AnalysisRowPolicy } from "../../../lib/analysisInputs";
 import { resolveAnalysisSelection, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
-import { seedAnalysisSelection, useAnalysisSelection } from "../../../store/analysisSelection";
+import { seedAnalysisSelection, useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rowRangeLabel } from "../../../lib/rowRange";
 import { showOnPlot } from "../../../lib/toolTarget";
 import { useApp } from "../../../store/useApp";
@@ -29,14 +29,14 @@ interface Props {
 const keyValue = (key: number | null): string => key === null ? "-1" : String(key);
 
 export default function AnalysisInputReview({ toolId, singleY = false, allowFactor = false, supportsBatch = false, heading = "Input", policy = ROW_POLICY.selection }: Props) {
-  const selectionOwner = useAnalysisSelection((state) => state.toolId);
-  const storedSelection = useAnalysisSelection((state) => state.selection);
-  const selection = selectionOwner === toolId ? storedSelection : null;
+  const selection = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
   const datasets = useApp((state) => state.datasets);
   const activeId = useApp((state) => state.activeId);
   const setXKey = useApp((state) => state.setXKey);
   const setYKeys = useApp((state) => state.setYKeys);
-  const updateItem = useAnalysisSelection((state) => state.updateItem);
+  const updateItemRaw = useAnalysisSelection((state) => state.updateItem);
+  // Always this tool's own slot, whether it owns the shared one or is parked behind another window.
+  const updateItem: typeof updateItemRaw = (datasetId, patch) => updateItemRaw(datasetId, patch, toolId);
   const firstId = selection?.items[0]?.datasetId;
   const offered = useAnalysisSelection((state) => (firstId ? state.offeredRanges[firstId] : undefined));
   const [open, setOpen] = useState(true);

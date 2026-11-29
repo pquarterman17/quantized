@@ -19,7 +19,7 @@ import { activeCorrectionNames, fitSpecFrom } from "../../../lib/fitselectionAct
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
 import { recordRecentModel } from "../../../lib/fitModelPicker";
 import { Refusal as FitRefusal } from "../workbench/refusal";
@@ -42,7 +42,7 @@ async function prepare(activeId: string) {
   if (!ds) return null;
   const state = useApp.getState();
   const seed = useAnalysisSelection.getState();
-  const runSelection = seed.toolId === "curvefit" ? seed.selection?.items.find((item) => item.datasetId === ds.id) : undefined;
+  const runSelection = toolSelectionOf(seed, "curvefit")?.items.find((item) => item.datasetId === ds.id);
   const runXKey = runSelection?.xKey ?? state.xKey;
   const runYKeys = runSelection?.yKeys ?? state.yKeys;
   // One predicate for every fit mode (lib/analysisRangeRule): a range that cannot apply refuses, never widens.

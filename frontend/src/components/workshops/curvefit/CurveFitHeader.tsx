@@ -8,7 +8,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
 import type { FitStatusTone } from "./curveFitStatus";
 import ModelSelect from "./ModelSelect";
@@ -93,7 +93,7 @@ export interface CurveFitHeaderProps {
 export default function CurveFitHeader({ modelPicker, range, fit }: CurveFitHeaderProps) {
   // Several worksheets in scope: Fit means the batch, which lives in Advanced
   // (opened with the model already chosen), not a silent fit of the active one.
-  const scope = useAnalysisSelection((s) => (s.toolId === "curvefit" ? s.selection?.items.length ?? 0 : 0));
+  const scope = useAnalysisSelection((s) => toolSelectionOf(s, "curvefit")?.items.length ?? 0);
   const batch = scope >= 2;
   return (
     <>

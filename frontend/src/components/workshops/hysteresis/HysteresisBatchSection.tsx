@@ -10,7 +10,7 @@ import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult, Dataset } from "../../../lib/types";
 import { lazyRegion } from "../../../lib/lazyRegion";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import { hysteresisInputs } from "./useHysteresis";
@@ -28,14 +28,13 @@ const metric = (result: CalcResult, key: string): number | null => {
  * keep their units beside every row, so mixed Oe/T or emu/A·m² batches are
  * explicit rather than silently compared as if they shared a scale. */
 export default function HysteresisBatchSection() {
-  const owner = useAnalysisSelection((state) => state.toolId);
-  const selection = useAnalysisSelection((state) => state.selection);
+  const selection = useAnalysisSelection((state) => toolSelectionOf(state, "hysteresis"));
   const datasets = useApp((state) => state.datasets);
   const selectedDatasets = useMemo(() => {
-    if (owner !== "hysteresis" || !selection) return [];
+    if (!selection) return [];
     const byId = new Map(datasets.map((dataset) => [dataset.id, dataset]));
     return selection.items.map((item) => byId.get(item.datasetId)).filter((dataset) => dataset !== undefined);
-  }, [datasets, owner, selection]);
+  }, [datasets, selection]);
   const candidates = useMemo(() => hysteresisTrendCandidates(selectedDatasets), [selectedDatasets]);
   const axis = useTrendAxis(candidates);
   const { axisSource, axisLabel, axisUnit, overrides, setOverrides, setAxisLabel, setAxisUnit } = axis;

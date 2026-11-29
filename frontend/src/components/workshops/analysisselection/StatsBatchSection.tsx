@@ -44,7 +44,8 @@ interface Props {
 function StatsBatchBody({ toolId, label, meaning, summaryColumns, runItem, resultParameters, blockedReason, rowsNote, afterRun, onSummarySheet }: Props) {
   useToolAnalysisSelection(toolId); // seeds / keeps this tool's selection
   const owner = useAnalysisSelection((state) => state.toolId);
-  if (owner !== null && owner !== toolId) {
+  const mine = useAnalysisSelection((state) => state.parked[toolId] !== undefined);
+  if (owner !== null && owner !== toolId && !mine) {
     return <p className="qzk-ds-meta">
       Another tool is using the Library selection for its batch.{" "}
       <Button size="sm" onClick={() => seedAnalysisSelection(toolId, "tool-default")}>Use it for {label}</Button>
