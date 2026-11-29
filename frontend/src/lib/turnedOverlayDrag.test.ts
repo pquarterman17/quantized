@@ -238,9 +238,10 @@ describe("the first drag of an UNSELECTED object (the plot is rebuilt under the 
       const got: number[][] = [];
       for (const rebuild of [false, true]) {
         const onMove = vi.fn();
-        let u!: uPlot;
-        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => u.destroy()));
-        u = await mount(turned, { annotations: [note], annotationEdit: { selectedId: rebuild ? null : "a1", onMove, onSelect } });
+        const mounted: uPlot[] = []; // the plot the gesture drives, destroyed by the rebuild a selection causes
+        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => mounted[0].destroy()));
+        const u = await mount(turned, { annotations: [note], annotationEdit: { selectedId: rebuild ? null : "a1", onMove, onSelect } });
+        mounted.push(u);
         const [px, py] = canvasPx(u, 3, 2);
         await gesture(u, [px, py], [100, 0]);
         got.push((onMove.mock.calls[0] as number[]).slice(1));
@@ -255,9 +256,10 @@ describe("the first drag of an UNSELECTED object (the plot is rebuilt under the 
       const moved: number[][] = [];
       for (const rebuild of [false, true]) {
         const onMove = vi.fn();
-        let u!: uPlot;
-        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => u.destroy()));
-        u = await mount(turned, { shapes: [box], shapeEdit: { selectedId: rebuild ? null : "s1", onMove, onSelect } });
+        const mounted: uPlot[] = []; // the plot the gesture drives, destroyed by the rebuild a selection causes
+        const onSelect = vi.fn(() => rebuild && queueMicrotask(() => mounted[0].destroy()));
+        const u = await mount(turned, { shapes: [box], shapeEdit: { selectedId: rebuild ? null : "s1", onMove, onSelect } });
+        mounted.push(u);
         const [px, py] = canvasPx(u, 2, 2);
         await gesture(u, [px, py], turned ? [0, -60] : [100, 0]);
         moved.push((onMove.mock.calls[0] as number[]).slice(1, 5));
