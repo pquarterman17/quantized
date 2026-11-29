@@ -66,8 +66,8 @@ def draw_histogram_multi(
         ax.legend()
     breaks = (opts or {}).get("breaks")
     if breaks:
-        if not breaks_apply("histogram", {"series": len(h["series"])}):
-            raise ValueError("a break needs a numeric Y axis: not a single-column histogram")
+        if not breaks_apply("histogram", {"series": len(h["series"]), "fit": False}):
+            raise ValueError("a break needs a numeric Y axis")
         domain = hist_value_domain(hist_tops(h, stack, percent), percent)
         ax.set_ylim(*domain)
         apply_y_breaks(ax, breaks, extent=domain)

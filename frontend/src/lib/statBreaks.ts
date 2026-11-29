@@ -22,10 +22,10 @@ export interface BrokenValueAxis {
 
 /** THE refusal, called by the stamp (screen) and mirrored by the export request validator:
  *  a numeric Y axis exists for the half / split violin, paired, a VERTICAL lollipop and a histogram
- *  of several series (`series` > 1: its Y axis counts) only; a horizontal lollipop's Y axis holds
- *  category names. */
-export function breaksApply(mode: string, horizontal?: boolean, series = 0): boolean {
-  if (mode === "histogram") return series > 1; // a lone histogram also carries the fit and the density axis
+ *  of counts (`series` columns; `fit`: a distribution fit, which makes the Y axis a density and
+ *  crosses the seam) only; a horizontal lollipop's Y axis holds category names. */
+export function breaksApply(mode: string, horizontal?: boolean, series = 0, fit = false): boolean {
+  if (mode === "histogram") return series > 1 || (series === 1 && !fit);
   if (mode === "sideviolin" || mode === "paired") return true;
   return mode === "lollipop" && !horizontal;
 }
@@ -33,13 +33,24 @@ export function breaksApply(mode: string, horizontal?: boolean, series = 0): boo
 /** WHY a saved Y break is not drawn, or null when it is (or nothing is known yet): `breaksApply`'s reading in words,
  *  for the controls. The export gives the same reasons (`routes/export_statplots_dist3.check_hist_breaks`). `series`:
  *  the histogram's drawn series, or null while its draw is not there. */
-export function yBreakRefusal(mode: string, facet: boolean, horizontal: boolean, series: number | null): string | null {
+export function yBreakRefusal(mode: string, facet: boolean, horizontal: boolean, series: number | null, fit = false): string | null {
   if (facet) return "The y-axis break stays saved but is not drawn on a facet grid.";
   if (mode === "histogram") {
-    if (series === null || breaksApply(mode, false, series)) return null;
-    return "The y-axis break stays saved but is not drawn on a single-series histogram (it also carries the fit and the density axis): split it by a column or plot several columns.";
+    if (series === null || breaksApply(mode, false, series, fit)) return null;
+    return "The y-axis break stays saved but is not drawn on a histogram with a distribution fit (its Y axis is a density): remove the fit, split it by a column or plot several columns.";
   }
   return breaksApply(mode, horizontal) ? null : "The y-axis break stays saved but is not drawn on a horizontal lollipop (its Y axis names the groups).";
+}
+
+const NUMERIC_X = ["histogram", "cdf", "qq", "probability", "marginal", "ridgeline"];
+
+/** WHY a saved X-axis break is never drawn on a statistics plot (mirror of `calc/statplots_breaks.x_break_refusal`; the
+ *  same words are the export's 422 detail, pinned by `tests/fixtures/wire/stat_x_breaks.json`). The Axis dialog's X rows
+ *  break the line plot's X axis as separate frames; a statistics plot has one frame. */
+export function xBreakRefusal(mode: string): string {
+  return NUMERIC_X.includes(mode)
+    ? "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam."
+    : "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, which have no numeric stretch to elide.";
 }
 
 /** The broken axis over `domain` (the plot's final Y domain), or null for no valid break or a

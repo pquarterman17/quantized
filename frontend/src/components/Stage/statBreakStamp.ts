@@ -12,8 +12,9 @@ import type { StatDrawData } from "./statRender";
 
 export function withValueBreaks(draw: StatDrawData | null, raw: unknown): StatDrawData | null {
   if (!draw || (draw.mode !== "sideviolin" && draw.mode !== "paired" && draw.mode !== "lollipop" && draw.mode !== "histogram")) return draw;
-  const series = draw.mode === "histogram" ? (draw.series?.length ?? 0) : 0;
-  const want = breaksApply(draw.mode, draw.mode === "lollipop" && !!draw.horizontal, series) ? normalizeBreaks(raw) : undefined;
+  const series = draw.mode === "histogram" ? (draw.series?.length ?? 1) : 0;
+  const fit = draw.mode === "histogram" && !!(draw.fit || draw.density);
+  const want = breaksApply(draw.mode, draw.mode === "lollipop" && !!draw.horizontal, series, fit) ? normalizeBreaks(raw) : undefined;
   const have = draw.yBreaks;
   if (!want && !have) return draw;
   if (want && have && JSON.stringify(want) === JSON.stringify(have)) return draw;

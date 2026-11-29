@@ -10,13 +10,25 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
-from quantized.calc.statplots_breaks import breaks_apply
+from quantized.calc.statplots_breaks import breaks_apply, x_break_refusal
 from quantized.heavy_import import heavy_imports
+from quantized.routes.export_figures_axis_titles import TextFontFields
 
 __all__ = [
-    "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "check_dist_options", "check_hist_breaks",
-    "render_facets",
+    "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "StatXBreakFields", "check_dist_options",
+    "check_hist_breaks", "render_facets",
 ]
+
+
+class StatXBreakFields(TextFontFields):
+    """The statistics figure requests' refused X breaks: a statistics plot draws none (the Axis
+    dialog's X rows break the line plot as panels), so a request that names some is a 422 with the
+    reason the controls give (``calc.statplots_breaks.x_break_refusal``)."""
+
+    x_breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
+
+    def x_break_detail(self, kind: str) -> str | None:
+        return x_break_refusal(kind) if self.x_breaks else None
 
 
 def _checked_breaks(raw: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -185,19 +197,20 @@ def check_dist_options(
 
 def check_hist_breaks(
     kind: str, data: Any, facets: Sequence[Any] | None, dist3: Dist3Model | None,
+    fit: str | None = None,
 ) -> str | None:
     """The 422 detail when a histogram request asks for a Y break it cannot draw, else None: one
-    predicate (``breaks_apply``) for the canvas stamp and this export. A lone histogram keeps its
-    fit and density axis; a faceted histogram draws each panel alone."""
+    predicate (``breaks_apply``) for the canvas stamp and this export. A histogram with a fit has
+    a density axis; a faceted histogram draws each panel alone."""
     if kind != "histogram":
         return None
     if facets and any(getattr(f.dist3, "breaks", None) for f in facets):
         return "a break is not drawn on a facet grid"
     if dist3 is None or not getattr(dist3, "breaks", None):
         return None
-    series = len(data) if data and isinstance(data[0], list) else 0
-    if not breaks_apply("histogram", {"series": series}):
-        return "a break needs a numeric Y axis: not a single-column histogram"
+    series = len(data) if data and isinstance(data[0], list) else 1
+    if not breaks_apply("histogram", {"series": series, "fit": fit}):
+        return "a break needs a count axis: not a histogram with a fit (its Y axis is a density)"
     return None
 
 

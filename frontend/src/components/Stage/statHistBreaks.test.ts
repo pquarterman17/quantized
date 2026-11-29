@@ -161,12 +161,16 @@ describe.each(NAMES)("%s", (name) => {
 });
 
 describe("the refusal is one predicate", () => {
-  it("a lone histogram keeps its refusal on screen: no stamp, no request breaks", () => {
-    expect(breaksApply("histogram", false, 1)).toBe(false);
-    expect(breaksApply("histogram", false, 2)).toBe(true);
+  it("a lone histogram breaks unless a fit makes its axis a density: no stamp then, no request breaks", () => {
+    expect(breaksApply("histogram", false, 1)).toBe(true);
+    expect(breaksApply("histogram", false, 1, true)).toBe(false);
+    expect(breaksApply("histogram", false, 2, true)).toBe(true);
+    expect(breaksApply("histogram", false, 0)).toBe(false);
     vi.mocked(statsHistogram).mockResolvedValue({ edges: [0, 1, 2], counts: [1, 2], density: false } as never);
     const lone = { mode: "histogram" as const, edges: [0, 1, 2], counts: [1, 2], density: false, valueLabel: "v" };
-    expect(withValueBreaks(lone, [[0.5, 1.5]])).toBe(lone); // identity kept
+    expect(withValueBreaks(lone, [[0.5, 1.5]])).toHaveProperty("yBreaks", [[0.5, 1.5]]);
+    const fitted = { ...lone, density: true, fit: { x: [0, 1], pdf: [1, 1], dist: "norm" } };
+    expect(withValueBreaks(fitted, [[0.5, 1.5]])).toBe(fitted); // identity kept
     const two = { ...lone, series: [{ label: "a", counts: [1, 2] }, { label: "b", counts: [2, 1] }] };
     expect(withValueBreaks(two, [[0.5, 1.5]])).toHaveProperty("yBreaks", [[0.5, 1.5]]);
   });

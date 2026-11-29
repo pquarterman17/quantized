@@ -132,16 +132,17 @@ def test_export_route_carries_the_cut_note(name: str) -> None:
 
 def test_the_refusal_is_one_predicate_for_the_canvas_and_the_export() -> None:
     assert breaks_apply("histogram", {"series": 2}) and breaks_apply("histogram", {"series": 3})
-    assert not breaks_apply("histogram", {"series": 1}) and not breaks_apply("histogram", {})
+    # a lone histogram breaks its count axis unless a fit makes the axis a density (stat-plots3)
+    assert breaks_apply("histogram", {"series": 1}) and not breaks_apply("histogram", {})
+    assert not breaks_apply("histogram", {"series": 1, "fit": "norm"})
+    assert breaks_apply("histogram", {"series": 2, "fit": "norm"})
     case = CASES["histOverlay"]["request"]
-    lone = {**case, "data": case["data"][:1], "labels": case["labels"][:1]}
+    lone = {**case, "data": case["data"][:1], "labels": case["labels"][:1], "fit": "norm"}
     r = client.post(URL, json=lone)
-    assert r.status_code == 422 and "numeric Y axis" in r.text
-    flat = {**case, "data": case["data"][0]}  # one flat sample: a plain histogram
+    assert r.status_code == 422 and "count axis" in r.text
+    flat = {**case, "data": case["data"][0], "fit": "norm"}  # one flat sample with a fit
     assert client.post(URL, json=flat).status_code == 422
-    ax = Figure().subplots()
-    with pytest.raises(ValueError, match="numeric Y axis"):
-        draw_histogram_multi(ax, case["data"][:1], ["a"], "sturges", None, opts=case["dist3"])
+    assert client.post(URL, json={**flat, "fit": None}).status_code == 200  # no fit: it breaks
     facet = {"label": "a", "data": case["data"], "labels": case["labels"], "dist3": case["dist3"]}
     body = {**case, "facets": [facet]}
     body.pop("dist3")

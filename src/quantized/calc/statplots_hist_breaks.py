@@ -1,9 +1,10 @@
 """The Y-axis break of a split (several-series) histogram.
 
 A histogram's Y axis counts, so an elided stretch of counts is a break like any numeric Y axis,
-once there is more than one series (a lone histogram keeps its refusal: it also carries the fit
-curve and the density axis). The bars rise from zero through the seam; a bar whose top lies inside
-the elided stretch ends in the break's gap, and the plot says so (``calc.axis_break_cut``).
+for several series and for a lone histogram with no fit (a lone histogram with a distribution fit
+keeps its refusal: its Y axis is a density, and the fit curve would cross the seam). The bars rise
+from zero through the seam; a bar whose top lies inside the elided stretch ends in the break's gap,
+and the plot says so (``calc.axis_break_cut``).
 
 * :func:`hist_tops` -- the top of every bar (its count, or the stack's running total), the values
   the cut note reads; a stack's bottoms are the series below's tops, already counted.
@@ -48,9 +49,10 @@ def hist_value_domain(tops: Sequence[float], percent: bool) -> tuple[float, floa
 
 
 def hist_cut_note(data: Sequence[Any], bins: str | int, opts: dict[str, Any] | None) -> str | None:
-    """The cut note of a several-column histogram request whose ``opts`` carry breaks."""
+    """The cut note of a histogram request (``data``: one list per column; a lone sample is
+    ``[sample]``) whose ``opts`` carry breaks."""
     o = opts or {}
-    if not o.get("breaks") or len(data) < 2:
+    if not o.get("breaks") or len(data) < 1:
         return None
     h = histogram_multi([np.asarray(g, dtype=float).ravel() for g in data], bins=bins)
     stack = bool(o.get("stack"))

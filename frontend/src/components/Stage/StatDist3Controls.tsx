@@ -183,10 +183,11 @@ export function variantNotes(
 /** The reason the plot's saved Y-axis breaks are not drawn, if so: the SAME predicate the canvas stamp and the
  *  export use (`lib/statBreaks.breaksApply`, through `yBreakRefusal`), with the same inputs: the facet grid and the
  *  series the draw really has (a histogram of one series is refused, whatever the controls say). */
-function yBreakNotes(st: Pick<StatStageState, "mode" | "facetCol" | "dist2"> & { draw?: StatStageState["draw"] }): string[] {
+function yBreakNotes(st: Pick<StatStageState, "mode" | "facetCol" | "dist2" | "fit"> & { draw?: StatStageState["draw"] }): string[] {
   const d = st.draw;
-  const series = st.mode !== "histogram" ? 0 : d?.mode === "histogram" ? (d.series?.length ?? 0) : null;
-  const why = yBreakRefusal(st.mode, st.facetCol != null, st.mode === "lollipop" && st.dist2.lollipopHoriz, series);
+  const series = st.mode !== "histogram" ? 0 : d?.mode === "histogram" ? (d.series?.length ?? 1) : null;
+  const fit = d?.mode === "histogram" && !!(d.fit || d.density);
+  const why = yBreakRefusal(st.mode, st.facetCol != null, st.mode === "lollipop" && st.dist2.lollipopHoriz, series, fit);
   return why ? [why] : [];
 }
 

@@ -1,4 +1,4 @@
-// A lone histogram refuses a saved Y break in the export (422 "not a single-column histogram", #1269). The Stat Stage must
+// A lone histogram WITH A FIT refuses a saved Y break in the export (422 "not a histogram with a fit"; a lone histogram with no fit breaks since stat-plots3). The Stat Stage must
 // say the same on screen, from the SAME predicate (`breaksApply`) with the SAME input (the drawn series count), instead of
 // ignoring the break with no reason. Driven through the rendered controls, and compared with the canvas stamp.
 
@@ -14,7 +14,8 @@ import type { StatStageState } from "./useStatStageTypes";
 const BREAKS = [[3, 8]];
 const lone = { mode: "histogram", edges: [0, 1, 2], counts: [1, 2], density: false, valueLabel: "v" } as unknown as StatDrawData;
 const two = { ...lone, series: [{ label: "a", counts: [1, 2] }, { label: "b", counts: [2, 1] }] } as unknown as StatDrawData;
-const SINGLE = /single-series histogram/;
+const SINGLE = /distribution fit/;
+const fitted = { ...lone, density: true, fit: { x: [0, 1], pdf: [1, 1], dist: "norm" } } as unknown as StatDrawData;
 
 function state(draw: StatDrawData | null, over: Partial<StatStageState> = {}): StatStageState {
   return {
@@ -29,10 +30,16 @@ beforeEach(() => {
 });
 
 describe("a lone histogram under a saved Y break", () => {
-  it("says why the break is not drawn, and the stamp draws none", () => {
-    render(<StatDist3Controls st={state(lone)} />);
+  it("says why the break is not drawn when it has a fit, and the stamp draws none", () => {
+    render(<StatDist3Controls st={state(fitted, { fit: "norm" })} />);
     expect(screen.getByRole("note")).toHaveTextContent(SINGLE);
-    expect(withValueBreaks(lone, BREAKS)).not.toHaveProperty("yBreaks");
+    expect(withValueBreaks(fitted, BREAKS)).not.toHaveProperty("yBreaks");
+  });
+
+  it("says nothing without a fit: the stamp draws the break", () => {
+    const { container } = render(<StatDist3Controls st={state(lone)} />);
+    expect(container.querySelector('[role="note"]')).toBeNull();
+    expect(withValueBreaks(lone, BREAKS)).toHaveProperty("yBreaks", BREAKS);
   });
 
   it("says nothing once the histogram has two series (the stamp draws the break)", () => {
@@ -51,9 +58,6 @@ describe("a lone histogram under a saved Y break", () => {
     render(<StatDist3Controls st={state(lone, { facetCol: 1 })} />);
     expect(screen.getByRole("note")).toHaveTextContent(/facet grid/);
     const oneLevel = { ...lone, series: [{ label: "a", counts: [1, 2] }] } as unknown as StatDrawData;
-    const split = { dist2: { histStack: true, histSplit: true, histPercent: false }, groupCol: 2 } as Partial<StatStageState>;
-    render(<StatDist3Controls st={state(oneLevel, split)} />);
-    expect(screen.getAllByRole("note").some((n) => SINGLE.test(n.textContent ?? ""))).toBe(true);
-    expect(withValueBreaks(oneLevel, BREAKS)).not.toHaveProperty("yBreaks");
+    expect(withValueBreaks(oneLevel, BREAKS)).toHaveProperty("yBreaks", BREAKS); // no fit: it breaks
   });
 });
