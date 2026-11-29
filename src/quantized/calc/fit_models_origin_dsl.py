@@ -49,6 +49,12 @@ class Spec:
     positive_x: bool
     polish: bool
     custom: Callable[[FloatArray, FloatArray], list[float] | None] | None
+    # (x, p) -> False for a parameter set the automatic start must not begin at, e.g. a
+    # rational peak whose denominator changes sign inside the data. Start only; never a bound.
+    start_ok: Callable[[FloatArray, FloatArray], bool] | None = None
+    # A second kinds map whose grid is also scanned (best residual wins): for a shape whose
+    # data-derived estimates (a peak's centre) can be misled, e.g. by a pole.
+    alt_kinds: dict[str, str] | None = None
 
 
 SPECS: dict[str, Spec] = {}
@@ -81,6 +87,8 @@ def define(
     ub: dict[str, float] | None = None, p0: dict[str, float] | None = None,
     positive_x: bool = False, polish: bool = True, note: str = "",
     guess: Callable[[FloatArray, FloatArray], list[float] | None] | None = None,
+    start_ok: Callable[[FloatArray, FloatArray], bool] | None = None,
+    alt_kinds: str = "",
 ) -> None:
     """Declare and register one Origin function.
 
@@ -94,6 +102,9 @@ def define(
     ``note``    a convention a user must know, appended to the model's description.
     ``guess``   a hand-written ``(x, y) -> params`` guess that replaces the generic
                 grid (equation-error linearisations of rational forms).
+    ``start_ok``  ``(x, p) -> bool`` vetoing grid points the automatic start may not use
+                (a pole inside the data). It shapes the start only, never the fit.
+    ``alt_kinds``  a second ``kinds`` string, scanned as well; the better start wins.
     ``polish``  False keeps the best grid point as the guess (many-parameter
                 two-step shapes where a Nelder-Mead polish from a coarse grid
                 wanders into a one-step local minimum).
@@ -107,6 +118,8 @@ def define(
     missing = set(names) - set(lin_names) - set(kind_map)
     if unknown or missing or (set(lin_names) & set(kind_map)):
         raise ValueError(f"{name}: parameter roles inconsistent ({unknown or missing})")
+    if alt_kinds and set(_pairs(alt_kinds)) != set(kind_map):
+        raise ValueError(f"{name}: alt_kinds must name the same parameters as kinds")
     lo = tuple((lb or {}).get(n, -_INF) for n in names)
     hi = tuple((ub or {}).get(n, _INF) for n in names)
     start = [float((p0 or {}).get(n, 1.0)) for n in names]
@@ -122,5 +135,5 @@ def define(
         f" {note}" if note else "")
     _PENDING.append((name, category, fcn, list(names), start, list(lo), list(hi)))
     SPECS[name] = Spec(name, category, names, fn, lin_names, kind_map, lo, hi, positive_x,
-                       polish, guess)
+                       polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None)
     NEW_ORIGIN_MODELS.append(name)

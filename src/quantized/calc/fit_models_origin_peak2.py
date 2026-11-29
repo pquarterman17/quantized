@@ -105,11 +105,34 @@ def _logistpk(x, y0, xc, w, a):  # type: ignore[no-untyped-def]
 
 
 define("Logistpk", PEAK, "y0,xc,w,A", _logistpk, lin="y0,A", kinds=_PK, lb=_W)
+def _invspoly_den_ok(x, p):  # type: ignore[no-untyped-def]
+    """True when 1 + A1 u^2 + A2 u^4 + A3 u^6 keeps one sign over the data (no pole inside).
+
+    The denominator is even in u = 2 (x - xc) / w, so its sign over the data is checked at
+    every sample and at the one place between samples it can dip: the stationary points of
+    the cubic in v = u^2, clipped to the data's v range.
+    """
+    xc, w, a1, a2, a3 = p[1], p[2], p[4], p[5], p[6]
+    if w == 0:
+        return False
+    v = (2 * (x - xc) / w) ** 2
+    cand = [v]
+    disc = 4 * a2 * a2 - 12 * a3 * a1  # d/dv (1 + a1 v + a2 v^2 + a3 v^3) = 0
+    if a3 != 0 and disc >= 0:
+        r = np.array([(-2 * a2 + s * np.sqrt(disc)) / (6 * a3) for s in (-1, 1)])
+        cand.append(r[(r >= v.min()) & (r <= v.max())])
+    allv = np.concatenate([np.atleast_1d(c) for c in cand])
+    den = 1 + a1 * allv + a2 * allv**2 + a3 * allv**3
+    return bool(np.all(den > 0) or np.all(den < 0))
+
+
 define("InvsPoly", PEAK, "y0,xc,w,A,A1,A2,A3",
        lambda x, y0, xc, w, a, a1, a2, a3: y0 + a / (1 + a1 * (2 * (x - xc) / w) ** 2
                                                     + a2 * (2 * (x - xc) / w) ** 4
                                                     + a3 * (2 * (x - xc) / w) ** 6),
-       lin="y0,A", kinds=f"{_PK} A1=c3w A2=c3 A3=c3", lb=_W)
+       lin="y0,A", kinds=f"{_PK} A1=c3w A2=c3 A3=c3", lb=_W,
+       alt_kinds="xc=x w=w A1=c3w A2=c3 A3=c3",
+       start_ok=_invspoly_den_ok)
 
 
 def _beta(x, y0, xc, a, w1, w2, w3):  # type: ignore[no-untyped-def]
