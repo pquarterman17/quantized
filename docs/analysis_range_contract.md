@@ -57,9 +57,42 @@ This file is the spec the family lanes are briefed from. Paths are under `fronte
   safe-drop nested key (v0.45.0 keeps `rowIds`).
 - Test through the tool's window: a drag, a typed X range, a typed row range; assert the numbers sent equal the subset.
 
-## Known limits (range-core)
+## Known limits
 
-- Only Peaks is migrated; the other tools are the family lanes'.
-- Curve Fit's non-range readers (`useEquationFit`, `useGlobalFit`, `CurveFitHeader`, `AnalysisInputReview`) still read
-  the shared slot by owner, so they blank while another window owns it and recover on focus. Migrate them to `toolSelectionOf`.
+Whole-data by design (decided, not pending):
+
+- **Reshape and combine, and the formula-free transform commands.** The preview workshop (`transformPreview`: transpose,
+  stack, unstack, join, merge, dedupe, fill missing, standardize) and the other worksheet-level ops `runTransform` runs
+  (split, dataset algebra, the SIMS process / compare / align ops, average curves) take whole worksheets and have no range
+  UI. They read the analysis view (excluded and filtered rows out) and nothing else: a join, a transpose or a stack of a
+  subset would change what the result means, and the owner asked for ranges in analyses. A range set in any analysis window
+  does not touch them (`lib/transformWholeData.test.ts`). Add no range UI to them without a new owner decision.
+- **Batch results (hysteresis comparison, the SIMS region summary) have no replay.** A batch result records the selection it
+  ran over (the shared X range stays in each item) but reopens in no tool: a batch is a run over a worksheet selection, not
+  one tool state a window can be put back into, and a row range means other points on each sheet, which a batch refuses
+  (`batchRange.ts`). `planReopen` refuses them with the reason (`lib/batchResultsNoReplay.test.ts`). A later lane could build
+  a batch reopen for every batch tool at once; it is not specific to the range.
+- **A batch of worksheets** shares one X range; a row range is refused. A Peak analyzer recipe saved over rows runs in the
+  wizard one worksheet at a time and is refused by the batch with that reason; saved over an X range, the batch narrows each
+  worksheet's fit range by it.
+
+How the replay paths behave:
+
+- **A recipe carries the range** (Peak analyzer: `PeakRecipe.subset`, X values and / or source rows, absent = whole data).
+  Save records the window (picked rows are refused: a recipe cannot carry them). Applying puts it back through the shared
+  predicate and is refused whole, with the reason, when it no longer fits. A recipe from before has none. An older release
+  reads the recipe and ignores the field (recipes are local storage, not the `.dwk`).
+- **Reopen into a tool without its own range** (Tabulate, Fit Y by X...) is driven by state: a tool already open takes the
+  window at once, one that is opening takes it the moment it seeds its slot (however long its chunk takes), one that closes
+  first gives up and says so. No timer (`store/recordedRangeNav.ts`).
+- **A refused reopen is answered by the user**: another range, or "Whole data", which is enabled while a refusal stands
+  (`store/rangeReplayBlock.ts`).
+- **Closing a range tool by any path clears its slot** (the last mounted user of the tool unmounting; one microtask later,
+  so a StrictMode or re-parenting remount keeps it): `useClearSlotOnClose`.
+- Exchange X-Y: the section disables the plot-driven controls and draws no edge lines for every tool.
+
+Still open:
+
+- Curve Fit's non-range readers (`useEquationFit`, `useGlobalFit`, `CurveFitHeader`, `AnalysisInputReview`) still read the
+  shared slot by owner, so they blank while another window owns it and recover on focus. Migrate them to `toolSelectionOf`.
 - Peaks has no Pipeline step or recalculation graph node, so its only replay is "Edit / Re-fit...".

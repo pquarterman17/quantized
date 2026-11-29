@@ -22,7 +22,7 @@ describe("peak recipe migration — frozen v1 fixture", () => {
     const { recipes, warnings } = loadRecipesChecked();
     expect(warnings).toEqual([]);
     expect(recipes).toHaveLength(1);
-    expect(recipes[0].version).toBe(PEAK_RECIPE_VERSION);
+    expect(recipes[0].version).toBe(2); // a plain recipe keeps the version every release reads
     expect(recipes[0].fit).toEqual(DEFAULT_FIT);
   });
 

@@ -9,3 +9,6 @@ warning" per `lib/peakwizard.ts`'s own version notes). This is what
 
 Never hand-edit this file. See `peakRecipesMigration.test.ts` for the
 load-path assertions.
+
+`v2.json` is the frozen v2 recipe (the mixed-shape `fit` section, no `subset`). v3 is a v2 recipe that carries a `subset`
+range, written only then, so an older release refuses it instead of running it on the whole data.

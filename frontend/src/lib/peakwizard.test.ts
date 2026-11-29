@@ -181,13 +181,13 @@ describe("recipe v2 — migration, round trip, fail closed", () => {
 
   it("skips a structurally bad fit section or a newer version with a named warning — never deleting either", () => {
     const badFit = { ...edited, name: "bad", fit: { ...edited.fit, engine: "turbo" } };
-    const future = { ...edited, name: "future", version: 3 };
+    const future = { ...edited, name: "future", version: 4 };
     localStorage.setItem("qz.peakRecipes", JSON.stringify([badFit, future, v1("ok")]));
     const { recipes, warnings } = loadRecipesChecked();
     expect(recipes.map((r) => r.name)).toEqual(["ok"]);
     expect(warnings.map((w) => w.message)).toEqual([
       'skipped saved peak recipe "bad": fit.engine: not one of model / classic',
-      'skipped saved peak recipe "future": unsupported version 3 (this app reads up to 2)',
+      'skipped saved peak recipe "future": unsupported version 4 (this app reads up to 3)',
     ]);
     expect(new Set(warnings.map((w) => w.key)).size).toBe(2);
     saveRecipe({ ...DEFAULT_RECIPE, name: "new" });
@@ -200,7 +200,7 @@ describe("recipe v2 — migration, round trip, fail closed", () => {
 
   // Review #7: an unreadable record's name is TAKEN.
   it("refuses to save over an unreadable record, writing nothing", () => {
-    localStorage.setItem("qz.peakRecipes", JSON.stringify([{ ...edited, name: "future", version: 3 }]));
+    localStorage.setItem("qz.peakRecipes", JSON.stringify([{ ...edited, name: "future", version: 4 }]));
     const before = localStorage.getItem("qz.peakRecipes");
     expect(() => saveRecipe({ ...DEFAULT_RECIPE, name: "future" })).toThrow(/"future" could not be read/);
     expect(localStorage.getItem("qz.peakRecipes")).toBe(before);

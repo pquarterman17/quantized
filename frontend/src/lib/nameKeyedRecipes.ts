@@ -55,12 +55,14 @@ import {
   PEAK_BASELINE_METHODS,
   PEAK_LINK_MODES,
   PEAK_RECIPE_VERSION,
+  recipeVersion,
   PEAK_SHAPES,
   type PeakRecipe,
   saveRecipe as savePeakRecipe,
   unreadablePeakRecipeNames,
 } from "./peakwizard";
 import { parseFindAdvanced, parseIntegrateBaseline } from "./peakFindRecipe";
+import { parseRecipeSubset } from "./peakRecipeRange";
 import { DEFAULT_FIT, parseRecipeFit } from "./peakRecipeFit";
 import { dropEntry, moveEntry } from "./recipeIndex";
 import type { RecipeKind, RecipeRef } from "./recipeLibrary";
@@ -193,6 +195,8 @@ const PEAK_REPORT_MODES = ["fit", "integrate"] as const;
  *    model          shape in PEAK_SHAPES; linkMode in PEAK_LINK_MODES;
  *                   bgDegree integer >= 0
  *    report         integrate: regionWidth > 0 (a width in x FWHM)
+ *    subset         OPTIONAL (lib/peakRecipeRange): x two finite numbers,
+ *                   rows two row numbers; absent = the whole data
  *    fit (v2)       lib/peakRecipeFit's `parseRecipeFit`; a v1 file gets
  *                   DEFAULT_FIT; a version above PEAK_RECIPE_VERSION is
  *                   refused by number */
@@ -208,7 +212,7 @@ function parsePeakRecipeFile(text: string): NamedRecord {
   // (lib/peakRecipeFit), rebuilt from known fields; a v1 file migrates to the
   // default, which is exactly how the wizard ran every v1 recipe.
   let fit = DEFAULT_FIT;
-  if (o.version === 2) {
+  if (o.version === 2 || o.version === 3) {
     try {
       fit = parseRecipeFit(o.fit);
     } catch (e) {
@@ -246,8 +250,14 @@ function parsePeakRecipeFile(text: string): NamedRecord {
   if (!oneOf(report.mode, PEAK_REPORT_MODES)) bad("report.mode");
   if (!finite(report.regionWidth)) bad("report.regionWidth");
   if (report.mode === "integrate" && !positive(report.regionWidth)) bad("report.regionWidth");
+  let subset: PeakRecipe["subset"];
+  try {
+    subset = parseRecipeSubset(o.subset);
+  } catch (e) {
+    bad(e instanceof Error ? e.message : "subset");
+  }
   const record: PeakRecipe = {
-    version: 2,
+    version: recipeVersion({ subset }),
     name: o.name as string,
     range: { lo: range.lo as number | null, hi: range.hi as number | null },
     baseline: {
@@ -274,6 +284,7 @@ function parsePeakRecipeFile(text: string): NamedRecord {
     },
     report: { mode: report.mode as PeakRecipe["report"]["mode"], regionWidth: report.regionWidth as number, ...parseIntegrateBaseline(report, bad) },
     fit,
+    ...(subset ? { subset } : {}),
   };
   return record;
 }

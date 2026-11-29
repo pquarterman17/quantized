@@ -59,7 +59,10 @@ const isToolOpen = (tool: string): boolean => {
 export function openCommittedResultInTool(resultId: string): boolean {
   const result = useApp.getState().analysisResults.find((item) => item.id === resultId);
   const output = result && useApp.getState().datasets.find((d) => d.id === result.outputs[0]?.datasetId);
-  return result ? reopenOnRecordedRows(result, output?.data.metadata, () => openPlannedResult(resultId)) : openPlannedResult(resultId);
+  if (!result) return openPlannedResult(resultId);
+  const planned = planReopen(result, useApp.getState().datasets);
+  // The tool's open state lets a recorded window land the moment its slot exists, with no timer (store/recordedRangeNav).
+  return reopenOnRecordedRows(result, output?.data.metadata, () => openPlannedResult(resultId), planned.ok ? () => isToolOpen(planned.tool) : undefined);
 }
 
 function openPlannedResult(resultId: string): boolean {

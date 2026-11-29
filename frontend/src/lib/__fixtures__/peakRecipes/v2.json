@@ -1,0 +1,40 @@
+[
+  {
+    "version": 2,
+    "name": "XRD model",
+    "range": {
+      "lo": 10,
+      "hi": 80
+    },
+    "baseline": {
+      "method": "als",
+      "lam": 100000,
+      "p": 0.01,
+      "radius": 50,
+      "order": 2
+    },
+    "find": {
+      "snr_threshold": 3,
+      "min_prominence": 0.03,
+      "max_peaks": 9
+    },
+    "model": {
+      "shape": "Gaussian",
+      "bgDegree": 1,
+      "linkMode": "None",
+      "constrain": false
+    },
+    "report": {
+      "mode": "fit",
+      "regionWidth": 3
+    },
+    "fit": {
+      "engine": "model",
+      "shapes": [],
+      "background": null,
+      "params": {},
+      "shareFwhm": null,
+      "shareVary": {}
+    }
+  }
+]

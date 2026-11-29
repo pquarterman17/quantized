@@ -24,7 +24,7 @@ import ResultBook from "./resultbook/ResultBook";
 import { hasResultBook } from "../../../lib/resultBook";
 import { useResultBookTabRequest } from "../resultbook/useResultBookTabRequest";
 import RecordedRowsGoTo from "./RecordedRowsGoTo";
-import { snapshotReopener } from "./useSnapshotReopen";
+import { snapshotReopener, snapshotToolOpen } from "./useSnapshotReopen";
 import { isReflFitCatalogEntry } from "../../../lib/reflFitAnalysisResult";
 import { rangeChangeNotes } from "../../../lib/namedRangeResultFreshness";
 import { referencedRecordState } from "../../../lib/resultInputsRecord";
@@ -145,7 +145,7 @@ export default function AnalysisResultPanel() {
     if (snapshotState === "source-missing" || !reopenTool) return;
     if (!result) return;
     // A ranged result reopens on its RECORDED rows, or is refused when its source changed since the save.
-    const opened = reopenOnRecordedRows(result, undefined, () => { if (source) setActive(source.id); reopenTool(); return true; });
+    const opened = reopenOnRecordedRows(result, undefined, () => { if (source) setActive(source.id); reopenTool(); return true; }, snapshotToolOpen(result));
     if (opened) close();
   };
   const recalculate = async (updateStatistics = false) => {

@@ -204,5 +204,11 @@ describe("Baseline over a chosen range", () => {
     await estimate();
     expect(baselineRegion).not.toHaveBeenCalled();
     expect(await screen.findByText(/The saved baseline range cannot be replayed: .*beyond the worksheet's 41 rows/)).toBeTruthy();
+    // "Whole data" answers it: the refusal line clears at once, and the next estimate reads every row.
+    fireEvent.click(header());
+    fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
+    await waitFor(() => expect(screen.queryByText(/cannot be replayed/)).toBeNull());
+    await estimate();
+    expect(sent().x).toEqual(T.filter((_, i) => !fixture.excludedRows.includes(i)));
   });
 });

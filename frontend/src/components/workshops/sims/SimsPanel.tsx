@@ -22,6 +22,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { SIMS_LENGTH_UNITS, SIMS_SMOOTH_METHODS, SIMS_TIME_UNITS, type SimsSmoothMethod } from "../../../lib/transformSims";
 import { xExtent } from "../../../lib/plotDecimate";
 import { clearSelectionForTool } from "../../../store/analysisSelection";
+import { useClearSlotOnClose } from "../analysisselection/useClearSlotOnClose";
 import { useSimsDialog, type SimsTab } from "../../../store/simsDialog";
 import { useApp } from "../../../store/useApp";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -266,6 +267,7 @@ const TABS: { value: SimsTab; label: string }[] = [
 ];
 
 function SimsWorkshop({ initialTab }: { initialTab: SimsTab }) {
+  useClearSlotOnClose("sims"); // the Region tab's subset range ends with the window, whichever way it closes
   const close = useSimsDialog((s) => s.close);
   const hasData = useApp((s) => s.datasets.length > 0);
   const [tab, setTab] = useState<SimsTab>(initialTab);

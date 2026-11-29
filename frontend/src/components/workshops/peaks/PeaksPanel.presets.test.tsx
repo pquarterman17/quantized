@@ -120,7 +120,7 @@ describe("Peaks preset bar", () => {
     const wizard = { version: 2, name: "Wizard", range: { lo: null, hi: null }, baseline: { method: "none", lam: 1e5, p: 0.01, radius: 50, order: 2 },
       find: { snr_threshold: 3, min_prominence: 0.03, max_peaks: 9, strict_prominence: true }, model: { shape: "Gaussian", bgDegree: 2, linkMode: "None", constrain: false },
       report: { mode: "fit", regionWidth: 3 }, fit: { engine: "model", shapes: [], background: null, params: {}, shareFwhm: null, shareVary: {} } };
-    const newer = { ...wizard, name: "Future", version: 3 };
+    const newer = { ...wizard, name: "Future", version: 4 };
     localStorage.setItem("qz.peakRecipes", JSON.stringify([wizard, newer]));
     await ready();
     expect(within(select()).getByRole("option", { name: "Wizard" })).toBeTruthy();

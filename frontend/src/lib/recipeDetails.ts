@@ -239,6 +239,7 @@ function peakDetails(row: RecipeDescriptor, r: PeakRecipe): RecipeDetails {
   const fields = commonFields(row, null, undefined);
   fields.push(
     { label: "Range", value: `${r.range.lo ?? "auto"} – ${r.range.hi ?? "auto"}`, mono: true },
+    ...(r.subset ? [{ label: "Subset range", value: [r.subset.x ? `X ${r.subset.x[0]} – ${r.subset.x[1]}` : null, r.subset.rows ? `rows ${r.subset.rows[0] + 1} – ${r.subset.rows[1] + 1}` : null].filter(Boolean).join(" · "), mono: true }] : []),
     { label: "Baseline method", value: r.baseline.method },
     {
       label: "Find thresholds",

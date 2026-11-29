@@ -139,7 +139,7 @@ describe("Signal Processing over a subset range", () => {
     await waitFor(() => expect(sent().time).toEqual(X.filter(inX(5, 14.5))));
     act(() => { useApp.setState({ xKey: null, exchangeXY: true }); });
     expect(drag()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/X and Y exchanged/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/Exchange X–Y/));
     act(() => { useApp.setState({ exchangeXY: false }); });
     expect(drag()).toBeEnabled();
   });
