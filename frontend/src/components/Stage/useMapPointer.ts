@@ -124,7 +124,7 @@ export function useMapPointer(opts: MapPointerOptions): MapPointerState {
     // and must not also drop a label on the map.
     onDoubleClick: (ev) => {
       if (routed) {
-        routed.onDoubleClick?.();
+        if (payload) routed.onDoubleClick?.(payload, hostSize.w, hostSize.h, hitAt(ev).px);
         return;
       }
       if (cuts.mode !== "off") return;
@@ -138,7 +138,7 @@ export function useMapPointer(opts: MapPointerOptions): MapPointerState {
       if (ev.button !== 0) return;
       if (routed && payload) {
         const { px } = hitAt(ev);
-        routed.onDown(payload, hostSize.w, hostSize.h, px);
+        routed.onDown(payload, hostSize.w, hostSize.h, px, { alt: ev.altKey });
         return;
       }
       if (cuts.mode !== "seg") return;

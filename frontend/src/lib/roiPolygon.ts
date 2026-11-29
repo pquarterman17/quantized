@@ -99,3 +99,43 @@ export function polygonRegion(poly: RoiPolygon): { kind: "polygon"; points: Vert
 export function polygonRefusal(what: string): string {
   return `A polygon is drawn on the map, not a box: ${what} needs a rectangle. Draw a box with the Box tool, or use the polygon in Map analysis (Volume over a region).`;
 }
+
+/** The edge of the closed outline nearest `at` within `tol` px, as its starting vertex index
+ *  (edge `i` runs from vertex `i` to vertex `i + 1`, the last one back to vertex 0) and the
+ *  px point on it closest to `at`; null when no edge is that close. */
+export function edgeAt(
+  pxPoints: readonly { x: number; y: number }[],
+  at: { x: number; y: number },
+  tol: number = VERTEX_HIT_PX,
+): { edge: number; px: { x: number; y: number } } | null {
+  let best: { edge: number; px: { x: number; y: number } } | null = null;
+  let bestD = tol;
+  pxPoints.forEach((p, i) => {
+    const q = pxPoints[(i + 1) % pxPoints.length]!;
+    const dx = q.x - p.x;
+    const dy = q.y - p.y;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((at.x - p.x) * dx + (at.y - p.y) * dy) / len2));
+    const foot = { x: p.x + t * dx, y: p.y + t * dy };
+    const d = Math.hypot(at.x - foot.x, at.y - foot.y);
+    if (d <= bestD) {
+      best = { edge: i, px: foot };
+      bestD = d;
+    }
+  });
+  return best;
+}
+
+/** The polygon with a new vertex (x, y) between vertex `edge` and the next. Every other vertex keeps its exact coordinates. */
+export function insertVertex(poly: RoiPolygon, edge: number, x: number, y: number): RoiPolygon {
+  const pts = poly.points.slice();
+  pts.splice(edge + 1, 0, [x, y]);
+  return { ...poly, points: pts };
+}
+
+/** The polygon without vertex `index`, or the reason it cannot go (it would no longer enclose an area). */
+export function removeVertex(poly: RoiPolygon, index: number): { polygon: RoiPolygon } | { problem: string } {
+  const points = poly.points.filter((_, i) => i !== index);
+  const problem = closeProblem(points);
+  return problem ? { problem: `Cannot remove this vertex: ${problem}` } : { polygon: { ...poly, points } };
+}

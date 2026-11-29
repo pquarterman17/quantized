@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { RoiPolygon } from "../lib/roiPolygon";
+import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { deserializeRois, serializeRois } from "./roisCodec";
 import { useApp } from "./useApp";
 
@@ -48,10 +49,28 @@ describe("a saved polygon", () => {
     expect(useApp.getState().savedRois).toHaveLength(0);
   });
 
-  it("is not saved from a plain map (the project file knows only the RSM spaces)", () => {
-    useApp.getState().setMapPolygon({ space: "map", axes: ["A", "B"], points: poly.points });
-    expect(useApp.getState().saveRoi("x")).toBeNull();
-    expect(useApp.getState().savedRois).toHaveLength(0);
+  it("a box on a plain map is still not saved, but a polygon on one is, with its two channel names", () => {
+    useApp.getState().setMapRoi({ space: "map", axes: ["A", "B"], x0: 0, x1: 1, y0: 0, y1: 1 });
+    expect(useApp.getState().saveRoi("box")).toBeNull();
+    const mapPoly: RoiPolygon = { space: "map", axes: ["Field", "Temp"], points: [[1.25, 2.5], [8.75, 3.125], [5.5, 9.0625]] };
+    useApp.getState().setMapPolygon(mapPoly);
+    const id = useApp.getState().saveRoi("domain")!;
+    expect(useApp.getState().savedRois).toHaveLength(1);
+    useApp.getState().setMapPolygon(null);
+    useApp.getState().applySavedRoi(id);
+    expect(useApp.getState().mapPolygon).toEqual(mapPoly); // exact coordinates, axes kept
+  });
+
+  it("a plain-map polygon survives a .dwk round trip exactly, as a v9 file", () => {
+    const mapPoly: RoiPolygon = { space: "map", axes: ["Field", "Temp"], points: [[1.25, 2.5], [8.75, 3.125], [5.5, 9.0625]] };
+    useApp.getState().setMapPolygon(mapPoly);
+    useApp.getState().saveRoi("domain");
+    const ds = { id: "a", name: "a", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } };
+    const text = serializeWorkspace({ datasets: [ds], savedRois: useApp.getState().savedRois });
+    expect(JSON.parse(text).version).toBe(9);
+    const back = parseWorkspace(text).savedRois;
+    expect(back).toHaveLength(1);
+    expect(back[0]).toMatchObject({ kind: "polygon", name: "domain", polygon: mapPoly });
   });
 
   it("round-trips through the .dwk codec and drops a malformed entry with a warning", () => {
@@ -62,7 +81,7 @@ describe("a saved polygon", () => {
     const back = deserializeRois(
       [...json,
         { id: "bad1", name: "two", kind: "polygon", polygon: { space: "angular", points: [[0, 0], [1, 1]] } },
-        { id: "bad2", name: "map", kind: "polygon", polygon: { space: "map", points: poly.points } },
+        { id: "bad2", name: "map", kind: "polygon", polygon: { space: "map", points: poly.points } }, // a plain map must name its channels
         { id: "bad3", name: "nan", kind: "polygon", polygon: { space: "q", points: [[0, 0], [1, null], [2, 2]] } }],
       warnings,
     );
