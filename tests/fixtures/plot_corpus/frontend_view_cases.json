@@ -115,6 +115,26 @@
       "drawn": [{"x": null, "y": "B"}]
     },
     {
+      "name": "a histogram of several columns opens the Stat stage with the others as + columns",
+      "dataset": "clean",
+      "figure": {"source_hint": "Clean", "curves": [{"book": "Clean", "x": "", "y": "B", "plotType": "histogram"}, {"book": "Clean", "x": "", "y": "D", "plotType": "histogram"}]},
+      "selection": {"xKey": null, "yKeys": [0, 2]},
+      "stat": true,
+      "kind": "histogram",
+      "via": "stat",
+      "drawn": [{"x": null, "y": "B"}, {"x": null, "y": "D"}]
+    },
+    {
+      "name": "stacked area and stacked bar plot types stack their series",
+      "dataset": "clean",
+      "figure": {"source_hint": "Clean", "curves": [{"book": "Clean", "x": "A", "y": "B", "plotType": "stacked_area"}, {"book": "Clean", "x": "A", "y": "C", "plotType": "stacked_area"}]},
+      "selection": {"xKey": null, "yKeys": [0, 1]},
+      "stat": false,
+      "kind": "stacked_area",
+      "via": "selection",
+      "drawn": [{"x": "A", "y": "B"}, {"x": "A", "y": "C"}]
+    },
+    {
       "name": "column and bar plot types draw bars",
       "dataset": "clean",
       "figure": {"source_hint": "Clean", "curves": [{"book": "Clean", "x": "A", "y": "B", "plotType": "column"}]},

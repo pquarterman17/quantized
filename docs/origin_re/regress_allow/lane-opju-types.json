@@ -1,0 +1,19 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "plot_type_changed",
+      "contains": "step_pre",
+      "reason": "byte 17 = 12 is line.connect 8, step vertical (ledger F-129): the cdf specimen reads COM line_connect 8 with byte 17 = 12 and its PNG rises at each point's own X. All 10 changed curves are the Cumulative Percent column (Y=D) of the histogram + probability data sheets (SOPvsHPPC*@4), the only byte-12 records in 373 files; they now draw as a pre-step instead of a straight line"
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "style",
+      "reason": "the straight line style is withheld for a step (as for connect 11, F-046): the same 10 cumulative-percent curves"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_styles",
+      "reason": "fidelity notes follow the plots: a step curve is a style quantized reads only in part (dash and symbol fill are not), so the same 10 layers gain some_curve_styles"
+    }
+  ]
+}

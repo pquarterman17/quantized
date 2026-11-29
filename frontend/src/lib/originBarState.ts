@@ -1,0 +1,34 @@
+// The Stat Stage bar chart of an Origin grouped / stacked column layer
+// (`OriginFigure.bar_layout`), split out of `./originFigureSelection` to keep
+// that module under the `.ts` size ceiling. Lazy half, like its importer.
+
+import type { StatPicks } from "./plotviewSanitize";
+import { statColRefs, type StatCols } from "./statPicks";
+import type { Dataset, OriginCurve, OriginFigure } from "./types";
+
+/** Origin's grouped / stacked / 100 % stacked column chart
+ *  (`OriginFigure.bar_layout`, io/origin_project/opju_bar_kinds.py): the Stat
+ *  Stage bar chart grouped by the curves' one X column, one category per row
+ *  (the importer proved the X unique and evenly spaced), one series per
+ *  plotted Y, on the layer's own linear Y range (`valueRange`). A text X that
+ *  never became numeric is the row index (`.time`), as `isDefaultX` reads it. */
+export function figureBarState(
+  figure: OriginFigure,
+  curves: OriginCurve[],
+  meta: Record<string, unknown>,
+  letters: string[],
+  ds: Dataset,
+): { statMode?: true; statPicks?: StatPicks } {
+  const xName = String(meta.x_column_name ?? "");
+  const x = curves[0].x;
+  // Only the sheet's own X (as the importer requires): the stage offers no
+  // other numeric column as a group (`statPicks.withPickedXGroup`).
+  if (xName ? x !== xName : letters.includes(x)) return {};
+  const value = letters.indexOf(curves[0].y);
+  if (value < 0 || curves.some((c) => c.x !== x || c.book !== curves[0].book)) return {};
+  const cols: StatCols = { group: -1, group2: null, value, facet: null, color: null };
+  const { bar_layout: layout, y_from: lo, y_to: hi } = figure;
+  const valueRange: [number, number] | undefined = !figure.y_log && lo < hi ? [lo, hi] : undefined;
+  const shape = { barStack: layout !== "grouped", barPercent: layout === "percent", valueRange };
+  return { statMode: true, statPicks: { mode: "bar", ...shape, cols: statColRefs(ds, cols) } };
+}

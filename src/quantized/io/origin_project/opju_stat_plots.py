@@ -46,9 +46,13 @@ template: ``SOP_meas`` Graph78's template is plain ``BOX`` yet Origin draws a
 distribution curve beside each box, so every box-family figure carries the
 note.
 
-A histogram layer of several columns is omitted too
-(``histogram_of_several_columns``): the Stat Stage bins one column, Origin
-bins each, so drawing the first alone would show a different figure.
+A histogram layer of several columns is the Stat Stage histogram of the first
+column plus the others as ``statPicks.histCols`` (plan item 15; Origin overlays
+each column's histogram on shared bins, ``histogram/clean`` preview), when the
+page template positively reads as a plain histogram (``Hist`` / ``HIST``). A
+stacked histogram (``HistStack``), a probability one (``HISTPROB``) or a page
+naming no template stays omitted (``histogram_of_several_columns``): the stage
+would overlay what Origin stacks.
 """
 
 from __future__ import annotations
@@ -81,10 +85,13 @@ HISTOGRAM_OF_SEVERAL_COLUMNS = "histogram_of_several_columns"
 STAT_LAYER_OF_SEVERAL_BOOKS = "stat_layer_of_several_books"
 _BOX_FAMILY = "box"  # provisional plotType of a 206 curve until the page names it
 _BOX_KINDS = (
-    (re.compile(rb"(?i)violin"), "violin"),
+    # exact: the plain template and its box / data-point variants; a split violin
+    # (cut to ``ViolinSpl``) or any other violin template is NOT one (fail closed)
+    (re.compile(rb"(?i)violin(?:box|dat)?(?![a-z])(?![ _-]?spl)"), "violin"),
     (re.compile(rb"(?i)columnsca"), "strip"),
     (re.compile(rb"(?i)box"), "box"),
 )
+_PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
 _STAT_KINDS = frozenset({"box", "violin", "strip", "histogram"})
 
 
@@ -129,8 +136,10 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
             # curves of several books apply as an XY overlay, not a Stat Stage
             kind, reason = None, STAT_LAYER_OF_SEVERAL_BOOKS
         elif kind == "histogram" and len(curves) > 1:
-            # the Stat Stage bins one column; Origin bins each (plan item 15)
-            kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
+            if pages is None:
+                pages = opju_pages(b)
+            if not _plain_histogram_page(b, pages, name):
+                kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})
@@ -185,3 +194,12 @@ def _box_kind(b: bytes, pages: list[tuple[int, str]], name: str) -> str | None:
             hits = {k for pat, k in _BOX_KINDS if page_layer_kind(b, off, name, ((pat, k),))}
             return hits.pop() if len(hits) == 1 else None
     return None
+
+
+def _plain_histogram_page(b: bytes, pages: list[tuple[int, str]], name: str) -> bool:
+    """``True`` when the page template reads as a plain ``Hist`` / ``HIST``
+    histogram (module docstring): the several columns overlay, not stack."""
+    return any(
+        page == name and page_layer_kind(b, off, name, _PLAIN_HIST) is not None
+        for off, page in pages
+    )

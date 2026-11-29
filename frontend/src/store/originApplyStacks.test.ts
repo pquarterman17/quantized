@@ -1,0 +1,81 @@
+// Several stacked areas / stacked bars and a histogram of several columns
+// (io/origin_project/opju_stack_series.py, opju_stat_plots.py): applying the
+// imported figure through `applyOriginFigure` gives the view the gallery's
+// own types build, on screen and in the export spec.
+
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { buildFigureSpecFromDocument } from "../lib/figureSpec";
+import type { Dataset, DataStruct, OriginCurve } from "../lib/types";
+import { liveWindowDocument } from "./liveWindowDocument";
+import { loadOriginApplyLibs } from "./originApplyLibs";
+import { useApp } from "./useApp";
+import { mainWindow } from "./windowDefaults";
+
+vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+
+beforeAll(async () => {
+  await loadOriginApplyLibs();
+});
+
+const book: DataStruct = {
+  time: [1, 2, 3],
+  values: [
+    [10, 1, 3],
+    [20, 2, 4],
+    [30, 1, 5],
+  ],
+  labels: ["B", "C", "D"],
+  units: ["", "", ""],
+  metadata: { origin_book: "Book1", x_column_name: "A", origin_column_names: ["B", "C", "D"], column_designations: { A: "X", B: "Y", C: "Y", D: "Y" } },
+};
+const ds: Dataset = { id: "d1", name: "P:Book1", data: book };
+
+const stack = (plotType: "stacked_area" | "stacked_bar"): OriginCurve[] =>
+  ["B", "C", "D"].map((y) => ({ book: "Book1", x: "A", y, plotType, color: "#336699" }));
+const hist = (...ys: string[]): OriginCurve[] => ys.map((y) => ({ book: "Book1", x: "", y, plotType: "histogram" }));
+
+const entry = (id: string, curves: OriginCurve[]) => ({
+  id, stem: "P", datasetId: "d1", siblingIds: ["d1"],
+  figure: { name: id, x_from: 0, x_to: 4, x_log: false, y_from: 0, y_to: 60, y_log: false, n_curves: curves.length, annotations: [] as string[], curves },
+});
+
+beforeEach(() => {
+  useApp.setState({
+    datasets: [ds], activeId: null, history: [], future: [], macroSteps: [],
+    xKey: null, yKeys: null, hiddenChannels: [], errKeys: {},
+    plotWindows: [mainWindow(null, "w1")], focusedWindowId: "w1",
+    originFigures: [
+      entry("area", stack("stacked_area")),
+      entry("bar", stack("stacked_bar")),
+      entry("hist", hist("B", "C", "D")),
+    ],
+  });
+});
+
+describe("applyOriginFigure: stacked series and several-column histograms", () => {
+  it("several stacked areas stack, filled, in plot order (screen and export)", () => {
+    useApp.getState().applyOriginFigure("area");
+    const s = useApp.getState();
+    expect(s.yKeys).toEqual([0, 1, 2]);
+    for (const k of [0, 1, 2]) expect(s.seriesStyles[k]).toMatchObject({ fill: "under", stack: true, color: "#336699" });
+    const win = s.plotWindows.find((w) => w.id === s.focusedWindowId)!;
+    const spec = buildFigureSpecFromDocument(liveWindowDocument(s, win)!, ds, "P");
+    expect(JSON.stringify(spec.series_styles)).toContain('"stack":true');
+  });
+
+  it("several stacked bars stack sideways", () => {
+    useApp.getState().applyOriginFigure("bar");
+    const s = useApp.getState();
+    for (const k of [0, 1, 2]) expect(s.seriesStyles[k]).toMatchObject({ bars: "horizontal", stack: true });
+  });
+
+  it("a histogram of several columns opens the Stat Stage with the rest as + columns", () => {
+    useApp.getState().applyOriginFigure("hist");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks.mode).toBe("histogram");
+    expect(s.statPicks.cols?.value).toEqual([0, "B"]);
+    expect(s.statPicks.histCols).toEqual([1, 2]);
+  });
+});

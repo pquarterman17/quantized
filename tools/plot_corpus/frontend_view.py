@@ -297,8 +297,10 @@ def drawn_curves(
     sel = channel_selection(figure, ds)
     if sv is not None:
         mode, hv = sv
-        if mode == "histogram":  # a histogram of the first curve's column
-            ys = [x_letter if hv < 0 else letters[hv]]
+        if mode == "histogram":  # the first curve's column, then the "+ columns" (histCols)
+            first = x_letter if hv < 0 else letters[hv]
+            more = [str(c.get("y")) for c in (figure.get("curves") or [])[1:]]
+            ys = [first, *dict.fromkeys(y for y in more if y != first)]
         else:  # one box / violin / strip (or bar series) per plotted channel
             ys = [letters[k] for k in sel["yKeys"]] if sel is not None else []
         x = str((figure.get("curves") or [{}])[0].get("x")) if mode == "bar" else None

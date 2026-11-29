@@ -18,6 +18,11 @@ the other byte-17 values (``docs/origin_re/curve_axis_fidelity.md``) are
 not read -- the item-52 revert forbids inferring a connect mode without an
 oracle.
 
+Byte 17 = 12 is ``line.connect`` 8, step vertical (``cdf`` specimen: COM
+``line_connect`` 8, PNG rises at each point's own X; the 25 real records
+carrying 12 are all the cumulative-percent column of histogram + probability
+pages): handled the same way, as ``"step_pre"`` (ledger F-129).
+
 **Error-bar plots are not curves.** Byte 76 is Origin's plot type
 (``0xc8`` = 200 line ...); ``0xe7`` = 231 and ``0xe9`` = 233 are the Y- and
 X-error-bar plots (OriginLab ``plotxy`` ids; ``tools/plot_corpus`` README).
@@ -49,19 +54,25 @@ __all__ = [
     "ERROR_BAR_PLOTS",
     "PLOT_TYPE_OFF",
     "STEP_HORIZONTAL",
+    "STEP_VERTICAL",
     "error_bar_reason",
     "withhold_step_style",
 ]
 
 CONNECT_OFF = 17
 STEP_HORIZONTAL = 11  # layer.plotN.line.connect 7
+STEP_VERTICAL = 12  # layer.plotN.line.connect 8 (CDF specimen, ledger F-129)
 PLOT_TYPE_OFF = 76
 ERROR_BAR_PLOTS = frozenset({0xE7, 0xE9})  # plot 231 Y-error bar, 233 X-error bar
 
 
 def withhold_step_style(curve: MutableMapping[str, str | float], record: bytes | None) -> None:
     """Drop ``curve["style"]`` when ``record`` is a step-connected line."""
-    if record is not None and len(record) > CONNECT_OFF and record[CONNECT_OFF] == STEP_HORIZONTAL:
+    if (
+        record is not None
+        and len(record) > CONNECT_OFF
+        and record[CONNECT_OFF] in (STEP_HORIZONTAL, STEP_VERTICAL)
+    ):
         curve.pop("style", None)
 
 

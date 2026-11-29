@@ -79,9 +79,9 @@ function kindOf(curves: OriginCurve[]): string {
   const kinds = new Set(
     curves.map((curve) => {
       const st = originCurveSeriesStyle(curve);
-      if (st?.bars === "horizontal") return "bar";
+      if (st?.bars === "horizontal") return st.stack ? "stacked_bar" : "bar";
       if (st?.bars === true) return "column";
-      if (st?.fill === "under") return "area";
+      if (st?.fill === "under") return st.stack ? "stacked_area" : "area";
       if (st?.step === "post") return "step";
       return curve.style ?? "default";
     }),
@@ -143,7 +143,7 @@ describe("plot-corpus frontend mirror (shared cases)", () => {
       // a histogram of the first curve; else one box / violin / strip (or bar series) per plotted channel
       const barX = mode === "bar" ? String(fig.curves?.[0]?.x ?? "") : null;
       drawn = mode === "histogram"
-        ? [{ x: null, y: fig.curves?.[0]?.y ?? "" }]
+        ? [{ x: null, y: fig.curves?.[0]?.y ?? "" }, ...(picks?.histCols ?? []).map((k) => ({ x: null, y: letters[k] }))]
         : (sel?.yKeys ?? []).map((k) => ({ x: barX, y: letters[k] }));
     } else if (sel) {
       via = "selection";

@@ -13,6 +13,11 @@ to a series style (``lib/originCurveText.ts::originCurveSeriesStyle``).
   (``layer.plotN.line.connect = 7``, "step horizontal": hold Y to the next
   X, then jump), which is quantized's ``step: "post"``. The straight-line
   style stays withheld (``opju_plot_gates.withhold_step_style``).
+* **Step vertical** -- the same plot with byte 17 = 12
+  (``line.connect = 8``: rise at each point's X, then hold to the next):
+  ``plotType`` ``"step_pre"`` -> quantized's ``step: "pre"``. Evidence: the
+  ``cdf`` specimen (origin-specimens lane, 2026-11-29): COM ``line_connect``
+  8.0, byte 17 = 12, and its PNG draws each rise at the point's own X.
 
 Evidence (Origin 2026b Student COM, ``tools/plot_corpus``, 2026-11-15): every
 area specimen's curve record (30 / 30) carries ``0xcc`` and every step
@@ -81,6 +86,7 @@ from quantized.io.origin_project.opju_plot_gates import (
     CONNECT_OFF,
     PLOT_TYPE_OFF,
     STEP_HORIZONTAL,
+    STEP_VERTICAL,
     withhold_step_style,
 )
 
@@ -107,7 +113,8 @@ _MAP_TYPES = frozenset({105, 220, 226, 243})  # heatmap, image, contour, XYZ con
 # Plot types whose look depends on the layer (``opju_bar_kinds`` resolves each
 # per layer, else leaves the curve out): 213 stacked column, 214 stacked area,
 # 215 horizontal bar; ``"not_drawn"`` = a kind quantized has no renderer for
-# (205 high-low-close, 208 vector, 216 stacked bar); 207 floating column and
+# (205 high-low-close, 208 vector); 216 stacked bar is drawn when its layer
+# proves (``opju_stack_series``); 207 floating column and
 # 218 vector are drawn as data marks when they prove (``opju_float_vector``).
 # The pie family 225 is ``"pie"`` when its record reads (``opju_pie``).
 # Codes: ORIGIN_PLOT_TYPE_PARITY_PLAN "Plot-type codes".
@@ -115,7 +122,8 @@ LAYER_BAR_KINDS = {
     213: "stacked_column",
     214: "stacked_area",
     215: "bar",
-    **dict.fromkeys((205, 208, 216), "not_drawn"),
+    **dict.fromkeys((205, 208), "not_drawn"),
+    216: "stacked_bar",
     207: "floating",  # marks when proven (``opju_float_vector``), else left out
     218: "vector",
 }
@@ -149,6 +157,8 @@ def apply_plot_kind(
         curve["plotType"] = "area"
     elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_HORIZONTAL:
         curve["plotType"] = "step"
+    elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_VERTICAL:
+        curve["plotType"] = "step_pre"  # vertical first, then hold: uPlot align -1
 
 
 def rowless_kind(x_reason: str, record: bytes | None) -> str | None:
