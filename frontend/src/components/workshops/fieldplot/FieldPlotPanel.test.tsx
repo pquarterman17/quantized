@@ -127,6 +127,26 @@ describe("FieldPlotPanel", () => {
     }
   });
 
+  it("an X column without a name never takes the name x: channels x, y, u, v open in order", () => {
+    // The X column is the row number and carries no x_column_name; its fallback label "x" must
+    // not outrank the channel really named x (the row-window field test's sheet).
+    const rows: Dataset = { ...ds, data: { ...ds.data, labels: ["x", "y", "u", "v"], time: [1, 2, 3, 4], metadata: {} } };
+    useApp.setState({ datasets: [rows] });
+    render(<FieldPlotPanel />);
+    for (const [label, name] of [["X", "x"], ["Y", "y"], ["U (x component)", "u"], ["V (y component)", "v"]]) {
+      const select = screen.getByRole("combobox", { name: label }) as HTMLSelectElement;
+      expect(select.selectedOptions[0].textContent).toBe(name);
+      expect(select.value).not.toBe("-1");
+    }
+  });
+
+  it("a name two columns share falls back to sheet order rather than guess", () => {
+    const twice: Dataset = { ...ds, data: { ...ds.data, labels: ["x", "y", "u", "v"], metadata: { x_column_name: "x" } } };
+    useApp.setState({ datasets: [twice] });
+    render(<FieldPlotPanel />);
+    expect((screen.getByRole("combobox", { name: "X" }) as HTMLSelectElement).value).toBe("0");
+  });
+
   it("falls back to the first four channels when the names do not match", () => {
     const odd: Dataset = { ...ds, data: { ...ds.data, labels: ["a", "b", "c", "d"] } };
     useApp.setState({ datasets: [odd] });
