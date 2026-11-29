@@ -124,6 +124,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   waterfall: canonical("plot.waterfall.verticalOffset"),
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
+  panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
   panelFit: canonical("page.panelFit"),
   pageSetup: canonical("page.setup"),
 } satisfies FieldContractMap<PlotView>;

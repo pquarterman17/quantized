@@ -11,6 +11,7 @@ import { markNamedRangesRowsStale, shiftNamedRangesForDelete, shiftNamedRangesFo
 import { rowRangeLabel, shiftRangeForDelete, shiftRangeForInsert, type RowRange } from "../lib/rowRange";
 import { formulaExtension } from "../lib/formulaExt";
 import { useAnalysisSelection } from "./analysisSelection";
+import { mapPanelRanges, panelRangeCount } from "./panelRowRangeShift";
 import { useApp } from "./useApp";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
@@ -90,6 +91,7 @@ export function markRowsReplaced(datasetId: string, rowsChanged: boolean, whole 
   // A plot window is positions too: it no longer means the same rows, so it is cleared (never left showing other rows,
   // never widened silently) and the status line says why. It follows the caller's own undo step (its snapshot holds the views).
   const status = useApp.getState().status;
+  mapPanelRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => `The panel row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced.`);
   mapPlotRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => {
     const note = `The plot row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced, so it no longer means the same rows.`;
     return status ? `${status}; ${note}` : note;
@@ -100,17 +102,19 @@ export function shiftRowRangesForInsert(datasetId: string, at: number, count: nu
   shiftNamedRanges((r) => shiftNamedRangesForInsert(r, datasetId, at, count));
   mapRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
   mapPlotRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
+  mapPanelRanges(datasetId, (range) => shiftRangeForInsert(range, at, count), (lost) => `${lost.join(", ")}: the panel row range was cleared`);
 }
 
 export function shiftRowRangesForDelete(datasetId: string, deleted: ReadonlySet<number>): void {
   shiftNamedRanges((r) => shiftNamedRangesForDelete(r, datasetId, deleted));
   mapRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
   mapPlotRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
+  mapPanelRanges(datasetId, (range) => shiftRangeForDelete(range, deleted), (lost) => `${lost.join(", ")} no longer exist${lost.length === 1 && lost[0].startsWith("row ") ? "s" : ""}: the panel row range was cleared`);
 }
 
 /** Status-line note for a sort or Move rows: a range is by position, so it now
  *  covers different rows. "" when this worksheet has none. */
 export function rowRangeOrderNote(datasetId: string): string {
-  const count = ranges(datasetId).length + plotRangeCount(datasetId) + useApp.getState().namedRanges.filter((r) => r.target.datasetId === datasetId && r.target.rows && !r.rowsStale).length;
+  const count = ranges(datasetId).length + plotRangeCount(datasetId) + panelRangeCount(datasetId) + useApp.getState().namedRanges.filter((r) => r.target.datasetId === datasetId && r.target.rows && !r.rowsStale).length;
   return count ? `; ${count} row range${count === 1 ? " is" : "s are"} by position and now cover${count === 1 ? "s" : ""} different rows` : "";
 }

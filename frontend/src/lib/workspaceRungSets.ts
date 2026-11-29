@@ -67,6 +67,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   "StatMarks.sig",
   // ROW_RANGE_CONTRACT 9.1 (R2): v0.45.0's view sanitizer keeps known keys only, so it would draw every row.
   "PlotView.rowRange",
+  "PlotView.panelRowRanges",
   // Legend and plot-title fonts: v0.45.0's view sanitizer keeps known keys only (MEASURED by reading it).
   "PlotView.legendFont", "PlotView.titleFont",
   // OG20: a saved snapshot result's recorded row range (lib/inputRowRange.ts); measured in workspaceValueGates.

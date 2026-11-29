@@ -92,6 +92,8 @@ import { selectFocusedWindowCycles } from "./useStageSeriesCycle";
 import SpatialPanelLegend from "./SpatialPanelLegend";
 import { stackDataset } from "./stackRows";
 import PlotRowRangeChip from "./PlotRowRangeChip";
+import PanelRowChips from "./PanelRowChips";
+import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -172,14 +174,15 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   );
   const drawn = useBreakRowStates(shown, active, rows, rowRange, xKey, breakSeriesStyles ?? seriesStyles, excludedDisplay === "grey"); // G24: row colours and glyphs on the break panels
   const stackActive = useMemo(() => stackDataset(active, composition === null ? rowRange : null), [active, composition, rowRange]); // the rows the flat plot draws
-  // A spatial panel set draws each panel over its OWN sheet: the panels of THIS sheet are cut to the window; a panel
-  // of another sheet has no rows the window can name, so it draws all of them and the chip says so.
-  const spatialSheets = useMemo(() => (spatialPanels && rowRange ? datasets.map((d) => (d.id === active?.id ? windowedDataset(d, rowRange) : d)) : datasets), [spatialPanels, rowRange, datasets, active?.id]);
-  const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p) => p.datasetId !== active?.id) : false;
+  // A spatial panel set draws each panel over its OWN sheet: the panels of THIS sheet are cut to the plot's window (P1); a
+  // panel of another sheet draws its own window (P2, `PlotView.panelRowRanges`), else all its rows and the chip says so.
+  const spatialWin = useSpatialPanelWindows(drawn, spatialPanels, datasets, active?.id ?? null);
+  const spatialSheets = spatialWin?.sheets ?? datasets;
+  const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
   const { hostRef, hostStyle, readout, tool, spatialLegends } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
-    composition: drawn,
+    composition: spatialWin?.composition ?? drawn,
     panelFit,
     pageSetup,
     yScale,
@@ -220,9 +223,10 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
 
   return (
-    <div className="qzk-stage">
+    <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
       <div ref={hostRef} style={withNoteStrip(hostStyle, textNote)} />
       <FacetRefusalNote note={textNote} />
+      {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
       {showLegend
         ? spatialLegends.map((legend) =>

@@ -104,6 +104,9 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
+  // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a page
+  // it opens would draw every row of every panel. Gated at v9 (NEW_SINCE_V045).
+  panelRowRanges: G,
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
   // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
   legendFont: G, titleFont: G,

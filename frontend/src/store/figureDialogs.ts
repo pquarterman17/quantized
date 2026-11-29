@@ -25,6 +25,8 @@ export type FigureDialog =
   | { kind: "colorGradient" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
   | { kind: "legend" }
+  /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
+  | { kind: "panelCurve"; key: string; index: number }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));
