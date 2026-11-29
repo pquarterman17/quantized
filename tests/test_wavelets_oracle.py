@@ -25,8 +25,8 @@ field, so the conventions below were worked out from the numbers:
 * **wtdenoise / wtsmooth:** the periodic convention, the custom percentage
   threshold and the smooth cutoff ARE reproduced (``origin-periodic`` mode, rule
   ``percent``, smooth ``cutoff``; see ``test_wavelets_oracle_origin.py``).
-  ``sqtwolog`` is hard thresholding with one global threshold, but its sigma is
-  not identified, so it is not pinned.
+  ``sqtwolog`` is hard thresholding at ``sqrt(2 log10 M)`` (rule ``origin-sqtwolog``,
+  identified in wave 24; see ``test_wavelets_sqtwolog.py``).
 """
 
 from __future__ import annotations

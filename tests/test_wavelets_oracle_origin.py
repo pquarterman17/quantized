@@ -4,8 +4,9 @@
 ``cutoff``) run through ``calc.wavelets`` on the same seeded input the oracle
 harness fed Origin. Skips without the corpus. OriginPro 2026b (10.35).
 
-``wtdenoise thrt:=sqtwolog`` is NOT reproduced and not pinned; the last tests
-record the evidence (what the frozen cases do and do not identify)."""
+``wtdenoise thrt:=sqtwolog`` is reproduced by rule ``origin-sqtwolog`` (hard,
+``T = sqrt(2 log10 M)``, data independent); the ramp evidence is in
+``test_wavelets_sqtwolog.py``."""
 
 from __future__ import annotations
 
@@ -68,25 +69,20 @@ def test_wtdenoise_custom_percent() -> None:
     np.testing.assert_allclose(rec, _pairs(fx)[2], rtol=0, atol=TOL)
 
 
-def test_wtdenoise_sqtwolog_sigma_is_not_identified() -> None:
-    """Evidence only. Every sqtwolog output removes ALL detail from the planted
-    sinusoid, so the frozen cases give a LOWER bound on Origin's threshold T and
-    (db4, level 6) an upper bound of 3.52. quantized's default sigma, the MAD of
-    the finest level (T = 0.674), is below the lower bound: it is excluded. Several
-    other sigmas (1, std(y)) fit, so none is pinned."""
+@pytest.mark.parametrize("idx,w,level", [(0, "db4", 4), (1, "db4", 6), (3, "haar", 4)])
+def test_wtdenoise_sqtwolog_reproduced(idx: int, w: str, level: int) -> None:
+    """``thrt:=sqtwolog`` is hard thresholding at ``T = sqrt(2 log10 M)`` (M = the detail
+    coefficients thresholded, no noise estimate), identified in
+    ``test_wavelets_sqtwolog.py`` and checked here on the first frozen cases. The
+    zero-padded case (index 4) is not covered: its coefficient layout is not modelled."""
     fx = load_fixture("wtdenoise_variants")
-    y = _y(fx)
-    coeffs, _ = wv.wavedec(y, "db4", 6, ORIGIN)
-    out_coeffs, _ = wv.wavedec(_pairs(fx)[1], "db4", 6, ORIGIN)
-    zeroed = [np.abs(d)[np.abs(o) < 1e-12] for d, o in zip(coeffs[1:], out_coeffs[1:], strict=True)]
-    kept = [np.abs(d)[np.abs(o) >= 1e-12] for d, o in zip(coeffs[1:], out_coeffs[1:], strict=True)]
-    lo = max(float(z.max()) for z in zeroed if z.size)
-    hi = min(float(k.min()) for k in kept if k.size)
-    assert 1.4258 < lo < 1.4259 and 3.52 < hi < 3.522
-    mad_t = wv.universal_threshold(wv.noise_sigma(coeffs[-1]), y.size)
-    assert mad_t < lo
-    for sigma in (1.0, float(np.std(y))):
-        assert lo < sigma * np.sqrt(2 * np.log(y.size)) < hi
+    rec, info = wv.denoise(
+        _y(fx), w, level, ORIGIN, rule="origin-sqtwolog", threshold_mode="hard"
+    )
+    np.testing.assert_allclose(rec, _pairs(fx)[idx], rtol=0, atol=TOL)
+    n = _y(fx).size
+    t = np.sqrt(2 * np.log10(n - n // 2**level))
+    np.testing.assert_allclose(list(info["threshold"].values()), t)
 
 
 def test_cwt_scale_normalisation_agrees_with_origin() -> None:

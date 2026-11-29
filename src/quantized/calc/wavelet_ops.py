@@ -219,7 +219,7 @@ def _smooth_cutoff(
 
 def _denoise(data: DataStruct, chans: list[int], a: dict[str, Any]) -> tuple[DataStruct, list[str]]:
     wavelet, level, mode = _discrete_args(a)
-    rule = _text(a, "rule", "universal", ("universal", "sure", "percent"))
+    rule = _text(a, "rule", "universal", ("universal", "sure", "percent", "origin-sqtwolog"))
     percent = _num(a, "percent", 50.0) if rule == "percent" else None
     tmode = _text(a, "threshold", "soft", ("soft", "hard"))
     scope = _text(a, "scope", "global", ("global", "per-level"))
@@ -235,7 +235,7 @@ def _denoise(data: DataStruct, chans: list[int], a: dict[str, Any]) -> tuple[Dat
         )  # fmt: skip
         cols.append(col)
         infos[data.labels[c]] = info
-        if rule == "percent":
+        if rule in ("percent", "origin-sqtwolog"):
             t = next(iter(info["threshold"].values()))
             warns.append(f"{data.labels[c]}: hard threshold {t:.4g} on every level.")
             continue

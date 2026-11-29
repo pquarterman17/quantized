@@ -114,3 +114,10 @@ never guess a result.
   judge a fit by RSS against `dof * sigma^2`, not by the status.
 - Under machine load the first case of a run can take minutes before Origin appears; allow
   generous `timeout` on batches of about 8 cases.
+- Wave 24: `qz_pssprop.c` calls the plain `pss_*_proportion_test_*` routines of `OriginLabeport_utils.c`
+  (they compile only with `event_utils.h`, `report_utils.h` and `ReportTree.h` all included). The
+  `nlbegin` init-less functions cannot be fitted, but their shipped FDF formula text can be evaluated by
+  LabTalk (`fit_fdf_values`). A bare `NLFitSession` in Origin C compiles but aborts in its constructor
+  (no message over COM); do not retry it. A user FDF dropped in `User Filesitfunc` is NOT found by
+  `nlbegin func:=` (it needs registering in NLSF.ini): do not write to the owner's user files.
+  `tt.<param>.vary` / `.fixed` are silently ignored by the nltree.

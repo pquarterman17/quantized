@@ -20,12 +20,16 @@ in ``tests/test_wavelets_oracle.py``:
   coefficients are zeroed, level 1 first and, inside a level, from the LAST index
   backwards.
 
-NOT reproduced: ``thrt = sqtwolog``. Origin's output is hard thresholding with
-ONE global ``T`` (every coefficient is kept exactly or zeroed), but the noise
-sigma behind ``T = sigma * sqrt(2 ln N)`` is not identified: the frozen cases
-only bound ``T`` from below (a sinusoid dominates them), and the MAD of the
-finest level (sigma 0.20, T 0.67) is excluded because Origin zeroes a
-coefficient of 1.43. See the oracle test for the evidence. No sigma is guessed.
+* **Universal threshold, ``thrt = sqtwolog`` (``origin-sqtwolog``).** HARD threshold
+  ``T = sqrt(2 * log10(M))`` with ``M`` the number of detail coefficients being
+  thresholded (levels 1..``level``, so ``M = n - n / 2**level``), one global ``T``;
+  kept coefficients are unchanged. It does NOT depend on the data (no noise estimate:
+  ``log10``, not ``ln``, is the same as the textbook ``sqrt(2 ln M)`` with a fixed
+  sigma of ``sqrt(log10 e) = 0.6590``), the wavelet or the signal scale. Identified
+  with coefficient ramps whose detail magnitudes sweep the threshold (a coefficient
+  zeroed or kept reads ``T`` to the ramp spacing): six configurations (n 256 to 4096,
+  levels 1 to 6, db4 and haar) agree with the formula to 1e-5. Proven only for
+  ``origin-periodic``; the zero-padded mode is not covered.
 
 Pure numpy; the PyWavelets module is passed in, so there is no import cycle.
 """
@@ -45,6 +49,7 @@ __all__ = [
     "origin_waverec",
     "percent_threshold",
     "smooth_cutoff",
+    "sqtwolog_threshold",
 ]
 
 Vec = NDArray[np.float64]
@@ -121,6 +126,16 @@ def percent_threshold(coeffs: list[Vec], percent: float) -> tuple[list[Vec], flo
     t = percent / 100.0 * biggest
     out = [coeffs[0]] + [np.where(np.abs(d) > t, d, 0.0) for d in coeffs[1:]]
     return out, t
+
+
+def sqtwolog_threshold(coeffs: list[Vec]) -> tuple[list[Vec], float]:
+    """Origin's ``thrt:=sqtwolog``: hard threshold ``T = sqrt(2 * log10(M))``, ``M`` the
+    count of detail coefficients, one value for every level. Returns ``(coeffs, T)``."""
+    m = sum(int(d.size) for d in coeffs[1:])
+    if m < 1:
+        raise ValueError("there are no detail coefficients to threshold")
+    t = math.sqrt(2.0 * math.log10(m))
+    return [coeffs[0]] + [np.where(np.abs(d) > t, d, 0.0) for d in coeffs[1:]], t
 
 
 def smooth_cutoff(coeffs: list[Vec], cutoff: float) -> tuple[list[Vec], int]:
