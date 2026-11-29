@@ -19,7 +19,7 @@ below      positions below x[0] (so x - value > 0)
 sh         shifts a with x + a never crossing 0
 shpole     sh, plus a pole of 1/(x + a) inside the data
 kpole      k, plus a pole of 1/(1 + k x) inside the data (k = -1/position)
-w          a positive length scale (span/100 .. 2 span)
+w          a positive length scale (span/100 .. 2 span); ws the same of either sign
 wpole      w, plus a pole of 1/(x + a) at a data position (a = -position)
 k          a rate 1/length of either sign
 kp         a positive rate
@@ -125,6 +125,8 @@ def _candidates(kind: str, x: FloatArray, y: FloatArray) -> list[float]:
             out += [-v for v in _pole_positions(x, y)]
     elif kind == "w":
         out = [float(v) for v in lengths]
+    elif kind == "ws":  # w of either sign: a time constant that may be a growth, not a decay
+        out = [float(v) for v in lengths] + [float(-v) for v in lengths]
     elif kind == "wpole":  # w, plus a pole of 1/(x + a) at a data position (a = -position)
         out = [float(v) for v in lengths] + [-v for v in _pole_positions(x, y)]
     elif kind == "kpole":  # k, plus a pole of 1/(1 + k x) at a data position (k = -1/position)
@@ -222,6 +224,9 @@ def _well_conditioned(a: FloatArray) -> bool:
     return bool(np.linalg.cond(a / norms) < 3e3)
 
 
+# A pole-free start is kept unless a start with a pole inside the data fits this many times
+# better (a data set that really runs through a pole fits orders of magnitude better).
+_POLE_FREE_PREFERENCE = 0.2
 _POLE_KINDS = ("wpole", "shpole", "kpole")
 
 
@@ -245,8 +250,13 @@ def generic_guess(spec: Spec) -> Guess:
             x, y = x[keep], y[keep]
         if x.size < n + 2 or float(x[-1] - x[0]) <= 0:
             return None
-        lists = [_candidates(spec.kinds[spec.params[i]], x, y) for i in ni]
-        grid = [list(c) for c in itertools.product(*_thin(lists))]
+        def make_grid(kinds: dict[str, str]) -> list[list[float]]:
+            lists = [_candidates(kinds[spec.params[i]], x, y) for i in ni]
+            return [list(c) for c in itertools.product(*_thin(lists))]
+
+        grids = [make_grid(spec.kinds)]
+        if spec.alt_kinds is not None:
+            grids.append(make_grid(spec.alt_kinds))
 
         const = np.zeros(n)
         for i in held:
@@ -257,10 +267,14 @@ def generic_guess(spec: Spec) -> Guess:
             p[ni] = theta
             return p
 
+        veto = [True]  # start_ok applies; the second pass of a start_ok function clears it
+
         def design(theta: FloatArray) -> FloatArray | None:
             if np.any(theta < lb[ni]) or np.any(theta > ub[ni]):
                 return None
             p = pvec(theta)
+            if veto[0] and spec.start_ok is not None and not spec.start_ok(x, p):
+                return None
             base = spec.fn(x, *p)
             cols = []
             for i in li:
@@ -286,8 +300,33 @@ def generic_guess(spec: Spec) -> Guess:
             pos = [_pole_position(spec.kinds[spec.params[ni[k]]], float(theta[k])) for k in poles]
             return all(abs(u - v) > 0.05 * span for u, v in itertools.combinations(pos, 2))
 
-        out = varpro(design, y, grid, offset=offset, accept=accept, max_iter=600,
-                     refine=spec.polish, starts=4, distinct=apart if len(poles) > 1 else None)
+        def solve() -> tuple[FloatArray, FloatArray] | None:
+            best: tuple[FloatArray, FloatArray] | None = None
+            for grid in grids:
+                sol = varpro(design, y, grid, offset=offset, accept=accept, max_iter=600,
+                             refine=spec.polish, starts=12 if spec.start_ok else 4,
+                             distinct=apart if len(poles) > 1 else None)
+                if sol is not None and (best is None or ssr_of(sol) < ssr_of(best)):
+                    best = sol
+            return best
+
+        def ssr_of(sol: tuple[FloatArray, FloatArray]) -> float:
+            p = pvec(sol[0])
+            p[li] = sol[1]
+            r = y - np.asarray(spec.fn(x, *p), dtype=float)
+            return float(r @ r)
+
+        out = solve()
+        if spec.start_ok is not None:
+            # Prefer a start the function is well defined at over the whole data (no pole
+            # inside); take one that is not only when the data demand it, because data that
+            # really run through a pole cannot be fitted by a start without one.
+            veto[0] = False
+            free = solve()
+            if free is not None and (
+                out is None or ssr_of(free) < _POLE_FREE_PREFERENCE * ssr_of(out)
+            ):
+                out = free
         if out is None:
             return None
         theta, coef = out

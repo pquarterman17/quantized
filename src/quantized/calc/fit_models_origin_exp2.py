@@ -98,7 +98,7 @@ define("ExpAssoc1", EXPONENTIAL, "TD,Yb,A,Tau",
 define("ExpAssoc2", EXPONENTIAL, "TD1,TD2,Yb,A1,A2,Tau1,Tau2",
        lambda x, td1, td2, yb, a1, a2, t1, t2: yb + a1 * (1 - E(-(x - td1) / t1))
        + np.where(x < td2, 0.0, a2 * (1 - E(-(x - td2) / t2))),
-       lin="Yb,A1,A2", kinds="TD1=xmin TD2=x Tau1=w Tau2=w")
+       lin="Yb,A1,A2", kinds="TD1=xmin TD2=x Tau1=ws Tau2=ws")
 define("ExpAssocDelay1", EXPONENTIAL, "TD,Yb,A,Tau",
        lambda x, td, yb, a, tau: np.where(x < td, yb, yb + a * (1 - E(-(x - td) / tau))),
        lin="Yb,A", kinds="TD=x Tau=w")

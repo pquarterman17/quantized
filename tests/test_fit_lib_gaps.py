@@ -219,15 +219,11 @@ TOOLS = Path(__file__).resolve().parents[1] / "tools" / "origin_oracle"
 sys.path.insert(0, str(TOOLS))
 
 # Fixture id -> why the picker's automatic start is still far from Origin's optimum on the
-# planted data (strict xfail: the day one is fixed this test says so). None of these is one
-# of the pole fits above.
+# planted data (strict xfail: the day one is fixed this test says so). ExpAssoc2 and
+# InvsPoly left this list in wave 24 (signed time constants; a pole-aware rational start).
 PICKER_GAPS: dict[str, str] = {
     "fit_beta": "convention: Origin drops the 45 points outside the support (test_fit_picker_"
     "residual_gaps: 3.9x over all 60 points at Origin's own parameters, 1.0 on the 15 it kept)",
-    "fit_expassoc2": "ill-posed: Origin's optimum has condition number ~1e15 (test_fit_picker_"
-    "residual_gaps); the picker's start is 10x its residual, the planted start reaches it",
-    "fit_invspoly": "the fixture plants a pole at x = 3.18 inside the data (test_fit_picker_"
-    "residual_gaps); no c3 kind reaches a pole-aware rational start",
 }
 EXCLUDED = {"fit_doubleexpoffset"}  # Origin's own rss is 0 on its noiseless fixture: no ratio
 

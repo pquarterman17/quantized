@@ -1,8 +1,9 @@
 """Wave 23: why three of Origin's fit fixtures stay out of the picker's reach, as tests.
 
-``test_fit_lib_gaps`` keeps three strict xfails (the picker's automatic start versus
-Origin's residual on Origin's own planted data). Each is explained here with a number
-that is computed, not estimated by hand:
+``test_fit_lib_gaps`` keeps one strict xfail (Beta; the picker's automatic start versus
+Origin's residual on Origin's own planted data). ExpAssoc2 and InvsPoly were two more until
+wave 24 fixed their starts (``test_fit_picker_starts_wave24``). Each is explained here with
+a number that is computed, not estimated by hand:
 
 * Beta: a convention difference. Origin leaves the model undefined outside its support
   and drops those points; quantized evaluates ``y0`` there and keeps them. Origin's own
