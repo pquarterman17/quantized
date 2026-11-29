@@ -48,6 +48,14 @@ export function closeProblem(points: readonly Vertex[]): string | null {
   return null;
 }
 
+/** The outline as drawn on the canvas and in the vector export: the vertices in order, closed
+ *  by repeating the first; null when they are not a drawable polygon (`closeProblem`). The
+ *  export's `calc.map_polygon.polygon_ring` is pinned to this by
+ *  tests/fixtures/wire/map_polygon_outline.json. */
+export function polygonRing(points: readonly Vertex[]): Vertex[] | null {
+  return closeProblem(points) ? null : [...points, points[0]!];
+}
+
 /** The vertices projected to px (`project` is data -> px, e.g. `mapRender.dataToPx`
  *  bound to the live payload); null when any falls outside the plot area. */
 export function polygonToPx(

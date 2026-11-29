@@ -1,0 +1,215 @@
+{
+ "_comment": "Shared screen/export table for the 2-D map's polygon ROI outline: which vertex lists are a drawable polygon, and the ring that is drawn (the vertices in order, closed by repeating the first; null = not drawable). Asserted by tests/test_map_polygon_outline.py and frontend/src/lib/roiPolygon.ring.test.ts. Checked by hand with the shoelace sum S = sum(x_i*y_(i+1) - x_(i+1)*y_i), twice the signed area: triangle (0,0),(4,0),(0,3): S = 0 + 12 + 0 = 12 (area 6); unit square S = 2 (area 1); the clockwise square S = -2; three points on y = x give S = 0 (no area); the bow-tie (0,0),(2,2),(2,0),(0,2) gives 0 - 4 + 4 + 0 = 0, so it encloses no net area and both sides refuse it, as the canvas' closeProblem does.",
+ "cases": [
+  {
+   "name": "triangle",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "unit square",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "clockwise square keeps its order",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "negative and fractional coordinates",
+   "points": [
+    [
+     -2.5,
+     0.5
+    ],
+    [
+     3.25,
+     -1
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "ring": [
+    [
+     -2.5,
+     0.5
+    ],
+    [
+     3.25,
+     -1
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     -2.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "two vertices",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "ring": null
+  },
+  {
+   "name": "collinear",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "ring": null
+  },
+  {
+   "name": "bow-tie with zero net area",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "ring": null
+  }
+ ]
+}

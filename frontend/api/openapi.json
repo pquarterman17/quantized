@@ -14369,6 +14369,24 @@
             "title": "Note",
             "type": "string"
           },
+          "polygon": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 10000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polygon"
+          },
           "sc_color": {
             "anyOf": [
               {

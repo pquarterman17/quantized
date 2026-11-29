@@ -3,7 +3,7 @@
 // MapStage.mapView.test.tsx: a stubbed host box and an offline regrid; the
 // export's own status line is the state the test waits on.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -85,5 +85,27 @@ describe("MapStage export", () => {
       filename: "scan_map",
     });
     expect(body.z_grid!.length).toBe(body.y_axis!.length);
+  });
+
+  it("⤓ draws the polygon ROI only when the dialog says Yes (the real stage, store polygon)", async () => {
+    render(<MapStage />);
+    await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
+    const triangle: [number, number][] = [[0.5, 0.5], [2.5, 0.5], [0.5, 2.5]];
+    act(() => useApp.getState().setMapPolygon({ space: "map", axes: ["X", "Y"], points: triangle }));
+    const exportWith = async (polygon: string) => {
+      vi.mocked(exportMapFigure).mockClear();
+      useApp.setState({ status: "" });
+      vi.mocked(askParams).mockResolvedValue({ fmt: "svg", style: "default", title: "", polygon });
+      fireEvent.click(await screen.findByTitle(/^Export map/));
+      await waitFor(() => expect(useApp.getState().status).toBe("exported scan_map.svg"));
+      return vi.mocked(exportMapFigure).mock.calls[0]![0];
+    };
+    expect((await exportWith("Yes")).polygon).toEqual(triangle);
+    expect(vi.mocked(askParams).mock.calls.at(-1)![1].some((f) => f.key === "polygon")).toBe(true);
+    expect((await exportWith("No")).polygon).toBeUndefined();
+    // no polygon on this map: no such question, nothing sent
+    act(() => useApp.getState().setMapPolygon(null));
+    expect((await exportWith("Yes")).polygon).toBeUndefined();
+    expect(vi.mocked(askParams).mock.calls.at(-1)![1].some((f) => f.key === "polygon")).toBe(false);
   });
 });

@@ -47,6 +47,7 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
+from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
 from quantized.calc.figure_map_scalebar import check_scale_bar, draw_scale_bar
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
@@ -131,6 +132,7 @@ def render_map_figure(
     drop_lines: bool = False,
     cell_labels: Mapping[str, Any] | None = None,
     scale_bar: Mapping[str, Any] | None = None,
+    polygon: Sequence[Sequence[float]] | None = None,
     ext: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Render a 2-D map to image bytes in the chosen ``kind``.
@@ -192,7 +194,8 @@ def render_map_figure(
     (:func:`log_decade_ticks`), instead of the bare exponents.
 
     ``scale_bar`` (``{length?, label?, unit?, corner, color}``) draws a scale bar in
-    the map's X data units in a corner of a 2-D map (``calc.map_scalebar``).
+    the map's X data units in a corner of a 2-D map (``calc.map_scalebar``); ``polygon`` (a list
+    of ``[x, y]`` vertices, data coordinates) draws the polygon ROI outline (``calc.map_polygon``).
     """
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
@@ -210,6 +213,7 @@ def render_map_figure(
         raise ValueError(f"kind must be one of {MAP_KINDS}")
     check_cell_labels(cell_labels)
     check_scale_bar(scale_bar)
+    check_polygon(polygon)
     if contour_source not in _CONTOUR_SOURCES:
         raise ValueError(f"contour_source must be one of {_CONTOUR_SOURCES}")
     if kind in _3D_KINDS:
@@ -318,6 +322,7 @@ def render_map_figure(
             ax.set_aspect("equal", adjustable="box")
         if kind not in _3D_KINDS:
             _draw_marks(ax, lines or [], labels or [], st.font_size)
+            draw_polygon(ax, polygon)
         if kind in _3D_KINDS and colorbar and mappable is not None:
             cax = colorbar_axes(fig)  # a waterfall has no bar
         if title and kind not in _3D_KINDS:

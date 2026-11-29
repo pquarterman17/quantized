@@ -42,6 +42,7 @@ router = APIRouter(prefix="/api/export", tags=["export"])
 
 _MAX_POINTS = 1_000_000  # a request body bound; calc samples a 3-D scatter further
 _MAX_CURVES = 500
+_MAX_POLYGON = 10_000  # polygon ROI vertices
 _MAX_NATIVE_AXIS = 1000  # a lattice whose cells could ever hold a label
 _MAX_INCHES = 40.0  # figure size bound: 200 in x 200 in at 600 dpi was a 500
 
@@ -160,6 +161,8 @@ class MapFigureRequest(BaseModel):
     labels: list[MapLabel] | None = None
     cell_labels: MapCellLabels | None = None
     scale_bar: MapScaleBar | None = None
+    # The polygon ROI's outline: [x, y] vertices in data coordinates (calc.map_polygon).
+    polygon: list[list[float]] | None = Field(default=None, max_length=_MAX_POLYGON)
     label_contours: bool = True
     colorbar: bool = True
     title: str = ""
@@ -274,6 +277,7 @@ def export_map_figure(req: MapFigureRequest) -> Response:
         labels=[lab.model_dump() for lab in req.labels] if req.labels else None,
         cell_labels=req.cell_labels.model_dump() if req.cell_labels else None,
         scale_bar=req.scale_bar.model_dump() if req.scale_bar else None,
+        polygon=req.polygon,
         ext=req.model_dump(include=_EXT_FIELDS) if req.kind in _EXT_KINDS else None,
     )
     return Response(
