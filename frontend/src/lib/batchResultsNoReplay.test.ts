@@ -26,7 +26,7 @@ describe("batch results have no replay", () => {
   it("a SIMS region summary worksheet does not reopen, and says to run the tool again", () => {
     expect(REOPEN_TOOLS["sims-region-batch-summary"]).toBeUndefined();
     const result = base({ id: "sims-region-batch-summary", label: "SIMS region summary", version: 1 }, {
-      outputs: [{ datasetId: "out", role: "output" }] as AnalysisResult["outputs"], parameters: { [COMMIT_KEY_PARAM]: "k" },
+      outputs: [{ datasetId: "out", role: "linked-worksheet" }] as AnalysisResult["outputs"], parameters: { [COMMIT_KEY_PARAM]: "k" },
     });
     expect(planReopen(result, [])).toMatchObject({ ok: false, reason: expect.stringMatching(/SIMS region summary outputs cannot reopen in their tool yet; run the tool again/) });
   });
