@@ -56,11 +56,10 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_holds import check_held_starts
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fitting import curve_fit
 from quantized.calc.map_ops import MapGrid
+from quantized.calc.map_stack_model import resolve_stack_model
 from quantized.calc.map_stack_weights import (
     WEIGHT_PROBLEM,
     check_weight_grids,
@@ -147,8 +146,9 @@ def check_stack(grids: Sequence[MapGrid], x_values: Sequence[float]) -> NDArray[
 
 
 def _starts(
-    model: str, p0: Sequence[float | None] | None, n: int, fixed: Sequence[bool]
+    model: str, names: Sequence[str], p0: Sequence[float | None] | None, fixed: Sequence[bool]
 ) -> list[float | None]:
+    n = len(names)
     given: list[float | None] = (
         [None] * n if p0 is None else [None if v is None else float(v) for v in p0]
     )
@@ -156,8 +156,7 @@ def _starts(
         raise ValueError(f"{model} has {n} parameters; got {len(given)} start values")
     for k, held in enumerate(fixed):
         if held and given[k] is None:
-            name = FIT_MODELS[model]["paramNames"][k]
-            raise ValueError(f"parameter {name!r} is held, so it needs a start value")
+            raise ValueError(f"parameter {names[k]!r} is held, so it needs a start value")
     return given
 
 
@@ -182,6 +181,7 @@ def fit_map_stack(
     keep_unconverged: bool = False,
     weight_mode: str = "none",
     error_grids: Sequence[MapGrid] | None = None,
+    equation: str | None = None,
     progress: ProgressFn | None = None,
     abort_check: AbortFn | None = None,
 ) -> StackFitResult:
@@ -189,36 +189,33 @@ def fit_map_stack(
 
     ``weight_mode`` ``"sigma"`` / ``"inv_var"`` weights every layer by its own
     error map (``calc.map_stack_weights``); ``"none"`` (the default) is the
-    unweighted fit, unchanged."""
-    spec = FIT_MODELS.get(model)
-    if spec is None:
-        raise ValueError(f"unknown model: {model}")
+    unweighted fit, unchanged. ``equation`` (a user-defined model, parsed by the safe
+    equation parser, see ``calc.map_stack_model``) replaces the registry ``model``."""
     xv = check_stack(grids, x_values)
     check_weight_grids(grids, error_grids, weight_mode)
     wts = weight_stack(error_grids, weight_mode) if error_grids and weight_mode != "none" else None
-    n_par = int(spec["nParams"])
-    names = [str(s) for s in spec["paramNames"]]
+    stack = np.stack([np.asarray(g.z, dtype=float) for g in grids])  # (L, ny, nx)
+    sm = resolve_stack_model(model, equation, p0, lower, upper, fixed, stack, xv)
+    model = sm.name
+    names = sm.param_names
+    n_par = len(names)
     held = [False] * n_par if fixed is None else [bool(v) for v in fixed]
     if len(held) != n_par:
         raise ValueError(f"{model} has {n_par} parameters; got {len(held)} held flags")
     free = [k for k in range(n_par) if not held[k]]
     if not free:
         raise ValueError("every parameter is held; nothing to fit")
-    given = _starts(model, p0, n_par, held)
-    lo, hi = with_domain_bounds(model, lower, upper)
-    catalogue = [float(v) for v in spec["p0"]]
+    given = _starts(model, names, p0, held)
+    lo, hi = sm.lower, sm.upper
+    catalogue = sm.catalogue
     check_held_starts(names, _fill(given, catalogue), held, lo, hi)
 
     g0 = grids[0]
-    stack = np.stack([np.asarray(g.z, dtype=float) for g in grids])  # (L, ny, nx)
     n_layers, ny, nx = stack.shape
     out_p = np.full((len(free), ny, nx), np.nan)
     out_e = np.full((len(free), ny, nx), np.nan)
     out_c = np.full((ny, nx), np.nan)
     out_ok = np.full((ny, nx), np.nan)
-
-    def model_fcn(xx: NDArray[np.float64], pp: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(evaluate(model, xx, pp), dtype=float)
 
     def run(
         xs: NDArray[np.float64],
@@ -226,7 +223,7 @@ def fit_map_stack(
         start: Sequence[float],
         ws: NDArray[np.float64] | None,
     ) -> dict[str, Any]:
-        return curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=held, weights=ws)
+        return curve_fit(xs, ys, sm.fcn, start, lower=lo, upper=hi, fixed=held, weights=ws)
 
     n_total = ny * nx
     n_fit = n_none = n_bad = n_open = 0
@@ -259,7 +256,7 @@ def fit_map_stack(
                     continue
                 try:
                     try:
-                        auto = auto_guess(model, xs, ys)
+                        auto = sm.guess(xs, ys)
                     except Exception:  # odd data can defeat the heuristic; catalogue start
                         auto = catalogue
                     tries = [_fill(given, auto)]

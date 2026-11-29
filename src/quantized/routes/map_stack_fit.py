@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from quantized.calc import map_ops, map_stack_fit
 from quantized.calc.fit_models import FIT_MODELS
+from quantized.calc.map_stack_model import check_equation_request
 from quantized.calc.map_stack_weights import check_weight_grids
 from quantized.datastruct import DataStruct
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
@@ -35,7 +36,10 @@ class StackFitRequest(BaseModel):
     layer_names: list[str]
     x_values: list[float]
     x_label: str = "x"
-    model: str
+    # A registry model, OR a user-defined equation in x (parsed by the safe equation
+    # parser, never eval'd); giving both is refused.
+    model: str = ""
+    equation: str | None = None
     # null entries: p0 from the pixel's own auto-guess; lower/upper null = open.
     p0: list[float | None] | None = None
     lower: list[float | None] | None = None
@@ -55,7 +59,11 @@ class StackFitRequest(BaseModel):
 def stack_fit_job(req: StackFitRequest) -> dict[str, Any]:
     """Queue the per-pixel fit; the result is ``{"outputs": [...], "summary": {...}}``."""
     try:
-        if req.model not in FIT_MODELS:
+        if req.equation is not None:
+            if req.model:
+                raise ValueError("give either a registry model or an equation, not both")
+            check_equation_request(req.equation, req.p0, req.lower, req.upper, req.fixed)
+        elif req.model not in FIT_MODELS:
             raise ValueError(f"unknown model: {req.model}")
         if len(req.layer_names) != len(req.datasets):
             raise ValueError("every map needs a name")
@@ -81,7 +89,7 @@ def stack_fit_job(req: StackFitRequest) -> dict[str, Any]:
             res = map_stack_fit.fit_map_stack(
                 grids, req.x_values, req.model, p0=req.p0, lower=req.lower, upper=req.upper,
                 fixed=req.fixed, keep_unconverged=req.keep_unconverged,
-                weight_mode=req.weight_mode, error_grids=err_grids,
+                weight_mode=req.weight_mode, error_grids=err_grids, equation=req.equation,
                 progress=progress, abort_check=abort_check,
             )
         except map_stack_fit.StackFitCancelled:

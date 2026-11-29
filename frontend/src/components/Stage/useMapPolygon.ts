@@ -1,6 +1,7 @@
 // The map's Polygon tool: click to add vertices, double-click / Enter / a click on
 // the first vertex to close, Backspace to take the last vertex back, Esc to
-// abandon the outline, and drag a vertex of a closed polygon to move it. The
+// abandon the outline, drag a vertex of a closed polygon to move it, or drag inside
+// it to move the whole polygon (and the keyboard does the same: components/Stage/polygonKeys.ts). The
 // closed polygon is `store.mapPolygon` (lib/roiPolygon.ts); the outline being
 // drawn is local state, so nothing half-drawn ever reaches the store, a
 // consumer or the project file. Same working-shape contract as the box
@@ -18,10 +19,11 @@ import { isDeleteKey } from "../../lib/deleteKey";
 import { mapAxesOf, sameAxes, type RoiSpace } from "../../lib/mapBoxSpace";
 import type { CutSpace } from "../../lib/mapcuts";
 import type { MapPayload } from "../../lib/mapdataFetch";
-import { closeProblem, edgeAt, insertVertex, moveVertex, polygonToPx, removeVertex, vertexAt, type RoiPolygon, type Vertex } from "../../lib/roiPolygon";
+import { clampShift, closeProblem, edgeAt, insertVertex, moveVertex, pointInPolygon, polygonToPx, removeVertex, translatePolygon, vertexAt, type RoiPolygon, type Vertex } from "../../lib/roiPolygon";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { dataToPx } from "./mapRender";
+import { polygonKey, type PolygonKey } from "./polygonKeys";
 import { pxToData, type GenericMapAxes } from "./useMapRoi";
 
 export type PolygonMode = "off" | "polygon";
@@ -32,11 +34,7 @@ const SAME_SPOT_PX = 3;
 /** A press this close (px) to the first vertex of an outline with three or more vertices closes it. */
 const CLOSE_PX = 8;
 
-interface KeyLike {
-  key: string;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  altKey?: boolean;
+interface KeyLike extends PolygonKey {
   preventDefault: () => void;
 }
 
@@ -51,6 +49,8 @@ export interface UseMapPolygonState {
   cursorPx: Px | null;
   /** The vertex under the pointer (hover), or -1. */
   hoverVertex: number;
+  /** The vertex the keyboard acts on (set with `[` / `]` or by pressing it), or -1 for the whole polygon. */
+  selectedVertex: number;
   dragging: boolean;
   cursor: string;
   /** `mods.alt` on a vertex of the closed polygon removes it. */
@@ -60,7 +60,7 @@ export interface UseMapPolygonState {
   /** Closes the outline being drawn; on an edge of a closed polygon, adds a vertex there. */
   onDoubleClick: (payload: MapPayload, w: number, h: number, px: Px) => void;
   onLeave: () => void;
-  onKeyDown: (ev: KeyLike) => void;
+  onKeyDown: (ev: KeyLike, payload?: MapPayload) => void;
   /** Take the closed polygon (and any outline in progress) away. */
   remove: () => void;
   /** The canvas should be keyboard-reachable: there is something to act on. */
@@ -77,7 +77,9 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
   const [cursorPx, setCursorPx] = useState<Px | null>(null);
   const [hoverVertex, setHoverVertex] = useState(-1);
   const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ index: number; pre: RoiPolygon } | null>(null);
+  const [selected, setSelected] = useState(-1);
+  // index -1: the whole polygon is being dragged from `start` (data coordinates).
+  const dragRef = useRef<{ index: number; pre: RoiPolygon; start?: { x: number; y: number } } | null>(null);
 
   const mapAxes = !cutSpace && generic ? mapAxesOf(generic.data.labels, generic.keys) : null;
   const space: RoiSpace | null = cutSpace ?? (mapAxes ? "map" : null);
@@ -97,6 +99,7 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     setDraft([]);
     setCursorPx(null);
     setActiveGestureCancel(null);
+    setSelected(-1);
     if (d) setMapPolygon(d.pre);
   }
 
@@ -143,6 +146,10 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     if (polygon && index < 0 && pxPts && edgeAt(pxPts, { x: px[0], y: px[1] })) return;
     if (polygon && index >= 0) {
       dragRef.current = { index, pre: polygon };
+      setSelected(index);
+      setDragging(true);
+    } else if (polygon && pxPts && pointInPolygon(pxPts, px[0], px[1])) {
+      dragRef.current = { index: -1, pre: polygon, start: at };
       setDragging(true);
     } else {
       setDraft([[at.x, at.y]]);
@@ -155,7 +162,14 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     const d = dragRef.current;
     if (d) {
       const at = pxToData(payload, w, h, px[0], px[1]);
-      if (at) setMapPolygon(moveVertex(d.pre, d.index, at.x, at.y));
+      if (!at) return;
+      if (d.index >= 0 || !d.start) {
+        setMapPolygon(moveVertex(d.pre, d.index, at.x, at.y));
+        return;
+      }
+      // Whole polygon: one common shift from the PRE-drag vertices, held inside the map.
+      const [dx, dy] = clampShift(d.pre.points, at.x - d.start.x, at.y - d.start.y, [payload.xAxis[0]!, payload.xAxis[payload.xAxis.length - 1]!], [payload.yAxis[0]!, payload.yAxis[payload.yAxis.length - 1]!]);
+      setMapPolygon(translatePolygon(d.pre, dx, dy));
       return;
     }
     if (draftRef.current.length > 0) {
@@ -173,7 +187,7 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     setActiveGestureCancel(null);
   }
 
-  function onKeyDown(ev: KeyLike): void {
+  function onKeyDown(ev: KeyLike, payload?: MapPayload): void {
     const pts = draftRef.current;
     if (pts.length > 0) {
       if (ev.key === "Enter") {
@@ -184,6 +198,15 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
         if (pts.length === 1) cancelAll();
         else setDraft(pts.slice(0, -1));
       }
+      return;
+    }
+    const sel = polygon && selected < polygon.points.length ? selected : -1;
+    const act = mode === "polygon" && polygon && payload ? polygonKey(ev, polygon, sel, payload) : null;
+    if (act) {
+      ev.preventDefault();
+      if (act.polygon) setMapPolygon(act.polygon);
+      if (act.selected !== undefined) setSelected(act.selected);
+      if (act.status) setStatus(act.status, act.danger ? "danger" : undefined);
       return;
     }
     if (polygon && isDeleteKey(ev)) {
@@ -204,6 +227,7 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     draft,
     cursorPx,
     hoverVertex,
+    selectedVertex: polygon && selected < polygon.points.length ? selected : -1,
     dragging,
     cursor,
     onDown,

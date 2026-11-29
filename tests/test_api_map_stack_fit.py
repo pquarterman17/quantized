@@ -131,3 +131,21 @@ def test_weighted_job_records_its_weighting_and_refuses_bad_error_maps() -> None
     # error maps without the mode on
     r = client.post(URL, json=_body(error_datasets=_errors()))
     assert r.status_code == 422
+
+
+def test_equation_job_runs_and_bad_equation_requests_are_422() -> None:
+    eq = "a*exp(-x/tau)+c"
+    r = client.post(URL, json=_body(model="", equation=eq))
+    assert r.status_code == 200
+    assert _poll(r.json()["job_id"])[-1]["status"] == "done"
+    res = client.get(f"/api/jobs/{r.json()['job_id']}/result").json()["result"]
+    assert [o["name"] for o in res["outputs"]][:2] == ["a", "a (std. error)"]
+    assert res["summary"]["n_failed"] == 0
+    for over in (
+        {"model": "", "equation": "a*exp(-x/"},
+        {"model": "", "equation": "2*x"},
+        {"model": "Exponential Decay", "equation": eq},
+        {"model": "", "equation": eq, "p0": [1.0]},
+        {"model": "", "equation": eq, "fixed": [True, False, False]},
+    ):
+        assert client.post(URL, json=_body(**over)).status_code == 422

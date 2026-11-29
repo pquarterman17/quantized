@@ -24,7 +24,7 @@ interface Props {
 
 const HINT = "Click to add vertices · double-click or Enter closes · Backspace removes the last · Esc abandons";
 
-const EDIT_HINT = "Drag a vertex · double-click an edge adds one · Alt-click a vertex removes it";
+const EDIT_HINT = "Drag a vertex, or the inside to move it · double-click an edge adds a vertex · Alt-click removes one · keys: arrows move, [ ] pick a vertex, I adds, Delete removes";
 
 export default function MapPolygonOverlay({ payload, w, h, state, focusAnchor }: Props) {
   const { polygon, draft, cursorPx, mode } = state;
@@ -43,7 +43,7 @@ export default function MapPolygonOverlay({ payload, w, h, state, focusAnchor }:
           <g data-polygon-roi="closed">
             <polygon points={pts(closedPx)} fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth={1.5} />
             {armed && closedPx.map((p, i) => (
-              <rect key={i} data-roi-handle={`polygon-${i}`} x={p.x - 3} y={p.y - 3} width={6} height={6} fill="var(--accent)" stroke="var(--surface-0)" />
+              <rect key={i} data-roi-handle={`polygon-${i}`} data-selected={i === state.selectedVertex ? "true" : undefined} x={p.x - 3} y={p.y - 3} width={6} height={6} fill="var(--accent)" stroke={i === state.selectedVertex ? "var(--text)" : "var(--surface-0)"} strokeWidth={i === state.selectedVertex ? 2 : 1} />
             ))}
           </g>
         )}
