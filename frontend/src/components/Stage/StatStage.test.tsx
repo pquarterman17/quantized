@@ -3,6 +3,10 @@
 // mocks the hook entirely and asserts on what the VIEW does with a given
 // StatStageState — the workshop-pattern split lets the two stay independent.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -528,5 +532,23 @@ describe("StatStage — the app's figure commands route to its export", () => {
     render(<StatStage />);
     expect(stateRef.params?.yBreaks).toEqual([[5, 18]]);
     useApp.setState({ yFmt });
+  });
+});
+
+describe("StatStage — the X break a statistics plot never draws (stat-plots3)", () => {
+  const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_x_breaks.json"), "utf-8")) as { byMode: Record<string, string> };
+
+  it.each(["box", "bar", "histogram", "qq"] as const)("says why in %s mode, with the export's own words", (mode) => {
+    useApp.setState((s) => ({ xFmt: { ...s.xFmt, breaks: [[1, 2]] as never } }));
+    stateRef.current = makeState({ mode, draw: null });
+    render(<StatStage />);
+    expect(screen.getByTestId("stat-x-break-note")).toHaveTextContent(FIX.byMode[mode]);
+  });
+
+  it("says nothing without a saved X break", () => {
+    useApp.setState((s) => ({ xFmt: { ...s.xFmt, breaks: undefined } }));
+    stateRef.current = makeState({ mode: "box" });
+    render(<StatStage />);
+    expect(screen.queryByTestId("stat-x-break-note")).toBeNull();
   });
 });

@@ -1,0 +1,14 @@
+{
+  "_comment": "The reason a saved X-axis break is not drawn on a statistics plot, per mode: the controls' note (lib/statBreaks.xBreakRefusal) and the export's 422 detail (calc.statplots_breaks.x_break_refusal). Python half: tests/test_stat_plots3.py; TS half: Stage/statXBreakNote.test.tsx.",
+  "byMode": {
+    "box": "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, which have no numeric stretch to elide.",
+    "violin": "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, which have no numeric stretch to elide.",
+    "strip": "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, which have no numeric stretch to elide.",
+    "histogram": "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam.",
+    "cdf": "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam.",
+    "qq": "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam.",
+    "marginal": "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam.",
+    "ridgeline": "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or smoothed across the whole range, so a cut would draw over the seam.",
+    "bar": "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, which have no numeric stretch to elide."
+  }
+}

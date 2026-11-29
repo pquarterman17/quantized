@@ -95,7 +95,7 @@ describe("the request of a statistics facet grid carries the fonts", () => {
     expect(spec.text_fonts).toEqual(FIX.text_fonts);
   });
 
-  it("a flat plot sends none, and a grid with no font set sends none", async () => {
+  it("a grid with no font set sends none", async () => {
     useApp.setState({ titleFont: undefined, legendFont: undefined } as never);
     await facetted("box");
     expect(vi.mocked(exportStatplotFigure).mock.calls.at(-1)![0].text_fonts).toBeUndefined();

@@ -34,6 +34,7 @@ from quantized.calc.axis_break_math import (
 __all__ = [
     "VALUE_BREAK_KINDS",
     "breaks_apply",
+    "x_break_refusal",
     "geometry_cut_note",
     "geometry_values",
     "value_axis",
@@ -46,14 +47,39 @@ VALUE_BREAK_KINDS = ("sideviolin", "paired", "lollipop", "histogram")
 
 def breaks_apply(kind: str, options: dict[str, Any] | None) -> bool:
     """Whether a plot of ``kind`` with ``options`` has a numeric Y axis a break can elide: a
-    vertical lollipop, a half / split violin, a paired plot, and a histogram of several series
-    (``options["series"]``; a lone histogram also carries the fit and the density axis)."""
+    vertical lollipop, a half / split violin, a paired plot, and a histogram of counts
+    (``options["series"]`` columns; ``options["fit"]``: a distribution fit, which turns the Y axis
+    into a density). A lone histogram with no fit breaks its count axis like a split one."""
     if kind not in VALUE_BREAK_KINDS:
         return False
     o = options or {}
     if kind == "histogram":
-        return int(o.get("series", 0)) > 1
+        n = int(o.get("series", 0))
+        return n > 1 or (n == 1 and not o.get("fit"))
     return not (kind == "lollipop" and bool(o.get("horizontal")))
+
+
+_NUMERIC_X = ("histogram", "cdf", "qq", "probability", "marginal", "ridgeline")
+
+
+def x_break_refusal(kind: str) -> str:
+    """WHY a saved X-axis break is never drawn on a statistics plot (the Axis dialog's X rows).
+
+    The X rows break the line plot's X axis as separate frames (panels). A statistics plot has one
+    frame: a category axis (groups, slots) has no numeric stretch to elide, and a numeric X (bins,
+    quantiles, a marginal's or ridgeline's samples) is binned or smoothed across the whole range, so
+    a cut would draw a bar or a curve over the seam. The same reason is the controls' note and the
+    export's 422 detail (``tests/fixtures/wire/stat_x_breaks.json`` pins both); the TS twin is
+    ``xBreakRefusal`` in ``lib/statBreaks.ts``."""
+    if kind in _NUMERIC_X:
+        return (
+            "The x-axis break stays saved but is not drawn on this plot: its X axis is binned or "
+            "smoothed across the whole range, so a cut would draw over the seam."
+        )
+    return (
+        "The x-axis break stays saved but is not drawn on this plot: its X axis names groups, "
+        "which have no numeric stretch to elide."
+    )
 
 
 def value_axis(raw: Any, domain: Sequence[float]) -> dict[str, Any] | None:

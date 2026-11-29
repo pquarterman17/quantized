@@ -60,6 +60,9 @@ def apply_text_fonts(ax: Any, spec: Any) -> None:
     if ax.get_title():
         style_title(ax.title, spec)
     style_legend(ax.get_legend(), spec)
+    for artist in ax.artists:  # a key built with ``add_artist`` (the marginal's corner key)
+        if hasattr(artist, "get_texts") and artist is not ax.get_legend():
+            style_legend(artist, spec)
 
 
 def style_title(artist: Any, spec: Any) -> None:

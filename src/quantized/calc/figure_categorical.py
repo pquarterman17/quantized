@@ -10,6 +10,7 @@ on-screen bars. Shares ``render_figure``'s style presets and formats
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,7 @@ from quantized.calc.figure_stat_colors import bar_colors, check_aligned
 from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_marks import overlay_bar_marks
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import style_figure
 
 __all__ = ["render_categorical_figure"]
 
@@ -205,6 +207,7 @@ def render_categorical_figure(
     dpi: int = 200,
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     y_domain: tuple[float, float] | None = None,
+    text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     comparisons: dict[str, Any] | None = None,
 ) -> bytes:
     """Render a grouped or stacked bar chart to image bytes.
@@ -292,5 +295,6 @@ def render_categorical_figure(
             )
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
+        style_figure(fig, text_fonts)
         fig.tight_layout(rect=layout_rect)  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=dpi, svg_text_as_paths=svg_text_as_paths)

@@ -239,7 +239,7 @@ function axisWire(
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
  *  lib/statStageBridge.ts), or download it — with the caller's style / DPI. */
 function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: StatExportOut): Promise<void> {
-  const fonts = req.spec.facets?.length && out.textFonts ? { text_fonts: out.textFonts } : {}; // a facet grid draws a title per panel and a legend
+  const fonts = out.textFonts ? { text_fonts: out.textFonts } : {}; // the legend's and the title's font: a flat figure and a facet grid both take them
   const o = { ...(out.style ? { style: out.style } : {}), ...(out.dpi ? { dpi: out.dpi } : {}), ...fonts };
   const r: StatStageRequest =
     req.route === "statplot" ? { route: req.route, spec: { ...req.spec, ...o } } : { route: req.route, spec: { ...req.spec, ...o } };
@@ -454,7 +454,7 @@ export async function exportStatStage(
     m?.points === "all", pointRowIndices, m?.summary === "mean", m?.connectMeans ?? false, m,
   );
   if (!spec) return;
-  Object.assign(spec, rug, paletteWire()); // Q-Q / histogram too: the canvas' seriesColor(0)
+  Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire()); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
   if (mode === "box" || mode === "violin" || mode === "strip") {
     const slots = draw && (draw.mode === "box" || draw.mode === "violin" || draw.mode === "strip") ? draw.slots : null;
     const axis = onAxis(slots, spec.data as number[][], []);

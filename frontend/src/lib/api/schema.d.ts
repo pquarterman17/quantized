@@ -9481,6 +9481,11 @@ export interface components {
             title?: string;
             /** Values */
             values: (number | null)[][];
+            /** X Breaks */
+            x_breaks?: [
+                number,
+                number
+            ][];
             /**
              * X Label
              * @default
@@ -18292,6 +18297,11 @@ export interface components {
              * @default
              */
             title?: string;
+            /** X Breaks */
+            x_breaks?: [
+                number,
+                number
+            ][];
             /**
              * X Label
              * @default

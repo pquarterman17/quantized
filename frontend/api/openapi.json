@@ -2933,6 +2933,24 @@
             "title": "Values",
             "type": "array"
           },
+          "x_breaks": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 4,
+            "title": "X Breaks",
+            "type": "array"
+          },
           "x_label": {
             "default": "",
             "title": "X Label",
@@ -26247,6 +26265,24 @@
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "x_breaks": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 4,
+            "title": "X Breaks",
+            "type": "array"
           },
           "x_label": {
             "default": "",

@@ -34,7 +34,7 @@ interface Props {
   /** Which error bar the figure draws (`statErrorNote.figureErrorNote`);
    *  null = none drawn, no footnote strip. */
   errorNote?: string | null;
-  /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends. */
+  /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends; a flat plot draws no title, its legends take the legend font. */
   titleFont?: AxisLabelStyle;
   legendFont?: AxisLabelStyle;
 }
@@ -133,7 +133,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
     </div>
   ) : (
     <div style={{ position: "absolute", left: 0, top, right, bottom: foot }}>
-      <StatStageCanvas data={shown} theme={theme} accent={accent} {...clickFor(shown)} />
+      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(shown)} />
     </div>
   );
   return (
