@@ -32,7 +32,7 @@ import warnings
 from collections.abc import Mapping
 from typing import Any
 
-from quantized.calc.figure_group_notes import CAVEAT_BAND
+from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
 from quantized.calc.figure_warnings import note_figure_warning
 
@@ -91,9 +91,11 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
     rect = page_pad_rect(ov)
     if getattr(fig, NOTE_BAND_ATTR, False):  # a point-label footer note: keep the axes above it
         left, bottom, right, top = rect or (0.0, 0.0, 1.0, 1.0)
-        rect = (left, bottom + CAVEAT_BAND, right, top)
+        rect = (left, bottom + footer_band(fig), right, top)
         if page_pad_rect(ov) is None:
-            fig.tight_layout(rect=rect)
+            with warnings.catch_warnings():  # a paneled x break's axes are not tight_layout's kind
+                warnings.simplefilter("ignore", UserWarning)
+                fig.tight_layout(rect=rect)
             return
     if rect is None:
         if default_tight:

@@ -20,8 +20,10 @@ export function useBreakRowStates(
   rowRange: RowRange | undefined,
   xKey: number | null,
   styles: Record<number, SeriesStyle>,
+  grey = false,
 ): Composition | null {
-  const wanted = composition?.kind === "break" && !!sheet?.rowStyle && Object.values(styles).some((s) => s.rowStates);
+  const marked = Object.values(styles).some((s) => s.colorBy != null || s.sizeBy != null);
+  const wanted = composition?.kind === "break" && (grey || marked || (!!sheet?.rowStyle && Object.values(styles).some((s) => s.rowStates)));
   const [mod, setMod] = useState<Mod | null>(loaded);
   useEffect(() => {
     if (!wanted || mod) return;
@@ -30,7 +32,7 @@ export function useBreakRowStates(
     return () => { live = false; };
   }, [wanted, mod]);
   return useMemo(
-    () => (wanted && mod && composition && sheet && view ? mod.withBreakRowStates(composition, sheet, view, xKey, view === sheet ? 0 : (rowRange?.from ?? 0), styles) : composition),
-    [wanted, mod, composition, sheet, view, rowRange, xKey, styles],
+    () => (wanted && mod && composition && sheet && view ? mod.withBreakRowStates(composition, sheet, view, xKey, view === sheet ? 0 : (rowRange?.from ?? 0), styles, grey) : composition),
+    [wanted, mod, composition, sheet, view, rowRange, xKey, styles, grey],
   );
 }

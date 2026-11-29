@@ -170,7 +170,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const breakSeriesStyles = useBreakSeriesStyles(
     selectFocusedWindowCycles, composition, rows, { xKey, yKeys, seriesOrder, seriesStyles: rampedStyles },
   );
-  const drawn = useBreakRowStates(shown, active, rows, rowRange, xKey, breakSeriesStyles ?? seriesStyles); // G24: row colours and glyphs on the break panels
+  const drawn = useBreakRowStates(shown, active, rows, rowRange, xKey, breakSeriesStyles ?? seriesStyles, excludedDisplay === "grey"); // G24: row colours and glyphs on the break panels
   const stackActive = useMemo(() => stackDataset(active, composition === null ? rowRange : null), [active, composition, rowRange]); // the rows the flat plot draws
   // A spatial panel set draws each panel over its OWN sheet: the panels of THIS sheet are cut to the window; a panel
   // of another sheet has no rows the window can name, so it draws all of them and the chip says so.

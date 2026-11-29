@@ -206,6 +206,9 @@ export interface BreakPanel {
   /** G24 row states: the colour-scatter spec of each series of this panel that asks for them, keyed by uPlot column
    *  (1-based), its fills and glyphs aligned to the payload rows (`lib/breakRowStates`). Absent: none. */
   colorBy?: ReadonlyMap<number, ColorScatterSpec>;
+  /** The payload and `rows` were cut from the FULL rows (excluded ones drawn grey, `lib/breakMarks.greyBreakPanels`), so
+   *  `rows` index the view itself, not its analysis view (as `FacetPanel.full`). */
+  full?: true;
 }
 
 /** Split `data` into one panel per contiguous x-segment implied by `breaks`

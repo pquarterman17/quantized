@@ -213,7 +213,7 @@ def test_drop_line_series_renders_to_svg() -> None:
 
 def test_x_break_figure_warns_that_marks_are_not_drawn() -> None:
     x = np.linspace(0.0, 10.0, 20)
-    for style in ({"connect": "spline"}, {"size_by": [1.0] * 20}, {"drop_lines": "x"}):
+    for style in ({"connect": "spline"}, {"drop_lines": "x"}):
         with collect_figure_warnings() as notes:
             out = render_figure(
                 x, [("a", x * 2)], fmt="png", series_styles=[style],
@@ -224,6 +224,12 @@ def test_x_break_figure_warns_that_marks_are_not_drawn() -> None:
     with collect_figure_warnings() as plain:
         render_figure(x, [("a", x)], fmt="png", overrides={"x_breaks": [[4.0, 6.0]]})
     assert not plain
+    with collect_figure_warnings() as sized:  # size-by is drawn on a break panel (plan item 31)
+        render_figure(
+            x, [("a", x * 2)], fmt="png", series_styles=[{"size_by": [1.0] * 20}],
+            overrides={"x_breaks": [[4.0, 6.0]]},
+        )
+    assert not sized
 
 
 def test_secondary_axis_series_draw_drop_lines_on_the_secondary_axes(monkeypatch) -> None:

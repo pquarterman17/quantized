@@ -17,6 +17,7 @@ import type uPlot from "uplot";
 
 import { divideFont, divideLabelSpot, reserveDivideBand, topAxisLift, type AxisSide } from "./axisDivideLabel";
 import { activeBreaks, applyAxisBreaks, drawBreakMarks, insideBreak, type AxisExtrasContext } from "./axisBreakExtras";
+import { drawLineCutNote, lineCutNote, reserveNoteBand } from "./axisBreakNote";
 import type { AxisBreak } from "./axisBreaks";
 import { applyAxisLook, drawMinorGrid, drawSpine, lookFormat, topAxis, type AxisLook } from "./axisStyleExtras";
 import { applyScaleExtras, applyTickExtras, drawCross, keepEveryLabel, type CrossLook } from "./axisScaleExtras";
@@ -77,6 +78,8 @@ interface Extra {
   look: AxisLook | null;
   /** G17: the axis drawn across the other axis, or null (lib/axisScaleExtras.ts). */
   cross: CrossLook | null;
+  /** The Y break's cut-value note (`lib/axisBreakNote.ts`), or null. */
+  note: string | null;
 }
 
 /** Apply each axis' extras to `axes` (index-aligned with `fmts`/`scales`)
@@ -117,7 +120,9 @@ export function applyAxisExtras(
     if (fmt.anchor !== undefined && scale === "linear" && !fmt.custom && !breaks) anchorSplits(axis, fmt.anchor); // item 24
     const cross = applyTickExtras(axis, own, scale, (v) => !!breaks && insideBreak(v, breaks));
     const look = applyAxisLook(axis, idx, cross ? { ...own, offset: undefined } : own, scale, ink, ctx);
-    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross });
+    // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
+    const note = breaks && ctx && idx === 1 && ctx.breakMarks !== false ? lineCutNote(ctx.cutParts ?? [ctx], breaks) : null;
+    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, note });
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).
@@ -134,7 +139,9 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
   const dividedAxes = extras.filter((e) => e.fmt.divide && e.fmt.divide > 0 && e.fmt.divide !== 1 && e.fmt.divideMark !== false).map((e) => e.idx);
   return {
     // A band above the frame for a Y / Y2 factor, so it is never clipped.
-    ...(dividedAxes.length ? { opts: (_u: uPlot, o: uPlot.Options) => reserveDivideBand(o, dividedAxes) } : {}),
+    ...(dividedAxes.length || extras.some((e) => e.note)
+      ? { opts: (_u: uPlot, o: uPlot.Options) => { const r = dividedAxes.length ? reserveDivideBand(o, dividedAxes) : o; return extras.some((e) => e.note) ? reserveNoteBand(r) : r; } }
+      : {}),
     hooks: {
       // Minor grid lines go under the series, as uPlot's own grid does.
       drawAxes: (u: uPlot) => {
@@ -154,7 +161,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
         ctx.strokeStyle = ink;
         ctx.fillStyle = ink;
         ctx.lineWidth = pr;
-        for (const { idx, fmt, scale, breaks, marks, look, cross } of extras) {
+        for (const { idx, fmt, scale, breaks, marks, look, cross, note } of extras) {
           if (cross) drawCross(u, idx, cross, ink);
           const axis = u.axes[idx] as uPlot.Axis & { _splits?: number[] };
           const key = axis.scale ?? (idx === 0 ? "x" : "y");
@@ -200,6 +207,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
             }
           }
           if (breaks && marks && !horizontal) drawBreakMarks(u, key, edge, breaks, pr);
+          if (note) drawLineCutNote(u, note, ink);
           if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1 && fmt.divideMark !== false) {
             // Outside the frame, where the export's offset text sits, in the
             // axis' own tick font (lib/axisDivideLabel.ts): inside the corner

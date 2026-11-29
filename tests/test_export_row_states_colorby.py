@@ -145,11 +145,12 @@ def test_every_format_renders(fmt: str) -> None:
         assert r.status_code == 200
 
 
-def test_a_break_panel_draws_a_colour_by_or_size_by_series_plain() -> None:
-    """Neither is drawn in a break panel (screen or paper): no row states for them."""
+def test_a_break_panel_gives_a_colour_by_or_size_by_series_its_row_states() -> None:
+    """A colour-by or size-by series draws on a break panel (``calc.figure_break_marks``) and
+    takes the row states on top, as on the flat plot."""
     from quantized.calc.figure_break_rows import panel_row_states
 
     cells = {"row_colors": ["#0b6e4f", "#c3423f"]}
     assert panel_row_states(cells, 2) is not None
-    assert panel_row_states({**cells, "color_by": [1.0, 2.0]}, 2) is None
-    assert panel_row_states({**cells, "size_by": [1.0, 2.0]}, 2) is None
+    assert panel_row_states({**cells, "color_by": [1.0, 2.0]}, 2) is not None
+    assert panel_row_states({**cells, "size_by": [1.0, 2.0]}, 2) is not None
