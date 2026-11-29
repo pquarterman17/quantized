@@ -6,7 +6,7 @@
 // refused: the part over a neighbour is simply not selected. Layouts whose points cannot be named exactly refuse, with
 // the reason: a page of panels, each drawn from its own sheet, X and channel set, and a grid split by a group or an
 // encoding or one that greys excluded rows (its panels no longer hold one row per point). A per-channel stack names
-// its rows from the panel's own payload, verified against the sheet (`lib/stackBoxRows.ts`), and refuses a reduced one.
+// its rows from the panel's own payload, verified against the sheet (`lib/stackBoxRows.ts`),; a server-decimated one is traced through its `rowIds`, and only its drawn points are selected.
 
 import { useCallback, useEffect, useRef } from "react";
 
