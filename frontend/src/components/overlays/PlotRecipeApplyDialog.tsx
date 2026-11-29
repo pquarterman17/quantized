@@ -38,7 +38,8 @@ import { useId, useRef } from "react";
 
 import type { RecipePanelIssue } from "../../lib/plotRecipeMatch";
 import { previewGlyph } from "../../lib/plotRecipePreview";
-import type { Dataset } from "../../lib/types";
+import { textFacetName } from "../../lib/plotRecipeTextFacet";
+import type { DataStruct, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "../primitives";
@@ -51,6 +52,7 @@ import { RecipeThumbnail } from "../workshops/recipemanager/RecipeThumbnail";
 function mappingRows(
   mapping: { xKey: number | null; yKeys: number[]; y2Keys: number[]; groupKey: number | null; facetKey: number | null },
   labels: readonly string[],
+  data?: DataStruct,
 ): { field: string; value: string }[] {
   const labelOf = (i: number): string => labels[i] ?? `column ${i + 1}`;
   const rows: { field: string; value: string }[] = [];
@@ -58,7 +60,7 @@ function mappingRows(
   if (mapping.yKeys.length) rows.push({ field: "Y series", value: mapping.yKeys.map(labelOf).join(", ") });
   if (mapping.y2Keys.length) rows.push({ field: "Y2 series", value: mapping.y2Keys.map(labelOf).join(", ") });
   if (mapping.groupKey !== null) rows.push({ field: "Group", value: labelOf(mapping.groupKey) });
-  if (mapping.facetKey !== null) rows.push({ field: "Facet", value: labelOf(mapping.facetKey) });
+  if (mapping.facetKey !== null) rows.push({ field: "Facet", value: (data && textFacetName(data, mapping.facetKey)) || labelOf(mapping.facetKey) });
   return rows;
 }
 
@@ -123,7 +125,7 @@ export default function PlotRecipeApplyDialog() {
   if (!pending) return null;
 
   const labels = dataset?.data.labels ?? [];
-  const rows = mappingRows(pending.resolution.resolved.mapping, labels);
+  const rows = mappingRows(pending.resolution.resolved.mapping, labels, dataset?.data);
   const panelIssues = pending.resolution.panelIssues;
   const panelNames = new Set(panelIssues.map(issueName));
   const unmatched = pending.resolution.unmatched.filter((m) => !panelNames.has(m));

@@ -11,6 +11,7 @@ import { spectrogramSeed } from "../lib/spectrogramReopenSeed";
 import { rowTSeed } from "../lib/rowTReopenSeed";
 import { pawleySeed } from "../lib/pawleyReopenSeed";
 import { fftThicknessSeed, recordedPickProblem, reflectivityFftSeed } from "../lib/reductionsReopenSeed";
+import { withTextGroupData } from "../lib/groupableColumns";
 import type { Dataset } from "../lib/types";
 
 type OkPlan = Extract<ReopenPlan, { ok: true }>;
@@ -51,7 +52,7 @@ export function guardRecordedPicks(plan: OkPlan, source: Dataset | undefined): O
   const problem = source.pending
     ? `“${source.name}” is still loading, so its columns cannot be checked against the record. Load it, then reopen.`
     : batchBaseline ? baselineBindingProblem(plan, source)
-    : recordedPickProblem(source.data.labels, plan.extra, source.name, String(source.data.metadata?.["x_column_name"] ?? "x"));
+    : recordedPickProblem(withTextGroupData(source.data).labels, plan.extra, source.name, String(source.data.metadata?.["x_column_name"] ?? "x"));
   const unreadable = reader ? reader(plan.seed) === null : false;
   if (!problem && !unreadable) return plan;
   const reason = problem ?? "Its recorded settings are incomplete, so they are not restored.";

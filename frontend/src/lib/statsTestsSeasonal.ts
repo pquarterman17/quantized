@@ -10,6 +10,7 @@
 
 import type { BuildOutcome, TestDef, TestParams, TestSelection } from "./statsTests";
 import { columnDisplayName } from "./statschooser";
+import { groupNaming } from "./textGroupNames";
 import type { DataStruct } from "./types";
 
 export type SeasonFrom = "column" | "period";
@@ -54,7 +55,8 @@ export function buildSeasonal(data: DataStruct, sel: TestSelection, p: TestParam
   const name = (c: number) => columnDisplayName(data, c);
   const body = { y, x, alpha: p.alpha, ...(ss ? { season } : { period }) };
   const labels = [name(sel.x), name(sel.y), ss ? name(sel.byCol) : `period ${period}`];
-  return { ok: true, request: { id: "seasonal-mann-kendall", body }, labels };
+  const groups = ss ? groupNaming(data, sel.byCol) : undefined;
+  return { ok: true, request: { id: "seasonal-mann-kendall", body }, labels, ...(groups ? { groups } : {}) };
 }
 
 /** The two settings from a saved `rowt` record (absent -> defaults; present but invalid -> null). */

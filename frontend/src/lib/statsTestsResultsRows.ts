@@ -5,6 +5,7 @@
 import type { StatsTestResult } from "./api/statsTests";
 import { ADJUST_NAMES, P_ADJUSTED, SOURCE_ROW, hasAdjusted, rowTLayout, sourceRowNumber } from "./rowTestWorksheet";
 import type { Cell, ResultTable, TestOutput } from "./statsTestsResults";
+import type { GroupNaming } from "./textGroupNames";
 import { describeSeasonal } from "./statsTestsResultsSeasonal";
 
 export type RowsTestResult = Extract<StatsTestResult, { id: "row-t-tests" | "mann-kendall" | "seasonal-mann-kendall" }>;
@@ -17,8 +18,8 @@ const fmtP = (p: Num): string => (!isNum(p) ? "p = —" : p < 1e-4 ? "p < 0.0001
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** `sourceRows`: the original worksheet row behind each analysis-view row (`rowstate.analysisRowIds`), so the "source row" column names the true row. */
-export function describeRows(result: RowsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null): TestOutput {
-  if (result.id === "seasonal-mann-kendall") return describeSeasonal(result, labels, alpha);
+export function describeRows(result: RowsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null, groups?: GroupNaming): TestOutput {
+  if (result.id === "seasonal-mann-kendall") return describeSeasonal(result, labels, alpha, groups);
   if (result.id === "mann-kendall") {
     const r = result.data;
     const [xName = "x", yName = "the values"] = labels;

@@ -7,12 +7,13 @@
 import type { StatsTestResult } from "./api/statsTests";
 import type { CapabilityIndices, CapabilityResult, ControlChartResult } from "./api/statsTestsSpc";
 import type { Cell, ResultTable, TestOutput } from "./statsTestsResults";
+import { subgroupNames, type GroupNaming } from "./textGroupNames";
 
 export type SpcTestResult = Extract<StatsTestResult, { id: "control-chart" | "capability" }>;
 
 /** What the workshop draws for an SPC output. */
 export type SpcDisplay =
-  | { kind: "chart"; result: ControlChartResult }
+  | { kind: "chart"; result: ControlChartResult; /** The name of each subgroup (point), when the subgroup column is a text group. */ pointNames?: string[] }
   | { kind: "capability"; result: CapabilityResult };
 
 type Num = number | null | undefined;
@@ -30,7 +31,7 @@ const PARAM_LABELS: Record<string, string> = {
   target_source: "target source", sigma_source: "sigma source",
 };
 
-function chartTables(r: ControlChartResult): ResultTable[] {
+function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
   const rows: [string, Cell][] = [
     ["chart", CHART_NAMES[r.chart] ?? r.chart], ["points / subgroups", r.n_subgroups],
     ["subgroup size", r.subgroup_size], ["center (primary chart)", r.grand_mean],
@@ -47,14 +48,12 @@ function chartTables(r: ControlChartResult): ResultTable[] {
     const withRules = r.chart !== "ewma" && r.chart !== "cusum";
     tables.push({
       title: `${p.name} chart points`,
-      columns: ["point", "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
-      rows: p.values.map((value, i): Cell[] => [i + 1, value, p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
+      columns: ["point", ...(names ? ["subgroup"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
+      rows: p.values.map((value, i): Cell[] => [i + 1, ...(names ? [names[i] ?? null] : []), value, p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
     });
   }
   return tables;
 }
-
-const tablesOf = chartTables;
 
 /** EWMA / CUSUM reading: signals only (run rules do not apply), plus the CUSUM shift-start estimate. */
 function describeMemory(r: ControlChartResult, name: string, hits: string[], tables: ResultTable[]): TestOutput {
@@ -71,17 +70,19 @@ function describeMemory(r: ControlChartResult, name: string, hits: string[], tab
   return { sentence, tables, spc: { kind: "chart", result: r } };
 }
 
-function describeChart(r: ControlChartResult): TestOutput {
+function describeChart(r: ControlChartResult, naming?: GroupNaming): TestOutput {
+  const names = r.chart === "xbar-r" || r.chart === "xbar-s" ? subgroupNames(naming) : undefined;
+  const at = (i: number): string => (names?.[i] ? `${i + 1} (${names[i]})` : String(i + 1));
   const hits = r.panels.flatMap((p) => {
     const idx = [...new Set([...p.beyond_limits, ...p.flagged])].sort((a, b) => a - b);
-    return idx.length ? [`${p.name} chart point${idx.length > 1 ? "s" : ""} ${idx.slice(0, 8).map((i) => i + 1).join(", ")}${idx.length > 8 ? ", …" : ""}`] : [];
+    return idx.length ? [`${p.name} chart point${idx.length > 1 ? "s" : ""} ${idx.slice(0, 8).map(at).join(", ")}${idx.length > 8 ? ", …" : ""}`] : [];
   });
   const name = CHART_NAMES[r.chart] ?? r.chart;
-  if (r.chart === "ewma" || r.chart === "cusum") return describeMemory(r, name, hits, tablesOf(r));
+  if (r.chart === "ewma" || r.chart === "cusum") return describeMemory(r, name, hits, chartTables(r));
   const sentence = hits.length === 0
     ? `${name} chart: no points beyond the ±3σ limits or tripping the selected run rules over ${r.n_subgroups} ${r.chart === "imr" ? "observations" : "points"}; the process looks stable on this evidence.`
     : `${name} chart: signals at ${hits.join("; ")}. Investigate those points for an assignable cause before trusting the limits.`;
-  return { sentence, tables: chartTables(r), spc: { kind: "chart", result: r } };
+  return { sentence, tables: chartTables(r, names), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };
 }
 
 function ciCell(c: [number, number] | null | undefined): [Cell, Cell] {
@@ -118,7 +119,7 @@ function describeCapability(r: CapabilityResult, level: string): TestOutput {
   };
 }
 
-export function describeSpc(result: SpcTestResult, alpha: number): TestOutput {
-  if (result.id === "control-chart") return describeChart(result.data);
+export function describeSpc(result: SpcTestResult, alpha: number, groups?: GroupNaming): TestOutput {
+  if (result.id === "control-chart") return describeChart(result.data, groups);
   return describeCapability(result.data, `${Number(((1 - alpha) * 100).toPrecision(3))}%`);
 }

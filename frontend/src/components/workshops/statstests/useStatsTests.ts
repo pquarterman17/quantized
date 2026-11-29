@@ -249,7 +249,7 @@ export function useStatsTests(): StatsTestsState {
       const result = await runStatsTest(built.request);
       if (request !== seq.current) return;
       const sourceRows = ranRows;
-      const described = describeResult(result, built.labels, runParams.alpha, sourceRows);
+      const described = describeResult(result, built.labels, runParams.alpha, sourceRows, built.groups);
       stamp.record(launchKey);
       setOutput(described);
       setRanTest(id);

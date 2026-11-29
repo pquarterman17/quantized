@@ -6,6 +6,7 @@
 // PropertyPanels.tsx so every existing importer stays source-compatible.
 
 import type { ErrorBinding, ErrorSide } from "../../../lib/errorRoles";
+import type { TextFacetOption } from "../../../lib/textFacetOptions";
 import type { AxisFormat, ChannelRole, RefLine, RegionShade, Shape, SeriesStyle } from "../../../lib/types";
 
 /** F2.3b: per-series properties on the canonical draft. Supplied only when a
@@ -114,4 +115,5 @@ export interface GroupingPanelProps {
   labels: readonly string[];
   onGroupKey: (next: number | null) => void;
   onFacetKey: (next: number | null) => void;
+  textFacets?: readonly TextFacetOption[];
 }

@@ -25,6 +25,7 @@ import RichLabelInput from "../../primitives/RichLabelInput";
 import { clampToolWindowPos, TITLE_BAR_HEIGHT } from "../../../lib/toolwindow";
 import { figureRevision } from "../../../lib/figureRevision";
 import { getFigureViewLabel, resetFigureViewLabel } from "../../../lib/exportFigureView";
+import { textFacetOptions } from "../../../lib/textFacetOptions";
 import { useApp } from "../../../store/useApp";
 import { useFigureBuilder } from "./useFigureBuilder";
 
@@ -214,6 +215,7 @@ export default function FigureBuilderView() {
                 labels: f.data?.labels ?? [],
                 onGroupKey: f.setGroupKey,
                 onFacetKey: f.setFacetKey,
+                textFacets: textFacetOptions(f.data),
               } : undefined}
               openGroup={f.focusGroup}
               openNonce={f.focusNonce}

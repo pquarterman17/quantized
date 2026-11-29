@@ -24,6 +24,7 @@ import { inferErrorBindings, type ErrorBinding } from "./errorRoles";
 import type { LegendPos } from "./plotview";
 import type { PlotMark } from "./plotspec";
 import type { SignatureErrorRole } from "./quickPlotTemplates";
+import { isTextFacetEntry, resolveTextFacet } from "./plotRecipeTextFacet";
 import { techniqueOf } from "./techniqueDefaults";
 import type { AxisFormat, AxisScale, Dataset, RefLine, SeriesStyle } from "./types";
 import type { CompositionKind } from "./composition";
@@ -225,6 +226,13 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
   const positional: RecipeSignatureEntry[] = [];
 
   for (const entry of recipe.signature) {
+    if (isTextFacetEntry(entry)) {
+      // A text-column facet is found by NAME among this sheet's text columns, or reported with the reason.
+      const found = resolveTextFacet(dataset.data, entry);
+      if ("key" in found) resolvedByEntry.set(entry.id, found.key);
+      else { reportMiss(entry); warnings.push(`${fieldName(entry)}: ${found.reason}`); }
+      continue;
+    }
     const match = findChannel(labels, entry);
     if (match.kind === "none") {
       if (generic && entry.position !== undefined) positional.push(entry);
