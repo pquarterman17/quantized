@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import type { KaplanMeierResult } from "../../../lib/api/statsTestsSurvival";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { dataFingerprint } from "../../../lib/dataFingerprint";
+import { withTextGroupData } from "../../../lib/groupableColumns";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { kaplanMeierPlotView, kaplanMeierWorksheet } from "../../../lib/survivalCurveWorksheet";
 import type { Dataset } from "../../../lib/types";
@@ -43,7 +44,9 @@ export function kmRunOf(
     result, sourceId: source.id, computedOn: analysisDataFingerprint(source), sourceName: source.name,
     timeLabel: labels[0] ?? "time", timeUnit: timeIndex >= 0 ? source.data.units[timeIndex] ?? "" : "", settings,
     timeKey: timeIndex >= 0 ? timeIndex : null,
-    picks: recordedPickExtra(source.data.labels, columns, String(source.data.metadata?.["x_column_name"] ?? "x")),
+    // A text Group by is recorded by its NAME (the sheet's labels plus its groupable text columns).
+    picks: recordedPickExtra(withTextGroupData(source.data).labels, columns,
+      String(source.data.metadata?.["x_column_name"] ?? "x")),
   };
 }
 

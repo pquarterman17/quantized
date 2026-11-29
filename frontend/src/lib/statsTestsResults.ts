@@ -12,6 +12,7 @@ import { csvTextCell, neutralizeFormula } from "./csvCell";
 import { describeExtra } from "./statsTestsResultsExtra";
 import { describeLife, type LifeDisplay } from "./statsTestsResultsLife";
 import { describeMore } from "./statsTestsResultsMore";
+import type { GroupNaming } from "./textGroupNames";
 import { describeRows } from "./statsTestsResultsRows";
 import { describeScreen, type ScreenDisplay } from "./statsTestsResultsScreen";
 import { describeSpc, type SpcDisplay } from "./statsTestsResultsSpc";
@@ -104,7 +105,7 @@ function fitTable(m: MultiRegressionResult): ResultTable {
 }
 
 /** Tables + one-sentence interpretation for a test result. */
-export function describeResult(result: StatsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null): TestOutput {
+export function describeResult(result: StatsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null, groups?: GroupNaming): TestOutput {
   const [a = "the column", b = "the second column"] = labels;
   switch (result.id) {
     case "anderson": {
@@ -339,7 +340,7 @@ export function describeResult(result: StatsTestResult, labels: string[], alpha:
       return describeSurvival(result, labels);
     case "control-chart":
     case "capability":
-      return describeSpc(result, alpha);
+      return describeSpc(result, alpha, groups);
     case "life-distribution":
     case "life-by-x":
     case "life-interval":
@@ -349,7 +350,7 @@ export function describeResult(result: StatsTestResult, labels: string[], alpha:
     case "row-t-tests":
     case "mann-kendall":
     case "seasonal-mann-kendall":
-      return describeRows(result, labels, alpha, sourceRows);
+      return describeRows(result, labels, alpha, sourceRows, groups);
     case "power": {
       const r = result.data;
       const test = `${r.tails === 1 ? "one" : "two"}-sided ${r.kind} t-test`;

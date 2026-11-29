@@ -28,6 +28,7 @@
 // documents. The binding remains separate from Group: facets create panels,
 // while groups split series within each panel.
 
+import type { TextFacetOption } from "../../../lib/textFacetOptions";
 import { Select } from "../../primitives";
 
 export default function GroupingPanel({
@@ -36,6 +37,7 @@ export default function GroupingPanel({
   labels,
   onGroupKey,
   onFacetKey,
+  textFacets = [],
 }: {
   /** The draft's group-by binding, or null for "no grouping" (every
    *  plotted channel renders as its own series, today's default). */
@@ -46,6 +48,8 @@ export default function GroupingPanel({
   labels: readonly string[];
   onGroupKey: (next: number | null) => void;
   onFacetKey: (next: number | null) => void;
+  /** CSV text columns the facet may also use (their persisted keys); the group select lists real channels only. */
+  textFacets?: readonly TextFacetOption[];
 }) {
   const options = [
     { value: "", label: "None" },
@@ -69,7 +73,7 @@ export default function GroupingPanel({
         value={facetKey === null ? "" : String(facetKey)}
         onChange={(e) => onFacetKey(e.target.value === "" ? null : Number(e.target.value))}
         title="Split the figure into one panel per level of this column."
-        options={options}
+        options={[...options, ...textFacets.map((t) => ({ value: String(t.key), label: t.label }))]}
       />
     </span>
   );

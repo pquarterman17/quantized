@@ -35,7 +35,8 @@ function Frame({ y0, y1, children, label }: { y0: number; y1: number; children: 
   );
 }
 
-function ControlPanel({ panel }: { panel: SpcPanel }) {
+function ControlPanel({ panel, names }: { panel: SpcPanel; names?: string[] }) {
+  const at = (i: number): string => (names?.[i] ? `${i + 1} (${names[i]})` : String(i + 1));
   const n = panel.values.length;
   const [y0, y1] = extent([...panel.values, ...panel.ucl, ...panel.lcl, panel.center]);
   const sx = (i: number) => PAD.l + (n <= 1 ? 0.5 : i / (n - 1)) * (W - PAD.l - PAD.r);
@@ -57,12 +58,12 @@ function ControlPanel({ panel }: { panel: SpcPanel }) {
           <circle key={i} cx={sx(i)} cy={sy(v)} r={flagged.has(i) ? 3.8 : 2.4} data-flagged={flagged.has(i) || undefined}
             fill={flagged.has(i) ? "var(--danger)" : "var(--accent)"} />
         ))}
-        <text x={PAD.l} y={H - 6} fontSize={9} fill="var(--text-faint)">1</text>
-        <text x={W - PAD.r} y={H - 6} fontSize={9} textAnchor="end" fill="var(--text-faint)">{n}</text>
+        <text x={PAD.l} y={H - 6} fontSize={9} fill="var(--text-faint)">{names?.[0] ?? 1}</text>
+        <text x={W - PAD.r} y={H - 6} fontSize={9} textAnchor="end" fill="var(--text-faint)">{names?.[n - 1] ?? n}</text>
       </Frame>
       {panel.violations.filter((v) => v.indices.length > 0).map((v) => (
         <div key={v.rule} className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-          {v.label}: point{v.indices.length > 1 ? "s" : ""} {v.indices.slice(0, 12).map((i) => i + 1).join(", ")}{v.indices.length > 12 ? ", …" : ""}
+          {v.label}: point{v.indices.length > 1 ? "s" : ""} {v.indices.slice(0, 12).map(at).join(", ")}{v.indices.length > 12 ? ", …" : ""}
         </div>
       ))}
     </figure>
@@ -121,6 +122,6 @@ function CapabilityHistogram({ r }: { r: CapabilityResult }) {
 
 export default function SpcView({ spc }: { spc: SpcDisplay }) {
   return spc.kind === "chart"
-    ? <>{spc.result.panels.map((p) => <ControlPanel key={p.name} panel={p} />)}</>
+    ? <>{spc.result.panels.map((p) => <ControlPanel key={p.name} panel={p} names={spc.pointNames} />)}</>
     : <CapabilityHistogram r={spc.result} />;
 }

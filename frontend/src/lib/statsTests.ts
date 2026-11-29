@@ -165,7 +165,7 @@ export const DEFAULT_PARAMS: TestParams = {
 };
 
 export type BuildOutcome =
-  | { ok: true; request: StatsTestRequest; labels: string[]; /** Row-wise tests: the X value of each tested row. */ rowX?: number[] }
+  | { ok: true; request: StatsTestRequest; labels: string[]; /** Row-wise tests: the X value of each tested row. */ rowX?: number[]; /** A text / categorical group pick: its level names (lib/textGroupNames), for the result tables. */ groups?: import("./textGroupNames").GroupNaming }
   | { ok: false; error: string };
 
 const colValues = (data: DataStruct, index: number): number[] =>

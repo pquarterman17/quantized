@@ -51,6 +51,7 @@
 // id. A copy never touches its source; a user wanting move semantics
 // deletes the source afterward.
 
+import { textFacetName } from "./plotRecipeTextFacet";
 import type { HalfLim } from "./axisLim";
 import { inferErrorBindings, type ErrorBinding } from "./errorRoles";
 import { legacyErrorBindings } from "./figureDocument";
@@ -180,7 +181,7 @@ export function captureRecipe(
     entries.push({
       id,
       role,
-      label: labels[channel] ?? "",
+      label: labels[channel] ?? textFacetName(dataset.data, channel) ?? "", // a text-column facet records its NAME
       unit: units[channel] ?? "",
       errorRole: classifyErrorRole(datasetErrorRoles, channel),
       aliases: [],
