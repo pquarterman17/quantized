@@ -52,14 +52,13 @@ describe("signal functions through the formula bar", () => {
     near(newCol(), SG52);
   });
 
-  it("an even window is recorded as the column's error, with every cell blank", async () => {
+  it("an even window is refused with its reason: no column, no recorded step (pass 17 U4)", async () => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await user.type(screen.getByRole("textbox", { name: "Formula" }), "savgol(A, 4, 2)");
     await user.click(screen.getByRole("button", { name: "Add column" }));
-    await waitFor(() => expect(ds().formulas?.length).toBe(1));
-    expect(Object.values(ds().formulaErrors ?? {})).toEqual(["savgol(): window must be odd"]);
-    expect(newCol().every(Number.isNaN)).toBe(true);
+    expect(await screen.findByRole("alert")).toHaveTextContent("savgol(): window must be odd");
+    expect(ds().formulas ?? []).toHaveLength(0);
   });
 });
 

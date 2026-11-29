@@ -1,5 +1,5 @@
 {
- "csv": "f,R,X\n10,50,-20\n100,55,-13\n1000,60,-6\n10000,65,1\n100000,70,8\n",
+ "csv": "f,R,X,dR\n10,50,-20,0.5\n100,55,-13,0.75\n1000,60,-6,1\n10000,65,1,1.25\n100000,70,8,1.5\n",
  "app": {
   "time": [
    10,
@@ -11,6 +11,7 @@
   "labels": [
    "R",
    "X",
+   "dR",
    "dbl",
    "rate",
    "reA",
@@ -34,9 +35,22 @@
    "slp",
    "ema",
    "Z (re)",
-   "Z (im)"
+   "Z (im)",
+   "twiceE",
+   "σ(twiceE)",
+   "prodE",
+   "σ(prodE)",
+   "lnE",
+   "σ(lnE)",
+   "rootE",
+   "σ(rootE)",
+   "scaled",
+   "shifted",
+   "fitE",
+   "σ(fitE)"
   ],
   "units": [
+   "Ω",
    "Ω",
    "Ω",
    "Ω",
@@ -62,12 +76,25 @@
    "",
    "Ω",
    "Ω",
-   "Ω"
+   "Ω",
+   "Ω",
+   "Ω",
+   "Ω²",
+   "Ω²",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "Ω",
+   "",
+   ""
   ],
   "values": [
    [
     50,
     -20,
+    0.5,
     100,
     5,
     50,
@@ -91,11 +118,24 @@
     0.008258258258258258,
     50,
     50.01997499666875,
-    -19.94999000833417
+    -19.94999000833417,
+    100,
+    1,
+    -1000,
+    10,
+    3.912023005428146,
+    0.01,
+    8.719789082565605,
+    0.043598945412828015,
+    100,
+    49.99999875,
+    24.99999875,
+    0.25
    ],
    [
     55,
     -13,
+    0.75,
     110,
     0.55,
     55,
@@ -119,11 +159,24 @@
     0.0011001100110011,
     52.5,
     55.12724785626076,
-    -12.449359172037482
+    -12.449359172037482,
+    110,
+    1.5,
+    -715,
+    9.75,
+    4.007333185232471,
+    0.013636363636363636,
+    9.149451504963059,
+    0.06356438731874862,
+    110,
+    54.9999875,
+    27.4999875,
+    0.375
    ],
    [
     60,
     -6,
+    1,
     120,
     0.06,
     60,
@@ -147,11 +200,24 @@
     0.00013750137501375014,
     56.25,
     60.299250416562515,
-    0.019980007141534806
+    0.019980007141534806,
+    120,
+    2,
+    -360,
+    6,
+    4.0943445622221,
+    0.016666666666666666,
+    9.568085492805343,
+    0.08277091044069537,
+    120,
+    59.999875,
+    29.999875,
+    0.5
    ],
    [
     65,
     1,
+    1.25,
     130,
     0.0065,
     65,
@@ -175,11 +241,24 @@
     0.00011001100110011001,
     60.625,
     34.278178896621185,
-    55.23591631838141
+    55.23591631838141,
+    130,
+    2.5,
+    65,
+    1.25,
+    4.174387269895637,
+    0.019230769230769232,
+    9.977798577312445,
+    0.10146596948092901,
+    130,
+    64.99875,
+    32.49875,
+    0.625
    ],
    [
     70,
     8,
+    1.5,
     140,
     0.0007,
     70,
@@ -203,7 +282,19 @@
     0.00008258258258258259,
     65.3125,
     -54.382838148236715,
-    -44.79404999486751
+    -44.79404999486751,
+    140,
+    3,
+    560,
+    12,
+    4.248495242049359,
+    0.02142857142857143,
+    10.380352972811233,
+    0.11984843631213668,
+    140,
+    69.9875,
+    34.9875,
+    0.75
    ]
   ],
   "added": [
@@ -230,8 +321,20 @@
    "slp",
    "ema",
    "Z (re)",
-   "Z (im)"
+   "Z (im)",
+   "twiceE",
+   "σ(twiceE)",
+   "prodE",
+   "σ(prodE)",
+   "lnE",
+   "σ(lnE)",
+   "rootE",
+   "σ(rootE)",
+   "scaled",
+   "shifted",
+   "fitE",
+   "σ(fitE)"
   ]
  },
- "script": "#!/usr/bin/env python3\n\"\"\"Quantized pipeline: reproducible analysis script (25 steps).\n\nRe-runs the recorded data pipeline headless with the public quantized.api\n(pip install quantized-lab). It runs in this process: no app or server is needed,\nand the project open in the app is not changed. Steps with no quantized.api\nequivalent are kept as comments that say so.\n\nUsage: python <this file> [INPUT ...] [--out OUT]\n  INPUT  the file(s) the pipeline imports, in order (default: the recorded names)\n  OUT    where the final data goes: .csv, .tsv or .xlsx (default pipeline_output.csv)\n\"\"\"\n\nimport argparse\nimport sys\n\nimport quantized.api as qz\n\nRECORDED_INPUTS = [\"z.csv\"]\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Re-run a recorded Quantized pipeline.\")\n    parser.add_argument(\"inputs\", nargs=\"*\", help=\"input file(s), in import order\")\n    parser.add_argument(\"--out\", default=\"pipeline_output.csv\", help=\"output table (.csv/.tsv/.xlsx)\")\n    args = parser.parse_args(argv)\n    if hasattr(sys.stdout, \"reconfigure\"):  # labels may hold μ etc.; a cp1252 console must not crash\n        sys.stdout.reconfigure(errors=\"backslashreplace\")\n    if not args.inputs and None not in RECORDED_INPUTS:\n        args.inputs = list(RECORDED_INPUTS)\n    if len(args.inputs) != len(RECORDED_INPUTS):\n        parser.error(f\"give {len(RECORDED_INPUTS)} input file(s)\")\n    data = None\n    formulas = []  # the formula columns (name, expression), recomputed after each correction\n\n    # 1. Import z.csv\n    data = qz.load(args.inputs[0])\n    raw = data  # the uncorrected base that corrections start from\n    roles = qz.seed_error_roles(data)  # the error-column roles the app gives the file on import\n\n    # 2. Add column dbl\n    base = data  # the worksheet before its formula columns\n    formulas.append({\"name\": \"dbl\", \"expr\": \"2 * A\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 3. Add column rate\n    formulas.append({\"name\": \"rate\", \"expr\": \"A / x\", \"unit\": \"Ω/Hz\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 4. Add column reA\n    formulas.append({\"name\": \"reA\", \"expr\": \"re(A)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 5. Add column imA\n    formulas.append({\"name\": \"imA\", \"expr\": \"im(A)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 6. Add column cjB\n    formulas.append({\"name\": \"cjB\", \"expr\": \"conj(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 7. Add column absB\n    formulas.append({\"name\": \"absB\", \"expr\": \"abs(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 8. Add column argB\n    formulas.append((\"argB\", \"arg(B)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 9. Add column mag\n    formulas.append({\"name\": \"mag\", \"expr\": \"abs(complex(A, B))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 10. Add column bad\n    # the app added this column WITHOUT a unit: its operands' units contradicted each other\n    formulas.append((\"bad\", \"A + x\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 11. Add column smooth\n    formulas.append({\"name\": \"smooth\", \"expr\": \"savgol(A, 3, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 12. Add column peak\n    formulas.append({\"name\": \"peak\", \"expr\": \"cummax(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 13. Add column top\n    formulas.append({\"name\": \"top\", \"expr\": \"movmax(A, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 14. Add column edge\n    formulas.append({\"name\": \"edge\", \"expr\": \"savgol(A, 3, 1, mirror)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 15. Add column fill\n    formulas.append({\"name\": \"fill\", \"expr\": \"savgol(A, 3, 1, constant, -2.5)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 16. Add column pf\n    formulas.append({\"name\": \"pf\", \"expr\": \"percfilt(A, 3, 50, mirror)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 17. Add column lowp\n    formulas.append({\"name\": \"lowp\", \"expr\": \"fftlow(B, 0.3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 18. Add column band\n    formulas.append({\"name\": \"band\", \"expr\": \"fftband(A, 0.1, 0.4)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 19. Add column lo\n    formulas.append({\"name\": \"lo\", \"expr\": \"lowess(A, 0.8, 3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 20. Add column avg3\n    formulas.append({\"name\": \"avg3\", \"expr\": \"movavg(A, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 21. Add column sd3\n    formulas.append({\"name\": \"sd3\", \"expr\": \"movsd(B, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 22. Add column slp\n    formulas.append((\"slp\", \"movslope(A, 2, 2)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 23. Add column ema\n    formulas.append({\"name\": \"ema\", \"expr\": \"emovavg(A, 3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 24. Add column Z (re)\n    formulas.append({\"name\": \"Z (re)\", \"expr\": \"re(complex(A, B) * exp(complex(0, x / 1e4)))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 25. Add column Z (im)\n    formulas.append({\"name\": \"Z (im)\", \"expr\": \"im(complex(A, B) * exp(complex(0, x / 1e4)))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    if data is None:\n        print(\"nothing to save: no step loaded data\")\n        return 1\n    qz.save_table(data, args.out, overwrite=True, protect=args.inputs)  # replaces --out, never an input\n    print(f\"saved {args.out}\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+ "script": "#!/usr/bin/env python3\n\"\"\"Quantized pipeline: reproducible analysis script (32 steps).\n\nRe-runs the recorded data pipeline headless with the public quantized.api\n(pip install quantized-lab). It runs in this process: no app or server is needed,\nand the project open in the app is not changed. Steps with no quantized.api\nequivalent are kept as comments that say so.\n\nUsage: python <this file> [INPUT ...] [--out OUT]\n  INPUT  the file(s) the pipeline imports, in order (default: the recorded names)\n  OUT    where the final data goes: .csv, .tsv or .xlsx (default pipeline_output.csv)\n\"\"\"\n\nimport argparse\nimport sys\n\nimport quantized.api as qz\n\nRECORDED_INPUTS = [\"z.csv\"]\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description=\"Re-run a recorded Quantized pipeline.\")\n    parser.add_argument(\"inputs\", nargs=\"*\", help=\"input file(s), in import order\")\n    parser.add_argument(\"--out\", default=\"pipeline_output.csv\", help=\"output table (.csv/.tsv/.xlsx)\")\n    args = parser.parse_args(argv)\n    if hasattr(sys.stdout, \"reconfigure\"):  # labels may hold μ etc.; a cp1252 console must not crash\n        sys.stdout.reconfigure(errors=\"backslashreplace\")\n    if not args.inputs and None not in RECORDED_INPUTS:\n        args.inputs = list(RECORDED_INPUTS)\n    if len(args.inputs) != len(RECORDED_INPUTS):\n        parser.error(f\"give {len(RECORDED_INPUTS)} input file(s)\")\n    data = None\n    formulas = []  # the formula columns (name, expression), recomputed after each correction\n\n    # 1. Import z.csv\n    data = qz.load(args.inputs[0])\n    raw = data  # the uncorrected base that corrections start from\n    roles = qz.seed_error_roles(data)  # the error-column roles the app gives the file on import\n\n    # 2. Add column dbl\n    base = data  # the worksheet before its formula columns\n    formulas.append({\"name\": \"dbl\", \"expr\": \"2 * A\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 3. Add column rate\n    formulas.append({\"name\": \"rate\", \"expr\": \"A / x\", \"unit\": \"Ω/Hz\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 4. Add column reA\n    formulas.append({\"name\": \"reA\", \"expr\": \"re(A)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 5. Add column imA\n    formulas.append({\"name\": \"imA\", \"expr\": \"im(A)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 6. Add column cjB\n    formulas.append({\"name\": \"cjB\", \"expr\": \"conj(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 7. Add column absB\n    formulas.append({\"name\": \"absB\", \"expr\": \"abs(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 8. Add column argB\n    formulas.append((\"argB\", \"arg(B)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 9. Add column mag\n    formulas.append({\"name\": \"mag\", \"expr\": \"abs(complex(A, B))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 10. Add column bad\n    # the app added this column WITHOUT a unit: its operands' units contradicted each other\n    # the app added this column WITHOUT a unit: its operands' units contradicted each other\n    formulas.append((\"bad\", \"A + x\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 11. Add column smooth\n    formulas.append({\"name\": \"smooth\", \"expr\": \"savgol(A, 3, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 12. Add column peak\n    formulas.append({\"name\": \"peak\", \"expr\": \"cummax(B)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 13. Add column top\n    formulas.append({\"name\": \"top\", \"expr\": \"movmax(A, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 14. Add column edge\n    formulas.append({\"name\": \"edge\", \"expr\": \"savgol(A, 3, 1, mirror)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 15. Add column fill\n    formulas.append({\"name\": \"fill\", \"expr\": \"savgol(A, 3, 1, constant, -2.5)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 16. Add column pf\n    formulas.append({\"name\": \"pf\", \"expr\": \"percfilt(A, 3, 50, mirror)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 17. Add column lowp\n    formulas.append({\"name\": \"lowp\", \"expr\": \"fftlow(B, 0.3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 18. Add column band\n    formulas.append({\"name\": \"band\", \"expr\": \"fftband(A, 0.1, 0.4)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 19. Add column lo\n    formulas.append({\"name\": \"lo\", \"expr\": \"lowess(A, 0.8, 3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 20. Add column avg3\n    formulas.append({\"name\": \"avg3\", \"expr\": \"movavg(A, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 21. Add column sd3\n    formulas.append({\"name\": \"sd3\", \"expr\": \"movsd(B, 1, 1)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 22. Add column slp\n    formulas.append((\"slp\", \"movslope(A, 2, 2)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 23. Add column ema\n    formulas.append({\"name\": \"ema\", \"expr\": \"emovavg(A, 3)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 24. Add column Z (re)\n    formulas.append({\"name\": \"Z (re)\", \"expr\": \"re(complex(A, B) * exp(complex(0, x / 1e4)))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 25. Add column Z (im)\n    formulas.append({\"name\": \"Z (im)\", \"expr\": \"im(complex(A, B) * exp(complex(0, x / 1e4)))\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 26. Add column twiceE\n    formulas.append({\"name\": \"twiceE\", \"expr\": \"2 * A\", \"unit\": \"Ω\"})\n    # its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns\n    formulas.append({\"name\": \"σ(twiceE)\", \"expr\": \"abs(2 * C)\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 27. Add column prodE\n    formulas.append({\"name\": \"prodE\", \"expr\": \"A * B\", \"unit\": \"Ω²\"})\n    # its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns\n    formulas.append({\"name\": \"σ(prodE)\", \"expr\": \"abs(B * C)\", \"unit\": \"Ω²\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 28. Add column lnE\n    formulas.append((\"lnE\", \"log(A)\"))\n    # its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns\n    formulas.append((\"σ(lnE)\", \"abs(1 / A * C)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 29. Add column rootE\n    # the app added this column WITHOUT a unit: its operands' units contradicted each other\n    # the app added this column WITHOUT a unit: its operands' units contradicted each other\n    formulas.append((\"rootE\", \"sqrt(A) + exp(A / 100)\"))\n    # its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns\n    formulas.append((\"σ(rootE)\", \"abs((1 / (2 * sqrt(A)) + exp(A / 100) * 0.01) * C)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 30. Add column scaled\n    formulas.append((\"scaled\", \"A * 2\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    # 31. Add column shifted\n    formulas.append({\"name\": \"shifted\", \"expr\": \"A + (-1.25e-7) * x\", \"unit\": \"Ω\"})\n    data = qz.add_formula_columns(base, formulas)\n\n    # 32. Add column fitE\n    formulas.append((\"fitE\", \"A * 0.5 + x * (-1.25e-7)\"))\n    # its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns\n    formulas.append((\"σ(fitE)\", \"abs(0.5 * C)\"))\n    data = qz.add_formula_columns(base, formulas)\n\n    if data is None:\n        print(\"nothing to save: no step loaded data\")\n        return 1\n    qz.save_table(data, args.out, overwrite=True, protect=args.inputs)  # replaces --out, never an input\n    print(f\"saved {args.out}\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
 }

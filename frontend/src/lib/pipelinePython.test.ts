@@ -226,7 +226,7 @@ describe("pipelineToPython", () => {
     expect(pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: "A*2", derived: true, unit: "", unitExpr: "A*2" })])).toContain('formulas.append(("t", "A*2"))');
     // Anything the script cannot redo stays app-only, each with its own reason (fail closed).
     const refusals: [Record<string, unknown>, string][] = [
-      [{ propagate: true, unit: "", unitExpr: "A*2" }, "its propagated error column is evaluated only in the app (quantized.api has no error propagation)"],
+      [{ propagate: true, unit: "", unitExpr: "A*2" }, "it was recorded before its propagated error formula was kept, so the script cannot add the error column"],
       [{}, "it was recorded before its unit was kept"],
       [{ unit: "V", unitExpr: "A" }, "its formula was edited after the app worked out its unit"],
     ];
@@ -237,7 +237,11 @@ describe("pipelineToPython", () => {
       expect(s, why).not.toContain("qz.apply_corrections"); // the steps after it do not run
     }
     const fitRef = pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: 'fitval("Linear", "m") * A', derived: true, unit: "", unitExpr: 'fitval("Linear", "m") * A' }), later()]);
-    expect(fitRef).toContain("NOT REPRODUCED: derived column: it reads a fitted value, fit(), a snapshot of a fit held in the app");
+    expect(fitRef).toContain("NOT REPRODUCED: derived column: it evaluates a fitted model, fitval(), which the script cannot");
+    // fit("Model", "p") is written as the number the step kept; without it, refused.
+    const fitConst = (extra: Record<string, unknown>) => pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: 'fit("Linear", "m") * A', derived: true, unit: "", unitExpr: 'fit("Linear", "m") * A', ...extra })]);
+    expect(fitConst({ fits: [{ model: "Linear", paramNames: ["m", "b"], params: [-3, 1] }] })).toContain('formulas.append(("t", "(-3) * A"))');
+    expect(fitConst({})).toContain("NOT REPRODUCED: derived column: it reads a fitted value, fit(), and the step did not keep the fit's numbers");
     const frozen = pipelineToPython([imported(), makeStep("expression", "Freeze Copy of a", "", { id: "ds-9" })]);
     expect(frozen).toContain("NOT REPRODUCED: this worksheet operation has no quantized.api equivalent");
     const paste = pipelineToPython([makeStep("import", "Paste pasted data 1", 'qz.pasteData("pasted data 1")', { name: "pasted data 1" })]);

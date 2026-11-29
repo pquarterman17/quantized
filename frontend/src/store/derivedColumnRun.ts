@@ -17,6 +17,8 @@ import { deriveColumns, type DeriveRequest } from "../lib/derivedColumn";
 import { inferErrorBindings } from "../lib/errorRoles";
 import { baseColumns, referencedColumns } from "../lib/formula";
 import { lit } from "../lib/macro";
+import { keptFits } from "../lib/pipelineFitRefs";
+import { constantArgumentRefusal } from "../lib/setColumnValues";
 import { recalcNodes, wouldCreateCycle } from "../lib/recalc";
 import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
 import type { ComputedColumn, Dataset } from "../lib/types";
@@ -99,6 +101,12 @@ export async function addDerivedColumn(
     // A live graph's sheet is rebuilt from its sources: the column would be lost.
     if (ds.linkedCurves) return { ok: false, error: LINKED_GRAPH_EDIT_NOTICE };
     if (ds.protectedSheet) return { ok: false, error: PROTECTED_NOTICE };
+    // A constant-argument error (an even percfilt window…) is refused here, before anything is
+    // added or recorded: the same predicate Set Column Values refuses on, so the two entry points
+    // agree and no recorded step can stop the exported script. A value-level error (a blank cell)
+    // still adds the column with its per-cell badge.
+    const refusal = constantArgumentRefusal(ds, get().datasets, req.expr);
+    if (refusal) return { ok: false, error: refusal };
     const a = analyse(ds, req);
     if (!a.ok) return a;
     const { columns, step } = a;
@@ -146,7 +154,11 @@ export async function addDerivedColumn(
           // belongs to THIS formula, so a later edit of it is noticed.
           unit: added[0]?.unit ?? "",
           unitExpr: step.expr,
-          ...(step.propagate ? { propagate: true, sigmaName: added[1]?.name } : {}),
+          // The σ column is an ordinary formula over the inputs and their error columns (lib/derivedPropagate.ts),
+          // so the exported script can add it too: its text and unit are kept with the step (lib/pipelineDerived.ts).
+          // The numbers of the fit the formula reads (fit("M", "p")): the script writes each as a constant (lib/pipelineFitRefs.ts).
+          ...(keptFits(added[0]?.derived?.fits) ? { fits: keptFits(added[0]?.derived?.fits) } : {}),
+          ...(step.propagate ? { propagate: true, sigmaName: added[1]?.name, sigmaExpr: added[1]?.expr, sigmaUnit: added[1]?.unit ?? "" } : {}),
           ...(step.allowUnitMismatch ? { allowUnitMismatch: true } : {}),
         },
       },

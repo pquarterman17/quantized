@@ -9,15 +9,19 @@
 //     computed (`unit`, with the formula it was computed for, `unitExpr`) and
 //     the script writes it with `qz.add_formula_columns`' `{"unit": ...}` form;
 //   - fitted-value references, fit("Model", "p"): a snapshot of a fit held in
-//     the app, so they stay app-only (as the plain formula check already says
-//     of quoted text, here with the specific reason);
-//   - a propagated σ column (`propagate`): quantized.api has no first-order
-//     propagation, so it stays app-only.
+//     the app. The step keeps the snapshot's numbers and the script writes each
+//     reference as its number (lib/pipelineFitRefs.ts); fitval(), which runs the
+//     fitted model, stays app-only, with its reason;
+//   - a propagated σ column (`propagate`): its first-order, uncorrelated σ is
+//     itself an ordinary formula over the input and error columns
+//     (lib/derivedPropagate.ts), so the step keeps its text and unit and the
+//     script adds it as a second formula column: the same evaluator, the same
+//     numbers as the app. A step recorded before that text was kept stays app-only.
 // Fail closed: a step recorded before the unit was kept says so and is not run.
 
+import { headlessFormulaProblem } from "./formulaHeadless";
+import { inlineFitConstants } from "./pipelineFitRefs";
 import type { PipelineStep } from "./pipelineStep";
-
-const FIT_REF = /\bfit(val)?\s*\(/;
 
 export interface DerivedExport {
   /** Why the step cannot be exported. */
@@ -26,17 +30,49 @@ export interface DerivedExport {
   unit?: string;
   /** A comment line for the script. */
   note?: string;
+  /** The formula the script writes: the recorded one with each fit() parameter as its number. */
+  expr?: string;
+  /** The propagated σ column the script adds after the value column. */
+  sigma?: { name: string; expr: string; unit: string };
 }
 
 /** What the exporter does with a derived step (see the module doc). */
 export function derivedExport(p: PipelineStep["params"]): DerivedExport {
-  if (p.propagate === true) return { unmapped: "its propagated error column is evaluated only in the app (quantized.api has no error propagation)" };
-  if (typeof p.expr === "string" && FIT_REF.test(p.expr)) return { unmapped: "it reads a fitted value, fit(), a snapshot of a fit held in the app" };
+  const sigma = p.propagate === true ? sigmaOf(p) : undefined;
+  if (p.propagate === true && !sigma) return { unmapped: "it was recorded before its propagated error formula was kept, so the script cannot add the error column" };
+  const value = typeof p.expr === "string" ? inlineFitConstants(p.expr, p.fits) : undefined;
+  if (value && "problem" in value) return { unmapped: value.problem };
+  const sigmaFit = sigma ? inlineFitConstants(sigma.expr, p.fits) : undefined;
+  if (sigmaFit && "problem" in sigmaFit) return { unmapped: `its propagated error column: ${sigmaFit.problem}` };
+  const sigmaProblem = sigmaFit && "expr" in sigmaFit ? headlessFormulaProblem(sigmaFit.expr) : null;
+  if (sigmaProblem) return { unmapped: `its propagated error formula ${JSON.stringify(sigma?.expr)} is evaluated only in the app: ${sigmaProblem}` };
   if (typeof p.unit !== "string") return { unmapped: "it was recorded before its unit was kept, so the script cannot say which unit the app gave it" };
   if (p.unitExpr !== p.expr) return { unmapped: "its formula was edited after the app worked out its unit" };
-  return p.allowUnitMismatch === true
-    ? { unit: p.unit, note: "the app added this column WITHOUT a unit: its operands' units contradicted each other" }
-    : { unit: p.unit };
+  return {
+    unit: p.unit,
+    ...(value && "expr" in value && value.expr !== p.expr ? { expr: value.expr } : {}),
+    ...(p.allowUnitMismatch === true ? { note: "the app added this column WITHOUT a unit: its operands' units contradicted each other" } : {}),
+    ...(sigma ? { sigma: { ...sigma, expr: sigmaFit && "expr" in sigmaFit ? sigmaFit.expr : sigma.expr } } : {}),
+  };
+}
+
+/** What the script writes for a derived column: a `formulas.append(...)` argument per column, the value then its
+ *  propagated σ, each with the name it adds; a `note` entry is a comment line. */
+export function formulaAppends(name: unknown, expr: unknown, d: DerivedExport | null): { entry?: string; name?: string; note?: string }[] {
+  const out: { entry?: string; name?: string; note?: string }[] = [];
+  if (d?.note) out.push({ note: d.note });
+  out.push({ entry: formulaEntry(name, expr, d), ...(typeof name === "string" ? { name } : {}) });
+  if (d?.sigma) {
+    out.push({ note: "its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns" });
+    out.push({ entry: formulaEntry(d.sigma.name, d.sigma.expr, { unit: d.sigma.unit }), name: d.sigma.name });
+  }
+  return out;
+}
+
+/** The recorded σ column (name, formula, unit), or undefined for a step that kept none of them. */
+function sigmaOf(p: PipelineStep["params"]): DerivedExport["sigma"] {
+  const { sigmaName: name, sigmaExpr: expr, sigmaUnit: unit } = p;
+  return typeof name === "string" && name !== "" && typeof expr === "string" && expr !== "" && typeof unit === "string" ? { name, expr, unit } : undefined;
 }
 
 /** The Python for one `formulas.append(...)` argument: a (name, expression) pair, or, for a column that has a

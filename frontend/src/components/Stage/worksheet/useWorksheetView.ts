@@ -34,7 +34,7 @@
 // (`claimForPlotIntent`) so they can never silently retarget a plot showing
 // an unrelated dataset.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { copyText, tableToTSV } from "../../../lib/clipboard";
 import { categoricalLevels } from "../../../lib/categorical";
@@ -45,6 +45,7 @@ import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
 import { autofitColWidth, clampColWidth } from "../../../lib/gridwindow";
 import { excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import { planSelectionPlot } from "../../../lib/plotSelectionX";
+import { useFormulaBar } from "./useFormulaBar";
 import { useShownSelection } from "./useColumnVisibility";
 import { useWorksheetBlockOps, type BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetStats } from "./useWorksheetStats";
@@ -224,15 +225,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   const keepOnlySelectedRows = () => (plotLinked ? legacyKeepOnly() : legacyKeepOnly(selectionKey));
 
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
-  const [formula, setFormula] = useState("");
-  const [colName, setColName] = useState("");
-  // #6: addColumn is async (commitColumn), and the formula/name boxes clear
-  // only once it settles — a ref (synchronous, unlike useState) so a SECOND
-  // Enter/click arriving before the first render sees it too, not just the
-  // eventual one.
-  const addPendingRef = useRef(false);
-  const [addColumnPending, setAddColumnPending] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const { formula, setFormula, colName, setColName, addColumn, addColumnPending, err } = useFormulaBar(ds, setStatus);
   const [showStats, setShowStats] = useState(false);
   const [filterCol, setFilterCol] = useState("");
   const [filterOp, setFilterOp] = useState(">");
@@ -433,31 +426,6 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     };
     if (resolvePendingEdit(useApp.getState, ds, "copying a row", apply)) return;
     apply(ds);
-  }
-
-  // P2.5: every new column goes through the lazy derived-expression path
-  // (store/derivedColumnRun.ts): unit derived from the operands, fitted values
-  // resolved, optional propagated σ bound as its error — or refused, with why.
-  async function commitColumn(name: string, expr: string, errors: boolean): Promise<boolean> {
-    const { addDerivedColumn } = await import("../../../store/derivedColumnRun");
-    const r = await addDerivedColumn(ds.id, { name, expr, propagate: errors });
-    if (r.ok) setStatus(r.message);
-    setErr(r.ok ? (r.warning ?? null) : r.error); // added with a warning (audit #17): inline too
-    return r.ok;
-  }
-
-  function addColumn(propagate: boolean) {
-    if (addPendingRef.current) return; // #6: ignore a repeat Enter/click while one is in flight
-    addPendingRef.current = true;
-    setAddColumnPending(true);
-    setErr(null);
-    void commitColumn(colName, formula, propagate).then((ok) => {
-      addPendingRef.current = false;
-      setAddColumnPending(false);
-      if (!ok) return;
-      setFormula("");
-      setColName("");
-    });
   }
 
   const toggleSort = (col: number) =>

@@ -7,7 +7,7 @@
 
 import { compileFormula } from "./formula";
 import { headlessFormulaProblem } from "./formulaHeadless";
-import { derivedExport, formulaEntry } from "./pipelineDerived";
+import { derivedExport, formulaAppends } from "./pipelineDerived";
 import { sheetStepEmit } from "./pipelineSheetSteps";
 import { resampleScriptParams, sigopScriptParams } from "./transformScriptParams";
 import { channelIndexOf } from "./formulaRename";
@@ -260,8 +260,9 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
   }
   const derived = p.derived === true ? derivedExport(p) : null;
   if (derived?.unmapped) return { lines: [], changesData: true, unmapped: `derived column: ${derived.unmapped}` };
-  const problem = headlessFormulaProblem(p.expr);
-  if (problem) return { lines: [], changesData: true, unmapped: `formula ${JSON.stringify(p.expr)} is evaluated only in the app: ${problem}` };
+  const expr = derived?.expr ?? p.expr; // a fit() parameter is written as its number (lib/pipelineFitRefs.ts)
+  const problem = headlessFormulaProblem(expr);
+  if (problem) return { lines: [], changesData: true, unmapped: `formula ${JSON.stringify(expr)} is evaluated only in the app: ${problem}` };
   // An edit records only the NEW name and formula (a rename loses the old
   // name), and the app's own Run pipeline re-adds it as a column: refused,
   // like quantized/recipe_run.py's is_formula_edit.
@@ -271,8 +272,9 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
   const lines = g.formulas.length ? [] : [`${I}base = data  # the worksheet before its formula columns`];
   // A derived column carries the unit the app computed for it (lib/pipelineDerived.ts).
   if (derived?.note) lines.push(comment(derived.note));
-  lines.push(`${I}formulas.append(${formulaEntry(p.name, p.expr, derived)})`);
-  g.formulas.push(p.name);
+  const added = formulaAppends(p.name, expr, derived); // the value column, then its propagated σ column
+  lines.push(...added.map((a) => (a.note ? comment(a.note) : `${I}formulas.append(${a.entry})`)));
+  g.formulas.push(...added.flatMap((a) => (a.name ? [a.name] : [])));
   if (typeof p.errorOf === "string") lines.push(comment(`bound as column ${p.errorOf}'s error bars in the app; the binding is not applied here`));
   lines.push(`${I}data = qz.add_formula_columns(base, formulas)`);
   return { lines, changesData: true };
