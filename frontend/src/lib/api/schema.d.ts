@@ -17977,6 +17977,8 @@ export interface components {
             datasets: {
                 [key: string]: unknown;
             }[];
+            /** Equation */
+            equation?: string | null;
             /** Error Datasets */
             error_datasets?: {
                 [key: string]: unknown;
@@ -17992,8 +17994,11 @@ export interface components {
             layer_names: string[];
             /** Lower */
             lower?: (number | null)[] | null;
-            /** Model */
-            model: string;
+            /**
+             * Model
+             * @default
+             */
+            model?: string;
             /** P0 */
             p0?: (number | null)[] | null;
             /** Upper */

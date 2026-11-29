@@ -25151,6 +25151,17 @@
             "title": "Datasets",
             "type": "array"
           },
+          "equation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equation"
+          },
           "error_datasets": {
             "anyOf": [
               {
@@ -25214,6 +25225,7 @@
             "title": "Lower"
           },
           "model": {
+            "default": "",
             "title": "Model",
             "type": "string"
           },
@@ -25322,8 +25334,7 @@
         "required": [
           "datasets",
           "layer_names",
-          "x_values",
-          "model"
+          "x_values"
         ],
         "title": "StackFitRequest",
         "type": "object"
