@@ -250,7 +250,9 @@ test.describe("P4.2 regression matrix — screen canvas", () => {
     await load(page, "break");
     const s = await settledScreen(page, 2, [1, 1]);
     expect(s.seams, "one seam between the panels").toBe(1);
-    expect(s.legend, "a break view mounts no legend").toBeNull();
+    // #1288: an X-break row draws one legend on screen, as the export draws it (the golden's decor.legend.show).
+    expect(g.decor.legend.show, "the golden shows a legend").toBe(true);
+    expect(s.legend, "a break view mounts one legend, as the export").not.toBeNull();
     const [lo, hi] = g.axes.x.limits!;
     const ranges: [number, number][] = [[lo, g.xBreaks[0][0]], [g.xBreaks[0][1], hi]];
     const ser = g.series[0];
