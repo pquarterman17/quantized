@@ -5,6 +5,7 @@
 // — one source of truth for the script export and the pipeline runner. Pure
 // (no React / store / fetch).
 
+import { fitStartArgs } from "./pipelineFitArgs";
 import { compileFormula } from "./formula";
 import { headlessFormulaProblem } from "./formulaHeadless";
 import { derivedExport, formulaAppends } from "./pipelineDerived";
@@ -63,7 +64,7 @@ export const STEP_FIELDS: Record<string, { key: string; label: string }[]> = {
  *  rather than applied to a model they do not describe. */
 export function fitParamsForEdit(step: PipelineStep, params: Record<string, unknown>): Record<string, unknown> {
   if (step.kind !== "fit" || params.model === step.params.model) return params;
-  const { lower: _l, upper: _u, fixed: _f, ...rest } = params;
+  const { lower: _l, upper: _u, fixed: _f, autoStart: _a, ...rest } = params;
   return { ...rest, p0: null };
 }
 
@@ -205,9 +206,7 @@ function fitLines(n: number, p: Record<string, unknown>, label: string): Emit {
   // `p0` (null = the model's own starts) is recorded since gap audit 4 lane E;
   // a step without the key cannot say whether the user edited the starts.
   const recorded = Object.hasOwn(p, "p0");
-  const starts = Array.isArray(p.p0)
-    ? ["p0", "lower", "upper", "fixed"].filter((k) => Array.isArray(p[k])).map((k) => `, ${k}=${py(p[k])}`).join("")
-    : "";
+  const starts = fitStartArgs(p, py);
   const x = typeof p.xKey === "number" ? `data.column(${p.xKey})` : "data.time";
   const lines = [
     `${I}x, y = np.asarray(${x}, dtype=float), np.asarray(data.column(${p.yKey}), dtype=float)`,

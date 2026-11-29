@@ -51,6 +51,12 @@ describe("pipelineToPython", () => {
     expect(script).toBe(readFileSync(FIXTURE, "utf8"));
   });
 
+  it("exports an automatic start as None, so the script guesses from its own data (U3)", () => {
+    const fit = makeStep("fit", "Fit Linear", "qz.fit()", { model: "Linear", xKey: null, yKey: 0, p0: [3, 0.25], autoStart: [0] });
+    const s = pipelineToPython([imported(), fit]);
+    expect(s).toContain("qz.fit_model(\"Linear\", x[keep], y[keep], p0=[None, 0.25])");
+  });
+
   it("is what the Pipeline panel and Macro card export", () => {
     expect(pipelineToScript(STEPS)).toBe(pipelineToPython(STEPS));
   });

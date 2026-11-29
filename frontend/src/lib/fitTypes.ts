@@ -94,6 +94,10 @@ export interface FitSpec {
   /** Starting values actually used. Absent = the model's registry defaults, so
    *  an untouched fit records nothing and stays lean. */
   p0?: number[];
+  /** Indices of `p0` entries the user never typed: the automatic guess made on
+   *  the data that was fitted. A replay on other data guesses again (lib/fitAutoStart.ts)
+   *  instead of reusing that first dataset's guess. Recorded in a fit STEP only. */
+  autoStart?: number[];
   /** Parameter bounds, `null` where unbounded — JSON has no Infinity literal,
    *  and leaning on `JSON.stringify`'s silent Infinity→null is how a bound
    *  turns into garbage on the round trip. */

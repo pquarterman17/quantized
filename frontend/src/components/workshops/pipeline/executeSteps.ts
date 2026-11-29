@@ -6,6 +6,7 @@
 import { fitModel } from "../../../lib/api";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { FIT_SUBSET_MISMATCH, fitDataForSpec } from "../../../lib/fitselection";
+import { replayStarts } from "../../../lib/fitAutoStart";
 import { fitReplayRefusal } from "../../../lib/fitReplayRefusal";
 import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
@@ -245,7 +246,7 @@ export async function executeSteps(
             // Curve Fit sent them (useCurveFit), so this run and the exported
             // script fit the same thing (tests/test_pipeline_fit_parity.py).
             ...(spec.p0
-              ? { p0: spec.p0, lower: spec.lower, upper: spec.upper, ...(spec.fixed?.some(Boolean) ? { fixed: spec.fixed } : {}) }
+              ? { p0: await replayStarts(spec, pairs.x, pairs.y), lower: spec.lower, upper: spec.upper, ...(spec.fixed?.some(Boolean) ? { fixed: spec.fixed } : {}) }
               : {}),
             // A step recorded under the old statistics replays under them.
             ...statsVersionField(spec),
