@@ -6,7 +6,7 @@
 // row withholds it instead of showing it stale. "Add as dataset" goes through
 // the shared result lifecycle (one undo step, no duplicates, stale on change).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
@@ -121,6 +121,13 @@ export function useCurveMeasure(): CurveMeasureState {
   const rangeKey = measureRangeKey(item);
   // Open in Curve measurements: the recorded range; one that no longer fits refuses the run.
   const replayBlock = useRestoredRange("curve-measure", active, item, recordedRange(rec?.fitRange), xCol < 0 ? null : xCol, measureWords(settings.mode), rangeKey);
+  // "Whole data" releases a refused reopen: the refusal line it left in `error` goes with it, not at the next run.
+  const lastBlock = useRef<string | null>(null);
+  useEffect(() => {
+    const released = !replayBlock ? lastBlock.current : null; // read now: the updater below runs after the ref moves on
+    if (released) setError((e) => (e === released ? null : e));
+    lastBlock.current = replayBlock;
+  }, [replayBlock]);
   const fpA = useMemo(() => fingerprintOf(active), [active]);
   const fpB = useMemo(() => fingerprintOf(bData), [bData]);
   const s = settings;

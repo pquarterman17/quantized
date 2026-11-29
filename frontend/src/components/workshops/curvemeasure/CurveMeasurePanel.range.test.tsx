@@ -149,8 +149,8 @@ describe("Curve measurements over a chosen range", () => {
     fireEvent.click(header());
     expect(screen.getByRole("button", { name: "Whole data" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
-    await measure(); // the earlier refusal line stays until the next run, which now measures
-    expect(screen.queryByText(/cannot be replayed/)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/cannot be replayed/)).toBeNull()); // the refusal line clears with the release, not at the next run
+    await measure();
     expect(sent().x).toEqual(T.filter((_, i) => !fixture.excludedRows.includes(i)));
     expect(screen.getByRole("button", { name: "Whole data" })).toBeDisabled(); // nothing left to release
   });

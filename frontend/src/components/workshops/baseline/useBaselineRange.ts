@@ -43,5 +43,6 @@ export function useBaselineRange(active: Dataset | null, recorded: RecordedRange
   const key = item && hasBaselineSubset(item) ? JSON.stringify([item.range, item.rowRange, item.rowIds]) : "";
   // Open in Baseline: the recorded range; one that no longer fits stays refused until another is chosen.
   const replayBlock = useRestoredRange("baseline", active, item, recorded, xKey, BASELINE_WORDS, key);
-  return { key, replayBlock };
+  // A refusal is part of what the estimate was computed under: releasing it ("Whole data") changes the key, so the old refusal is dropped at once.
+  return { key: replayBlock ? `${key}#refused` : key, replayBlock };
 }
