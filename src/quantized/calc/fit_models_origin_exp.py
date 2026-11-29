@@ -20,8 +20,12 @@ ExpGrow2    y0 + sum_i Ai*exp((x-x0)/ti), i = 1..2              y0 x0 A1 t1 A2 t
 ==========  ==================================================  ==================
 
 Checked against https://www.originlab.com/doc/Origin-Help/<Name>-FitFunc for
-each name. Origin sets no bounds on any of them except ExpGrow1 (t1 > 0), and
-the registry mirrors that. One naming note: the ExpDec1 help page lists its
+each name. Origin sets no bounds on any of them except ExpGrow1 (t1 > 0) and
+ExpGrow2 (t1, t2 > 0; the registry's ``ExpGrow`` alias carries the same), and the
+registry mirrors that. The bounds are the Curve Fit table's pre-filled minimums,
+not a domain (``hard``): a fit made before ExpGrow2 had them records no bounds and
+replays and recomputes unbounded, exactly as it ran. One naming note: the ExpDec1
+help page lists its
 parameters as "y0, A, t" while its own derived-parameter formulas use t1; the
 registry uses y0, A1, t1, consistent with ExpDec2/ExpDec3.
 
@@ -69,6 +73,10 @@ def make_exp_sum(n_terms: int, *, offset: bool, growth: bool) -> ModelFn:
     return fcn
 
 
+# Origin's t > 0 growth functions (ExpGrow is its alias of ExpGrow2).
+_POSITIVE_T = ("ExpGrow1", "ExpGrow2", "ExpGrow")
+
+
 def _register(name: str, n_terms: int, *, offset: bool, growth: bool) -> None:
     names = ["y0"] + (["x0"] if offset else [])
     p0: list[float] = [0.0] + ([0.0] if offset else [])
@@ -76,7 +84,7 @@ def _register(name: str, n_terms: int, *, offset: bool, growth: bool) -> None:
     for i in range(1, n_terms + 1):
         names += [f"A{i}", f"t{i}"]
         p0 += [1.0, float(i)]
-        lb += [-_INF, 0.0 if name in ("ExpGrow1", "ExpGrow") else -_INF]
+        lb += [-_INF, 0.0 if name in _POSITIVE_T else -_INF]
     register_model(name, EXPONENTIAL, make_exp_sum(n_terms, offset=offset, growth=growth),
                    names, p0, lb, [_INF] * len(names))
 

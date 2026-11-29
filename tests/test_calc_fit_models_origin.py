@@ -69,7 +69,7 @@ ORIGIN_LOWER_BOUNDS: dict[str, dict[str, float]] = {
     "Gauss": {"w": 0}, "GaussAmp": {"w": 0}, "Lorentz": {"w": 0},
     "Voigt": {"wG": 0, "wL": 0}, "PsdVoigt1": {"w": 0}, "PsdVoigt2": {"wG": 0, "wL": 0},
     "LogNormal": {"xc": 0, "w": 0}, "Asym2Sig": {"w1": 0, "w2": 0, "w3": 0},
-    "ExpGrow1": {"t1": 0},
+    "ExpGrow1": {"t1": 0}, "ExpGrow2": {"t1": 0, "t2": 0},
     "Hill": {"Vmax": 0, "k": 0, "n": 0}, "Hill1": {"k": 0, "n": 0},
     "MichaelisMenten": {"Vmax": 0, "Km": 0}, "Logistic (Origin)": {"p": 0},
     "Logistic5": {"s": 0}, "SLogistic1": {"xc": 0}, "SGompertz": {"a": 0, "k": 0},

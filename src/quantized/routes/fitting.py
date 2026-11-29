@@ -30,7 +30,7 @@ from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_held_starts
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fit_scan import scan_models
-from quantized.calc.fit_start_fallback import fit_with_start_fallback
+from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
 from quantized.calc.fitting import curve_fit
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._datasetrows import XYSource, source_xy, source_xyw
@@ -139,6 +139,13 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         if auto and not (req.fixed and any(req.fixed)):
             result = fit_with_start_fallback(
                 run, p0, FIT_MODELS[req.model]["p0"], x, y, weighted=weights is not None
+            )
+        elif not (req.fixed and any(req.fixed)):
+            # The user's own start stands, but a fit that stalled on it is not
+            # presented as converged (calc.fit_start_fallback).
+            result = flag_stalled_user_start(
+                run, run(p0), lambda: auto_guess(req.model, x, y),
+                FIT_MODELS[req.model]["p0"], x, y, weighted=weights is not None,
             )
         else:
             result = run(p0)
