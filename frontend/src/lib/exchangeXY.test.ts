@@ -82,9 +82,9 @@ describe("the screen leg of the exchange wire table", () => {
     expect(opts(c, true).scales!.x.ori).toBe(1);
   });
 
-  it("keeps the drag tools, and switches wheel zoom off, as on a horizontal bar graph", () => {
+  it("keeps the drag tools and wheel zoom, as on a horizontal bar graph", () => {
     const given = { tool: "pan" as const, wheelZoom: true, exchangeXY: true };
-    expect(orientArgs(given)).toMatchObject({ tool: "pan", wheelZoom: false });
+    expect(orientArgs(given)).toMatchObject({ tool: "pan", wheelZoom: true });
     expect(orientArgs({ ...given, exchangeXY: false }).tool).toBe("pan");
   });
 });

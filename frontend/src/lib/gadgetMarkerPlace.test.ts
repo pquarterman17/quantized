@@ -87,17 +87,12 @@ describe("gadget markers on a second Y axis", () => {
   });
 });
 
-describe("gadget markers on views that move or turn the curve", () => {
-  it("a turned plot (exchanged axes) hides every marker and says why", () => {
+describe("gadget markers on views that move the curve", () => {
+  it("a turned plot (exchanged axes or horizontal bars) no longer hides a marker", () => {
     useApp.setState({ exchangeXY: true });
-    const { ctx } = drawn(level(0, 1.5));
-    expect(ctx.arc).not.toHaveBeenCalled();
-    expect(measureWhy(useApp.getState(), level(0, 1.5))).toMatch(/turned/);
-  });
-
-  it("horizontal bars turn the plot too", () => {
-    useApp.setState({ seriesStyles: { 0: { bars: "horizontal" } as never } });
-    expect(measureWhy(useApp.getState(), level(0, 1.5))).toMatch(/turned/);
+    expect(measureWhy(useApp.getState(), level(0, 1.5))).toBeNull();
+    useApp.setState({ exchangeXY: false, seriesStyles: { 0: { bars: "horizontal" } as never } });
+    expect(measureWhy(useApp.getState(), level(0, 1.5))).toBeNull();
   });
 
   it("a waterfall hides the lifted curves' markers but not the first curve's", () => {

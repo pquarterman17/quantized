@@ -63,12 +63,12 @@ describe("GadgetMeasureChip", () => {
     expect(render(<GadgetMeasureChip gadget={{ ...none, error: "x" }} />).container.textContent).not.toContain("no intersection");
   });
 
-  it("says why the plot shows no rings when the view is turned or a waterfall lifts the curve", () => {
+  it("says why the plot shows no rings when a waterfall lifts the curve (a turned plot still shows them)", () => {
     measured({ mode: "risetime", r: STEP }); // curve A = channel 0, the first plotted
     const text = () => render(<GadgetMeasureChip gadget={chip({ mode: "risetime" })} />).container.textContent;
     expect(text()).not.toContain("markers hidden");
     useApp.setState({ exchangeXY: true });
-    expect(text()).toContain("markers hidden: the plot is turned");
+    expect(text()).not.toContain("markers hidden");
     useApp.setState({ exchangeXY: false, waterfall: 0.5, yKeys: [1, 0] });
     measured({ mode: "risetime", r: STEP }); // A = channel 0 is now the second drawn curve
     expect(text()).toContain("markers hidden: the waterfall lifts that curve");

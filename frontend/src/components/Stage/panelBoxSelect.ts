@@ -5,17 +5,19 @@
 import type uPlot from "uplot";
 
 import type { PanelBoxPick } from "../../lib/panelBoxRows";
+import type { PlotPayload } from "../../lib/plotdata";
 
 /** The layouts a box can be drawn in. */
 export type PanelKind = "facet" | "break" | "stack" | "spatial";
 
 /** A box drawn in panel `index` of a `kind` layout (an x band when `pick.y` is absent). */
-export type PanelBoxHandler = (kind: PanelKind, index: number, pick: PanelBoxPick) => void;
+/** `panel` is the payload the panel draws: a stack panel names its rows from it (`lib/stackBoxRows.ts`). */
+export type PanelBoxHandler = (kind: PanelKind, index: number, pick: PanelBoxPick, panel?: PlotPayload) => void;
 
 /** `buildOpts`'s `onRangeSelect` for panel `index`: the drag's data-coordinate band or box, to `onBox`. */
 export const panelRangeSelect =
-  (onBox: PanelBoxHandler | undefined, kind: PanelKind, index: number) =>
-  (onBox ? (x0: number, x1: number, y?: [number, number]) => onBox(kind, index, { x0, x1, ...(y ? { y } : {}) }) : undefined);
+  (onBox: PanelBoxHandler | undefined, kind: PanelKind, index: number, panel?: PlotPayload) =>
+  (onBox ? (x0: number, x1: number, y?: [number, number]) => onBox(kind, index, { x0, x1, ...(y ? { y } : {}) }, panel) : undefined);
 
 /** `opts.hooks` with `setScale` added, keeping the box tool's drag-end and live-box hooks `buildOpts` made. */
 export function withBoxHooks(opts: uPlot.Options, setScale: NonNullable<uPlot.Hooks.Arrays["setScale"]>): uPlot.Hooks.Arrays {
