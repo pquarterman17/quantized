@@ -34,11 +34,11 @@ const lorentz: FitModel = {
 };
 
 describe("rowsFromModel", () => {
-  it("seeds from the registry defaults", () => {
+  it("seeds bounds from the registry and leaves every start blank (automatic)", () => {
     expect(rowsFromModel(gauss)).toEqual([
-      { name: "amp", start: "1", min: "", max: "", fixed: false },
-      { name: "center", start: "0", min: "", max: "", fixed: false },
-      { name: "sigma", start: "1", min: "0", max: "", fixed: false },
+      { name: "amp", start: "", min: "", max: "", fixed: false },
+      { name: "center", start: "", min: "", max: "", fixed: false },
+      { name: "sigma", start: "", min: "0", max: "", fixed: false },
     ]);
   });
 
@@ -72,7 +72,7 @@ describe("rowsForModel", () => {
 
   it("does not carry the previous model's untouched defaults as if they were edits", () => {
     const next = rowsForModel(lorentz, rowsFromModel({ ...gauss, p0: [5, 3, 1] }), { ...gauss, p0: [5, 3, 1] });
-    expect(next.find((r) => r.name === "amp")?.start).toBe("2"); // Lorentzian's own seed, not Gaussian's 5
+    expect(next.find((r) => r.name === "amp")?.start).toBe(""); // still automatic, not Gaussian's 5
     expect(rowsAreDefault(next, lorentz)).toBe(true);
   });
 
@@ -87,7 +87,7 @@ describe("resetRows", () => {
   it("discards edits", () => {
     const edited: FitParamRow[] = [{ name: "amp", start: "99", min: "1", max: "2", fixed: true }];
     expect(resetRows(gauss)).not.toEqual(edited);
-    expect(resetRows(gauss)[0].start).toBe("1");
+    expect(resetRows(gauss)[0].start).toBe("");
   });
 });
 
@@ -157,7 +157,7 @@ describe("auto starts in an edited table", () => {
   // Live check: holding one parameter (or typing one start) sent the static
   // registry defaults for every other start (centre 0, width 1) and the fit
   // fell apart, while the untouched table fitted from the data-driven guess.
-  it("an unchosen start (blank or still the seeded default) takes the guess; typed and held ones do not", () => {
+  it("an unchosen (blank) start takes the guess; typed and held ones do not", () => {
     const rows = rowsFromModel(gauss);
     rows[0] = { ...rows[0]!, start: "5" }; // typed
     rows[2] = { ...rows[2]!, start: "" }; // cleared
@@ -179,6 +179,16 @@ describe("auto starts in an edited table", () => {
     const parsed = parseFitParams(rows, gauss, [5, 20, 1.5]);
     expect(parsed.error).toBeUndefined();
     expect(parsed.p0).toEqual([5, 12, 1.5]);
+  });
+});
+
+describe("a typed start always registers", () => {
+  // Pass 19: typing 1 into a start box that already showed 1 sent the automatic 0.30007.
+  it("a typed start equal to the model's registry default is used as typed, not replaced by the guess", () => {
+    const rows = rowsFromModel(gauss).map((r, i) => (i === 0 ? { ...r, start: String(gauss.p0[0]) } : r));
+    expect(autoStartRows(rows, gauss)).toEqual([1, 2]);
+    expect(rowsAreDefault(rows, gauss)).toBe(false);
+    expect(parseFitParams(rows, gauss, [0.30007, 7, 1.5]).p0).toEqual([gauss.p0[0], 7, 1.5]);
   });
 });
 

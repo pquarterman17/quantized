@@ -17,9 +17,9 @@ import type { FitModel, FitSpec } from "./types";
 
 export interface FitParamRow {
   name: string;
-  /** Starting value. Blank (or the seeded default) starts from the data-driven
-   *  guess when the caller supplies one (`parseFitParams`), else the model's
-   *  default. */
+  /** Starting value. Blank starts from the data-driven guess when the caller
+   *  supplies one (`parseFitParams`), else the model's default; any number
+   *  typed here is used as typed. */
   start: string;
   /** "" = unbounded. */
   min: string;
@@ -41,12 +41,16 @@ export interface ParsedFitParams {
   error?: string;
 }
 
-/** Seed rows from a model's registry defaults. */
+/** Seed rows from a model's registry defaults. The START is seeded BLANK, not with
+ *  the registry p0: a blank start means "automatic" (the data-driven guess, else the
+ *  model default), and a number in the box is always one the user typed and the fit
+ *  uses. Seeding the registry value used to make a typed start that happened to equal
+ *  it indistinguishable from the seed, so it was silently replaced by the automatic one. */
 export function rowsFromModel(model: FitModel | undefined): FitParamRow[] {
   if (!model) return [];
   return model.paramNames.map((name, i) => ({
     name,
-    start: String(model.p0[i] ?? 1),
+    start: "",
     min: model.lb[i] == null ? "" : String(model.lb[i]),
     max: model.ub[i] == null ? "" : String(model.ub[i]),
     fixed: false,
@@ -139,8 +143,7 @@ export function parseFitParams(
   return { p0, lower, upper, fixed };
 }
 
-/** Rows whose start the user did not choose — blank, or still the registry
- *  default the table was seeded with — and that are free (a held row keeps
+/** Rows whose start the user did not choose — blank — and that are free (a held row keeps
  *  the value it shows). In an EDITED table these start from the data-driven
  *  guess, exactly as every row does when the table is untouched: typing one
  *  start (or holding one parameter) used to send the static registry defaults
