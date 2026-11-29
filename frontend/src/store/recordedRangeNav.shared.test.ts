@@ -1,16 +1,20 @@
-// Reopening a result into a tool WITHOUT its own range (Tabulate and the like) is driven by state, never a timer: a tool
-// that was already open takes the recorded window at once; one that is opening takes it the moment it seeds its slot,
-// however long that takes; one that closes first gives up and says so. A range tool's slot is never touched.
+// Reopening a result into a tool WITHOUT its own range (Tabulate and the like) is driven by state, never a timer: the
+// recorded window is written at once (a tool that never seeds a slot of its own, Fit Y by X, reads it from there), and a
+// tool that seeds on mount, replacing the slot, gets it back the moment it seeds, however long that takes. One that
+// closes first is left alone. A range tool's slot is never touched.
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FIT_MODEL_PRODUCER } from "../lib/fitModelRecipe";
+import { TIME_SERIES_RESULT } from "../lib/toolResultKinds";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import type { Dataset } from "../lib/types";
 import { useAnalysisCommit } from "../components/workshops/resultcommit/useAnalysisCommit";
 import type { AnalysisOutputCommit } from "./analysisOutputCommit";
 import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection, worksheetSelection } from "./analysisSelection";
 import { reopenOnRecordedRows } from "./recordedRangeNav";
+import { rangeToolOfProducer } from "./savedRowRange";
 import { useApp } from "./useApp";
 import { openWorksheetRowRange } from "./worksheetAnalysisHandoff";
 
@@ -50,14 +54,22 @@ const reopen = (saved: ReturnType<typeof savedUnderRows>) =>
   reopenOnRecordedRows(saved.saved, saved.meta, () => { open.on = true; }, () => open.on);
 
 describe("a tool without its own range", () => {
-  it("that is opening takes the window the moment it seeds, however long that takes (no timer)", () => {
+  it("that is opening holds the window at once and again after its mount's seed, however long that takes (no timer)", () => {
     const saved = savedUnderRows();
     expect(reopen(saved)).toBe(true);
-    expect(window_()).toBeNull(); // nothing to fill yet
+    expect(window_()).toEqual(WINDOW); // a tool that never seeds reads it from here
     vi.advanceTimersByTime(60_000); // far past the old 1.5 s wait
-    expect(useApp.getState().status).not.toMatch(/did not take/);
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); }); // the tool mounts and seeds its slot
+    expect(useApp.getState().status).toMatch(/reopened on the recorded rows 2-4/);
+    act(() => { seedAnalysisSelection("tabulate", "tool-default"); }); // the tool mounts and seeds its slot, with no window
     expect(window_()).toEqual(WINDOW);
+  });
+
+  it("says it reopened on the recorded rows only once the slot holds them, even with no worksheet selection at all", () => {
+    const saved = savedUnderRows();
+    useApp.getState().setStatus("");
+    reopen(saved);
+    expect(window_()).toEqual(WINDOW);
+    expect(useApp.getState().status).toMatch(/reopened on the recorded rows 2-4/);
   });
 
   it("that was already open takes the window at once", () => {
@@ -78,12 +90,11 @@ describe("a tool without its own range", () => {
     expect(window_()).toEqual(WINDOW);
   });
 
-  it("that closes before it seeded gives up, says so, and applies nothing to a later selection", () => {
+  it("that closes before it seeded is left alone: a later selection gets no window", () => {
     const saved = savedUnderRows();
     reopen(saved);
     open.on = false; // closed before it ever mounted
     act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
-    expect(useApp.getState().status).toMatch(/did not take the recorded rows/);
     expect(window_()).toBeNull();
     act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
     expect(window_()).toBeNull();
@@ -97,5 +108,13 @@ describe("a tool without its own range", () => {
     act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
     expect(window_()).toEqual(WINDOW);
     expect(toolSelectionOf(useAnalysisSelection.getState(), "peaks")?.items[0]?.rowRange).toEqual({ from: 0, to: 4 });
+  });
+});
+
+describe("the producers whose tool reads the worksheet row range (Fit Y by X, Variability, Fit Model, Time series)", () => {
+  it("are all routed to the shared slot, which the window is written into at once", () => {
+    for (const id of ["fit-y-by-x", "variability-analysis", FIT_MODEL_PRODUCER, TIME_SERIES_RESULT]) {
+      expect(rangeToolOfProducer(id), id).toBeUndefined();
+    }
   });
 });
