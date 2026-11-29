@@ -151,7 +151,8 @@ def draw_facet_grid(
         apply_cross(ax, "x", x_fmt, "bottom")
         apply_cross(ax, "y", y_fmt, "left")
         if len(series) > 1 or panel.get("key"):
-            leg = ax.legend(fontsize=max(6.0, st.legend_font_size - 2), frameon=st.legend_box)
+            # the screen's facet legend is the single plot's (`--lg-fs`): the legend size, as is
+            leg = ax.legend(fontsize=st.legend_font_size, frameon=st.legend_box)
             style_legend(leg, fonts)
     for j in range(n, len(axes)):
         axes[j].set_visible(False)

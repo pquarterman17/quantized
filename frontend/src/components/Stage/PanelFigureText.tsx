@@ -1,5 +1,5 @@
-// The text a facet grid and an x-break row draw around their panels, as the single plot does: the break row's plot
-// title above it and its ONE legend (the export's, on the last panel), and a facet panel's own legend when it holds
+// The text a facet grid and an x-break row draw around their panels, as the single plot does: the break row's and the facet grid's plot
+// title above it and its ONE legend (the export's, inside the last panel), and a facet panel's own legend when it holds
 // more than one series. All of it takes `PlotView.titleFont` / `legendFont` (#1276). LAZY: `MultiPanelStage` loads it
 // the first time one of them has something to say. Screen = export is pinned by `tests/fixtures/wire/panel_text.json`.
 
@@ -23,6 +23,12 @@ function breakGroup(panels: readonly { payload: { series: PlotSeriesSpec[] }; ch
   return { series: [...seen.values()], channels: [...seen.keys()] };
 }
 
+/** A cell a legend is placed inside (its box is positioned against the cell). */
+function anchored(cell: HTMLElement): HTMLElement {
+  cell.style.position = "relative";
+  return cell;
+}
+
 export default function PanelFigureText({ hostRef, composition, isDarkBg, inkColor }: {
   hostRef: RefObject<HTMLDivElement | null>;
   composition: Composition | null;
@@ -37,16 +43,17 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   const [cells, setCells] = useState<HTMLElement[]>([]);
   useEffect(() => {
     const host = hostRef.current;
-    if (!facet || !host) return setCells([]);
+    if (!(facet || brk) || !host) return setCells([]);
     const read = () => setCells((was) => {
-      const now = Array.from(host.children) as HTMLElement[];
+      // the panels: a break row also holds the seam glyphs between them (aria-hidden)
+      const now = (Array.from(host.children) as HTMLElement[]).filter((c) => !c.hasAttribute("aria-hidden"));
       return was.length === now.length && was.every((c, i) => c === now[i]) ? was : now;
     });
     read();
     const watch = new MutationObserver(read); // the grid builds its cells after this renders
     watch.observe(host, { childList: true });
     return () => watch.disconnect();
-  }, [hostRef, facet]);
+  }, [hostRef, facet, brk]);
   if (!active) return null;
   const legend = (g: Group) => (
     <BackgroundLegend
@@ -57,18 +64,19 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   );
   return (
     <>
-      {brk && view.plotTitle.trim() ? (
+      {(brk || facet) && view.plotTitle.trim() ? (
         <div className="u-title" style={{ position: "absolute", top: 8, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont) }}>
           {view.plotTitle}
         </div>
       ) : null}
-      {brk && view.showLegend ? legend(breakGroup(brk)) : null}
+      {brk && view.showLegend && cells.length === brk.length
+        ? createPortal(legend(breakGroup(brk)), anchored(cells[brk.length - 1]), "break-legend") // the export's: the LAST panel
+        : null}
       {facet && view.showLegend
         ? facet.map((p, i) => {
             const cell = cells[i];
             if (!cell || p.payload.series.length < 2) return null; // the export's rule: a panel of more than one series
-            cell.style.position = "relative";
-            return createPortal(legend({ series: p.payload.series, channels: p.channels }), cell, `facet-legend-${i}`);
+            return createPortal(legend({ series: p.payload.series, channels: p.channels }), anchored(cell), `facet-legend-${i}`);
           })
         : null}
     </>

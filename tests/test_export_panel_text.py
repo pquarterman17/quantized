@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
+from quantized.calc.figure_styles import figure_style
 
 client = TestClient(app)
 CASES = json.loads(
@@ -59,7 +60,12 @@ def test_the_figure_says_what_the_canvas_says(
     assert drawn == screen["legends"]
     for legend in legends:
         sizes = {round(t.get_fontsize(), 3) for t in legend.get_texts()}
-        assert sizes == {round(_px_to_pt(screen["legendPx"][0]), 3)}
+        if screen["legendPx"][0] == "":
+            # no legend font set: the screen draws the single plot's own, so the export draws the
+            # preset legend size (a facet legend used to be drawn two points smaller)
+            assert sizes == {round(figure_style(case["request"]["style"]).legend_font_size, 3)}
+        else:
+            assert sizes == {round(_px_to_pt(screen["legendPx"][0]), 3)}
     if screen["titles"]:
         sup = fig._suptitle
         assert sup is not None
