@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 
 import type { AnalysisSelection } from "../../../lib/analysisSelection";
+import { RANGE_TOOLS } from "../../../store/analysisRangeSeed";
 import { clearSelectionForTool, seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { useClearSlotOnClose } from "./useClearSlotOnClose";
 
 /** Return only a seed owned by this tool. A direct menu/shortcut launch gets a
  * fresh snapshot on mount; an Analysis Center launch keeps its reviewed seed. */
 export function useToolAnalysisSelection(toolId: string): AnalysisSelection | null {
+  // A range tool's range ends with the tool, however its window closes (not only the title-bar close).
+  useClearSlotOnClose(RANGE_TOOLS.has(toolId) ? toolId : null);
   const owner = useAnalysisSelection((state) => state.toolId);
   const selection = useAnalysisSelection((state) => state.selection);
   const parked = useAnalysisSelection((state) => state.parked[toolId] ?? null);
