@@ -115,7 +115,7 @@ export default function Toaster() {
   const onAction = (t: Toast, a: ToastAction) => (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (a.keep) {
-      fireToastAction(t.id, a);
+      a.onClick();
       return;
     }
     const btn = e.currentTarget;
