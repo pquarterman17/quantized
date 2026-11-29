@@ -27,6 +27,7 @@
 // numbers, checked when the formula is ENTERED. So the exported script, which
 // reads the same shape, never computes a different column than the app did.
 
+import { argumentError } from "./formulaArgError";
 import type { ParserOps } from "./formulaRowFns";
 import { fftBand, percentileFilter } from "./formulaFilters";
 import { lowess } from "./formulaLowess";
@@ -39,7 +40,7 @@ const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && 
 const ARITY: Record<string, number> = { movmax: 2, movmin: 2, savgol: 2, cummax: 0, cummin: 0, cumprod: 0, percfilt: 2, fftlow: 1, fftband: 2, lowess: 2 };
 
 function whole(fname: string, what: string, v: number, min = 0): number {
-  if (!Number.isInteger(v) || v < min) throw new Error(`${fname}(): ${what} must be a whole number, ${min} or more`);
+  if (!Number.isInteger(v) || v < min) throw argumentError(`${fname}(): ${what} must be a whole number, ${min} or more`);
   return v;
 }
 
@@ -133,32 +134,32 @@ const badMode = (fname: string, v: string | number): string => `${fname}(): unkn
 function checkSavgol(window: number, order: number, y: readonly number[]): void {
   whole("savgol", "window", window, 3);
   whole("savgol", "order", order);
-  if (window % 2 === 0) throw new Error("savgol(): window must be odd");
-  if (order >= window) throw new Error("savgol(): order must be smaller than window");
-  if (window > y.length) throw new Error(`savgol(): window (${window}) is larger than the column (${y.length} rows)`);
+  if (window % 2 === 0) throw argumentError("savgol(): window must be odd");
+  if (order >= window) throw argumentError("savgol(): order must be smaller than window");
+  if (window > y.length) throw argumentError(`savgol(): window (${window}) is larger than the column (${y.length} rows)`);
   if (!y.every(finite)) throw new Error("savgol(): the column has blank cells; fill or remove them first");
 }
 
 function checkPercfilt(window: number, p: number, y: readonly number[]): void {
   whole("percfilt", "window", window, 1);
-  if (window % 2 === 0) throw new Error("percfilt(): window must be odd");
-  if (window > y.length) throw new Error(`percfilt(): window (${window}) is larger than the column (${y.length} rows)`);
-  if (p > 100) throw new Error("percfilt(): p must be from 0 to 100");
+  if (window % 2 === 0) throw argumentError("percfilt(): window must be odd");
+  if (window > y.length) throw argumentError(`percfilt(): window (${window}) is larger than the column (${y.length} rows)`);
+  if (p > 100) throw argumentError("percfilt(): p must be from 0 to 100");
   if (!y.every(finite)) throw new Error("percfilt(): the column has blank cells; fill or remove them first");
 }
 
 function checkFft(fname: string, lo: number, hi: number, y: readonly number[]): void {
   const what = fname === "fftlow" ? "cutoff must be above 0 and at most 0.5 (cycles per row)" : "low and high must satisfy 0 <= low < high <= 0.5 (cycles per row)";
-  if (!(fname === "fftlow" ? hi > 0 && hi <= 0.5 : lo >= 0 && lo < hi && hi <= 0.5)) throw new Error(`${fname}(): ${what}`);
-  if (y.length < 2) throw new Error(`${fname}(): needs at least 2 rows`);
+  if (!(fname === "fftlow" ? hi > 0 && hi <= 0.5 : lo >= 0 && lo < hi && hi <= 0.5)) throw argumentError(`${fname}(): ${what}`);
+  if (y.length < 2) throw argumentError(`${fname}(): needs at least 2 rows`);
   if (!y.every(finite)) throw new Error(`${fname}(): the column has blank cells; fill or remove them first`);
 }
 
 function checkLowess(frac: number, it: number, y: readonly number[], x: readonly number[] | undefined): void {
-  if (!(frac > 0 && frac <= 1)) throw new Error("lowess(): frac must be above 0 and at most 1");
+  if (!(frac > 0 && frac <= 1)) throw argumentError("lowess(): frac must be above 0 and at most 1");
   whole("lowess", "it", it, 0);
-  if (!x) throw new Error("lowess(): the sheet has no x column");
-  if (y.length < 3) throw new Error("lowess(): needs at least 3 rows");
+  if (!x) throw argumentError("lowess(): the sheet has no x column");
+  if (y.length < 3) throw argumentError("lowess(): needs at least 3 rows");
   if (!y.every(finite) || !x.every(finite)) throw new Error("lowess(): the column and x have blank cells; fill or remove them first");
 }
 

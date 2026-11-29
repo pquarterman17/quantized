@@ -162,7 +162,7 @@ export function sameFormula(a: string, b: string): boolean {
   }
 }
 
-export type Evaluation = { values: number[]; error?: undefined } | { values?: undefined; error: string };
+export type Evaluation = { values: number[]; error?: undefined; argument?: undefined } | { values?: undefined; error: string; argument?: boolean };
 
 /** `expr` evaluated over every row of `ds`, as a column appended after all of
  *  its columns — exactly what the apply writes. Fail closed: an unknown or
@@ -179,10 +179,22 @@ export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr:
   }
   const linked = linkSheets(resolved, datasets, ds.id);
   if ("error" in linked) return { error: linked.error };
-  const { data, errors } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
+  const { data, errors, argumentErrors } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
   const error = errors["(preview)"];
-  if (error) return { error };
+  if (error) return { error, argument: argumentErrors?.has("(preview)") === true };
   return { values: data.values.map((row) => row[row.length - 1]) };
+}
+
+/** THE refusal of a constant-argument error (an even window, a negative order,
+ *  a cutoff past Nyquist, a window longer than the sheet: lib/formulaArgError.ts):
+ *  the reason, or null. Both entry points call it before anything is added or
+ *  recorded: the formula bar (store/derivedColumnRun.ts) and, through
+ *  `evaluateFormula`'s own refusal (a superset: it refuses every error), Set
+ *  Column Values. A value-level error (a blank cell) is NOT refused here: the
+ *  bar keeps its per-cell badge for those. */
+export function constantArgumentRefusal(ds: Dataset, datasets: readonly Dataset[], expr: string): string | null {
+  const ev = evaluateFormula(ds, datasets, expr);
+  return ev.error !== undefined && ev.argument ? ev.error : null;
 }
 
 export interface PreviewRow {

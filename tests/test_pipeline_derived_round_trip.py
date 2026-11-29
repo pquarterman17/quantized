@@ -74,3 +74,43 @@ def test_the_app_columns_match_numpy() -> None:
     assert (b < 0).any() and (b > 0).any()
     for name, want in expect.items():
         np.testing.assert_allclose(col[name], want, rtol=1e-12, atol=1e-12, err_msg=name)
+
+
+def test_the_propagated_sigma_columns_match_first_order_propagation() -> None:
+    """The σ columns the app adds, and the script reproduces, are right (independent numpy).
+
+    First order, uncorrelated: sigma_f = |df/dA| * dR, the derivative written out by hand.
+    """
+    fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    app = fx["app"]
+    vals = np.asarray(app["values"], float)
+    col = {n: vals[:, i] for i, n in enumerate(app["labels"])}
+    a, b, d = col["R"], col["X"], col["dR"]
+    expect = {
+        "σ(twiceE)": 2 * d,
+        "σ(prodE)": np.abs(b) * d,
+        "σ(lnE)": d / a,
+        "σ(rootE)": np.abs(0.5 / np.sqrt(a) + np.exp(a / 100) / 100) * d,
+        # fit("Gaussian", ...) read the saved fit [2, -1.25e-7, 0.5]; d(A * 0.5 + ...)/dA = 0.5
+        "σ(fitE)": 0.5 * d,
+    }
+    for name, want in expect.items():
+        np.testing.assert_allclose(col[name], want, rtol=1e-12, atol=1e-12, err_msg=name)
+    # The script adds each σ as its own formula column, after its value column.
+    for name in expect:
+        assert f'"name": "{name}"' in fx["script"] or f'"{name}"' in fx["script"], name
+
+
+def test_the_fit_parameter_columns_are_the_saved_fit_numbers() -> None:
+    """fit("Gaussian", "pN") is the saved fit's number, written into the script as a constant."""
+    fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    app = fx["app"]
+    x = np.asarray(app["time"], float)
+    vals = np.asarray(app["values"], float)
+    col = {n: vals[:, i] for i, n in enumerate(app["labels"])}
+    a = col["R"]
+    p0, p1, p2 = 2.0, -1.25e-7, 0.5
+    np.testing.assert_allclose(col["scaled"], a * p0, rtol=1e-12)
+    np.testing.assert_allclose(col["shifted"], a + p1 * x, rtol=1e-12)
+    np.testing.assert_allclose(col["fitE"], a * p2 + x * p1, rtol=1e-12)
+    assert "fit(" not in fx["script"]

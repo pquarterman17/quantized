@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyCorrections, fetchBookData, fitModel } from "../lib/api";
 import { resetBookTransportForTests } from "../lib/bookData";
-import { makeStep } from "../lib/pipeline";
+import { makeStep, pipelineToPython } from "../lib/pipeline";
 import type { Dataset, FitSpec } from "../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { executeSteps } from "../components/workshops/pipeline/executeSteps";
@@ -410,5 +410,44 @@ describe("recipe replay", () => {
       ["P", "A * C", "mV·A"],
       ["σ(P)", "abs(C * B)", "mV·A"],
     ]);
+  });
+});
+
+describe("a fit() column in an exported script follows the app (orchestrator review)", () => {
+  const lin: FitSpec = { model: "Linear", params: [2, 1], exitFlag: 1 };
+  const script = () => pipelineToPython([makeStep("import", "Import d.csv", 'qz.import("d.csv")', { name: "d.csv" }), ...useApp.getState().macroSteps]);
+
+  it("refuses after the saved fit changes: the kept numbers are the old fit's", async () => {
+    useApp.setState({ datasets: [ds("d", { fitSpec: lin })] });
+    await addDerivedColumn("d", { name: "k", expr: 'fit("Linear", "m") * A', propagate: false });
+    expect(script()).not.toContain("NOT REPRODUCED"); // fresh: written as the fit's number
+    expect(script()).toContain("2 * A");
+    useApp.getState().setFitSpec("d", { ...lin, params: [5, 0] }); // the real store action; the refresh runs behind it
+    await vi.waitFor(() => expect(state().formulas![0].derived?.fits?.[0].params).toEqual([5, 0]));
+    expect(col(state(), 5)).toEqual([10, 20, 30]); // the app's column follows the new fit
+    const refused = script();
+    expect(refused).toContain("NOT REPRODUCED: derived column: the fit changed since this step was recorded");
+    expect(refused).not.toContain("2 * A");
+    expect(refused).not.toContain("add_formula_columns");
+  });
+
+  it("a .dwk whose fit changed since the step was recorded loads with the step refused, not stale numbers", async () => {
+    useApp.setState({ datasets: [ds("d", { fitSpec: lin })] });
+    await addDerivedColumn("d", { name: "k", expr: 'fit("Linear", "m") * A', propagate: false });
+    const text = serializeWorkspace({ datasets: [state()], macroSteps: useApp.getState().macroSteps });
+    expect(parseWorkspace(text).macroSteps[0].params.fits).toBeDefined(); // unchanged: kept
+    const doc = JSON.parse(text);
+    doc.datasets[0].fitSpec.params = [9, 9]; // refit by a session that did not track the steps
+    const loaded = parseWorkspace(JSON.stringify(doc)).macroSteps[0].params;
+    expect(loaded.fits).toBeUndefined();
+    expect(loaded.fitsStale).toBe(true);
+  });
+
+  it("a refit to the same numbers changes nothing: the script still runs", async () => {
+    useApp.setState({ datasets: [ds("d", { fitSpec: lin })] });
+    await addDerivedColumn("d", { name: "k", expr: 'fit("Linear", "m") * A', propagate: false });
+    useApp.getState().setFitSpec("d", { ...lin });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(script()).not.toContain("NOT REPRODUCED");
   });
 });

@@ -13,6 +13,7 @@ import { formulaExtension } from "./formulaExt";
 import { compileFormula } from "./formulaParser";
 import type { FormulaFn } from "./formulaTypes";
 import { baseColumns, carryComputedLevelOrder, type StrippableData } from "./formulaInputs";
+import { isArgumentError } from "./formulaArgError";
 import { computeRecodeAppend } from "./recode";
 import type { ComputedColumn, DataStruct } from "./types";
 
@@ -43,13 +44,14 @@ export { baseColumns };
 function computeFormulas(
   base: DataStruct,
   formulas: ComputedColumn[],
-): { data: DataStruct; errors: Record<string, string> } {
+): { data: DataStruct; errors: Record<string, string>; argumentErrors?: ReadonlySet<string> } {
   if (!formulas.length) return { data: base, errors: {} };
   const labels = [...base.labels];
   const units = [...base.units];
   const values = base.values.map((row) => [...row]);
   const rowCount = base.time.length;
   const errors: Record<string, string> = {};
+  const argumentErrors = new Set<string>(); // columns whose FIRST error is a constant-argument one (lib/formulaArgError.ts)
   // J2: seeded from the base's own categorical channels so a recode can
   // resolve its source's level table, and grown as each recode column is
   // appended (see computeRecodeColumn) so a LATER column may recode an
@@ -108,7 +110,10 @@ function computeFormulas(
             blankAll ||= (e as Error).cause === 1; // a complex result (C6): the whole column is blank
             // First failing row wins (later rows' errors are usually the same
             // root cause repeated); don't overwrite a compile-time error above.
-            if (!errors[f.name]) errors[f.name] = e instanceof Error ? e.message : "formula evaluation failed";
+            if (!errors[f.name]) {
+              errors[f.name] = e instanceof Error ? e.message : "formula evaluation failed";
+              if (isArgumentError(e)) argumentErrors.add(f.name);
+            }
           }
         }
         colValues.push(v);
@@ -128,6 +133,7 @@ function computeFormulas(
   return {
     data: { ...base, labels, units, values, ...(Object.keys(catLevels).length ? { cat_levels: catLevels } : {}) },
     errors,
+    argumentErrors,
   };
 }
 
@@ -151,7 +157,7 @@ export function formulaErrors(base: DataStruct, formulas: ComputedColumn[]): Rec
 export function applyFormulasWithErrors(
   base: DataStruct,
   formulas: ComputedColumn[],
-): { data: DataStruct; errors: Record<string, string> } {
+): { data: DataStruct; errors: Record<string, string>; argumentErrors?: ReadonlySet<string> } {
   return computeFormulas(base, formulas);
 }
 
