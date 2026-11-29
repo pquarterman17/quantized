@@ -1,8 +1,11 @@
 // Where a curve-measurement gadget marker may be drawn (lib/uplotGadgetMarkers).
 // A marker is at DATA coordinates of the curve it was measured on, so it must be
 // placed on the scale that curve is drawn against (Y1, Y2, Y3+), and never on a
-// view that moves or turns the curve without moving the number: those hide the
-// marker and say why (the chip prints the reason), they do not draw it wrong.
+// view that moves the curve without moving the number (a waterfall): that hides the
+// marker and says why (the chip prints the reason), it does not draw it wrong. A
+// TURNED plot (exchanged axes, horizontal bars) only rotates the geometry: the marker
+// is drawn at the same data point through the upright view every overlay gets
+// (lib/uplotTurn.ts), so it is no reason to hide one.
 // The same predicate serves the canvas (with the live plot) and the chip (without).
 // Loaded with the gadget plugins and the chip, never eagerly.
 
@@ -11,7 +14,6 @@ import type uPlot from "uplot";
 import { measureMarkers, type GadgetMeasure } from "./gadgetMeasure";
 import { effectiveChannels } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { turnedOf } from "./uplotOrient";
 import { waterfallApplies, waterfallXApplies } from "./waterfallOffset";
 import type { Dataset } from "./types";
 
@@ -32,7 +34,6 @@ export type Placement = { scale: string } | { why: string };
 
 /** Why curve `yKey`'s measured numbers cannot be drawn on this view (null = they can). */
 export function markerWhy(s: PlaceView, yKey: number): string | null {
-  if (turnedOf(s)) return "the plot is turned (exchanged axes or horizontal bars)";
   const ds = s.datasets.find((d) => d.id === s.activeId);
   if (!ds) return "no worksheet is plotted";
   const plotted = effectiveChannels(ds.data, s.yKeys, s.xKey, ds.channelRoles, s.seriesOrder);
