@@ -55,3 +55,16 @@ export function drawBrokenValueAxis(
   ctx.fillText(caption, 0, 0);
   ctx.restore();
 }
+
+/** The one-line note over the plot's top-left corner (in the canvas' top margin) naming the
+ *  plotted values inside an elided stretch; nothing when there is none. */
+export function drawCutNote(ctx: CanvasRenderingContext2D, rect: Rect, note: string | null, muted: string) {
+  if (!note) return;
+  ctx.save();
+  ctx.font = "italic 10px sans-serif";
+  ctx.fillStyle = muted;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(note, rect.x, rect.y - 6);
+  ctx.restore();
+}

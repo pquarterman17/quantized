@@ -17,10 +17,11 @@ from typing import Any
 
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.figure_fonts import font_family_rc
+from quantized.calc.figure_group_notes import add_caveat
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
-from quantized.calc.statplots_breaks import breaks_apply
+from quantized.calc.statplots_breaks import breaks_apply, geometry_cut_note
 from quantized.calc.statplots_lollipop import lollipop_geometry, lollipop_series
 from quantized.calc.statplots_paired import DIRECTIONS, paired_geometry, paired_series
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_series
@@ -61,7 +62,7 @@ def draw_sideviolin(
     colors: Sequence[str | None] | None = None,
     n_points: int = RIDGE_POINTS,
     line_width: float = 1.0,
-) -> None:
+) -> dict[str, Any]:
     """Draw one violin side per group; ``opts`` = ``style``, ``slots``, ``sides``,
     ``slot_labels``, ``marks`` (inner median / quartile lines), ``mean`` (a mean marker),
     ``rain`` (the raw points beside a half violin) and (split) ``levels`` naming the left
@@ -103,6 +104,7 @@ def draw_sideviolin(
             Patch(facecolor=_color(colors, i), alpha=SIDE_ALPHA, label=safe_mathtext_label(str(s)))
             for i, s in enumerate(levels)
         ])
+    return geo
 
 
 def draw_paired(
@@ -115,7 +117,7 @@ def draw_paired(
     direction: bool = False,
     direction_colors: Sequence[str] | None = None,
     tol: float = 0.0,
-) -> None:
+) -> dict[str, Any]:
     """Draw a line per subject from the first column to the second; ``ci`` adds the
     mean and its 95 % CI on each side; ``direction`` colours each line by up / down /
     same (``direction_colors``, one per direction) with a legend row for each; ``tol`` is the
@@ -150,6 +152,7 @@ def draw_paired(
     if direction:
         keys = [f"paired-lines-{k}" for k in DIRECTIONS]
         ax.legend(handles=[h for h in ax.collections if h.get_gid() in keys])
+    return geo
 
 
 def draw_lollipop(
@@ -163,7 +166,7 @@ def draw_lollipop(
     horizontal: bool = False,
     whisker: str = "none",
     caps: bool = False,
-) -> None:
+) -> dict[str, Any]:
     """Draw one stem and dot per group (its mean or median), in the sorted order;
     ``horizontal`` puts the categories on Y (the first at the top); ``whisker`` (mean only)
     adds the group's SD, SEM or 95 % CI, named in a legend; ``caps`` ends each with a bar."""
@@ -203,6 +206,7 @@ def draw_lollipop(
         ax.set_yticklabels([safe_mathtext_label(s) for s in names])
     else:
         _labels(ax, names)
+    return geo
 
 
 def draw_dist3_panel(
@@ -213,20 +217,21 @@ def draw_dist3_panel(
     opts: dict[str, Any],
     colors: Sequence[str | None] | None,
     line_width: float,
-) -> None:
+) -> str | None:
     """Draw one half / split violin, paired or lollipop panel on ``ax`` (a flat figure's only
     panel, or one panel of a facet grid: ``calc.figure_facets_dist3``). ``opts["breaks"]`` elides
     stretches of the value (Y) axis, sized from the panel's own final domain
-    (``calc.statplots_breaks``)."""
+    (``calc.statplots_breaks``). Returns the note naming the plotted values that fall inside an
+    elided stretch (``calc.axis_break_cut``), or None."""
     if kind == "sideviolin":
-        draw_sideviolin(ax, data, opts, colors=colors, line_width=line_width)
+        geo = draw_sideviolin(ax, data, opts, colors=colors, line_width=line_width)
     elif kind == "paired":
-        draw_paired(ax, data, labels, ci=bool(opts.get("ci", False)), colors=colors,
+        geo = draw_paired(ax, data, labels, ci=bool(opts.get("ci", False)), colors=colors,
                     direction=bool(opts.get("direction", False)),
                     direction_colors=opts.get("direction_colors"),
                     tol=float(opts.get("tol", 0.0)))
     else:
-        draw_lollipop(ax, data, labels, stat=str(opts.get("stat", "mean")),
+        geo = draw_lollipop(ax, data, labels, stat=str(opts.get("stat", "mean")),
                       sort=str(opts.get("sort", "none")), colors=colors,
                       horizontal=bool(opts.get("horizontal", False)),
                       whisker=str(opts.get("whisker", "none")),
@@ -236,6 +241,8 @@ def draw_dist3_panel(
             raise ValueError("a break needs a numeric Y axis: not a horizontal lollipop")
         lo, hi = ax.get_ylim()
         apply_y_breaks(ax, opts["breaks"], extent=(float(lo), float(hi)))
+        return geometry_cut_note(kind, geo, opts["breaks"])
+    return None
 
 
 def render_dist3_figure(
@@ -265,7 +272,7 @@ def render_dist3_figure(
     with render_scope(rc):
         fig = new_figure(figsize=(width_in or st.fig_width_in, height_in or st.fig_height_in))
         ax = fig.subplots()
-        draw_dist3_panel(ax, kind, data, labels, opts, colors, st.line_width)
+        note = draw_dist3_panel(ax, kind, data, labels, opts, colors, st.line_width)
         if title:
             ax.set_title(safe_mathtext_label(title))
         if x_label:
@@ -275,7 +282,8 @@ def render_dist3_figure(
         if not st.box_on:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
-        fig.tight_layout()
+        rect = add_caveat(fig, note)  # the cut-value note, a footnote (None: layout as before)
+        fig.tight_layout(rect=rect)
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             svg_text_as_paths=svg_text_as_paths,

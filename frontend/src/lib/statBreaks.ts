@@ -8,6 +8,8 @@
 
 import { breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
 import { normalizeBreaks } from "./axisFormat";
+import { cutNote } from "./axisBreakCut";
+import type { LollipopGeometry, PairedGeometry, SideViolinGeometry } from "./statDist3";
 
 export interface BrokenValueAxis {
   breaks: AxisBreak[];
@@ -46,4 +48,30 @@ export function valuePosition(a: BrokenValueAxis, v: number): number {
 /** The major ticks: never inside a break nor on its edge. */
 export function valueTicks(a: BrokenValueAxis): number[] {
   return breakTicks(a.domain[0], a.domain[1], a.breaks);
+}
+
+/** The Y coordinate of every drawn point of a violin / paired / lollipop geometry (mirror of
+ *  `statplots_breaks.geometry_values`): marks, rain and mean marker; points, means and CI ends;
+ *  dots and whisker ends. Outlines, stems and caps are shapes, not values. */
+export function geometryValues(geo: SideViolinGeometry | PairedGeometry | LollipopGeometry): number[] {
+  const out: number[] = [];
+  if ("violins" in geo) {
+    for (const v of geo.violins) {
+      for (const m of v.marks ?? []) out.push(m.y);
+      for (const p of v.rain ?? []) out.push(p[1]);
+      if (v.mean) out.push(v.mean.y);
+    }
+  } else if ("means" in geo) {
+    for (const p of [...geo.before, ...geo.after]) out.push(p[1]);
+    for (const m of geo.means) out.push(m.mean, m.lo, m.hi);
+  } else {
+    for (const p of geo.dots) out.push(p[1]);
+    for (const seg of geo.whiskers ?? []) for (const p of seg) out.push(p[1]);
+  }
+  return out;
+}
+
+/** The note for the geometry's values inside an elided stretch (null: none, or no breaks). */
+export function geometryCutNote(geo: SideViolinGeometry | PairedGeometry | LollipopGeometry, raw: unknown): string | null {
+  return raw ? cutNote(geometryValues(geo), raw) : null;
 }
