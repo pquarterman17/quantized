@@ -18006,6 +18006,11 @@ export interface components {
          * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
          */
         StackOptions: {
+            /** Breaks */
+            breaks?: [
+                number,
+                number
+            ][];
             /**
              * Percent
              * @default false

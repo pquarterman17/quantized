@@ -14,7 +14,10 @@ from typing import Any
 import numpy as np
 from matplotlib.colors import to_rgba
 
+from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.statplots import histogram_multi
+from quantized.calc.statplots_breaks import breaks_apply
+from quantized.calc.statplots_hist_breaks import hist_tops, hist_value_domain
 from quantized.calc.statplots_stack import stack_geometry
 
 __all__ = ["draw_histogram_multi", "is_multi"]
@@ -36,7 +39,9 @@ def draw_histogram_multi(
     percent: bool = False,
     opts: dict[str, Any] | None = None,
 ) -> None:
-    """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags."""
+    """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags,
+    and ``breaks``: elided stretches of the count axis (more than one series), sized from the
+    plot's own final domain (``calc.statplots_hist_breaks``)."""
     stack = stack or bool((opts or {}).get("stack"))
     percent = percent or bool((opts or {}).get("percent"))
     if percent and not stack:
@@ -59,3 +64,10 @@ def draw_histogram_multi(
             p.set_gid(f"hist-bar-{i}")
     if len(h["series"]) > 1:
         ax.legend()
+    breaks = (opts or {}).get("breaks")
+    if breaks:
+        if not breaks_apply("histogram", {"series": len(h["series"])}):
+            raise ValueError("a break needs a numeric Y axis: not a single-column histogram")
+        domain = hist_value_domain(hist_tops(h, stack, percent), percent)
+        ax.set_ylim(*domain)
+        apply_y_breaks(ax, breaks, extent=domain)

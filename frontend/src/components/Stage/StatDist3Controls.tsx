@@ -180,14 +180,14 @@ export function variantNotes(
 }
 
 /** Whether the plot's Y-axis breaks are drawn: the SAME predicate the canvas stamp and the export use
- *  (`lib/statBreaks.breaksApply`), and never on a facet grid (each panel is drawn alone). */
+ *  (`lib/statBreaks.breaksApply`), and never on a facet grid (each panel is drawn alone). A histogram
+ *  reaches here only as a split one (two or more groups: `variantNotes`). */
 function yBreaksDrawn(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): boolean {
-  return st.facetCol == null && breaksApply(st.mode, st.mode === "lollipop" && st.dist2.lollipopHoriz);
+  return st.facetCol == null && breaksApply(st.mode, st.mode === "lollipop" && st.dist2.lollipopHoriz, st.mode === "histogram" ? 2 : 0);
 }
 
 function yBreakNote(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): string {
   if (st.facetCol != null) return "The y-axis break stays saved but is not drawn on a facet grid.";
-  if (st.mode === "histogram") return "The y-axis break stays saved but is not drawn on a histogram (its Y axis counts).";
   return "The y-axis break stays saved but is not drawn on a horizontal lollipop (its Y axis names the groups).";
 }
 

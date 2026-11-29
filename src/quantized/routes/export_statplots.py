@@ -49,6 +49,7 @@ from quantized.routes.export_statplots_dist3 import (
     LISTED_KINDS,
     Dist3Options,
     check_dist_options,
+    check_hist_breaks,
     render_facets,
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
@@ -225,6 +226,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         )
     dpi = max(_DPI_MIN, min(_DPI_MAX, req.dpi)) if req.dpi is not None else None
     bad = check_dist_options(req.kind, req.facets, req.marginal, req.ridgeline, req.dist3)
+    bad = bad or check_hist_breaks(req.kind, req.data, req.facets, req.dist3)
     if bad:
         raise HTTPException(status_code=422, detail=bad)
     if (req.cdf or req.rug) and req.facets:
@@ -268,17 +270,22 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         else:
             with heavy_imports(
                 "quantized.calc.figure_statplots", "quantized.calc.figure_group_notes",
-                "quantized.calc.figure_stat_colors",
+                "quantized.calc.figure_stat_colors", "quantized.calc.statplots_hist_breaks",
             ):
                 from quantized.calc.figure_group_notes import footnote_text
                 from quantized.calc.figure_stat_colors import position_colors
                 from quantized.calc.figure_statplots import render_statplot_figure  # lazy
+                from quantized.calc.statplots_hist_breaks import hist_cut_note
 
             data: Any = req.data
             # a histogram of several columns sends one list per column (shared bins)
             multi = req.kind == "histogram" and bool(data) and isinstance(data[0], list)
             grouped = multi or req.kind in LISTED_KINDS
             data = [list(g) for g in data] if grouped else list(data)
+            # the plotted values inside an elided count stretch (calc.axis_break_cut)
+            hist_note = (
+                hist_cut_note(data, req.bins, _dump(req.dist3)) if multi and req.dist3 else None
+            )
             img = render_statplot_figure(
                 req.kind, data, labels=req.labels, fmt=req.fmt, style=req.style,
                 dist=req.dist, bins=req.bins, fit=req.fit,
@@ -286,7 +293,9 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 show_points=req.show_points, point_row_indices=req.point_row_indices,
                 show_mean_ci=req.show_mean_ci, show_connect_means=req.show_connect_means,
                 show_n=req.show_n,
-                caveat=footnote_text(req.error_note, req.caveat, _note(req.comparisons)),
+                caveat=footnote_text(
+                    req.error_note, req.caveat, _note(req.comparisons) or hist_note,
+                ),
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 connect_breaks=req.connect_breaks,
                 marks=req.marks(), axis_style=_axis_style(req.axis_style), y_domain=req.y_domain,

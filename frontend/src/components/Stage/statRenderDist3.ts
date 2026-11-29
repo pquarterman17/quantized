@@ -19,9 +19,9 @@ import {
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
-import { valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
+import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
-import { drawBrokenValueAxis, rowOf } from "./statRenderBreaks";
+import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
 export const SIDE_FILL_ALPHA = 0.7;
 const LINE_ALPHA = 0.5;
@@ -132,6 +132,7 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
   const axis = valueAxis(d.yBreaks, geo.y_domain);
   const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
   drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   const names = d.slotLabels.length === geo.slots ? d.slotLabels : Array.from({ length: geo.slots }, (_, i) => String(i + 1));
   drawPositions(ctx, rect, sx, names, ink, muted);
   ctx.save();
@@ -205,6 +206,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
   const axis = valueAxis(d.yBreaks, geo.y_domain);
   const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
   drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   drawPositions(ctx, rect, sx, d.labels, ink, muted);
   ctx.save();
   clipTo(ctx, rect);
@@ -301,6 +303,7 @@ export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: Lolli
     drawPositionsY(ctx, rect, sy, geo.positions, names, ink, muted);
   } else {
     drawValue(ctx, rect, geo.y_domain, axis, lollipopYLabel(d), ink, muted);
+    if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
     drawPositions(ctx, rect, sx, names, ink, muted);
   }
   ctx.save();

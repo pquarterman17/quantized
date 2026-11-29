@@ -23,6 +23,7 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.axis_break_cut import cut_note
 from quantized.calc.axis_break_math import (
     break_forward,
     break_gap,
@@ -30,16 +31,29 @@ from quantized.calc.axis_break_math import (
     normalize_breaks,
 )
 
-__all__ = ["VALUE_BREAK_KINDS", "breaks_apply", "value_axis", "value_position", "value_ticks"]
+__all__ = [
+    "VALUE_BREAK_KINDS",
+    "breaks_apply",
+    "geometry_cut_note",
+    "geometry_values",
+    "value_axis",
+    "value_position",
+    "value_ticks",
+]
 
-VALUE_BREAK_KINDS = ("sideviolin", "paired", "lollipop")
+VALUE_BREAK_KINDS = ("sideviolin", "paired", "lollipop", "histogram")
 
 
 def breaks_apply(kind: str, options: dict[str, Any] | None) -> bool:
-    """Whether a plot of ``kind`` with ``options`` has a numeric Y axis a break can elide."""
+    """Whether a plot of ``kind`` with ``options`` has a numeric Y axis a break can elide: a
+    vertical lollipop, a half / split violin, a paired plot, and a histogram of several series
+    (``options["series"]``; a lone histogram also carries the fit and the density axis)."""
     if kind not in VALUE_BREAK_KINDS:
         return False
-    return not (kind == "lollipop" and bool((options or {}).get("horizontal")))
+    o = options or {}
+    if kind == "histogram":
+        return int(o.get("series", 0)) > 1
+    return not (kind == "lollipop" and bool(o.get("horizontal")))
 
 
 def value_axis(raw: Any, domain: Sequence[float]) -> dict[str, Any] | None:
@@ -66,3 +80,31 @@ def value_position(axis: dict[str, Any], v: float) -> float:
 def value_ticks(axis: dict[str, Any]) -> list[float]:
     """The major ticks of the broken axis: never inside a break nor on its edge."""
     return break_ticks(axis["domain"][0], axis["domain"][1], [tuple(b) for b in axis["breaks"]])
+
+
+def geometry_values(kind: str, geo: dict[str, Any]) -> list[float]:
+    """The value-axis (Y) coordinate of every drawn point of a half / split violin, paired or
+    vertical lollipop geometry: the violins' mean marker, inner marks and rain points; the paired
+    points, means and CI ends; the lollipop dots and whisker ends. Outlines, stems (they start at
+    zero) and caps (they repeat a whisker end) are shapes, not values. Mirror of
+    ``geometryValues`` in ``statBreaks.ts``."""
+    out: list[float] = []
+    if kind == "sideviolin":
+        for v in geo["violins"]:
+            out += [float(m["y"]) for m in v.get("marks", [])]
+            out += [float(p[1]) for p in v.get("rain", [])]
+            if "mean" in v:
+                out.append(float(v["mean"]["y"]))
+    elif kind == "paired":
+        out += [float(p[1]) for p in geo["before"]] + [float(p[1]) for p in geo["after"]]
+        for m in geo["means"]:
+            out += [float(m["mean"]), float(m["lo"]), float(m["hi"])]
+    elif kind == "lollipop":
+        out += [float(p[1]) for p in geo["dots"]]
+        out += [float(p[1]) for seg in geo.get("whiskers", []) for p in seg]
+    return out
+
+
+def geometry_cut_note(kind: str, geo: dict[str, Any], raw_breaks: Any) -> str | None:
+    """The note for the values of ``geo`` that fall inside an elided stretch, or None."""
+    return cut_note(geometry_values(kind, geo), raw_breaks) if raw_breaks else None

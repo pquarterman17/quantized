@@ -8,6 +8,8 @@
 
 import { breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
 import { normalizeBreaks } from "./axisFormat";
+import { cutNote } from "./axisBreakCut";
+import type { LollipopGeometry, PairedGeometry, SideViolinGeometry } from "./statDist3";
 
 export interface BrokenValueAxis {
   breaks: AxisBreak[];
@@ -19,9 +21,11 @@ export interface BrokenValueAxis {
 }
 
 /** THE refusal, called by the stamp (screen) and mirrored by the export request validator:
- *  a numeric Y axis exists for the half / split violin, paired and a VERTICAL lollipop only (a
- *  horizontal lollipop's Y axis holds category names, a histogram's holds counts). */
-export function breaksApply(mode: string, horizontal?: boolean): boolean {
+ *  a numeric Y axis exists for the half / split violin, paired, a VERTICAL lollipop and a histogram
+ *  of several series (`series` > 1: its Y axis counts) only; a horizontal lollipop's Y axis holds
+ *  category names. */
+export function breaksApply(mode: string, horizontal?: boolean, series = 0): boolean {
+  if (mode === "histogram") return series > 1; // a lone histogram also carries the fit and the density axis
   if (mode === "sideviolin" || mode === "paired") return true;
   return mode === "lollipop" && !horizontal;
 }
@@ -46,4 +50,37 @@ export function valuePosition(a: BrokenValueAxis, v: number): number {
 /** The major ticks: never inside a break nor on its edge. */
 export function valueTicks(a: BrokenValueAxis): number[] {
   return breakTicks(a.domain[0], a.domain[1], a.breaks);
+}
+
+/** The Y coordinate of every drawn point of a violin / paired / lollipop geometry (mirror of
+ *  `statplots_breaks.geometry_values`): marks, rain and mean marker; points, means and CI ends;
+ *  dots and whisker ends. Outlines, stems and caps are shapes, not values. */
+export function geometryValues(geo: SideViolinGeometry | PairedGeometry | LollipopGeometry): number[] {
+  const out: number[] = [];
+  if ("violins" in geo) {
+    for (const v of geo.violins) {
+      for (const m of v.marks ?? []) out.push(m.y);
+      for (const p of v.rain ?? []) out.push(p[1]);
+      if (v.mean) out.push(v.mean.y);
+    }
+  } else if ("means" in geo) {
+    for (const p of [...geo.before, ...geo.after]) out.push(p[1]);
+    for (const m of geo.means) out.push(m.mean, m.lo, m.hi);
+  } else {
+    for (const p of geo.dots) out.push(p[1]);
+    for (const seg of geo.whiskers ?? []) for (const p of seg) out.push(p[1]);
+  }
+  return out;
+}
+
+/** The top of every bar of a histogram draw, series by series (mirror of
+ *  `statplots_hist_breaks.hist_tops`): its count, or the stack's running total; a stack's bottoms
+ *  are the series below's tops, already counted. */
+export function histogramTops(sets: readonly { counts: readonly number[] }[], stackBars: readonly (readonly (readonly number[])[])[] | null): number[] {
+  return stackBars ? stackBars.flatMap((row) => row.map((b) => b[3])) : sets.flatMap((s) => [...s.counts]);
+}
+
+/** The note for the geometry's values inside an elided stretch (null: none, or no breaks). */
+export function geometryCutNote(geo: SideViolinGeometry | PairedGeometry | LollipopGeometry, raw: unknown): string | null {
+  return raw ? cutNote(geometryValues(geo), raw) : null;
 }
