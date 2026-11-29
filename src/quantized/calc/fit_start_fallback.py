@@ -37,11 +37,21 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-__all__ = ["MIN_NOISE_POINTS", "NOISE_FACTOR", "RUNAWAY", "fit_is_poor", "fit_with_start_fallback"]
+__all__ = [
+    "MIN_NOISE_POINTS",
+    "NOISE_FACTOR",
+    "RUNAWAY",
+    "STALL_FACTOR",
+    "fit_is_poor",
+    "fit_with_start_fallback",
+    "flag_stalled_user_start",
+]
 
 NOISE_FACTOR = 2.0
 MIN_NOISE_POINTS = 12
 RUNAWAY = 1e6
+# A fit from a user-typed start is flagged stalled when another start fits this many times better.
+STALL_FACTOR = 2.0
 
 FitRun = Callable[[Sequence[float]], dict[str, Any]]
 
@@ -118,3 +128,50 @@ def fit_with_start_fallback(
         f"used instead (residual sum of squares {alt_ssr:.6g} versus {best_ssr:.6g})",
     ]
     return alt
+
+
+def flag_stalled_user_start(
+    run: FitRun,
+    result: dict[str, Any],
+    auto_start: Callable[[], Sequence[float]],
+    p0_catalogue: Sequence[float],
+    x: ArrayLike,
+    y: ArrayLike,
+    *,
+    weighted: bool = False,
+) -> dict[str, Any]:
+    """Refuse to present a stalled fit from a start the user supplied as a good one.
+
+    ``result`` is the fit from the user's own start. The user's start and its
+    parameters are NEVER replaced (a deliberate start may aim at a particular
+    minimum). But when the fit is poor (:func:`fit_is_poor`) and the
+    automatic or catalogue start reaches a residual sum of squares at least
+    :data:`STALL_FACTOR` times lower, the optimiser has stopped on a ridge
+    (Origin's FarazdaghiHarris start ``a = -3975, b = 3977, c = 5e-6`` is a
+    cancelling pair on one) and "converged" is false: ``exitFlag`` becomes 0 and
+    ``warnings`` names the lower residual and the start that reached it.
+    ``auto_start`` is only called when the fit is poor.
+    """
+    if result["exitFlag"] == 0 or not fit_is_poor(result, p0_catalogue, x, y, weighted=weighted):
+        return result
+    own = float(result["chiSq"])
+    try:
+        candidates = [("automatic", list(auto_start())), ("catalogue", list(p0_catalogue))]
+    except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+        candidates = [("catalogue", list(p0_catalogue))]
+    for label, start in candidates:
+        try:
+            alt = run(start)
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            continue
+        alt_ssr = float(alt["chiSq"])
+        if math.isfinite(alt_ssr) and (not math.isfinite(own) or alt_ssr * STALL_FACTOR <= own):
+            result["exitFlag"] = 0
+            result["warnings"] = [
+                *result["warnings"],
+                "the fit stalled from the start values given: its residual sum of squares "
+                f"{own:.6g} is far above the {alt_ssr:.6g} that the {label} start reaches; "
+                f"treat these parameters as unconverged and refit from the {label} start",
+            ]
+            return result
+    return result
