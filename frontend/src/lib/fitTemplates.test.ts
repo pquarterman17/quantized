@@ -47,7 +47,7 @@ describe("fit templates", () => {
   });
 
   it.each([
-    ["an unknown version", { ...SETTINGS, version: 2 }],
+    ["an unknown version", { ...SETTINGS, version: 3 }],
     ["an unknown weighting", { ...SETTINGS, weight: "chi" }],
     ["a row without a name", { ...SETTINGS, rows: [{ name: "", start: "", min: "", max: "", fixed: false }] }],
     ["a non-boolean hold", { ...SETTINGS, rows: [{ name: "A", start: "", min: "", max: "", fixed: "yes" }] }],

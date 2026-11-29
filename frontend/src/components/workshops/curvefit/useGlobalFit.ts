@@ -62,6 +62,7 @@ import {
   type GlobalSource,
 } from "./globalFitData";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { extendedOverlay, useExtendCurve } from "./useExtendFitCurve";
 import { isMultiModel, memberSpec, modelOfMember, unionModel } from "./globalMemberModels";
 
 /** The model to fit: a registry model, or a saved equation (`equation` set). */
@@ -234,14 +235,36 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     return i < 0 ? null : i;
   }, [result, shown, activeId]);
 
+  // "Extend the curve across all the data" (the Fit range section): each series' curve evaluated on every
+  // analysis row of its worksheet, from its own model and fitted parameters.
+  const extendOn = useExtendCurve((s) => s.on);
+  const [extended, setExtended] = useState<{ of: GlobalFitRun; overlays: FitOverlay[] } | null>(null);
+  useEffect(() => {
+    if (!extendOn || !result || stale) return setExtended(null);
+    let live = true;
+    void (async () => {
+      const out: FitOverlay[] = [];
+      for (const [i, own] of result.overlays.entries()) {
+        const m = modelList[i];
+        const ds = datasets.find((d) => d.id === result.members[i]?.datasetId);
+        const idx = m?.paramNames.map((n) => result.fit.paramNames.indexOf(n)) ?? [];
+        const params = idx.map((j) => result.fit.params[i]?.[j]);
+        const ok = m && ds && params.length > 0 && params.every((v) => typeof v === "number" && Number.isFinite(v));
+        out.push((ok ? await extendedOverlay(ds, own, m.equation ? { equation: m.equation } : { model: m.name }, params as number[]) : null) ?? own);
+      }
+      if (live) setExtended({ of: result, overlays: out });
+    })();
+    return () => { live = false; };
+  }, [extendOn, result, stale]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     // An out-of-date fit's curve is not drawn (and one already drawn is taken back).
     if (stale) takeBackOverlay(ownOverlay.current);
     if (!result || stale || shownIndex == null) return;
-    const ov = result.overlays[shownIndex]!;
+    const ov = (extended?.of === result ? extended.overlays : result.overlays)[shownIndex]!;
     ownOverlay.current = ov;
     setFitOverlay(ov);
-  }, [result, stale, shownIndex, setFitOverlay]);
+  }, [result, stale, shownIndex, setFitOverlay, extended]);
 
   // On unmount, take back only OUR overlay.
   useEffect(() => () => takeBackOverlay(ownOverlay.current), []);

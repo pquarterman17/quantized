@@ -10,7 +10,10 @@
 // The ratchet: one FEATURES case per gated entry of the classification maps
 // (a new gated field without a case fails here), and a kitchen-sink save whose
 // every key path 0.34 never wrote must belong to a classified field.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { toFitTemplate } from "./fitTemplates";
+import { saveTemplate } from "./template";
 
 import dwk034 from "./__fixtures__/workspace/v4-0.34.0.dwk.json";
 import { DEFAULT_MAP_VIEW } from "./mapView";
@@ -42,7 +45,10 @@ import {
 import { GATED_METADATA_KEYS } from "./workspaceMetadataGate";
 
 const VIEWPORT = { width: 1600, height: 900 };
-const load = (): LoadedWorkspace => parseWorkspace(JSON.stringify(dwk034), VIEWPORT);
+const load = (): LoadedWorkspace => {
+  vi.unstubAllGlobals(); // a template case stubs browser storage for the save that follows its edit, not for the next workspace
+  return parseWorkspace(JSON.stringify(dwk034), VIEWPORT);
+};
 const version = (text: string): number => (JSON.parse(text) as { version: number }).version;
 const plotWindow = (ws: LoadedWorkspace): PlotWindow => ws.plotWindows![0];
 type View = PlotWindow["view"];
@@ -250,6 +256,14 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-11-27T00:00:00.000Z",
       parameters: { rowRange: { from: 20, to: 43, rows: 48 } },
     }];
+  },
+  // Curve Fit: a saved fit template carrying a row range (version 2); the template library rides in `analysisTemplates`.
+  "FitTemplate.rowRange": () => {
+    // The template library is the browser's localStorage (lib/template), not the workspace object.
+    const memory = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v), removeItem: (k: string) => void memory.delete(k) });
+    vi.stubGlobal("window", { dispatchEvent: () => true });
+    saveTemplate(toFitTemplate("rows 20-85", { version: 2, model: "Linear", weight: "none", rows: [], rowRange: { from: 19, to: 84 } }));
   },
   // Item 7: nested recipe fields (workspaceRecipeCompat.ts).
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
@@ -828,6 +842,9 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     // A saved result is v0.34 structure (the frozen file holds none, so its paths look new); only the recorded
     // row range inside its free-form `parameters` is new, and it is gated by name (OG20, workspaceValueGates).
     if (p.startsWith("$.analysisResults[]")) { if (/\.parameters\.rowRange(\.|$)/.test(p)) classified.push("AnalysisResult.parameters.rowRange=gated"); continue; }
+    if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new
+    // A saved fit template: only the row range inside its fit-template bag is new, gated by name (version 2).
+    if (p.startsWith("$.analysisTemplates[]")) { if (/\.fitTemplate\.rowRange(\.|$)/.test(p)) classified.push("FitTemplate.rowRange=gated"); continue; }
     // A saved ROI is v0.34 structure too (the frozen file holds none); only the polygon kind is new, gated by name.
     if (p.startsWith("$.savedRois[]")) { if (p.startsWith("$.savedRois[].polygon")) classified.push("RoiDef.kind=polygon=gated"); continue; }
     const why = classify(p);
@@ -915,3 +932,6 @@ describe("kitchen sink: the gate itself", () => {
     }
   });
 });
+
+// The template case stubs a browser storage for the length of ONE test; none of it may leak into the next.
+afterEach(() => vi.unstubAllGlobals());

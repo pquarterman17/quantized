@@ -14,7 +14,7 @@
 // and no row ranges (P5). A start the user did not choose is stored blank.
 // Lazy: loaded with the preset bar and after a successful fit.
 
-import { FIT_TEMPLATE_VERSION, FIT_WEIGHTS, sanitizeFitTemplate, type FitTemplateSettings } from "../../../lib/fitTemplates";
+import { FIT_TEMPLATE_ROWS_VERSION, FIT_WEIGHTS, sanitizeFitTemplate, type FitTemplateSettings } from "../../../lib/fitTemplates";
 import { checkBoolean, checkOneOf, parseFields, type ApplyOutcome, type FieldCheck, type PresetAdapter } from "../../../lib/presetAdapter";
 import { recordLastUsed } from "../../../lib/presetLastUsed";
 import type { WeightMode } from "../../../lib/types";
@@ -29,7 +29,8 @@ export interface CurveFitPanelHandle {
 }
 
 export const CURVEFIT_WORKSHOP = "curvefit";
-export const CURVEFIT_SCHEMA = FIT_TEMPLATE_VERSION;
+/** 2: the settings gained `rowRange`. A version-1 preset (no row range) is upgraded by `migrate`. */
+export const CURVEFIT_SCHEMA = FIT_TEMPLATE_ROWS_VERSION;
 
 const checkModel: FieldCheck = (v) => (typeof v !== "string" || !v.trim() || v.length > 64 ? "must be a model name of 1 to 64 characters" : null);
 const checkLabel: FieldCheck = (v) => (typeof v === "string" && v.length <= 64 ? null : "must be a column label of at most 64 characters");
@@ -47,7 +48,14 @@ const checkRange: FieldCheck = (v) => {
   return ok ? null : "must be null or an X range with lo <= hi";
 };
 
-const DEFAULTS: CurveFitSettings = { model: "Linear", weight: "none", manualLabel: "", scaleErrors: true, rows: [], range: null };
+const checkRowRange: FieldCheck = (v) => {
+  if (v === null) return null;
+  const r = v as { from?: unknown; to?: unknown } | undefined;
+  const whole = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  return typeof v === "object" && r && whole(r.from) && whole(r.to) && (r.from as number) <= (r.to as number) ? null : "must be null or worksheet rows with from <= to";
+};
+
+const DEFAULTS: CurveFitSettings = { model: "Linear", weight: "none", manualLabel: "", scaleErrors: true, rows: [], range: null, rowRange: null };
 
 const WEIGHT_WORDS: Record<WeightMode, string> = { none: "unweighted", yerr: "Y error column", poisson: "Poisson", manual: "manual error column", direct: "direct weights" };
 
@@ -57,6 +65,7 @@ export function createCurveFitAdapter(panel: CurveFitPanelHandle): PresetAdapter
     label: "Curve Fit",
     runLabel: "Fit",
     schema: CURVEFIT_SCHEMA,
+    migrate: { 1: { run: (old) => ({ ...old, rowRange: null }) } },
     columnFields: ["manualLabel"],
     fieldNames: { manualLabel: "manual error column" },
     defaults: () => ({ ...DEFAULTS, rows: [] }),
@@ -68,6 +77,7 @@ export function createCurveFitAdapter(panel: CurveFitPanelHandle): PresetAdapter
         scaleErrors: checkBoolean,
         rows: checkRows,
         range: checkRange,
+        rowRange: checkRowRange,
       }),
     capture: () => fromTemplateSettings(panel.current),
     apply(settings): ApplyOutcome {
@@ -79,7 +89,7 @@ export function createCurveFitAdapter(panel: CurveFitPanelHandle): PresetAdapter
     describe: (s) => {
       const column = s.manualLabel ? ` '${s.manualLabel}'` : "";
       const held = s.rows.filter((r) => r.fixed).length;
-      return `${s.model}, ${WEIGHT_WORDS[s.weight]}${column}, ${s.range ? `X ${s.range.lo} to ${s.range.hi}` : "full X range"}, ${s.rows.length} parameters${held ? ` (${held} held)` : ""}`;
+      return `${s.model}, ${WEIGHT_WORDS[s.weight]}${column}, ${s.rowRange ? `rows ${s.rowRange.from + 1} to ${s.rowRange.to + 1}` : s.range ? `X ${s.range.lo} to ${s.range.hi}` : "full X range"}, ${s.rows.length} parameters${held ? ` (${held} held)` : ""}`;
     },
   };
   adapter.backend = fitTemplateBackend(adapter);

@@ -5,7 +5,7 @@
 // (lib/fitTemplates.ts). Pure.
 
 import type { FitParamRow } from "../../../lib/fitParams";
-import { FIT_TEMPLATE_VERSION, type FitTemplateSettings } from "../../../lib/fitTemplates";
+import { FIT_TEMPLATE_ROWS_VERSION, FIT_TEMPLATE_VERSION, type FitTemplateSettings } from "../../../lib/fitTemplates";
 import type { WeightMode } from "../../../lib/types";
 
 export interface CurveFitSettings {
@@ -18,6 +18,8 @@ export interface CurveFitSettings {
   rows: FitParamRow[];
   /** A value-space X range the user chose; null = the full range. */
   range: { lo: number; hi: number } | null;
+  /** Worksheet rows (0-based, ends included); null = none. Schema 2: a version-1 preset has none. */
+  rowRange: { from: number; to: number } | null;
 }
 
 export function fromTemplateSettings(t: FitTemplateSettings): CurveFitSettings {
@@ -28,18 +30,20 @@ export function fromTemplateSettings(t: FitTemplateSettings): CurveFitSettings {
     scaleErrors: t.scaleErrors !== false,
     rows: t.rows.map((r) => ({ ...r })),
     range: t.range ? { ...t.range } : null,
+    rowRange: t.rowRange ? { ...t.rowRange } : null,
   };
 }
 
 export function toTemplateSettings(s: CurveFitSettings): FitTemplateSettings {
   return {
-    version: FIT_TEMPLATE_VERSION,
+    version: s.rowRange ? FIT_TEMPLATE_ROWS_VERSION : FIT_TEMPLATE_VERSION,
     model: s.model,
     weight: s.weight,
     ...(s.manualLabel !== "" ? { manualLabel: s.manualLabel } : {}),
     ...(!s.scaleErrors ? { scaleErrors: false as const } : {}),
     rows: s.rows.map((r) => ({ ...r })),
     ...(s.range ? { range: { ...s.range } } : {}),
+    ...(s.rowRange ? { rowRange: { ...s.rowRange } } : {}),
   };
 }
 

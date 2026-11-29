@@ -3,7 +3,7 @@
 // whose rows are gone or whose range holds too few points refuses with the reason instead of fitting
 // all the data. The curve is drawn over the fitted range only, and across all the data on request.
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -186,8 +186,8 @@ describe("the fitted curve", () => {
     await fitOver("x");
     expect(overlayY()).toEqual(T.map((t) => (t >= 3 && t <= 7 ? 2 * t + 1 : null)));
     fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
-    expect(overlayY()).toEqual(T.map((t) => (t === 10 ? null : 2 * t + 1))); // every analysis row; the excluded row stays out
+    await waitFor(() => expect(overlayY()).toEqual(T.map((t) => (t === 10 ? null : 2 * t + 1)))); // every analysis row; the excluded row stays out
     fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
-    expect(overlayY()).toEqual(T.map((t) => (t >= 3 && t <= 7 ? 2 * t + 1 : null)));
+    await waitFor(() => expect(overlayY()).toEqual(T.map((t) => (t >= 3 && t <= 7 ? 2 * t + 1 : null))));
   });
 });

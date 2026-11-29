@@ -22,7 +22,7 @@ import { boundsForWire } from "./fitBoundsWire";
 import type { FitTemplateSettings } from "./fitTemplates";
 import { dyForFit, weightRequestFields } from "./fitweights";
 import { fitRangeRefusal } from "./fitRangeRule";
-import { analysisData } from "./rowstate";
+import { analysisData, analysisView } from "./rowstate";
 import type { Dataset, FitWeighting } from "./types";
 
 export interface TemplateFitRequest {
@@ -50,13 +50,18 @@ export async function templateFitRequest(
   if (yKey < 0) throw new Error("no response column is available to fit");
   const notes: string[] = [];
   // The template's X range is held to the same predicate as every fit mode: a From not below To refuses.
-  const badRange = fitRangeRefusal({ range: t.range ?? null }, ds.data.time.length);
+  const bounds = { range: t.range ?? null, rowRange: t.rowRange ?? null };
+  const badRange = fitRangeRefusal(bounds, ds.data.time.length);
   if (badRange) throw new Error(badRange);
-  const inRange = d.time.map((x) => !t.range || (x >= t.range.lo && x <= t.range.hi));
+  // A row range is worksheet rows (the view's source rows), so it replays as rows; an X range replays as values.
+  const sourceRows = analysisView(ds).rowIds ?? d.time.map((_, i) => i);
+  const inRange = d.time.map((x, i) =>
+    (!t.range || (x >= t.range.lo && x <= t.range.hi)) &&
+    (!t.rowRange || (sourceRows[i]! >= t.rowRange.from && sourceRows[i]! <= t.rowRange.to)));
   const rows = d.time.flatMap((_, i) => (inRange[i] ? [i] : []));
   const pairs = dropGapRows(rows.map((i) => d.time[i]!), rows.map((i) => d.values[i]![yKey]!));
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
-  const tooFew = fitRangeRefusal({ range: t.range ?? null }, ds.data.time.length, { points: pairs.x.length, free: t.rows.filter((r) => !r.fixed).length });
+  const tooFew = fitRangeRefusal(bounds, ds.data.time.length, { points: pairs.x.length, free: t.rows.filter((r) => !r.fixed).length });
   if (tooFew) throw new Error(tooFew);
   const keep = pairs.keep.map((k) => rows[k]!);
 

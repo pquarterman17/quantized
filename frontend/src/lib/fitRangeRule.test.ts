@@ -37,7 +37,7 @@ describe("the one fit-range predicate", () => {
 
   it("survives the .dwk read side, and a malformed record is dropped, never half-read", () => {
     expect(parseFitSpec({ model: "Linear", fitRange: { x: [1, 2], rows: [3, 9] } })?.fitRange).toEqual({ x: [1, 2], rows: [3, 9] });
-    expect(parseFitSpec({ model: "Linear", fitRange: { rows: [-1, 4] } })?.fitRange).toBeUndefined();
+    expect(parseFitSpec({ model: "Linear", fitRange: { rows: [1.5, 4] } })?.fitRange).toBeUndefined();
     expect(parseFitSpec({ model: "Linear", fitRange: "x" })?.fitRange).toBeUndefined();
   });
 

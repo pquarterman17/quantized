@@ -7,6 +7,7 @@ import { autoStartRows, type FitParamRow } from "../../../lib/fitParams";
 import type { FitTemplateSettings } from "../../../lib/fitTemplates";
 import { planColumnFields } from "../../../lib/presetAdapter";
 import type { Dataset, FitModel, WeightMode } from "../../../lib/types";
+import { fitRangeRefusal, fitRangeText } from "../../../lib/fitRangeRule";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 
 interface PanelSettings {
@@ -40,11 +41,15 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
   const selectionRange = useAnalysisSelection((state) =>
     state.toolId === "curvefit" ? (state.selection?.items[0]?.range ?? null) : null,
   );
+  const selectionRows = useAnalysisSelection((state) =>
+    state.toolId === "curvefit" ? (state.selection?.items[0]?.rowRange ?? null) : null,
+  );
+  const rows = selectionRows && selectionRows.was === undefined && selectionRows.refused === undefined && !selectionRange ? selectionRows : null;
   const { active } = p;
   const model = p.models.find((m) => m.name === p.modelName);
   const auto = new Set(autoStartRows(p.paramRows, model));
   const current: FitTemplateSettings = {
-    version: 1,
+    version: rows ? (2 as const) : (1 as const),
     model: p.modelName,
     weight: p.weightMode,
     ...((p.weightMode === "manual" || p.weightMode === "direct") && p.manualKey != null && active
@@ -59,6 +64,7 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     rows: p.paramRows.map((r, i) => (auto.has(i) ? { ...r, start: "" } : r.fixed && r.start.trim() === "" ? { ...r, start: String(model?.p0[i] ?? 1) } : r)),
     // A template carries the X range (a row range is worksheet-specific and is not saved in it).
     ...(selectionRange ? { range: { lo: selectionRange.lo, hi: selectionRange.hi } } : {}),
+    ...(rows ? { rowRange: { from: rows.from, to: rows.to } } : {}),
   };
   const apply = (t: FitTemplateSettings): FitApplyResult => {
     if (!p.models.some((m) => m.name === t.model)) {
@@ -74,8 +80,13 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     const manual = t.manualLabel !== undefined && active ? active.data.labels.indexOf(t.manualLabel) : -1;
     p.setManualKey(manual >= 0 ? manual : null);
     p.replaceParamRows(t.rows);
-    // Applying a template is an explicit action, so it sets (or clears) the range; a template carries an X range only.
-    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null, rowRange: null });
+    // Applying a template is an explicit action, so it sets (or clears) the range. Its rows are worksheet rows: a sheet
+    // that does not have them refuses the whole Apply (never a different subset, never all the data), as a fit would.
+    if (t.rowRange && active) {
+      const why = fitRangeRefusal({ rowRange: t.rowRange }, active.data.time.length);
+      if (why) return { ok: false, reason: `its ${fitRangeText({ rowRange: t.rowRange })} do not fit this worksheet: ${why}` };
+    }
+    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null, rowRange: t.rowRange ? { ...t.rowRange } : null });
     return { ok: true, skipped };
   };
   return { current, apply };

@@ -35,7 +35,7 @@ export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: str
 
 /** The reference lines the plot draws: the user's own, plus Curve Fit's two fit-range edge lines
  *  while its window is open on this dataset (store/fitRangeEdges). Screen only, never in the store. */
-export function useDrawnRefLines<T extends { id: string }>(own: T[], datasetId: string | null): T[] {
+export function useDrawnRefLines<T extends { id: string }>(own: T[], datasetId: string | null | undefined): T[] {
   const edges = useFitRangeEdges((s) => (s.datasetId === datasetId ? s.lines : null));
   return useMemo(() => (edges?.length ? [...own, ...(edges as unknown as T[])] : own), [own, edges]);
 }

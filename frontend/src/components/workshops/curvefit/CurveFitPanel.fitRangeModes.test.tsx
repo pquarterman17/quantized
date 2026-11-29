@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
 import { fitModel } from "../../../lib/api";
 import { fitEquation, listFitModels, validateEquation } from "../../../lib/api/curvefit";
+import { fitBands } from "../../../lib/api/fitStats";
 import { globalFitJob, type GlobalFitResult } from "../../../lib/api/globalFit";
 import { rowsFromModel } from "../../../lib/fitParams";
 import { pollJob } from "../../../lib/jobs";
@@ -19,6 +20,7 @@ import { usePendingOps } from "../../../store/pendingOps";
 import { useApp } from "../../../store/useApp";
 import CurveFitBatchSection from "./CurveFitBatchSection";
 import CurveFitPanel from "./CurveFitPanel";
+import { useExtendCurve } from "./useExtendFitCurve";
 
 vi.mock("../../../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/api")>()),
@@ -34,6 +36,10 @@ vi.mock("../../../lib/api/curvefit", async (importOriginal) => ({
   fitEquation: vi.fn(),
   bootstrapFit: vi.fn(),
 }));
+vi.mock("../../../lib/api/fitStats", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../lib/api/fitStats")>()),
+  fitBands: vi.fn(async (req: { x: number[]; params: number[] }) => ({ yFit: req.x.map((x) => req.params[0]! * x + req.params[1]!) })),
+}));
 vi.mock("../../../lib/api/globalFit", () => ({ globalFitJob: vi.fn() }));
 vi.mock("../../../lib/jobs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/jobs")>()),
@@ -42,6 +48,7 @@ vi.mock("../../../lib/jobs", async (importOriginal) => ({
 }));
 vi.mock("../../../store/analysisResultActions", () => ({ registerAnalysisResult: vi.fn() }));
 
+const realResolve = useApp.getState().resolveDataset;
 const T = Array.from({ length: 12 }, (_, i) => i); // X 0..11, rows 1..12
 const sheet = (id: string, extra: Partial<Dataset> = {}): Dataset => ({
   id, name: `${id}.csv`, ...extra,
@@ -64,8 +71,9 @@ beforeEach(() => {
   useApp.setState({
     datasets: [sheet("d1")], activeId: "d1", selectedIds: [], xKey: null, yKeys: [1], seriesOrder: null, errKeys: {},
     fitOverlay: null, curveFitOpen: true, xLim: null, plotTool: "pointer", regionPicked: null, selection: null,
-    qfitRoi: null, qfitRoiFor: null, integral: null, analysisResults: [], history: [], future: [],
+    qfitRoi: null, qfitRoiFor: null, integral: null, analysisResults: [], history: [], future: [], resolveDataset: realResolve,
   });
+  useExtendCurve.getState().set(false);
 });
 
 const calls = (fn: unknown): number => vi.mocked(fn as (...a: unknown[]) => unknown).mock.calls.length;
@@ -216,5 +224,44 @@ describe("By (factor-level) fits", () => {
     type("Row to", "8");
     await waitFor(() => expect(calls(fitModel)).toBe(2));
     expect(levelsX()).toEqual([[4, 5], [6, 7]]); // rows 5..8 are X 4..7
+  });
+});
+
+describe("the curve extended across all the data", () => {
+  const overlayY = () => useApp.getState().fitOverlay?.y;
+  const FULL = T.map((t) => 2 * t + 1);
+
+  it("own equation: drawn over the fitted range, then evaluated on every row by the equation's own evaluator", async () => {
+    await customEquation();
+    open();
+    type("X from", "3");
+    type("X to", "7");
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    await waitFor(() => expect(calls(fitEquation)).toBeGreaterThan(0));
+    await waitFor(() => expect(useApp.getState().fitOverlay).not.toBeNull());
+    expect(overlayY()!.filter((v) => v !== null)).toHaveLength(5);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
+    await waitFor(() => expect(overlayY()).toEqual(FULL));
+    expect(vi.mocked(fitBands).mock.calls.at(-1)![0]).toMatchObject({ equation: "m*x + b", params: [2, 1], covar: null });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
+    await waitFor(() => expect(overlayY()!.filter((v) => v !== null)).toHaveLength(5));
+  });
+
+  it("global fit: each series' curve is evaluated on all of its worksheet's rows", async () => {
+    vi.mocked(globalFitJob).mockResolvedValue({ job_id: "j1" });
+    vi.mocked(pollJob).mockResolvedValue({ ...FIT, yFit: [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1]] });
+    act(() => useApp.setState({ yKeys: [1, 2] }));
+    render(<CurveFitPanel />);
+    await screen.findAllByRole("option", { name: "Linear" });
+    open();
+    type("X from", "2");
+    type("X to", "6");
+    fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Fit globally" }));
+    await waitFor(() => expect(calls(pollJob)).toBeGreaterThan(0));
+    await waitFor(() => expect(useApp.getState().fitOverlay).not.toBeNull());
+    expect(overlayY()!.filter((v) => v !== null)).toHaveLength(5); // fitted range only
+    fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
+    await waitFor(() => expect(overlayY()).toEqual(T.map((t) => 2 * t + 1))); // series A: params [2, 1]
   });
 });

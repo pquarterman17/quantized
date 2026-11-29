@@ -43,6 +43,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { useExtendFitCurve } from "./useExtendFitCurve";
 import { fitRangeRefusal } from "../../../lib/fitRangeRule";
 
 export type { EquationParamRow };
@@ -425,6 +426,8 @@ export function useEquationFit(
     if (outOfDate) takeBackOverlay(ownOverlay.current);
   }, [outOfDate]);
   const runError = error ?? (fitRun.error || null);
+  // The Fit range section's "Extend the curve" toggle draws this equation across all the data.
+  useExtendFitCurve(active, equation.trim() ? { equation } : null, outOfDate ? undefined : shown?.result.params as number[] | undefined);
   return {
     active,
     equation,

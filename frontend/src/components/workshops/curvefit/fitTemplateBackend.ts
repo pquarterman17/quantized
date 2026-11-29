@@ -69,7 +69,7 @@ function inspect(raw: unknown): { t: AnalysisTemplate; bag: Record<string, unkno
 
 /** The stored bag in the adapter's flat shape, unknown keys carried so the strict parser names them. */
 function candidate(bag: Record<string, unknown>): Record<string, unknown> {
-  const { version: _version, manualLabel, scaleErrors, range, ...rest } = bag;
+  const { version: _version, manualLabel, scaleErrors, range, ...rest } = bag; // rest carries rowRange (version 2) or not (version 1)
   void _version;
   return { ...rest, manualLabel: manualLabel ?? "", scaleErrors: scaleErrors ?? true, range: range ?? null };
 }
@@ -103,7 +103,7 @@ export function fitTemplateBackend(adapter: PresetAdapter<CurveFitSettings>): Pr
           entries.push({ ...base, state: "locked", reason: "needs a newer version of Quantized" });
           continue;
         }
-        const r = v === adapter.schema ? resolveSettings(adapter, adapter.schema, candidate(i.bag)) : ({ state: "rejected", reason: "setting 'version' is not a fit template version this build knows" } as const);
+        const r = v === 1 || v === 2 ? resolveSettings(adapter, v, candidate(i.bag)) : ({ state: "rejected", reason: "setting 'version' is not a fit template version this build knows" } as const);
         entries.push(r.state === "ok" ? { ...base, state: "ok", settings: r.settings, dropped: r.dropped } : { ...base, state: r.state, reason: r.reason });
       }
       entries.sort((a, b) => a.name.localeCompare(b.name));

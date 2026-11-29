@@ -13,6 +13,6 @@ export function applyFitRangePolicy(fresh: AnalysisSelection, held: AnalysisSele
     const before = held?.items.find((entry) => entry.datasetId === item.datasetId);
     item.range = before?.range ?? null;
     item.rowIds = before?.rowIds ?? null;
-    if (before?.rowRange) item.rowRange = before.rowRange;
+    item.rowRange = before?.rowRange ?? null;
   }
 }

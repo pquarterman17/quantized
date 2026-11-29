@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import type { CalcResult, Dataset } from "../../../lib/types";
-import { extendRefusal, useExtendCurve, useExtendFitCurve } from "./useExtendFitCurve";
+import { useExtendCurve, useExtendFitCurve } from "./useExtendFitCurve";
 import { useFitRange } from "./useFitRange";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;
@@ -42,7 +42,7 @@ export default function FitRangeSection({ active, modelName, result = null, xOnl
   active: Dataset | null;
   /** The fit showing, for the curve toggle. */
   result?: CalcResult | null;
-  /** The library model fitted (the curve toggle needs its closed form); absent = no toggle. */
+  /** The library model fitted, so the curve toggle can extend its curve (own-equation and Global fits extend their own). */
   modelName?: string;
   /** Global fit: the shared range is X values only (a row range is a per-series override). */
   xOnly?: boolean;
@@ -57,7 +57,7 @@ export default function FitRangeSection({ active, modelName, result = null, xOnl
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
   const extend = useExtendCurve();
-  useExtendFitCurve(active, modelName ?? "", result);
+  useExtendFitCurve(active, modelName ? { model: modelName } : null, result?.params as number[] | undefined);
   // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
   useEffect(() => {
     setXLo(text(r.range?.lo));
@@ -92,7 +92,6 @@ export default function FitRangeSection({ active, modelName, result = null, xOnl
   const unapplied = pending && (mode === "x"
     ? !(r.range && String(r.range.lo) === xLo.trim() && String(r.range.hi) === xHi.trim())
     : !(r.rowRange && String(r.rowRange.from + 1) === rowFrom.trim() && String(r.rowRange.to + 1) === rowTo.trim()));
-  const whyNoExtend = modelName === undefined ? "Extending the curve needs a library model." : extendRefusal(modelName);
 
   return (
     <section className="qzk-fit-range" aria-label="Fit range" style={{ marginTop: 4 }}>
@@ -127,11 +126,10 @@ export default function FitRangeSection({ active, modelName, result = null, xOnl
             </div>
           )}
           {extras}
-          <label style={{ ...box, ...note }} title={whyNoExtend ?? "Draw the fitted curve over all the data, not only the fitted range"}>
-            <input type="checkbox" checked={extend.on} disabled={!!whyNoExtend} onChange={(e) => extend.set(e.target.checked)} />
+          <label style={{ ...box, ...note }} title="Draw the fitted curve over all the data, not only the fitted range">
+            <input type="checkbox" checked={extend.on} onChange={(e) => extend.set(e.target.checked)} />
             Extend the curve across all the data
           </label>
-          {whyNoExtend && <div style={note}>{whyNoExtend}</div>}
           <div style={note}>{sheetRows.toLocaleString()} rows in this worksheet. Excluded rows stay out of the fit.</div>
         </div>
       )}

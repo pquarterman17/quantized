@@ -32,6 +32,7 @@ const SAMPLE: CurveFitSettings = {
   scaleErrors: false,
   rows: [{ name: "amp", start: "3", min: "0", max: "10", fixed: false }, { name: "x0", start: "", min: "", max: "", fixed: true }],
   range: { lo: 1.5, hi: 9 },
+  rowRange: null,
 };
 
 beforeEach(() => localStorage.clear());
@@ -55,7 +56,7 @@ describe("curve fit adapter: fit templates are the presets", () => {
     const adapter = createCurveFitAdapter(fakePanel());
     const { entries } = adapter.backend!.list();
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ state: "ok", name: "legacy", settings: { model: "Gaussian", weight: "poisson", manualLabel: "", scaleErrors: true, range: null } });
+    expect(entries[0]).toMatchObject({ state: "ok", name: "legacy", settings: { model: "Gaussian", weight: "poisson", manualLabel: "", scaleErrors: true, range: null, rowRange: null } });
   });
 
   it("a preset saved from the bar is a record the old template code reads", () => {
@@ -94,7 +95,7 @@ describe("curve fit adapter: fit templates are the presets", () => {
     const base = toFitTemplate("t", { version: 1, model: "Linear", weight: "none", rows: [] });
     const withBag = (name: string, bag: unknown) => ({ ...base, name, steps: [{ ...base.steps[0]!, params: { ...base.steps[0]!.params, fitTemplate: bag } }] });
     localStorage.setItem("qz.analysisTemplates", JSON.stringify([
-      withBag("future", { version: 2, model: "Linear", weight: "none", rows: [] }),
+      withBag("future", { version: 3, model: "Linear", weight: "none", rows: [] }),
       withBag("extra", { version: 1, model: "Linear", weight: "none", rows: [], bogus: 1 }),
       withBag("badweight", { version: 1, model: "Linear", weight: "heavy", rows: [] }),
     ]));
