@@ -13,6 +13,13 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
   const what = comparison.sharedParams.length === comparison.paramNames.length ? "all parameters" : comparison.sharedParams.join(", ");
   return (
     <div style={{ marginTop: 10 }} role="group" aria-label="Dataset comparison">
+      {comparison.warnings?.length ? (
+        <div className="qzk-ds-meta qzk-msg" role="alert" style={{ color: "var(--danger)", marginBottom: 4 }}>
+          {comparison.warnings.map((w) => (
+            <div key={w}>{w}</div>
+          ))}
+        </div>
+      ) : null}
       <div className="qzk-ds-meta" style={{ fontWeight: 600 }}>
         {separateWins
           ? `Reject one shared value of ${what} — the series differ (p = ${fmt(test.p)})`
