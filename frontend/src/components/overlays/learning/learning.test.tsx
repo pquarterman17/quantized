@@ -7,13 +7,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildAppActions } from "../../../appCommands";
 import { workflowPrefsSlot } from "../../../lib/workflowPrefs";
 import { TIPS } from "../../../lib/learning/tips";
 import { useHintLog } from "../../../store/hintLog";
 import { useLearningDialogs } from "../../../store/learningDialogs";
+import { historyTop, toastWithUndo } from "../../../lib/undoToast";
 import { toast, useToasts } from "../../../store/toasts";
 import { SAMPLES } from "../../../store/learningSamples";
 import { useApp } from "../../../store/useApp";
@@ -41,7 +42,7 @@ describe("Recent hints", () => {
     act(() => command("recent-hints").run());
     expect(screen.getByRole("dialog", { name: "Recent hints" })).toBeTruthy();
     expect(screen.getByText(/Imported 2 files/)).toBeTruthy();
-    expect(screen.getByText(/offered: Undo/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo: Imported 2 files" })).toBeTruthy(); // the toast's own action
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByText(/Nothing yet/)).toBeTruthy();
   });
@@ -122,5 +123,70 @@ describe("Tip of the day", () => {
     expect(sw.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(sw);
     expect(workflowPrefsSlot.load().showTipAtStart).toBe(true);
+  });
+});
+
+describe("Recent hints: a toast's action is clickable", () => {
+  it("runs the handler once through the live toast's path, takes the live toast down, and closes the log", () => {
+    const onClick = vi.fn();
+    render(<LearningHost />);
+    act(() => toast("Imported 2 files", "ok", { action: { label: "Open", onClick } }));
+    expect(useToasts.getState().toasts).toHaveLength(1);
+    act(() => command("recent-hints").run());
+    fireEvent.click(screen.getByRole("button", { name: "Open: Imported 2 files" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(useToasts.getState().toasts).toHaveLength(0); // same dismissal as clicking the live button
+    expect(useLearningDialogs.getState().open).toBeNull();
+    act(() => command("recent-hints").run());
+    const spent = screen.getByRole("button", { name: "Open: Imported 2 files" }) as HTMLButtonElement;
+    expect(spent.disabled).toBe(true);
+    fireEvent.click(spent);
+    expect(onClick).toHaveBeenCalledTimes(1); // never twice
+  });
+
+  it("a keep action leaves the live toast up, exactly as the live button does", () => {
+    const onClick = vi.fn();
+    render(<LearningHost />);
+    act(() => toast("Saved", "ok", { action: { label: "Copy", onClick, keep: true } }));
+    act(() => command("recent-hints").run());
+    fireEvent.click(screen.getByRole("button", { name: "Copy: Saved" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(useToasts.getState().toasts).toHaveLength(1);
+  });
+
+  it("a question toast (several choices) stays text: answering a stale question could lose data", () => {
+    const choose = vi.fn();
+    render(<LearningHost />);
+    act(() => toast("Restore the last session?", "info", { actions: [{ label: "Append", onClick: choose }, { label: "Replace", onClick: choose }] }));
+    act(() => command("recent-hints").run());
+    expect(screen.queryByRole("button", { name: /Replace/ })).toBeNull();
+    expect(screen.getByText(/offered: Replace/)).toBeTruthy();
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("an Undo from the log keeps the toast's own staleness check: later edits make it refuse", () => {
+    useApp.setState({ history: [], future: [] });
+    render(<LearningHost />); // starts the log
+    useApp.getState().recordHistory("delete x");
+    const top = historyTop();
+    act(() => toastWithUndo("Removed x", "ok", top));
+    useApp.getState().recordHistory("another edit"); // something came after
+    act(() => command("recent-hints").run());
+    const before = useApp.getState().history.length;
+    fireEvent.click(screen.getByRole("button", { name: /^Undo: Removed x/ }));
+    expect(useApp.getState().history).toHaveLength(before); // nothing was undone
+    expect(useToasts.getState().toasts.some((t) => /other edits came after/.test(t.msg))).toBe(true);
+  });
+});
+
+describe("Sample gallery thumbnails", () => {
+  it("every card carries a picture drawn from its own worksheet", () => {
+    render(<LearningHost />);
+    act(() => command("sample-gallery").run());
+    for (const id of ["decay", "groups", "heatmap", "fit", "ternary", "surface"]) {
+      const svg = screen.getByTestId(`sample-thumb-${id}`);
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      expect(svg.querySelectorAll("path, circle, rect").length).toBeGreaterThan(3);
+    }
   });
 });

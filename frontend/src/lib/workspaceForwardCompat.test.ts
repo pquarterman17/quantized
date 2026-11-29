@@ -95,6 +95,8 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
+  "PlotView.legendFont": (ws) => editView(ws, (v) => { v.legendFont = { size: 14, bold: true }; }),
+  "PlotView.titleFont": (ws) => editView(ws, (v) => { v.titleFont = { size: 18, italic: true }; }),
   "PlotView.overlays": (ws) => editView(ws, (v) => { v.overlays = { line: { band: "none", level: 0.95 }, smoother: null, ellipse: null }; }),
   "ErrorBinding.origin": (ws) => {
     const doc = plotWindow(ws).document!;
@@ -632,7 +634,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Dataset.protectedSheet"]);
+    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -673,6 +675,8 @@ const CONTAINERS: readonly [RegExp, string][] = [
   [/^\$\.plotWindows\[\]$/, "PlotWindow"],
   [/^\$\.plotWindows\[\]\.document$/, "FigureDocument"],
   [/^\$\.editableFigures\[\]$/, "FigureDocument"],
+  [/^\$\.plotWindows\[\]\.document\.data$/, "FigureDataState"],
+  [/^\$\.editableFigures\[\]\.data$/, "FigureDataState"],
   [/\.view$/, "PlotView"],
   [/\.bindings\.errors\[\]$/, "ErrorBinding"],
   [/\.(xFmt|yFmt|y2Fmt)$/, "AxisFormat"],

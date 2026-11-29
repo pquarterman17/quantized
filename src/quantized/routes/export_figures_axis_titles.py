@@ -21,6 +21,8 @@ from quantized.calc.figure_legend_order import with_waterfall_legend
 
 __all__ = ["AxisLabelStyle", "AxisTitleFields", "request_overrides"]
 
+TextPart = Literal["legend", "title"]
+
 AxisKey = Literal["x", "y", "y2"]
 
 
@@ -36,7 +38,15 @@ class AxisLabelStyle(BaseModel):
 
 
 class AxisTitleFields(BaseModel):
-    """The two axis-title fields, mixed into ``FigureRequest``."""
+    """The axis-title and legend / plot-title font fields, mixed into ``FigureRequest``."""
+
+    text_fonts: dict[TextPart, AxisLabelStyle] | None = Field(
+        default=None,
+        description=(
+            "The legend and plot title font (size in points / bold / italic), as the canvas "
+            "draws it (`PlotView.legendFont` / `titleFont`)."
+        ),
+    )
 
     axis_label_styles: dict[AxisKey, AxisLabelStyle] | None = Field(
         default=None,
@@ -78,9 +88,13 @@ def _axis_title_overrides(req: Any) -> dict[str, Any] | None:
     ``axis_titles``; ``req.overrides`` itself when the request sets neither."""
     styles: dict[str, AxisLabelStyle] = req.axis_label_styles or {}
     offsets: dict[str, tuple[float, float]] = req.axis_label_offsets or {}
+    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
+    base: dict[str, Any] | None = req.overrides
+    if fonts:
+        dumped = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
+        base = {**(base or {}), "text_fonts": dumped}
     if not styles and not offsets:
-        overrides: dict[str, Any] | None = req.overrides
-        return overrides
+        return base
     titles: dict[str, dict[str, Any]] = {}
     for key in ("x", "y", "y2"):
         entry: dict[str, Any] = {}
@@ -90,4 +104,4 @@ def _axis_title_overrides(req: Any) -> dict[str, Any] | None:
             entry["offset"] = [float(offsets[key][0]), float(offsets[key][1])]
         if entry:
             titles[key] = entry
-    return {**(req.overrides or {}), "axis_titles": titles}
+    return {**(base or {}), "axis_titles": titles}

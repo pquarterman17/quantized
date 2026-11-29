@@ -288,3 +288,44 @@ export function computeRestore(
     }
   }
 }
+
+/** `restoreFromTrash`'s synchronous body, run after the chunk loaded. It looks the entry up AGAIN (a per-row "Sure?" or
+ *  Empty trash can purge it while the chunk loads: restoring a payload captured before the await would undo a deletion
+ *  the user was promised was permanent), and records ONE undo step ("restore from Trash") only for a restore that
+ *  succeeded.
+ *
+ *  `trash` is outside the undo snapshot (a purge is permanent), so a plain undo would remove the object while its
+ *  entry stayed consumed: "recoverable" turned "gone". The step's snapshot therefore carries a `trash` GETTER: undo
+ *  restores by spreading the snapshot, which reads it THEN, so the patch is the Trash as it is at that moment plus the
+ *  entries this restore consumed (a purge since then stays purged). It costs the entry bundle nothing. Redo is the
+ *  ordinary snapshot restore: it leaves the entry in the Trash beside the live object, as undoing a delete always
+ *  has; restoring that entry again finds the id live and just drops it. */
+export function applyRestore(
+  get: () => AppState,
+  set: (patch: Partial<AppState>) => void,
+  entryId: string,
+): RestoreResult {
+  const s = get();
+  const entry = s.trash.find((e) => trashEntryId(e) === entryId);
+  if (!entry) return { ok: false, reason: "that entry is no longer in the trash" };
+  const withoutEntry = (extraIds: readonly string[] = []) =>
+    s.trash.filter((e) => {
+      const id = trashEntryId(e);
+      return id !== entryId && !extraIds.includes(id);
+    });
+  const { patch, result } = computeRestore(s, entry, withoutEntry);
+  if (!result.ok) return result;
+  const kept = new Set((patch.trash ?? s.trash).map(trashEntryId));
+  get().recordHistory("restore from Trash");
+  const recorded = get().history;
+  const consumed = s.trash.filter((e) => !kept.has(trashEntryId(e)));
+  Object.defineProperty(recorded[recorded.length - 1].snapshot, "trash", {
+    enumerable: true,
+    get: () => {
+      const back = new Set(consumed.map(trashEntryId));
+      return [...consumed, ...get().trash.filter((e) => !back.has(trashEntryId(e)))];
+    },
+  });
+  set(patch);
+  return result;
+}

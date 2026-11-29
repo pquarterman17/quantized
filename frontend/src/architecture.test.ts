@@ -2054,6 +2054,8 @@ const PLOTVIEW_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   legendFrameXY: "legend frame-anchored position, frame FRACTIONS -- not a column index",
   legendStatic: "display toggle, not channel-indexed",
   legendTitle: "text, not channel-indexed",
+  legendFont: "a text font (size, bold, italic), not channel-indexed",
+  titleFont: "a text font (size, bold, italic), not channel-indexed",
   axisLabelOffsets: "keyed by AXIS (x/y/y2), not by channel",
   axisLabelStyles: "keyed by AXIS (x/y/y2), not by channel",
   plotTemplate: "named template, not channel-indexed",

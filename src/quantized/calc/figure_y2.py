@@ -47,6 +47,7 @@ from quantized.calc.figure_orient import oriented
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
 from quantized.calc.figure_styles import FigureStyle
+from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.heavy_import import heavy_imports
 
@@ -430,3 +431,5 @@ def _combined_legend(
     tag_series_slots(ordered)  # display slots across BOTH axes (figure_legend_order)
     handles = [h for h in ordered if not str(h.get_label()).startswith("_")]
     draw_legend(ax, ov, kw, handles)
+    # The rebuilt legend lost the font applied before it.
+    apply_text_fonts(ax, ov.get("text_fonts"))

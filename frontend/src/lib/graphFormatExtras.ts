@@ -6,9 +6,10 @@
 // Pure.
 
 import { sanitizeHalfLim, type HalfLim } from "./axisLim";
-import { legendXYOrNull } from "./plotviewDecor";
+import { fontStyleOrNull, legendXYOrNull } from "./plotviewDecor";
 import { sanitizeLegendSize } from "./plotviewSanitize";
 import type { PlotBg, PlotView } from "./plotview";
+import type { AxisLabelStyle } from "./types";
 
 export interface FormatExtras {
   xLim: HalfLim | null;
@@ -20,6 +21,9 @@ export interface FormatExtras {
   legendXY: [number, number] | null;
   legendFrameXY: [number, number] | null;
   legendSize: [number, number] | null;
+  /** The legend's and the plot title's fonts; null = the template's (an absent PlotView field). */
+  legendFont: AxisLabelStyle | null;
+  titleFont: AxisLabelStyle | null;
   bg: PlotBg;
 }
 
@@ -44,6 +48,8 @@ export function captureExtras(view: ExtrasView, bg: PlotBg): FormatExtras {
     legendXY: pair(view.legendXY),
     legendFrameXY: pair(view.legendFrameXY),
     legendSize: pair(view.legendSize),
+    legendFont: view.legendFont ? { ...view.legendFont } : null,
+    titleFont: view.titleFont ? { ...view.titleFont } : null,
     bg,
   };
 }
@@ -68,6 +74,8 @@ export function sanitizeExtras(v: unknown): FormatExtras | undefined {
     legendXY: legendXYOrNull(o.legendXY),
     legendFrameXY: legendXYOrNull(o.legendFrameXY),
     legendSize: sanitizeLegendSize(o.legendSize),
+    legendFont: fontStyleOrNull(o.legendFont) ?? null,
+    titleFont: fontStyleOrNull(o.titleFont) ?? null,
     bg: PLOT_BGS.includes(o.bg as PlotBg) ? (o.bg as PlotBg) : "theme",
   };
 }

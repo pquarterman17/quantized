@@ -52,7 +52,7 @@ export function createAnalysisStatisticalFigure(
     view: draft.view,
     mark: draft.mark,
     errors: draft.errors,
-    data: { mode: "frozen", snapshot },
+    data: { mode: "frozen", snapshot, frozenAt: new Date().toISOString() },
   });
   const windowId = state.createWindow(null, draft.view, name);
   useApp.setState((current) => ({

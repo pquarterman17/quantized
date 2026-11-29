@@ -61,7 +61,7 @@
 import type { AxisFormat } from "./axisFormat";
 import type { FigureSpec } from "./api/figures";
 import type { ErrorBinding } from "./errorRoles";
-import type { FigureDocument } from "./figureDocument";
+import type { FigureDataState, FigureDocument } from "./figureDocument";
 import type { MapViewState } from "./mapView";
 import type { PlotView, PlotWindow } from "./plotview";
 import type { PointLabels } from "./pointLabels";
@@ -104,6 +104,9 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
+  // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
+  // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
+  legendFont: G, titleFont: G,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 
@@ -150,6 +153,12 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
 // survives; only the next Origin apply would then take it for the user's, so a
 // file holding a marker is written as version 6.
 export const ERROR_BINDING: Classify<ErrorBinding> = { channel: V, target: V, axis: V, side: V, origin: G };
+
+// A figure's data state. `frozenAt` is when the snapshot was taken: v0.45.0's sanitizer rebuilds `{ mode, snapshot }`
+// and drops it (measured by reading `git show v0.45.0:frontend/src/lib/figureDocument.ts`). The snapshot itself survives,
+// so only the Library's "frozen on <date>" is lost: display provenance, not user data and not a view the file depends
+// on, hence safe-drop and no v9 gate. The same rule as Dataset.protectedSheet; the set is pinned in the test.
+export const FIGURE_DATA_STATE: Classify<FigureDataState> = { mode: V, snapshot: V, frozenAt: S };
 
 export const FIGURE_DOCUMENT: Classify<FigureDocument> = {
   schema: V, version: V, id: V, name: V, bindings: V, data: V, plot: V, output: V, publication: V,
@@ -365,6 +374,7 @@ export const CLASSIFICATIONS: Readonly<Record<string, Readonly<Record<string, V0
   RecipeMapView: RECIPE_MAP_VIEW,
   Dataset: DATASET,
   FigureDocument: FIGURE_DOCUMENT,
+  FigureDataState: FIGURE_DATA_STATE,
   ErrorBinding: ERROR_BINDING,
 };
 

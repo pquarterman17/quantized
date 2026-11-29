@@ -4,12 +4,12 @@
 // exists to make deletion recoverable, so the recovering action should be
 // frictionless and the irreversible ones should not.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TrashPanel from "./TrashPanel";
 import { askConfirm } from "../../overlays/ConfirmDialog";
-import { byteSize, type DatasetTrashEntry } from "../../../store/trash";
+import { byteSize, createTrashSlice, type DatasetTrashEntry } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
 import type { Dataset } from "../../../lib/types";
 
@@ -130,5 +130,23 @@ describe("TrashPanel", () => {
     render(<TrashPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Empty trash" }));
     await waitFor(() => expect(useApp.getState().trash).toHaveLength(0));
+  });
+});
+
+describe("TrashPanel restore is an undo step", () => {
+  it("Restore, then Undo through the real panel button: the entry comes back with the object gone, and Redo puts the object back", async () => {
+    // An earlier test replaced the action with a throwing stub: put the real one back.
+    const { restoreFromTrash } = createTrashSlice(useApp.setState, useApp.getState);
+    useApp.setState({ restoreFromTrash, trash: [dsEntry("a")], history: [], future: [] });
+    render(<TrashPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a"]));
+    expect(useApp.getState().history.at(-1)?.label).toBe("restore from Trash");
+    act(() => useApp.getState().undo());
+    expect(useApp.getState().datasets).toHaveLength(0);
+    expect(useApp.getState().trash).toHaveLength(1);
+    expect(screen.getByText("a.dat")).toBeInTheDocument(); // the panel lists it again
+    act(() => useApp.getState().redo());
+    expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a"]);
   });
 });

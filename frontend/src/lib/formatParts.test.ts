@@ -65,6 +65,7 @@ function source(): PlotView {
     xFmt: { mode: "sci", digits: 3, size: 14, grid: { major: true, minor: true, color: "#123456" } },
     yFmt: { mode: "fixed", digits: 1, size: 9, minor: 4 },
     axisLabelStyles: { x: { size: 18, bold: true } },
+    legendFont: { size: 15, bold: true }, titleFont: { size: 22, italic: true },
     xLim: [1, 100], yLim: [0, 5], xStep: 10,
     seriesStyles: {
       0: { color: "#ff0000", width: 3, line: "dashed", marker: true, markerShape: "diamond", markerSize: 9 },
@@ -92,7 +93,7 @@ describe("formatPartsPatch", () => {
 
   it("fonts and X/Y scales change only their own fields", () => {
     const r = run(["fontTicks", "fontTitles", "scalesX", "scalesY"]);
-    expect(changed(t, r.patch)).toEqual(["axisLabelStyles", "xFmt", "xScale", "yFmt", "yScale"]);
+    expect(changed(t, r.patch)).toEqual(["axisLabelStyles", "titleFont", "xFmt", "xScale", "yFmt", "yScale"]);
     expect(r.patch.xFmt).toEqual({ mode: "sci", digits: 3, size: 14, breaks: [[1, 2]] }); // grid colour not ticked; own breaks kept
     expect(r.patch.yFmt).toMatchObject({ mode: "fixed", digits: 1, size: 9, minor: 4 });
     expect(r.patch.xFmt).not.toHaveProperty("grid");
@@ -123,10 +124,22 @@ describe("formatPartsPatch", () => {
   it("grid, legend, frame and background parts", () => {
     expect(run(["colorGrid"]).patch).toMatchObject({ showGrid: false });
     expect(run(["colorGrid"]).patch.xFmt).toMatchObject({ grid: { color: "#123456" } });
-    expect(Object.keys(run(["legend"]).patch).sort()).toEqual(["legendFrameXY", "legendPos", "legendSize", "legendStatic", "legendXY", "showLegend"]);
+    expect(Object.keys(run(["legend"]).patch).sort()).toEqual(["legendFont", "legendFrameXY", "legendPos", "legendSize", "legendStatic", "legendXY", "showLegend"]);
     expect(Object.keys(run(["frame"]).patch).sort()).toEqual(["plotTemplate", "showAxisBox"]);
     expect(run(["colorBackground"]).bg).toBe("dark");
     expect(run(["colorBackground"]).patch).toEqual({});
+  });
+
+  it("the legend font rides the legend part and the title font the axis-title part; an unset source font clears the target's", () => {
+    expect(run(["legend"]).patch.legendFont).toEqual({ size: 15, bold: true });
+    expect(run(["fontTitles"]).patch.titleFont).toEqual({ size: 22, italic: true });
+    expect(run(["fontTitles"]).patch).not.toHaveProperty("legendFont");
+    const bare = sanitizeGraphFormat({ ...captureGraphFormat(defaultPlotView(), [0, 1]), extras: captureExtras(defaultPlotView(), "theme") })!;
+    const styled = { ...t, legendFont: { size: 30 }, titleFont: { italic: true as const } };
+    const r = formatPartsPatch(bare, new Set(["legend", "fontTitles"] as FormatPartId[]), [0, 1], styled);
+    expect(r.patch.legendFont).toBeUndefined(); // cleared: never written as null
+    expect(r.patch.titleFont).toBeUndefined();
+    expect("legendFont" in r.patch && r.patch.legendFont === null).toBe(false);
   });
 
   it("limits are opt-in parts: ticked per axis, never in 'everything'", () => {

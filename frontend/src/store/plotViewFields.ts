@@ -29,7 +29,7 @@ import type { Composition } from "../lib/composition";
 import type { PageSetup } from "../lib/pagesetup";
 import type { PanelFit } from "../lib/panelLayout";
 import { defaultPlotView, type PlotView } from "../lib/plotview";
-import type { Annotation, AxisFormat, AxisScale, RefLine, SeriesStyle } from "../lib/types";
+import type { Annotation, AxisFormat, AxisLabelStyle, AxisScale, RefLine, SeriesStyle } from "../lib/types";
 import type { LegendPos } from "./useApp";
 
 export interface PlotViewFieldsSlice {
@@ -40,6 +40,8 @@ export interface PlotViewFieldsSlice {
   legendPos: LegendPos; // which corner the floating legend pins to
   legendStatic: boolean; // clean read-only legend (Origin apply, decode #52)
   legendTitle: string | null; // legend header text (Origin apply, decode #52)
+  legendFont?: AxisLabelStyle; // legend text font (PlotView field; written by store/textFonts.ts)
+  titleFont?: AxisLabelStyle; // plot title font (PlotView field; written by store/textFonts.ts)
   plotTemplate: string; // on-screen publication template (base font + line width)
   showAxisBox: boolean; // full frame on all four sides of the plot area (on by default)
   xReversed: boolean; // x drawn high-to-low (IR wavenumber convention; PlotView field)

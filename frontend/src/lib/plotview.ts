@@ -21,7 +21,7 @@ import type { PanelLayout } from "./panelWindowModel";
 import type { FrozenPlotBundle } from "./plotsnapshot";
 import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatMarksByMode, sanitizeStatPicks, uniqueIds, type StatMarksByMode, type StatPicks } from "./plotviewSanitize";
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
-import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
+import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
 import type { GraphLayer } from "./graphLayers";
 import { sanitizeRowRange } from "./rowRangeSanitize";
 import type { RowRange } from "./rowRange";
@@ -31,7 +31,7 @@ import { sanitizePointLabels, type PointLabels } from "./pointLabels";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { sanitizeHalfLim, type HalfLim } from "./axisLim";
 import type { FigureDocument } from "./figureDocument";
-import type { Annotation, AxisFormat, AxisLabelOffsets, AxisLabelStyles, AxisScale, RefLine, RegionShade, SeriesStyle, Shape, TickMode } from "./types";
+import type { Annotation, AxisFormat, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles, AxisScale, RefLine, RegionShade, SeriesStyle, Shape, TickMode } from "./types";
 import { sanitizeAxisExtras } from "./axisFormat";
 import { sanitizeYAxes, sanitizeYAxisOf, type ExtraYAxis } from "./multiYModel";
 import { plotStyle } from "./plotStylePrefs";
@@ -97,6 +97,10 @@ export interface PlotView {
   axisLabelOffsets: AxisLabelOffsets;
   /** Per-axis title text style (right-click ▸ Format: size/italic/bold). */
   axisLabelStyles: AxisLabelStyles;
+  /** The legend's text font (size px / italic / bold); absent = the template's (and absent from the file). Drawn on screen and in the export. */
+  legendFont?: AxisLabelStyle;
+  /** The plot title's font; null = the template's. Same shape and rules as `legendFont`. */
+  titleFont?: AxisLabelStyle;
   plotTemplate: string;
   showAxisBox: boolean;
   xReversed: boolean; // x high-to-low (IR wavenumber): uPlot dir -1, export x_reversed
@@ -188,6 +192,7 @@ export function defaultPlotView(): PlotView {
     legendTitle: null,
     axisLabelOffsets: {},
     axisLabelStyles: {},
+    legendFont: undefined, titleFont: undefined,
     plotTemplate: "screen",
     showAxisBox: true, xReversed: false, exchangeXY: false,
     stackMode: false,
@@ -408,6 +413,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],
     axisLabelOffsets: axisLabelOffsetsOrDefault(o.axisLabelOffsets),
     axisLabelStyles: axisLabelStylesOrDefault(o.axisLabelStyles),
+    legendFont: fontStyleOrNull(o.legendFont), titleFont: fontStyleOrNull(o.titleFont),
     plotTemplate: strOrDefault(o.plotTemplate, fb.plotTemplate),
     xLim: sanitizeHalfLim(o.xLim), yLim: sanitizeHalfLim(o.yLim), // half-open survives reopen
     xStep: numOrNull(o.xStep),

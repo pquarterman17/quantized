@@ -313,6 +313,7 @@ function BackgroundXYWindow({
         // No wheel-zoom / on-plot tools until the window is focused (decision 2).
         wheelZoom={false}
         title={view.plotTitle}
+        titleFont={view.titleFont}
         xAxisLabel={view.xAxisLabel}
         yAxisLabel={view.yAxisLabel}
         y2AxisLabel={view.y2AxisLabel}

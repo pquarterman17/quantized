@@ -23,7 +23,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
-import { groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
+import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
 interface NodeHold {
@@ -120,8 +120,7 @@ export default function Toaster() {
     }
     const btn = e.currentTarget;
     const back = cameFrom.current.get(t.id);
-    a.onClick();
-    dismiss(t.id);
+    fireToastAction(t.id, a);
     const stranded = () => document.activeElement === btn || document.activeElement === document.body;
     if (stranded() && back instanceof HTMLElement && back.isConnected) back.focus();
     if (stranded()) rootRef.current?.focus();

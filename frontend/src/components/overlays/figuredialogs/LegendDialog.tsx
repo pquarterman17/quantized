@@ -14,10 +14,13 @@ import { useShallow } from "zustand/react/shallow";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { nearestLegendCorner } from "../../../lib/plotview";
 import { withUnit } from "../../../lib/unitDisplay";
+import { setTextFont } from "../../../store/textFonts";
 import { asOneEditStep } from "../../../store/undoStep";
+import type { AxisLabelStyle } from "../../../lib/types";
 import { useActiveDataset, useApp, type LegendPos } from "../../../store/useApp";
 import { Checkbox } from "../../primitives/Checkbox";
 import ApplyButtons from "./ApplyButtons";
+import FontFields from "./FontFields";
 import LegendPositionField from "./LegendPositionField";
 import { useApplySession } from "../../../lib/useApplySession";
 
@@ -27,10 +30,11 @@ export default function LegendDialog({ onClose }: { onClose: () => void }) {
     showLegend: s.showLegend, legendPos: s.legendPos, legendXY: s.legendXY, legendFrameXY: s.legendFrameXY,
     yKeys: s.yKeys, xKey: s.xKey, seriesOrder: s.seriesOrder, seriesLabels: s.seriesLabels,
     setShowLegend: s.setShowLegend, setLegendPos: s.setLegendPos, setLegendXY: s.setLegendXY,
-    setSeriesLabel: s.setSeriesLabel, recordHistory: s.recordHistory,
+    setSeriesLabel: s.setSeriesLabel, recordHistory: s.recordHistory, legendFont: s.legendFont,
   })));
   const [show, setShow] = useState(v.showLegend);
   const [pos, setPos] = useState<LegendPos>(v.legendPos);
+  const [font, setFont] = useState<AxisLabelStyle | undefined>(v.legendFont);
   const channels = useMemo(
     () => (active ? [...new Set(effectiveChannels(active.data, v.yKeys, v.xKey, active.channelRoles, v.seriesOrder))] : []),
     [active, v.yKeys, v.xKey, v.seriesOrder],
@@ -52,6 +56,10 @@ export default function LegendDialog({ onClose }: { onClose: () => void }) {
         // means "put it there", so the free position goes.
         if (free) v.setLegendXY(null);
       }
+      // Written whole (size, bold, italic), so a cleared size or an unticked box really clears it.
+      if (JSON.stringify(font ?? null) !== JSON.stringify(v.legendFont ?? null)) {
+        setTextFont("legend", { size: font?.size, bold: !!font?.bold, italic: !!font?.italic });
+      }
       for (const ch of channels) {
         if ((labels[ch] ?? "").trim() !== (v.seriesLabels[ch] ?? "")) v.setSeriesLabel(ch, labels[ch] ?? "");
       }
@@ -70,6 +78,7 @@ export default function LegendDialog({ onClose }: { onClose: () => void }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 340 }}>
       <Checkbox checked={show} onChange={setShow}>Show legend</Checkbox>
       <LegendPositionField value={pos} onChange={setPos} />
+      <FontFields name="Legend" font={font} onChange={(patch) => setFont((f) => ({ ...f, ...patch }))} />
       <div className="qzk-field-lbl" style={{ margin: 0 }}>Entries</div>
       <ul aria-label="Legend entries" style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
         {channels.length === 0 && <li className="qzk-ds-meta">No curves plotted.</li>}

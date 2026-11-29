@@ -9471,6 +9471,27 @@
             "title": "Svg Text As Paths",
             "type": "boolean"
           },
+          "text_fonts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AxisLabelStyle"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "legend",
+                    "title"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).",
+            "title": "Text Fonts"
+          },
           "title": {
             "default": "",
             "title": "Title",

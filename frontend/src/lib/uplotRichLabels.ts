@@ -24,7 +24,8 @@ import { claimCursor } from "./annotationHit";
 import { axisLabelRect, hitAxisLabel, type LabelRect } from "./axisLabelHit";
 import type { RichNode } from "./richtext";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
-import type { AxisKey, AxisLabelOffsets, AxisLabelStyles } from "./types";
+import { textFontCss } from "./textFontCss";
+import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
  *  `offsets` ALWAYS apply (a moved title stays moved in every tool); the drag
@@ -60,6 +61,8 @@ export interface RichLabelStyle {
   /** Label ink — the same axis stroke colour uPlot's plain label uses. */
   color: string;
   weight?: string;
+  /** The plot title's own font (`PlotView.titleFont`, via `textFontCss`), applied to uPlot's `.u-title` whether or not it is rich. */
+  titleFont?: AxisLabelStyle;
 }
 
 /** AST -> DOM nodes for HTML surfaces owned imperatively (the uPlot title).
@@ -164,9 +167,9 @@ export function richLabelsPlugin(
   return {
     hooks: {
       init: (u: uPlot): void => {
-        if (!asts.title) return;
-        const el = u.root.querySelector(".u-title");
-        if (!el) return;
+        const el = u.root.querySelector<HTMLElement>(".u-title");
+        if (el && style.titleFont) Object.assign(el.style, textFontCss(style.titleFont));
+        if (!asts.title || !el) return;
         el.textContent = "";
         el.appendChild(richDomFragment(asts.title, el.ownerDocument));
       },

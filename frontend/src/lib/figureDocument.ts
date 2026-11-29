@@ -44,6 +44,10 @@ export interface FigureDataState {
   mode: "live" | "frozen";
   /** Required for frozen documents; absent for live documents. */
   snapshot?: DataStruct;
+  /** ISO-8601 time the snapshot was taken. Frozen documents only, and ABSENT when unknown (a document frozen before
+   *  the field existed, a legacy publication figure migrated from `figureDocs`): never guessed, so "frozen on <date>"
+   *  is shown only when the date is real. v0.45.0 drops it on open + save (safe-drop: display provenance only). */
+  frozenAt?: string;
 }
 
 export interface FigurePlotState {
@@ -192,7 +196,7 @@ export function createFigureDocument(input: CreateFigureDocumentInput): FigureDo
       errors: input.errors ? clone([...input.errors]) : legacyErrorBindings(errKeys),
       ...(input.encoding === undefined ? {} : { encoding: clone(input.encoding) }),
     },
-    data: data.snapshot === undefined ? { mode: data.mode } : { mode: data.mode, snapshot: clone(data.snapshot) },
+    data: data.snapshot === undefined ? { mode: data.mode } : { ...data, snapshot: clone(data.snapshot) },
     plot: {
       mark: input.mark ?? "line",
       view,
@@ -441,7 +445,7 @@ export function sanitizeFigureDocument(value: unknown): FigureDocument | null {
     name: value.name,
     bindings,
     data: mode === "frozen"
-      ? { mode, snapshot: frozenSnapshot! }
+      ? { mode, snapshot: frozenSnapshot!, ...(typeof value.data.frozenAt === "string" ? { frozenAt: value.data.frozenAt } : {}) }
       : { mode },
     plot: {
       mark,

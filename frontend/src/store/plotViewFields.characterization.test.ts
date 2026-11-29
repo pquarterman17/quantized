@@ -92,9 +92,10 @@ describe("PlotView fields: initial state", () => {
     expect(s.showGrid).toBe(s.defaultGrid);
   });
 
+  const UNSET_IS_ABSENT = ["rowRange", "legendFont", "titleFont"]; // rowRange: every row; the fonts: the template's
   it("every PlotView key is present on the store, so snapshotView never reads undefined", () => {
     const s = useApp.getInitialState() as unknown as Record<string, unknown>;
-    const missing = Object.keys(defaultPlotView()).filter((k) => !(k in s) || (s[k] === undefined && k !== "rowRange")); // rowRange is present but unset: an unset window is absent from the file
+    const missing = Object.keys(defaultPlotView()).filter((k) => !(k in s) || (s[k] === undefined && !UNSET_IS_ABSENT.includes(k))); // present but unset: an unset one is absent from the file
     expect(missing).toEqual([]);
   });
 

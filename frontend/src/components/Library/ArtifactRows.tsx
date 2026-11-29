@@ -17,7 +17,7 @@
 // through their existing flat-section buttons (search mode) until a later
 // PR gives the tree row its own menu.
 
-import { frozenRangeNote } from "../../lib/figureRangeFrozen";
+import { frozenFigureNote } from "../../lib/figureRangeFrozen";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { innerTabIndex, spaceActivates, type TreeItemProps } from "../../lib/libraryTreeNav";
 import { useApp } from "../../store/useApp";
@@ -64,7 +64,7 @@ function metaOf(node: ArtifactNode, datasetName: string, outOfDate: boolean): st
   switch (node.kind) {
     case "editable-figure": {
       // A frozen figure made from a named range keeps its rows on purpose: say so, beside the worksheet it was cut from.
-      const frozen = frozenRangeNote(node.entity);
+      const frozen = frozenFigureNote(node.entity);
       return frozen ? `${datasetName} · ${frozen}` : datasetName;
     }
     case "publication-figure":

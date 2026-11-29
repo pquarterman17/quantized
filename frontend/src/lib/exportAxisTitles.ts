@@ -14,13 +14,23 @@ import { annotationSizePt } from "./figureOverrides";
 import type { PlotView } from "./plotview";
 import type { AxisKey, AxisLabelStyle } from "./types";
 
-type AxisTitleWire = Pick<FigureSpec, "axis_label_styles" | "axis_label_offsets">;
+type AxisTitleWire = Pick<FigureSpec, "axis_label_styles" | "axis_label_offsets" | "text_fonts">;
 
 const AXES: readonly AxisKey[] = ["x", "y", "y2"];
 
+/** One text font on the wire: size in POINTS, bold / italic only when set; undefined when the template's font is kept. */
+function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
+  const e: AxisLabelStyle = {
+    ...(s?.size != null && Number.isFinite(s.size) ? { size: annotationSizePt(s.size) } : {}),
+    ...(s?.bold ? { bold: true } : {}),
+    ...(s?.italic ? { italic: true } : {}),
+  };
+  return Object.keys(e).length > 0 ? e : undefined;
+}
+
 /** The request fields for `st`'s axis-title Format and offsets; `{}` when no
  *  title is formatted or moved. */
-export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets">): AxisTitleWire {
+export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont">): AxisTitleWire {
   const styles: Partial<Record<AxisKey, AxisLabelStyle>> = {};
   const offsets: Partial<Record<AxisKey, [number, number]>> = {};
   for (const axis of AXES) {
@@ -34,7 +44,9 @@ export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelO
     const o = st.axisLabelOffsets[axis];
     if (o && o.every(Number.isFinite) && (o[0] !== 0 || o[1] !== 0)) offsets[axis] = [o[0], o[1]];
   }
+  const fonts = { legend: fontWire(st.legendFont), title: fontWire(st.titleFont) };
   return {
+    ...(fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {}),
     ...(Object.keys(styles).length > 0 ? { axis_label_styles: styles } : {}),
     ...(Object.keys(offsets).length > 0 ? { axis_label_offsets: offsets } : {}),
   };
