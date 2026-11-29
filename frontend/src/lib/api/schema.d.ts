@@ -13759,6 +13759,8 @@ export interface components {
              * @default
              */
             note?: string;
+            /** Polygon */
+            polygon?: number[][] | null;
             /** Sc Color */
             sc_color?: (number | null)[] | null;
             /**

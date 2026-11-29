@@ -19,7 +19,8 @@
 //   * the frame: the canvas' letterboxed equal aspect for axes sharing a unit
 //     (Qx/Qz), and the heatmap's axis span (calc frames it like the canvas).
 //   * the committed slices and text labels the map shows (`mapSliceGeometry`).
-// ROIs, the ruler and the sector wedge are tools, not part of the figure.
+// ROIs, the ruler and the sector wedge are tools, not part of the figure; the one exception is a polygon ROI's
+// outline, drawn only when the Export map dialog's "Polygon outline" is Yes (default No).
 
 import type { CellLabelOptions } from "../../lib/cellLabels";
 import type { NativeCellGrid } from "../../lib/cellLabelsNative";
@@ -38,6 +39,7 @@ import { choose3d, FLAT_CHOICE, MAP3D_LABELS, MAP3D_MAX_POINTS, rawSource, sampl
 import { sameMap3d } from "../../lib/mapView3d";
 import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
+import { polygonRing, type Vertex } from "../../lib/roiPolygon";
 import { mapMarks } from "./mapSliceGeometry";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
@@ -69,6 +71,9 @@ export interface MapExportView {
   /** The map's raw columns and picks: a 3-D scatter of data that is NOT
    *  gridded plots these original points, not the regridded surface. */
   source?: MapSource;
+  /** The closed polygon ROI shown over this map (data coordinates), drawn in the figure when the
+   *  export dialog's "Polygon outline" is Yes (`calc.figure_map_polygon`). */
+  polygon?: readonly Vertex[];
   marks?: { slices: readonly MapSliceDef[]; annotations: readonly MapAnnotation[]; space: CutSpace | null };
 }
 
@@ -189,6 +194,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(marks?.labels.length ? { labels: marks.labels } : {}),
+    ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.
     ...(view.cellLabels && !v3 && !raw ? {
@@ -256,6 +262,7 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
     },
     { key: "elev", label: "Elevation (°)", type: "number", default: v3?.elev ?? 30, hint: "3-D views: -90 to 90" },
     { key: "azim", label: "Azimuth (°)", type: "number", default: v3?.azim ?? -60, hint: "3-D views: -360 to 360" },
+    ...(view.polygon && !v3 ? [{ key: "polygon", label: "Polygon outline", type: "select" as const, default: "No", options: ["No", "Yes"], hint: "Draw the polygon ROI over the map (PDF / SVG; a PNG is the canvas grab)" }] : []),
     { key: "style", label: "Style", type: "select", default: v3?.style ?? "default", options: FIGURE_STYLES, optionLabels: presetLabels(FIGURE_STYLES) },
     { key: "title", label: "Title", type: "text", default: v3?.title ?? "" },
   ], { confirmLabel: "Export" });
@@ -288,7 +295,7 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
   }
   const body = mapFigureBody(
     payload,
-    { ...view, view3d: next3d },
+    { ...view, view3d: next3d, polygon: params.polygon === "Yes" ? view.polygon : undefined },
     next3d ? view3dOptions(next3d, fmt, filename) : { fmt, style, title, filename },
   );
   try {

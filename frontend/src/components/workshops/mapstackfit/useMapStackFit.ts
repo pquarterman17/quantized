@@ -14,10 +14,13 @@ import { submitStackFit, type StackFitResult } from "../../../lib/api/mapStackFi
 import { cancelJob, JobCancelledError, pollJob } from "../../../lib/jobs";
 import type { Dataset, FitModel } from "../../../lib/types";
 import { commitBatchOutputs } from "../../../store/commitBatchOutputs";
+import type { CustomFitModel } from "../../../lib/fitmodels";
 import { useActiveDataset, useApp } from "../../../store/useApp";
+import { useSavedFitModels } from "../curvefit/useSavedFitModels";
 import { pairErrorMaps } from "./stackErrorPairing";
 import { EQUATION_MODEL, useStackEquation } from "./useStackEquation";
 import { buildStackRequest, emptyRows, summaryLines, type ParamRow, type StackForm } from "./stackForm";
+import { SAVED_PREFIX, seedRows } from "./stackSavedModels";
 import { guessLayerValues, type LayerGuess } from "./stackGuess";
 
 export const MAP_STACK_FIT_PRODUCER = { id: "map-stack-fit", label: "Map stack fit", version: 1 } as const;
@@ -48,6 +51,9 @@ export interface MapStackFitState {
   form: StackForm;
   setForm: (patch: Partial<Omit<StackForm, "rows">>) => void;
   setModel: (name: string) => void;
+  /** Curve Fit's saved equations (read-only) and the one the equation box came from. */
+  savedModels: readonly CustomFitModel[];
+  savedName: string | null;
   setRow: (k: number, patch: Partial<ParamRow>) => void;
   busy: boolean;
   progress: number;
@@ -74,6 +80,9 @@ export function useMapStackFit(): MapStackFitState {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string[]>([]);
   const jobRef = useRef<string | null>(null);
+  const savedModels = useSavedFitModels().models;
+  const [savedName, setSavedName] = useState<string | null>(null);
+  const saved = savedModels.find((m) => m.name === savedName) ?? null;
 
   useEffect(() => {
     let alive = true;
@@ -93,10 +102,11 @@ export function useMapStackFit(): MapStackFitState {
     const a = allMaps.find((d) => d.id === active?.id);
     if (!a) return [];
     // a map that pairs (by the stack's own name rule) as another listed map's error map is not
-    // a layer: ticking it corrupts the stack. The focused map stays; the user can tick any.
+    // a layer: ticking it corrupts the stack. That holds for the focused map too (its partner
+    // is the layer and it is the partner's error map); the user can tick any.
     const same = allMaps.filter((d) => shapeKey(d) === shapeKey(a));
     const errMaps = new Set(Object.values(pairErrorMaps(same, same)));
-    return same.filter((d) => d.id === a.id || !errMaps.has(d.id)).map((d) => d.id);
+    return same.filter((d) => !errMaps.has(d.id)).map((d) => d.id);
   }, [pick, allMaps, active?.id]);
   const layers = useMemo(() => allMaps.filter((d) => selected.includes(d.id)), [allMaps, selected]);
   const guess = useMemo(() => guessLayerValues(layers), [layers]);
@@ -104,7 +114,7 @@ export function useMapStackFit(): MapStackFitState {
   const model = form.model === EQUATION_MODEL ? eq.model : models.find((m) => m.name === form.model);
   const eqKey = eq.model?.paramNames.join("\u0000");
   // the equation's parameters are the rows: a changed parameter list starts them afresh
-  useEffect(() => { if (form.model === EQUATION_MODEL) setFormState((f) => ({ ...f, rows: emptyRows(eq.model) })); }, [eqKey, form.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (form.model === EQUATION_MODEL) setFormState((f) => ({ ...f, rows: seedRows(saved, eq.model?.paramNames ?? []) })); }, [eqKey, form.model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const errorChoices = useMemo(() => {
     const ref = layers[0];
@@ -196,8 +206,18 @@ export function useMapStackFit(): MapStackFitState {
     equationError: eq.error,
     pairedByName,
     form,
-    setForm: (patch) => setFormState((f) => ({ ...f, ...patch })),
-    setModel: (name) => setFormState((f) => ({ ...f, model: name, rows: emptyRows(models.find((m) => m.name === name)) })),
+    setForm: (patch) => {
+      if (patch.equation !== undefined && patch.equation !== saved?.equation) setSavedName(null);
+      setFormState((f) => ({ ...f, ...patch }));
+    },
+    setModel: (name) => {
+      const pick = name.startsWith(SAVED_PREFIX) ? savedModels.find((m) => m.name === name.slice(SAVED_PREFIX.length)) : undefined;
+      setSavedName(pick?.name ?? null);
+      if (pick) setFormState((f) => ({ ...f, model: EQUATION_MODEL, equation: pick.equation, rows: seedRows(pick, pick.params) }));
+      else setFormState((f) => ({ ...f, model: name, rows: emptyRows(models.find((m) => m.name === name)) }));
+    },
+    savedModels,
+    savedName: saved ? saved.name : null,
     setRow: (k, patch) => setFormState((f) => ({ ...f, rows: f.rows.map((r, i) => (i === k ? { ...r, ...patch } : r)) })),
     busy,
     progress,
