@@ -61,10 +61,10 @@ beforeEach(() => {
 });
 
 describe("Baseline input", () => {
-  it("estimates over every row of the plotted channel, excluded and filtered rows included", async () => {
+  it("estimates over the analysis view of the plotted channel: excluded and filtered rows never reach it (owner decision 2026-11-29)", async () => {
     const { result } = renderHook(() => useBaseline());
     await act(async () => { await result.current.compute(); });
-    expect(vi.mocked(baselineALS).mock.calls[0][0]).toMatchObject({ y: [1e3, 1e4, 5e4, 9e4] });
+    expect(vi.mocked(baselineALS).mock.calls[0][0]).toMatchObject({ y: [1e3, 5e4] });
   });
 });
 
