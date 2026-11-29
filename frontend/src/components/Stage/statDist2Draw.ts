@@ -13,11 +13,17 @@
 // and a size column. A row needs every picked value finite; the pairs, ids and values the
 // backend returns are what the screen draws and the export re-sends. Colour and a group split
 // both colour the points, so asking for both is refused by name.
+//
+// CATEGORICAL COLOUR / SIZE: a text-coded column (`isCategoricalChannel`: a level table, never
+// "looks integer-valued") is not a magnitude. It goes on the wire as level ids with `color_levels`
+// / `size_levels` (one palette colour, one marker size per level) and the key names the levels.
+// LEVEL IDS ARE GRID-WIDE: a facet panel is given `parent`, the whole plot's rows, and indexes its
+// levels there, so a level keeps its id (colour, size) in every panel, on screen and in the export.
 
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsMarginal, statsRidgeline } from "../../lib/api/statsDist2";
 import { resolveCategoryLabels } from "../../lib/barlayout";
-import { categoryLevels } from "../../lib/categorical";
+import { categoryLevels, isCategoricalChannel } from "../../lib/categorical";
 import type { MarginalEncodings, MarginalKind } from "../../lib/statMarginal";
 import type { RidgeBw } from "../../lib/statRidgeline";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -37,7 +43,12 @@ export interface MarginalPicks {
   groupCol?: number | null;
   colorCol?: number | null;
   sizeCol?: number | null;
+  /** A facet panel's whole plot (every panel's rows): its levels are indexed there, not in the panel. */
+  parent?: DataStruct;
 }
+
+/** The most levels a categorical colour / size column may have (one palette colour / size each). */
+export const MAX_COLUMN_LEVELS = 64;
 
 /** The bandwidth pick: "scott", "silverman" or a positive factor as text. */
 type BwPick = string;
@@ -51,34 +62,49 @@ export function marginalXCol(histCols: readonly number[], width: number): number
 export const columnOf = (d: DataStruct, i: number): number[] => (i < 0 ? d.time : d.values.map((r) => r[i]));
 export const labelOf = (d: DataStruct, i: number): string => (i < 0 ? "x" : (d.labels[i] ?? `column ${i}`));
 
+/** The picked group / colour / size columns that exist in `data` (else null). */
+function pickedCols(data: DataStruct, o: MarginalPicks) {
+  const width = data.labels.length;
+  const col = (c: number | null | undefined) => (c != null && c >= -1 && c < width ? c : null);
+  return { g: col(o.groupCol), c: col(o.colorCol), s: col(o.sizeCol) };
+}
+
+/** Rows with x, y and every picked column finite. */
+function keptRows(data: DataStruct, o: MarginalPicks, xs: number[], ys: number[]): boolean[] {
+  const { g, c, s } = pickedCols(data, o);
+  const picked = [g, c, s].filter((v): v is number => v != null).map((v) => columnOf(data, v));
+  return xs.map((x, i) => Number.isFinite(x) && Number.isFinite(ys[i]) && picked.every((v) => Number.isFinite(v[i])));
+}
+
 /** The encodings' rows and wire arrays for the complete (x, y) pairs; throws the reason a
  *  contradictory or unusable pick cannot draw. */
 function marginalEncodings(data: DataStruct, o: MarginalPicks, xs: number[], ys: number[]) {
-  const width = data.labels.length;
-  const col = (c: number | null | undefined) => (c != null && c >= -1 && c < width ? c : null);
-  const g = col(o.groupCol);
-  const c = col(o.colorCol);
-  const s = col(o.sizeCol);
+  const { g, c, s } = pickedCols(data, o);
   if (g != null && c != null) throw new Error("a group split and a colour column both colour the points: pick one of them");
-  const group = g != null ? columnOf(data, g) : null;
-  const color = c != null ? columnOf(data, c) : null;
-  const size = s != null ? columnOf(data, s) : null;
-  const keep = xs.map(
-    (x, i) =>
-      Number.isFinite(x) && Number.isFinite(ys[i]) &&
-      [group, color, size].every((v) => v == null || Number.isFinite(v[i])),
-  );
-  const pick = (v: number[] | null) => (v ? v.filter((_, i) => keep[i]) : null);
+  const keep = keptRows(data, o, xs, ys);
+  const pick = (col: number) => columnOf(data, col).filter((_, i) => keep[i]);
+  // the level ids index the whole plot's levels (a facet panel: every panel's rows)
+  const whole = o.parent ?? data;
+  const wholeKeep = o.parent ? keptRows(whole, o, columnOf(whole, marginalXCol(o.histCols, whole.labels.length)), columnOf(whole, o.yCol)) : keep;
+  const levelsOf = (col: number) => {
+    const there = new Set(columnOf(whole, col).filter((_, i) => wholeKeep[i]));
+    const codes = categoryLevels(whole, col).filter((l) => there.has(l));
+    return { codes, labels: resolveCategoryLabels(whole, col, codes) };
+  };
   const enc: MarginalEncodings = {};
-  if (group && g != null) {
-    const kept = pick(group)!;
-    const present = new Set(kept);
-    const levels = categoryLevels(data, g).filter((l) => present.has(l));
-    enc.group = kept.map((v) => levels.indexOf(v));
-    enc.group_labels = resolveCategoryLabels(data, g, levels);
+  const encode = (col: number, key: "color" | "size", label: string) => {
+    if (!isCategoricalChannel(data, col)) return Object.assign(enc, { [key]: pick(col), [`${key}_label`]: label });
+    const { codes, labels } = levelsOf(col);
+    if (codes.length > MAX_COLUMN_LEVELS) throw new Error(`${label} has more than ${MAX_COLUMN_LEVELS} levels: too many to give each its own ${key === "color" ? "colour" : "size"}`);
+    return Object.assign(enc, { [key]: pick(col).map((v) => codes.indexOf(v)), [`${key}_label`]: label, [`${key}_levels`]: labels });
+  };
+  if (g != null) {
+    const { codes, labels } = levelsOf(g);
+    enc.group = pick(g).map((v) => codes.indexOf(v));
+    enc.group_labels = labels;
   }
-  if (color && c != null) Object.assign(enc, { color: pick(color), color_label: labelOf(data, c) });
-  if (size && s != null) Object.assign(enc, { size: pick(size), size_label: labelOf(data, s) });
+  if (c != null) encode(c, "color", labelOf(data, c));
+  if (s != null) encode(s, "size", labelOf(data, s));
   return { keep, enc };
 }
 
@@ -108,19 +134,26 @@ export function checkDensityGroups(groups: readonly GroupSpec[]): void {
 }
 
 /** The ridgeline draw for the resolved groups; rejects naming a group that has
- *  no density (a KDE needs two distinct values). */
+ *  no density (a KDE needs two distinct values). `universe` (a facet panel): the labels of every
+ *  group of the whole plot in plot order; a ridge's colour is its label's place there, so a level
+ *  keeps one colour in every panel (absent: each ridge by its position, the flat plot). */
 export async function computeRidgelineDraw(
   groups: readonly GroupSpec[],
   valueLabel: string,
   overlap: number,
   bwPick: BwPick,
   each = false,
+  universe?: readonly string[],
 ): Promise<RidgelineDraw> {
   checkDensityGroups(groups);
   const bw = ridgeBwOf(bwPick);
   const values = groups.map((g) => g.values);
   const wire = await statsRidgeline(values, bw);
-  return { mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel, ...(each ? { each } : {}) };
+  const levels = universe ? groups.map((g) => universe.indexOf(g.label)) : null;
+  return {
+    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel, ...(each ? { each } : {}),
+    ...(levels && levels.every((k) => k >= 0) ? { colorLevels: levels } : {}),
+  };
 }
 
 /** The export request for a settled marginal / ridgeline draw, else null. */
@@ -140,7 +173,7 @@ export function dist2ExportSpec(
   if (draw?.mode === "ridgeline") {
     const d = draw as RidgelineDraw;
     return {
-      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}) },
+      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}) },
       x_label: d.valueLabel, filename: `ridgeline_${d.valueLabel}`,
     };
   }

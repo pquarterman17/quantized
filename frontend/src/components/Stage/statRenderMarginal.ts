@@ -144,12 +144,13 @@ export function drawMarginal(ctx: CanvasRenderingContext2D, rect: Rect, d: Margi
     main.x + ((x - xd[0]) / (xd[1] - xd[0])) * main.w,
     main.y + main.h - ((y - yd[0]) / (yd[1] - yd[0])) * main.h,
   ];
-  if (geo.fills || geo.diameters || geo.point_group) {
+  if (geo.fills || geo.diameters || geo.point_group || geo.point_color) {
     // an encoded scatter: each point its own fill (colour column, else its group's colour) and size
     geo.points.forEach(([x, y], i) => {
       const [px, py] = at(x, y);
       const rad = geo.diameters ? geo.diameters[i] / 2 : POINT_RADIUS;
-      ctx.fillStyle = geo.fills ? geo.fills[i] : geo.point_group ? groupColor(geo.point_group[i]) : color;
+      const level = geo.point_group ?? geo.point_color; // a group's or a categorical column's level
+      ctx.fillStyle = geo.fills ? geo.fills[i] : level ? groupColor(level[i]) : color;
       ctx.beginPath();
       ctx.arc(px, py, rad, 0, 2 * Math.PI);
       ctx.fill();
