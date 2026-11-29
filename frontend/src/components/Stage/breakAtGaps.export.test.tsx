@@ -62,9 +62,11 @@ function screen() {
   return { breakPanels: breakPanelsOf(composition)?.length ?? 0, multiPanel };
 }
 
+/** In hide mode the excluded rows are not drawn, so a side of them is no panel (grey mode draws them and keeps the
+ *  break: `store/breakGreyGaps.test.tsx`). */
 const excludeRightSide = () => {
   const ds = useApp.getState().datasets[0];
-  act(() => useApp.setState({ datasets: [{ ...ds, excludedRows: [3, 4, 5] }] }));
+  act(() => useApp.setState({ excludedDisplay: "hide", datasets: [{ ...ds, excludedRows: [3, 4, 5] }] }));
 };
 
 beforeEach(setup);

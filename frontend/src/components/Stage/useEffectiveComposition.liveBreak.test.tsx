@@ -26,8 +26,11 @@ const DATA: DataStruct = {
   metadata: {},
 };
 
+// Hide mode: excluded rows are not drawn, so they leave the break. Grey mode draws them and keeps it
+// (`store/breakGreyGaps.test.tsx`).
 function setup(): void {
   useApp.setState({
+    excludedDisplay: "hide",
     datasets: [{ id: "d1", name: "ds1", data: DATA }],
     activeId: "d1", xKey: 0, yKeys: [1], y2Keys: null, facetKey: null, groupKey: null,
     stackMode: false, composition: null, polarMode: false, statMode: false,
