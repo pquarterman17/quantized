@@ -1,11 +1,14 @@
 // Map stack fit: pair each layer with its error map by NAME. A layer "T300" pairs with
 // a map whose name is the layer's name plus an `_err`, `_sigma` or `d` suffix
 // ("T300_err", "T300_sigma", "T300d"; case-insensitive, `-`/space also separate, a file
-// extension on either is ignored). Only a UNIQUE match pairs, and an error map claimed
+// extension on either is ignored, and so is the " · grid Linear" tail gridding adds to a
+// map's name). Only a UNIQUE match pairs, and an error map claimed
 // by two layers pairs with neither; anything else stays unpicked so the user chooses.
 // The pairing is only a default: a pick made by hand always wins.
 
-const stem = (name: string): string => name.trim().replace(/\.[A-Za-z0-9]{1,5}$/, "").toLowerCase();
+import { stripGridSuffix } from "../mapgrid/gridNameSuffix";
+
+const stem = (name: string): string => stripGridSuffix(name.trim()).trim().replace(/\.[A-Za-z0-9]{1,5}$/, "").toLowerCase();
 const SUFFIX = /^[_\- ]?(?:err|sigma|d)$/;
 
 export function pairErrorMaps(

@@ -92,8 +92,9 @@ describe("Map stack fit: error maps paired by name", () => {
   it("fills a unique match, leaves an ambiguous one empty, and a pick by hand wins", async () => {
     seed(extras);
     await open();
-    // only the three layers form the stack
-    for (const n of extras) fireEvent.click(screen.getByLabelText(n));
+    // only the three layers form the stack: the 300K and 350K error maps pair, so they start
+    // unticked; the two 400K candidates are ambiguous (pair with nothing) and start ticked
+    for (const n of extras.slice(2)) fireEvent.click(screen.getByLabelText(n));
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "sigma" } });
     expect(screen.getByLabelText("Error map for map_300K.dat")).toHaveValue("d3");
     expect(screen.getByLabelText("Error map for map_350K.dat")).toHaveValue("d4");
@@ -110,7 +111,6 @@ describe("Map stack fit: error maps paired by name", () => {
   it("sends the paired maps in layer order", async () => {
     seed(extras.slice(0, 3));
     await open();
-    for (const n of extras.slice(0, 3)) fireEvent.click(screen.getByLabelText(n));
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "sigma" } });
     fireEvent.click(screen.getByRole("button", { name: /Fit every pixel/ }));
     await waitFor(() => expect(useApp.getState().analysisResults.length).toBe(1));
