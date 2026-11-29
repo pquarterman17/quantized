@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["logistic_regression", "poisson_regression"]
@@ -27,7 +28,7 @@ def _check_statsmodels() -> None:
             import statsmodels  # noqa: F401
     except ImportError as exc:
         raise RuntimeError(
-            "GLM methods require statsmodels. Install with: pip install quantized-lab[stats]"
+            f"GLM methods require statsmodels, which is missing. {install_hint('stats')}"
         ) from exc
 
 

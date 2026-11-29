@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["fit_arima"]
@@ -58,7 +59,7 @@ def fit_arima(
             from statsmodels.tsa.arima.model import ARIMA
     except ImportError as exc:
         raise RuntimeError(
-            "ARIMA needs statsmodels. Install with: pip install quantized-lab[stats]"
+            f"ARIMA needs statsmodels, which is missing. {install_hint('stats')}"
         ) from exc
     # The optimiser is only well conditioned for a series of order-one size
     # (sigma2 ~ 1e-10 for a pressure log in torr fails to converge), so fit

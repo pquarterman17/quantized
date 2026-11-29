@@ -67,6 +67,7 @@ from numpy.typing import NDArray
 from scipy.ndimage import percentile_filter
 from scipy.signal import savgol_filter
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 Vec = NDArray[np.float64]
@@ -188,7 +189,7 @@ def _lowess(y: Vec, x: Vec, frac: float, it: float) -> Vec:
     except ImportError as err:
         raise ValueError(
             "lowess(): needs statsmodels, which is in the optional stats extra "
-            "(pip install quantized-lab[stats]); it is not installed here"
+            f"and is not installed here. {install_hint('stats')}"
         ) from err
     order = np.argsort(x, kind="stable")  # ties keep row order, as the app
     fit = lowess(

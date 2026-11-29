@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["kpss_test", "adf_test", "stationarity"]
@@ -114,7 +115,7 @@ def adf_test(
             from statsmodels.tsa.stattools import adfuller
     except ImportError as exc:
         raise RuntimeError(
-            "the ADF test needs statsmodels. Install with: pip install quantized-lab[stats]"
+            f"the ADF test needs statsmodels, which is missing. {install_hint('stats')}"
         ) from exc
     y = np.asarray(y, dtype=float)
     with np.errstate(over="ignore", invalid="ignore"):

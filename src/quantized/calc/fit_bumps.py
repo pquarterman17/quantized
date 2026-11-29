@@ -28,6 +28,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 from .dream_seed import DreamCancelled, seeded_dream
@@ -49,8 +50,8 @@ BUMPS_ENGINES = ("amoeba", "lm", "de", "dream")
 RHAT_THRESHOLD = 1.1
 
 _INSTALL_HINT = (
-    "bumps is not installed - the optional fit engine needs "
-    "'pip install quantized-lab[bumps]' (or: uv sync --extra bumps)"
+    "bumps is not installed - the optional fit engine is unavailable. "
+    + install_hint("bumps", uv_sync=True)
 )
 
 
