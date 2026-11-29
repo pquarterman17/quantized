@@ -46,8 +46,10 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
+from quantized.calc.figure_break_marks import draw_panel_marks, finish_marks, series_marks
 from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
+from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
 from quantized.calc.figure_legend_order import (
@@ -55,7 +57,7 @@ from quantized.calc.figure_legend_order import (
     preset_legend_kwargs,
     tag_series_slots,
 )
-from quantized.calc.figure_marks import PANEL_MARKS_NOT_DRAWN, warn_marks_not_drawn
+from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import apply_axis_shape_overrides
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
@@ -193,7 +195,13 @@ def render_breaks_impl(
     (matplotlib's own ``sharey`` + this module's ``tick_params(left=False)``
     on the rest), so ``y_fmt`` only visibly affects that panel, but is
     applied uniformly for simplicity/consistency."""
-    warn_marks_not_drawn(series_styles, "x-break figures", PANEL_MARKS_NOT_DRAWN)
+    warn_marks_not_drawn(series_styles, "x-break figures", BREAK_MARKS_NOT_DRAWN)
+    # colour-by / size-by: one scale and one size key for the whole row (`calc.figure_break_marks`)
+    marks = [
+        series_marks(series_styles[i] if series_styles and i < len(series_styles) else None, len(x))
+        for i in range(len(series))
+    ]
+    mark_colors: list[Any] = [None] * len(series)
     bounds = _visible_bounds(x, breaks)
     n = len(bounds)
     panel_y_fmt = {k: v for k, v in y_fmt.items() if k != "breaks"} if y_fmt else y_fmt
@@ -214,9 +222,16 @@ def render_breaks_impl(
             spec = series_styles[si] if series_styles and si < len(series_styles) else None
             kw = _plot_kwargs(st.line_width, st.marker_size, spec)
             states = panel_row_states(spec, len(x))  # G24: each row in its own colour and glyph
-            size_pt = plain_kwargs(kw) if states else None
+            mk = marks[si]
+            size_pt = plain_kwargs(kw) if (states or mk) else None
+            if mk and mk.base is not None:
+                kw["linestyle"] = "none"  # a colour-by series draws points only, as the canvas does
             drawn = ax.plot(x[shown], yv, label=label, **kw)
-            if states and spec:
+            if mk and spec:
+                mark_colors[si] = drawn[0].get_color()
+                col = mark_colors[si]
+                draw_panel_marks(ax, x[shown], yv, mk, spec, col, states, shown, size_pt)
+            elif states and spec:
                 color = drawn[0].get_color()
                 draw_panel_row_points(ax, x[shown], yv, spec, color, states, shown, size_pt)
             for line in drawn:
@@ -252,11 +267,20 @@ def render_breaks_impl(
             ax.grid(True, which="major", alpha=st.grid_alpha)
             ax.grid(True, which="minor", alpha=st.grid_alpha * 0.4)
 
+    specs = [series_styles[i] if series_styles and i < len(series_styles) else None
+             for i in range(len(series))]
+    finish_marks(fig, axes, list(zip(marks, specs, mark_colors, strict=True)))
     y_broken = bool(y_fmt and y_fmt.get("breaks") and resolved_y_scale == "linear")
     if not y_broken:  # ONE range for every panel, the screen's (calc.figure_break_range)
         apply_break_y_range(axes, resolved_y_scale)
     if y_fmt and y_broken:
         apply_y_breaks(axes[0], y_fmt.get("breaks"), y_fmt.get("minor"), data_axes=axes)
+    any_panel = np.zeros(len(x), dtype=bool)
+    for lo, hi in bounds:
+        any_panel |= (x >= lo) & (x <= hi)
+    apply_line_cut_note(  # values in the Y break gap, said once over every panel
+        axes[0], x, series, series_styles, error_spans, y_fmt, resolved_y_scale, any_panel
+    )
     if ov.get("y_lim") is not None:  # shared y: set once, after the autoscale
         apply_axis_shape_overrides(axes[0], st, {"y_lim": ov["y_lim"]}, lim_keys=("y_lim",))
     clear_seam_labels(fig, axes)

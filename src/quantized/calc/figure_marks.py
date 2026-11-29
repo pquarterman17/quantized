@@ -52,6 +52,7 @@ __all__ = [
     "drop_size_by",
     "warn_marks_not_drawn",
     "PANEL_MARKS_NOT_DRAWN",
+    "BREAK_MARKS_NOT_DRAWN",
     "SUBSTEPS",
     "DropLine",
         "apply_drop_lines",
@@ -276,6 +277,8 @@ def _asked(spec: Mapping[str, Any] | None, key: str) -> bool:
 PANEL_MARKS_NOT_DRAWN = (
     "connect", "size_by", "drop_lines", "symbol_gap", "line_front", "double_line",
 )
+#: What an x-break figure still cannot draw (its panels draw size-by since plan item 31).
+BREAK_MARKS_NOT_DRAWN = ("connect", "drop_lines", "symbol_gap", "line_front", "double_line")
 
 
 def warn_marks_not_drawn(

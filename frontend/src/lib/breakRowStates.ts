@@ -11,13 +11,16 @@
 
 import type { BreakPanel } from "./facet";
 import type { Composition } from "./composition";
+import { greyBreakPanels, panelMarkSpecs } from "./breakMarks";
 import { panelSheetRows } from "./panelSheetRows";
 import { usableRowStyle } from "./rowStyle";
 import { rowStateSpecs } from "./rowStyleSpecs";
 import type { Dataset, SeriesStyle } from "./types";
 
-/** `c` with each panel's row-state specs attached, or `c` itself when no panel gets any.
- *  `view` is the sheet the panels were cut from (the plot's window of `sheet`), `offset` its first row in `sheet`. */
+/** `c` with each panel's marks attached, or `c` itself when no panel gets any: the excluded rows drawn grey when `grey`
+ *  (`lib/breakMarks`), then each series' colour-by / size-by, then its row states on top (a row with a state takes its
+ *  colour and glyph, every other keeps the scale's). `view` is the sheet the panels were cut from (the plot's window of
+ *  `sheet`), `offset` its first row in `sheet`. */
 export function withBreakRowStates(
   c: Composition,
   sheet: Dataset,
@@ -25,14 +28,16 @@ export function withBreakRowStates(
   xKey: number | null,
   offset: number,
   styles: Record<number, SeriesStyle>,
+  grey = false,
 ): Composition {
+  if (c.kind !== "break") return c;
   const rs = usableRowStyle(sheet);
-  if (c.kind !== "break" || !rs) return c;
-  let changed = false;
-  const panels = c.panels.map((p): BreakPanel => {
-    const rows = panelSheetRows({ full: undefined, ...p }, view, xKey, offset);
-    if (!rows) return p;
-    const colorBy = rowStateSpecs(new Map(), rs, rows, p.channels, styles);
+  const cut = grey && c.source ? greyBreakPanels(c.panels, view, c.source) : c.panels;
+  let changed = cut !== c.panels;
+  const panels = cut.map((p): BreakPanel => {
+    const base = panelMarkSpecs(p, view, styles);
+    const rows = rs ? panelSheetRows({ full: undefined, ...p }, view, xKey, offset) : null;
+    const colorBy = rs && rows ? rowStateSpecs(base, rs, rows, p.channels, styles) : base;
     if (colorBy.size === 0) return p;
     changed = true;
     return { ...p, colorBy };
