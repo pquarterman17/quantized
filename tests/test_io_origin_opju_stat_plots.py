@@ -151,7 +151,7 @@ def test_box_family_kind_from_the_page_template(template: str, kind: str) -> Non
     assert out["legend_labels"] == ["b", "c"]
 
 
-@pytest.mark.parametrize("template", ["MergeGrap", "Line", "BoxViolin"])
+@pytest.mark.parametrize("template", ["MergeGrap", "Line", "BoxViolin", "ViolinSpl", "ViolinHal"])
 def test_unnamed_box_kind_fails_closed(template: str) -> None:
     b = _MAGIC + _graph_page("Graph1", template)
     figs = [{"name": "Graph1", "curves": [_box("B")], "legend_labels": ["b"]}]
@@ -170,13 +170,27 @@ def test_mixed_layer_omits_its_rowless_curves() -> None:
     ]
 
 
-def test_histogram_of_one_column_kept_of_several_omitted() -> None:
+def test_histogram_of_one_column_kept_of_several_on_a_plain_hist_page() -> None:
     one = [{"name": "G1", "curves": [_box("B", "histogram")]}]
     assert apply_stat_kinds(one, _MAGIC)[0]["curves"] == [_box("B", "histogram")]
     two = [{"name": "G1", "curves": [_box("B", "histogram"), _box("C", "histogram")]}]
-    (out,) = apply_stat_kinds(two, _MAGIC)
+    for template in ("Hist", "HIST"):
+        b = _MAGIC + _graph_page("G1", template)
+        (out,) = apply_stat_kinds(two, b)
+        assert [c["y"] for c in out["curves"]] == ["B", "C"] and not out.get("curve_sheet_omitted")
+        assert out[HISTOGRAM_BINS_NOT_DECODED] == "histogram"
+
+
+@pytest.mark.parametrize("template", ["HistStack", "HISTPROB", "Line", "MergeGrap"])
+def test_several_column_histogram_stays_omitted_unless_the_template_is_plain(template: str) -> None:
+    """A stacked histogram (or a page naming no histogram template) would be
+    overlaid by the stage: omitted, with the reason."""
+    two = [{"name": "G1", "curves": [_box("B", "histogram"), _box("C", "histogram")]}]
+    (out,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", template))
     assert out["curves"] == []
     assert {n["reason"] for n in out["curve_sheet_omitted"]} == {HISTOGRAM_OF_SEVERAL_COLUMNS}
+    (bare,) = apply_stat_kinds(two, _MAGIC)
+    assert bare["curves"] == []
 
 
 def test_multi_layer_and_unnamed_pages_omit() -> None:

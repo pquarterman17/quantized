@@ -160,7 +160,12 @@ export function figureStatState(
   const value = y === String(meta.x_column_name ?? "") ? -1 : letters.indexOf(y);
   if (value === -1 && y !== String(meta.x_column_name ?? "")) return {};
   const cols: StatCols = { group: null, group2: null, value, facet: null, color: null };
-  return { statMode: true, statPicks: { mode, cols: statColRefs(ds, cols) } };
+  // A histogram of several columns (the importer proved a plain Hist page of one book): the first
+  // column is the value, the others are the stage's "+ columns" (`StatPicks.histCols`), overlaid.
+  const more = mode === "histogram" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
+  if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
+  const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
+  return { statMode: true, statPicks: { mode, ...histCols, cols: statColRefs(ds, cols) } };
 }
 
 /** Origin's grouped / stacked / 100 % stacked column chart

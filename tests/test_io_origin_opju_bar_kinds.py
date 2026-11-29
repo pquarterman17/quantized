@@ -75,7 +75,7 @@ def _reasons(fig: dict[str, Any]) -> list[str]:
         (214, "stacked_area"),
         (215, "bar"),
         (207, "floating"),
-        (216, "not_drawn"),
+        (216, "stacked_bar"),(205, "not_drawn"),
         (225, "not_drawn"),
         (218, "vector"),
         (203, "column"),
@@ -164,6 +164,69 @@ def test_kinds_without_a_renderer_are_left_out_not_drawn_as_lines() -> None:
     assert f["curves"] == [] and _reasons(f) == [PLOT_TYPE_NOT_DRAWN] * 2
     (g,) = _apply([_fig(["stacked_area", "stacked_area"])])
     assert g["curves"] == [] and len(_reasons(g)) == 2
+
+
+def _fig_one_x(kind: str, n: int = 3, **flags: Any) -> dict[str, Any]:
+    return _fig([kind] * n, **flags)
+
+
+def test_several_stacked_areas_are_the_stacked_area_series_style() -> None:
+    """Origin stacks 214 plots in plot order on one X; quantized's gallery
+    Stacked Area is the same (``stack`` + ``fill: under``): kept, in order."""
+    (f,) = _apply([_fig_one_x("stacked_area", axes_exchanged=False, stack_percent=False)])
+    assert [c["plotType"] for c in f["curves"]] == ["stacked_area"] * 3
+    assert [c["y"] for c in f["curves"]] == ["B", "C", "D"] and not _reasons(f)
+    assert all("plotGroup" not in c for c in f["curves"])
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        {},  # layer flags unread
+        {"axes_exchanged": False, "stack_percent": True},  # 100 %: normalised, not drawn
+        {"axes_exchanged": False},  # 100 % flag unread
+        {"axes_exchanged": True, "stack_percent": False},  # a sideways area is unproven
+    ],
+)
+def test_stacked_areas_fail_closed(flags: dict[str, bool]) -> None:
+    (f,) = _apply([_fig_one_x("stacked_area", **flags)])
+    assert f["curves"] == [] and _reasons(f) == [PLOT_TYPE_NOT_DRAWN] * 3
+
+
+def test_stacked_areas_need_one_layer_one_x_and_no_error_bars() -> None:
+    ok = {"axes_exchanged": False, "stack_percent": False}
+    panels = _apply([_fig_one_x("stacked_area", **ok), _fig(["line"], layer=2)])
+    assert panels[0]["curves"] == []
+    fig = _fig_one_x("stacked_area", **ok)
+    fig["curves"][1]["x"] = "B"  # another X: the stack would add unrelated rows
+    assert _apply([fig])[0]["curves"] == []
+    fig = _fig_one_x("stacked_area", **ok)
+    fig["curves"][2]["yErr"] = "E"
+    assert _apply([fig])[0]["curves"] == []
+    mixed = _fig(["stacked_area", "stacked_area", "line"], **ok)
+    # the stacks are left out; the line stays
+    assert [c["plotType"] for c in _apply([mixed])[0]["curves"]] == ["line"]
+
+
+def test_several_stacked_bars_in_a_turned_layer_are_the_horizontal_stacked_bar() -> None:
+    (f,) = _apply([_fig_one_x("stacked_bar", axes_exchanged=True, stack_percent=False)])
+    assert [c["plotType"] for c in f["curves"]] == ["stacked_bar"] * 3 and not _reasons(f)
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        {"axes_exchanged": False, "stack_percent": False},  # upright 216: orientation disagrees
+        {"axes_exchanged": True, "stack_percent": True},
+        {"axes_exchanged": True},
+        {},
+    ],
+)
+def test_stacked_bars_fail_closed(flags: dict[str, bool]) -> None:
+    (f,) = _apply([_fig_one_x("stacked_bar", **flags)])
+    assert f["curves"] == [] and _reasons(f) == [PLOT_TYPE_NOT_DRAWN] * 3
+    (one,) = _apply([_fig_one_x("stacked_bar", 1, **flags)])
+    assert one["curves"] == [] and _reasons(one) == [PLOT_TYPE_NOT_DRAWN]
 
 
 def test_a_left_out_curve_takes_its_caption_and_the_rest_renumber() -> None:

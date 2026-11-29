@@ -1552,6 +1552,35 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     expect(originCurveSeriesStyle({ plotType: "step" })).toEqual({ width: 1.5, step: "post" });
   });
 
+  it("stacked area / stacked bar curves are the gallery's stacked series styles", () => {
+    expect(originCurveSeriesStyle(curve("stacked_area"))).toEqual({ color: "#ff0000", width: 1, fill: "under", stack: true });
+    expect(originCurveSeriesStyle(curve("stacked_bar"))).toEqual({ color: "#ff0000", bars: "horizontal", stack: true });
+    const two: Dataset = {
+      ...book,
+      data: { ...book.data, values: [[5, 1], [6, 2], [7, 3]], labels: ["Height", "Width"], metadata: { ...book.data.metadata, origin_column_names: ["B", "C"] } },
+    };
+    const fig = figure({ curves: [curve("stacked_area"), { ...curve("stacked_area"), y: "C" }] });
+    const sel = figureChannelSelection(fig, two);
+    expect(sel?.yKeys).toEqual([0, 1]);
+    expect(sel?.styles[0]).toMatchObject({ fill: "under", stack: true });
+    expect(sel?.styles[1]).toMatchObject({ fill: "under", stack: true });
+    expect(figureStatState(fig, two)).toEqual({});
+  });
+
+  it("a histogram of several columns opens the Stat Stage histogram with the others as + columns", () => {
+    const two: Dataset = {
+      ...book,
+      data: { ...book.data, values: [[5, 1], [6, 2], [7, 3]], labels: ["Height", "Width"], metadata: { ...book.data.metadata, origin_column_names: ["B", "C"] } },
+    };
+    const hist = (y: string, bk = "Book1"): OriginCurve => ({ book: bk, x: "", y, plotType: "histogram" });
+    const got = figureStatState(figure({ curves: [hist("B"), hist("C")] }), two);
+    expect(got.statPicks?.cols?.value).toEqual([0, "Height"]);
+    expect(got.statPicks?.histCols).toEqual([1]);
+    expect(figureStatState(figure({ curves: [hist("B"), hist("Z")] }), two)).toEqual({}); // an unknown column
+    expect(figureStatState(figure({ curves: [hist("B"), hist("C", "Other")] }), two)).toEqual({});
+    expect(figureStatState(figure({ curves: [hist("B")] }), two).statPicks).not.toHaveProperty("histCols");
+  });
+
   it("a histogram of the X column opens the Stat Stage's histogram of that column", () => {
     const hist = figure({ curves: [{ book: "Book1", x: "A", y: "A", plotType: "histogram" }] });
     expect(figureStatState(hist, book)).toEqual({

@@ -61,6 +61,13 @@ export function originCurveSeriesStyle(
     const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: "post" as const };
     return { ...(out.color ? { color: out.color } : {}), width: out.width ?? 1.5, ...kind };
   }
+  if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {
+    // Several stacked plots of one layer (io/origin_project/opju_stack_series.py): each series sits
+    // on the running total of the ones before it, as the gallery's Stacked Area / Horizontal
+    // Stacked Bar build them (`stack`), the area filled to the total, the bar on its side.
+    const kind = curve.plotType === "stacked_area" ? { width: out.width ?? 1.5, fill: "under" as const } : { bars: "horizontal" as const };
+    return { ...(out.color ? { color: out.color } : {}), ...kind, stack: true };
+  }
   // Origin fills this curve's Y error as a band (record offset 28, opju_error_bars.py)
   if (curve.errBand) out.errorBar = { band: true };
   return Object.keys(out).length > 0 ? out : null;

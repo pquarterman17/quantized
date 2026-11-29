@@ -77,6 +77,7 @@ from quantized.io.origin_project.opju_float_vector import (
 )
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_pie import PIE_MARKS_NOT_DECODED, pie_spec
+from quantized.io.origin_project.opju_stack_series import stacks_as_series
 
 __all__ = [
     "BAR_LAYOUT",
@@ -100,7 +101,10 @@ _PIE_TEMPLATES = (  # bar-of-pie first: its name holds "Pie"
     (re.compile(rb"(?i)pie"), "pie"),
 )
 _PROVISIONAL = frozenset(
-    {"stacked_column", "stacked_area", "bar", "not_drawn", "pie", "floating", "vector"}
+    {
+        "stacked_column", "stacked_area", "stacked_bar", "bar",
+        "not_drawn", "pie", "floating", "vector",
+    }
 )
 _SCRATCH = ("plotGroup", "pieHole", *SCRATCH_KEYS)  # provisional curve keys, read here and dropped
 
@@ -281,6 +285,9 @@ def _resolve_kinds(
     for i, c in enumerate(curves):
         by_kind.setdefault(str(c.get("plotType")), []).append(i)
     out = dict(fig)
+    if exchanged is True and stacks_as_series(fig, curves, "stacked_bar", layers):
+        out["curves"] = curves  # kept as drawn: bars on their side, stacked
+        return out
     if exchanged is True:
         turned = _turned(curves, by_kind, layers)
         out["curves"] = curves
@@ -294,10 +301,11 @@ def _resolve_kinds(
             out["pie"] = spec
             out[PIE_MARKS_NOT_DECODED] = True
     area = by_kind.get("stacked_area", [])
+    gone += by_kind.get("stacked_bar", [])  # only an exchanged layer draws it
     if len(area) == 1:
         curves[area[0]]["plotType"] = "area"  # a stack of one
-    else:
-        gone += area
+    elif not stacks_as_series(fig, curves, "stacked_area", layers):
+        gone += area  # else kept: the series style stacks them
     bar = by_kind.get("bar", [])
     if bar:  # orientation unknown (no layer flag): fail closed
         gone += bar + by_kind.get("column", [])
