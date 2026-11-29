@@ -436,7 +436,11 @@
        "levels": [],
        "bw": "scott",
        "marks": "both"
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      },
      {
       "label": "S2",
@@ -488,7 +492,11 @@
        "levels": [],
        "bw": "scott",
        "marks": "both"
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      }
     ],
     "y_label": "value",
@@ -2138,7 +2146,11 @@
        ],
        "bw": "scott",
        "marks": "quartiles"
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      },
      {
       "label": "S2",
@@ -2203,7 +2215,11 @@
        ],
        "bw": "scott",
        "marks": "quartiles"
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      }
     ],
     "y_label": "value",
@@ -6633,7 +6649,11 @@
       "dist3": {
        "type": "stack",
        "stack": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      },
      {
       "label": "S2",
@@ -6670,7 +6690,11 @@
       "dist3": {
        "type": "stack",
        "stack": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      }
     ],
     "bins": "sturges",

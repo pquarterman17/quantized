@@ -70,6 +70,8 @@ export interface StatStageState {
   columns: StatColumn[];
   /** Channels that read as categorical — the Box/Violin "group by" picker. */
   categoricalCols: StatColumn[];
+  /** Channels whose values the marginal colour / size pickers read as levels (a level table or a typed override). */
+  levelCols?: readonly number[];
   /** null = "(per plotted channel)" fallback (no categorical column picked). */
   groupCol: number | null;
   setGroupCol: (i: number | null) => void;

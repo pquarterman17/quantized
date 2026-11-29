@@ -65,6 +65,8 @@ const BAR_STACK_OPTIONS: { value: "grouped" | "stacked" | "percent"; label: stri
 export default function StatStage() {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
+  const titleFont = useApp((s) => s.titleFont); // a facet grid's panel titles and legends (#1276)
+  const legendFont = useApp((s) => s.legendFont);
   const setStatMode = useApp((s) => s.setStatMode);
   const storeActive = useActiveDataset();
   const active = useMemo(() => (storeActive ? withTextGroupChannels(storeActive) : null), [storeActive]); // CSV text columns join the group / facet pickers
@@ -156,6 +158,8 @@ export default function StatStage() {
         right={dockOpen ? DOCK_WIDTH + 8 : 0}
         top={toolsClearance}
         errorNote={st.errorNote}
+        titleFont={titleFont}
+        legendFont={legendFont}
       />
       {dockOpen && sel.summary && (
         <div

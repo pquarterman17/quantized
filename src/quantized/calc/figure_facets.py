@@ -45,7 +45,7 @@ from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_symbols import apply_symbol_details
-from quantized.calc.figure_text_fonts import style_legend, style_title
+from quantized.calc.figure_text_fonts import style_figure, style_legend, style_title
 from quantized.calc.figure_text_symbols import warn_text_source_unresolved
 from quantized.calc.figure_ticks import apply_tick_formats
 from quantized.heavy_import import heavy_imports
@@ -267,6 +267,7 @@ def render_stat_facets_figure(
     axis_style: dict[str, Any] | None = None,
     show_connect_means: bool = False,
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
+    text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
 ) -> bytes:
     """Faceted box/violin export (GUI_INTERACTION #12 slice 4b, StatStage's
     "facet by" grid). Each ``panels[i]`` is ``{"label": str, "kind": "box" |
@@ -378,6 +379,7 @@ def render_stat_facets_figure(
         supxlabel_above_caveat(fig, x_label, caveat, tiered=any_outer)
         if y_label:
             fig.supylabel(y_label)
+        style_figure(fig, text_fonts)
         fig.tight_layout(rect=add_caveat(fig, caveat, tiered=any_outer))  # None = default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
@@ -397,6 +399,7 @@ def render_categorical_facets_figure(
     caveat: str | None = None,
     axis_style: dict[str, Any] | None = None,
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
+    text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
 ) -> bytes:
     """Faceted grouped/stacked bar export (GUI_INTERACTION #12 slice 4b,
     StatStage's bar-mode "facet by" grid). Each ``panels[i]`` is
@@ -486,5 +489,6 @@ def render_categorical_facets_figure(
         supxlabel_above_caveat(fig, x_label, caveat)
         if y_label:
             fig.supylabel(y_label)
+        style_figure(fig, text_fonts)
         fig.tight_layout(rect=add_caveat(fig, caveat))  # None = default layout
         return savefig_bytes(fig, fmt, dpi=dpi, svg_text_as_paths=svg_text_as_paths)

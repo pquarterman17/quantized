@@ -52,6 +52,8 @@ export interface StatplotFacetSpec {
  *  instead of the flat single panel — `data`/`labels` above are still
  *  required by the wire shape but unused server-side in that case. */
 export interface StatplotFigureSpec {
+  /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
+  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
   kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop";
   data: number[][] | number[];
   labels?: string[] | null;
@@ -199,6 +201,8 @@ export interface CategoricalFacetSpec {
  *  grid instead of the flat single panel — `groups`/`series`/`values` above
  *  are still required by the wire shape but unused server-side in that case. */
 export interface CategoricalFigureSpec {
+  /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
+  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
   groups: string[]; // category tick labels, in axis order
   series: string[]; // series (legend) labels, in stack/cluster order
   values: (number | null)[][]; // [group][series] bar height (mean); null = no data (P2.6 box 2)

@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 
+import { statLevelColumn } from "../../lib/glyphs";
 import { MARGINAL_KINDS } from "../../lib/plotviewSanitize";
 import { Select } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
@@ -69,7 +70,8 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
   const xCol = marginalXCol(st.histCols, st.columns.length);
   const d = st.dist2;
   const split = d.marginalSplit && st.groupCol != null;
-  const numeric = [NONE, ...channels];
+  // a column read as levels (one colour / size each) is marked; the rest are a magnitude on a gradient
+  const numeric = [NONE, ...channels.map((c) => (st.levelCols?.includes(Number(c.value)) ? { ...c, label: `${c.label} ${statLevelColumn}` } : c))];
   const pickNumeric = (key: "marginalColor" | "marginalSize") => (e: { target: { value: string } }) =>
     st.setDist2({ [key]: e.target.value === "none" ? undefined : Number(e.target.value) });
   return (

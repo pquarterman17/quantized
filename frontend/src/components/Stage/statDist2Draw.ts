@@ -45,6 +45,8 @@ export interface MarginalPicks {
   sizeCol?: number | null;
   /** A facet panel's whole plot (every panel's rows): its levels are indexed there, not in the panel. */
   parent?: DataStruct;
+  /** Columns the user typed nominal / ordinal (`channelTypes`) that carry no level table: their distinct values are the levels. */
+  categorical?: readonly number[];
 }
 
 /** The most levels a categorical colour / size column may have (one palette colour / size each). */
@@ -93,7 +95,7 @@ function marginalEncodings(data: DataStruct, o: MarginalPicks, xs: number[], ys:
   };
   const enc: MarginalEncodings = {};
   const encode = (col: number, key: "color" | "size", label: string) => {
-    if (!isCategoricalChannel(data, col)) return Object.assign(enc, { [key]: pick(col), [`${key}_label`]: label });
+    if (!isCategoricalChannel(data, col) && !o.categorical?.includes(col)) return Object.assign(enc, { [key]: pick(col), [`${key}_label`]: label });
     const { codes, labels } = levelsOf(col);
     if (codes.length > MAX_COLUMN_LEVELS) throw new Error(`${label} has more than ${MAX_COLUMN_LEVELS} levels: too many to give each its own ${key === "color" ? "colour" : "size"}`);
     return Object.assign(enc, { [key]: pick(col).map((v) => codes.indexOf(v)), [`${key}_label`]: label, [`${key}_levels`]: labels });

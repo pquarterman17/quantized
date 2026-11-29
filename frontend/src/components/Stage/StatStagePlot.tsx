@@ -12,6 +12,8 @@
 import { useMemo, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
+import { textFontCss } from "../../lib/textFontCss";
+import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
 import StatStageCanvas from "./StatStageCanvas";
@@ -32,6 +34,9 @@ interface Props {
   /** Which error bar the figure draws (`statErrorNote.figureErrorNote`);
    *  null = none drawn, no footnote strip. */
   errorNote?: string | null;
+  /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends. */
+  titleFont?: AxisLabelStyle;
+  legendFont?: AxisLabelStyle;
 }
 
 /** Height of the footnote strip under the figure, px. */
@@ -64,11 +69,14 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
   );
 }
 
+/** `css` without its unset (undefined) parts, so spreading it over defaults only overrides what the user set. */
+const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filter(([, v]) => v !== undefined));
+
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont }: Props) {
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => (decorate ? decorate(draw) : draw), [decorate, draw]);
@@ -108,16 +116,17 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         <div key={f.label} style={{ position: "relative", display: "flex", flexDirection: "column" }}>
           <div
             style={{
-              fontSize: 10,
               fontFamily: "'JetBrains Mono', monospace",
               color: "var(--text-dim)",
               padding: "0 2px 2px",
+              fontSize: 10,
+              ...definedOnly(textFontCss(titleFont)), // an unset part must not blank the stylesheet default above
             }}
           >
             {f.label}
           </div>
           <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-            <StatStageCanvas data={f.draw} theme={theme} accent={accent} {...clickFor(f.draw, f.label)} />
+            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(f.draw, f.label)} />
           </div>
         </div>
       ))}

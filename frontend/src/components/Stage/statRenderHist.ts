@@ -9,6 +9,7 @@ import { stackGeometry } from "../../lib/statDist3";
 import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
+import { legendCtxFont } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
@@ -42,7 +43,7 @@ export function drawHistogram(
   const sy = (v: number) => rowOf(rect, yDomain, axis, v);
 
   sets.forEach((set, k) => {
-    const color = seriesColor(k);
+    const color = seriesColor(d.colorLevels?.[k] ?? k);
     for (let i = 0; i < set.counts.length; i++) {
       const x0 = sx(d.edges[i]);
       const x1 = sx(d.edges[i + 1]);
@@ -61,12 +62,12 @@ export function drawHistogram(
   });
 
   if (d.series && d.series.length > 1) {
-    ctx.font = "11px sans-serif";
+    ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     d.series.forEach((set, k) => {
       const y = rect.y + 10 + k * 16;
-      ctx.fillStyle = seriesColor(k);
+      ctx.fillStyle = seriesColor(d.colorLevels?.[k] ?? k);
       ctx.fillRect(rect.x + rect.w - 120, y - 5, 10, 10);
       ctx.fillStyle = ink;
       ctx.fillText(set.label, rect.x + rect.w - 104, y);

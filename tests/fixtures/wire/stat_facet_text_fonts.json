@@ -1,0 +1,5 @@
+{
+  "_comment": "Legend / plot-title fonts on the statistics facet grids. view: the PlotView fields in canvas px (Stage/statFacetTextFonts.test.tsx sets them); text_fonts: the request field, size in points (px x 0.75), written by hand. Python half: tests/test_stat_facet_text_fonts.py.",
+  "view": { "titleFont": { "size": 24, "bold": true }, "legendFont": { "size": 16, "italic": true } },
+  "text_fonts": { "title": { "size": 18, "bold": true }, "legend": { "size": 12, "italic": true } }
+}
