@@ -80,3 +80,21 @@ def test_bad_equations_refuse_with_the_reason(eq: str, kw: dict, msg: str) -> No
 def test_equation_with_a_registry_model_name_is_refused() -> None:
     with pytest.raises(ValueError, match="either"):
         fit_map_stack(_stack(_truth()), X, MODEL, equation=EQ)
+
+
+def test_even_parameter_is_reported_positive_like_curve_fit() -> None:
+    """``exp(-x**2/w**2)`` is even in ``w``: a start of -1 lands on -w, reported as +w."""
+    from quantized.calc.fit_equation import equation_model, positive_even_params
+    from test_calc_map_stack_fit import NX, NY, _grid
+
+    eq = "a*exp(-x**2/w**2)+c"
+    xs = np.linspace(0.0, 4.0, 12)
+    width = 1.4 + 0.1 * np.arange(NY)[:, None] + 0.0 * np.arange(NX)[None, :]
+    grids = [_grid(1.2 * np.exp(-(xv**2) / width**2) + 0.2) for xv in xs]
+    res = fit_map_stack(grids, xs, "", equation=eq, p0=[None, -1.0, None])
+    assert res.param_names == ["a", "w", "c"]
+    np.testing.assert_allclose(res.params[1], width, rtol=1e-4)  # positive, and right
+    # Same helper, same convention as Curve Fit's /equation/fit (calc.fit_equation).
+    fcn, _ = equation_model(eq)
+    fake = {"params": np.array([1.0, -1.4, 0.2]), "covar": np.eye(3)}
+    assert positive_even_params(fcn, xs, fake) == [1] and fake["params"][1] == 1.4

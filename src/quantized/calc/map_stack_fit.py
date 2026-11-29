@@ -51,11 +51,12 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.fit_equation import positive_even_params
 from quantized.calc.fit_holds import check_held_starts
 from quantized.calc.fitting import curve_fit
 from quantized.calc.map_ops import MapGrid
@@ -278,6 +279,8 @@ def fit_map_stack(
                 except Exception as exc:  # per-pixel containment: one bad pixel never stops the run
                     fail(_short(exc), j, i)
                     continue
+                if equation:  # a parameter the equation is even in is reported positive
+                    positive_even_params(cast(Any, sm.fcn), xs, best, lo, hi, held)
                 converged = int(best["exitFlag"]) == 1
                 p_all = np.asarray(best["params"], dtype=float)
                 if not bool(np.all(np.isfinite(p_all))):
