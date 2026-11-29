@@ -290,14 +290,24 @@ def denoise(
     component name.
 
     ``rule="percent"`` is OriginPro's custom threshold (``percent`` of the largest
-    detail coefficient, one HARD threshold for every level): see ``wavelet_origin``."""
-    if rule not in ("universal", "sure", "percent"):
-        raise ValueError("threshold rule must be universal, sure or percent")
+    detail coefficient, one HARD threshold for every level); ``rule="origin-sqtwolog"``
+    is OriginPro's ``sqtwolog`` (hard, ``T = sqrt(2 log10 M)``, data independent, only
+    with the ``origin-periodic`` mode): see ``wavelet_origin``."""
+    if rule not in ("universal", "sure", "percent", "origin-sqtwolog"):
+        raise ValueError("threshold rule must be universal, sure, percent or origin-sqtwolog")
     if threshold_mode not in ("soft", "hard"):
         raise ValueError("threshold mode must be soft or hard")
     coeffs, lev = wavedec(y, wavelet, level, mode)
     n = int(np.asarray(y).size)
     names = component_names(lev)
+    if rule == "origin-sqtwolog":
+        if mode != wo.ORIGIN_PERIODIC:
+            raise ValueError("Origin's sqtwolog is only identified for the origin-periodic mode")
+        if threshold_mode != "hard":
+            raise ValueError("Origin's sqtwolog threshold is hard; choose hard")
+        kept, t = wo.sqtwolog_threshold(coeffs)
+        info = {"level": lev, "sigma": {}, "threshold": dict.fromkeys(names[1:], t)}
+        return _waverec(kept, wavelet, mode, n), info
     if rule == "percent":
         if percent is None:
             raise ValueError("the percent rule needs a percentage")

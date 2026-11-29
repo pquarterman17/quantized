@@ -168,8 +168,8 @@ def test_wtdenoise_custom_threshold_is_hard_and_global() -> None:
 
 @pytest.mark.parametrize("idx,w,level", [(0, "db4", 4), (1, "db4", 6), (3, "haar", 4)])
 def test_wtdenoise_sqtwolog_is_hard_thresholding(idx: int, w: str, level: int) -> None:
-    """The universal threshold rule is not identified (see conventions) but its
-    effect is: every detail coefficient is either kept exactly or zeroed."""
+    """Every detail coefficient is either kept exactly or zeroed, under one global
+    threshold (the rule itself, sqrt(2 log10 M), is pinned in ``test_wavelets_sqtwolog``)."""
     fx = load_fixture("wtdenoise_variants")
     y = _y(fx)
     a, det = _wavedec(y, w, "P", level)

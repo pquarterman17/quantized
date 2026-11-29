@@ -162,10 +162,11 @@ CONVENTIONS: dict[str, dict[str, Any]] = {
         "custom": "thrt:=custom thrd:=p uses T = (p / 100) * max|d| over the detail "
         "coefficients of levels 1..level (p = 50: T = 0.7129, inside the observed feasible "
         "interval [0.7118, 0.7723]).",
-        "sqtwolog": "T = sigma * sqrt(2 ln N) is the textbook rule but sigma is NOT pinned: "
-        "the feasible T for db4 level 6 is [1.4259, 3.5213] (level 4: > 1.4259, haar > 1.296), "
-        "consistent with sigma in about [0.43, 1.06] (std(y) = 0.76 fits; the MAD of level 1 "
-        "details, 0.20, does not).",
+        "sqtwolog": "SOLVED in wave 24 (tests/test_wavelets_sqtwolog.py): T = sqrt(2 * "
+        "log10(M)), M = the number of detail coefficients thresholded (levels 1..level, "
+        "n - n / 2**level), independent of the data, its scale, offset and the wavelet. "
+        "That is sqrt(2 ln M) with a fixed sigma of sqrt(log10 e) = 0.6590, not an estimate. "
+        "The older feasible intervals (db4 level 6: [1.4259, 3.5213]) contain it (2.1927).",
         "max_level": "level 7 returns False on 256 samples with db4; level 6 is the maximum.",
     },
     "wtsmooth_cutoff": {
