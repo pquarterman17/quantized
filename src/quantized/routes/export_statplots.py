@@ -385,6 +385,7 @@ class CategoricalFigureRequest(StatInsetFields):
     error_note: str | None = Field(default=None, max_length=200)  # see StatplotFigureRequest
     comparisons: ComparisonMarks | None = None  # significance marks, grouped bars, flat panel
     stacked: bool = False
+    show_legend: bool = True  # PlotView.showLegend: a multi-series bar's legend
     # The screen's fixed value-axis range (an Origin layer's decoded Y range,
     # `statPicks.valueRange`), applied with `ax.set_ylim`; None = autoscale.
     y_domain: tuple[float, float] | None = None
@@ -466,6 +467,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 caveat=footnote_text(req.error_note, req.caveat),
                 axis_style=_axis_style(req.axis_style),
                 svg_text_as_paths=req.svg_text_as_paths, text_fonts=text_fonts_of(req),
+                show_legend=req.show_legend,
             )
         else:
             with heavy_imports(
@@ -485,7 +487,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
-                text_fonts=text_fonts_of(req), inset=req.inset_wire(),
+                text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

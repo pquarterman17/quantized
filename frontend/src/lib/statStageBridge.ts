@@ -30,6 +30,10 @@ export interface StatExportOut {
   deliver?: (req: StatStageRequest, signal?: AbortSignal) => Promise<void>;
   signal?: AbortSignal;
   /** The plot's legend / title font on the wire (`textFontsWire`), set by the stage: a facet grid applies it. */
+  /** The plot's own legend setting (`PlotView.showLegend`): a categorical (bar) figure draws its series legend only while it is on. */
+  showLegend?: boolean;
+  /** The plot's title (`PlotView.plotTitle`): drawn above a flat figure and a facet grid, on screen and in export. */
+  title?: string;
   textFonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
 }
 

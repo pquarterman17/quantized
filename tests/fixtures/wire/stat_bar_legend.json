@@ -1,0 +1,9 @@
+{
+  "_comment": "A multi-series bar's legend follows the plot's own legend setting (PlotView.showLegend) on screen and in export: drawn only when showLegend and more than one series. Python half: tests/test_stat_bar_legend.py; TS half: components/Stage/statBarLegend.test.tsx.",
+  "series": ["alpha_ser", "beta_ser"],
+  "cases": [
+    {"name": "two series, legend on", "series": ["alpha_ser", "beta_ser"], "showLegend": true, "drawn": true},
+    {"name": "two series, legend off", "series": ["alpha_ser", "beta_ser"], "showLegend": false, "drawn": false},
+    {"name": "one series, legend on", "series": ["alpha_ser"], "showLegend": true, "drawn": false}
+  ]
+}

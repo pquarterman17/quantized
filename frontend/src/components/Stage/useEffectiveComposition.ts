@@ -39,7 +39,7 @@ import { useApp, type AppState } from "../../store/useApp";
  *  document holds, never a fresh one), so it is safe under Zustand's
  *  stable-snapshot rule, the same shape `PlotStage.tsx` uses for the focused
  *  window's `bg`/`linkGroup`/`document.bindings.errors`. */
-const focusedXBreaks = (s: AppState): readonly [number, number][] | null =>
+export const focusedXBreaks = (s: AppState): readonly [number, number][] | null =>
   s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document?.plot.axisBreaks.x ?? null;
 
 export function useEffectiveComposition(active: Dataset | null): Composition | null {

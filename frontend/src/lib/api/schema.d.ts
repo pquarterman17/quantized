@@ -9451,6 +9451,11 @@ export interface components {
             /** Series */
             series: string[];
             /**
+             * Show Legend
+             * @default true
+             */
+            show_legend?: boolean;
+            /**
              * Stacked
              * @default false
              */

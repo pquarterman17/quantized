@@ -243,8 +243,11 @@ function axisWire(
 function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: StatExportOut): Promise<void> {
   const fonts = out.textFonts ? { text_fonts: out.textFonts } : {}; // the legend's and the title's font: a flat figure and a facet grid both take them
   const o = { ...(out.style ? { style: out.style } : {}), ...(out.dpi ? { dpi: out.dpi } : {}), ...fonts };
+  // Only a bar (categorical) figure has a series legend to switch: it follows the plot's own legend setting.
+  const legend = out.showLegend === false ? { show_legend: false } : {} // on is the route's default, so a request that is on is byte-identical to one before;
+  const title = out.title ? { title: out.title } : {}; // the plot's title: a flat figure and a facet grid both draw it
   const r: StatStageRequest =
-    req.route === "statplot" ? { route: req.route, spec: { ...req.spec, ...o } } : { route: req.route, spec: { ...req.spec, ...o } };
+    req.route === "statplot" ? { route: req.route, spec: { ...req.spec, ...o, ...title } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend } };
   if (out.deliver) return out.deliver(r, signal);
   return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
 }

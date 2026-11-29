@@ -53,6 +53,12 @@ export function useStatStageExport(
   const waiters = useRef(new Set<(err?: Error) => void>());
   const legendFont = useApp((s) => s.legendFont);
   const titleFont = useApp((s) => s.titleFont);
+  const showLegend = useApp((s) => s.showLegend);
+  const plotTitle = useApp((s) => s.plotTitle);
+  const titleNow = useRef(plotTitle);
+  titleNow.current = plotTitle;
+  const legendOn = useRef(showLegend);
+  legendOn.current = showLegend; // read at click time, like `latest`
   const wire = textFontsWire({ legendFont, titleFont }).text_fonts;
   const fonts = useRef(wire);
   fonts.current = wire; // read at click time, like `latest`
@@ -97,7 +103,7 @@ export function useStatStageExport(
       }
       const { inputs: now, error: failure } = latest.current;
       if (failure) throw new Error(failure);
-      if (now) await exportStatStage(fmt, { ...now, inset: inset.current }, signal, { ...out, textFonts: fonts.current });
+      if (now) await exportStatStage(fmt, { ...now, inset: inset.current }, signal, { ...out, textFonts: fonts.current, showLegend: legendOn.current, title: titleNow.current });
     };
     if (out.signal) {
       await work(out.signal);

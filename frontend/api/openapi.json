@@ -2868,6 +2868,11 @@
             "title": "Series",
             "type": "array"
           },
+          "show_legend": {
+            "default": true,
+            "title": "Show Legend",
+            "type": "boolean"
+          },
           "stacked": {
             "default": false,
             "title": "Stacked",

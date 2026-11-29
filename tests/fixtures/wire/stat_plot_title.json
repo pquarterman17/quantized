@@ -1,0 +1,6 @@
+{
+  "_comment": "The plot title (PlotView.plotTitle) and its font (titleFont) on a flat Stat figure: drawn above the plot on screen and in the request's title, with text_fonts.title. Python half: tests/test_stat_plot_title.py; TS half: components/Stage/statPlotTitle.test.tsx.",
+  "plotTitle": "Big Title",
+  "titleFont": {"size": 22, "bold": true, "italic": true},
+  "title_wire": "Big Title"
+}

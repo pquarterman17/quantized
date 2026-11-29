@@ -9,7 +9,7 @@ import { stackGeometry } from "../../lib/statDist3";
 import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
-import { legendCtxFont } from "./statLegendFont";
+import { drawLegendKey } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
@@ -74,16 +74,7 @@ export function drawHistogram(
   });
 
   if (d.series && d.series.length > 1) {
-    ctx.font = legendCtxFont();
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    d.series.forEach((set, k) => {
-      const y = rect.y + 10 + k * 16;
-      ctx.fillStyle = seriesColor(d.colorLevels?.[k] ?? k);
-      ctx.fillRect(rect.x + rect.w - 120, y - 5, 10, 10);
-      ctx.fillStyle = ink;
-      ctx.fillText(set.label, rect.x + rect.w - 104, y);
-    });
+    drawLegendKey(ctx, rect, d.series.map((set, k) => ({ label: set.label, color: seriesColor(d.colorLevels?.[k] ?? k) })), ink);
   }
 
   if (d.fit && d.fit.x.length) {

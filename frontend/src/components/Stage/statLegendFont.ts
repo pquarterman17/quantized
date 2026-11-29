@@ -35,3 +35,36 @@ export function keyCtxFont(): { font: string; row: number } {
     row: Math.max(KEY_ROW, Math.round(size * 1.25)),
   };
 }
+
+const KEY_ROW_PX = 16;
+const SWATCH = 10;
+
+/** The pitch of a legend's rows: 16 px, or 1.25 x the user's legend size once that is larger, so a big font never overlaps. */
+export function legendRowPitch(): number {
+  return Math.max(KEY_ROW_PX, Math.round((current?.size ?? 0) * 1.25));
+}
+
+/** The top-right name key of a stat plot (the split histogram's series, a multi-series bar's): one swatch and label per
+ *  row, rows spaced by the legend font (`legendRowPitch`), the block moved left as far as the widest label needs so it
+ *  stays inside `rect`. Sets `ctx.font` itself. */
+export function drawLegendKey(
+  ctx: CanvasRenderingContext2D,
+  rect: { x: number; y: number; w: number; h: number },
+  rows: readonly { label: string; color: string }[],
+  ink: string,
+): void {
+  ctx.font = legendCtxFont();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  const pitch = legendRowPitch();
+  const widest = Math.max(0, ...rows.map((r) => (ctx.measureText?.(r.label)?.width ?? 0)));
+  // The painters' own 120 px inset stays the least; a wide key reaches further left, never past the plot's left edge.
+  const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
+  rows.forEach((r, k) => {
+    const y = rect.y + 10 + k * pitch;
+    ctx.fillStyle = r.color;
+    ctx.fillRect(left, y - SWATCH / 2, SWATCH, SWATCH);
+    ctx.fillStyle = ink;
+    ctx.fillText(r.label, left + SWATCH + 6, y);
+  });
+}
