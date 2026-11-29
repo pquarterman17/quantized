@@ -24,6 +24,8 @@ interface Props {
 
 const HINT = "Click to add vertices · double-click or Enter closes · Backspace removes the last · Esc abandons";
 
+const EDIT_HINT = "Drag a vertex · double-click an edge adds one · Alt-click a vertex removes it";
+
 export default function MapPolygonOverlay({ payload, w, h, state, focusAnchor }: Props) {
   const { polygon, draft, cursorPx, mode } = state;
   const project = (x: number, y: number) => dataToPx(payload, w, h, x, y);
@@ -85,6 +87,7 @@ export default function MapPolygonOverlay({ payload, w, h, state, focusAnchor }:
               ✕
             </button>
           </div>
+          <div className="qzk-roi-readout" style={{ marginTop: 2 }}>{EDIT_HINT}</div>
         </div>
       )}
     </>

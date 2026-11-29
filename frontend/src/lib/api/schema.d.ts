@@ -17970,6 +17970,10 @@ export interface components {
             datasets: {
                 [key: string]: unknown;
             }[];
+            /** Error Datasets */
+            error_datasets?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Fixed */
             fixed?: boolean[] | null;
             /**
@@ -17987,6 +17991,11 @@ export interface components {
             p0?: (number | null)[] | null;
             /** Upper */
             upper?: (number | null)[] | null;
+            /**
+             * Weight Mode
+             * @default none
+             */
+            weight_mode?: string;
             /** X Col */
             x_col?: number | string | null;
             /**

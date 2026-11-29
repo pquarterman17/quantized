@@ -148,11 +148,12 @@ export function armExclusively(
 export interface ArmedTool {
   armed: boolean;
   cursor: string;
-  onDown: (payload: MapPayload, w: number, h: number, px: [number, number]) => void;
+  /** `mods.alt`: Alt held on the press (the Polygon tool removes the vertex under it). */
+  onDown: (payload: MapPayload, w: number, h: number, px: [number, number], mods?: { alt: boolean }) => void;
   onMove: (payload: MapPayload, w: number, h: number, px: [number, number]) => void;
   onUp: (px: [number, number]) => void;
-  /** Only the Polygon tool closes an outline on a double-click. */
-  onDoubleClick?: () => void;
+  /** Only the Polygon tool takes a double-click: it closes an outline, or adds a vertex on an edge. */
+  onDoubleClick?: (payload: MapPayload, w: number, h: number, px: [number, number]) => void;
 }
 
 /** The first (only, given `armExclusively`'s invariant) tool whose `armed`

@@ -51,12 +51,14 @@ function isRoiRulerShape(v: unknown): v is RoiRuler {
   );
 }
 
-/** A polygon is saved only on an RSM pair (the `"map"` space has no saved form), with at least three finite vertices. */
+/** A polygon on an RSM pair (`angular` / `q`) or on a plain map (`"map"`, which must name the two channels it
+ *  was drawn on, as a box does), with at least three finite vertices. */
 function isRoiPolygonShape(v: unknown): v is RoiPolygon {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
+  const axesOk = o.space === "map" && Array.isArray(o.axes) && o.axes.length === 2 && o.axes.every((a) => typeof a === "string" && a !== "");
   return (
-    isCutSpace(o.space) &&
+    (isCutSpace(o.space) || axesOk) &&
     Array.isArray(o.points) &&
     o.points.length >= 3 &&
     o.points.every((p) => Array.isArray(p) && p.length === 2 && isFiniteNumber(p[0]) && isFiniteNumber(p[1]))

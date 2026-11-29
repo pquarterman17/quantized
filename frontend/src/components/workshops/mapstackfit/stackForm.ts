@@ -15,6 +15,8 @@ export interface StackForm {
   model: string;
   xLabel: string;
   keepUnconverged: boolean;
+  /** "sigma": error maps hold 1-sigma (weight 1/sigma²); "inv_var": they hold the weight. */
+  weighting: "none" | "sigma" | "inv_var";
   rows: ParamRow[];
 }
 
@@ -31,6 +33,8 @@ export function buildStackRequest(
   model: FitModel,
   layers: readonly { name: string; data: DataStruct }[],
   xText: readonly string[],
+  /** One error map per layer, in layer order (null while a layer has none picked). */
+  errors: readonly ({ name: string; data: DataStruct } | null)[] = [],
 ): Built {
   if (layers.length < 3) return { error: "Pick at least 3 maps: a curve needs 3 or more points per pixel." };
   const x = xText.map((t) => (t.trim() === "" ? NaN : Number(t)));
@@ -51,8 +55,15 @@ export function buildStackRequest(
     if (lo !== null && lo !== undefined && hi !== null && hi !== undefined && lo >= hi) return { error: `${name}: the lower bound must be below the upper bound.` };
   }
   if (form.rows.every((r) => r.fixed)) return { error: "Every parameter is held; leave at least one free." };
+  let weighted: Pick<StackFitRequest, "weight_mode" | "error_datasets"> = {};
+  if (form.weighting !== "none") {
+    const missing = layers.findIndex((_, i) => !errors[i]);
+    if (missing >= 0) return { error: `Pick the error map for ${layers[missing]!.name}, or turn weighting off.` };
+    weighted = { weight_mode: form.weighting, error_datasets: errors.map((e) => e!.data) };
+  }
   return {
     req: {
+      ...weighted,
       datasets: layers.map((l) => l.data),
       layer_names: layers.map((l) => l.name),
       x_values: x,

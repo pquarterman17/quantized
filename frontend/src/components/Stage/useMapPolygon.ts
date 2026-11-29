@@ -18,7 +18,7 @@ import { isDeleteKey } from "../../lib/deleteKey";
 import { mapAxesOf, sameAxes, type RoiSpace } from "../../lib/mapBoxSpace";
 import type { CutSpace } from "../../lib/mapcuts";
 import type { MapPayload } from "../../lib/mapdataFetch";
-import { closeProblem, moveVertex, polygonToPx, vertexAt, type RoiPolygon, type Vertex } from "../../lib/roiPolygon";
+import { closeProblem, edgeAt, insertVertex, moveVertex, polygonToPx, removeVertex, vertexAt, type RoiPolygon, type Vertex } from "../../lib/roiPolygon";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { dataToPx } from "./mapRender";
@@ -53,10 +53,12 @@ export interface UseMapPolygonState {
   hoverVertex: number;
   dragging: boolean;
   cursor: string;
-  onDown: (payload: MapPayload, w: number, h: number, px: Px) => void;
+  /** `mods.alt` on a vertex of the closed polygon removes it. */
+  onDown: (payload: MapPayload, w: number, h: number, px: Px, mods?: { alt: boolean }) => void;
   onMove: (payload: MapPayload, w: number, h: number, px: Px) => void;
   onUp: (px: Px) => void;
-  onDoubleClick: () => void;
+  /** Closes the outline being drawn; on an edge of a closed polygon, adds a vertex there. */
+  onDoubleClick: (payload: MapPayload, w: number, h: number, px: Px) => void;
   onLeave: () => void;
   onKeyDown: (ev: KeyLike) => void;
   /** Take the closed polygon (and any outline in progress) away. */
@@ -111,7 +113,7 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     setActiveGestureCancel(null);
   }
 
-  function onDown(payload: MapPayload, w: number, h: number, px: Px): void {
+  function onDown(payload: MapPayload, w: number, h: number, px: Px, mods?: { alt: boolean }): void {
     if (mode !== "polygon" || !space || !active) return;
     const at = pxToData(payload, w, h, px[0], px[1]);
     if (!at) return;
@@ -130,6 +132,15 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     }
     const pxPts = polygon ? polygonToPx(polygon.points, project) : null;
     const index = pxPts ? vertexAt(pxPts, { x: px[0], y: px[1] }) : -1;
+    if (polygon && index >= 0 && mods?.alt) {
+      const out = removeVertex(polygon, index);
+      if ("problem" in out) setStatus(out.problem, "danger");
+      else setMapPolygon(out.polygon);
+      return;
+    }
+    // A press on an edge of the closed polygon starts nothing: it is the first click of an
+    // insert (double-click), and must not begin a new outline that would replace the polygon.
+    if (polygon && index < 0 && pxPts && edgeAt(pxPts, { x: px[0], y: px[1] })) return;
     if (polygon && index >= 0) {
       dragRef.current = { index, pre: polygon };
       setDragging(true);
@@ -198,8 +209,19 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
     onDown,
     onMove,
     onUp,
-    onDoubleClick: () => {
-      if (draftRef.current.length > 0) close();
+    onDoubleClick: (payload, w, h, px) => {
+      if (draftRef.current.length > 0) {
+        close();
+        return;
+      }
+      if (mode !== "polygon" || !polygon) return;
+      const project = (x: number, y: number) => dataToPx(payload, w, h, x, y);
+      const pxPts = polygonToPx(polygon.points, project);
+      const at = { x: px[0], y: px[1] };
+      if (!pxPts || vertexAt(pxPts, at) >= 0) return;
+      const hit = edgeAt(pxPts, at);
+      const where = hit ? pxToData(payload, w, h, hit.px.x, hit.px.y) : null;
+      if (hit && where) setMapPolygon(insertVertex(polygon, hit.edge, where.x, where.y));
     },
     onLeave: () => {
       // Leaving the canvas ends a vertex drag where it is, like the box's own leave.

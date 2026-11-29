@@ -427,7 +427,7 @@ export function useRoiCuts(): RoiCutsState {
 
   // ── Saved ROIs ────────────────────────────────────────────────────────
 
-  const canSaveCurrent = !!mapRoi || !!mapRuler || (!!mapPolygon && mapPolygon.space !== "map");
+  const canSaveCurrent = !!mapRoi || !!mapRuler || !!mapPolygon;
   function saveCurrentRoi(name: string): string | null {
     return saveRoi(name);
   }

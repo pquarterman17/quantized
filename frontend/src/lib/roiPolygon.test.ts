@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closeProblem, moveVertex, onOutline, polygonRefusal, polygonRegion, polygonToPx, signedArea, vertexAt, type RoiPolygon } from "./roiPolygon";
+import { closeProblem, edgeAt, insertVertex, moveVertex, onOutline, polygonRefusal, polygonRegion, polygonToPx, removeVertex, signedArea, vertexAt, type RoiPolygon } from "./roiPolygon";
 
 const tri: RoiPolygon = { space: "map", axes: ["A", "B"], points: [[0, 0], [4, 0], [2, 3]] };
 
@@ -41,5 +41,31 @@ describe("roiPolygon geometry", () => {
   it("is the backend's polygon region, and its refusal names what needs a rectangle", () => {
     expect(polygonRegion(tri)).toEqual({ kind: "polygon", points: [[0, 0], [4, 0], [2, 3]] });
     expect(polygonRefusal("Crop")).toMatch(/not a box: Crop needs a rectangle/);
+  });
+});
+
+describe("vertex insert and remove", () => {
+  const sq: RoiPolygon = { space: "q", points: [[0, 0], [10, 0], [10, 10], [0, 10]] };
+  const pxSq = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+
+  it("edgeAt names the nearest edge and the foot point, or null when far", () => {
+    expect(edgeAt(pxSq, { x: 40, y: 3 })).toEqual({ edge: 0, px: { x: 40, y: 0 } });
+    expect(edgeAt(pxSq, { x: 2, y: 60 })?.edge).toBe(3); // the closing edge
+    expect(edgeAt(pxSq, { x: 50, y: 50 })).toBeNull();
+  });
+
+  it("insertVertex puts the point after its edge and leaves every other vertex bit-identical", () => {
+    const out = insertVertex(sq, 3, 0, 5);
+    expect(out.points).toEqual([[0, 0], [10, 0], [10, 10], [0, 10], [0, 5]]);
+    expect(Math.abs(signedArea(out.points))).toBe(Math.abs(signedArea(sq.points))); // on the edge: same area
+    expect(sq.points).toHaveLength(4); // input untouched
+  });
+
+  it("removeVertex drops one, and refuses when fewer than 3 or no area would remain", () => {
+    expect(removeVertex(sq, 1)).toEqual({ polygon: { space: "q", points: [[0, 0], [10, 10], [0, 10]] } });
+    const tri: RoiPolygon = { space: "q", points: [[0, 0], [1, 0], [0, 1]] };
+    expect(removeVertex(tri, 0)).toMatchObject({ problem: expect.stringMatching(/at least 3 vertices/) });
+    const flat: RoiPolygon = { space: "q", points: [[0, 0], [1, 1], [2, 2], [0, 5]] };
+    expect(removeVertex(flat, 3)).toMatchObject({ problem: expect.stringMatching(/on a line/) });
   });
 });

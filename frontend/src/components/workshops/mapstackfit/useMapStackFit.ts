@@ -27,6 +27,12 @@ const DEFAULT_MODEL = "Exponential Decay";
 export interface MapStackFitState {
   maps: { id: string; name: string; shape: string }[];
   selected: string[];
+  /** The ticked maps, in list order. */
+  layers: { id: string; name: string }[];
+  /** Maps that may be an error map: same grid as the stack, not a layer themselves. */
+  errorChoices: { id: string; name: string }[];
+  errorOf: (layerId: string) => string;
+  setErrorOf: (layerId: string, errId: string) => void;
   toggle: (id: string) => void;
   guess: LayerGuess;
   xText: (id: string) => string;
@@ -53,8 +59,9 @@ export function useMapStackFit(): MapStackFitState {
   const allMaps = useMemo(() => datasets.filter(isMap), [datasets]);
   const [pick, setPick] = useState<string[] | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [errPick, setErrPick] = useState<Record<string, string>>({});
   const [models, setModels] = useState<FitModel[]>([]);
-  const [form, setFormState] = useState<StackForm>({ model: DEFAULT_MODEL, xLabel: "", keepUnconverged: false, rows: [] });
+  const [form, setFormState] = useState<StackForm>({ model: DEFAULT_MODEL, xLabel: "", keepUnconverged: false, weighting: "none", rows: [] });
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
@@ -83,6 +90,16 @@ export function useMapStackFit(): MapStackFitState {
   const guess = useMemo(() => guessLayerValues(layers), [layers]);
   const model = models.find((m) => m.name === form.model);
 
+  const errorChoices = useMemo(() => {
+    const ref = layers[0];
+    return ref ? allMaps.filter((d) => !selected.includes(d.id) && shapeKey(d) === shapeKey(ref)).map((d) => ({ id: d.id, name: d.name })) : [];
+  }, [allMaps, layers, selected]);
+  // A pick whose map is gone, ticked as a layer, or off the stack's grid counts as unpicked.
+  const errorOf = (layerId: string): string => {
+    const id = errPick[layerId] ?? "";
+    return errorChoices.some((c) => c.id === id) ? id : "";
+  };
+
   const xText = (id: string): string => edits[id] ?? guess.values[layers.findIndex((d) => d.id === id)] ?? "";
 
   const run = async (): Promise<void> => {
@@ -98,7 +115,19 @@ export function useMapStackFit(): MapStackFitState {
         if (!r) throw new Error(`${d.name} is unavailable`);
         full.push(r);
       }
-      const b = buildStackRequest(form, model, full.map((d) => ({ name: d.name, data: d.data })), full.map((d) => xText(d.id)));
+      const errFull: (Dataset | null)[] = [];
+      if (form.weighting !== "none") {
+        for (const d of layers) {
+          const id = errorOf(d.id);
+          const r = id ? await resolveDataset(id) : null;
+          if (id && !r) throw new Error("an error map is unavailable");
+          errFull.push(r ?? null);
+        }
+      }
+      const b = buildStackRequest(
+        form, model, full.map((d) => ({ name: d.name, data: d.data })), full.map((d) => xText(d.id)),
+        errFull.map((e) => (e ? { name: e.name, data: e.data } : null)),
+      );
       if ("error" in b) { setError(b.error); return; }
       const { job_id } = await submitStackFit(b.req);
       jobRef.current = job_id;
@@ -106,7 +135,9 @@ export function useMapStackFit(): MapStackFitState {
       const [first, ...rest] = full;
       const computed = (d: Dataset) => ({ id: d.id, computedOn: analysisDataFingerprint(d) });
       const label = `${first!.name} + ${rest.length} · ${model.name} fit`;
-      const settings = Object.fromEntries(Object.entries(b.req).filter(([k]) => k !== "datasets"));
+      const settings: Record<string, unknown> = Object.fromEntries(Object.entries(b.req).filter(([k]) => k !== "datasets" && k !== "error_datasets"));
+      const errUsed = errFull.filter((e): e is Dataset => e !== null);
+      if (errUsed.length) settings.error_maps = errUsed.map((e) => e.name);
       const report = commitBatchOutputs(
         "Map stack fit",
         res.outputs.map((o) => ({
@@ -115,7 +146,7 @@ export function useMapStackFit(): MapStackFitState {
             producer: MAP_STACK_FIT_PRODUCER,
             sourceId: first!.id,
             computedOn: computed(first!).computedOn,
-            alsoFrom: rest.map(computed),
+            alsoFrom: [...rest, ...errUsed].map(computed),
             settings: { ...settings, output: o.name },
             output: () => ({ name: `${label} · ${o.name}`, data: o.dataset }),
           },
@@ -134,6 +165,10 @@ export function useMapStackFit(): MapStackFitState {
   return {
     maps: allMaps.map((d) => ({ id: d.id, name: d.name, shape: shapeKey(d) })),
     selected,
+    layers: layers.map((d) => ({ id: d.id, name: d.name })),
+    errorChoices,
+    errorOf,
+    setErrorOf: (layerId, errId) => setErrPick((e) => ({ ...e, [layerId]: errId })),
     toggle: (id) => setPick(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]),
     guess,
     xText,

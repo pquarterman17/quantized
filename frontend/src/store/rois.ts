@@ -194,8 +194,9 @@ export function createRoisSlice(set: SliceSet, get: SliceGet): RoisSlice {
     saveRoi: (name) => {
       const s = get();
       const nm = name.trim() || "Untitled ROI";
-      // A box on a plain map ("map" space) has no saved form: the project file only knows the RSM spaces.
-      if (s.mapRoi?.space === "map" || s.mapPolygon?.space === "map") return null; // likewise a polygon
+      // A box on a plain map ("map" space) has no saved form (the project file knows only the RSM spaces
+      // for it); a polygon does: its vertices and the two channel names it was drawn on (roisCodec.ts).
+      if (s.mapRoi?.space === "map") return null;
       const kind = s.mapRoi ? "rect" : s.mapRuler ? "ruler" : s.mapPolygon ? "polygon" : null;
       if (!kind) return null;
       const def = { id: nextRoiId(), name: nm, kind, [kind]: s[SLOT[kind]] } as RoiDef;

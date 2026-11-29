@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from quantized.calc import map_ops, map_stack_fit
 from quantized.calc.fit_models import FIT_MODELS
+from quantized.calc.map_stack_weights import check_weight_grids
 from quantized.datastruct import DataStruct
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS
@@ -41,6 +42,10 @@ class StackFitRequest(BaseModel):
     upper: list[float | None] | None = None
     fixed: list[bool] | None = None
     keep_unconverged: bool = False
+    # Opt-in weighting: "sigma" (error maps hold 1-sigma, weight 1/sigma**2) or "inv_var"
+    # (they hold the weight itself); one error map per layer, same grid. "none" = unweighted.
+    weight_mode: str = "none"
+    error_datasets: list[dict[str, Any]] | None = None
     x_col: int | str | None = None
     y_col: int | str | None = None
     z_col: int | str | None = None
@@ -59,6 +64,15 @@ def stack_fit_job(req: StackFitRequest) -> dict[str, Any]:
             for d in req.datasets
         ]
         map_stack_fit.check_stack(grids, req.x_values)
+        err_grids = (
+            [
+                map_ops.read_grid(DataStruct.from_dict(d), req.x_col, req.y_col, req.z_col)
+                for d in req.error_datasets
+            ]
+            if req.error_datasets
+            else None
+        )
+        check_weight_grids(grids, err_grids, req.weight_mode)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -67,6 +81,7 @@ def stack_fit_job(req: StackFitRequest) -> dict[str, Any]:
             res = map_stack_fit.fit_map_stack(
                 grids, req.x_values, req.model, p0=req.p0, lower=req.lower, upper=req.upper,
                 fixed=req.fixed, keep_unconverged=req.keep_unconverged,
+                weight_mode=req.weight_mode, error_grids=err_grids,
                 progress=progress, abort_check=abort_check,
             )
         except map_stack_fit.StackFitCancelled:
