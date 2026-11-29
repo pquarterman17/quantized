@@ -135,7 +135,34 @@ describe("CurveFitPanel — Global fit mode", () => {
     expect(scroll).not.toHaveBeenCalled();
     fireEvent.click(fit);
     await screen.findByRole("table", { name: "Global fit parameters" });
+    // The scroll is a passive effect that lands after the table is committed (see the next test): wait on it.
+    await waitFor(() => expect(scroll.mock.calls.length).toBeGreaterThan(0));
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
     expect((scroll.mock.contexts[0] as HTMLElement).contains(screen.getByRole("table", { name: "Global fit parameters" }))).toBe(true);
+  });
+
+  it("the results scroll runs in a passive effect, AFTER the table is in the DOM (forces the CI flake)", async () => {
+    // The flake: findByRole resolves from a MutationObserver microtask the moment
+    // the table is committed, but the scroll is a passive useEffect that React
+    // flushes later. Observe the DOM directly: at the instant the table appears
+    // the scroll has not run yet, so a synchronous assertion races it.
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let callsWhenTableAppeared: number | null = null;
+    const watcher = new MutationObserver(() => {
+      if (callsWhenTableAppeared === null && screen.queryByRole("table", { name: "Global fit parameters" })) {
+        callsWhenTableAppeared = scroll.mock.calls.length;
+      }
+    });
+    render(<CurveFitPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Global fit" }));
+    await screen.findByText(/Global fits run unweighted/);
+    watcher.observe(document.body, { childList: true, subtree: true });
+    fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
+    await screen.findByRole("table", { name: "Global fit parameters" });
+    watcher.disconnect();
+    expect(callsWhenTableAppeared).toBe(0);
+    await waitFor(() => expect(scroll.mock.calls.length).toBeGreaterThan(0));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
   });
 });
