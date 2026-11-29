@@ -15,6 +15,7 @@
 
 import type { BarChartData } from "../../lib/barlayout";
 import type { AxisSlot } from "../../lib/groupAxis";
+import type { StatView } from "../../lib/statInset";
 import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
@@ -37,6 +38,7 @@ import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
+import { clipToView } from "./statViewClip";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
@@ -92,6 +94,8 @@ export interface CategoryAxisMarks {
   /** Significance brackets / compact letters, already laid out
    *  (`statCompareLayout`); null/absent = none drawn. */
   comparisons?: ComparisonMarks | null;
+  /** The Stat inset's window over the value axis (`StatInsetBox`); absent = the whole plot. */
+  view?: StatView | null;
 }
 
 export type StatDrawData =
@@ -149,6 +153,8 @@ export type StatDrawData =
       yBreaks?: [number, number][];
       /** Group-split series: each one's colour level in the whole plot, so a facet panel keeps a level's colour (`statFacetLevels`). */
       colorLevels?: number[];
+      /** The Stat inset's window over the axes (`StatInsetBox`); absent = the whole plot. */
+      view?: StatView | null;
     }
   | CdfDraw
   | MarginalDraw
@@ -184,6 +190,8 @@ export type StatDrawData =
       /** P1.4 Color-by: each category's colour LEVEL (every series of it). */
       colorLevels?: (number | null)[] | null;
       comparisons?: ComparisonMarks | null;
+      /** The Stat inset's window over the value axis (`StatInsetBox`); absent = the whole plot. */
+      view?: StatView | null;
     }
   | {
       /** Points-only categorical plot (JMP_GAP J5 #3): same category slots
@@ -372,7 +380,7 @@ function drawViolins(
 ) {
   if (!d.violins.length) return;
   const m = drawMarks(d);
-  const domain = violinValueDomain(d, m);
+  const domain = d.view?.y ?? violinValueDomain(d, m);
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = slotPlan(d.slots, d.violins.map((v) => v.label));
   drawCategoryAxis(ctx, rect, plan.slots, plan.labels, d.groupLabel, ink, muted, axisStyleOf(d));
@@ -381,6 +389,7 @@ function drawViolins(
 
   const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
   const hollow = cssVar("--axes-bg", "#fff");
+  const clipped = clipToView(ctx, rect, d.view);
 
   d.violins.forEach((v, i) => {
     const slot = plan.slots[plan.groupSlot[i]];
@@ -436,6 +445,7 @@ function drawViolins(
     }
     if (b) drawSummaryMarker(ctx, cx, b, vy, ink, m);
   });
+  if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
 }
 

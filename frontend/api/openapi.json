@@ -2768,6 +2768,16 @@
             "title": "Groups",
             "type": "array"
           },
+          "inset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatInset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "jitter_width": {
             "anyOf": [
               {
@@ -25614,6 +25624,112 @@
         "title": "StandardCurveRequest",
         "type": "object"
       },
+      "StatInset": {
+        "properties": {
+          "at": {
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/StatInsetDomain"
+          },
+          "lines": {
+            "default": true,
+            "title": "Lines",
+            "type": "boolean"
+          },
+          "x": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "domain",
+          "at"
+        ],
+        "title": "StatInset",
+        "type": "object"
+      },
+      "StatInsetDomain": {
+        "properties": {
+          "x": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "StatInsetDomain",
+        "type": "object"
+      },
       "StationarityRequest": {
         "properties": {
           "allow_irregular": {
@@ -26084,6 +26200,16 @@
             "default": "pdf",
             "title": "Fmt",
             "type": "string"
+          },
+          "inset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatInset"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "jitter_width": {
             "anyOf": [

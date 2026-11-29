@@ -25,9 +25,24 @@ draws nothing never exports something else.
 
 ## Inset
 
-A Stat plot has no inset: the magnifier inset of the flat plot re-plots a region of series through
-uPlot, and the Stat painters take no domain override (every `statRender*` painter derives its own
-domain from the draw). The inset stays saved but does not apply; it is not built.
+A box, violin, histogram or bar plot takes the magnifier inset (the Plot toolbar's inset button). It reuses
+the flat plot's saved model (`PlotView.inset`: `x`, `y`, `at`, `lines`): the plot's own painter is drawn again
+over a window of its axes (`StatDrawData.view`, `Stage/StatInsetBox.tsx`) and pinned at `at`; the source
+region is outlined on the plot and joined to the inset by the flat connector rule. A category plot
+magnifies VALUES only (its x window is the whole axis); a histogram magnifies both axes. A drag on the inset
+zooms its window, a double-click or the reset button returns to the opening window (the central 30 %).
+
+Which plots take it is ONE predicate, `calc.statplots_inset.inset_refusal` / `lib/statInset.statInsetRefusal`;
+the stage's note (`stat-inset-note`), the export request and the 422 say the same words
+(`tests/fixtures/wire/stat_inset.json`). It refuses: strip, Q-Q, CDF, marginal, ridgeline, half / split
+violin, paired and lollipop plots; any facet grid; a nested two-tier category axis; a histogram whose count
+axis is broken.
+
+Coordinates are the export axes' own: category `k` of a box or violin plot sits at `x = k + 1` (domain
+`[0.5, n + 0.5]`), of a bar plot at `x = k` (`[-0.5, n - 0.5]`); a histogram's X is the data's. The request's
+`inset` always names the window (`x`, `y`), the plot's full `domain` (the export sets its axes to it, so the
+screen's frame and the figure's agree) and `at` / `lines`; the export draws the same draw function on a second
+axes (`calc.figure_stat_inset`).
 
 ## Fonts
 

@@ -1,0 +1,21 @@
+{
+  "_comment": "The Stat inset shared rules. Refusals: lib/statInset.statInsetRefusal and calc.statplots_inset.inset_refusal. Windows: a window over a plot domain as y-UP fractions of the frame (lib/statInset.sourceFractions; the export outline on its main axes, calc.figure_stat_inset). Seeds and zooms are the screen only (TS). Python half: tests/test_stat_inset.py; TS half: lib/statInset.test.ts.",
+  "refusals": [
+    {"kind": "box", "message": null},
+    {"kind": "violin", "message": null},
+    {"kind": "histogram", "message": null},
+    {"kind": "bar", "message": null},
+    {"kind": "strip", "message": "An inset is available on box, violin, histogram and bar plots; this plot type draws none."},
+    {"kind": "qq", "message": "An inset is available on box, violin, histogram and bar plots; this plot type draws none."},
+    {"kind": "lollipop", "message": "An inset is available on box, violin, histogram and bar plots; this plot type draws none."},
+    {"kind": "box", "faceted": true, "message": "An inset is not drawn on a facet grid: each panel draws alone, with no shared frame to magnify."},
+    {"kind": "violin", "nested": true, "message": "An inset is not drawn on a nested (two-factor) category axis: its two-tier labels do not fit a magnifier."},
+    {"kind": "histogram", "broken": true, "message": "An inset is not drawn on a broken value axis: a cut axis has no single linear window to magnify."},
+    {"kind": "cdf", "faceted": true, "message": "An inset is available on box, violin, histogram and bar plots; this plot type draws none."}
+  ],
+  "windows": [
+    {"kind": "histogram", "domain": {"x": [0, 10], "y": [0, 40]}, "window": {"x": [2, 4], "y": [0, 20]}, "fractions": [0.2, 0.0, 0.4, 0.5]},
+    {"kind": "box", "n": 3, "domain": {"x": [0.5, 3.5], "y": [-2, 6]}, "window": {"x": [0.5, 3.5], "y": [0, 2]}, "fractions": [0.0, 0.25, 1.0, 0.5], "ticks": [1, 2, 3]},
+    {"kind": "bar", "n": 3, "domain": {"x": [-0.5, 2.5], "y": [0, 8]}, "window": {"x": [-0.5, 2.5], "y": [2, 4]}, "fractions": [0.0, 0.25, 1.0, 0.5], "ticks": [0, 1, 2]}
+  ]
+}

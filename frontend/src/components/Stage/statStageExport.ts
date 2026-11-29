@@ -52,6 +52,8 @@ import { cdfExportSpec } from "./statCdfExport";
 import { dist2ExportSpec } from "./statDist2Draw";
 import { dist3ExportSpec } from "./statDist3Draw";
 import { variantFacetSpec } from "./statFacetVariantExport";
+import type { InsetView } from "../../lib/plotview";
+import { statInsetFragment } from "./statInsetDomain";
 import { colorWire, levelsWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
 import type { StatDrawData } from "./statRender";
@@ -387,6 +389,8 @@ export interface StatStageExportInputs extends FacetedExportInputs {
    *  can lag a "then by" change (it is null while recomputing), so the
    *  nested-axis flag comes from here when given, never from a pending draw. */
   nestLabel?: string | null;
+  /** The magnifier inset when it is on (the saved window and placement); absent = off. */
+  inset?: { saved: InsetView | null } | null;
 }
 
 /** `signal` (P3.4): the stage's StatusBar Cancel; every render request
@@ -398,6 +402,7 @@ export async function exportStatStage(
   const { mode, draw } = o;
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
+  const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)
   // Faceted export (GUI_INTERACTION #12 slice 4b): drawFacets is set for
   // exactly the modes that facet (box/violin/strip/bar). Checked first.
   if (o.drawFacets && o.drawFacets.length > 0) {
@@ -415,6 +420,7 @@ export async function exportStatStage(
       caveat,
       ...noteWire(o.errorNote),
       ...comparisonWire(draw),
+      ...inset,
       fmt,
       x_label: o.groupLabel,
       y_label: o.barValueLabel,
@@ -433,7 +439,7 @@ export async function exportStatStage(
   if (byGroup || hc.length > 1) {
     const s = byGroup ?? multiHistogramSpec(o.data, hc, hc.map((c) => o.data.labels[c] ?? ""), o.bins, fmt, o.valueLabel);
     const stack = stackWire(draw);
-    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire() } }, signal, out);
+    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire(), ...inset } }, signal, out);
     return;
   }
   // Box's points overlay (JMP_GAP J5 #1) and Strip mode (#3, which always
@@ -454,7 +460,7 @@ export async function exportStatStage(
     m?.points === "all", pointRowIndices, m?.summary === "mean", m?.connectMeans ?? false, m,
   );
   if (!spec) return;
-  Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire()); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
+  Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire(), inset); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
   if (mode === "box" || mode === "violin" || mode === "strip") {
     const slots = draw && (draw.mode === "box" || draw.mode === "violin" || draw.mode === "strip") ? draw.slots : null;
     const axis = onAxis(slots, spec.data as number[][], []);

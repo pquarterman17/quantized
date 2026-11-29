@@ -49,12 +49,12 @@ from quantized.routes.export_statplots_dist3 import (
     FACET_KINDS,
     LISTED_KINDS,
     Dist3Options,
-    StatXBreakFields,
     check_dist_options,
     check_hist_breaks,
     render_facets,
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
+from quantized.routes.export_statplots_inset import StatInsetFields
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -122,7 +122,7 @@ class ComparisonMarks(BaseModel):
     top: float | None = Field(default=None, allow_inf_nan=False)
 
 
-class StatplotFigureRequest(StatXBreakFields):
+class StatplotFigureRequest(StatInsetFields):
     kind: str  # box|violin|qq|probability|histogram|strip|cdf|+ the item 20 kinds
     # groups (box/violin/strip), columns (cdf, histogram of several) or one sample
     data: list[list[float]] | list[float]
@@ -229,7 +229,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
     dpi = max(_DPI_MIN, min(_DPI_MAX, req.dpi)) if req.dpi is not None else None
     bad = check_dist_options(req.kind, req.facets, req.marginal, req.ridgeline, req.dist3)
     bad = bad or check_hist_breaks(req.kind, req.data, req.facets, req.dist3, req.fit)
-    bad = bad or req.x_break_detail(req.kind)
+    bad = bad or req.x_break_detail(req.kind) or req.inset_detail(req.kind)
     if bad:
         raise HTTPException(status_code=422, detail=bad)
     if (req.cdf or req.rug) and req.facets:
@@ -315,7 +315,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 ),
                 svg_text_as_paths=req.svg_text_as_paths, cdf=_dump(req.cdf), rug=_dump(req.rug),
                 dist2=_dump(req.marginal or req.ridgeline or req.dist3),
-                text_fonts=text_fonts_of(req),
+                text_fonts=text_fonts_of(req), inset=req.inset_wire(),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)
@@ -365,7 +365,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(StatXBreakFields):
+class CategoricalFigureRequest(StatInsetFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that
@@ -434,8 +434,8 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
             status_code=422, detail=f"fmt must be one of {sorted(_FIGURE_MIME)}"
         )
     dpi = max(_DPI_MIN, min(_DPI_MAX, req.dpi))
-    if req.x_breaks:
-        raise HTTPException(status_code=422, detail=req.x_break_detail("bar"))
+    if bad := (req.x_break_detail("bar") or req.inset_detail("bar")):
+        raise HTTPException(status_code=422, detail=bad)
     if req.comparisons and (req.facets or req.stacked):
         raise HTTPException(
             status_code=422,
@@ -485,7 +485,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
-                text_fonts=text_fonts_of(req),
+                text_fonts=text_fonts_of(req), inset=req.inset_wire(),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

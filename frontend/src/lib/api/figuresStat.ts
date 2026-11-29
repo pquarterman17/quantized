@@ -3,6 +3,7 @@
 // ceiling). `figures.ts` re-exports everything here, so no importer changed.
 
 import type { ComparisonMarks } from "../statComparisons";
+import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
 
 /** One box/violin small-multiple panel (GUI_INTERACTION #12 slice 4b —
@@ -52,6 +53,8 @@ export interface StatplotFacetSpec {
  *  instead of the flat single panel — `data`/`labels` above are still
  *  required by the wire shape but unused server-side in that case. */
 export interface StatplotFigureSpec {
+  /** The magnifier inset of a flat box / violin / histogram plot (`calc/statplots_inset.py`). */
+  inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
   text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
   kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop";
@@ -201,6 +204,8 @@ export interface CategoricalFacetSpec {
  *  grid instead of the flat single panel — `groups`/`series`/`values` above
  *  are still required by the wire shape but unused server-side in that case. */
 export interface CategoricalFigureSpec {
+  /** The magnifier inset of a flat bar plot (`calc/statplots_inset.py`). */
+  inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
   text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
   groups: string[]; // category tick labels, in axis order

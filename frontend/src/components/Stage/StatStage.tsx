@@ -36,6 +36,7 @@ import { useToolsClearance } from "./useToolsClearance";
 import { useStatStage } from "./useStatStage";
 import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
+import { statInsetRefusalOf } from "./statInsetDomain";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "box", label: "Box" },
@@ -85,6 +86,7 @@ export default function StatStage() {
   const picks = useApp((s) => s.statPicks); // plot type, columns, options — persisted likewise
   const hasXBreaks = useApp((s) => !!s.xFmt.breaks?.length); // never drawn here: the controls say why (`xBreakRefusal`)
   const yBreaks = useApp((s) => s.yFmt.breaks); // the Y axis' elided stretches: drawn on the value axis of the item 20 variants
+  const insetMode = useApp((s) => s.insetMode); // the magnifier: a few plot types take one (`statInsetRefusal`)
   const st = useStatStage({
     active,
     yKeys,
@@ -102,6 +104,7 @@ export default function StatStage() {
     onPicksChange: setStatPicks,
   });
   useRegisterStatStageExporter(st.exportFigure); // the app's Export / Copy / Send figure route here
+  const insetWhy = insetMode ? statInsetRefusalOf(st.mode, st.draw, !!st.drawFacets) : null;
   const categorical = st.mode === "box" || st.mode === "violin" || st.mode === "bar" || st.mode === "strip";
   const ridge = isDistGroupMode(st.mode); // ridgeline, half / split violin, lollipop: groups like a violin, but no marks, facets or summary table
   // P2.6 box 4: the per-group summary table, linked both ways to the app's
@@ -162,6 +165,7 @@ export default function StatStage() {
         errorNote={st.errorNote}
         titleFont={titleFont}
         legendFont={legendFont}
+        showInset={insetMode && !insetWhy}
       />
       {dockOpen && sel.summary && (
         <div
@@ -317,10 +321,11 @@ export default function StatStage() {
           {st.error}
         </div>
       )}
-      {(st.note || st.groupNotice || hasXBreaks) && (
+      {(st.note || st.groupNotice || hasXBreaks || insetWhy) && (
         <div className="qzk-glass qzk-readout" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", maxWidth: "70%" }}>
           {st.note && <div>{st.note}</div>}
           {hasXBreaks && <div role="note" data-testid="stat-x-break-note">{xBreakRefusal(st.mode)}</div>}
+          {insetWhy && <div role="note" data-testid="stat-inset-note">{insetWhy}</div>}
           {/* One line; the per-level breakdown (dropped rows per level) is its tooltip. */}
           {st.groupNotice && (
             <div data-testid="stat-group-notice" title={st.groupNotice.detail}>

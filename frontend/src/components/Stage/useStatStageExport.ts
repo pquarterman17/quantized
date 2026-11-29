@@ -56,6 +56,10 @@ export function useStatStageExport(
   const wire = textFontsWire({ legendFont, titleFont }).text_fonts;
   const fonts = useRef(wire);
   fonts.current = wire; // read at click time, like `latest`
+  const insetOn = useApp((s) => s.insetMode);
+  const insetSaved = useApp((s) => s.inset);
+  const inset = useRef<StatStageExportInputs["inset"]>(null);
+  inset.current = insetOn ? { saved: insetSaved } : null;
 
   useEffect(() => {
     latest.current = { pending, inputs, error };
@@ -93,7 +97,7 @@ export function useStatStageExport(
       }
       const { inputs: now, error: failure } = latest.current;
       if (failure) throw new Error(failure);
-      if (now) await exportStatStage(fmt, now, signal, { ...out, textFonts: fonts.current });
+      if (now) await exportStatStage(fmt, { ...now, inset: inset.current }, signal, { ...out, textFonts: fonts.current });
     };
     if (out.signal) {
       await work(out.signal);
