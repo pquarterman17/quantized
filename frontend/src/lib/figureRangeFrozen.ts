@@ -19,11 +19,18 @@ export function frozenRangeNote(doc: FigureDocument): string | null {
   return `rows frozen from range ${range.namedAs ?? "(unnamed)"}${on ? ` on ${on}` : ""}`;
 }
 
-/** The calendar day (UTC, YYYY-MM-DD) a frozen figure was frozen, or null when it is live or carries no date. */
+/** The calendar day (the viewer's LOCAL day, YYYY-MM-DD) a frozen figure was frozen, or null when it is live or
+ *  carries no date. A stamp is an instant: the day it names depends on the time zone, and the user remembers
+ *  freezing on THEIR day (the UTC day read a day ahead after a local evening). A bare date has no instant and
+ *  is shown as written. */
 export function frozenOnDate(doc: FigureDocument): string | null {
   const data = (doc.data as FigureDocument["data"] | undefined);
   const at = data?.mode === "frozen" ? data.frozenAt : undefined;
-  return at && Number.isFinite(Date.parse(at)) ? new Date(at).toISOString().slice(0, 10) : null;
+  if (!at || !Number.isFinite(Date.parse(at))) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return at;
+  const d = new Date(at);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 /** What the Library says beside a frozen saved figure: where its rows came from and when it was frozen, or null for a
