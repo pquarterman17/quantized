@@ -20,6 +20,7 @@ from scipy.special import betainc
 from scipy.stats import t as student_t
 
 from .fit_metrics import information_criteria
+from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
@@ -115,7 +116,7 @@ def fit_compare(
 
 
 def residual_diagnostics(residuals: ArrayLike, weights: ArrayLike | None = None) -> dict[str, Any]:
-    """Residual diagnostics (QQ/DW/runs/skew/kurtosis). Port of residualDiagnostics.
+    """Residual diagnostics (QQ/DW/runs/skew/kurtosis; kurtosis is G2). Port of residualDiagnostics.
 
     With the fit's ``weights``, only the points the fit used (w > 0) count:
     a zero-weight point was not fitted, so its residual is not evidence about
@@ -160,7 +161,9 @@ def residual_diagnostics(residuals: ArrayLike, weights: ArrayLike | None = None)
         skew = kurt = nan
     else:
         skew = float(np.mean(((r - mu) / s) ** 3))
-        kurt = float(np.mean(((r - mu) / s) ** 4) - 3)
+        # Bias-corrected excess kurtosis G2 (owner decision 2026-11-29),
+        # the same function descriptive statistics use; NaN below n = 4.
+        kurt = excess_kurtosis_g2(r)
 
     return {
         "qqX": qq_x, "qqY": qq_y, "durbinWatson": durbin_watson,
