@@ -76,6 +76,8 @@
 //
 // Pure lib — no store, no React, no fetch.
 
+import { parseFitRange } from "./fitSpecParse";
+
 /** One detected peak (from /api/peaks/find). `height` is measured ABOVE
  *  `bg` (`calc/peaks.py`'s `find_peaks_robust` returns both) — the apex's
  *  actual y is `height + bg`, never `height` alone (L1/L2 review finding,
@@ -258,6 +260,10 @@ export interface PeakTableProvenance {
   /** Exact original worksheet rows consumed by a row/range-subset fit.
    * Absent means the ordinary full analysis view (legacy records included). */
   rowIds?: number[];
+  /** The subset range the user chose for the fit (X values and / or worksheet rows, 0-based, ends
+   *  included; same shape as `FitSpec.fitRange`). `rowIds` stays what identifies the rows; this lets
+   *  "Edit / Re-fit" reopen Peaks on the same range. Absent = the whole data. */
+  fitRange?: { x?: [number, number]; rows?: [number, number] };
   /** ISO-8601 instant the fit completed. */
   fittedAt: string;
   // ── model-fit tables only ──────────────────────────────────────────────
@@ -428,6 +434,7 @@ export function sanitizePeakTable(v: unknown): PeakTable | undefined {
         p.rowIds.every((row) => Number.isInteger(row) && (row as number) >= 0)
         ? { rowIds: [...new Set(p.rowIds as number[])].sort((a, b) => a - b) }
         : {}),
+      ...(parseFitRange(p.fitRange) ? { fitRange: parseFitRange(p.fitRange) } : {}),
       fittedAt: str(p.fittedAt),
       ...polishedProvenance(p),
       ...modelFitProvenance(p),
@@ -446,6 +453,7 @@ export function serializePeakTable(table: PeakTable): PeakTable {
       ...table.provenance,
       bgCoeffs: [...table.provenance.bgCoeffs],
       ...(table.provenance.rowIds ? { rowIds: [...table.provenance.rowIds] } : {}),
+      ...(table.provenance.fitRange ? { fitRange: { ...table.provenance.fitRange } } : {}),
       ...(table.provenance.warnings ? { warnings: [...table.provenance.warnings] } : {}),
     },
   };

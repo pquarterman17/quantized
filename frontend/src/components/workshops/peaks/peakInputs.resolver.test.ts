@@ -32,8 +32,12 @@ describe("peakInputs on the shared resolver", () => {
     expect(peakInputs(ds({ excludedRows: [1] }), null, null, null).x).toEqual([0, 2, 3, 4, 5]);
     expect(peakInputs(ds({ filter: [{ col: 0, kind: "range", min: 2 }] }), null, null, null).y).toEqual([5, 2, 6, 2]);
     const narrowed = peakInputs(ds({ excludedRows: [3] }), null, null, null, { rowIds: [1, 3, 5], range: { lo: 2, hi: 5, source: "manual" } });
-    expect(narrowed.x).toEqual([5]);
-    expect(narrowed.sourceRows).toEqual([5]);
+    // One point is left: a chosen range that leaves fewer than the finder's five is refused, never widened.
+    expect(narrowed.x).toEqual([]);
+    expect(narrowed.refusal).toMatch(/The peak range holds 1 point, fewer than the 5/);
+    const roomy = peakInputs(ds(), null, null, null, { rowIds: null, range: { lo: 0, hi: 4, source: "manual" } });
+    expect(roomy.x).toEqual([0, 1, 2, 3, 4]);
+    expect(roomy.sourceRows).toEqual([0, 1, 2, 3, 4]);
   });
 
   it("an empty explicit row selection refuses with the resolver's reason (no whole-sheet fallback)", () => {

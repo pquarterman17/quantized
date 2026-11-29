@@ -1,9 +1,9 @@
 // Why a saved fit's subset cannot be replayed (a saved fit's re-run and
 // recalculation, a recorded pipeline step): the same predicate the interactive
-// fit modes call (lib/fitRangeRule), over what the recipe recorded. A fit that
+// fit modes call (lib/analysisRangeRule), over what the recipe recorded. A fit that
 // recorded no subset has nothing to refuse here. Pure.
 
-import { fitRangeShapeRefusal, tooFewPoints } from "./fitRangeRule";
+import { fitRangeShapeRefusal, tooFewPoints } from "./analysisRangeRule";
 import type { Dataset, FitSpec } from "./types";
 
 /** The reason the recorded subset no longer applies to `ds`, or null. `points` (the finite

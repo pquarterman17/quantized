@@ -28,7 +28,7 @@ import CurveFitBatchPlotChips from "./CurveFitBatchPlotChips";
 import { asOneEditStep } from "../../../store/undoStep";
 import { plotSummaryParameter } from "../../../store/plotSummaryParameter";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { batchItemRange } from "./batchFitRange";
 
 /** The start values, bounds and holds a custom parameter table adds to a fit request. */

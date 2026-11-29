@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fitModel } from "../../../lib/api";
 import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
-import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { dyForData, weightRequestFields } from "../../../lib/fitweights";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult, Dataset, DataStruct, FitWeighting } from "../../../lib/types";

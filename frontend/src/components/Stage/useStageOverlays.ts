@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { previewShifted, withFitPreview } from "../../lib/fitPreviewCurve";
 import { useFitPreviewCurve } from "../../lib/fitPreviewSlot";
 import type { PlotPayload } from "../../lib/plotdata";
-import { useFitRangeEdges } from "../../store/fitRangeEdges";
+import { useRangeEdges } from "../../store/rangeEdges";
 import { useApp } from "../../store/useApp";
 
 /** The overlays `usePlotPayload` splices onto the focused plot: fit, peak,
@@ -33,9 +33,12 @@ export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: str
   return useMemo(() => withFitPreview(payload, curve, { datasetId, xKey, shifted }), [payload, curve, datasetId, xKey, shifted]);
 }
 
-/** The reference lines the plot draws: the user's own, plus Curve Fit's two fit-range edge lines
- *  while its window is open on this dataset (store/fitRangeEdges). Screen only, never in the store. */
+/** The reference lines the plot draws: the user's own, plus the two range edge lines of the FOCUSED
+ *  analysis window while it is open on this dataset (store/rangeEdges). Screen only, never in the store. */
 export function useDrawnRefLines<T extends { id: string }>(own: T[], datasetId: string | null | undefined): T[] {
-  const edges = useFitRangeEdges((s) => (s.datasetId === datasetId ? s.lines : null));
+  const edges = useRangeEdges((s) => {
+    const e = s.focused ? s.byTool[s.focused] : undefined;
+    return e && e.datasetId === datasetId ? e.lines : null;
+  });
   return useMemo(() => (edges?.length ? [...own, ...(edges as unknown as T[])] : own), [own, edges]);
 }

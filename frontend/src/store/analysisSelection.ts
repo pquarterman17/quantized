@@ -8,7 +8,7 @@ import type { RoiSector } from "../lib/roi";
 import { selectionToSpec } from "../lib/selectionplot";
 import { channelModelingType, isCategorical } from "../lib/modeling";
 import { errKeysFromBindings } from "../lib/errorRoles";
-import { applyFitRangePolicy } from "./fitRangeSeed";
+import { applyRangePolicy, RANGE_TOOLS } from "./analysisRangeSeed";
 import { useApp } from "./useApp";
 
 interface AnalysisSelectionState {
@@ -17,12 +17,29 @@ interface AnalysisSelectionState {
   /** Row ranges a replaced selection held that the new one did not carry, by
    *  worksheet id: offered back ("Use it"), never applied silently. */
   offeredRanges: Record<string, RowRange>;
+  /** The selections of tools that are open but not the owner. Each analysis keeps its OWN range
+   *  (`range` / `rowRange` on its items) while another window takes the shared slot. `focusTool`
+   *  swaps one back in; a tool's own hook reads it through `toolSelectionOf`. */
+  parked: Record<string, AnalysisSelection>;
   setSelection: (toolId: string, selection: AnalysisSelection) => void;
-  updateItem: (datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2]) => void;
+  /** Patch one item of the owner's selection, or of `toolId`'s own (parked) one. */
+  updateItem: (datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2], toolId?: string) => void;
+  /** The window `toolId` was clicked or typed in: its selection becomes the shared one. */
+  focusTool: (toolId: string) => void;
   clear: () => void;
 }
 
-const withoutKey = (ranges: Record<string, RowRange>, key: string): Record<string, RowRange> => {
+/** `toolId`'s selection whether it owns the shared slot or is parked behind another window. */
+export const toolSelectionOf = (state: Pick<AnalysisSelectionState, "toolId" | "selection" | "parked">, toolId: string): AnalysisSelection | null =>
+  state.toolId === toolId ? state.selection : state.parked[toolId] ?? null;
+
+/** The parked set once `next` takes the slot: the old owner's selection goes in, `next`'s comes out. */
+const parkFor = (state: Pick<AnalysisSelectionState, "toolId" | "selection" | "parked">, next: string): Record<string, AnalysisSelection> => {
+  const { [next]: _taken, ...rest } = state.parked;
+  return state.toolId && state.toolId !== next && state.selection ? { ...rest, [state.toolId]: state.selection } : rest;
+};
+
+const withoutKey = <T,>(ranges: Record<string, T>, key: string): Record<string, T> => {
   const { [key]: _gone, ...rest } = ranges;
   return rest;
 };
@@ -45,12 +62,23 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
   toolId: null,
   selection: null,
   offeredRanges: {},
-  setSelection: (toolId, selection) => set((state) => ({ toolId, selection, offeredRanges: offerLostRanges(state, selection) })),
-  updateItem: (datasetId, patch) => set((state) => ({
-    selection: state.selection ? updateAnalysisSelectionItem(state.selection, datasetId, patch) : null,
-    // Setting or clearing a range is an answer to the offer.
-    offeredRanges: "rowRange" in patch ? withoutKey(state.offeredRanges, datasetId) : state.offeredRanges,
-  })),
+  parked: {},
+  setSelection: (toolId, selection) => set((state) => ({ toolId, selection, offeredRanges: offerLostRanges(state, selection), parked: parkFor(state, toolId) })),
+  updateItem: (datasetId, patch, toolId) => set((state) => {
+    if (toolId && toolId !== state.toolId) {
+      const own = state.parked[toolId];
+      return own ? { parked: { ...state.parked, [toolId]: updateAnalysisSelectionItem(own, datasetId, patch) } } : state;
+    }
+    return {
+      selection: state.selection ? updateAnalysisSelectionItem(state.selection, datasetId, patch) : null,
+      // Setting or clearing a range is an answer to the offer.
+      offeredRanges: "rowRange" in patch ? withoutKey(state.offeredRanges, datasetId) : state.offeredRanges,
+    };
+  }),
+  focusTool: (toolId) => set((state) => {
+    const own = state.parked[toolId];
+    return state.toolId === toolId || !own ? state : { toolId, selection: own, parked: parkFor(state, toolId) };
+  }),
   clear: () => set((state) => ({ toolId: null, selection: null, offeredRanges: offerLostRanges(state, null) })),
 }));
 
@@ -68,7 +96,7 @@ function currentSector(): RoiSector | null {
 
 /** Snapshot the current app selection for a tool. This is session UI state,
  * not project state: opening/cancelling a workbench cannot dirty the project. */
-export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionSource, keepSameItems = false): AnalysisSelection {
+export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionSource, keepSameItems = false, quiet = false): AnalysisSelection {
   const state = useApp.getState();
   const range = plotRangeSelection({
     qfitRoi: state.qfitRoi,
@@ -102,13 +130,14 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
   // A re-seed that captured the SAME inputs only changes the source label: hand the tool back
   // its own items (same identity), so an effect keyed on the selected item does not re-run.
   const held = useAnalysisSelection.getState();
-  if (toolId === "curvefit" && source === "tool-default") applyFitRangePolicy(selection, held.toolId === toolId ? held.selection : null);
+  const mine = toolSelectionOf(held, toolId);
+  if (RANGE_TOOLS.has(toolId) && source === "tool-default") applyRangePolicy(selection, mine);
   // A re-seed the plot drives (source "tool-default") must not silently drop a
   // row range the user set on this tool: carry it onto the same worksheet.
   // Explicit re-seeds (Refresh, Analysis Center, a worksheet handoff) start clean.
-  if (source === "tool-default" && held.toolId === toolId && held.selection) {
+  if (source === "tool-default" && mine) {
     for (const item of selection.items) {
-      const kept = held.selection.items.find((entry) => entry.datasetId === item.datasetId)?.rowRange;
+      const kept = mine.items.find((entry) => entry.datasetId === item.datasetId)?.rowRange;
       if (kept) item.rowRange = kept;
     }
   }
@@ -117,7 +146,9 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
     if (same !== held.selection) held.setSelection(toolId, same);
     return same;
   }
-  held.setSelection(toolId, selection);
+  // A window that is open but not the owner refreshes its own slot and leaves the shared one alone.
+  if (quiet && held.toolId !== toolId && held.parked[toolId]) useAnalysisSelection.setState({ parked: { ...held.parked, [toolId]: selection } });
+  else held.setSelection(toolId, selection);
   return selection;
 }
 
@@ -129,23 +160,19 @@ export function rowRangeOn(datasetId: string, selection: AnalysisSelection | nul
 }
 
 export function selectionForTool(toolId: string): AnalysisSelection {
-  const current = useAnalysisSelection.getState();
-  return current.toolId === toolId && current.selection
-    ? current.selection
-    : seedAnalysisSelection(toolId, "tool-default");
+  return toolSelectionOf(useAnalysisSelection.getState(), toolId) ?? seedAnalysisSelection(toolId, "tool-default");
 }
 
 export function clearSelectionForTool(toolId: string): void {
-  if (useAnalysisSelection.getState().toolId === toolId) useAnalysisSelection.getState().clear();
+  const state = useAnalysisSelection.getState();
+  if (state.toolId === toolId) state.clear();
+  else if (state.parked[toolId]) useAnalysisSelection.setState({ parked: withoutKey(state.parked, toolId) });
 }
 
 /** Latest item after an async boundary; unlike a captured hook value this
  * cannot apply an earlier worksheet's rows to newly resolved data. */
 export function selectionItemForTool(toolId: string, datasetId: string) {
-  const state = useAnalysisSelection.getState();
-  return state.toolId === toolId
-    ? state.selection?.items.find((item) => item.datasetId === datasetId)
-    : undefined;
+  return toolSelectionOf(useAnalysisSelection.getState(), toolId)?.items.find((item) => item.datasetId === datasetId);
 }
 
 /** Imperative dependencies for a batch run, read afresh after async edges. */

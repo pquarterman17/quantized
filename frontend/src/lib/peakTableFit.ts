@@ -50,6 +50,8 @@ export interface PeakTableSource {
   fingerprint?: string | null;
   /** Exact original rows consumed by an explicit row/range subset. */
   rowIds?: number[];
+  /** The range the user chose (`PeakTableProvenance.fitRange`). */
+  fitRange?: { x?: [number, number]; rows?: [number, number] };
   /** Injected so tests are deterministic; defaults to `new Date()`. */
   now?: Date;
 }
@@ -294,6 +296,7 @@ export function peakTableFromFit(
       xUnit: source.xUnit ?? "",
       fingerprint: source.fingerprint ?? null,
       ...(source.rowIds ? { rowIds: [...source.rowIds] } : {}),
+      ...(source.fitRange ? { fitRange: { ...source.fitRange } } : {}),
       fittedAt: (source.now ?? new Date()).toISOString(),
       ...(polished ? {
         solver: result.solver,

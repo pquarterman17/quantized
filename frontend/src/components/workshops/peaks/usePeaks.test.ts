@@ -192,31 +192,38 @@ describe("usePeaks find — round-2 review L2: detected-peak marker overlay heig
 });
 
 describe("usePeaks exclusion honoring (#50/#53)", () => {
+  // Twelve rows: a chosen range must leave the finder's minimum of five points (lib/peakRangeReplay).
+  const LONG: DataStruct = {
+    ...DATA,
+    time: Array.from({ length: 12 }, (_, i) => i),
+    values: [1, 5, 2, 6, 2, 1, 2, 3, 2, 4, 2, 1].map((v) => [v]),
+  };
+
   it("detects only the explicit shared-selection rows and range", async () => {
-    const dataset = { id: "d1", name: "x.dat", data: DATA };
+    const dataset = { id: "d1", name: "x.dat", data: LONG };
     useApp.setState({ datasets: [dataset], activeId: "d1" });
     useAnalysisSelection.setState({
       toolId: "peaks",
       selection: captureAnalysisSelection({
         datasets: [dataset], activeId: "d1", selectedIds: ["d1"], xKey: null, yKeys: [0],
-        seriesOrder: null, errKeys: {}, selection: { datasetId: "d1", rows: [1, 3, 5] },
-        range: { lo: 2, hi: 5, source: "manual" },
+        seriesOrder: null, errKeys: {}, selection: { datasetId: "d1", rows: [1, 3, 5, 7, 9, 11] },
+        range: { lo: 2, hi: 11, source: "manual" },
       }, "analysis-center"),
     });
     const { result } = renderHook(() => usePeaks());
     await waitFor(() => expect(result.current.peaks).toHaveLength(2));
-    expect(findPeaks).toHaveBeenCalledWith({ x: [3, 5], y: [6, 1] });
+    expect(findPeaks).toHaveBeenCalledWith({ x: [3, 5, 7, 9, 11], y: [6, 1, 3, 4, 1] });
   });
 
   it("records the exact original rows when fitting an explicit subset", async () => {
-    const dataset = { id: "d1", name: "x.dat", data: DATA };
+    const dataset = { id: "d1", name: "x.dat", data: LONG };
     useApp.setState({ datasets: [dataset], activeId: "d1" });
     useAnalysisSelection.setState({
       toolId: "peaks",
       selection: captureAnalysisSelection({
         datasets: [dataset], activeId: "d1", selectedIds: ["d1"], xKey: null, yKeys: [0],
-        seriesOrder: null, errKeys: {}, selection: { datasetId: "d1", rows: [1, 3, 5] },
-        range: { lo: 2, hi: 5, source: "manual" },
+        seriesOrder: null, errKeys: {}, selection: { datasetId: "d1", rows: [1, 3, 5, 7, 9, 11] },
+        range: { lo: 2, hi: 11, source: "manual" },
       }, "analysis-center"),
     });
     vi.mocked(fitMultiPeak).mockResolvedValue(fitted(3.02));
@@ -225,7 +232,7 @@ describe("usePeaks exclusion honoring (#50/#53)", () => {
     await act(async () => result.current.fitTogether(OPTS));
 
     const table = useApp.getState().datasets[0].peakTable;
-    expect(table?.provenance.rowIds).toEqual([3, 5]);
+    expect(table?.provenance.rowIds).toEqual([3, 5, 7, 9, 11]);
     expect(table && peakTableMatchesData(table, useApp.getState().datasets[0])).toBe(true);
   });
 

@@ -23,7 +23,7 @@
 // Recording every writer makes undo step back through them in order.
 
 import type { AnalysisResult } from "../lib/analysisResult";
-import type { MultiFitResult, PeakTable } from "../lib/peakTable";
+import type { MultiFitResult, PeakTable, PeakTableProvenance } from "../lib/peakTable";
 import {
   peakDataFingerprint,
   peakManualEditProblem,
@@ -143,7 +143,7 @@ export function publishFitResult(
   method: "simultaneous" | "independent",
   opts: {
     bgDegree: number; linkMode: string; constrain: boolean; xKey: number | null;
-    yKey?: number | null; rowIds?: number[];
+    yKey?: number | null; rowIds?: number[]; fitRange?: PeakTableProvenance["fitRange"];
   },
 ): void {
   const ds = useApp.getState().datasets.find((d) => d.id === datasetId);
@@ -174,6 +174,7 @@ export function publishFitResult(
         ...xChannelIdentity(ds.data, opts.xKey),
         fingerprint: peakDataFingerprint(ds, opts.rowIds),
         ...(opts.rowIds ? { rowIds: opts.rowIds } : {}),
+        ...(opts.fitRange ? { fitRange: opts.fitRange } : {}),
       },
       ds.peakTable ?? null,
     ),

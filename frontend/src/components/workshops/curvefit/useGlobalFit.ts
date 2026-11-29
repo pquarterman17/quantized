@@ -39,7 +39,7 @@ import { fmtNum } from "../../../lib/format";
 import { cancelJob, JobCancelledError, pollJob } from "../../../lib/jobs";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { fitChannelOf } from "../../../lib/fitselection";
-import { fitRangeRefusal, type FitRangeInput } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal, type FitRangeInput } from "../../../lib/analysisRangeRule";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { analysisData } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";

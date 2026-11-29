@@ -1,7 +1,7 @@
 // The Results tab's one-line reminder of the range the fit was run over (the Fit range section itself sits in
 // the Setup tab, or below the equation's parameter table). Nothing when the whole data is fitted.
 
-import { fitRangeText } from "../../../lib/fitRangeRule";
+import { fitRangeText } from "../../../lib/analysisRangeRule";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 
 export default function FitRangeNote() {

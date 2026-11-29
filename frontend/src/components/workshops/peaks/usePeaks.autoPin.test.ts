@@ -38,7 +38,7 @@ describe("Peaks under the run's auto-pin", () => {
   it("analyses the range the frozen selection holds", async () => {
     const live = captureAnalysisSelection({
       datasets: [DS], activeId: "d1", selectedIds: ["d1"], xKey: null, yKeys: [0], seriesOrder: null, errKeys: {},
-      selection: null, range: { lo: 1, hi: 4, source: "integration region" },
+      selection: null, range: { lo: 1, hi: 5, source: "integration region" },
     }, "tool-default");
     useAnalysisSelection.setState({ toolId: "peaks", selection: live });
     registerLayoutTool({ id: "peaks", title: "Peaks", width: 300, head: null, body: document.createElement("div"), busy: false, pinRestored: true, autoPin: null });
@@ -46,6 +46,6 @@ describe("Peaks under the run's auto-pin", () => {
     expect(useAnalysisSelection.getState().selection?.source).toBe("plot");
     renderHook(() => usePeaks());
     await waitFor(() => expect(vi.mocked(findPeaks).mock.calls.length).toBeGreaterThan(0));
-    expect(findPeaks).toHaveBeenLastCalledWith({ x: [1, 2, 3, 4], y: [5, 2, 6, 2] });
+    expect(findPeaks).toHaveBeenLastCalledWith({ x: [1, 2, 3, 4, 5], y: [5, 2, 6, 2, 1] });
   });
 });

@@ -26,7 +26,7 @@ import { Refusal as FitRefusal } from "../workbench/refusal";
 import { parseFitStarts } from "./fitStarts";
 import { fittedStatus, isLinearFamily, statusResult } from "./curveFitStatus";
 import { isSinglePeakModel } from "./fitRange";
-import { fitRangeRecord, fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { fitRangeRecord, fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
 
 /** The fit cannot run on these inputs (as opposed to the backend failing). */
@@ -45,7 +45,7 @@ async function prepare(activeId: string) {
   const runSelection = seed.toolId === "curvefit" ? seed.selection?.items.find((item) => item.datasetId === ds.id) : undefined;
   const runXKey = runSelection?.xKey ?? state.xKey;
   const runYKeys = runSelection?.yKeys ?? state.yKeys;
-  // One predicate for every fit mode (lib/fitRangeRule): a range that cannot apply refuses, never widens.
+  // One predicate for every fit mode (lib/analysisRangeRule): a range that cannot apply refuses, never widens.
   const badRange = fitRangeRefusal(runSelection, ds.data.time.length);
   if (badRange) throw new FitRefusal(badRange);
   const localXy = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection);

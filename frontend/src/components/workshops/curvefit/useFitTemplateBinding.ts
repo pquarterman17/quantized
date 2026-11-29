@@ -7,7 +7,7 @@ import { autoStartRows, type FitParamRow } from "../../../lib/fitParams";
 import type { FitTemplateSettings } from "../../../lib/fitTemplates";
 import { planColumnFields } from "../../../lib/presetAdapter";
 import type { Dataset, FitModel, WeightMode } from "../../../lib/types";
-import { fitRangeRefusal, fitRangeText } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal, fitRangeText } from "../../../lib/analysisRangeRule";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 
 interface PanelSettings {

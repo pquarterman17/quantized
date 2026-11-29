@@ -1,6 +1,9 @@
-// Curve Fit's fit range: the ONE refusal predicate every fit mode and every
-// replay path calls (library fit, own equation, global, batch, by-level, a saved
-// fit's re-run, a pipeline step, a template). Pure: no store, no React.
+// The subset range of every analysis (Curve Fit, Peaks, and the tools built on
+// components/workshops/analysisselection/AnalysisRangeSection): the ONE refusal
+// predicate every mode and every replay path calls (library fit, own equation,
+// global, batch, by-level, a saved result's re-run, a pipeline step, a template,
+// the peak finder). Pure: no store, no React. (Named `fitRange*` for Curve Fit,
+// where it began; the names are kept so the two tools share one vocabulary.)
 //
 // A range is X values ({lo, hi}, ends included) or worksheet rows (a
 // `RowRange`: 0-based positions, shown 1-based, ends included). Without one the
@@ -8,7 +11,8 @@
 // (never widened to every row) when:
 //   * an X range's From is not below its To;
 //   * a row range's From is after its To, or its rows are not on the sheet;
-//   * the points left hold fewer than the model's free parameters.
+//   * the points left hold fewer than the analysis needs (a model's free parameters,
+//     or a finder's minimum).
 // The first two are about the range alone (`fitRangeShapeRefusal`, callable
 // before any row is read); the third needs the points the fit would use.
 
@@ -30,17 +34,17 @@ export const fitRangeSet = (r: FitRangeInput | null | undefined): boolean => !!r
 const fmt = (v: number): string => String(Number(v.toPrecision(6)));
 
 /** Why the range itself cannot be applied to a sheet of `sheetRows` rows, or null. */
-export function fitRangeShapeRefusal(r: FitRangeInput | null | undefined, sheetRows: number): string | null {
+export function fitRangeShapeRefusal(r: FitRangeInput | null | undefined, sheetRows: number, noun = "fit range"): string | null {
   if (!r) return null;
   if (r.range) {
     const { lo, hi } = r.range;
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return "The fit range needs two numbers (From and To).";
-    if (!(lo < hi)) return `The fit range's From (${fmt(lo)}) must be below its To (${fmt(hi)}).`;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return `The ${noun} needs two numbers (From and To).`;
+    if (!(lo < hi)) return `The ${noun}'s From (${fmt(lo)}) must be below its To (${fmt(hi)}).`;
   }
   if (r.rowRange) {
     const { from, to } = r.rowRange;
     if (Number.isInteger(from) && Number.isInteger(to) && from > to && r.rowRange.was === undefined && r.rowRange.refused === undefined) {
-      return `The fit range's first row (${from + 1}) must not be after its last row (${to + 1}).`;
+      return `The ${noun}'s first row (${from + 1}) must not be after its last row (${to + 1}).`;
     }
     const why = rowRangeRefusal(r.rowRange, sheetRows);
     if (why) return why;
@@ -51,23 +55,27 @@ export function fitRangeShapeRefusal(r: FitRangeInput | null | undefined, sheetR
 /** Why `points` (finite X/Y pairs the range leaves) cannot determine a model
  *  with `free` free parameters, or null. Only a SET range is checked: the
  *  whole data keeps whatever refusal it always had. */
-export function fitRangePointsRefusal(r: FitRangeInput | null | undefined, points: number, free: number): string | null {
-  return fitRangeSet(r) ? tooFewPoints(points, free) : null;
+export function fitRangePointsRefusal(r: FitRangeInput | null | undefined, points: number, free: number, noun = "fit range"): string | null {
+  return fitRangeSet(r) ? tooFewPoints(points, free, noun) : null;
 }
 
 /** The point-count half on its own, for a replay that knows only that a subset was recorded. */
-export function tooFewPoints(points: number, free: number): string | null {
+export function tooFewPoints(points: number, free: number, noun = "fit range", need: "parameters" | "points" = "parameters"): string | null {
   if (free <= 0 || points >= free) return null;
-  return `The fit range holds ${points} point${points === 1 ? "" : "s"}, fewer than the model's ${free} free parameter${free === 1 ? "" : "s"}.`;
+  const held = `The ${noun} holds ${points} point${points === 1 ? "" : "s"}`;
+  return need === "points"
+    ? `${held}, fewer than the ${free} the analysis needs.`
+    : `${held}, fewer than the model's ${free} free parameter${free === 1 ? "" : "s"}.`;
 }
 
 /** The whole predicate: shape, then the point count. `points` omitted = shape only. */
 export function fitRangeRefusal(
   r: FitRangeInput | null | undefined,
   sheetRows: number,
-  counts?: { points: number; free: number },
+  counts?: { points: number; free: number; need?: "parameters" | "points" },
+  noun = "fit range",
 ): string | null {
-  return fitRangeShapeRefusal(r, sheetRows) ?? (counts ? fitRangePointsRefusal(r, counts.points, counts.free) : null);
+  return fitRangeShapeRefusal(r, sheetRows, noun) ?? (counts && fitRangeSet(r) ? tooFewPoints(counts.points, counts.free, noun, counts.need) : null);
 }
 
 /** "X 2.5 – 7", "rows 20 – 85", both joined by " · ", or null for the whole data. */

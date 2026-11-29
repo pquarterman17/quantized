@@ -12,7 +12,7 @@
 
 import { dropGapRows, restoreGapRows, type FinitePairs } from "../../../lib/api/finitePairs";
 import type { GlobalFitResult } from "../../../lib/api/globalFit";
-import type { FitRangeInput } from "../../../lib/fitRangeRule";
+import type { FitRangeInput } from "../../../lib/analysisRangeRule";
 import { selectedFitData } from "../../../lib/fitselection";
 import { ownXKey } from "../../../lib/perSeriesX";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";

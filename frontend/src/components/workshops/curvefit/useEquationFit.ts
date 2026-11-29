@@ -44,7 +44,7 @@ import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendFitCurve } from "./useExtendFitCurve";
-import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 
 export type { EquationParamRow };
 

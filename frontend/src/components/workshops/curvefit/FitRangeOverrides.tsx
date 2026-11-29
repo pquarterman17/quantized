@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 
-import { fitRangeShapeRefusal, type FitRangeInput } from "../../../lib/fitRangeRule";
+import { fitRangeShapeRefusal, type FitRangeInput } from "../../../lib/analysisRangeRule";
 import type { GlobalMember } from "./globalFitData";
 import { memberKey } from "./globalFitData";
 

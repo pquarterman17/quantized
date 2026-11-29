@@ -1,0 +1,87 @@
+// The shared range section, through two tool windows and a tool with no X role
+// (range-core, owner decisions 2, 5 and 7).
+
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { Dataset } from "../../../lib/types";
+import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
+import { useRangeEdges } from "../../../store/rangeEdges";
+import { useApp } from "../../../store/useApp";
+import AnalysisRangeSection from "./AnalysisRangeSection";
+import { resetRangeEdges } from "./rangeEdgeLines";
+
+const T = Array.from({ length: 30 }, (_, i) => i);
+const DS: Dataset = { id: "d1", name: "a", data: { time: T, values: T.map((x) => [x * 2]), labels: ["y"], units: [""], metadata: {} } };
+
+function Windows({ rowsOnlyBeta = false }: { rowsOnlyBeta?: boolean }) {
+  return (
+    <>
+      <div data-tool-window="alpha" data-testid="win-alpha"><AnalysisRangeSection toolId="alpha" active={DS} noun="Alpha range" /></div>
+      <div data-tool-window="beta" data-testid="win-beta"><AnalysisRangeSection toolId="beta" active={DS} noun="Beta range" rowsOnly={rowsOnlyBeta} /></div>
+    </>
+  );
+}
+
+beforeEach(() => {
+  resetRangeEdges();
+  useAnalysisSelection.setState({ toolId: null, selection: null, parked: {}, offeredRanges: {} });
+  useApp.setState({ datasets: [DS], activeId: "d1", xKey: null, yKeys: [0], selection: null, xLim: null, plotTool: "pointer", regionPicked: null, qfitRoi: null, qfitRoiFor: null, integral: null });
+  seedAnalysisSelection("alpha", "tool-default");
+  seedAnalysisSelection("beta", "tool-default"); // alpha is now parked behind beta
+});
+
+const win = (id: string) => within(screen.getByTestId(`win-${id}`));
+/** A real click in a window: mouse down first (the focus), then the click. */
+const click = (id: string, text: RegExp) => {
+  fireEvent.mouseDown(screen.getByTestId(`win-${id}`));
+  fireEvent.click(win(id).getByText(text));
+};
+const typeIn = (id: string, name: string, value: string) => fireEvent.change(win(id).getByLabelText(name), { target: { value } });
+
+describe("two range tools open at once", () => {
+  it("each keeps its own range, and the edge lines follow the focused window", () => {
+    render(<Windows />);
+    click("alpha", /Alpha range/);
+    typeIn("alpha", "X from", "5");
+    typeIn("alpha", "X to", "10");
+    click("beta", /Beta range/);
+    typeIn("beta", "X from", "15");
+    typeIn("beta", "X to", "25");
+    // Beta was set while focused; Alpha kept its own range while parked behind it.
+    expect(win("alpha").getByText(/Alpha range: X 5 – 10/)).toBeTruthy();
+    expect(win("beta").getByText(/Beta range: X 15 – 25/)).toBeTruthy();
+    expect(useRangeEdges.getState().focused).toBe("beta");
+    expect(useRangeEdges.getState().byTool.beta!.lines.map((l) => l.value)).toEqual([15, 25]);
+    // Clicking in Alpha's window switches the lines (and the shared selection) to Alpha.
+    fireEvent.mouseDown(screen.getByTestId("win-alpha"));
+    expect(useRangeEdges.getState().focused).toBe("alpha");
+    expect(useRangeEdges.getState().byTool.alpha!.lines.map((l) => l.value)).toEqual([5, 10]);
+    expect(useAnalysisSelection.getState().toolId).toBe("alpha");
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "beta")!.items[0]!.range).toMatchObject({ lo: 15, hi: 25 });
+  });
+
+  it("an edit aimed at a window that is not the owner changes its own selection only", () => {
+    render(<Windows />);
+    useAnalysisSelection.getState().updateItem("d1", { range: { lo: 2, hi: 4, source: "typed" } }, "alpha");
+    const s = useAnalysisSelection.getState();
+    expect(s.toolId).toBe("beta");
+    expect(toolSelectionOf(s, "alpha")!.items[0]!.range).toMatchObject({ lo: 2, hi: 4 });
+    expect(toolSelectionOf(s, "beta")!.items[0]!.range).toBeNull();
+  });
+});
+
+describe("a tool with no X role", () => {
+  it("offers Rows only: no X switch, no drag, and the rows narrow the selection", () => {
+    render(<Windows rowsOnlyBeta />);
+    click("beta", /Beta range/);
+    expect(win("beta").queryByRole("button", { name: "X values" })).toBeNull();
+    expect(win("beta").queryByRole("button", { name: "Drag on plot" })).toBeNull();
+    expect(win("beta").queryByRole("button", { name: "Use visible range" })).toBeNull();
+    typeIn("beta", "Row from", "3");
+    typeIn("beta", "Row to", "9");
+    expect(win("beta").getByText(/Beta range: rows 3 – 9/)).toBeTruthy();
+    expect(useAnalysisSelection.getState().selection!.items[0]!.rowRange).toEqual({ from: 2, to: 8 });
+    expect(useRangeEdges.getState().byTool.beta).toBeUndefined(); // no X role, so no edge lines
+  });
+});

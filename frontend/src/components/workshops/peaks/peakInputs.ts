@@ -11,7 +11,9 @@ import { curveX } from "../../../lib/perSeriesX";
 import { activeRowIndices, analysisData, droppedRows } from "../../../lib/rowstate";
 import type { Dataset, OverlayBinding } from "../../../lib/types";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
-import type { PeakTable } from "../../../lib/peakTable";
+import { MIN_PEAK_POINTS } from "../../../lib/peakRangeReplay";
+import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
+import type { PeakTable, PeakTableProvenance } from "../../../lib/peakTable";
 
 export interface PeakInputs {
   x: number[];
@@ -53,11 +55,19 @@ export interface PeakInputs {
   /** Exact original rows after row/range selection and finite-pair pruning.
    * Absent means the ordinary full analysis view. */
   sourceRows?: number[];
+  /** What a saved peak table records of the subset it was found and fitted on: the exact rows
+   *  (`rowIds`) and the range the user chose (`fitRange`, so "Edit / Re-fit" reopens on it).
+   *  Empty for the whole data. */
+  record?: { rowIds?: number[]; fitRange?: PeakTableProvenance["fitRange"] };
   /** The dataset row of every (x, y) pair, ascending: with `xKeyUsed` and
    * `yKeyUsed`, what a fit sends instead of x/y when the server holds the
    * dataset (lib/fitSource, P4 phase 3). Lazy: only "Fit each" needs it. */
   rows?: () => number[];
 }
+
+/** A row id list, an X range or a row range makes the input explicit: the table records its exact rows. */
+const isExplicit = (s?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">): boolean =>
+  !!s && (s.rowIds !== null || s.range !== null || (s.rowRange ?? null) !== null);
 
 /** `keep` (pair -> analysis position) mapped to dataset rows through the
  *  given analysis rows, else through the analysis view's rows. */
@@ -75,7 +85,7 @@ export function peakInputs(
   xKey: number | null,
   yKeys: number[] | null,
   seriesOrder: number[] | null,
-  selection?: Pick<AnalysisSelectionItem, "rowIds" | "range">,
+  selection?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
 ): PeakInputs {
   const resolved = resolveFitInputs(ds, xKey, yKeys, seriesOrder, selection);
   const sel = resolved.ok ? resolved.fit : null;
@@ -84,7 +94,7 @@ export function peakInputs(
   // other rows -- an explicit empty row selection would otherwise analyse the
   // whole sheet.
   // An explicit row/range selection is never dropped for the fallback either.
-  const explicit = !!selection && (selection.rowIds !== null || selection.range !== null);
+  const explicit = isExplicit(selection);
   if (!resolved.ok && (explicit || (resolved.code !== "no-response" && resolved.code !== "y-is-x"))) {
     return {
       x: [], y: [], fullX: fullPlottedX(ds.data, null), xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0,
@@ -96,6 +106,11 @@ export function peakInputs(
   const fullX = fullPlottedX(ds.data, sel ? sel.xKey : null);
   if (sel) {
     const pairs = dropGapRows(sel.x, sel.y);
+    // A chosen range that leaves too few points is refused, never widened to the whole data.
+    const few = fitRangeRefusal(selection, ds.data.time.length, { points: pairs.x.length, free: MIN_PEAK_POINTS, need: "points" }, "peak range");
+    if (few) {
+      return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0, refusal: few };
+    }
     return {
       x: pairs.x,
       y: pairs.y,
@@ -105,6 +120,10 @@ export function peakInputs(
       gapCount: pairs.n - pairs.keep.length,
       sourceCount: pairs.n,
       ...(sel.sourceRows ? { sourceRows: pairs.keep.map((index) => sel.sourceRows![index]) } : {}),
+      record: {
+        ...(sel.sourceRows ? { rowIds: pairs.keep.map((index) => sel.sourceRows![index]) } : {}),
+        ...(fitRangeSet(selection) ? { fitRange: fitRangeRecord(selection) } : {}),
+      },
       rows: rowsOf(ds, pairs.keep, sel.sourceRows),
     };
   }
@@ -150,10 +169,10 @@ export function peakBinding(i: Pick<PeakInputs, "xKeyUsed" | "yKeyUsed" | "fallb
 export function peakTableMatchesInputs(
   table: PeakTable,
   inputs: PeakInputs,
-  selection?: Pick<AnalysisSelectionItem, "rowIds" | "range">,
+  selection?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
 ): boolean {
   if (inputs.refusal) return false; // refused inputs match no saved table
-  const explicit = !!selection && (selection.rowIds !== null || selection.range !== null);
+  const explicit = isExplicit(selection);
   const saved = table.provenance.rowIds;
   if (!explicit) return saved === undefined;
   if (!saved || !inputs.sourceRows || saved.length !== inputs.sourceRows.length) return false;
