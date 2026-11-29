@@ -127,8 +127,10 @@ def draw_marginal(
     color_label: str = "",
     size_by: ArrayLike | None = None,
     size_label: str = "",
+    parent: Any = None,
 ) -> dict[str, Any]:
-    """Draw the scatter and both marginal strips on ``fig``; returns the axes as
+    """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
+    ``SubplotSpec``, when the marginal is one panel of a facet grid); returns the axes as
     ``{"main", "x", "y"}`` (``x`` = the top strip, ``y`` = the right) plus ``"key"``
     (the corner cell) when an encoding is on. ``group`` / ``color_by`` / ``size_by`` are
     the opt-in encodings of ``calc.statplots_marginal``; group ``g`` is colour
@@ -140,10 +142,11 @@ def draw_marginal(
         )
     )
     r, g = MARGINAL_RATIO, MARGINAL_GAP
-    gs = fig.add_gridspec(
-        3, 3, width_ratios=[1 - r - g, g, r], height_ratios=[r, g, 1 - r - g],
-        wspace=0.0, hspace=0.0,
-    )
+    grid: dict[str, Any] = {
+        "width_ratios": [1 - r - g, g, r], "height_ratios": [r, g, 1 - r - g],
+        "wspace": 0.0, "hspace": 0.0,
+    }
+    gs = fig.add_gridspec(3, 3, **grid) if parent is None else parent.subgridspec(3, 3, **grid)
     main = fig.add_subplot(gs[2, 0])
     top = fig.add_subplot(gs[0, 0], sharex=main)
     right = fig.add_subplot(gs[2, 2], sharey=main)

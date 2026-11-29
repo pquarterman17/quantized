@@ -19,6 +19,10 @@ function panelSpec(d: StatDrawData, bins: string, fmt: string): StatplotFigureSp
     const { ridgeline, ...rest } = ridge; // a panel's options ride on the panel (`dist3`), not the request
     return { ...rest, dist3: { type: "ridgeline", ...ridgeline! } };
   }
+  if (ridge?.kind === "marginal") {
+    const { marginal, ...rest } = ridge; // a panel's options ride on the panel, not the request
+    return { ...rest, marginal };
+  }
   const hist = groupHistogramSpec(d, bins, fmt);
   return hist && { ...hist, ...stackWire(d) };
 }
@@ -29,12 +33,12 @@ export function variantFacetSpec(facets: readonly FacetDraw[], bins: string, fmt
   const panels: StatplotFacetSpec[] = [];
   for (const { label, spec } of specs) {
     if (!spec) continue;
-    panels.push({ label, kind: spec.kind, data: spec.data as number[][], labels: spec.labels ?? null, dist3: spec.dist3 ?? null });
+    panels.push({ label, kind: spec.kind, data: spec.data as number[][], labels: spec.labels ?? null, dist3: spec.dist3 ?? null, ...(spec.marginal ? { marginal: spec.marginal } : {}) });
   }
   const first = specs.find((s) => s.spec)?.spec;
   if (!first || !panels.length) return null;
   return {
-    kind: first.kind, data: panels[0].data, labels: panels[0].labels, fmt, bins: first.kind === "histogram" ? bins : undefined,
+    kind: first.kind, data: panels[0].data, labels: panels[0].labels, fmt, bins: first.kind === "histogram" || first.kind === "marginal" ? bins : undefined,
     x_label: first.x_label, y_label: first.y_label, filename: `${first.filename ?? first.kind}_faceted`, facets: panels,
   };
 }

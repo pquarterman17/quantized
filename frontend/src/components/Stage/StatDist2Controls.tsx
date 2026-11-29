@@ -103,6 +103,7 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
           }}
         />
       </Picker>
+      <StatFacetPicker st={st} />
       <Picker label="color">
         <Select options={numeric} value={d.marginalColor == null ? "none" : String(d.marginalColor)} onChange={pickNumeric("marginalColor")} />
       </Picker>

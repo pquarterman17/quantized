@@ -9,18 +9,19 @@
 
 import type { FacetSlice } from "../../lib/facet";
 import { finiteOf, resolveGroups, type StatMode } from "../../lib/statstage";
-import { computeRidgelineDraw } from "./statDist2Draw";
+import type { MarginalKind } from "../../lib/statMarginal";
+import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
 import { computeGroupedDraw, computePairedDraw, type GroupedOpts } from "./statDist3Draw";
 import { computeGroupHistogramDraw, histogramColumns } from "./statHistMulti";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
-export type FacetVariant = "sideviolin" | "lollipop" | "paired" | "histogram" | "ridgeline";
+export type FacetVariant = "sideviolin" | "lollipop" | "paired" | "histogram" | "ridgeline" | "marginal";
 
 /** The variant `mode` draws as under a facet column, or null (Q-Q, CDF ... are not faceted). A histogram is
  *  one series per "group by" level when split, else one per picked column (no fit: a fit is a flat feature). */
 export function facetVariant(mode: StatMode): FacetVariant | null {
-  return mode === "sideviolin" || mode === "lollipop" || mode === "paired" || mode === "histogram" || mode === "ridgeline" ? mode : null;
+  return mode === "sideviolin" || mode === "lollipop" || mode === "paired" || mode === "histogram" || mode === "ridgeline" || mode === "marginal" ? mode : null;
 }
 
 export interface FacetVariantOpts extends GroupedOpts {
@@ -36,9 +37,16 @@ export interface FacetVariantOpts extends GroupedOpts {
   /** The ridgeline's row overlap and per-ridge scale (its bandwidth is `bw`). */
   ridgeOverlap: number;
   ridgeEach: boolean;
+  /** The marginal scatter's options: the strips, and the opt-in encodings (the split group column, colour, size). */
+  marginal?: { kind: MarginalKind; groupCol: number | null; colorCol?: number; sizeCol?: number };
 }
 
 async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts): Promise<StatDrawData> {
+  if (v === "marginal") {
+    const m = o.marginal;
+    if (!m) throw new Error("no marginal options");
+    return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol });
+  }
   if (v === "paired") return computePairedDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, ci: o.pairedCi });
   if (v === "histogram" && !o.splitHist) {
     // plain histogram of this panel's rows: the value column and the extra columns, shared bins

@@ -162,7 +162,8 @@ def check_dist_options(
 ) -> str | None:
     """The 422 detail when the options contradict the kind or the layout, else None.
 
-    The marginal is one panel. The ridgeline and the item 20 variants facet: the options of
+    A flat marginal or ridgeline carries its own options; both facet, as do the item 20
+    variants: the options of
     each panel ride on that panel (``StatplotFacet.dist3``), not on the request."""
     if (marginal or ridgeline) and facets:
         return "the options of a faceted plot ride on each panel"
@@ -173,6 +174,10 @@ def check_dist_options(
     if dist3 is not None and _KIND[dist3.type] != kind:
         return "options do not match the plot kind"
     for f in facets or ():
+        if kind == "marginal" and f.marginal is None:
+            return f"panel {f.label!r} needs its marginal options"
+        if kind != "marginal" and f.marginal is not None:
+            return f"the options of panel {f.label!r} do not match the plot kind"
         if f.dist3 is not None and _KIND[f.dist3.type] != kind:
             return f"the options of panel {f.label!r} do not match the plot kind"
     return None
@@ -197,7 +202,7 @@ def check_hist_breaks(
 
 
 # The kinds a faceted request draws here (``calc.figure_facets_dist3``).
-FACET_KINDS = ("sideviolin", "paired", "lollipop", "histogram", "ridgeline")
+FACET_KINDS = ("sideviolin", "paired", "lollipop", "histogram", "ridgeline", "marginal")
 
 
 def render_facets(
@@ -215,13 +220,32 @@ def render_facets(
     svg_text_as_paths: bool,
 ) -> bytes:
     """The faceted figure of an item 20 variant: each panel's own groups and options."""
-    with heavy_imports("quantized.calc.figure_facets_dist3", "quantized.calc.figure_stat_colors"):
+    with heavy_imports(
+        "quantized.calc.figure_facets_dist3", "quantized.calc.figure_facets_marginal",
+        "quantized.calc.figure_stat_colors",
+    ):
         from quantized.calc.figure_facets_dist3 import render_dist3_facets_figure
+        from quantized.calc.figure_facets_marginal import render_marginal_facets_figure
         from quantized.calc.figure_stat_colors import position_colors
 
     def count(f: Any) -> int:  # a split violin colours by side, so it always has two
         return max(len(f.data), 2) if kind == "sideviolin" else len(f.data)
 
+    if kind == "marginal":  # a group split needs one colour per group, as the flat route does
+        mpanels = [
+            {
+                "label": f.label, "data": f.data,
+                "options": f.marginal.model_dump() if f.marginal else None,
+                "colors": position_colors(
+                    None, palette, max(f.marginal.n_groups() if f.marginal else 0, 1)
+                ),
+            }
+            for f in facets
+        ]
+        return render_marginal_facets_figure(
+            mpanels, bins=bins, title=title, x_label=x_label, y_label=y_label, fmt=fmt,
+            style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths,
+        )
     panels = [
         {
             "label": f.label, "data": f.data, "labels": f.labels,

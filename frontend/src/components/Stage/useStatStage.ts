@@ -257,6 +257,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
           groupCol: effectiveGroupCol, group2Col: nestCol, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach,
+          marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize },
           side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, nestLabel,
           valueLabel: mode === "histogram" || effectiveGroupCol != null ? valueLabel : "value", // the flat draws' own label rule
         },

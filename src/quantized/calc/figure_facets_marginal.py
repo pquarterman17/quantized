@@ -1,0 +1,81 @@
+"""Faceted export of the marginal scatter: the Stat Stage's "facet by" grid for it.
+
+One marginal plot per facet level on the same ``ceil(sqrt(n))`` grid the other faceted exports use
+(``figure_facets_grid``). Each panel is the plot drawn alone from that level's rows
+(``figure_dist2.draw_marginal``, placed in the panel's grid cell): the scatter, both strips and the
+opt-in group / colour / size encodings of its own rows. The panel title is the facet label and the
+axis titles are shared, as in every faceted figure.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from quantized.calc.figure_dist2 import draw_marginal
+from quantized.calc.figure_facets_grid import _grid_setup, _grid_shape
+from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+
+__all__ = ["render_marginal_facets_figure"]
+
+
+def _color(colors: Sequence[str | None] | None, k: int) -> str:
+    c = colors[k] if colors and k < len(colors) else None
+    return c or f"C{k}"
+
+
+def render_marginal_facets_figure(
+    panels: list[dict[str, Any]],
+    *,
+    bins: str | int = "fd",
+    title: str = "",
+    x_label: str = "",
+    y_label: str = "",
+    fmt: str = "pdf",
+    style: str = "default",
+    width_in: float | None = None,
+    height_in: float | None = None,
+    dpi: int | None = None,
+    svg_text_as_paths: bool = False,
+) -> bytes:
+    """Render the faceted marginal figure; each panel is ``label``, ``data`` (``[xs, ys]``),
+    ``options`` (the flat request's marginal options) and ``colors``."""
+    if not panels:
+        raise ValueError("panels must be non-empty")
+    n = len(panels)
+    st, figsize, rc = _grid_setup(style, n, width_in, height_in, box_ticks=True)
+    rows, cols = _grid_shape(n)
+    with render_scope(rc):
+        fig = new_figure(figsize=figsize)
+        outer = fig.add_gridspec(rows, cols)
+        for i, p in enumerate(panels):
+            label = str(p.get("label", ""))
+            data = p.get("data")
+            if not isinstance(data, list) or len(data) != 2:
+                raise ValueError(f"facet {label!r} needs two columns: x and y")
+            opts = p.get("options") or {}
+            colors = p.get("colors")
+            axes = draw_marginal(
+                fig, data[0], data[1], kind=str(opts.get("kind", "histogram")), bins=bins,
+                color=_color(colors, 0), title=safe_mathtext_label(label),
+                group=opts.get("group"), group_labels=opts.get("group_labels"),
+                group_colors=colors, color_by=opts.get("color"),
+                color_label=str(opts.get("color_label") or ""), size_by=opts.get("size"),
+                size_label=str(opts.get("size_label") or ""), parent=outer[i // cols, i % cols],
+            )
+            if not st.box_on:
+                for a in axes.values():
+                    a.spines["top"].set_visible(False)
+                    a.spines["right"].set_visible(False)
+        if title:
+            fig.suptitle(safe_mathtext_label(title))
+        if x_label:
+            fig.supxlabel(safe_mathtext_label(x_label))
+        if y_label:
+            fig.supylabel(safe_mathtext_label(y_label))
+        fig.tight_layout()
+        return savefig_bytes(
+            fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
+            svg_text_as_paths=svg_text_as_paths,
+        )
