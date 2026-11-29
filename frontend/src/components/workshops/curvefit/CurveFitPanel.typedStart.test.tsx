@@ -1,7 +1,7 @@
 // Curve Fit, Start values (pass 19): the box never shows a number the fit will not use, and
 // a typed start always registers, even when it equals the model's registry default.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -65,7 +65,7 @@ describe("Curve Fit start values", () => {
     await openStarts();
     fireEvent.change(box("m"), { target: { value: "1" } }); // the registry default
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
-    await waitFor(() => expect(fitModel).toHaveBeenCalled());
+    await screen.findByText("0.98000"); // the fit landed
     expect(vi.mocked(fitModel).mock.calls[0]![0].p0).toEqual([1, 0.5]);
   });
 });
