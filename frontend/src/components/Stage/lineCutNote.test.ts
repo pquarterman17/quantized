@@ -33,7 +33,9 @@ import type { PlotPayload } from "../../lib/plotdata";
 import { buildOpts } from "../../lib/uplotOpts";
 import { renderBreakPanels } from "./breakPanelRender";
 
-type Case = { name: string; breaks: [number, number][]; x: (number | null)[]; series: { y: (number | null)[]; plus?: number[]; minus?: number[]; overlay?: boolean }[]; count: number; note: string | null };
+type Case = { name: string; breaks: [number, number][]; on?: "y2"; turned?: boolean; x: (number | null)[]; series: { y: (number | null)[]; plus?: number[]; minus?: number[]; overlay?: boolean; stack?: boolean; axis?: number }[]; count: number; note: string | null };
+const ON = (c: Case): 0 | 1 => (c.on === "y2" ? 1 : 0);
+const styles = (c: Case) => c.series.map((s) => (s.stack || c.turned ? { ...(s.stack ? { stack: true } : {}), ...(c.turned ? { bars: "horizontal" as const } : {}) } : undefined));
 const here = dirname(fileURLToPath(import.meta.url));
 const CASES = JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/line_value_cut.json"), "utf-8")).cases as Case[];
 
@@ -42,16 +44,17 @@ function part(c: Case): CutPart {
   return {
     payload: {
       data: [c.x, ...c.series.map((s) => s.y)],
-      series: c.series.map((s) => ({ axis: 0, ...(s.overlay ? { overlay: true } : {}) })),
+      series: c.series.map((s) => ({ axis: s.axis ?? 0, ...(s.overlay ? { overlay: true } : {}) })),
     },
+    styles: styles(c),
     errorSpans: new Map(c.series.flatMap((s, i) => (s.plus ? [[i + 1, [{ axis: "y" as const, plus: s.plus, minus: s.minus ?? [] }]] as const] : []))),
   };
 }
 
 describe("the canvas' note is the fixture's", () => {
   it.each(CASES.map((c) => [c.name, c] as const))("%s", (_n, c) => {
-    expect(valuesInCut(lineCutValues([part(c)]), c.breaks)).toHaveLength(c.count);
-    expect(lineCutNote([part(c)], c.breaks)).toBe(c.note);
+    expect(valuesInCut(lineCutValues([part(c)], ON(c)), c.breaks)).toHaveLength(c.count);
+    expect(lineCutNote([part(c)], c.breaks, ON(c))).toBe(c.note);
   });
 
   it("no break, or a break clear of the values, says nothing", () => {
@@ -105,17 +108,19 @@ const host = () => {
 };
 const payloadOf = (c: Case): PlotPayload => ({
   data: [c.x, ...c.series.map((s) => s.y)] as PlotPayload["data"],
-  series: c.series.map((_s, i) => ({ label: `s${i}`, unit: "" })),
+  series: c.series.map((s, i) => ({ label: `s${i}`, unit: "", ...(s.axis ? { axis: s.axis } : {}) })),
   xLabel: "x",
   xUnit: "",
 });
 const ARGS = { width: 480, height: 320, xScale: "linear" as const, yScale: "linear" as const, tool: "zoom" as const, onReadout: () => {} };
 const brk = (breaks: [number, number][]) => ({ mode: "auto", digits: 2, breaks });
 const flat = (c: Case, extra: object) => [new uPlot(buildOpts(payloadOf(c), { ...ARGS, ...extra } as never), payloadOf(c).data, host())];
+/** The case drawn the way the canvas draws it: its break on the axis the case names, its stacks and its turn. */
+const drawn = (c: Case) => flat(c, { [c.on === "y2" ? "y2Fmt" : "yFmt"]: brk(c.breaks), seriesStyles: styles(c) });
 
 describe("the flat plot paints it over its top-left corner", () => {
   it.each(CASES.filter((c) => c.note !== null && !c.series.some((s) => s.plus)).map((c) => [c.name, c] as const))("%s", async (_n, c) => {
-    expect(await painted(() => flat(c, { yFmt: brk(c.breaks) }))).toContain(c.note);
+    expect(await painted(() => drawn(c))).toContain(c.note);
   });
 
   it("paints nothing without a break, with a break clear of the values, or on a log axis", async () => {
@@ -165,5 +170,20 @@ describe("an X-break row says it once, over every panel", () => {
 
   it("a hidden channel is left out", async () => {
     expect((await painted(row([0]))).some((t) => t.includes("elided stretch"))).toBe(false);
+  });
+});
+
+describe("both axes broken: each says its own, one line above the other", () => {
+  it("paints the primary note and the Y2 note, and reserves two lines", async () => {
+    const c = CASES.find((k) => k.on === "y2") as Case;
+    const both = { ...c, series: [{ y: [1, 20, 150] }, { y: [1, 50, 150], axis: 1 }], x: [0, 1, 2] };
+    const texts = await painted(() => flat(both, { yFmt: brk(c.breaks), y2Fmt: brk(c.breaks) }));
+    expect(texts.filter((t) => t.includes("elided stretch")).sort()).toEqual([
+      "1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
+      "Y2 axis: 1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
+    ]);
+    const opts = buildOpts(payloadOf(both), { ...ARGS, yFmt: brk(c.breaks), y2Fmt: brk(c.breaks) } as never);
+    const grown = opts.plugins?.find((p) => p.opts)?.opts?.({} as uPlot, { ...opts, padding: [null, null, null, null] });
+    expect((grown?.padding?.[0] ?? 0) as number).toBeGreaterThanOrEqual(35);
   });
 });

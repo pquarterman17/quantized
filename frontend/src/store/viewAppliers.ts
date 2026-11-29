@@ -197,7 +197,10 @@ export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppli
     breakAtGaps: (datasetId, breaks, gapFactor) => {
       const ds = get().datasets.find((d) => d.id === datasetId);
       if (!ds) return;
-      const data = analysisData(ds);
+      const grey = get().excludedDisplay === "grey"; // grey rows are drawn: they count, as in the panels and the export
+      const kept = analysisData(ds);
+      const data = grey ? ds.data : kept; // the rows the plot draws
+      const build = (ys: number[] | null) => breakCompositionFromData(kept, useBreaks, xKey, ys, grey && ds.data);
       if (!data || data.time.length === 0) {
         toast("no rows to break (all excluded or filtered out)", "danger");
         return;
@@ -211,7 +214,7 @@ export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppli
         toast("no large x-gaps found to break at", "danger");
         return;
       }
-      const composition = breakCompositionFromData(data, useBreaks, xKey, yKeys);
+      const composition = build(yKeys);
       if (compositionPanelCount(composition) < 2) {
         toast("not enough data on both sides of a break to panel", "danger");
         return;
@@ -240,7 +243,7 @@ export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppli
         // memory). The view keeps the measured x, and the panels take the
         // activated channels, so screen, view and export describe one plot.
         // (Panel count depends on rows only, so it is still >= 2.)
-        const built = sameActive ? composition : (breakCompositionFromData(data, useBreaks, xKey, get().yKeys) ?? composition);
+        const built = sameActive ? composition : (build(get().yKeys) ?? composition);
         set((s) => ({
           composition: built,
           facetKey: null,

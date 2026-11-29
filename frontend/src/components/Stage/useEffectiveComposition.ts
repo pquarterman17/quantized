@@ -49,6 +49,7 @@ export function useEffectiveComposition(active: Dataset | null): Composition | n
   const yKeys = useApp((s) => s.yKeys);
   const xBreaks = useApp(focusedXBreaks);
   const rowRange = useApp((s) => s.rowRange);
+  const grey = useApp((s) => s.excludedDisplay) === "grey"; // grey rows are drawn, so they hold a break open
   // The plot's row window narrows the sheet the panels are built from (ROW_RANGE_CONTRACT 3.3), here and in the
   // export (`lib/rowWindowDataset`): a facet grid or an axis break holds the window's rows only. Null while that
   // lazy code loads: no rows, never every row.
@@ -63,11 +64,11 @@ export function useEffectiveComposition(active: Dataset | null): Composition | n
     // collapses it here exactly where the export drops `x_breaks` (lib/figureSpec.ts).
     () => {
       const src = rawComposition?.kind === "break" ? rawComposition.source : undefined;
-      let live = src ? breakCompositionFromBreaks(rows, src.breaks, src.xKey, src.yKeys) : rawComposition;
+      let live = src ? breakCompositionFromBreaks(rows, src.breaks, src.xKey, src.yKeys, grey) : rawComposition;
       if (live?.kind === "facet" && rows !== active) live = null; // rebuilt over the window just below, from the same binding
-      return live ?? durableComposition(rows, facetKey, xBreaks, xKey, yKeys);
+      return live ?? durableComposition(rows, facetKey, xBreaks, xKey, yKeys, grey);
     },
-    [rawComposition, active, rows, facetKey, xKey, yKeys, xBreaks],
+    [rawComposition, active, rows, facetKey, xKey, yKeys, xBreaks, grey],
   );
 }
 

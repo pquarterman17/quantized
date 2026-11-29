@@ -32,6 +32,9 @@ CASES: list[dict[str, Any]] = json.loads(
 )["cases"]
 NAMES = [c["name"] for c in CASES]
 MARK = "elided stretch"
+_TAIL = "inside an elided stretch: drawn in the break gap, not to scale"
+ONE = "1 plotted value lies " + _TAIL
+TWO = "2 plotted values lie " + _TAIL
 
 
 def _num(raw: list[Any]) -> np.ndarray:
@@ -45,15 +48,29 @@ def _args(case: dict[str, Any]) -> dict[str, Any]:
         {"y": {"plus": s.get("plus", []), "minus": s.get("minus", [])}} if "plus" in s else None
         for s in case["series"]
     ]
-    styles = [{"analysis_overlay": True} if s.get("overlay") else None for s in case["series"]]
-    return {
+    styles = [
+        {
+            **({"analysis_overlay": True} if s.get("overlay") else {}),
+            **({"stack": True} if s.get("stack") else {}),
+            **({"bars": "horizontal"} if case.get("turned") else {}),
+        }
+        or None
+        for s in case["series"]
+    ]
+    fmt = {"mode": "auto", "digits": 2, "breaks": case["breaks"]}
+    out: dict[str, Any] = {
         "x": _num(case["x"]),
         "series": series,
         "fmt": "svg",
-        "y_fmt": {"mode": "auto", "digits": 2, "breaks": case["breaks"]},
         "error_spans": spans if any(spans) else None,
         "series_styles": styles if any(styles) else None,
     }
+    if case.get("on") == "y2":  # the break is the secondary axis' own
+        out["y2_mask"] = [bool(s.get("axis")) for s in case["series"]]
+        out["y2_fmt"] = fmt
+    else:
+        out["y_fmt"] = fmt
+    return out
 
 
 def _svg(case: dict[str, Any], **extra: Any) -> str:
@@ -73,7 +90,15 @@ def test_the_flat_plot_footnote_is_the_fixture_note(name: str) -> None:
     assert _note_in(_svg(case)) == case["note"]
 
 
-@pytest.mark.parametrize("name", [n for n in NAMES if "no x" not in n and "blank" not in n])
+@pytest.mark.parametrize(
+    "name",
+    [
+        c["name"]
+        for c in CASES
+        if "no x" not in c["name"] and "blank" not in c["name"] and "on" not in c
+        and not c.get("turned") and not any(sr.get("stack") for sr in c["series"])
+    ],  # an x-break row draws no stack, no Y2 and no turn
+)
 def test_an_x_break_figure_says_it_once_over_every_panel(name: str) -> None:
     case = next(c for c in CASES if c["name"] == name)
     # a break in the middle of the x axis that drops no row: both panels draw, the note is one line
@@ -168,3 +193,36 @@ def test_each_panel_of_a_page_keeps_its_own_note_on_its_own_line() -> None:
     svg = render_figure_page(panels, rows=1, cols=2, fmt="svg").decode()
     notes = re.findall(r">([^<>]*elided stretch[^<>]*)<", svg)
     assert sorted(n.split(" ")[0] for n in notes) == ["1", "2"]
+
+
+def test_a_turned_plot_names_the_same_values_as_the_upright_one() -> None:
+    """Horizontal bars turn the plot; the break stays on the value axis, and so does the note."""
+    turned = next(c for c in CASES if c.get("turned"))
+    upright = {**turned, "turned": False}
+    assert _note_in(_svg(turned)) == _note_in(_svg(upright)) == turned["note"]
+
+
+def test_the_secondary_axis_note_is_said_beside_the_primary_one() -> None:
+    """Both axes broken: each says its own count, the secondary one under its own name."""
+    x = np.arange(4.0)
+    brk = {"mode": "auto", "digits": 2, "breaks": [[10, 100]]}
+    svg = render_figure(
+        x, [("a", np.array([1.0, 20.0, 150.0, 160.0])), ("b", np.array([1.0, 50.0, 60.0, 150.0]))],
+        fmt="svg", y_fmt=brk, y2_mask=[False, True], y2_fmt=brk,
+    ).decode("utf-8")
+    found = re.findall(r">([^<>]*elided stretch[^<>]*)<", svg)
+    assert found == [
+        ONE,
+        "Y2 axis: " + TWO,
+    ]
+
+
+def test_a_stacked_total_is_not_a_raw_value() -> None:
+    """Raw 50 is inside the break, the stack's 5 + 200 is not: the note follows the drawn total."""
+    x = np.arange(2.0)
+    svg = render_figure(
+        x, [("a", np.array([5.0, 5.0])), ("b", np.array([200.0, 50.0]))],
+        fmt="svg", y_fmt={"mode": "auto", "breaks": [[10, 100]]},
+        series_styles=[{"stack": True}, {"stack": True}],
+    ).decode("utf-8")
+    assert _note_in(svg) == ONE

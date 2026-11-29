@@ -6,6 +6,7 @@
 //
 // Regenerate only after a DELIBERATE rule change:
 //   BREAK_MARKS_FIXTURE_WRITE=1 npx vitest run src/components/Stage/MultiPanelStage.breakMarks.test.tsx
+import { sizeLegendEntries } from "../../lib/sizescatter";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -113,8 +114,11 @@ describe("axis break: colour-by and size-by", () => {
     for (const s of [left, right]) expect([s.lo, s.hi, s.channel]).toEqual([0, 110, 1]);
     expect(left.diam).toEqual(LEFT.map(sizeOf));
     expect(right.diam).toEqual(RIGHT.map(sizeOf));
-    expect(left.size).toEqual(right.size);
-    expect([left.size?.lo, left.size?.hi, left.size?.channel]).toEqual([0, 10, 2]);
+    // the size key is drawn ONCE, on the last panel, where the export puts its one legend (pass 19 C1)
+    expect(left.size).toBeUndefined();
+    expect(sizeLegendEntries([left])).toEqual([]); // what the canvas draws the key from
+    expect(sizeLegendEntries([right])).toHaveLength(1);
+    expect([right.size?.lo, right.size?.hi, right.size?.channel]).toEqual([0, 10, 2]);
   });
 
   it("a size-only series draws flat bubbles in its own stroke", async () => {

@@ -64,7 +64,7 @@ from quantized.calc.figure_legend_order import (
 )
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
-from quantized.calc.figure_overrides import apply_axis_shape_overrides
+from quantized.calc.figure_overrides import apply_axis_shape_overrides, legend_kwargs
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
@@ -326,8 +326,17 @@ def render_breaks_impl(
         fig.supxlabel(x_label)
     if y_label:
         axes[0].set_ylabel(y_label)
-    if len(series) > 1 and "legend" not in ov and handles:
-        style_legend(draw_legend(axes[-1], ov, preset_legend_kwargs(st), handles), fonts)
+    if handles:
+        # The single figure's rule (`figure_overrides._apply_overrides`): an `overrides.legend`
+        # decides show / loc / title / frame; with none, the preset's legend for several series.
+        legend_ov = ov.get("legend")
+        legend_kw: dict[str, Any] | None = None
+        if legend_ov is not None:
+            legend_kw = legend_kwargs(fig, axes[-1], st, legend_ov, n_series=len(series))
+        elif len(series) > 1:
+            legend_kw = preset_legend_kwargs(st)
+        if legend_kw is not None:
+            style_legend(draw_legend(axes[-1], ov, legend_kw, handles), fonts)
     # Page setup margins (calc.figure_layout): a broken figure never laid
     # itself out, but a padded page must still fit every label inside it.
     apply_figure_layout(fig, ov, default_tight=False)

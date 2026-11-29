@@ -72,6 +72,35 @@
       "count": 2,
       "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
       "why": "15 is inside (10, 20) and 150 inside (100, 200); 50 lies between the breaks, on the axis"
+    },
+    {
+      "name": "stacked series count at their running total",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2],
+      "series": [{ "y": [5, 5, 5], "stack": true }, { "y": [6, 50, 200], "stack": true }],
+      "count": 2,
+      "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "the second series is drawn at 5+6 = 11, 5+50 = 55 and 5+200 = 205: 11 and 55 are inside (the first series' 5s are below the break, and the raw 50 would have been the only one)"
+    },
+    {
+      "name": "a break on the secondary axis",
+      "on": "y2",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2],
+      "series": [{ "y": [20, 30, 40] }, { "y": [1, 50, 150], "axis": 1 }],
+      "count": 1,
+      "note": "Y2 axis: 1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "the break is the secondary axis': only its series counts, and only 50 is inside; the primary series' 20, 30, 40 sit on an axis with no break"
+    },
+    {
+      "name": "a turned plot says it too",
+      "turned": true,
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2, 3, 4, 5],
+      "series": [{ "y": [1, 5, 20, 50, 150, 160] }],
+      "count": 2,
+      "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "20 and 50 are strictly between 10 and 100; turning the plot (horizontal bars) moves the value axis along the bottom, not the values"
     }
   ]
 }
