@@ -172,7 +172,7 @@ export function useCurveMeasure(): CurveMeasureState {
       const a = measureColumns(own, [xCol, yCol], subset, s.mode);
       const second = intersect && bData ? (bData.id === own.id ? own : await resolveDataset(bData.id)) : null;
       if (intersect && bData && !second) throw new Error("The second curve's worksheet is no longer available.");
-      const b = second ? measureColumns(second, [bX, bY], secondCurveSubset(subset, second.id === own.id), s.mode) : null;
+      const b = second ? measureColumns(second, [bX, bY], secondCurveSubset(subset, second.id === own.id, bX === xCol), s.mode) : null;
       const res = await runMeasure(settings, { x: a.columns[0]!, y: a.columns[1]! }, b && { x: b.columns[0]!, y: b.columns[1]! });
       setStored({ key: launchKey, res });
     } catch (e) {

@@ -1,4 +1,4 @@
-// Baseline reads its rows through the shared resolver (every worksheet row).
+// Baseline reads its rows through the shared resolver (the analysis view: excluded rows always left out).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROW_POLICY, resolveAnalysisInputs } from "../../../lib/analysisInputs";
@@ -19,13 +19,19 @@ const DS: Dataset = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("baselineInput", () => {
-  it("goes through the resolver and keeps every row, excluded rows included", () => {
+  it("goes through the resolver and leaves the excluded row out, naming the rows it kept", () => {
     const input = baselineInput(DS, null, [0], null);
     expect(typeof input).not.toBe("string");
-    expect(input).toMatchObject({ x: [1, 2, 3, 4], y: [10, 20, 30, 40] });
+    expect(input).toMatchObject({ x: [1, 3, 4], y: [10, 30, 40], rows: [0, 2, 3] });
     expect(vi.mocked(resolveAnalysisInputs)).toHaveBeenCalledWith(
-      expect.objectContaining({ policy: ROW_POLICY.fullWorksheet, yKeys: [0], xKey: null }),
+      expect.objectContaining({ policy: ROW_POLICY.analysisView, yKeys: [0], xKey: null }),
     );
+  });
+
+  it("a worksheet with nothing excluded is read whole, with no row list", () => {
+    const input = baselineInput({ ...DS, excludedRows: [] }, null, [0], null);
+    expect(input).toMatchObject({ x: [1, 2, 3, 4], y: [10, 20, 30, 40] });
+    expect(input).not.toHaveProperty("rows");
   });
 
   it("binding needs no rows (works on a lazy preview) but the run refuses one", () => {
@@ -38,7 +44,7 @@ describe("baselineInput", () => {
     const none = { ...DS, data: { ...DS.data, labels: [], values: [[], [], [], []], units: [] } };
     expect(baselineInput(none, null, null, null)).toMatch(/no usable primary Y channel/);
     const ref = baselineBinding(DS, null, [0], null);
-    expect(batchInput({ ...DS, name: "other" }, ref)).toMatchObject({ y: [10, 20, 30, 40] });
+    expect(batchInput({ ...DS, name: "other" }, ref)).toMatchObject({ y: [10, 30, 40] });
     expect(batchInput({ ...DS, name: "other", data: { ...DS.data, labels: ["Z"] } }, ref)).toMatch(/no "I" column/);
   });
 });

@@ -73,3 +73,15 @@ def test_level_crossing_over_a_range_is_numpy_on_the_same_rows() -> None:
     expected_whole = [c["x"] for c in FX["wholeCrossings"]]
     assert [c["x"] for c in whole] == pytest.approx(expected_whole, abs=1e-9)
     assert abs(whole[0]["x"] - got[0]["x"]) > 1e-3  # the excluded row changes the interpolation
+
+
+def test_baseline_without_a_range_leaves_the_excluded_row_out() -> None:
+    """Owner decision 2026-11-29: excluded rows are always left out, with or without a range."""
+    view = FX["viewRows"]
+    assert len(view) == len(X) - len(FX["excludedRows"])
+    coef = np.polyfit(X[view], Y[view], 1)
+    assert FX["viewFit"] == pytest.approx(np.polyval(coef, X[view]).tolist(), abs=1e-12)
+    got = _linear_baseline(X[view], Y[view])
+    assert got == pytest.approx(FX["viewFit"], abs=1e-9)
+    # keeping the excluded row changes the line (it is not the same fit)
+    assert not np.allclose(np.asarray(FX["wholeFit"])[view], FX["viewFit"], atol=1e-6)

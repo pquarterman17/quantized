@@ -24,9 +24,16 @@ export const hasMeasureSubset = (item: MeasureSubset | null | undefined): boolea
 export const measureRangeKey = (item: MeasureSubset | null | undefined): string =>
   item && hasMeasureSubset(item) ? JSON.stringify([item.range, item.rowRange, item.rowIds]) : "";
 
-/** A second curve on ANOTHER worksheet shares the X range only: row numbers mean other points there. */
-export const secondCurveSubset = (item: MeasureSubset | null, sameSheet: boolean): MeasureSubset | null =>
-  !item || sameSheet ? item : item.range ? { rowIds: null, rowRange: null, range: item.range } : null;
+/** What bounds curve B. An X range is values of curve A's X column, so it bounds B only on the same worksheet
+ *  with the same X column; otherwise the run is refused (never a silent wrong subset). Rows mean other points
+ *  on another worksheet, so they bound A only there. */
+export function secondCurveSubset(item: MeasureSubset | null, sameSheet: boolean, sameX: boolean): MeasureSubset | null {
+  if (!item || (sameSheet && sameX)) return item;
+  if (item.range) {
+    throw new Error("The measurement range is X values of curve A's X column; curve B reads another X column or worksheet, so it cannot be bounded by it. Use rows on one worksheet, or Whole data.");
+  }
+  return sameSheet ? item : null;
+}
 
 /** The finite (x, y) columns of `picks` (-1 = the X / time axis) over the rows `subset` keeps. Throws the reason. */
 export function measureColumns(

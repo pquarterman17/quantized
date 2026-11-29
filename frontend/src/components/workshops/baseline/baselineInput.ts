@@ -60,10 +60,11 @@ export function baselineBinding(
 }
 
 /** The rows an estimate runs on, through the shared resolver
- *  (lib/analysisInputs): EVERY worksheet row of those channels (an estimate
- *  has never dropped excluded or filtered-out rows, so the policy is
- *  `fullWorksheet`). A string is the refusal (no Y, lazy preview, missing
- *  column, no rows) to show the user. */
+ *  (lib/analysisInputs): the analysis view of those channels. Excluded and
+ *  filtered-out rows are ALWAYS left out, with or without a range (owner
+ *  decision 2026-11-29); the baseline and the subtracted column are blank on
+ *  them (`rows`, by SOURCE row). A string is the refusal (no Y, lazy preview,
+ *  missing column, no rows) to show the user. */
 export function baselineInput(
   ds: Dataset,
   xKey: number | null,
@@ -75,11 +76,12 @@ export function baselineInput(
   if (!binding) return NO_Y;
   if (subset && hasBaselineSubset(subset)) return subsetInput(ds, binding, subset);
   const inputs = resolveAnalysisInputs({
-    datasets: [ds], activeId: ds.id, xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.fullWorksheet,
+    datasets: [ds], activeId: ds.id, xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.analysisView,
   });
   if (!inputs.ok) return inputs.reason;
   const { x, y } = analysisSeries(inputs);
-  return { binding, x, y };
+  // `rows` only when the view dropped something: a worksheet with no excluded rows is read whole, as ever.
+  return { binding, x, y, ...(inputs.rowIds.length < ds.data.time.length ? { rows: inputs.rowIds } : {}) };
 }
 
 /** The chosen range's rows through the shared resolver (the analysis view: excluded and filtered rows stay out;

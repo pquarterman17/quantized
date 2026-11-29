@@ -26,6 +26,7 @@ vi.mock("../../../lib/api/baseline", () => ({
 const T = fixture.x;
 const DATA: DataStruct = { time: T, values: fixture.y.map((v) => [v]), labels: ["I"], units: ["cps"], metadata: {} };
 const ROWS = fixture.subsetRows;
+const VIEW = fixture.viewRows; // every row but the excluded one (owner decision: excluded rows are always left out)
 const LO = T[fixture.rangeFrom]!;
 const HI = T[fixture.rangeTo]!;
 const sent = () => vi.mocked(baselineRegion).mock.calls.at(-1)![0] as { x: number[]; y: number[] };
@@ -49,7 +50,7 @@ beforeEach(() => {
   // The backend's answer is numpy's polyfit on the rows it is sent (tests/test_range_peaks_numpy.py).
   vi.mocked(baselineRegion).mockImplementation(async (body: { x: number[] }) => {
     const n = body.x.length;
-    return { background: n === ROWS.length ? fixture.fit : fixture.wholeFit, coeffs: [0, 0], n_points: n, mean: 0, std: 0, min: 0, max: 0, order: 1 } as never;
+    return { background: n === ROWS.length ? fixture.fit : n === VIEW.length ? fixture.viewFit : fixture.wholeFit, coeffs: [0, 0], n_points: n, mean: 0, std: 0, min: 0, max: 0, order: 1 } as never;
   });
 });
 
@@ -60,10 +61,10 @@ async function shown() {
 }
 
 describe("Baseline over a chosen range", () => {
-  it("starts on the whole worksheet (every row, as before) and says so", async () => {
+  it("starts on the whole worksheet minus its excluded row, and says so", async () => {
     await shown();
     await estimate();
-    expect(sent().x).toEqual(T);
+    expect(sent().x).toEqual(VIEW.map((r) => T[r]));
     expect(header()).toHaveTextContent("Baseline range: all data");
   });
 
@@ -135,14 +136,14 @@ describe("Baseline over a chosen range", () => {
     expect(JSON.stringify(useApp.getState().analysisResults)).toContain("fitRange");
   });
 
-  it("a baseline without a range subtracts every row, as it always did", async () => {
+  it("without a range the excluded row stays out: numpy's y - fit on the other rows, blank on the excluded one", async () => {
     await shown();
     await estimate();
     await subtract();
     await waitFor(() => expect(outputs()).toHaveLength(1));
     const col = outputs()[0]!.data.values.map((r) => r[0]!);
-    expect(col.every((v) => Number.isFinite(v))).toBe(true);
-    expect(col[0]).toBeCloseTo(fixture.y[0]! - fixture.wholeFit[0]!, 9);
+    VIEW.forEach((row, i) => expect(col[row]).toBeCloseTo(fixture.viewSubtracted[i]!, 9));
+    fixture.excludedRows.forEach((row) => expect(Number.isNaN(col[row])).toBe(true));
   });
 
   it("draws the range's edge lines for this window, and removes them on close", async () => {

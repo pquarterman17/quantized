@@ -21,6 +21,7 @@ import { useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { baselineSeed } from "./baselineReopen";
 import type { BaselineMethod } from "./baselineMethods";
+import { droppedRows } from "../../../lib/rowstate";
 import { fitRangeRecord } from "../../../lib/analysisRangeRule";
 import { baselineBinding, batchInput, inputToken, loadingBooks, type BaselineBinding } from "./baselineInput";
 import { estimateBaseline, type Estimate } from "./baselineEstimate";
@@ -392,7 +393,8 @@ export function useBaseline(): BaselineState {
     // into a linked dataset instead of silently correcting the wrong channel.
     const plotted = fresh?.binding ?? binding;
     // A chosen range never rides the whole-worksheet correction step: it subtracts the previewed (range-bounded) baseline.
-    if (plotted && (plotted.xKey != null || plotted.yKey !== 0 || range.key !== "")) {
+    // (Nor a worksheet with excluded or filtered-out rows: the correction step reads the raw rows.)
+    if (plotted && (plotted.xKey != null || plotted.yKey !== 0 || range.key !== "" || droppedRows(ds).size > 0)) {
       if (!fresh) {
         setHint("wait for the selected-channel preview, then Apply again");
         return;
