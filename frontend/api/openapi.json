@@ -25650,6 +25650,16 @@
             ],
             "title": "Labels"
           },
+          "marginal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarginalOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "point_row_indices": {
             "anyOf": [
               {

@@ -39,6 +39,9 @@ export interface StatplotFacetSpec {
   /** Item 20: this panel's own variant options (half / split violin layout, paired, lollipop, a stacked
    *  histogram), as `StatplotFigureSpec.dist3` carries them for one flat plot. */
   dist3?: StatplotFigureSpec["dist3"];
+  /** Item 20: this panel's own marginal options (`kind: "marginal"`, `data` = `[xs, ys]` of its rows), as
+   *  `StatplotFigureSpec.marginal` carries them for one flat plot. */
+  marginal?: StatplotFigureSpec["marginal"];
 }
 
 /** A statistical-plot export request (StatStage's "Export figure" button):

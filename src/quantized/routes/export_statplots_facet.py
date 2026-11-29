@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from quantized.routes.export_statplots_dist2 import MarginalOptions
 from quantized.routes.export_statplots_dist3 import Dist3Options
 
 __all__ = ["StatplotFacet"]
@@ -45,3 +46,6 @@ class StatplotFacet(BaseModel):
     # Item 20: this panel's own options when the plot is a half / split violin, paired, lollipop or
     # a histogram stacked by a group (`kind` names the plot, ``data`` holds this panel's groups).
     dist3: Dist3Options | None = None
+    # Item 20: this panel's own marginal options when the plot is a marginal scatter
+    # (``data`` = ``[xs, ys]`` of its rows).
+    marginal: MarginalOptions | None = None

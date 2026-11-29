@@ -18151,6 +18151,7 @@ export interface components {
             label: string;
             /** Labels */
             labels?: string[] | null;
+            marginal?: components["schemas"]["MarginalOptions"] | null;
             /** Point Row Indices */
             point_row_indices?: number[][] | null;
             /** Tiers */
