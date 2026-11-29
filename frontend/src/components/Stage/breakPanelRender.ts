@@ -195,6 +195,9 @@ export function renderBreakPanels(host: HTMLDivElement, args: BreakPanelsArgs): 
       yLim: padded ?? yLim,
       yBreakExtent: yBreaks ? yLim : null, // every panel's gap from the shared extent
       yBreakMarks: i === 0, // marks on the outer y axis only, as Origin and the export draw them
+      // The note of values drawn inside the Y break's gap is said once, on the outer panel, over EVERY panel's values
+      // (`lib/axisBreakNote.ts`; the export's one footnote, `calc/figure_cut_note.py`).
+      ...(i === 0 && yBreaks ? { yBreakParts: args.panels.map((q, k) => ({ payload: q.payload, hidden: q.channels.map((ch) => args.hiddenChannels.includes(ch)), ...bars[k] })) } : {}),
       // Right of a seam the y axis is panel 0's (`applySeamSides` below), so
       // a y title that would only repeat panel 0's goes; the x title is drawn
       // once, on panel 0, as the export's one `supxlabel` (`null` keeps the

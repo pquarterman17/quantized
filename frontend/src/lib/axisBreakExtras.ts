@@ -12,6 +12,8 @@
 import type uPlot from "uplot";
 
 import { breakAutoRange, breakBackward, breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
+import type { CutPart } from "./axisBreakNote";
+import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
@@ -42,6 +44,11 @@ export interface AxisExtrasContext {
    *  panel, whose y axis is panel 0's. Origin and the export mark the OUTER
    *  y axis only. */
   breakMarks?: boolean;
+  /** The error bars of this plot's series, for the Y break's cut-value note (`lib/axisBreakNote.ts`). */
+  errorBars?: Map<number, (number | null)[]>;
+  errorSpans?: Map<number, ErrorSpan[]>;
+  /** Panels sharing one y (x-break panels): what the note reads over ALL of them, set on the outer panel. */
+  cutParts?: readonly CutPart[];
 }
 
 /** Finite min/max of every series riding axis `on` (0 = y, 1 = y2), or null.

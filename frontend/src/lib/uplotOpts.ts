@@ -3,6 +3,7 @@
 
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
+import type { CutPart } from "./axisBreakNote";
 import type uPlot from "uplot";
 
 import type { GestureHandlers } from "./uplotGestureTools";
@@ -517,6 +518,7 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   y2Lim?: [number, number] | null;
   /** A Y break's data extent when panels share one y (x-break panels): sizes every panel's gap alike. */ yBreakExtent?: [number, number] | null;
   /** false: no Y break marks here (an inner x-break panel; Origin marks the outer y axis only). */ yBreakMarks?: boolean;
+  /** The panels' data when x-break panels share one y: what the Y break's cut-value note reads (outer panel only). */ yBreakParts?: readonly CutPart[];
   y2Scale?: AxisScale | null;
   /** Reference lines to draw at fixed X/Y values. */
   refLines?: RefLine[];
@@ -1110,7 +1112,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
 

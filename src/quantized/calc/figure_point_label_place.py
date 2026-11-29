@@ -28,6 +28,7 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
+from quantized.calc.figure_footer import footer_y, take_footer_line
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.label_placement import Placed, PlaceItem, PlaceOpts, Rect, place_labels
 
@@ -80,8 +81,8 @@ def footnote(ax: Any, note: str | None) -> Any:
     fig = ax.figure
     setattr(fig, NOTE_BAND_ATTR, True)
     return fig.text(
-        0.01, 0.01, safe_mathtext_label(note), ha="left", va="bottom", fontsize="small",
-        style="italic", color="0.4",
+        0.01, footer_y(fig, take_footer_line(fig)), safe_mathtext_label(note), ha="left",
+        va="bottom", fontsize="small", style="italic", color="0.4",
     )
 
 

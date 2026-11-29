@@ -1,0 +1,77 @@
+{
+  "_doc": "A LINE plot's broken Y axis names the plotted values drawn inside an elided stretch (series points and error-bar ends; an overlay only when no data series shares the axis). The canvas (frontend/src/lib/axisBreakNote.ts) and the export (calc/figure_cut_note.py) both ask calc/axis_break_cut.cut_note / lib/axisBreakCut.cutNote. Each case's count and note are worked out by hand in `why`. A null y is a blank cell.",
+  "cases": [
+    {
+      "name": "points inside the cut",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2, 3, 4, 5],
+      "series": [{ "y": [1, 5, 20, 50, 150, 160] }],
+      "count": 2,
+      "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "20 and 50 are strictly between 10 and 100"
+    },
+    {
+      "name": "one value",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2],
+      "series": [{ "y": [1, 55, 150] }],
+      "count": 1,
+      "note": "1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "only 55"
+    },
+    {
+      "name": "values on the edges are not inside",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2, 3],
+      "series": [{ "y": [10, 100, 5, 150] }],
+      "count": 0,
+      "note": null,
+      "why": "10 and 100 sit at the seam's own ends"
+    },
+    {
+      "name": "error-bar ends inside the cut",
+      "breaks": [[10, 100]],
+      "x": [0, 1],
+      "series": [{ "y": [5, 120], "plus": [30, 0], "minus": [0, 40] }],
+      "count": 2,
+      "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "row 0: 5+30 = 35 is inside, its lower half has no size (5-0 = the point itself); row 1: 120-40 = 80 is inside, its upper half has no size"
+    },
+    {
+      "name": "blank cells and rows without an x draw nothing",
+      "breaks": [[10, 100]],
+      "x": [0, 1, null],
+      "series": [{ "y": [20, null, 30] }],
+      "count": 1,
+      "note": "1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "row 0 only: row 1 has no y, row 2 has no x"
+    },
+    {
+      "name": "an overlay beside a data series is left out",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2],
+      "series": [{ "y": [1, 2, 150] }, { "y": [20, 30, 40], "overlay": true }],
+      "count": 0,
+      "note": null,
+      "why": "the fit curve's 20, 30, 40 do not drive the break's gap or range while a data series shares the axis"
+    },
+    {
+      "name": "an overlay alone on the axis counts",
+      "breaks": [[10, 100]],
+      "x": [0, 1, 2],
+      "series": [{ "y": [20, 30, 40], "overlay": true }],
+      "count": 3,
+      "note": "3 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "with no data series the overlay ranges the axis, so its values are the plot"
+    },
+    {
+      "name": "two breaks",
+      "breaks": [[10, 20], [100, 200]],
+      "x": [0, 1, 2, 3, 4],
+      "series": [{ "y": [5, 15, 50, 150, 250] }],
+      "count": 2,
+      "note": "2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+      "why": "15 is inside (10, 20) and 150 inside (100, 200); 50 lies between the breaks, on the axis"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
+from quantized.calc.figure_axes_late import apply_late_layers
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
@@ -26,16 +27,13 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_hitmap import collect_map as _collect_map_impl
 from quantized.calc.figure_inset import apply_inset
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_layers import apply_layers
 from quantized.calc.figure_layout import apply_figure_layout
 from quantized.calc.figure_legend_order import (
     draw_legend,
     preset_legend_kwargs,
     tag_series_slots,
 )
-from quantized.calc.figure_overlays_draw import apply_overlays
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
-from quantized.calc.figure_point_labels import apply_point_labels
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_styles import FigureStyle, figure_style
@@ -244,9 +242,10 @@ def draw_series_axes(
     apply_inset(
         ax, artists, ov, resolved_x_scale, resolved_y_scale, st.grid_alpha, styles=series_styles
     )
-    apply_layers(ax, ov)  # inset graphs of other data, images, tables (calc.figure_layers)
-    apply_overlays(ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale)
-    apply_point_labels(ax, ov, artists, series_styles)  # the laid-out list (gap audit 8)
+    apply_late_layers(
+        ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale, y_fmt,
+        error_spans,
+    )
     return artists
 
 
