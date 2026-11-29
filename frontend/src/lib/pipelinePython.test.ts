@@ -242,8 +242,11 @@ describe("pipelineToPython", () => {
       expect(s, why).not.toContain("add_formula_columns");
       expect(s, why).not.toContain("qz.apply_corrections"); // the steps after it do not run
     }
-    const fitRef = pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: 'fitval("Linear", "m") * A', derived: true, unit: "", unitExpr: 'fitval("Linear", "m") * A' }), later()]);
-    expect(fitRef).toContain("NOT REPRODUCED: derived column: it evaluates a fitted model, fitval(), which the script cannot");
+    // fitval("Model", expr) with the model's formula and numbers kept is written out; without them it is refused.
+    const fitRef = (extra: Record<string, unknown>) => pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: 'fitval("Linear", A) * 2', derived: true, unit: "", unitExpr: 'fitval("Linear", A) * 2', ...extra })]);
+    expect(fitRef({ fits: [{ model: "Linear", paramNames: ["m", "b"], params: [-3, 1.5], expr: "p0*x + p1" }] })).toContain('formulas.append(("t", "((-3)*(A) + 1.5) * 2"))');
+    expect(fitRef({ fits: [{ model: "Linear", paramNames: ["m", "b"], params: [-3, 1.5] }] })).toContain("NOT REPRODUCED: derived column: fitval(\"Linear\") needs the model's formula");
+    expect(fitRef({ fits: [{ model: "Linear", paramNames: ["m", "b"], params: [-3], expr: "p0*x + p1" }] })).toContain("NOT REPRODUCED: derived column: fit \"Linear\" has no usable value for p1");
     // fit("Model", "p") is written as the number the step kept; without it, refused.
     const fitConst = (extra: Record<string, unknown>) => pipelineToPython([imported(), makeStep("expression", "Add column t", "", { name: "t", expr: 'fit("Linear", "m") * A', derived: true, unit: "", unitExpr: 'fit("Linear", "m") * A', ...extra })]);
     expect(fitConst({ fits: [{ model: "Linear", paramNames: ["m", "b"], params: [-3, 1] }] })).toContain('formulas.append(("t", "(-3) * A"))');

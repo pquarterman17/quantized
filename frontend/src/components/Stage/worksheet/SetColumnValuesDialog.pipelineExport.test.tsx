@@ -115,6 +115,7 @@ const PROPAGATED = [
 const FITTED = [
   ["scaled", 'A * fit("Gaussian", "p0")'],
   ["shifted", 'A + fit("Gaussian", "p1") * x'],
+  ["modelled", 'fitval("Gaussian", x * 1e-5) * 3 - 1'], // the fitted MODEL at an expression: the script writes the model out
 ] as const;
 
 describe("a column added through Set Column Values, exported as a script", () => {
@@ -130,6 +131,7 @@ describe("a column added through Set Column Values, exported as a script", () =>
     const script = pipelineToPython(steps);
     expect(script).not.toContain("NOT REPRODUCED");
     expect(script).not.toContain("fit(");
+    expect(script).not.toContain("fitval");
     // The app's own units travel with the formulas.
     const out = ds().data;
     const unitOf = (n: string) => out.units[out.labels.indexOf(n)];
@@ -177,8 +179,17 @@ describe("a column added through Set Column Values, exported as a script", () =>
     expect(ok).toContain('"A * 2"');
     const { fits: _fits, ...old } = step.params;
     expect(pipelineToPython([IMPORT, { ...step, params: old }])).toContain("NOT REPRODUCED: derived column: it reads a fitted value, fit(), and the step did not keep the fit's numbers");
+    // fitval() with no kept model formula (a step recorded before it was kept), and a model with no closed form, are refused.
     const model = pipelineToPython([IMPORT, { ...step, params: { ...step.params, expr: 'fitval("Gaussian", x)' } }]);
-    expect(model).toContain("NOT REPRODUCED: derived column: it evaluates a fitted model, fitval()");
+    expect(model).toContain("NOT REPRODUCED: derived column: fitval(\"Gaussian\") needs the model's formula, which the step did not keep");
+    const unread = pipelineToPython([IMPORT, { ...step, params: { ...step.params, expr: "fitval(x)" } }]);
+    expect(unread).toContain("NOT REPRODUCED: derived column: it has a fitval() call the script cannot read");
+    await addThroughBar("model", 'fitval("Gaussian", A + fitval("Gaussian", x) * 0) + fit("Gaussian", "p0")');
+    const nested = st().macroSteps[1];
+    expect(nested.params.fits).toEqual([{ model: "Gaussian", paramNames: ["A", "μ", "σ"], params: [2, -1.25e-7, 0.5], expr: "p0*exp(-((x - p1)**2)/(2*p2**2))" }]);
+    const nestedScript = pipelineToPython([IMPORT, nested]);
+    expect(nestedScript).not.toContain("NOT REPRODUCED");
+    expect(nestedScript).not.toContain("fit");
     const bad = pipelineToPython([IMPORT, { ...step, params: { ...step.params, expr: 'A * fit("Gaussian", "nope")' } }]);
     expect(bad).toContain('NOT REPRODUCED: derived column: fit "Gaussian" has no usable value for "nope"');
   });
