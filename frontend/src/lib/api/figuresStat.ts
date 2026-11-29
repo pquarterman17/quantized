@@ -131,6 +131,9 @@ export interface StatplotFigureSpec {
     color_label?: string;
     size?: number[];
     size_label?: string;
+    /** A text-coded colour / size column: `color` / `size` are level ids into these names. */
+    color_levels?: string[];
+    size_levels?: string[];
   } | null;
   ridgeline?: { overlap: number; bw: "scott" | "silverman" | number; each?: boolean } | null;
   /** Item 20: half / split violin (`data` = one list per group, placed by `slots` / `sides`), paired

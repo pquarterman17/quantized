@@ -77,7 +77,9 @@ def _ridge_panel(t: dict[str, Any], site: int, d_max: float | None) -> dict[str,
     if d_max is not None:
         d3["d_max"] = d_max
     return {"label": LEVELS["site"][site], "kind": "ridgeline",
-            "data": [cell(t, site, g) for g in (0, 1)], "labels": GRP, "dist3": d3}
+            "data": [cell(t, site, g) for g in (0, 1)], "labels": GRP, "dist3": d3,
+            # each ridge's level in the whole grid (a facet panel keeps one colour per level)
+            "color_levels": list(range(len(GRP)))}
 
 
 def build_fixture() -> dict[str, Any]:

@@ -22,9 +22,31 @@ export interface RidgelineDraw {
   bw: RidgeBw;
   /** Every ridge scaled to its own peak (else one shared scale). */
   each?: boolean;
+  /** Each ridge's colour level (palette entry; null: its position). A facet panel sets it so a
+   *  level keeps one colour in every panel (`computeRidgelineDraw`'s `universe`). */
+  colorLevels?: (number | null)[];
   /** Facet grids: the tallest density over every panel (one shared scale), else this panel's own. */
   sharedMax?: number;
   valueLabel: string;
+}
+
+/** Glyph width (px) of the row names' 10px monospace font. */
+const NAME_PX = 6;
+/** The gap between a row name's right edge and the plot (the name is drawn at `rect.x - NAME_GAP`). */
+const NAME_GAP = 7;
+
+/** The left margin the row names need: the longest name whole plus the gap and 4 px to spare, never
+ *  below `base`, never over a third of the canvas (a longer name is cut by `ridgeName`). */
+export function ridgelineLeft(d: Pick<RidgelineDraw, "labels">, w: number, base: number): number {
+  const longest = Math.max(0, ...d.labels.map((s) => s.length));
+  return Math.min(Math.max(base, NAME_PX * longest + NAME_GAP + 4), Math.max(base, w * 0.35));
+}
+
+/** The row name as drawn left of a plot starting at `left`: whole when it fits, else cut with an
+ *  ellipsis so its box (`NAME_PX` a character, right edge at `left - NAME_GAP`) stays on the canvas. */
+export function ridgeName(label: string, left: number): string {
+  const room = Math.max(3, Math.floor((left - NAME_GAP - 2) / NAME_PX));
+  return label.length > room ? `${label.slice(0, room - 1)}…` : label;
 }
 
 export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: RidgelineDraw, ink: string, muted: string) {
@@ -39,7 +61,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  geo.baselines.forEach((b, k) => ctx.fillText(d.labels[k] ?? `group ${k + 1}`, rect.x - 7, sy(b)));
+  geo.baselines.forEach((b, k) => ctx.fillText(ridgeName(d.labels[k] ?? `group ${k + 1}`, rect.x), rect.x - NAME_GAP, sy(b)));
 
   ctx.save();
   ctx.beginPath();
@@ -50,7 +72,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))));
   };
   geo.ridges.forEach((ridge, k) => {
-    const color = seriesColor(k);
+    const color = seriesColor(d.colorLevels?.[k] ?? k);
     path(ridge.fill);
     ctx.closePath();
     ctx.globalAlpha = RIDGE_FILL_ALPHA;

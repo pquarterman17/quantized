@@ -33,7 +33,10 @@ export function variantFacetSpec(facets: readonly FacetDraw[], bins: string, fmt
   const panels: StatplotFacetSpec[] = [];
   for (const { label, spec } of specs) {
     if (!spec) continue;
-    panels.push({ label, kind: spec.kind, data: spec.data as number[][], labels: spec.labels ?? null, dist3: spec.dist3 ?? null, ...(spec.marginal ? { marginal: spec.marginal } : {}) });
+    panels.push({
+      label, kind: spec.kind, data: spec.data as number[][], labels: spec.labels ?? null, dist3: spec.dist3 ?? null,
+      ...(spec.marginal ? { marginal: spec.marginal } : {}), ...(spec.color_levels ? { color_levels: spec.color_levels } : {}),
+    });
   }
   const first = specs.find((s) => s.spec)?.spec;
   if (!first || !panels.length) return null;

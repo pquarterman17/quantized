@@ -51,6 +51,21 @@ def draw_corner_key(
             handles, labels, loc="upper left", frameon=False, fontsize=_FONT,
             handletextpad=0.2, borderaxespad=0.0, labelspacing=0.2,
         ))
+    levels = key.get("color_levels")
+    if levels:
+        handles = [
+            Line2D([], [], linestyle="none", marker="o", markersize=5, color=group_colors[i])
+            for i in levels["ids"]
+        ]
+        labels = list(levels["labels"])
+        if levels["more"]:
+            handles.append(Line2D([], [], linestyle="none"))
+            labels.append(f"+ {levels['more']} more")
+        ax.add_artist(ax.legend(
+            handles, labels, loc="upper left", frameon=False, fontsize=_FONT,
+            title=levels["label"] or None, title_fontsize=_FONT,
+            handletextpad=0.2, borderaxespad=0.0, labelspacing=0.2,
+        ))
     c = key.get("color")
     if c:
         cax = ax.inset_axes((0.05, 0.6, 0.9, 0.1), gid="marginal-key-colorbar")
@@ -72,9 +87,18 @@ def draw_corner_key(
             Line2D([], [], linestyle="none", marker="o", markersize=d, color=marker_color)
             for _, d in marks
         ]
-        leg = ax.legend(
-            handles, [f"{v:.3g}" for v, _ in marks], loc="lower left", frameon=False,
-            fontsize=_FONT, ncol=len(marks), title=s["label"] or None, title_fontsize=_FONT,
-            handletextpad=0.0, columnspacing=0.3, borderaxespad=0.0, borderpad=0.0,
-        )
+        if "labels" in s:  # categorical: one row per level, named (not a magnitude)
+            names = list(s["labels"]) + ([f"+ {s['more']} more"] if s["more"] else [])
+            handles += [Line2D([], [], linestyle="none")] * (len(names) - len(handles))
+            leg = ax.legend(
+                handles, names, loc="lower left", frameon=False, fontsize=_FONT,
+                title=s["label"] or None, title_fontsize=_FONT, handletextpad=0.2,
+                borderaxespad=0.0, borderpad=0.0, labelspacing=0.2,
+            )
+        else:
+            leg = ax.legend(
+                handles, [f"{v:.3g}" for v, _ in marks], loc="lower left", frameon=False,
+                fontsize=_FONT, ncol=len(marks), title=s["label"] or None, title_fontsize=_FONT,
+                handletextpad=0.0, columnspacing=0.3, borderaxespad=0.0, borderpad=0.0,
+            )
         ax.add_artist(leg)
