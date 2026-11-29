@@ -71,7 +71,7 @@ export default function FitParamsSection({ rows, setRow, reset, preview }: FitPa
                 width={72}
                 placeholder={row.fixed ? "default" : "auto"}
                 aria-label={`Start value of ${row.name}`}
-                title="Starting value. Blank is automatic: the fit starts from a guess made from your data (the model's default when held)"
+                title="Starting value; blank is automatic, a guess made from your data (the model default when held)"
                 onChange={(v) => setRow(i, { start: v })}
               />
               <NumberField
