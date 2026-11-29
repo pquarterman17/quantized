@@ -74,6 +74,11 @@ const REAL = [
   ["peak", "cummax(B)"],
   ["top", "movmax(A, 1, 1)"],
   ["edge", "savgol(A, 3, 1, mirror)"], // a boundary mode: the script passes it to scipy
+  ["fill", "savgol(A, 3, 1, constant, -2.5)"], // the fill value: scipy's cval
+  ["pf", "percfilt(A, 3, 50, mirror)"], // the percentile and FFT filters: the script runs scipy / numpy
+  ["lowp", "fftlow(B, 0.3)"],
+  ["band", "fftband(A, 0.1, 0.4)"],
+  ["lo", "lowess(A, 0.8, 3)"], // against x; the script needs the statsmodels extra (in the dev group)
   ["avg3", "movavg(A, 1, 1)"], // the moving-window family, formerly app-only in a script
   ["sd3", "movsd(B, 1, 1)"],
   ["slp", "movslope(A, 2, 2)"],

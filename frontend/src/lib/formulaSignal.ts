@@ -13,7 +13,14 @@
 //                                  equally spaced. By default the ends repeat the first / last
 //                                  value (Origin's "Repeat" boundary; scipy mode="nearest"). The
 //                                  optional bare word is one of scipy's other modes: mirror,
-//                                  constant (pads 0), wrap, interp (polynomial fit of the edge window)
+//                                  constant (pads 0, or the plain number after it: `constant, -1.5`), wrap,
+//                                  interp (polynomial fit of the edge window)
+//
+//   percfilt(A, window, p[, mode[, fill]])   percentile filter (scipy.ndimage.percentile_filter); fftlow(A, cutoff)
+//   and fftband(A, low, high)                ideal FFT filters in cycles per row: see lib/formulaFilters.ts
+//
+//   lowess(A, frac, it)                      LOWESS of A against the sheet's x column (statsmodels' lowess, delta 0;
+//                                            it = the robustifying passes, 3 is statsmodels' default): lib/formulaLowess.ts
 //
 // The first argument is a bare column (not an expression, not rng() or A[i:j]: a
 // whole-column function has no row range to cut), the rest are plain unsigned
@@ -21,13 +28,15 @@
 // reads the same shape, never computes a different column than the app did.
 
 import type { ParserOps } from "./formulaRowFns";
-import { SAVGOL_MODES, SIGNAL_NAMES } from "./formulaStatNames";
+import { fftBand, percentileFilter } from "./formulaFilters";
+import { lowess } from "./formulaLowess";
+import { modeWordsOf, SIGNAL_NAMES } from "./formulaStatNames";
 import { movingWindow } from "./formulaStats";
 import type { FormulaFn, Tok } from "./formulaTypes";
 
 const finite = (v: number): boolean => Number.isFinite(v);
 const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && t.v === v;
-const ARITY: Record<string, number> = { movmax: 2, movmin: 2, savgol: 2, cummax: 0, cummin: 0, cumprod: 0 };
+const ARITY: Record<string, number> = { movmax: 2, movmin: 2, savgol: 2, cummax: 0, cummin: 0, cumprod: 0, percfilt: 2, fftlow: 1, fftband: 2, lowess: 2 };
 
 function whole(fname: string, what: string, v: number, min = 0): number {
   if (!Number.isInteger(v) || v < min) throw new Error(`${fname}(): ${what} must be a whole number, ${min} or more`);
@@ -102,13 +111,13 @@ function edgeFit(y: readonly number[], lo: number, window: number, order: number
 }
 
 /** Savitzky-Golay smoothing. `mode` is scipy's `savgol_filter` boundary mode (default: ends repeat the first / last value). */
-export function savgol(y: readonly number[], window: number, order: number, mode = "nearest"): number[] {
+export function savgol(y: readonly number[], window: number, order: number, mode = "nearest", cval = 0): number[] {
   const w = savgolWeights(window, order);
   const m = (window - 1) / 2;
   const n = y.length;
   const at = (i: number): number => {
     const k = padIndex(mode, i, n);
-    return k < 0 ? 0 : y[k];
+    return k < 0 ? cval : y[k];
   };
   return y.map((_, r) => {
     if (mode === "interp" && r < m) return edgeFit(y, 0, window, order, r);
@@ -117,7 +126,9 @@ export function savgol(y: readonly number[], window: number, order: number, mode
   });
 }
 
-const badMode = (v: string | number): string => `savgol(): unknown boundary mode "${v}"; use ${SAVGOL_MODES.join(", ")} (a bare word)`;
+const fillOnlyConstant = (fname: string): string => `${fname}(): a fill value goes only with the constant mode, e.g. constant, 1.5`;
+const badFill = (fname: string): string => `${fname}(): the fill value after constant must be a plain number, e.g. -1.5`;
+const badMode = (fname: string, v: string | number): string => `${fname}(): unknown boundary mode "${v}"; use ${modeWordsOf(fname).join(", ")} (a bare word)`;
 
 function checkSavgol(window: number, order: number, y: readonly number[]): void {
   whole("savgol", "window", window, 3);
@@ -126,6 +137,29 @@ function checkSavgol(window: number, order: number, y: readonly number[]): void 
   if (order >= window) throw new Error("savgol(): order must be smaller than window");
   if (window > y.length) throw new Error(`savgol(): window (${window}) is larger than the column (${y.length} rows)`);
   if (!y.every(finite)) throw new Error("savgol(): the column has blank cells; fill or remove them first");
+}
+
+function checkPercfilt(window: number, p: number, y: readonly number[]): void {
+  whole("percfilt", "window", window, 1);
+  if (window % 2 === 0) throw new Error("percfilt(): window must be odd");
+  if (window > y.length) throw new Error(`percfilt(): window (${window}) is larger than the column (${y.length} rows)`);
+  if (p > 100) throw new Error("percfilt(): p must be from 0 to 100");
+  if (!y.every(finite)) throw new Error("percfilt(): the column has blank cells; fill or remove them first");
+}
+
+function checkFft(fname: string, lo: number, hi: number, y: readonly number[]): void {
+  const what = fname === "fftlow" ? "cutoff must be above 0 and at most 0.5 (cycles per row)" : "low and high must satisfy 0 <= low < high <= 0.5 (cycles per row)";
+  if (!(fname === "fftlow" ? hi > 0 && hi <= 0.5 : lo >= 0 && lo < hi && hi <= 0.5)) throw new Error(`${fname}(): ${what}`);
+  if (y.length < 2) throw new Error(`${fname}(): needs at least 2 rows`);
+  if (!y.every(finite)) throw new Error(`${fname}(): the column has blank cells; fill or remove them first`);
+}
+
+function checkLowess(frac: number, it: number, y: readonly number[], x: readonly number[] | undefined): void {
+  if (!(frac > 0 && frac <= 1)) throw new Error("lowess(): frac must be above 0 and at most 1");
+  whole("lowess", "it", it, 0);
+  if (!x) throw new Error("lowess(): the sheet has no x column");
+  if (y.length < 3) throw new Error("lowess(): needs at least 3 rows");
+  if (!y.every(finite) || !x.every(finite)) throw new Error("lowess(): the column and x have blank cells; fill or remove them first");
 }
 
 /** `fname(` (name and paren eaten) as one of this family, or undefined. */
@@ -145,20 +179,43 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
     nums.push(n.v);
   }
   let mode: string | undefined;
-  if (fname === "savgol" && isOp(ops.peek(), ",")) {
+  let cval = 0;
+  if (modeWordsOf(fname).length && isOp(ops.peek(), ",")) {
     ops.eat();
     const w = ops.eat();
-    if (w.t !== "name" || !SAVGOL_MODES.includes(w.v)) throw new Error(badMode(w.v));
+    if (w.t !== "name" || !modeWordsOf(fname).includes(w.v)) throw new Error(badMode(fname, w.v));
     mode = w.v;
+    if (isOp(ops.peek(), ",")) { // `constant, -1.5`: the fill value (scipy cval)
+      if (mode !== "constant") throw new Error(fillOnlyConstant(fname));
+      ops.eat();
+      const neg = isOp(ops.peek(), "-");
+      if (neg) ops.eat();
+      const v = ops.eat();
+      if (v.t !== "num") throw new Error(badFill(fname));
+      cval = neg ? -v.v : v.v;
+    }
   }
   if (!isOp(ops.peek(), ")")) throw new Error(ARITY[fname] ? `${fname}() takes the column and ${ARITY[fname]} plain numbers` : `${fname}() takes just a column`);
   ops.expectOp(")");
   const col = t.v;
   const memo = new WeakMap<readonly number[], number[]>();
-  const compute = (y: readonly number[]): number[] => {
+  const compute = (y: readonly number[], x?: readonly number[]): number[] => {
     if (fname === "savgol") {
       checkSavgol(nums[0], nums[1], y);
-      return savgol(y, nums[0], nums[1], mode);
+      return savgol(y, nums[0], nums[1], mode, cval);
+    }
+    if (fname === "percfilt") {
+      checkPercfilt(nums[0], nums[1], y);
+      return percentileFilter(y, nums[0], nums[1], mode, cval);
+    }
+    if (fname === "lowess") {
+      checkLowess(nums[0], nums[1], y, x);
+      return lowess(x!, y, nums[0], nums[1]);
+    }
+    if (fname === "fftlow" || fname === "fftband") {
+      const [lo, hi] = fname === "fftlow" ? [0, nums[0]] : nums;
+      checkFft(fname, lo, hi, y);
+      return fftBand(y, lo, hi);
     }
     if (fname === "movmax" || fname === "movmin") return movingWindow(fname === "movmax" ? "max" : "min", y, whole(fname, "back", nums[0]), whole(fname, "forward", nums[1]));
     return running(fname as "cummax" | "cummin" | "cumprod", y);
@@ -168,7 +225,7 @@ export function tryParseSignalCall(fname: string, ops: ParserOps, consts: Record
     const y = ex.columns[col];
     if (!y) throw new Error(`unknown variable "${col}"`);
     let out = memo.get(y);
-    if (!out) memo.set(y, (out = compute(y)));
+    if (!out) memo.set(y, (out = compute(y, ex.columns.x)));
     return out[ex.row] ?? NaN;
   };
 }

@@ -17,7 +17,7 @@ import { compileFormula } from "./formula";
 import { COMPLEX_NAMES } from "./formulaComplexNames";
 import { DIST_NAMES } from "./formulaDistNames";
 import { CONSTS, FUNCS } from "./formulaFuncs";
-import { HEADLESS_STAT_NAMES, SAVGOL_MODES, SIGNAL_NAMES } from "./formulaStatNames";
+import { HEADLESS_STAT_NAMES, modeWordsOf, SIGNAL_NAMES } from "./formulaStatNames";
 import { tokenize } from "./formulaTokenize";
 import type { Tok } from "./formulaTypes";
 import { WAVE2_NAMES } from "./formulaWave2Names";
@@ -57,8 +57,8 @@ export function headlessFormulaProblem(expr: string): string | null {
     if (t.t === "str") return "it uses quoted text (col(), sheet(), fit())";
     if (t.t === "op" && !OPS.has(t.v)) return `it uses "${t.v}" (comparisons, conditionals and row indexing)`;
     if (t.t !== "name") continue;
-    // savgol's boundary word (`savgol(A, 5, 2, mirror)`): the call's own fourth argument, nowhere else.
-    if (SAVGOL_MODES.includes(t.v) && toks[i - 8]?.v === "savgol" && toks[i - 1]?.v === ",") continue;
+    // savgol / percfilt's boundary word (`savgol(A, 5, 2, mirror)`): the call's own fourth argument, nowhere else.
+    if (modeWordsOf(toks[i - 8]?.v).includes(t.v) && toks[i - 1]?.v === ",") continue;
     if (HEADLESS_STAT_NAMES.has(t.v) && next?.v === "(" && !plainNumberArgs(toks, i)) return `${t.v}() takes a bare column and plain numbers to run in a script (the app also takes expressions)`;
     if (next?.t === "op" && next.v === "(") {
       if (APP_ONLY.has(t.v) || !(Object.hasOwn(FUNCS, t.v) || DIST_NAMES.has(t.v) || WAVE2_NAMES.has(t.v) || SIGNAL_NAMES.has(t.v) || HEADLESS_STAT_NAMES.has(t.v) || COMPLEX_NAMES.has(t.v))) return `it calls ${t.v}()`;

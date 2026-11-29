@@ -17,7 +17,7 @@ import { ROW_FUNCS } from "./formulaRefs";
 import { COMPLEX_NAMES } from "./formulaComplexNames";
 import { DIST_NAMES } from "./formulaDistNames";
 import { MATH_FUNCS, SPECIAL_NAMES, TEXT_NAMES } from "./formulaMath";
-import { isStatOrSignal, SAVGOL_MODES } from "./formulaStatNames";
+import { isStatOrSignal, modeWordsOf } from "./formulaStatNames";
 import { LOOKUP_NAMES, WAVE2_NAMES } from "./formulaWave2Names";
 import { syntaxError, tokenize } from "./formulaTokenize";
 import { COMPARE_OPS, type Tok } from "./formulaTypes";
@@ -220,7 +220,7 @@ export function parseExpr(src: string): Node {
   function textArg(fn: string): Node {
     const t = peek();
     if (t?.t === "str") return { k: "str", v: text() };
-    if (fn === "savgol" && t?.t === "name" && SAVGOL_MODES.includes(t.v) && isOp(peek(1), ")")) { // savgol's boundary word, not a column (printed bare)
+    if (t?.t === "name" && modeWordsOf(fn).includes(t.v) && (isOp(peek(1), ")") || (t.v === "constant" && isOp(peek(1), ",")))) { // savgol / percfilt's boundary word, not a column (printed bare)
       pos++;
       return { k: "str", v: t.v };
     }
@@ -430,7 +430,7 @@ export function printExpr(n: Node): string {
     case "textcmp":
       return `${n.textCol ? `col(${quote(n.ref)})` : n.ref} ${n.op} ${quote(n.value)}`;
     case "textfn":
-      return `${n.fn}(${n.args.map((a, i) => (n.fn === "savgol" && i === 3 && a.k === "str" ? a.v : printExpr(a))).join(", ")})`;
+      return `${n.fn}(${n.args.map((a, i) => (modeWordsOf(n.fn).length > 0 && i === 3 && a.k === "str" ? a.v : printExpr(a))).join(", ")})`;
     case "str":
       return quote(n.v);
     case "textcol":
