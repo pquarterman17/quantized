@@ -26,6 +26,8 @@ import {
 import { PEAK_WIZARD_WINDOW_ID } from "./usePeakCandidates";
 import { usePeakWizard, WIZARD_STEPS } from "./usePeakWizard";
 import WizardInputLine from "./WizardInputLine";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import PeakBatchView from "./PeakBatchView";
 import PeakWizardByLevel from "./PeakWizardByLevel";
 import { fitRunningBlock } from "./peakNavGate";
@@ -37,6 +39,7 @@ export default function PeakWizardPanel() {
   const baselineIsFitted = useApp((s) => Boolean(s.baselineOverlay?.fitOf));
   const setPeakOverlay = useApp((s) => s.setPeakOverlay);
   const w = usePeakWizard();
+  const plotX = useApp((s) => s.xKey);
   // "Open in Peak batch" (lane RO2): show Batch mode, and remount it per session so it seeds afresh.
   const reopenNonce = useReopenScope("peak-batch");
   const [mode, setMode] = useState<"wizard" | "batch">(reopenNonce ? "batch" : "wizard");
@@ -103,6 +106,9 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
+          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range"
+            xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
+            dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
           {/* Step chips: click to jump (state persists across steps). One
               line (UX-F): an inactive chip shows only its number (shell.css);

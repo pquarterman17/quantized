@@ -43,10 +43,10 @@ beforeEach(() => {
 });
 
 describe("BaselineBatchSection", () => {
-  it("states that the batch row rule differs from the single Estimate (excluded rows left out vs every row)", () => {
+  it("states that the batch table and the single Estimate share one row rule (excluded rows always left out)", () => {
     render(<BaselineBatchSection b={{ method: "als", params }} />);
     expect(screen.getByTestId("baseline-batch-rows-note")).toHaveTextContent(
-      /batch table above leaves out excluded and filtered-out rows.*single Estimate and .Apply to N selected. use every row/,
+      /left out of the batch table, the single Estimate and .Apply to N selected. alike/,
     );
     expect(screen.getByRole("button", { name: /^Input for batch runs/ })).toBeInTheDocument();
   });

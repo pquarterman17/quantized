@@ -21,6 +21,9 @@ export const RANGE_TOOLS: ReadonlySet<string> = new Set([
   "statschooser",
   "multivar",
   "stats-tests",
+  "baseline",
+  "curve-measure",
+  "peakwizard",
 ]);
 
 /** Drop the pre-picked range and rows from a fresh capture, then carry the user's

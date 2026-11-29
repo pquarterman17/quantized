@@ -15,6 +15,8 @@ import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchMessage, WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import BaselineInputSummary from "./BaselineInputSummary";
 import BaselineBatchSection from "./BaselineBatchSection";
 import BaselineByLevel from "./BaselineByLevel";
@@ -86,6 +88,7 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
 
 function BaselinePanelBody() {
   const setOpen = useApp((s) => s.setBaselineOpen);
+  const plotX = useApp((s) => s.xKey);
   const {
     active, method, params, baseline, busy, error, anchors, binding,
     setMethod, setParams, compute, subtract, subtractDisabledReason, clear, pickRegion, clearAnchors, applyAnchors,
@@ -112,6 +115,11 @@ function BaselinePanelBody() {
       {binding ? <BaselineInputSummary binding={binding} /> : (
         <div className="qzk-hint" style={{ marginTop: 6 }}>Select a plotted Y channel</div>
       )}
+      <AnalysisRangeSection
+        toolId="baseline" active={active} noun="Baseline range" testId="baseline-range"
+        xName={active && binding ? columnName(active, binding.xKey) : undefined}
+        dragDisabled={active && binding ? plotXMismatch(active, binding.xKey, plotX) : undefined}
+      />
 
       <div
         style={{

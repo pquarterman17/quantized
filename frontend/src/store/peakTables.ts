@@ -206,12 +206,14 @@ export async function publishBuiltPeakTable(
   stillCurrent: () => boolean = () => true,
   yKey?: number | null,
   xKey?: number | null,
+  rowIds?: readonly number[],
 ): Promise<{ table: PeakTable } | { reason: string }> {
   await useApp.getState().resolveDataset(fitDataset.id);
   const ds = useApp.getState().datasets.find((d) => d.id === fitDataset.id);
   if (!ds) return { reason: "the dataset is no longer available" };
-  const fingerprint = peakDataFingerprint(fitDataset);
-  if (ds.pending || fitDataset.pending || (ds !== fitDataset && peakDataFingerprint(ds) !== fingerprint)) {
+  // A fit over a chosen range is fingerprinted over exactly its rows (as Peaks' own tables are).
+  const fingerprint = peakDataFingerprint(fitDataset, rowIds);
+  if (ds.pending || fitDataset.pending || (ds !== fitDataset && peakDataFingerprint(ds, rowIds) !== fingerprint)) {
     return { reason: "the dataset's data changed since this fit (or only a preview had loaded) — re-fit, then publish" };
   }
   if (!stillCurrent()) return { reason: PUBLISH_SUPERSEDED };

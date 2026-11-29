@@ -50,7 +50,12 @@
 // NESTED KEY `PeakTable.provenance.fitRange` (Peaks' chosen subset range; lib/peakTable.ts): SAFE-DROP, classified by
 // hand against `git show v0.45.0:frontend/src/lib/peakTable.ts`. Its sanitizePeakTable builds `provenance` key by key and
 // reads `rowIds` but not `fitRange`, so it drops the range on open + save and still keeps the exact rows fitted; only the
-// range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated.
+// range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
+// model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
+//
+// NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
+// result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
+// `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that

@@ -29,6 +29,7 @@ import {
   type PeakErrField,
   type PeakTable,
   type PeakTableEntry,
+  type PeakTableProvenance,
 } from "../../../lib/peakTable";
 import { carriedExclusions, nextPeakId, xChannelIdentity } from "../../../lib/peakTableFit";
 import type { Dataset } from "../../../lib/types";
@@ -55,6 +56,9 @@ export interface ModelFitPublishContext {
   bgAtCenter: readonly number[];
   /** `peakDataFingerprint` of the dataset the fit RAN on. */
   fingerprint: string;
+  /** The exact source rows a chosen range kept, and the range (`fingerprint` is then over those rows). */
+  rowIds?: number[];
+  fitRange?: PeakTableProvenance["fitRange"];
   /** Injected so tests are deterministic; defaults to `new Date()`. */
   now?: Date;
 }
@@ -206,6 +210,8 @@ export function peakTableFromModelFit(
       wavelengthA: wavelengthFromMetadata(ds.data.metadata),
       ...xChannelIdentity(ds.data, ctx.xKey),
       fingerprint: ctx.fingerprint,
+      ...(ctx.rowIds ? { rowIds: [...ctx.rowIds] } : {}),
+      ...(ctx.fitRange ? { fitRange: { ...ctx.fitRange } } : {}),
       fittedAt: (ctx.now ?? new Date()).toISOString(),
       producer: "model_fit",
       engine: "peak_model_fit",

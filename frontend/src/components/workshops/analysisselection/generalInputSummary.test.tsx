@@ -47,11 +47,11 @@ beforeEach(() => {
 });
 
 describe("general tools show the shared summary", () => {
-  it("Baseline: every row is used, and the line says the excluded one is included", () => {
+  it("Baseline: the analysis view is used, and the line says the excluded one is left out", () => {
     render(<BaselinePanel />);
     const line = screen.getByLabelText("Analysis input");
-    expect(line).toHaveTextContent("Input: run.dat · X: Energy (eV) · Y: alpha (1/cm) · 4 of 4 rows");
-    expect(line).toHaveTextContent("Excluded and filtered-out rows are included (1 excluded row, 0 filtered-out rows).");
+    expect(line).toHaveTextContent("Input: run.dat · X: Energy (eV) · Y: alpha (1/cm) · 3 of 4 rows");
+    expect(line).toHaveTextContent("Excluded and filtered-out rows are left out (1 excluded row, 0 filtered-out rows).");
   });
 
   it("Optical gap: the analysis view is used, and the line says the excluded row is left out", () => {

@@ -17,6 +17,7 @@ import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysissel
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { peakInputs } from "../peaks/peakInputs";
+import { BASELINE_RANGE_NOUN, MIN_BASELINE_POINTS } from "../../../lib/baselineRangeReplay";
 import { callBaseline } from "./baselineCall";
 import { BASELINE_SUMMARY_HEADERS, baselineSummary } from "./baselineSummary";
 import type { BaselineState } from "./useBaseline";
@@ -25,7 +26,7 @@ export default function BaselineBatchSection({ b }: { b: Pick<BaselineState, "me
   useToolAnalysisSelection("baseline"); // seeds / keeps this tool's selection
   const { method, params } = b;
   const runItem = useCallback(async (dataset: Dataset, selection: AnalysisSelectionItem): Promise<AnalysisBatchOutcome> => {
-    const inputs = peakInputs(dataset, selection.xKey, selection.yKeys, null, selection);
+    const inputs = peakInputs(dataset, selection.xKey, selection.yKeys, null, selection, { noun: BASELINE_RANGE_NOUN, min: MIN_BASELINE_POINTS });
     if (inputs.refusal) throw new Error(inputs.refusal);
     if (inputs.x.length < 3) throw new Error("No usable finite X/Y pairs are available to estimate a baseline.");
     const { baseline } = await callBaseline(method, inputs.x, inputs.y, params, []);
@@ -40,8 +41,8 @@ export default function BaselineBatchSection({ b }: { b: Pick<BaselineState, "me
   return <>
     <AnalysisInputReview toolId="baseline" singleY supportsBatch heading="Input for batch runs" />
     <p className="qzk-analysis-input-line-note" data-testid="baseline-batch-rows-note">
-      The batch table above leaves out excluded and filtered-out rows. The single Estimate and
-      “Apply to N selected” use every row of each worksheet.
+      Excluded and filtered-out rows are left out of the batch table, the single Estimate and
+      “Apply to N selected” alike; a baseline range, when set, narrows all three.
     </p>
     {blocked && <p className="qzk-analysis-input-issue error">{blocked}</p>}
     <AnalysisBatchControls
