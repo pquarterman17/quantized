@@ -36,7 +36,8 @@ describe("hysteresisInputs", () => {
     const rows = hysteresisInputs(DS, null, [0], null, item({ rowIds: [0, 1, 4] }));
     expect(rows).toMatchObject({ ok: true, h: [-1, 2] });
     const range = hysteresisInputs(DS, null, [0], null, item({ range: { lo: -0.5, hi: 1.5, source: "manual" } }));
-    expect(range).toMatchObject({ ok: true, h: [0, 1] });
+    // A chosen range is checked for the points the loop needs (20): the two rows left are refused, not widened.
+    expect(range).toEqual({ ok: false, reason: "The hysteresis range holds 2 points, fewer than the 20 the analysis needs." });
     expect(vi.mocked(resolveAnalysisInputs)).toHaveBeenCalledWith(expect.objectContaining({ policy: ROW_POLICY.selection }));
   });
 

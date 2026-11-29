@@ -8,6 +8,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { taucFit, type TaucResult, type TaucSignal, type TaucXUnit, type TransitionKind } from "../../../lib/api/analysisExtras";
 import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { fitRangeRecord, fitRangeSet } from "../../../lib/analysisRangeRule";
+import { selectionItemForTool } from "../../../store/analysisSelection";
+import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange";
+import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
+import { itemOnPicks, taucSubsetColumns } from "./opticalGapRows";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { rowRangeKey } from "../../../lib/rangedView";
 import type { DataStruct } from "../../../lib/types";
@@ -124,9 +129,21 @@ export function useOpticalGap(): OpticalGapState {
   const xCol = validPick(columns, picks[0], -1);
   const yCol = validPick(columns, picks[1], 0);
   // The shared input contract: the analysis view of the picked X and Y (the fit loads through it too).
-  const inputs = useAnalysisInputs({ xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.analysisView });
+  // The tool's own selection (never the focused window's): its subset range lives on the item for this worksheet.
+  const own = useToolAnalysisSelection("optical-gap");
+  const item = useMemo(() => {
+    const found = active ? own?.items.find((entry) => entry.datasetId === active.id) : undefined;
+    return found ? itemOnPicks(found, xCol, yCol) : null;
+  }, [own, active, xCol, yCol]);
+  // "Open in Optical gap" on a result fitted over a range: reopen on it. It is applied once, and the fit's own
+  // predicate (opticalGapRows) refuses it, with the reason, when it no longer fits the worksheet.
+  useSeedRecordedRange("optical-gap", active?.id, seed?.fitRange as { x?: unknown; rows?: unknown } | undefined, own);
+  const inputs = useAnalysisInputs(item
+    ? { selection: item, xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.selection }
+    : { xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.analysisView });
+  const rangeKey = JSON.stringify([fitRangeRecord(item), item?.rowIds ?? null]);
   const fingerprint = useMemo(() => (active && !active.pending ? analysisDataFingerprint(active) : "pending"), [active]);
-  const key = [active?.id, fingerprint, rowRangeKey(inputs.ok ? inputs.rowRange : null), xCol, yCol, xUnit, signal, percent, thickness, kind, eMin, eMax].join(":");
+  const key = [active?.id, fingerprint, rowRangeKey(inputs.ok ? inputs.rowRange : null), rangeKey, xCol, yCol, xUnit, signal, percent, thickness, kind, eMin, eMax].join(":");
   const result = stored && stored.key === key ? stored.res : null;
   const liveKey = useLatestRef(key);
   const settingsKey = JSON.stringify([xCol, yCol, xUnit, signal, percent, thickness, kind, eMin, eMax]);
@@ -196,8 +213,17 @@ export function useOpticalGap(): OpticalGapState {
         if (settingsRef.current !== clickSettings) return; // changed while the book loaded: this request carries the old ones
         launchKey = liveKey.current;
       }
-      const got = await load(active.id, [xCol, yCol]);
-      const [x, y] = got.columns;
+      // A chosen range reads the tool's own subset (refused when it no longer fits); else the whole analysis view.
+      const live = selectionItemForTool("optical-gap", active.id);
+      let x: number[];
+      let y: number[];
+      if (live && (fitRangeSet(live) || live.rowIds !== null)) {
+        const ds = await resolveDataset(active.id);
+        if (!ds) throw new Error("The worksheet is no longer available; nothing was run.");
+        [x, y] = taucSubsetColumns(ds, live, xCol, yCol, lo !== null || hi !== null) as [number[], number[]];
+      } else {
+        [x, y] = (await load(active.id, [xCol, yCol])).columns as [number[], number[]];
+      }
       const res = await taucFit({
         x,
         y,
@@ -230,6 +256,7 @@ export function useOpticalGap(): OpticalGapState {
     xKey: xCol < 0 ? null : xCol, // -1 is the time axis (C9)
     settings: {
       xCol, yCol, xUnit, signal, percent, thickness, kind, eMin, eMax,
+      ...(fitRangeSet(item) ? { fitRange: fitRangeRecord(item) } : {}),
       eg: result.eg, egSe: result.eg_se, window: [result.e_min, result.e_max], n: result.energy.length,
     },
     status: `added the Tauc data (Eg = ${result.eg.toFixed(3)} eV)`,

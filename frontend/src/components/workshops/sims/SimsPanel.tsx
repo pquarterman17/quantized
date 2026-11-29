@@ -21,6 +21,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { SIMS_LENGTH_UNITS, SIMS_SMOOTH_METHODS, SIMS_TIME_UNITS, type SimsSmoothMethod } from "../../../lib/transformSims";
 import { xExtent } from "../../../lib/plotDecimate";
+import { clearSelectionForTool } from "../../../store/analysisSelection";
 import { useSimsDialog, type SimsTab } from "../../../store/simsDialog";
 import { useApp } from "../../../store/useApp";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -276,7 +277,7 @@ function SimsWorkshop({ initialTab }: { initialTab: SimsTab }) {
   const pane = (t: SimsTab, node: ReactNode) =>
     visited.includes(t) ? <div hidden={tab !== t} style={{ marginTop: 8 }}>{node}</div> : null;
   return (
-    <ToolWindow id="sims" title="SIMS depth profile" width={380} onClose={close}>
+    <ToolWindow id="sims" title="SIMS depth profile" width={380} onClose={() => { clearSelectionForTool("sims"); close(); }}>
       {!hasData ? (
         <div className="qzk-helptext" style={faint}>Load a SIMS profile to process.</div>
       ) : (

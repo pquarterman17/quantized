@@ -4,6 +4,9 @@
 // Reports. Thin — the logic lives in useSimsRegion, the formulas in
 // calc.sims_region.
 
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
+import { useApp } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import TransformWarningList from "../../overlays/TransformWarningList";
 import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -13,6 +16,7 @@ import type { TransformWarning } from "../../../lib/transformWarnings";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import { SIMS_THRESHOLD_MODE_OPTIONS } from "./simsOptions";
+import { SIMS_RANGE_NOUN } from "./simsRegionRange";
 import SimsRegionBatchSection from "./SimsRegionBatchSection";
 import { useSimsRegion, type SimsRegionState, type ThresholdMode } from "./useSimsRegion";
 
@@ -83,6 +87,7 @@ function Results({ r }: { r: SimsRegionState }) {
 
 export default function SimsRegionView({ active }: { active: boolean }) {
   const r = useSimsRegion(active);
+  const plotX = useApp((s) => s.xKey);
   const f = r.form;
   return (
     <div>
@@ -94,6 +99,8 @@ export default function SimsRegionView({ active }: { active: boolean }) {
         value={r.datasetId}
         onChange={(e) => r.setDatasetId(e.target.value)}
       />
+      <AnalysisRangeSection toolId="sims" active={active ? r.profile : null} noun={SIMS_RANGE_NOUN} testId="sims-range"
+        xName={r.profile ? columnName(r.profile, null) : undefined} dragDisabled={r.profile ? plotXMismatch(r.profile, null, plotX) : undefined} />
       <label className="qzk-field-lbl" style={gap}>Region ({r.xName})</label>
       <div style={row}>
         <NumberField aria-label="Region from" value={f.lo} onChange={(v) => r.setForm({ lo: v })} width={80} />

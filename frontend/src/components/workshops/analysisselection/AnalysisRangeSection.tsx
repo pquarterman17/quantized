@@ -20,8 +20,10 @@ const note = { color: "var(--text-faint)", fontSize: "var(--font-size-sm)" } as 
 const text = (n: number | undefined, plus = 0): string => (n === undefined || !Number.isFinite(n) ? "" : String(n + plus));
 
 /** One From / To pair, applied once both hold numbers. */
-function Pair({ label, lo, hi, step, onChange }: {
+function Pair({ label, shown = label, lo, hi, step, onChange }: {
   label: string;
+  /** The visible name (a tool whose X is a named column says which); the accessible name stays `label`. */
+  shown?: string;
   lo: string;
   hi: string;
   step: string;
@@ -29,7 +31,7 @@ function Pair({ label, lo, hi, step, onChange }: {
 }) {
   return (
     <div style={box}>
-      <label className="qzk-field-lbl" style={{ margin: 0 }}>{label} From
+      <label className="qzk-field-lbl" style={{ margin: 0 }}>{shown} From
         <input className="qz-input" type="number" step={step} aria-label={`${label} from`} value={lo} placeholder="first" onChange={(e) => onChange(e.target.value, hi)} />
       </label>
       <label className="qzk-field-lbl" style={{ margin: 0 }}>To
@@ -50,10 +52,15 @@ export interface AnalysisRangeSectionProps extends RangeOptions {
   /** Tool-specific lines at the bottom (Curve Fit's "extend the curve" toggle). */
   footer?: ReactNode;
   testId?: string;
+  /** Why a drag on the main plot (and every offer read off it) cannot fill this tool's X range: the plot's X is not
+   *  the column the tool reads. Set, the plot-driven controls are disabled with this as their tooltip. */
+  dragDisabled?: string;
+  /** The name of the column the tool's X range is read on, shown on the typed X boxes. */
+  xName?: string;
 }
 
-export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId }: AnalysisRangeSectionProps) {
-  const r = useAnalysisRange(toolId, active, { noun, rowsOnly });
+export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled, xName }: AnalysisRangeSectionProps) {
+  const r = useAnalysisRange(toolId, active, { noun, rowsOnly, edgesOff: !!dragDisabled });
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"x" | "rows">(rowsOnly || r.rowRange ? "rows" : "x");
   const [xLo, setXLo] = useState(text(r.range?.lo));
@@ -131,18 +138,18 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
             </div>
           )}
           {shown === "x"
-            ? <Pair label="X" lo={xLo} hi={xHi} step="any" onChange={typedX} />
+            ? <Pair label="X" shown={xName ? `X (${xName})` : "X"} lo={xLo} hi={xHi} step="any" onChange={typedX} />
             : <Pair label="Row" lo={rowFrom} hi={rowTo} step="1" onChange={typedRows} />}
           {unapplied && !r.problem && <div style={note}>Not applied yet: enter both ends.</div>}
           <div style={box}>
-            {!rowsOnly && <Button size="sm" title="Drag across the data on the main plot; the X From / To boxes take the drag" onClick={r.arm}>Drag on plot</Button>}
+            {!rowsOnly && <Button size="sm" disabled={!!dragDisabled} title={dragDisabled ?? "Drag across the data on the main plot; the X From / To boxes take the drag"} onClick={r.arm}>Drag on plot</Button>}
             {r.armed && <span role="status" style={note}>Drag across the data on the plot… <Button size="sm" variant="ghost" onClick={r.cancel}>Cancel</Button></span>}
-            {!rowsOnly && <Button size="sm" variant="ghost" disabled={!r.visible} title={r.visible ? "Use the X range the plot shows now" : "The plot shows all the data"} onClick={r.useVisible}>Use visible range</Button>}
+            {!rowsOnly && <Button size="sm" variant="ghost" disabled={!r.visible || !!dragDisabled} title={dragDisabled ?? (r.visible ? "Use the X range the plot shows now" : "The plot shows all the data")} onClick={r.useVisible}>Use visible range</Button>}
             <Button size="sm" variant="ghost" disabled={!r.range && !r.rowRange && !r.item.rowIds} onClick={r.clear}>Whole data</Button>
           </div>
           {r.offers.length > 0 && (
             <div style={box}>
-              {r.offers.map((offer) => <Button key={offer.label} size="sm" variant="ghost" onClick={offer.apply}>{offer.label}</Button>)}
+              {r.offers.map((offer) => <Button key={offer.label} size="sm" variant="ghost" disabled={!!dragDisabled} title={dragDisabled} onClick={offer.apply}>{offer.label}</Button>)}
             </div>
           )}
           {extras}

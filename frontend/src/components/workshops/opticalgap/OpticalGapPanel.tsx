@@ -15,8 +15,11 @@ import { NumberField } from "../../primitives/NumberField";
 import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
+import { useActiveDataset, useApp } from "../../../store/useApp";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import SmallUPlot from "../SmallUPlot";
 import { pickOptions } from "../analysisextras/columnPicks";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import AnalysisInputSummary from "../analysisselection/AnalysisInputSummary";
 import OpticalGapBatchSection from "./OpticalGapBatchSection";
 import OpticalGapByLevel from "./OpticalGapByLevel";
@@ -30,6 +33,8 @@ const OpticalGapPresetBar = lazyRegion(() => import("./OpticalGapPresetBar"), "P
 function OpticalGapPanelBody() {
   const hide = useAnalysisExtras((s) => s.hide);
   const g = useOpticalGap();
+  const active = useActiveDataset();
+  const plotX = useApp((s) => s.xKey);
   const opts = pickOptions(g.columns);
   const r = g.result;
   const payload = useMemo(() => (r ? taucPayload(r, g.yLabel) : null), [r, g.yLabel]);
@@ -44,6 +49,8 @@ function OpticalGapPanelBody() {
         <>
           <OpticalGapPresetBar g={g} />
           <AnalysisInputSummary inputs={g.inputs} />
+          <AnalysisRangeSection toolId="optical-gap" active={active} noun="Optical gap range" testId="optical-gap-range"
+            xName={active ? columnName(active, g.xCol) : undefined} dragDisabled={active ? plotXMismatch(active, g.xCol, plotX) : undefined} />
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
             <div>
               <label className="qzk-field-lbl">Spectrum X</label>

@@ -10,7 +10,7 @@ import type { AnalysisSelection } from "../lib/analysisSelection";
 /** The tools that show the shared range section. A family lane adds its tool id here
  *  (and nowhere else) when it adopts the section; a tool not listed keeps the plot's
  *  pre-picked range, as before. */
-export const RANGE_TOOLS: ReadonlySet<string> = new Set(["curvefit", "peaks"]);
+export const RANGE_TOOLS: ReadonlySet<string> = new Set(["curvefit", "peaks", "hysteresis", "optical-gap", "sims"]);
 
 /** Drop the pre-picked range and rows from a fresh capture, then carry the user's
  *  own range over from the selection it replaces. */
