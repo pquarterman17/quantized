@@ -74,7 +74,7 @@ describe("Fit Y by X saved result reopened with the tool closed", () => {
     const saved = await savedUnderRows();
     useAnalysisSelection.getState().updateItem("tg", { rowRange: null });
     await reopen(saved);
-    await waitFor(() => expect(anovaMock).toHaveBeenCalled());
+    await waitFor(() => expect(sent()).toEqual(GROUPS)); // settled on the recorded rows
     for (const call of anovaMock.mock.calls) for (const v of (call[0] as number[][]).flat()) expect(GROUPS.flat()).toContain(v);
   });
 
