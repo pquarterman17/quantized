@@ -6,7 +6,7 @@ import { useEffect, useMemo } from "react";
 
 import { rangeAsItem, rangedInput, signalRangeOf, signalRangeSet, type RangedInput, type SignalRange } from "../../../lib/signalRange";
 import type { Dataset } from "../../../lib/types";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 
 /** The window id, which is also the range tool's id. */
@@ -24,9 +24,16 @@ export interface SignalRangeState {
   restore: (range: SignalRange) => void;
 }
 
-/** `need` is the fewest points the picked operation reads. */
+/** Mount ONCE, in the window itself: a fresh open starts on the whole data, and this seeds (and clears) the tool's
+ *  selection slot. The bodies that come and go inside the window (filters, spectrogram) only READ it through
+ *  `useSignalRange`, so picking another operation keeps the range. */
+export function useSignalRangeSeed(): void {
+  useToolAnalysisSelection(SIGNAL_TOOL);
+}
+
+/** The window's range and its subset; `need` is the fewest points the picked operation reads. Read-only. */
 export function useSignalRange(active: Dataset | null, need: number): SignalRangeState {
-  const selection = useToolAnalysisSelection(SIGNAL_TOOL);
+  const selection = useAnalysisSelection((state) => toolSelectionOf(state, SIGNAL_TOOL));
   const update = useAnalysisSelection((state) => state.updateItem);
   const item = active ? selection?.items.find((entry) => entry.datasetId === active.id) ?? null : null;
   // The tool's X is the worksheet's own X column, whatever the plot shows.

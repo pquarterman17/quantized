@@ -36,7 +36,7 @@ import SignalInputSummary from "./SignalInputSummary";
 import SignalScopeAndBy from "./SignalScopeAndBy";
 import SignalUncertaintyControls from "./SignalUncertaintyControls";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
-import { SIGNAL_TOOL, useSignalRange } from "./useSignalRange";
+import { SIGNAL_TOOL, useSignalRange, useSignalRangeSeed } from "./useSignalRange";
 import { blankOutside, correctionNeed, SPECTRAL_NEED } from "../../../lib/signalRange";
 import {
   DEFAULT_SIGNAL_SETTINGS,
@@ -129,6 +129,7 @@ export default function SignalProcessingPanel() {
 
   // The shared subset range: a range set reads the analysis view (exclusions stay excluded), whatever the row option says.
   const need = spectral ? SPECTRAL_NEED : correctionNeed(operationLabel(settings.operation), settings.smoothWindow, settings.detrendOrder);
+  useSignalRangeSeed();
   const sr = useSignalRange(active, need);
   const useRows = settings.useAllRows && !sr.range;
   const inputData = useMemo(() => active ? sr.ranged?.input ?? signalInputData(active, useRows) : undefined, [active, sr.ranged, useRows]);

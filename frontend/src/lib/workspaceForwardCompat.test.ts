@@ -10,6 +10,7 @@
 // The ratchet: one FEATURES case per gated entry of the classification maps
 // (a new gated field without a case fails here), and a kitchen-sink save whose
 // every key path 0.34 never wrote must belong to a classified field.
+import { makeStep } from "./pipelineStep";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toFitTemplate } from "./fitTemplates";
@@ -268,6 +269,17 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   // Item 7: nested recipe fields (workspaceRecipeCompat.ts).
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
+  // Lane range-signal: the subset range a signal transform ran on. v0.45.0 drops it and re-runs on the whole data.
+  "SpectralRecipe.fitRange": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ fitRange: { x: [1, 2] } }) }); },
+  "CorrectionRecipe.fitRange": (ws) => {
+    const recipe = { kind: "signal-correction", version: 1, operation: "Detrend", xUnit: "", channels: [{ index: 0, label: "R1", unit: "" }], params: { signalChannels: [0], detrendOrder: 1 }, inputRows: "analysis-view", fitRange: { rows: [1, 8] } };
+    Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe as never });
+  },
+  "RangedStep.sigop": (ws) => { ws.macroSteps = [...(ws.macroSteps ?? []), makeStep("transform", "Median", "", { op: "sigop", method: "median", channels: [0], args: { window: 5 }, fitRange: { x: [1, 2] } })]; },
+  "RangedStep.spectrogram": (ws) => {
+    ws.macroSteps = [...(ws.macroSteps ?? []), makeStep("transform", "Spectrogram", "", { op: "spectrogram", channel: 0, segment_len: 8, window: "hann", overlap: 0.5, scaling: "psd", detrend: "mean", resample: false, fitRange: { rows: [0, 20] } })];
+  },
+  "RangedStep.resample": (ws) => { ws.macroSteps = [...(ws.macroSteps ?? []), makeStep("transform", "Resample", "", { op: "resample", mode: "n_points", nPoints: 5, method: "linear", outOfRange: "nan", sortUnsorted: false, fitRange: { x: [1, 2] } })]; },
   // A saved polygon ROI (the map's Polygon tool): a kind v0.34.0 and v0.45.0 skip when they read `savedRois`.
   "RoiDef.kind=polygon": (ws) => {
     ws.savedRois = [...(ws.savedRois ?? []), {
@@ -843,6 +855,9 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     // A saved result is v0.34 structure (the frozen file holds none, so its paths look new); only the recorded
     // row range inside its free-form `parameters` is new, and it is gated by name (OG20, workspaceValueGates).
     if (p.startsWith("$.analysisResults[]")) { if (/\.parameters\.rowRange(\.|$)/.test(p)) classified.push("AnalysisResult.parameters.rowRange=gated"); continue; }
+    // A pipeline step's params are free-form transform params (v0.34 structure); only a sigop / spectrogram / resample
+    // step's recorded subset range is new, gated by name (lane range-signal).
+    if (p.startsWith("$.pipeline[]") && /\.params\./.test(p)) { if (/\.params\.fitRange(\.|$)/.test(p)) classified.push("RangedStep.fitRange=gated"); continue; }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new
     // A saved fit template: only the row range inside its fit-template bag is new, gated by name (version 2).
     if (p.startsWith("$.analysisTemplates[]")) { if (/\.fitTemplate\.rowRange(\.|$)/.test(p)) classified.push("FitTemplate.rowRange=gated"); continue; }
