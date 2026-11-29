@@ -36,6 +36,7 @@ import SignalInputSummary from "./SignalInputSummary";
 import SignalScopeAndBy from "./SignalScopeAndBy";
 import SignalUncertaintyControls from "./SignalUncertaintyControls";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { useSignalPlotXGuard } from "./useSignalPlotXGuard";
 import { SIGNAL_TOOL, useSignalRange, useSignalRangeSeed } from "./useSignalRange";
 import { blankOutside, correctionNeed, SPECTRAL_NEED } from "../../../lib/signalRange";
 import {
@@ -130,6 +131,7 @@ export default function SignalProcessingPanel() {
   // The shared subset range: a range set reads the analysis view (exclusions stay excluded), whatever the row option says.
   const need = spectral ? SPECTRAL_NEED : correctionNeed(operationLabel(settings.operation), settings.smoothWindow, settings.detrendOrder);
   useSignalRangeSeed();
+  const guard = useSignalPlotXGuard(active);
   const sr = useSignalRange(active, need);
   const useRows = settings.useAllRows && !sr.range;
   const inputData = useMemo(() => active ? sr.ranged?.input ?? signalInputData(active, useRows) : undefined, [active, sr.ranged, useRows]);
@@ -257,7 +259,7 @@ export default function SignalProcessingPanel() {
     <ToolWindow id="signal-processing" title="Signal processing" width={620} y={90} dockable onClose={close}>
       <div className="qz-signal-workbench">
         <p className="qz-signal-intro">Transform selected signals with a live preview. Apply creates a new worksheet linked to its source; the source is never overwritten.</p>
-        <AnalysisRangeSection toolId={SIGNAL_TOOL} active={active} noun="Signal range" testId="signal-range" />
+        <AnalysisRangeSection toolId={SIGNAL_TOOL} active={active} noun="Signal range" testId="signal-range" {...guard} />
         {!active ? <p className="qz-error">Select a dataset to begin.</p> : sigop ? <SigopBody active={active} method={sigop} onPick={pick} onClose={close} /> : spectrogram ? <SpectrogramBody key={spectrogramScope} active={active} onPick={pick} onClose={close} /> : (
           <>
             <SignalPresetBar panel={{ settings, setSettings, spectral: spectralSettings, setSpectral: setSpectralSettings }} fromResult={fromResult} running={busy} />

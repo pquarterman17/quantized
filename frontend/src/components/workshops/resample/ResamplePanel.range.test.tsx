@@ -148,6 +148,22 @@ describe("Resample over a subset range", () => {
     expect(vi.mocked(sigopDataset).mock.calls.at(-1)![0].dataset.values.map((r) => r[0])).toEqual(Y.filter(inX(5, 14.5)));
   });
 
+  it("when the plot's X is not the worksheet's X, drag and visible range are disabled with both columns named", async () => {
+    await shown();
+    open();
+    const drag = () => screen.getByRole("button", { name: "Drag on plot" });
+    expect(drag()).toBeEnabled();
+    act(() => { useApp.setState({ xKey: 0 }); });
+    expect(drag()).toBeDisabled();
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/plot's X is V, this tool reads x/));
+    expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
+    act(() => { useApp.setState({ xKey: null, exchangeXY: true }); });
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/X and Y exchanged/));
+    act(() => { useApp.setState({ exchangeXY: false, activeId: "d2" }); });
+    // Another worksheet plotted: the guard names both sheets; the range item belongs to d1, so the section is not offered at all.
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Drag on plot" })).toBeNull());
+  });
+
   it("another window taking focus leaves this window's range and result unchanged, and nothing reruns", async () => {
     await shown();
     open();
