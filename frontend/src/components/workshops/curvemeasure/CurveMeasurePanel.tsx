@@ -9,6 +9,7 @@ import { useReopenScope } from "../resultcommit/useReopenSession";
 import { Button } from "../../primitives";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import AnalysisInputSummary from "../analysisselection/AnalysisInputSummary";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import CurveMeasureControls from "./CurveMeasureControls";
 import CurveMeasureReadout from "./CurveMeasureReadout";
 import { useCurveMeasure } from "./useCurveMeasure";
@@ -24,6 +25,7 @@ function CurveMeasurePanelBody() {
       ) : (
         <>
           <AnalysisInputSummary inputs={g.inputs} />
+          <AnalysisRangeSection toolId="curve-measure" active={g.active} noun="Measurement range" testId="curve-measure-range" />
           <CurveMeasureControls g={g} />
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.run()}>

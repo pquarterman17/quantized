@@ -8,12 +8,11 @@
 // Blank outside the range: a range-bounded estimate is full length with a null at every other
 // row (placeOnSourceRows), so the overlay and the subtracted column line up by SOURCE row.
 
-import { useEffect, useRef, useState } from "react";
-
-import { baselineRangeReplay, type RecordedRange } from "../../../lib/baselineRangeReplay";
+import { BASELINE_WORDS, type RecordedRange } from "../../../lib/baselineRangeReplay";
 import { placeOnSourceRows } from "../../../lib/rangeColumnWrite";
 import type { Dataset } from "../../../lib/types";
 import { selectionItemForTool, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
+import { useRestoredRange } from "../analysisselection/useRestoredRange";
 import { hasBaselineSubset, type BaselineSubset } from "./baselineInput";
 
 /** `values` (one per row of the range) placed on the worksheet's rows; null everywhere else. */
@@ -42,17 +41,7 @@ export function sharedBatchSubset(activeId: string): BaselineSubset | null | str
 export function useBaselineRange(active: Dataset | null, recorded: RecordedRange | null, xKey: number | null) {
   const item = useAnalysisSelection((s) => toolSelectionOf(s, "baseline")?.items.find((entry) => entry.datasetId === active?.id) ?? null);
   const key = item && hasBaselineSubset(item) ? JSON.stringify([item.range, item.rowRange, item.rowIds]) : "";
-  const [blocked, setBlocked] = useState<{ key: string; reason: string } | null>(null);
-  const restored = useRef(false);
-  // Open in Baseline: the recorded range, once the tool's own slot exists.
-  useEffect(() => {
-    if (!recorded || !active || !item || restored.current) return;
-    restored.current = true;
-    const verdict = baselineRangeReplay(active, recorded, xKey);
-    if (verdict.ok) useAnalysisSelection.getState().updateItem(active.id, verdict.patch, "baseline");
-    else setBlocked({ key, reason: verdict.reason });
-  }, [recorded, active, item]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A replay that no longer fits stays refused until the user chooses another range.
-  const replayBlock = blocked && blocked.key === key ? blocked.reason : null;
+  // Open in Baseline: the recorded range; one that no longer fits stays refused until another is chosen.
+  const replayBlock = useRestoredRange("baseline", active, item, recorded, xKey, BASELINE_WORDS, key);
   return { key, replayBlock };
 }

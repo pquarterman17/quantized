@@ -19,8 +19,13 @@ import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useStateLevelUpgrade } from "./useStateLevelUpgrade";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
-import { rowRangeKey } from "../../../lib/rangedView";
-import { pickColumns, pickLabel, pickUnit, useLoadColumns, validPick, type PickColumn } from "../analysisextras/columnPicks";
+import { fitRangeRecord } from "../../../lib/analysisRangeRule";
+import { recordedRange } from "../../../lib/analysisRangeReplay";
+import { selectionItemForTool } from "../../../store/analysisSelection";
+import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
+import { useRestoredRange } from "../analysisselection/useRestoredRange";
+import { pickColumns, pickLabel, pickUnit, validPick, type PickColumn } from "../analysisextras/columnPicks";
+import { hasMeasureSubset, measureColumns, measureRangeKey, measureWords, secondCurveSubset } from "./curveMeasureRange";
 import { measureDigest, measureOutput, measureRows } from "./curveMeasureOutput";
 import { DEFAULT_SETTINGS, runMeasure, type MeasureMode, type MeasureResult, type MeasureSettings } from "./curveMeasureRun";
 
@@ -32,6 +37,8 @@ const PLATEAU_METHODS = ["state", "band"] as const;
 
 export interface CurveMeasureState {
   hasData: boolean;
+  /** The worksheet measured: what the range section is mounted over. */
+  active: Dataset | null;
   inputs: AnalysisInputs;
   settings: MeasureSettings;
   set: <K extends keyof MeasureSettings>(key: K, value: MeasureSettings[K]) => void;
@@ -72,13 +79,13 @@ export function useCurveMeasure(): CurveMeasureState {
   const datasets = useApp((s) => s.datasets);
   const resolveDataset = useApp((s) => s.resolveDataset);
   const columns = useMemo(() => pickColumns(active), [active]);
-  const load = useLoadColumns(true);
 
   // "Open in Curve measurements": start from the recorded choices; the reset
   // effect leaves them alone until the dataset changes.
   const seed = useReopenSeed(CURVE_MEASURE_PRODUCER.id, active?.id);
   const rec = seed?.settings;
-  const text = (v: unknown, fallback: string): string => (typeof v === "string" ? v : fallback);
+  // A recorded field is a string, or the number the envelope stored for a numeric entry ("9" is saved as 9).
+  const text = (v: unknown, fallback: string): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : fallback);
   const holdSeed = useSeedHold(!!seed, [active?.id]);
   const [settings, setSettings] = useState<MeasureSettings>(() => ({
     mode: seedChoice(rec?.mode, MODES, DEFAULT_SETTINGS.mode),
@@ -107,7 +114,13 @@ export function useCurveMeasure(): CurveMeasureState {
   const yCol = validPick(columns, picks[1], 0);
   const bX = validPick(bColumns, bPicks[0], -1);
   const bY = validPick(bColumns, bPicks[1], 0);
-  const inputs = useAnalysisInputs({ xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.analysisView });
+  // The range is this tool's own (its slot in the shared analysis selection), not another tool's.
+  const slot = useToolAnalysisSelection("curve-measure");
+  const item = slot?.items.find((entry) => entry.datasetId === active?.id) ?? null;
+  const inputs = useAnalysisInputs({ selection: item, xKey: xCol, yKeys: [yCol], policy: item ? ROW_POLICY.selection : ROW_POLICY.analysisView });
+  const rangeKey = measureRangeKey(item);
+  // Open in Curve measurements: the recorded range; one that no longer fits refuses the run.
+  const replayBlock = useRestoredRange("curve-measure", active, item, recordedRange(rec?.fitRange), xCol < 0 ? null : xCol, measureWords(settings.mode), rangeKey);
   const fpA = useMemo(() => fingerprintOf(active), [active]);
   const fpB = useMemo(() => fingerprintOf(bData), [bData]);
   const s = settings;
@@ -116,8 +129,8 @@ export function useCurveMeasure(): CurveMeasureState {
     : s.mode === "level" ? [s.level, s.hysteresis, s.direction]
     : [s.lowPct, s.highPct, s.edge, s.lowLevel, s.highLevel, s.plateauMethod];
   // Every input the result depends on (rows of both curves, picks, the mode's settings).
-  // (The row range is part of the key: a result computed on other rows is not this one.)
-  const key = JSON.stringify([active?.id, fpA, rowRangeKey(inputs.ok ? inputs.rowRange : null), s.mode, xCol, yCol, ...modeKey]);
+  // (The range is part of the key: a result computed on other rows is not this one.)
+  const key = JSON.stringify([active?.id, fpA, rangeKey, s.mode, xCol, yCol, ...modeKey]);
   const liveKey = useLatestRef(key);
   const result = stored && stored.key === key ? stored.res : null;
   const hasData = !!active && columns.length >= 2;
@@ -152,8 +165,14 @@ export function useCurveMeasure(): CurveMeasureState {
         await afterCommit();
         launchKey = liveKey.current;
       }
-      const a = await load(active.id, [xCol, yCol]);
-      const b = intersect && bData ? await load(bData.id, [bX, bY], false) : null;
+      if (replayBlock) throw new Error(replayBlock);
+      const own = await resolveDataset(active.id);
+      if (!own) throw new Error("The worksheet is no longer available (it was removed or replaced while its full data loaded); nothing was run.");
+      const subset = selectionItemForTool("curve-measure", own.id) ?? null; // now, after the async load
+      const a = measureColumns(own, [xCol, yCol], subset, s.mode);
+      const second = intersect && bData ? (bData.id === own.id ? own : await resolveDataset(bData.id)) : null;
+      if (intersect && bData && !second) throw new Error("The second curve's worksheet is no longer available.");
+      const b = second ? measureColumns(second, [bX, bY], secondCurveSubset(subset, second.id === own.id), s.mode) : null;
       const res = await runMeasure(settings, { x: a.columns[0]!, y: a.columns[1]! }, b && { x: b.columns[0]!, y: b.columns[1]! });
       setStored({ key: launchKey, res });
     } catch (e) {
@@ -177,7 +196,10 @@ export function useCurveMeasure(): CurveMeasureState {
     computedOn: fpA,
     alsoFrom: other ? [{ id: other.id, computedOn: fpB }] : undefined,
     xKey: xCol < 0 ? null : xCol, // -1 is the time axis (C9)
-    settings: { ...s, xCol, yCol, bOther: !!other, bX: intersect ? bX : -1, bY: intersect ? bY : -1, ...measureDigest(result) },
+    settings: {
+      ...s, xCol, yCol, bOther: !!other, bX: intersect ? bX : -1, bY: intersect ? bY : -1, ...measureDigest(result),
+      ...(hasMeasureSubset(item) ? { fitRange: fitRangeRecord(item) } : {}),
+    },
     status: `added the ${s.mode === "intersect" ? "intersections" : s.mode === "level" ? "level crossings" : "step times"}`,
     output: (source) => {
       const out = measureOutput(result, labels);
@@ -189,7 +211,7 @@ export function useCurveMeasure(): CurveMeasureState {
   const upgrade = useStateLevelUpgrade({ method: s.plateauMethod, setMethod: (m) => setSettings((p) => ({ ...p, plateauMethod: m })), run, add, hasResult: !!result, busy, error });
 
   return {
-    hasData, inputs, settings, columns, xCol, yCol,
+    hasData, active, inputs, settings, columns, xCol, yCol,
     set: (k, v) => setSettings((p) => ({ ...p, [k]: v })),
     setXCol: (i) => setPicks((p) => [i, p[1]]),
     setYCol: (i) => setPicks((p) => [p[0], i]),
@@ -201,7 +223,7 @@ export function useCurveMeasure(): CurveMeasureState {
     bDatasets: datasets, bColumns, bX, bY,
     setBX: (i) => setBPicks((p) => [i, p[1]]),
     setBY: (i) => setBPicks((p) => [p[0], i]),
-    ...labels, busy, error, result, run,
+    ...labels, busy, error: error ?? replayBlock, result, run,
     add,
     remeasure: upgrade.start,
     addDisabledReason: result && measureRows(result) === 0 ? "There is nothing to add: no positions were found." : commit.disabledReason,
