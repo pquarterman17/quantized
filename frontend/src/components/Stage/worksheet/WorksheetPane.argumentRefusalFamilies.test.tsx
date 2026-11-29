@@ -73,12 +73,14 @@ describe("constantArgumentRefusal across the function families", () => {
 });
 
 describe("the formula bar", () => {
-  it.each(REFUSED)("%s: no column, no recorded step, the reason inline", async (expr, why) => {
+  it.each(REFUSED)("%s: Add column is disabled with the reason; no column, no recorded step", async (expr, why) => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await user.type(screen.getByRole("textbox", { name: "Formula" }), expr);
-    await user.click(screen.getByRole("button", { name: "Add column" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(why);
+    const add = screen.getByRole("button", { name: "Add column" });
+    await waitFor(() => expect(add).toBeDisabled()); // pass 20 U2: the same predicate Set Column Values disables on
+    expect(add).toHaveAttribute("title", why);
+    await user.click(add);
     expect(ds().formulas ?? []).toHaveLength(0);
     expect(ds().data.labels).toEqual(["A", "B"]);
     expect(st().macroSteps).toHaveLength(0);

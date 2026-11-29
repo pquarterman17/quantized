@@ -56,8 +56,10 @@ describe("signal functions through the formula bar", () => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await user.type(screen.getByRole("textbox", { name: "Formula" }), "savgol(A, 4, 2)");
-    await user.click(screen.getByRole("button", { name: "Add column" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("savgol(): window must be odd");
+    const add = screen.getByRole("button", { name: "Add column" });
+    await waitFor(() => expect(add).toBeDisabled()); // pass 20 U2: disabled with the reason, as Set Column Values' button is
+    expect(add).toHaveAttribute("title", "savgol(): window must be odd");
+    await user.click(add);
     expect(ds().formulas ?? []).toHaveLength(0);
   });
 });

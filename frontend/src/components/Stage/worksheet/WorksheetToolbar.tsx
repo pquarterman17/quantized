@@ -53,6 +53,8 @@ export interface WorksheetToolbarProps {
   /** #6: an add is in flight — disable submit and ignore Enter, so a rapid
    *  repeat doesn't add the same column twice before the box clears. */
   addColumnPending: boolean;
+  /** Why the typed formula cannot be added (a constant-argument error): the button is disabled with this as its tooltip. */
+  addRefusal?: string | null;
   showStats: boolean;
   onToggleStats: () => void;
   onCopy: () => void;
@@ -113,6 +115,7 @@ export default function WorksheetToolbar({
   setColName,
   onAddColumn,
   addColumnPending,
+  addRefusal,
   showStats,
   onToggleStats,
   onCopy,
@@ -163,7 +166,7 @@ export default function WorksheetToolbar({
             title={FORMULA_HELP}
             value={formula}
             onChange={(e) => setFormula(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && formula.trim() && !addColumnPending && onAddColumn(propagate)}
+            onKeyDown={(e) => e.key === "Enter" && formula.trim() && !addColumnPending && !addRefusal && onAddColumn(propagate)}
             style={{ width: 200 }}
           />
           <input
@@ -182,7 +185,7 @@ export default function WorksheetToolbar({
           >
             ± errors
           </button>
-          <button className="qz-btn" disabled={!formula.trim() || addColumnPending} onClick={() => onAddColumn(propagate)}>
+          <button className="qz-btn" disabled={!formula.trim() || addColumnPending || !!addRefusal} title={addRefusal ?? undefined} onClick={() => onAddColumn(propagate)}>
             Add column
           </button>
         </>
