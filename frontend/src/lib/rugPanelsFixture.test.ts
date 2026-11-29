@@ -16,6 +16,7 @@ import uPlot from "uplot";
 
 import "./uplotPaths"; // provides uPlot's range helpers, as every canvas loads it
 
+import { padBreakY } from "./breakYRange";
 import { sharedXDomain, sharedYDomain } from "./facetDomains";
 import { buildOpts } from "./uplotOpts";
 import { facetCellStyle } from "../components/Stage/facetGridRender";
@@ -130,8 +131,8 @@ const CASES: { name: string; make: () => Promise<Built> }[] = [
       setup({});
       useApp.getState().breakAtGaps("d1", [[4, 20]]);
       const panels = breakPanelsOf(breakCompositionFromData(ds().data, [[4, 20]], null, [0]))!;
-      // Screen: each segment keeps its own X range and they share ONE Y domain (breakYLim).
-      const yLim = sharedYDomain(panels, [], false);
+      // Screen: each segment keeps its own X range and they share ONE padded Y range (`lib/breakYRange.ts`).
+      const yLim = padBreakY(sharedYDomain(panels, [], false)!, panels, [], "linear"); // as renderBreakPanels pads it
       const limits = await Promise.all(panels.map((p) => limitsOf(p.payload, plainStyle(RUG), { yLim })));
       return { name: this.name, request: requestOf(), canvas: panels.map((p) => ticks(p.payload, plainStyle(RUG))), limits };
     },

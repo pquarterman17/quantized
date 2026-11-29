@@ -1,0 +1,1510 @@
+{
+  "cases": [
+    {
+      "name": "linear, no bars",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        0.5,
+        6
+      ],
+      "panels": 2
+    },
+    {
+      "name": "error bars reach past the data",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "error_spans": [
+          {
+            "y": {
+              "plus": [
+                0.5,
+                0.5,
+                4,
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                6,
+                0.5,
+                0.5,
+                0.5
+              ],
+              "minus": [
+                0.5,
+                0.5,
+                4,
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                6,
+                0.5,
+                0.5,
+                0.5
+              ]
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        -6,
+        10
+      ],
+      "panels": 2
+    },
+    {
+      "name": "log y keeps its decade rounding",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          3
+        ],
+        "x_scale": "linear",
+        "y_scale": "log",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "ticks": {
+            "minor": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        2,
+        10000
+      ],
+      "panels": 2
+    },
+    {
+      "name": "log y: bar ends under the floor are skipped, those past the data count",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          3
+        ],
+        "x_scale": "linear",
+        "y_scale": "log",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "error_spans": [
+          {
+            "y": {
+              "plus": [
+                1,
+                1,
+                9.99,
+                0,
+                1,
+                1,
+                4000,
+                1,
+                1.99,
+                1,
+                1
+              ],
+              "minus": [
+                1,
+                1,
+                9.99,
+                0,
+                1,
+                1,
+                4000,
+                1,
+                1.99,
+                1,
+                1
+              ]
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "ticks": {
+            "minor": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        2,
+        10000
+      ],
+      "panels": 2
+    },
+    {
+      "name": "x scanned from high to low",
+      "request": {
+        "dataset": {
+          "time": [
+            24,
+            23,
+            22,
+            21,
+            20,
+            10,
+            4,
+            3,
+            2,
+            1,
+            0
+          ],
+          "values": [
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "error_spans": [
+          {
+            "y": {
+              "plus": [
+                0.5,
+                0.5,
+                0.5,
+                6,
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                4,
+                0.5,
+                0.5
+              ],
+              "minus": [
+                0.5,
+                0.5,
+                0.5,
+                6,
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                4,
+                0.5,
+                0.5
+              ]
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        -5.2,
+        9.2
+      ],
+      "panels": 2
+    },
+    {
+      "name": "a panel's first row draws no point",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              null,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        0.55,
+        5.95
+      ],
+      "panels": 2
+    },
+    {
+      "name": "a reference line outside the data counts for nothing",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "ref_lines": [
+            {
+              "axis": "y",
+              "value": 500
+            }
+          ],
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        0.5,
+        6
+      ],
+      "panels": 2
+    },
+    {
+      "name": "a hidden series counts for nothing",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        0.5,
+        6
+      ],
+      "panels": 2
+    },
+    {
+      "name": "a hidden series' bars count for nothing",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "values": [
+            [
+              1,
+              0.5,
+              100,
+              1000,
+              1
+            ],
+            [
+              2.25,
+              0.5,
+              90,
+              100,
+              1
+            ],
+            [
+              3,
+              4,
+              80,
+              10,
+              9.99
+            ],
+            [
+              2.75,
+              0.5,
+              70,
+              0,
+              0
+            ],
+            [
+              5.5,
+              0.5,
+              60,
+              50,
+              1
+            ],
+            [
+              900,
+              0.5,
+              55,
+              7,
+              1
+            ],
+            [
+              3.5,
+              0.5,
+              50,
+              5000,
+              4000
+            ],
+            [
+              2,
+              6,
+              40,
+              20,
+              1
+            ],
+            [
+              4.25,
+              0.5,
+              30,
+              2,
+              1.99
+            ],
+            [
+              5,
+              0.5,
+              20,
+              300,
+              1
+            ],
+            [
+              4,
+              0.5,
+              10,
+              40,
+              1
+            ]
+          ],
+          "labels": [
+            "S1",
+            "dS1",
+            "S2",
+            "R",
+            "dR"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "error_spans": [
+          null
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "x_breaks": [
+            [
+              4,
+              20
+            ]
+          ]
+        },
+        "transparent": false,
+        "filename": "brk"
+      },
+      "want": [
+        1,
+        109
+      ],
+      "panels": 2
+    }
+  ]
+}

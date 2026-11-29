@@ -46,6 +46,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
+from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
@@ -251,7 +252,10 @@ def render_breaks_impl(
             ax.grid(True, which="major", alpha=st.grid_alpha)
             ax.grid(True, which="minor", alpha=st.grid_alpha * 0.4)
 
-    if y_fmt and y_fmt.get("breaks") and resolved_y_scale == "linear":
+    y_broken = bool(y_fmt and y_fmt.get("breaks") and resolved_y_scale == "linear")
+    if not y_broken:  # ONE range for every panel, the screen's (calc.figure_break_range)
+        apply_break_y_range(axes, resolved_y_scale)
+    if y_fmt and y_broken:
         apply_y_breaks(axes[0], y_fmt.get("breaks"), y_fmt.get("minor"), data_axes=axes)
     if ov.get("y_lim") is not None:  # shared y: set once, after the autoscale
         apply_axis_shape_overrides(axes[0], st, {"y_lim": ov["y_lim"]}, lim_keys=("y_lim",))
