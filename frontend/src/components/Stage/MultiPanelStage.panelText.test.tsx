@@ -67,7 +67,8 @@ function setup(layout: "break" | "facet", extra: object = {}): void {
 const request = () => buildStageFigureSpec(useApp.getState, useApp.getState().datasets[0], "panels", { fmt: "svg", style: "default", dpi: 100, title: useApp.getState().plotTitle, xLabel: "", yLabel: "" });
 const legends = () => [...document.querySelectorAll(".qzk-legend")].map((l) => [...l.querySelectorAll(".qzk-legend-label")].map((t) => t.textContent));
 const titles = () => [...document.querySelectorAll(".u-title")].map((t) => ({ text: t.textContent, size: (t as HTMLElement).style.fontSize }));
-const legendPx = () => [...document.querySelectorAll(".qzk-legend")].map((l) => (l as HTMLElement).style.getPropertyValue("--lg-fs"));
+/** The legend's font size as the CSS resolves it: its own `--lg-fs` (a legend font), else the one its panel cell hands down. */
+const legendPx = () => [...document.querySelectorAll(".qzk-legend")].map((l) => (l as HTMLElement).style.getPropertyValue("--lg-fs") || (l.parentElement?.closest<HTMLElement>("[style*='--lg-fs']")?.style.getPropertyValue("--lg-fs") ?? ""));
 
 beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(cleanup);
@@ -137,8 +138,8 @@ describe("a facet grid", () => {
 });
 
 describe("the wire fixture", () => {
-  // The facet legend is the single plot's font: with a legend font set, the request carries it and the export draws it
-  // as is; with none, neither side shrinks it (the export used to draw legend size - 2 here).
+  // A facet legend: with a legend font set, the request carries it and the export draws it as is; with none, both draw
+  // the legend size minus 2 pt (the screen as `calc(var(--font-size) - 2.667px)`, the export as the preset's - 2).
   it("pins the screen's text and the export request together (the backend half renders the request)", async () => {
     const cases = [];
     for (const [name, layout, extra] of [["an x-break row", "break", {}], ["a facet grid", "facet", {}], ["a facet grid with the default legend font", "facet", { legendFont: undefined }]] as const) {

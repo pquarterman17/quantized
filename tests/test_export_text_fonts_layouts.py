@@ -74,7 +74,7 @@ def test_a_facet_grid_draws_the_fonts_the_screen_draws(
         legend = ax.get_legend()
         assert legend is not None
         for text in legend.get_texts():
-            _same(text, drawn["legend"], preset.legend_font_size)
+            _same(text, drawn["legend"], max(6.0, preset.legend_font_size - 2))
     if not plain:
         _same(_suptitle(fig), drawn["title"], preset.font_size)
 

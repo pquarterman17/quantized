@@ -60,10 +60,14 @@ def test_the_figure_says_what_the_canvas_says(
     assert drawn == screen["legends"]
     for legend in legends:
         sizes = {round(t.get_fontsize(), 3) for t in legend.get_texts()}
-        if screen["legendPx"][0] == "":
-            # no legend font set: the screen draws the single plot's own, so the export draws the
-            # preset legend size (a facet legend used to be drawn two points smaller)
-            assert sizes == {round(figure_style(case["request"]["style"]).legend_font_size, 3)}
+        css = screen["legendPx"][0]
+        less = re.fullmatch(r"calc\(var\(--font-size\) - ([\d.]+)px\)", css)
+        if less:
+            # no legend font set: the screen draws its legend size minus N px, the export the
+            # preset's legend size minus the same N in points (2 pt = 2.667 px)
+            preset = figure_style(case["request"]["style"]).legend_font_size
+            assert round(float(less.group(1)) * 0.75, 2) == 2.0
+            assert sizes == {round(max(6.0, preset - 2), 3)}
         else:
             assert sizes == {round(_px_to_pt(screen["legendPx"][0]), 3)}
     if screen["titles"]:

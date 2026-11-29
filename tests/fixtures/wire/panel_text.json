@@ -638,8 +638,8 @@
           ]
         ],
         "legendPx": [
-          "",
-          ""
+          "calc(var(--font-size) - 2.667px)",
+          "calc(var(--font-size) - 2.667px)"
         ]
       }
     }

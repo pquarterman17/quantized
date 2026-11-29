@@ -23,6 +23,10 @@ function breakGroup(panels: readonly { payload: { series: PlotSeriesSpec[] }; ch
   return { series: [...seen.values()], channels: [...seen.keys()] };
 }
 
+/** The export draws a facet panel's legend two points under the legend size (`calc/figure_facets.draw_facet_grid`) unless a
+ *  legend font is set, which it draws as is. 2 pt in CSS px. The screen's legend size is `--font-size` (the single plot's). */
+export const FACET_LEGEND_LESS = "calc(var(--font-size) - 2.667px)";
+
 /** A cell a legend is placed inside (its box is positioned against the cell). */
 function anchored(cell: HTMLElement): HTMLElement {
   cell.style.position = "relative";
@@ -76,6 +80,8 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
         ? facet.map((p, i) => {
             const cell = cells[i];
             if (!cell || p.payload.series.length < 2) return null; // the export's rule: a panel of more than one series
+            // no legend font set: the export's legend size - 2; a font set rides on the legend itself (`--lg-fs`), which wins
+            cell.style.setProperty("--lg-fs", FACET_LEGEND_LESS);
             return createPortal(legend({ series: p.payload.series, channels: p.channels }), anchored(cell), `facet-legend-${i}`);
           })
         : null}
