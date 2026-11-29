@@ -10,7 +10,7 @@ import { exportFieldFigure } from "../../../lib/api/figures";
 import { stemFromName } from "../../../lib/exportActive";
 import { analysisData } from "../../../lib/rowstate";
 import { useActiveDataset } from "../../../store/useApp";
-import { columnOptions, defaultPicks, type AuxColumn } from "../ternary/auxColumns";
+import { columnOptions, defaultPicks, picksByName, type AuxColumn } from "../ternary/auxColumns";
 import { exportAuxFigure } from "../ternary/auxFigureExport";
 import { useWindowedActive, useWindowNote } from "../ternary/auxRowWindow";
 import { useFigurePreview, type FigurePreview } from "../ternary/auxFigurePreview";
@@ -55,7 +55,7 @@ export function useFieldPlot(): FieldPlotState {
   // columns, so re-derive the picks whenever the active dataset changes.
   useEffect(() => {
     if (!data) return;
-    const [x, y, u, v] = defaultPicks(data, 4);
+    const [x, y, u, v] = picksByName(data, ["x", "y", "u", "v"]) ?? defaultPicks(data, 4);
     setPicks({ x, y, u, v });
     setTitle(activeName);
     // The dataset's identity and name are the reset triggers; a row-state

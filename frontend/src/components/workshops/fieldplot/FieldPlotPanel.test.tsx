@@ -116,6 +116,45 @@ describe("FieldPlotPanel", () => {
     expect(screen.queryByAltText("Vector field preview")).not.toBeInTheDocument();
   });
 
+  it("opens X, Y, U, V on the columns of those names when the CSV's x is the X column", async () => {
+    // `x,y,u,v` imports with x as the X column and y, u, v as channels 0..2 (acceptance pass 16, U-c).
+    const csv: Dataset = { ...ds, data: { ...ds.data, labels: ["y", "u", "v"], units: ["mm", "", ""], values: ds.data.values.map((r) => [r[1], r[2], r[3]]), time: [0, 1, 0, 1], metadata: { x_column_name: "X" } } };
+    useApp.setState({ datasets: [csv] });
+    render(<FieldPlotPanel />);
+    for (const [label, name] of [["X", "X"], ["Y", "y"], ["U (x component)", "u"], ["V (y component)", "v"]]) {
+      const select = screen.getByRole("combobox", { name: label }) as HTMLSelectElement;
+      expect(select.selectedOptions[0].textContent).toBe(name);
+    }
+  });
+
+  it("an X column without a name never takes the name x: channels x, y, u, v open in order", () => {
+    // The X column is the row number and carries no x_column_name; its fallback label "x" must
+    // not outrank the channel really named x (the row-window field test's sheet).
+    const rows: Dataset = { ...ds, data: { ...ds.data, labels: ["x", "y", "u", "v"], time: [1, 2, 3, 4], metadata: {} } };
+    useApp.setState({ datasets: [rows] });
+    render(<FieldPlotPanel />);
+    for (const [label, name] of [["X", "x"], ["Y", "y"], ["U (x component)", "u"], ["V (y component)", "v"]]) {
+      const select = screen.getByRole("combobox", { name: label }) as HTMLSelectElement;
+      expect(select.selectedOptions[0].textContent).toBe(name);
+      expect(select.value).not.toBe("-1");
+    }
+  });
+
+  it("a name two columns share falls back to sheet order rather than guess", () => {
+    const twice: Dataset = { ...ds, data: { ...ds.data, labels: ["x", "y", "u", "v"], metadata: { x_column_name: "x" } } };
+    useApp.setState({ datasets: [twice] });
+    render(<FieldPlotPanel />);
+    expect((screen.getByRole("combobox", { name: "X" }) as HTMLSelectElement).value).toBe("0");
+  });
+
+  it("falls back to the first four channels when the names do not match", () => {
+    const odd: Dataset = { ...ds, data: { ...ds.data, labels: ["a", "b", "c", "d"] } };
+    useApp.setState({ datasets: [odd] });
+    render(<FieldPlotPanel />);
+    expect((screen.getByRole("combobox", { name: "X" }) as HTMLSelectElement).selectedOptions[0].textContent).toBe("a");
+    expect((screen.getByRole("combobox", { name: "V (y component)" }) as HTMLSelectElement).selectedOptions[0].textContent).toBe("d");
+  });
+
   it("asks for a dataset when none is active", () => {
     useApp.setState({ datasets: [], activeId: null });
     render(<FieldPlotPanel />);

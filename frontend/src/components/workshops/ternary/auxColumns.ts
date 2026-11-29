@@ -91,3 +91,25 @@ export function compositionPicks(data: DataStruct, n: number): number[] {
   const order = [...(xLeads(data, numeric) ? [-1] : []), ...numeric, ...channels.filter((i) => !numeric.includes(i))];
   return Array.from({ length: n }, (_, k) => order[k] ?? -1);
 }
+
+/** Picks by column NAME, when every name in `names` matches exactly one column (case and
+ *  surrounding space ignored). The X column (index -1) takes part only under a name it really
+ *  carries (`x_column_name`), never under the "x" `columnOptions` falls back to: a sheet whose
+ *  X column is the row number and whose channels are x, y, u, v picks the channels. Null when a
+ *  name is missing or matches two columns, so a caller falls back to sheet order. A CSV of
+ *  `x,y,u,v` imports with x as the X column and y,u,v as channels 0..2, so picking channels in
+ *  order would open as X = y, Y = u, U = v, V = x. */
+export function picksByName(data: DataStruct, names: readonly string[]): number[] | null {
+  const xName = data.metadata?.["x_column_name"];
+  const cols = [
+    ...(typeof xName === "string" && xName.trim() ? [{ index: -1, label: xName }] : []),
+    ...data.labels.map((label, index) => ({ index, label })),
+  ];
+  const picks: number[] = [];
+  for (const name of names) {
+    const hits = cols.filter((c) => c.label.trim().toLowerCase() === name);
+    if (hits.length !== 1) return null;
+    picks.push(hits[0].index);
+  }
+  return picks;
+}

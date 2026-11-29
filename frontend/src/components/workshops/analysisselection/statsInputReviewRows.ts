@@ -5,6 +5,7 @@
 // made reads "not picked"; a column that no longer exists reads "missing".
 
 import { analysisColumnName, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import type { StatsTestId } from "../../../lib/api/statsTests";
 import { testDef, type TestParams, type TestSelection } from "../../../lib/statsTests";
 import { moreSettings } from "../../../lib/statsTestsMore";
@@ -29,19 +30,29 @@ function name(dataset: Dataset | null, key: number | null | undefined): string {
   return analysisColumnName(dataset, key);
 }
 
+/** A GROUP or FACTOR pick (By, Groups by, Factor A/B): it may be a CSV text column, an index past the real
+ *  channels (lib/groupableColumns, #1248). Every other pick stays strict in `name`: a response past the real
+ *  channels is the resolver's to refuse, so the card reads "missing" for it. */
+function groupName(dataset: Dataset | null, key: number | null | undefined): string {
+  if (key === null || key === undefined || !dataset) return name(dataset, key);
+  const named = withTextGroupChannels(dataset);
+  if (key < -1 || key >= named.data.labels.length) return "missing";
+  return analysisColumnName(named, key);
+}
+
 function names(dataset: Dataset | null, keys: readonly number[]): string {
   return keys.length === 0 ? "not picked" : keys.map((key) => name(dataset, key)).join(", ");
 }
 
 const ALPHA_TESTS: ReadonlySet<StatsTestId> = new Set<StatsTestId>(["welch-anova", "posthoc", "variance-test", "tost-one", "tost-two", "dunnett", "anova-rm", "anova2-unbalanced", "regression-multi", "glm-logistic", "glm-poisson", "chi-square-gof", "adjust-p"]);
 const on = (value: boolean): string => (value ? "on" : "off");
-const optional = (dataset: Dataset | null, key: number | null): string => (key === null ? "none" : name(dataset, key));
+const optionalGroup = (dataset: Dataset | null, key: number | null): string => (key === null ? "none" : groupName(dataset, key));
 
 export function distributionRows(inputs: AnalysisInputs, s: { col: number; byCol: number | null; fit: string }): ReviewRow[] {
   const ds = datasetOf(inputs);
   return [
     { label: "Column", value: name(ds, s.col) },
-    { label: "By", value: optional(ds, s.byCol) },
+    { label: "By", value: optionalGroup(ds, s.byCol) },
     { label: "Fitted distribution", value: s.fit },
   ];
 }
@@ -68,7 +79,7 @@ export function fitYByXRows(
     { label: "Y (response)", value: name(ds, s.yCol) },
     // Order and band are read by the bivariate leg only.
     ...(s.kind === "bivariate" ? [{ label: "Polynomial order", value: String(s.order) }, { label: "Band", value: s.band }] : []),
-    { label: "By", value: optional(ds, s.byCol) },
+    { label: "By", value: optionalGroup(ds, s.byCol) },
   ];
 }
 
@@ -76,8 +87,8 @@ export function variabilityRows(inputs: AnalysisInputs, s: { response: number; a
   const ds = datasetOf(inputs);
   return [
     { label: "Response (Y)", value: name(ds, s.response) },
-    { label: "Factor A (outer)", value: name(ds, s.a) },
-    { label: "Factor B (nested in A)", value: name(ds, s.b) },
+    { label: "Factor A (outer)", value: groupName(ds, s.a) },
+    { label: "Factor B (nested in A)", value: groupName(ds, s.b) },
   ];
 }
 
@@ -90,7 +101,7 @@ export function statsTestsRows(inputs: AnalysisInputs | null, s: { testId: Stats
     case "classifier": rows.push({ label: "Outcome (0/1)", value: name(ds, sel.x) }, { label: "Score", value: name(ds, sel.y) }); break;
     case "survival": {
       rows.push({ label: "Time", value: name(ds, sel.x) }, { label: "Event (0/1)", value: name(ds, sel.y) });
-      if (s.testId === "logrank" || (s.testId === "kaplan-meier" && params.survivalGroups)) rows.push({ label: "Groups by", value: name(ds, sel.byCol) });
+      if (s.testId === "logrank" || (s.testId === "kaplan-meier" && params.survivalGroups)) rows.push({ label: "Groups by", value: groupName(ds, sel.byCol) });
       if (s.testId === "cox-ph") rows.push({ label: "Predictors", value: names(ds, sel.cols.filter((c) => c !== sel.x && c !== sel.y)) });
       break;
     }
@@ -103,13 +114,13 @@ export function statsTestsRows(inputs: AnalysisInputs | null, s: { testId: Stats
       rows.push({ label: "First column", value: name(ds, sel.x) }, { label: "Second column", value: name(ds, sel.y) });
       break;
     case "groups":
-      if (sel.groupMode === "category") rows.push({ label: "Value", value: name(ds, sel.x) }, { label: "Groups by", value: name(ds, sel.byCol) });
+      if (sel.groupMode === "category") rows.push({ label: "Value", value: name(ds, sel.x) }, { label: "Groups by", value: groupName(ds, sel.byCol) });
       else rows.push({ label: "Group columns (first is control)", value: names(ds, sel.cols) });
       break;
     case "blocks":
     case "columns": rows.push({ label: "Columns", value: names(ds, sel.cols) }); break;
     case "factorial":
-      rows.push({ label: "Response", value: name(ds, sel.x) }, { label: "Factor A", value: name(ds, sel.byCol) }, { label: "Factor B", value: name(ds, sel.byCol2) });
+      rows.push({ label: "Response", value: name(ds, sel.x) }, { label: "Factor A", value: groupName(ds, sel.byCol) }, { label: "Factor B", value: groupName(ds, sel.byCol2) });
       break;
     case "regression":
       rows.push({ label: "Response", value: name(ds, sel.x) }, { label: "Predictors", value: names(ds, sel.cols.filter((c) => c !== sel.x)) });
@@ -176,7 +187,7 @@ export function chooserRows(
   return [
     ...(s.mode === "columns"
       ? [{ label: "Group columns", value: names(ds, s.cols) }]
-      : [{ label: "Value", value: name(ds, s.valueCol) }, { label: "Groups by", value: name(ds, s.byCol) }]),
+      : [{ label: "Value", value: name(ds, s.valueCol) }, { label: "Groups by", value: groupName(ds, s.byCol) }]),
     { label: "Paired", value: on(s.paired) },
   ];
 }

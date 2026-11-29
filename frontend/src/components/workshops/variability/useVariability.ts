@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { reportEmit, statsNestedAnova, statsVarianceComponents, statsVariabilitySummary, type NestedAnovaResponse, type VarianceComponentsResponse, type VariabilitySummaryResponse } from "../../../lib/api";
 import { fmtNum } from "../../../lib/format";
-import { channelModelingType, isCategorical } from "../../../lib/modeling";
+import { channelModelingType } from "../../../lib/modeling";
 import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
 import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
 import type { ModelingType } from "../../../lib/types";
@@ -28,6 +28,7 @@ import type { ToolResultBook } from "../resultbook/useToolResultBook";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useGroupableActive } from "../useGroupableActive";
 import { useVariabilityResultBridge } from "./useVariabilityResultBridge";
+import { factorDefaults } from "./variabilityDefaults";
 
 export interface VariabilityColumn {
   index: number;
@@ -78,36 +79,6 @@ function colType(active: ReturnType<typeof useActiveDataset>, index: number): Mo
   return channelModelingType(active, index);
 }
 
-/** First channel that reads as categorical (nominal/ordinal), skipping `avoid`. */
-function firstCategorical(active: ReturnType<typeof useActiveDataset>, avoid: number[]): number | null {
-  if (!active) return null;
-  for (let i = 0; i < active.data.labels.length; i++) {
-    if (avoid.includes(i)) continue;
-    if (isCategorical(channelModelingType(active, i))) return i;
-  }
-  return null;
-}
-
-/** Second categorical channel distinct from the first pick, or the first
- *  categorical channel repeated if there's only one (the panel still shows
- *  something sensible; `tooFewLevels`/backend validation catches a
- *  degenerate design). */
-function secondCategorical(active: ReturnType<typeof useActiveDataset>, first: number | null): number {
-  const second = firstCategorical(active, first == null ? [] : [first]);
-  return second ?? first ?? 0;
-}
-
-/** First continuous channel not already used as a factor. */
-function firstContinuous(active: ReturnType<typeof useActiveDataset>, avoid: number[]): number {
-  if (!active) return 0;
-  const n = active.data.labels.length;
-  for (let i = 0; i < n; i++) {
-    if (!avoid.includes(i) && !isCategorical(channelModelingType(active, i))) return i;
-  }
-  for (let i = 0; i < n; i++) if (!avoid.includes(i)) return i;
-  return 0;
-}
-
 export function useVariability(): VariabilityState {
   const active = useActiveDataset();
   // The sheet's CSV text columns join the channels as group columns (see useGroupableActive); the
@@ -125,29 +96,31 @@ export function useVariability(): VariabilityState {
     ];
   }, [grouped]);
 
-  const [factorACol, setFactorACol] = useState<number>(() => firstCategorical(active, []) ?? 0);
-  const [factorBCol, setFactorBCol] = useState<number>(() =>
-    secondCategorical(active, firstCategorical(active, [])),
-  );
-  const [responseCol, setResponseCol] = useState<number>(() =>
-    firstContinuous(active, [firstCategorical(active, []) ?? -99, secondCategorical(active, firstCategorical(active, []))]),
-  );
+  const [factorACol, setFactorACol] = useState<number>(() => factorDefaults(grouped).a);
+  const [factorBCol, setFactorBCol] = useState<number>(() => factorDefaults(grouped).b);
+  const [responseCol, setResponseCol] = useState<number>(() => factorDefaults(grouped).response);
+  // False while the factors are placeholders: the sheet offers fewer than two columns that can group
+  // rows and the user has not picked any. The tool then asks for a pick instead of running.
+  const [factorsOk, setFactorsOk] = useState<boolean>(() => factorDefaults(grouped).ok);
+  const pickFactorA = (i: number) => { setFactorACol(i); setFactorsOk(true); };
+  const pickFactorB = (i: number) => { setFactorBCol(i); setFactorsOk(true); };
 
   // A dataset switch invalidates the previous picks — same convention as
   // useMultivar/useFitYByX (a new dataset's channel set is unrelated).
   useEffect(() => {
-    const a = firstCategorical(active, []);
-    const b = secondCategorical(active, a);
-    setFactorACol(a ?? 0);
-    setFactorBCol(b);
-    setResponseCol(firstContinuous(active, [a ?? -99, b]));
+    const d = factorDefaults(grouped);
+    setFactorACol(d.a);
+    setFactorBCol(d.b);
+    setResponseCol(d.response);
+    setFactorsOk(d.ok);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
   // A column added/removed under a pick follows it by label (../useFollowColumnPicks).
   useFollowColumnPicks(grouped, (follow) => {
-    const a = follow(factorACol) ?? firstCategorical(active, []) ?? 0;
-    const b = follow(factorBCol) ?? secondCategorical(active, a);
-    const r = follow(responseCol) ?? firstContinuous(active, [a, b]);
+    const d = factorDefaults(grouped);
+    const a = follow(factorACol) ?? d.a;
+    const b = follow(factorBCol) ?? d.b;
+    const r = follow(responseCol) ?? d.response;
     if (a !== factorACol) setFactorACol(a);
     if (b !== factorBCol) setFactorBCol(b);
     if (r !== responseCol) setResponseCol(r);
@@ -194,6 +167,12 @@ export function useVariability(): VariabilityState {
   const varCompNote = current?.varCompNote ?? null;
 
   useEffect(() => {
+    if (!factorsOk) {
+      setComputed(null);
+      setError("pick a factor: Factor A and Factor B need text or low-cardinality columns (a column with a level per row cannot nest)");
+      setBusy(false);
+      return;
+    }
     if (tooFewLevels) {
       setComputed(null);
       setError("need at least 2 non-empty levels of the Factor A column");
@@ -234,7 +213,7 @@ export function useVariability(): VariabilityState {
     return () => {
       cancelled = true;
     };
-  }, [levels, tooFewLevels]);
+  }, [levels, tooFewLevels, factorsOk]);
 
   async function toReport(): Promise<void> {
     if (!active || !anova || !summary) return;
@@ -277,7 +256,7 @@ export function useVariability(): VariabilityState {
   }
 
   const resultBridge = useVariabilityResultBridge({
-    active, grouped, responseCol, setResponseCol, factorACol, setFactorACol, factorBCol, setFactorBCol,
+    active, grouped, responseCol, setResponseCol, factorACol, setFactorACol: pickFactorA, factorBCol, setFactorBCol: pickFactorB,
     responseLabel, factorALabel, factorBLabel, levels, anova, summary, varComp, varCompNote, busy,
   });
 
@@ -288,9 +267,9 @@ export function useVariability(): VariabilityState {
     responseCol,
     setResponseCol,
     factorACol,
-    setFactorACol,
+    setFactorACol: pickFactorA,
     factorBCol,
-    setFactorBCol,
+    setFactorBCol: pickFactorB,
     responseLabel,
     factorALabel,
     factorBLabel,
