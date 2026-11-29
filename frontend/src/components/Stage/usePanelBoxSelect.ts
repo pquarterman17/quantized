@@ -4,13 +4,15 @@
 //
 // A drag that crosses panels is CLIPPED to the panel it started in (uPlot clamps the box to its own plot area), not
 // refused: the part over a neighbour is simply not selected. Layouts whose points cannot be named exactly refuse, with
-// the reason: the per-channel stack and a page of panels from other sheets (their payloads are server-reduced), and a
-// grid split by a group or an encoding or one that greys excluded rows (its panels no longer hold one row per point).
+// the reason: a page of panels, each drawn from its own sheet, X and channel set, and a grid split by a group or an
+// encoding or one that greys excluded rows (its panels no longer hold one row per point). A per-channel stack names
+// its rows from the panel's own payload, verified against the sheet (`lib/stackBoxRows.ts`), and refuses a reduced one.
 
 import { useCallback, useEffect, useRef } from "react";
 
 import { breakPanelsOf, facetPanelsOf, type Composition } from "../../lib/composition";
 import type { PanelBoxPick } from "../../lib/panelBoxRows";
+import type { PlotPayload } from "../../lib/plotdata";
 import type { RowRange } from "../../lib/rowRange";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import type { Dataset } from "../../lib/types";
@@ -18,7 +20,6 @@ import { toast } from "../../store/toasts";
 import type { PanelBoxHandler, PanelKind } from "./panelBoxSelect";
 
 const REFUSED: Partial<Record<PanelKind, string>> = {
-  stack: "a per-channel stack's panels show server-reduced points that cannot be traced to their rows. Select in the worksheet, or on the single plot",
   spatial: "a page of panels draws each panel from its own sheet, and its points cannot be traced to this sheet's rows. Select in the worksheet",
 };
 const SPLIT = "a facet grid split by a group or an encoding draws one series per level, not one per column";
@@ -42,11 +43,19 @@ export function usePanelBoxSelect(state: PanelBoxState): PanelBoxHandler {
   useEffect(() => {
     latest.current = state;
   });
-  return useCallback((kind: PanelKind, index: number, pick: PanelBoxPick) => {
+  return useCallback((kind: PanelKind, index: number, pick: PanelBoxPick, drawn?: PlotPayload) => {
     const s = latest.current;
     const refuse = (why: string) => toast(`couldn't select those points: ${why}`, "danger");
     const known = REFUSED[kind];
     if (known) return refuse(known);
+    if (kind === "stack") {
+      if (!drawn || !s.sheet) return refuse("that panel is not on the sheet any more");
+      const [sheet, name] = [s.sheet, drawn.series[0]?.label ?? `${index + 1}`];
+      return void runLazy("Selecting points…", () => import("../../lib/panelBoxApply")).then(
+        (m) => m.applyStackBox(drawn, { sheet, range: s.rowRange, xKey: s.xKey, label: `“${name}”` }, pick),
+        onLoadFailure,
+      );
+    }
     if (kind === "facet" && s.split) return refuse(SPLIT);
     const panel = (kind === "facet" ? facetPanelsOf(s.composition) : breakPanelsOf(s.composition))?.[index];
     if (!panel || !s.view || !s.sheet) return refuse("that panel is not on the sheet any more");

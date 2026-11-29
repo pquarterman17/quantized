@@ -2,7 +2,8 @@
 // (a facet grid, an x-break row), the rows compared with numpy's selection of the points inside the box in the
 // panel's own data coordinates, with the sheet's excluded rows removed and a row window's offset applied
 // (`tests/fixtures/wire/box_select_panels.json`, kept honest by `tests/test_box_select_panels_fixture.py`).
-// Refusals (a per-channel stack, a grid that greys excluded rows) each name their reason.
+// A per-channel stack names the sheet rows from each panel's own payload (verified); a grid that greys excluded rows
+// or one split by a group refuses with its reason.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +45,7 @@ import { loadToolPlugins } from "../../lib/axisExtrasHook";
 import { breakCompositionFromData, facetCompositionFromBinding } from "../../lib/facet";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { analysisData } from "../../lib/rowstate";
+import { STACK_UNTRACEABLE, stackBoxRows } from "../../lib/stackBoxRows";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { useToasts } from "../../store/toasts";
@@ -209,18 +211,63 @@ describe("an x-break row", () => {
 });
 
 describe("a per-channel stack", () => {
-  it("refuses a box with its reason and selects nothing", async () => {
-    const ds = sheet(F.facet.x, F.facet.y);
+  // Panel 0 draws y (the fixture's y), panel 1 draws z = 2x: each panel's box names the SHEET rows whose own
+  // channel value lies in it, found here by a plain filter over the sheet (not through the panel payload).
+  const stackSheet = (excluded?: number[]) => {
+    const ds = sheet(F.facet.x, F.facet.y, undefined, excluded);
     ds.data.values = ds.data.values.map((r, i) => [r[0], F.facet.x[i] * 2]);
     ds.data.labels = ["y", "z"];
     ds.data.units = ["", ""];
-    useApp.setState({ datasets: [ds], activeId: "d", yKeys: [0, 1], xKey: null, stackMode: true, plotTool: "select" });
+    return ds;
+  };
+  const inBox = (x: number, v: number, b: { x: [number, number]; y: [number, number] }) => x >= b.x[0] && x <= b.x[1] && v >= b.y[0] && v <= b.y[1];
+  async function mountStack(ds: Dataset, extra: Record<string, unknown> = {}) {
+    useApp.setState({ datasets: [ds], activeId: "d", yKeys: [0, 1], xKey: null, stackMode: true, plotTool: "select", ...extra });
     render(<MultiPanelStage composition={null} />);
     await waitFor(() => expect(panels().length).toBe(2));
     await tick();
-    const u = lay(panels()[0]);
-    drag(u, [u.valToPos(5, "x"), u.valToPos(60, "y")], [u.valToPos(20, "x"), u.valToPos(10, "y")]);
-    await waitFor(() => expect(toasts()).toContain("per-channel stack"));
-    expect(selected()).toBeUndefined();
+    return panels().map(lay);
+  }
+  const boxIn = (u: uPlot, b: { x: [number, number]; y: [number, number] }) => drag(u, ...corners(u, b));
+
+  it("a box in each panel selects the rows whose own channel lies inside it", async () => {
+    const ps = await mountStack(stackSheet());
+    const b0 = { x: [5, 20], y: [10, 60] } as const;
+    boxIn(ps[0], { x: [...b0.x], y: [...b0.y] });
+    const want0 = F.facet.x.flatMap((x, r) => (inBox(x, F.facet.y[r], { x: [...b0.x], y: [...b0.y] }) ? [r] : []));
+    await waitFor(() => expect(selected()).toEqual(want0));
+    expect(want0.length).toBeGreaterThanOrEqual(3);
+    const b1 = { x: [8, 30] as [number, number], y: [20, 50] as [number, number] };
+    boxIn(ps[1], b1);
+    const want1 = F.facet.x.flatMap((x, r) => (inBox(x, x * 2, b1) ? [r] : []));
+    await waitFor(() => expect(selected()).toEqual(want1));
+    expect(want1).not.toEqual(want0); // the second panel selects by ITS channel, not the first's
+    expect(useApp.getState().status).toContain("selected");
+  });
+
+  it("an excluded row is never selected, and the rows after it keep their SHEET numbers", async () => {
+    const b = { x: [5, 20] as [number, number], y: [10, 60] as [number, number] };
+    const all = F.facet.x.flatMap((x, r) => (inBox(x, F.facet.y[r], b) ? [r] : []));
+    const gone = all[1];
+    const ps = await mountStack(stackSheet([gone]), { excludedDisplay: "hide" });
+    boxIn(ps[0], b);
+    await waitFor(() => expect(selected()).toEqual(all.filter((r) => r !== gone)));
+  });
+
+  it("honours the plot's row window: the rows are the sheet's, not positions in the window", async () => {
+    const win = { from: F.facet.window.from, to: F.facet.window.to };
+    const b = { x: [0, 100] as [number, number], y: [-1000, 1000] as [number, number] }; // the whole panel
+    const ps = await mountStack(stackSheet(), { rowRange: win });
+    boxIn(ps[0], b);
+    const want = Array.from({ length: win.to - win.from + 1 }, (_, i) => win.from + i);
+    await waitFor(() => expect(selected()).toEqual(want));
+  });
+
+  it("refuses with its reason when the panel's points are not the sheet's rows one-to-one", () => {
+    const ds = stackSheet();
+    const panel = { data: [F.facet.x.slice(0, 10), F.facet.y.slice(0, 10)], series: [{ label: "y", unit: "" }], xLabel: "x", xUnit: "" } as never;
+    expect(stackBoxRows(panel, ds, null, null, { x0: 0, x1: 100, y: [-1000, 1000] })).toBe(STACK_UNTRACEABLE);
+    const shifted = { ...(panel as object), data: [F.facet.x, F.facet.y.map((v) => v + 1)] } as never; // right length, wrong values
+    expect(stackBoxRows(shifted, ds, null, null, { x0: 0, x1: 100, y: [-1000, 1000] })).toBe(STACK_UNTRACEABLE);
   });
 });

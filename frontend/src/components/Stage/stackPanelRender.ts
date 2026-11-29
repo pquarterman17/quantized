@@ -61,7 +61,7 @@ export interface StackPanelsArgs {
    *  resize fallback. */
   box: { w: number; h: number };
   cell: StackCellOpts;
-  /** A box drawn inside a panel: refused with its reason (`usePanelBoxSelect`). */
+  /** A box drawn inside a panel: names its rows from the panel's payload, or is refused with its reason (`usePanelBoxSelect`). */
   onBox?: PanelBoxHandler;
 }
 
@@ -137,7 +137,7 @@ export function renderStackPanels(host: HTMLDivElement, args: StackPanelsArgs): 
       errorSpans: args.errorSpans?.[i],
       linearPaths: LINEAR_PATHS,
       pointsPaths: POINTS_PATHS,
-      onRangeSelect: panelRangeSelect(args.onBox, "stack", i),
+      onRangeSelect: panelRangeSelect(args.onBox, "stack", i, pp),
     });
     opts.cursor = boxCursor(opts, args.cell.tool, { key: args.syncKey });
     opts.hooks = withBoxHooks(opts, [args.onSetScale]);
