@@ -10,6 +10,8 @@ import { Button } from "../../primitives";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import AnalysisInputSummary from "../analysisselection/AnalysisInputSummary";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
+import { useApp } from "../../../store/useApp";
 import CurveMeasureControls from "./CurveMeasureControls";
 import CurveMeasureReadout from "./CurveMeasureReadout";
 import { useCurveMeasure } from "./useCurveMeasure";
@@ -17,6 +19,8 @@ import { useCurveMeasure } from "./useCurveMeasure";
 function CurveMeasurePanelBody() {
   const hide = useAnalysisExtras((s) => s.hide);
   const g = useCurveMeasure();
+  const plotX = useApp((s) => s.xKey);
+  const toolX = g.xCol < 0 ? null : g.xCol; // -1 is the X / time axis
   return (
     <ToolWindow id="curve-measure" title="Curve measurements" width={460} onClose={() => hide("curve-measure")}>
       <ReopenBanner tool="curve-measure" />
@@ -25,7 +29,9 @@ function CurveMeasurePanelBody() {
       ) : (
         <>
           <AnalysisInputSummary inputs={g.inputs} />
-          <AnalysisRangeSection toolId="curve-measure" active={g.active} noun="Measurement range" testId="curve-measure-range" />
+          <AnalysisRangeSection toolId="curve-measure" active={g.active} noun="Measurement range" testId="curve-measure-range"
+            xName={g.active ? columnName(g.active, toolX) : undefined}
+            dragDisabled={g.active ? plotXMismatch(g.active, toolX, plotX) : undefined} />
           <CurveMeasureControls g={g} />
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.run()}>
