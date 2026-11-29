@@ -140,3 +140,50 @@ def test_adjusted_r2_matches_statsmodels_and_the_fit_report() -> None:
     rep = fit_report(list(res.params), list(res.bse), None, list(y), list(resid), 2)
     assert out["adjR2"] == pytest.approx(res.rsquared_adj, rel=1e-12)
     assert rep["stats"]["adjR2"] == pytest.approx(out["adjR2"], rel=1e-12)
+
+
+def _kurt_residuals() -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(20261129)
+    return {
+        "n4": np.array([0.3, -1.1, 0.8, -0.2]),
+        "n10": rng.normal(size=10),
+        "n200": rng.normal(size=200),
+        "skewed": rng.exponential(size=60) - 1.0,
+    }
+
+
+@pytest.mark.parametrize("name", ["n4", "n10", "n200", "skewed"])
+def test_residual_kurtosis_is_g2_like_scipy(name: str) -> None:
+    """Fit residual kurtosis is the bias-corrected G2 (owner, 2026-11-29)."""
+    from scipy.stats import kurtosis
+
+    r = _kurt_residuals()[name]
+    got = residual_diagnostics(r)["kurtosis"]
+    np.testing.assert_allclose(got, kurtosis(r, bias=False), rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.parametrize("name", ["n10", "n200", "skewed"])
+def test_residual_and_descriptive_kurtosis_share_one_function(name: str) -> None:
+    from quantized.calc.stats import descriptive_stats
+
+    r = _kurt_residuals()[name]
+    assert residual_diagnostics(r)["kurtosis"] == pytest.approx(
+        descriptive_stats(r)["kurtosis"], rel=1e-12
+    )
+
+
+def test_residual_kurtosis_undefined_below_four_points() -> None:
+    out = residual_diagnostics(np.array([0.5, -0.2, 0.1]))
+    assert np.isnan(out["kurtosis"])
+    assert np.isfinite(out["skewness"])
+
+
+def test_residual_kurtosis_respects_fit_weights() -> None:
+    """Zero-weight points are dropped before G2, as for every diagnostic."""
+    from scipy.stats import kurtosis
+
+    r = _kurt_residuals()["n10"]
+    w = np.ones(10)
+    w[[2, 7]] = 0.0
+    got = residual_diagnostics(r, weights=w)["kurtosis"]
+    np.testing.assert_allclose(got, kurtosis(r[w > 0], bias=False), rtol=1e-12)

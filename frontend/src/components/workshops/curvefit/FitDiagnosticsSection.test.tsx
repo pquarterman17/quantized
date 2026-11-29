@@ -83,4 +83,18 @@ describe("FitDiagnosticsSection", () => {
     expect(valueOf("adj. R²")).toContain("0.85");
     expect(screen.queryByText("weighted χ²")).toBeNull();
   });
+  it("labels the residual kurtosis as G2 and shows the route's number as is", async () => {
+    vi.mocked(fitDiagnostics).mockResolvedValue({
+      ...ROUTE,
+      residuals: { ...ROUTE.residuals, kurtosis: -0.8654 },
+    });
+    const result = {
+      residuals: [0.1, -0.1, 0.2, -0.2], nFree: 2, chiSqRed: 1.5, chiSq: 3, SSR: 0.1,
+      RMSE: 0.158, AIC: -7.25, AICc: 4.75, BIC: -8.5, R2: 0.5,
+    };
+    render(<FitDiagnosticsSection result={result} fitData={{ x: [0, 1, 2, 3], y: [1, 2, 3, 4] }} />);
+    await open();
+    await screen.findByText("excess kurtosis (G2)");
+    expect(valueOf("excess kurtosis (G2)")).toContain("-0.865");
+  });
 });

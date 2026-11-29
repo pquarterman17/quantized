@@ -57,7 +57,7 @@ function rowsFor(d: DiagnosticsResult, result: CalcResult): string[][] {
     ["Durbin–Watson", fmt(r.durbinWatson)],
     ["runs test z", runs],
     ["skewness", fmt(r.skewness)],
-    ["excess kurtosis", fmt(r.kurtosis)],
+    ["excess kurtosis (G2)", fmt(r.kurtosis)],
   ];
 }
 

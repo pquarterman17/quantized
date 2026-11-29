@@ -306,3 +306,19 @@ def test_diagnostics_leave_zero_weight_points_out() -> None:
     assert out["residuals"]["skewness"] == pytest.approx(used["skewness"], rel=1e-12)
     assert out["residuals"]["durbinWatson"] == pytest.approx(used["durbinWatson"], rel=1e-12)
     assert abs(out["residuals"]["skewness"]) < 2  # the +20 outlier would push it past 4
+
+
+def test_diagnostics_route_kurtosis_is_g2_against_scipy() -> None:
+    """The route a user's Diagnostics panel calls reports G2 (scipy bias=False)."""
+    from scipy.stats import kurtosis
+
+    rng = np.random.default_rng(7)
+    res = rng.exponential(size=40) - 1.0
+    y = (np.linspace(0.0, 1.0, 40) + res).tolist()
+    resp = client.post(
+        "/api/fitting/diagnostics",
+        json={"y": y, "residuals": res.tolist(), "n_params": 2},
+    )
+    assert resp.status_code == 200
+    got = resp.json()["residuals"]["kurtosis"]
+    np.testing.assert_allclose(got, kurtosis(res, bias=False), rtol=1e-12)

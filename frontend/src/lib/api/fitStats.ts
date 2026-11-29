@@ -35,7 +35,7 @@ export interface DiagnosticsResult {
   /** `fit_compare`: R2/adjR2/aic/aicc/bic/rmse (fStat/fPvalue null here). */
   compare: { R2: Num; adjR2: Num; aic: Num; aicc: Num; bic: Num; rmse: Num; n: number; p: number };
   /** `residual_diagnostics`: normal QQ pairs, Durbin-Watson, runs test,
-   *  skewness and excess kurtosis. */
+   *  skewness and bias-corrected excess kurtosis (G2). */
   residuals: {
     qqX: Num[];
     qqY: Num[];

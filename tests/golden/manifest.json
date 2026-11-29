@@ -338,6 +338,12 @@
       "note": "DELIBERATE CHANGE 2026-11-29: kurtosis re-frozen from -1.0635472469533835 (MATLAB utilities.descriptiveStats, a latent bug: fourth moment over the sample sd instead of the population variance) to -0.2951641496778947, the bias-corrected excess kurtosis G2 = scipy.stats.kurtosis(bias=False) = Excel KURT. Every other field is unchanged. Pinned independently in tests/test_calc_stats.py.",
       "rtol": 1e-09,
       "atol": 1e-12
+    },
+    "calc_residdiag": {
+      "python_fn": "quantized.calc.fit_stats.residual_diagnostics",
+      "note": "DELIBERATE CHANGE 2026-11-29 (owner: use G2 everywhere): kurtosis re-frozen from -0.8862962196331976 (MATLAB residualDiagnostics, population excess kurtosis mean(z^4)-3) to -0.8653695486901145, the bias-corrected excess kurtosis G2 = scipy.stats.kurtosis(bias=False), computed by the same quantized.calc.moments.excess_kurtosis_g2 that descriptive_stats uses. Every other field is unchanged. Pinned independently in tests/test_calc_fit_stats.py.",
+      "rtol": 1e-06,
+      "atol": 1e-09
     }
   }
 }
