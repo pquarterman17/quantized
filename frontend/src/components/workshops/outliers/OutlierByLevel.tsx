@@ -23,8 +23,6 @@ export default function OutlierByLevel({ o }: { o: OutlierScreeningState }) {
   const columns = useMemo(() => o.columns.filter((c) => c.index !== col), [o.columns, col]);
   const settings = useMemo(() => ({ method, alpha, k, threshold }), [method, alpha, k, threshold]);
   const run = useCallback(async (level: ByLevel): Promise<ByCell[]> => {
-    const finite = values(level.data, col).filter((v) => Number.isFinite(v));
-    if (finite.length < 3) throw new Error(`not enough data (n=${finite.length})`);
     return screenSummary(values(level.data, col), settings);
   }, [col, settings]);
   const channel = o.columns.find((c) => c.index === col)?.label ?? `column ${col}`;
