@@ -158,7 +158,7 @@ describe("Resample over a subset range", () => {
     expect(drag()).toHaveAttribute("title", expect.stringMatching(/plot's X is V, this tool reads x/));
     expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
     act(() => { useApp.setState({ xKey: null, exchangeXY: true }); });
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/X and Y exchanged/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/Exchange X–Y/));
     act(() => { useApp.setState({ exchangeXY: false, activeId: "d2" }); });
     // Another worksheet plotted: the guard names both sheets; the range item belongs to d1, so the section is not offered at all.
     await waitFor(() => expect(screen.queryByRole("button", { name: "Drag on plot" })).toBeNull());

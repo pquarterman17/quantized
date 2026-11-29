@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
+import { useApp } from "../../../store/useApp";
+import { columnName } from "./plotXGuard";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;
@@ -59,7 +61,14 @@ export interface AnalysisRangeSectionProps extends RangeOptions {
   xName?: string;
 }
 
-export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled, xName }: AnalysisRangeSectionProps) {
+export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled: tool, xName }: AnalysisRangeSectionProps) {
+  // With X and Y exchanged the plot's horizontal axis shows a Y column: a drag would fill the X boxes with Y values.
+  // The rule is the section's own, for every tool; it also draws no edge lines.
+  const exchanged = useApp((s) => s.exchangeXY);
+  const yShown = useApp((s) => s.yKeys?.[0]);
+  const dragDisabled = exchanged && active && !rowsOnly
+    ? `the plot's horizontal axis shows ${yShown === undefined ? "the Y values" : columnName(active, yShown)} (Exchange X–Y)`
+    : tool;
   const r = useAnalysisRange(toolId, active, { noun, rowsOnly, edgesOff: !!dragDisabled });
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"x" | "rows">(rowsOnly || r.rowRange ? "rows" : "x");
@@ -73,7 +82,8 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   useEffect(() => {
     focus();
     const inside = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${toolId}"]`)) focus();
+      // The classic frame carries data-tool-window, the windowed layout's frame data-wl-window="tool:<id>".
+      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${CSS.escape(toolId)}"], [data-wl-window="${CSS.escape(`tool:${toolId}`)}"]`)) focus();
     };
     document.addEventListener("mousedown", inside, true);
     document.addEventListener("focusin", inside);
