@@ -98,15 +98,42 @@ describe("Hysteresis over a chosen range", () => {
     await screen.findByText(/The hysteresis range holds 8 points, fewer than the 20 the analysis needs/);
   });
 
-  it("Subtract linear background refuses while a range is set", async () => {
+  it("Subtract linear background fits the subset and writes the column on its rows, blank outside", async () => {
     await shown();
     fireEvent.click(header());
     type("X from", "-1000");
     type("X to", "1000");
     await waitFor(() => expect(sent().h).toEqual(HY.subsetH));
+    const corrected = HY.subsetM.map((v) => v - 0.25);
+    vi.mocked(subtractHysteresisBackground).mockResolvedValue({ corrected, slope: 0.001, offset: 0.25 } as never);
     fireEvent.click(screen.getByRole("button", { name: "Subtract linear background" }));
-    await screen.findByText(/works on the whole loop: choose Whole data/);
-    expect(subtractHysteresisBackground).not.toHaveBeenCalled();
+    await waitFor(() => expect(useApp.getState().datasets).toHaveLength(2));
+    const body = vi.mocked(subtractHysteresisBackground).mock.calls[0]![0] as { h: number[]; m: number[] };
+    expect(body).toEqual({ h: HY.subsetH, m: HY.subsetM });
+    const out = useApp.getState().datasets[1]!.data;
+    expect(out.time).toEqual(HY.h);
+    HY.subsetRows.forEach((row, i) => expect(out.values[row]![0]).toBeCloseTo(corrected[i]!, 12));
+    const inside = new Set(HY.subsetRows);
+    out.values.forEach((v, row) => { if (!inside.has(row)) expect(Number.isNaN(v[0]!)).toBe(true); });
+    expect(JSON.stringify(useApp.getState().analysisResults.at(-1))).toContain('"fitRange"');
+  });
+
+  it("refuses the background, with the reason, when the backend finds no high-field tail in the subset", async () => {
+    await shown();
+    fireEvent.click(header());
+    type("X from", "-1000");
+    type("X to", "1000");
+    await waitFor(() => expect(sent().h).toEqual(HY.subsetH));
+    vi.mocked(subtractHysteresisBackground).mockResolvedValue({ corrected: [], slope: 0, offset: 0 } as never);
+    fireEvent.click(screen.getByRole("button", { name: "Subtract linear background" }));
+    await screen.findByText(/holds no high-field tail/);
+    expect(useApp.getState().datasets).toHaveLength(1);
+  });
+
+  it("a drag is enabled while the plot's X is the loop's field", async () => {
+    await shown();
+    fireEvent.click(header());
+    expect(screen.getByRole("button", { name: "Drag on plot" })).toBeEnabled();
   });
 
   it("an unfocused window keeps its range and result, and nothing reruns", async () => {

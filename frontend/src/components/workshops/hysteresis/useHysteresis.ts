@@ -10,7 +10,9 @@ import { useEffect, useState } from "react";
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { hysteresisAnalysis, subtractHysteresisBackground } from "../../../lib/api/magnetometry";
 import { analysisSeries, resolveAnalysisInputs, ROW_POLICY } from "../../../lib/analysisInputs";
-import { fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
+import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
+import { analysisSubsetRows, placeOnSourceRows } from "../../../lib/rangeColumnWrite";
+import { analysisView } from "../../../lib/rowstate";
 import { loopBranchRefusal } from "../../../lib/loopBranches";
 import { fitYRefusal } from "../../../lib/fitselection";
 import { plottedYKey } from "../../../lib/fitselectionActions";
@@ -22,6 +24,8 @@ import { selectionItemForTool, useAnalysisSelection, toolSelectionOf } from "../
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
+import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange";
+import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { magChannelsExtra } from "../magtools/magReopen";
 
@@ -88,6 +92,8 @@ export function useHysteresis(): HysteresisState {
   const fallbackActive = useActiveDataset();
   const analysisSelection = useToolAnalysisSelection("hysteresis");
   const selected = analysisSelection?.items[0] ?? null;
+  const seed = useReopenSeed("hysteresis-background", selected?.datasetId ?? fallbackActive?.id)?.settings;
+  useSeedRecordedRange("hysteresis", selected?.datasetId, seed?.fitRange as { x?: unknown; rows?: unknown } | undefined, analysisSelection);
   const datasets = useApp((s) => s.datasets);
   // An explicit reviewed source that disappeared is missing, not permission
   // to analyze whichever unrelated worksheet happens to be active now.
@@ -172,11 +178,6 @@ export function useHysteresis(): HysteresisState {
   // so no vertical shift remains). Writes an "(bg-sub)" dataset, never mutates.
   async function subtractBackground(): Promise<void> {
     if (!active) return;
-    // The background fit reads the whole loop; a subset range would be silently ignored, so it is refused.
-    if (fitRangeSet(selected)) {
-      setError("Subtract linear background works on the whole loop: choose Whole data in the hysteresis range first.");
-      return;
-    }
     const sourceId = active.id;
     const startApp = useApp.getState();
     const startSelectionState = useAnalysisSelection.getState();
@@ -193,6 +194,7 @@ export function useHysteresis(): HysteresisState {
       seriesOrder: startSeriesOrder,
       rowIds: startSelection?.rowIds ?? null,
       range: startSelection?.range ?? null,
+      rowRange: startSelection?.rowRange ?? null,
     });
     setBgBusy(true);
     setError(null);
@@ -214,18 +216,17 @@ export function useHysteresis(): HysteresisState {
         seriesOrder: liveApp.seriesOrder,
         rowIds: liveSelection?.rowIds ?? null,
         range: liveSelection?.range ?? null,
+        rowRange: liveSelection?.rowRange ?? null,
       });
       if (inputSignature !== liveSignature) {
         setError("The hysteresis inputs changed while the worksheet was loading; review them and run background subtraction again.");
         return;
       }
       const currentXKey = startXKey;
-      const input = hysteresisInputs(
-        ds,
-        currentXKey,
-        startYKeys,
-        startSeriesOrder,
-      );
+      // A chosen range: the background is estimated on the subset's rows only (refused with its reason when
+      // they cannot hold it), and the corrected column is written on those source rows, blank elsewhere.
+      const ranged = fitRangeSet(startSelection) ? startSelection : null;
+      const input = hysteresisInputs(ds, currentXKey, startYKeys, startSeriesOrder, ranged);
       if (!input.ok) {
         setError(input.reason);
         return;
@@ -253,10 +254,25 @@ export function useHysteresis(): HysteresisState {
         );
       }
       const res = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y });
+      if (ranged && res.slope === 0 && res.offset === 0) {
+        setError("The hysteresis range holds no high-field tail to estimate the background from: widen it to include the field ends.");
+        return;
+      }
+      let time = h;
+      let column: number[] = restoreGapRows(res.corrected, pairs);
+      if (ranged) {
+        const whole = hysteresisInputs(ds, currentXKey, startYKeys, startSeriesOrder);
+        if (!whole.ok) { setError(whole.reason); return; }
+        const rows = analysisSubsetRows(ds, { ...ranged, xKey: ownKey });
+        const placed = placeOnSourceRows(ds.data.time.length, rows, column);
+        const view = analysisView(ds).rowIds ?? ds.data.time.map((_v, i) => i);
+        time = whole.h;
+        column = view.map((row) => placed[row]);
+      }
       const data: DataStruct = {
         ...ds.data,
-        time: h,
-        values: restoreGapRows(res.corrected, pairs).map((v) => [v]),
+        time,
+        values: column.map((v) => [v]),
         labels: [ds.data.labels[yKey] ?? "Moment"],
         units: [ds.data.units[yKey] ?? ""],
         // `time` is the PLOTTED x, which may be a channel: describe it, not
@@ -273,7 +289,7 @@ export function useHysteresis(): HysteresisState {
       const outcome = commitComputedOutput({
         producer: HYSTERESIS_BG_PRODUCER,
         sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
-        settings: { xKey: ownKey, yKey },
+        settings: { xKey: ownKey, yKey, ...(ranged ? { fitRange: fitRangeRecord(ranged) } : {}) },
         // Unkeyed: the channels "Open in Hysteresis" plots again (the Y's own X, as the settings record it).
         reopenExtra: magChannelsExtra(ds, ownKey, yKey),
         xKey: ownKey, // the X the loop was read against (C9)

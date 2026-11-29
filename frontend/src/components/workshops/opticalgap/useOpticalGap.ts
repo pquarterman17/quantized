@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { taucFit, type TaucResult, type TaucSignal, type TaucXUnit, type TransitionKind } from "../../../lib/api/analysisExtras";
 import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
 import { fitRangeRecord, fitRangeSet } from "../../../lib/analysisRangeRule";
-import { selectionItemForTool, useAnalysisSelection } from "../../../store/analysisSelection";
+import { selectionItemForTool } from "../../../store/analysisSelection";
+import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { itemOnPicks, taucSubsetColumns } from "./opticalGapRows";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
@@ -136,20 +137,7 @@ export function useOpticalGap(): OpticalGapState {
   }, [own, active, xCol, yCol]);
   // "Open in Optical gap" on a result fitted over a range: reopen on it. It is applied once, and the fit's own
   // predicate (opticalGapRows) refuses it, with the reason, when it no longer fits the worksheet.
-  const seededRange = useRef(false);
-  const recorded = seed?.fitRange as { x?: unknown; rows?: unknown } | undefined;
-  useEffect(() => {
-    if (seededRange.current || !recorded || !active || !own?.items.some((entry) => entry.datasetId === active.id)) return;
-    seededRange.current = true;
-    const pair = (v: unknown): [number, number] | null => (Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number") ? [v[0], v[1]] : null);
-    const x = pair(recorded.x);
-    const rows = pair(recorded.rows);
-    if (x || rows) {
-      useAnalysisSelection.getState().updateItem(active.id, {
-        range: x ? { lo: x[0], hi: x[1], source: "typed" } : null, rowRange: rows ? { from: rows[0], to: rows[1] } : null,
-      }, "optical-gap");
-    }
-  }, [recorded, active, own]);
+  useSeedRecordedRange("optical-gap", active?.id, seed?.fitRange as { x?: unknown; rows?: unknown } | undefined, own);
   const inputs = useAnalysisInputs(item
     ? { selection: item, xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.selection }
     : { xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.analysisView });
