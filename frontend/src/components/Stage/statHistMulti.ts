@@ -114,6 +114,6 @@ export function groupHistogramSpec(draw: StatDrawData | null, bins: string, fmt:
   const labels = draw.series.map((s) => s.label);
   return {
     kind: "histogram", data: draw.values, labels, bins, fmt, x_label: draw.valueLabel, y_label: "count",
-    filename: `histogram_${labels.join("_")}`,
+    ...(draw.colorLevels ? { color_levels: draw.colorLevels } : {}), filename: `histogram_${labels.join("_")}`,
   };
 }

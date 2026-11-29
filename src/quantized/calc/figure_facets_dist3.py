@@ -11,7 +11,7 @@ are the facet labels and the axis titles are shared.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_dist2 import draw_ridgeline
@@ -20,6 +20,7 @@ from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import render_scope, savefig_bytes
+from quantized.calc.figure_text_fonts import style_figure
 
 __all__ = ["FACET_DIST3_KINDS", "draw_dist3_panels", "render_dist3_facets_figure"]
 
@@ -73,6 +74,7 @@ def render_dist3_facets_figure(
     height_in: float | None = None,
     dpi: int | None = None,
     svg_text_as_paths: bool = False,
+    text_fonts: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Render the faceted variant to image bytes."""
     if not panels:
@@ -92,6 +94,7 @@ def render_dist3_facets_figure(
             fig.supxlabel(safe_mathtext_label(x_label))
         if y_label:
             fig.supylabel(safe_mathtext_label(y_label))
+        style_figure(fig, text_fonts)
         fig.tight_layout()
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),

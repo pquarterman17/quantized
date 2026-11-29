@@ -2690,7 +2690,11 @@
        "bw": "scott",
        "mean": true,
        "rain": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      },
      {
       "label": "S2",
@@ -2743,7 +2747,11 @@
        "bw": "scott",
        "mean": true,
        "rain": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      }
     ],
     "y_label": "value",
@@ -5864,7 +5872,11 @@
        "type": "stack",
        "stack": true,
        "percent": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      },
      {
       "label": "S2",
@@ -5902,7 +5914,11 @@
        "type": "stack",
        "stack": true,
        "percent": true
-      }
+      },
+      "color_levels": [
+       0,
+       1
+      ]
      }
     ],
     "bins": "sturges",

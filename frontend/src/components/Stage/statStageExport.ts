@@ -239,7 +239,8 @@ function axisWire(
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
  *  lib/statStageBridge.ts), or download it — with the caller's style / DPI. */
 function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: StatExportOut): Promise<void> {
-  const o = { ...(out.style ? { style: out.style } : {}), ...(out.dpi ? { dpi: out.dpi } : {}) };
+  const fonts = req.spec.facets?.length && out.textFonts ? { text_fonts: out.textFonts } : {}; // a facet grid draws a title per panel and a legend
+  const o = { ...(out.style ? { style: out.style } : {}), ...(out.dpi ? { dpi: out.dpi } : {}), ...fonts };
   const r: StatStageRequest =
     req.route === "statplot" ? { route: req.route, spec: { ...req.spec, ...o } } : { route: req.route, spec: { ...req.spec, ...o } };
   if (out.deliver) return out.deliver(r, signal);

@@ -40,6 +40,7 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_figures_axis_titles import TextFontFields, text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
 from quantized.routes.export_statplots_cdf import CdfOptions, RugOptions
 from quantized.routes.export_statplots_cdf import dump as _dump
@@ -120,7 +121,7 @@ class ComparisonMarks(BaseModel):
     top: float | None = Field(default=None, allow_inf_nan=False)
 
 
-class StatplotFigureRequest(BaseModel):
+class StatplotFigureRequest(TextFontFields):
     kind: str  # box|violin|qq|probability|histogram|strip|cdf|+ the item 20 kinds
     # groups (box/violin/strip), columns (cdf, histogram of several) or one sample
     data: list[list[float]] | list[float]
@@ -238,7 +239,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             img = render_facets(
                 req.kind, req.facets, palette=req.palette, bins=req.bins, title=req.title,
                 x_label=req.x_label, y_label=req.y_label, fmt=req.fmt, style=req.style, dpi=dpi,
-                svg_text_as_paths=req.svg_text_as_paths,
+                svg_text_as_paths=req.svg_text_as_paths, text_fonts=text_fonts_of(req),
             )
         elif req.facets:
             with heavy_imports(
@@ -265,7 +266,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 caveat=footnote_text(req.error_note, req.caveat),
                 marks=req.marks(), axis_style=_axis_style(req.axis_style),
                 show_connect_means=req.show_connect_means,
-                svg_text_as_paths=req.svg_text_as_paths,
+                svg_text_as_paths=req.svg_text_as_paths, text_fonts=text_fonts_of(req),
             )
         else:
             with heavy_imports(
@@ -359,7 +360,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(BaseModel):
+class CategoricalFigureRequest(TextFontFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that
@@ -457,7 +458,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 y_label=req.y_label, fmt=req.fmt, style=req.style, dpi=dpi,
                 caveat=footnote_text(req.error_note, req.caveat),
                 axis_style=_axis_style(req.axis_style),
-                svg_text_as_paths=req.svg_text_as_paths,
+                svg_text_as_paths=req.svg_text_as_paths, text_fonts=text_fonts_of(req),
             )
         else:
             with heavy_imports(

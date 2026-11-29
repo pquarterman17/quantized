@@ -218,6 +218,7 @@ def render_facets(
     style: str,
     dpi: int | None,
     svg_text_as_paths: bool,
+    text_fonts: dict[str, Any] | None = None,
 ) -> bytes:
     """The faceted figure of an item 20 variant: each panel's own groups and options."""
     with heavy_imports(
@@ -244,7 +245,7 @@ def render_facets(
         ]
         return render_marginal_facets_figure(
             mpanels, bins=bins, title=title, x_label=x_label, y_label=y_label, fmt=fmt,
-            style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths,
+            style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
     panels = [
         {
@@ -256,5 +257,5 @@ def render_facets(
     ]
     return render_dist3_facets_figure(
         panels, kind=kind, bins=bins, title=title, x_label=x_label, y_label=y_label, fmt=fmt,
-        style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths,
+        style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
     )

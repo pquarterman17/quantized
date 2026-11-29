@@ -88,14 +88,16 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
     def half(t: dict[str, Any], s: int) -> dict[str, Any]:
         return {"data": [cell(t, s, "value", grp=g) for g in (0, 1)], "labels": grp, "dist3": {
             "type": "sideviolin", "style": "half", "slots": [0, 1], "sides": ["left", "left"],
-            "slot_labels": grp, "levels": [], "bw": "scott", "marks": "both"}}
+            "slot_labels": grp, "levels": [], "bw": "scott", "marks": "both"},
+            "color_levels": [0, 1]}  # a group's place in the whole plot's groups
 
     def split(t: dict[str, Any], s: int) -> dict[str, Any]:
         return {"data": [cell(t, s, "value", grp=g, sub=u) for g in (0, 1) for u in (0, 1)],
                 "labels": nest, "dist3": {
                     "type": "sideviolin", "style": "split", "slots": [0, 0, 1, 1],
                     "sides": ["left", "right", "left", "right"], "slot_labels": grp,
-                    "levels": ["sub = x", "sub = y"], "bw": "scott", "marks": "quartiles"}}
+                    "levels": ["sub = x", "sub = y"], "bw": "scott", "marks": "quartiles"},
+                "color_levels": [0, 1]}  # a split colours by side: its two nest levels
 
     def paired(t: dict[str, Any], s: int) -> dict[str, Any]:
         return {"data": [cell(t, s, "before"), cell(t, s, "after")], "labels": ["before", "after"],
@@ -107,7 +109,7 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
     def stack(t: dict[str, Any], s: int) -> dict[str, Any]:
         return {"data": [cell(t, s, "value", grp=g) for g in (0, 1)], "labels": grp,
-                "dist3": {"type": "stack", "stack": True}}
+                "dist3": {"type": "stack", "stack": True}, "color_levels": [0, 1]}
 
     def req(kind: str, build: Build, **top: Any) -> dict[str, Any]:
         facets = [{"label": LEVELS["site"][s], "kind": kind, **build(t, s)} for s in range(2)]

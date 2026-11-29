@@ -29,6 +29,8 @@ export interface StatExportOut {
   dpi?: number;
   deliver?: (req: StatStageRequest, signal?: AbortSignal) => Promise<void>;
   signal?: AbortSignal;
+  /** The plot's legend / title font on the wire (`textFontsWire`), set by the stage: a facet grid applies it. */
+  textFonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
 }
 
 /** The stage's export: waits for the settled draw, builds the request in

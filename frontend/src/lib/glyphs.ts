@@ -167,3 +167,7 @@ export const mapPolygonRoi = "⬠";
 // ── Plot row-range chip (components/Stage/PlotRowRangeChip.tsx). ──
 /** The plot draws only a window of the sheet's rows ("rows 21-44 of 200"). */
 export const plotRowWindow = "⟦";
+
+// ── Stat Stage colour / size pickers (components/Stage/StatDist2Controls.tsx). ──
+/** Marks a column whose values are levels (text-coded or typed categorical): one colour / size per level, not a gradient. */
+export const statLevelColumn = "≣";

@@ -9,13 +9,14 @@ axis titles are shared, as in every faceted figure.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_dist2 import draw_marginal
 from quantized.calc.figure_facets_grid import _grid_setup, _grid_shape
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_text_fonts import style_figure
 
 __all__ = ["render_marginal_facets_figure"]
 
@@ -38,6 +39,7 @@ def render_marginal_facets_figure(
     height_in: float | None = None,
     dpi: int | None = None,
     svg_text_as_paths: bool = False,
+    text_fonts: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Render the faceted marginal figure; each panel is ``label``, ``data`` (``[xs, ys]``),
     ``options`` (the flat request's marginal options) and ``colors``."""
@@ -76,6 +78,7 @@ def render_marginal_facets_figure(
             fig.supxlabel(safe_mathtext_label(x_label))
         if y_label:
             fig.supylabel(safe_mathtext_label(y_label))
+        style_figure(fig, text_fonts)
         fig.tight_layout()
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),

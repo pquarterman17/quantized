@@ -79,10 +79,16 @@ def cell(t: dict[str, Any], value: str, site: int | None = None, **where: int) -
     return [float(v) for v in _col(t, value)[m]]
 
 
+def _levels(s: int | None) -> dict[str, Any]:
+    """A facet panel carries its groups' places in the whole plot (both are in each panel)."""
+    return {} if s is None else {"color_levels": [0, 1]}
+
+
 def _violin(t: dict[str, Any], s: int | None) -> dict[str, Any]:
     return {"data": [cell(t, "value", s, grp=g) for g in (0, 1)], "labels": GRP, "dist3": {
         "type": "sideviolin", "style": "half", "slots": [0, 1], "sides": ["right", "right"],
-        "slot_labels": GRP, "levels": [], "bw": "scott", "mean": True, "rain": True}}
+        "slot_labels": GRP, "levels": [], "bw": "scott", "mean": True, "rain": True},
+        **_levels(s)}
 
 
 def _paired(t: dict[str, Any], s: int | None) -> dict[str, Any]:
@@ -98,7 +104,7 @@ def _lollipop(t: dict[str, Any], s: int | None) -> dict[str, Any]:
 
 def _percent(t: dict[str, Any], s: int | None) -> dict[str, Any]:
     return {"data": [cell(t, "value", s, grp=g) for g in (0, 1)], "labels": GRP,
-            "dist3": {"type": "stack", "stack": True, "percent": True}}
+            "dist3": {"type": "stack", "stack": True, "percent": True}, **_levels(s)}
 
 
 def _plain(t: dict[str, Any], s: int | None) -> dict[str, Any]:

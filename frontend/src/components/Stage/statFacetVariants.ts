@@ -13,6 +13,7 @@ import { finiteOf, resolveGroups, type StatMode } from "../../lib/statstage";
 import type { MarginalKind } from "../../lib/statMarginal";
 import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
 import { computeGroupedDraw, computePairedDraw, type GroupedOpts } from "./statDist3Draw";
+import { facetLevelUniverse, withFacetLevels } from "./statFacetLevels";
 import { computeGroupHistogramDraw, histogramColumns } from "./statHistMulti";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -42,14 +43,14 @@ export interface FacetVariantOpts extends GroupedOpts {
    *  colours, so a level keeps one colour in every panel (flat plot: absent). */
   parent?: DataStruct;
   /** The marginal scatter's options: the strips, and the opt-in encodings (the split group column, colour, size). */
-  marginal?: { kind: MarginalKind; groupCol: number | null; colorCol?: number; sizeCol?: number };
+  marginal?: { kind: MarginalKind; groupCol: number | null; colorCol?: number; sizeCol?: number; categorical?: readonly number[] };
 }
 
 async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, universe?: readonly string[]): Promise<StatDrawData> {
   if (v === "marginal") {
     const m = o.marginal;
     if (!m) throw new Error("no marginal options");
-    return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol, parent: o.parent });
+    return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol, categorical: m.categorical, parent: o.parent });
   }
   if (v === "paired") return computePairedDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, ci: o.pairedCi });
   if (v === "histogram" && !o.splitHist) {
@@ -61,7 +62,8 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
   const groups = resolveGroups(s.data, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0);
   if (!groups.length) throw new Error("no finite values to group");
   if (v === "ridgeline") return computeRidgelineDraw(groups, o.valueLabel, o.ridgeOverlap, o.bw, o.ridgeEach, universe);
-  return v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel) : computeGroupedDraw(v, groups, o);
+  const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel) : computeGroupedDraw(v, groups, o));
+  return universe ? withFacetLevels(draw, groups, universe) : draw;
 }
 
 /** One draw per facet level; a level that cannot draw is named in `skipped` ("level: reason"). */
@@ -70,10 +72,9 @@ export async function computeFacetVariantDraws(
   v: FacetVariant,
   o: FacetVariantOpts,
 ): Promise<{ facets: FacetDraw[]; skipped: string[] }> {
-  // the whole plot's ridges, in plot order: a level's place there is its colour in every panel
-  const universe = v === "ridgeline" && o.parent
-    ? resolveGroups(o.parent, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0).map((g) => g.label)
-    : undefined;
+  // the whole plot's groups, in plot order: a level's place there is its colour in every panel
+  const whole = o.parent ? resolveGroups(o.parent, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0) : [];
+  const universe = facetLevelUniverse(v, o.splitHist, o.side, whole, o.nestLabel);
   const rs = await Promise.all(
     slices.map(async (s): Promise<FacetDraw | string> => {
       try {

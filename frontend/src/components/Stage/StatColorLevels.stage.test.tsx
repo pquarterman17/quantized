@@ -9,6 +9,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { statLevelColumn } from "../../lib/glyphs";
 import { statsMarginal } from "../../lib/api/statsDist2";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -47,7 +48,7 @@ describe("marginal colour by a text column, through the toolbar", () => {
     const { container } = render(<StatStage />);
     await waitFor(() => expect(container.querySelectorAll("canvas")).toHaveLength(1));
     await userEvent.selectOptions(combo("x"), "field");
-    await userEvent.selectOptions(combo("color"), "grp");
+    await userEvent.selectOptions(combo("color"), `grp ${statLevelColumn}`);
     await waitFor(() => expect(vi.mocked(statsMarginal).mock.calls.at(-1)![4]).toMatchObject({ color_levels: ["A", "B", "C"], color_label: "grp" }));
     const enc = vi.mocked(statsMarginal).mock.calls.at(-1)![4]!;
     expect(enc.color).toEqual(FIX.cases.colorLevels.route.color);

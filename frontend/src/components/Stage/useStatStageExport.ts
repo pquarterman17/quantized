@@ -29,8 +29,10 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
+import { textFontsWire } from "../../lib/exportAxisTitles";
 import { registerStatStageExporter, type StatExportOut, type StatStageExporter } from "../../lib/statStageBridge";
 import { runCancellable } from "../../store/pendingOpActions";
+import { useApp } from "../../store/useApp";
 import { exportStatStage, type StatStageExportInputs } from "./statStageExport";
 
 interface Latest {
@@ -49,6 +51,11 @@ export function useStatStageExport(
 ): StatStageExporter {
   const latest = useRef<Latest>({ pending, inputs, error });
   const waiters = useRef(new Set<(err?: Error) => void>());
+  const legendFont = useApp((s) => s.legendFont);
+  const titleFont = useApp((s) => s.titleFont);
+  const wire = textFontsWire({ legendFont, titleFont }).text_fonts;
+  const fonts = useRef(wire);
+  fonts.current = wire; // read at click time, like `latest`
 
   useEffect(() => {
     latest.current = { pending, inputs, error };
@@ -86,7 +93,7 @@ export function useStatStageExport(
       }
       const { inputs: now, error: failure } = latest.current;
       if (failure) throw new Error(failure);
-      if (now) await exportStatStage(fmt, now, signal, out);
+      if (now) await exportStatStage(fmt, now, signal, { ...out, textFonts: fonts.current });
     };
     if (out.signal) {
       await work(out.signal);

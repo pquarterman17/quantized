@@ -19,6 +19,7 @@ from typing import Any
 __all__ = [
     "apply_text_fonts",
     "reserve_title_room",
+    "style_figure",
     "style_legend",
     "style_title",
     "validate_text_fonts",
@@ -76,6 +77,18 @@ def style_legend(legend: Any, spec: Any) -> None:
     if legend is not None and isinstance(font, Mapping):
         for text in [*legend.get_texts(), legend.get_title()]:
             _style(text, font)
+
+
+def style_figure(fig: Any, spec: Any) -> None:
+    """Apply ``spec`` to a whole small-multiples figure: every panel's title and legend, and the
+    figure's own title (``suptitle``). For the statistics facet grids, which draw one title per
+    panel and no other text of the plot's own. Call it before ``tight_layout`` so a title the user
+    enlarged takes its room from the plots."""
+    if not isinstance(spec, Mapping):
+        return
+    for ax in fig.axes:
+        apply_text_fonts(ax, spec)
+    style_title(getattr(fig, "_suptitle", None), spec)
 
 
 def reserve_title_room(fig: Any, title: Any, spec: Any) -> None:

@@ -13,8 +13,10 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
+import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import { draw, type StatDrawData } from "./statRender";
+import { paintWithLegendFont } from "./statLegendFont";
 import { clickedSlotAt } from "./statRenderSelection";
 
 export interface StatStageCanvasProps {
@@ -27,9 +29,11 @@ export interface StatStageCanvasProps {
   /** How many category slots `data` draws (0 = not clickable). */
   slotCount?: number;
   onSlotClick?: (slot: number, e: MouseEvent) => void;
+  /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
+  legendFont?: AxisLabelStyle;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, legendFont }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -37,11 +41,11 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => draw(canvas, host, data);
+    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data));
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
-  }, [data, theme, accent]);
+  }, [data, theme, accent, legendFont]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;

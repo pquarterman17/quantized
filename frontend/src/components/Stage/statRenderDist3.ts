@@ -18,6 +18,7 @@ import {
 } from "../../lib/statDist3";
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
+import { legendCtxFont } from "./statLegendFont";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
@@ -50,6 +51,8 @@ export interface SideViolinDraw {
   valueLabel: string;
   /** Elided stretches of the value (Y) axis, stamped on from the plot's Y axis format (`statBreakStamp`). */
   yBreaks?: [number, number][];
+  /** A facet panel's colour level per group (a split: per side), the plot-wide level (`statFacetLevels`); absent = by position. */
+  colorLevels?: number[];
 }
 export interface PairedDraw {
   mode: "paired";
@@ -138,7 +141,7 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
   ctx.save();
   clipTo(ctx, rect);
   for (const v of geo.violins) {
-    const color = seriesColor(v.color);
+    const color = seriesColor(d.colorLevels?.[v.color] ?? v.color);
     trace(ctx, v.fill, sx, sy);
     ctx.closePath();
     ctx.globalAlpha = SIDE_FILL_ALPHA;
@@ -184,7 +187,7 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
   }
   ctx.restore();
   if (d.style === "split" && d.levels.length) {
-    ctx.font = "11px sans-serif";
+    ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     // Clear of the shapes: the corner with the fewest violin vertices under the key.
@@ -192,7 +195,7 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
     d.levels.forEach((name, k) => {
       const y = spot.y + k * LEGEND_ROW;
       ctx.globalAlpha = SIDE_FILL_ALPHA;
-      ctx.fillStyle = seriesColor(k);
+      ctx.fillStyle = seriesColor(d.colorLevels?.[k] ?? k);
       ctx.fillRect(spot.x, y - 5, 10, 10);
       ctx.globalAlpha = 1;
       ctx.fillStyle = ink;
@@ -247,7 +250,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
   }
   ctx.restore();
   if (dirs && geo.legend) {
-    ctx.font = "11px sans-serif";
+    ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const spot = legendSpot(rect, geo.legend.length, geo.lines.flatMap((l) => l.map(([x, y]): [number, number] => [sx(x), sy(y)])));
@@ -333,7 +336,7 @@ export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: Lolli
   }
   ctx.restore();
   if (geo.legend) {
-    ctx.font = "11px sans-serif";
+    ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const whiskers = (geo.whiskers ?? []).map(([a, b]): [[number, number], [number, number]] => [[sx(a[0]), sy(a[1])], [sx(b[0]), sy(b[1])]]);

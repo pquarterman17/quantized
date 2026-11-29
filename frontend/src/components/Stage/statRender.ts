@@ -147,6 +147,8 @@ export type StatDrawData =
       values?: number[][];
       /** Elided stretches of the count axis, several series only (`statBreakStamp`, `lib/statBreaks.breaksApply`). */
       yBreaks?: [number, number][];
+      /** Group-split series: each one's colour level in the whole plot, so a facet panel keeps a level's colour (`statFacetLevels`). */
+      colorLevels?: number[];
     }
   | CdfDraw
   | MarginalDraw

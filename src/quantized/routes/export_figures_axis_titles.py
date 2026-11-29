@@ -19,7 +19,9 @@ from pydantic import BaseModel, Field
 
 from quantized.calc.figure_legend_order import with_waterfall_legend
 
-__all__ = ["AxisLabelStyle", "AxisTitleFields", "request_overrides"]
+__all__ = [
+    "AxisLabelStyle", "AxisTitleFields", "TextFontFields", "request_overrides", "text_fonts_of",
+]
 
 TextPart = Literal["legend", "title"]
 
@@ -37,8 +39,9 @@ class AxisLabelStyle(BaseModel):
     italic: bool | None = None
 
 
-class AxisTitleFields(BaseModel):
-    """The axis-title and legend / plot-title font fields, mixed into ``FigureRequest``."""
+class TextFontFields(BaseModel):
+    """The legend / plot-title font field alone, mixed into the statistics figure requests (their
+    facet grids draw a title per panel and a legend, and no axis-title Format)."""
 
     text_fonts: dict[TextPart, AxisLabelStyle] | None = Field(
         default=None,
@@ -47,6 +50,10 @@ class AxisTitleFields(BaseModel):
             "draws it (`PlotView.legendFont` / `titleFont`)."
         ),
     )
+
+
+class AxisTitleFields(TextFontFields):
+    """The axis-title fields (and the legend / plot-title fonts), mixed into ``FigureRequest``."""
 
     axis_label_styles: dict[AxisKey, AxisLabelStyle] | None = Field(
         default=None,
@@ -81,6 +88,13 @@ def _staggering_offsets(req: Any) -> list[float] | None:
         return None
     offsets: list[float] | None = getattr(req, "waterfall_offsets", None)
     return offsets
+
+
+def text_fonts_of(req: Any) -> dict[str, Any] | None:
+    """``req.text_fonts`` as the plain ``{"legend": {...}, "title": {...}}`` map
+    ``calc.figure_text_fonts`` reads, or ``None`` when the request names none."""
+    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
+    return {k: v.model_dump(exclude_none=True) for k, v in fonts.items()} or None
 
 
 def facet_overrides(req: Any) -> dict[str, Any] | None:

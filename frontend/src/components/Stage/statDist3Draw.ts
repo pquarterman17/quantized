@@ -109,7 +109,7 @@ export function dist3ExportSpec(draw: { mode: string } | null, fmt: string): Sta
     return {
       kind: "sideviolin", data: d.groups, labels: d.labels, fmt, y_label: d.valueLabel,
       dist3: { type: "sideviolin", style: d.style, slots: d.positions, sides: d.sides, slot_labels: d.slotLabels, levels: d.levels, bw: d.bw, ...(d.innerMarks && d.innerMarks !== "none" ? { marks: d.innerMarks } : {}), ...(d.meanMarker ? { mean: true } : {}), ...(d.rain && d.style === "half" ? { rain: true } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) },
-      filename: `${d.style}_violin_${d.valueLabel}`,
+      ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), filename: `${d.style}_violin_${d.valueLabel}`,
     };
   }
   if (draw?.mode === "paired") {

@@ -39,6 +39,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type BarChartData } from "../../lib/barlayout";
 import { facetSlices } from "../../lib/facet";
 import { effectiveChannels } from "../../lib/plotdata";
+import { levelChannels } from "../../lib/statLevelChannels";
 import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import { useStatRows } from "./useStatRows";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -106,6 +107,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     return withPickedXGroup(columns.filter((c) => cats.has(c.index)), xGroup);
   }, [active, columns, xGroup]);
 
+  const levelCols = useMemo(() => levelChannels(active), [active]); // columns the colour / size pickers read as levels
   const plotted = useMemo(
     () =>
       active ? effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder) : [],
@@ -257,7 +259,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
           groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach,
-          marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize },
+          marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols },
           side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, nestLabel,
           valueLabel: mode === "histogram" || effectiveGroupCol != null ? valueLabel : "value", // the flat draws' own label rule
         },
@@ -335,7 +337,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       (mode === "paired"
         ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
         : mode === "marginal"
-        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize })
+        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols })
         : computeSampleDraw(mode, data, { valueCol, histCols, dist, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
         .then((d) => { if (!cancelled) { setDrawData(d); if (d.mode === "cdf" && d.wire.local) setNote("backend unavailable — CDF computed locally (a fitted CDF needs the server)"); } }) // item 20: no server
         .catch(failed)
@@ -364,6 +366,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.ridgeEach,
     dist2.marginalSize,
     dist2.marginalColor,
+    levelCols,
     splitMarginal,
     dist2.violinSide,
     dist2.lollipopStat,
@@ -436,6 +439,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     setMode,
     columns,
     categoricalCols,
+    levelCols,
     groupCol: effectiveGroupCol,
     setGroupCol,
     // The MASKED nest, not the mode-gated `nestCol`: switching to Bar and back
