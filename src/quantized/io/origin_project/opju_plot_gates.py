@@ -49,19 +49,25 @@ __all__ = [
     "ERROR_BAR_PLOTS",
     "PLOT_TYPE_OFF",
     "STEP_HORIZONTAL",
+    "STEP_VERTICAL",
     "error_bar_reason",
     "withhold_step_style",
 ]
 
 CONNECT_OFF = 17
 STEP_HORIZONTAL = 11  # layer.plotN.line.connect 7
+STEP_VERTICAL = 12  # layer.plotN.line.connect 8 (CDF specimen, ledger F-129)
 PLOT_TYPE_OFF = 76
 ERROR_BAR_PLOTS = frozenset({0xE7, 0xE9})  # plot 231 Y-error bar, 233 X-error bar
 
 
 def withhold_step_style(curve: MutableMapping[str, str | float], record: bytes | None) -> None:
     """Drop ``curve["style"]`` when ``record`` is a step-connected line."""
-    if record is not None and len(record) > CONNECT_OFF and record[CONNECT_OFF] == STEP_HORIZONTAL:
+    if (
+        record is not None
+        and len(record) > CONNECT_OFF
+        and record[CONNECT_OFF] in (STEP_HORIZONTAL, STEP_VERTICAL)
+    ):
         curve.pop("style", None)
 
 

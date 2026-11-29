@@ -305,3 +305,38 @@ def test_realdata_single_histogram_and_unnamed_box_kind(corpus_dir: Path) -> Non
     g80 = _fig(figs, "Graph80")
     assert g80["curves"] == []
     assert {o["reason"] for o in g80["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+
+
+# ── specimens built in Origin by the origin-specimens lane (local only) ───────
+
+
+def _specimen(name: str) -> Path:
+    import os
+
+    root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS") or Path.home() / "origin_specimens_w25")
+    path = root / name / "specimen.opju"
+    if not path.is_file():
+        pytest.skip(f"{name} specimen not present")
+    return path
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize("name", ["split_violin", "half_violin"])
+def test_realdata_split_and_half_violin_are_not_a_plain_violin(name: str) -> None:
+    """Origin reads 206 for box, violin, half violin and split violin alike
+    (``oracle.json`` ``plot_type``); only the template tells them apart. The
+    split violin's page token is ``ViolinSpl`` (matched by the old
+    ``(?i)violin``) and the half violin's ``HalfVioli``: neither is a violin
+    quantized draws, so both are left out (F-128)."""
+    (fig,) = [f for f in _figures(_specimen(name)) if f.get("name") == "Graph1"]
+    assert fig["curves"] == []
+    assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+
+
+@pytest.mark.realdata
+def test_realdata_cdf_specimen_is_a_pre_step() -> None:
+    """The ``cdf`` specimen reads ``line.connect`` 8 over COM and stores byte
+    17 = 12; its PNG draws each rise at the point's own X (F-129)."""
+    (fig,) = [f for f in _figures(_specimen("cdf")) if f.get("name") == "Graph1"]
+    assert [c.get("plotType") for c in fig["curves"]] == ["step_pre"]
+    assert "style" not in fig["curves"][0]

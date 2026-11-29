@@ -13,6 +13,11 @@ to a series style (``lib/originCurveText.ts::originCurveSeriesStyle``).
   (``layer.plotN.line.connect = 7``, "step horizontal": hold Y to the next
   X, then jump), which is quantized's ``step: "post"``. The straight-line
   style stays withheld (``opju_plot_gates.withhold_step_style``).
+* **Step vertical** -- the same plot with byte 17 = 12
+  (``line.connect = 8``: rise at each point's X, then hold to the next):
+  ``plotType`` ``"step_pre"`` -> quantized's ``step: "pre"``. Evidence: the
+  ``cdf`` specimen (origin-specimens lane, 2026-11-29): COM ``line_connect``
+  8.0, byte 17 = 12, and its PNG draws each rise at the point's own X.
 
 Evidence (Origin 2026b Student COM, ``tools/plot_corpus``, 2026-11-15): every
 area specimen's curve record (30 / 30) carries ``0xcc`` and every step
@@ -81,6 +86,7 @@ from quantized.io.origin_project.opju_plot_gates import (
     CONNECT_OFF,
     PLOT_TYPE_OFF,
     STEP_HORIZONTAL,
+    STEP_VERTICAL,
     withhold_step_style,
 )
 
@@ -151,6 +157,8 @@ def apply_plot_kind(
         curve["plotType"] = "area"
     elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_HORIZONTAL:
         curve["plotType"] = "step"
+    elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_VERTICAL:
+        curve["plotType"] = "step_pre"  # vertical first, then hold: uPlot align -1
 
 
 def rowless_kind(x_reason: str, record: bytes | None) -> str | None:

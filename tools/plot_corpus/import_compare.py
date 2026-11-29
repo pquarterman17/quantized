@@ -305,6 +305,11 @@ def compare_styles(
     return out
 
 
+_DRAWN_TYPES = (
+    "column", "bar", "area", "step", "step_pre", "stacked_area", "stacked_bar",
+)
+
+
 def drawn_kind(curves: Sequence[Mapping[str, Any]]) -> str:
     """What the frontend draws for a figure's decoded curves
     (``lib/originFigureSelection.ts`` + ``lib/originCurveText.ts``):
@@ -320,7 +325,7 @@ def drawn_kind(curves: Sequence[Mapping[str, Any]]) -> str:
             return mode
     kinds = {
         str(c.get("plotType"))
-        if c.get("plotType") in ("column", "bar", "area", "step", "stacked_area", "stacked_bar")
+        if c.get("plotType") in _DRAWN_TYPES
         else str(c.get("style") or "default")
         for c in curves
     }

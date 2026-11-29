@@ -108,3 +108,21 @@ def test_unproven_modifiers_leave_the_curve_alone() -> None:
     curve = {"book": "Clean", "x": "A", "y": "B"}
     apply_marker_modifiers(curve, _mods("9|Clean_C"), bytes(line))
     assert "sizeBy" not in curve
+
+
+def test_step_vertical_connect_is_a_pre_step_and_drops_the_line_style() -> None:
+    """byte 17 = 12 is ``line.connect`` 8 (``cdf`` specimen, ledger F-129): the
+    rise happens at each point's own X (uPlot ``align: -1``, ``step: "pre"``)."""
+    curve: dict[str, str | float] = {"book": "B", "x": "A", "y": "B", "style": "line"}
+    apply_plot_kind(curve, _record(0xC8, 12))
+    assert curve["plotType"] == "step_pre"
+    assert "style" not in curve
+    # the other unproven connects stay plain lines (R-01 / B-09)
+    for connect in (0, 1, 8, 9, 10, 13, 97):
+        c: dict[str, str | float] = {"book": "B", "x": "A", "y": "B", "style": "line"}
+        apply_plot_kind(c, _record(0xC8, connect))
+        assert "plotType" not in c and c["style"] == "line", connect
+    # a scatter or area record carrying 12 is not a step
+    c2: dict[str, str | float] = {"book": "B", "x": "A", "y": "B"}
+    apply_plot_kind(c2, _record(0xC9, 12))
+    assert "plotType" not in c2
