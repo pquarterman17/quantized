@@ -70,3 +70,30 @@ def test_sims_region_on_the_subset_is_numpy_trapezoid_on_the_same_rows() -> None
     assert sp["integral"] == pytest.approx(s["integral"], rel=1e-9)
     assert sp["peak"] == pytest.approx(s["peak"], rel=1e-12)
     assert sp["mean"] == pytest.approx(s["mean"], rel=1e-9)
+
+
+def test_background_subtraction_on_the_subset_is_the_numpy_two_tail_fit() -> None:
+    hy = FX["hysteresis"]
+    h = np.asarray(hy["subsetH"])
+    m = np.asarray(hy["subsetM"]) + 2e-4 * h  # a dia/paramagnetic background on top of the loop
+    body = {"h": h.tolist(), "m": m.tolist()}
+    got = client.post("/api/magnetometry/subtract-hysteresis-background", json=body).json()
+    pos, neg = h > 0.7 * np.abs(h).max(), h < -0.7 * np.abs(h).max()
+    slope = 0.5 * (np.polyfit(h[pos], m[pos], 1)[0] + np.polyfit(h[neg], m[neg], 1)[0])
+    flat = m - slope * h
+    offset = 0.5 * (flat[pos].mean() + flat[neg].mean())
+    assert got["slope"] == pytest.approx(slope, rel=1e-9)
+    assert got["corrected"] == pytest.approx((flat - offset).tolist(), abs=1e-12)
+
+
+def test_tauc_per_level_on_the_subset_is_numpy_polyfit_on_each_levels_rows() -> None:
+    t = FX["tauc"]
+    x, y = np.asarray(t["subsetX"]), np.asarray(t["subsetY"])
+    lo, hi = t["window"]
+    for level in (x < 3.25, x >= 3.25):
+        body = {"x": x[level].tolist(), "y": y[level].tolist(), "x_unit": "eV",
+                "signal": "alpha", "e_min": lo, "e_max": hi}
+        got = client.post("/api/optical-gap/tauc", json=body).json()
+        win = (x[level] >= lo) & (x[level] <= hi)
+        a, b = np.polyfit(x[level][win], (y[level][win] * x[level][win]) ** 2, 1)
+        assert got["eg"] == pytest.approx(-b / a, abs=1e-9)
