@@ -348,6 +348,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     args.defaultTrace,
     args.wheelZoom,
     args.title,
+    args.titleFont,
     args.xAxisLabel,
     args.yAxisLabel,
     args.y2AxisLabel,

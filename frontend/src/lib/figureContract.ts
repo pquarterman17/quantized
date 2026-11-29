@@ -62,6 +62,8 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   legendTitle: canonical("legend.title"),
   axisLabelOffsets: canonical("axes.labelOffsets"),
   axisLabelStyles: canonical("axes.labelStyles"),
+  legendFont: canonical("legend.font", "The legend's text size, bold and italic."),
+  titleFont: canonical("plot.titleFont", "The plot title's text size, bold and italic."),
   plotTemplate: canonical("style.templateId", "Keep the selected template identity without reapplying it over later edits."),
   showAxisBox: canonical("axes.box.visible"),
   xReversed: canonical("axes.x.reversed"),
@@ -252,6 +254,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   overrides: derived(null, "Flatten canonical axes, legend, decor, and page state only at render time."),
   axis_label_styles: derived("axes.labelStyles"),
   axis_label_offsets: derived("axes.labelOffsets"),
+  text_fonts: derived("legend.font"),
   filename: output("output.filename"),
   greyscale: unsupported(
     "P3.3 review (F9): unlike its closest analogue transparent (also export-only, but classified output/output.transparent above), grayscale is deliberately kept OUT of FigureDocument.output -- re-chosen every export rather than saved with the document, so a print-safe PDF and the coloured screen view it came from never disagree about which one 'the' figure is. This is a deliberate CHOICE not to add an output.grayscale field, not an inherent property of export-only fields in general -- reclassify as output('output.grayscale') if that choice is ever revisited.",

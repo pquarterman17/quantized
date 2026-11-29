@@ -67,6 +67,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const yFmt = useApp((s) => s.yFmt);
   const y2Fmt = useApp((s) => s.y2Fmt);
   const plotTitle = useApp((s) => s.plotTitle);
+  const titleFont = useApp((s) => s.titleFont);
   const xAxisLabel = useApp((s) => s.xAxisLabel);
   const yAxisLabel = useApp((s) => s.yAxisLabel);
   const y2AxisLabel = useApp((s) => s.y2AxisLabel);
@@ -304,6 +305,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         wheelZoom={wheelZoom}
         onViewChange={(before, after) => recordView(before, after)}
         title={plotTitle}
+        titleFont={titleFont}
         xAxisLabel={xAxisLabel}
         yAxisLabel={yAxisLabel}
         y2AxisLabel={y2AxisLabel}

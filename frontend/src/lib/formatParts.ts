@@ -34,7 +34,7 @@ export interface FormatPart {
 
 export const FORMAT_PARTS: readonly FormatPart[] = [
   { id: "fontTicks", group: "Fonts", label: "Tick label size" },
-  { id: "fontTitles", group: "Fonts", label: "Axis title fonts" },
+  { id: "fontTitles", group: "Fonts", label: "Axis and plot title fonts" },
   { id: "colorCurves", group: "Colours", label: "Curve colours and colour gradient" },
   { id: "colorGrid", group: "Colours", label: "Grid lines" },
   { id: "colorBackground", group: "Colours", label: "Page background", optIn: true },
@@ -48,7 +48,7 @@ export const FORMAT_PARTS: readonly FormatPart[] = [
   { id: "limitsX", group: "Scales", label: "X limits and tick step", optIn: true },
   { id: "limitsY", group: "Scales", label: "Y limits and tick step", optIn: true },
   { id: "limitsY2", group: "Scales", label: "Y2 limits and tick step", optIn: true },
-  { id: "legend", group: "Legend", label: "Legend: show, position, size and frame" },
+  { id: "legend", group: "Legend", label: "Legend: show, position, size, font and frame" },
   { id: "frame", group: "Frame", label: "Axis box and plot template" },
 ];
 
@@ -83,7 +83,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   xLim: "limitsX", xStep: "limitsX", yLim: "limitsY", yStep: "limitsY", y2Lim: "limitsY2", y2Step: "limitsY2",
   yAxes: "extraAxes", yAxisOf: "extraAxes",
   y2Keys: "extraAxes", // only ever changes to take a curve OFF Y2 onto a Y3+ axis (lib/graphFormatMultiY.ts)
-  axisLabelStyles: "fontTitles",
+  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend",
   seriesStyles: "series", seriesRamp: "colorCurves",
   showGrid: "colorGrid",
   showLegend: "legend", legendPos: "legend", legendStatic: "legend", legendXY: "legend", legendFrameXY: "legend", legendSize: "legend",

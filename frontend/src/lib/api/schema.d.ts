@@ -11944,6 +11944,13 @@ export interface components {
              */
             svg_text_as_paths?: boolean;
             /**
+             * Text Fonts
+             * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
+             */
+            text_fonts?: {
+                [key: string]: components["schemas"]["AxisLabelStyle"];
+            } | null;
+            /**
              * Title
              * @default
              */

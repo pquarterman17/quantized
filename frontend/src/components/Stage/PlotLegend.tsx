@@ -4,7 +4,7 @@
 // baseline — index ≥ plotted.length) are display-only: not toggleable, not
 // renameable. Extracted from PlotStage to keep that component lean.
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
@@ -92,6 +92,7 @@ export default function PlotLegend({
   // draggable (still Origin-like). Default false keeps the full interactive
   // legend for every ordinary plot.
   const legendStatic = useApp((s) => s.legendStatic);
+  const legendFont = useApp((s) => s.legendFont);
   // Re-audit #12: a hidden column that is not a curve (an error, Label,
   // Disregard or secondary-X column) is left out, as Origin's legend lists
   // only what the graph draws (lib/legendCurves.ts).
@@ -167,8 +168,8 @@ export default function PlotLegend({
       ref={legendBox.boxRef}
       // Precedence (decode #52): frame anchor > free container fraction > corner
       // preset. A frame-anchored or free position drops the corner class.
-      className={`qzk-glass qzk-legend ${legendBox.isFree ? "" : pos}`}
-      style={legendBox.style}
+      className={`qzk-glass qzk-legend ${legendBox.isFree ? "" : pos}${legendFont?.bold ? " fb" : ""}${legendFont?.italic ? " fi" : ""}`}
+      style={{ ...legendBox.style, "--lg-fs": legendFont?.size && `${legendFont.size}px` } as CSSProperties}
       onMouseDown={legendBox.onBoxMouseDown}
       onDoubleClick={legendBox.onBoxDoubleClick}
       title={tool === "pointer" ? "Drag to move · drag an edge or corner to resize · double-click for legend formatting" : undefined}

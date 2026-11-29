@@ -7,10 +7,14 @@
 // Plan item 50: in "popup" mode only the plot title shows; the axis titles are
 // the Axis popup's (`lib/objectEditorMode.ts`).
 
+import { lazy, Suspense } from "react";
+
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { useApp } from "../../store/useApp";
 import Card from "../primitives/Card";
 import RichLabelInput from "../primitives/RichLabelInput";
+
+const TitleFontRow = lazy(() => import("./TitleFontRow"));
 
 function LabelRow({
   label,
@@ -53,6 +57,7 @@ export default function TitlesCard() {
   return (
     <Card title="Titles & labels" defaultOpen={false}>
       <LabelRow label="Title" name="Plot title" placeholder="(none)" value={plotTitle} onCommit={setPlotTitle} />
+      <Suspense fallback={null}><TitleFontRow /></Suspense>
       {!popup && <LabelRow label="X label" name="Plot X label" placeholder="auto" value={xAxisLabel} onCommit={setXAxisLabel} />}
       {!popup && <LabelRow label="Y label" name="Plot Y label" placeholder="auto" value={yAxisLabel} onCommit={setYAxisLabel} />}
       {!popup && y2Keys && y2Keys.length > 0 && (

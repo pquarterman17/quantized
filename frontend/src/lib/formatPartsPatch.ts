@@ -91,12 +91,14 @@ function seriesPatch(format: GraphFormat, parts: PartSet, plotted: readonly numb
 /** What pasting `format` onto a graph (plotted channels `plotted`, live view `current`) changes, for `parts` only. */
 export function formatPartsPatch(format: GraphFormat, parts: PartSet, plotted: readonly number[], current: PartsTarget): PartsResult {
   const full = graphFormatPatch(format, plotted, current.seriesStyles, current);
-  const extras: Partial<Pick<PlotView, FormatExtraViewKey>> = format.extras ? { ...format.extras } : {};
+  const extras: Partial<Record<FormatExtraViewKey, unknown>> = format.extras ? { ...format.extras } : {};
   delete (extras as Bag).bg;
   const source: Bag = { ...full, ...extras };
   const patch: Bag = {};
   // Whole fields. A field the format does not carry (no extras, no gradient, no Y3+ axes) leaves the target's alone.
   for (const k of wholeViewKeys(parts)) if (k in source) patch[k] = structuredClone(source[k]);
+  // A font the format does not set is ABSENT on a view, never null: ticked, it clears the target's.
+  for (const k of ["legendFont", "titleFont"]) if (patch[k] === null) patch[k] = undefined;
   Object.assign(patch, fmtPatch(parts, full, current));
   const series = seriesPatch(format, parts, plotted, current);
   if (series.styles) patch.seriesStyles = series.styles;

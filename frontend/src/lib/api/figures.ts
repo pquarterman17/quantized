@@ -214,6 +214,8 @@ export interface FigureSpec {
   /** The axis titles' dragged offsets (`PlotView.axisLabelOffsets`), `[dx, dy]`
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;
+  /** The legend's and the plot title's font (`PlotView.legendFont` / `titleFont`); size in points (canvas px x 0.75). */
+  text_fonts?: Partial<Record<"legend" | "title", AxisLabelStyle>>;
   filename?: string;
 }
 

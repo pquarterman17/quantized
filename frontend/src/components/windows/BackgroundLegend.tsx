@@ -8,7 +8,7 @@
 // the window is a live preview, and the first press on it focuses it
 // (`PlotWindowFrame`), swapping in the interactive legend.
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 import { colorScaleLegendEntries, type ColorScatterSpec } from "../../lib/colorscatter";
 import { legendNonCurves } from "../../lib/legendCurves";
@@ -60,8 +60,8 @@ export default function BackgroundLegend({
   const isFree = !!view.legendFrameXY || !!view.legendXY;
   return (
     <div
-      className={`qzk-glass qzk-legend ${isFree ? "" : pos}`}
-      style={legendBoxStyle(view.legendFrameXY, view.legendXY, view.legendSize)}
+      className={`qzk-glass qzk-legend ${isFree ? "" : pos}${view.legendFont?.bold ? " fb" : ""}${view.legendFont?.italic ? " fi" : ""}`}
+      style={{ ...legendBoxStyle(view.legendFrameXY, view.legendXY, view.legendSize), "--lg-fs": view.legendFont?.size && `${view.legendFont.size}px` } as CSSProperties}
       role="group"
       aria-label="Plot legend"
     >

@@ -65,18 +65,22 @@ export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
   const out: AxisLabelStyles = {};
   if (!v || typeof v !== "object") return out;
   for (const k of ["x", "y", "y2"] as const) {
-    const raw = (v as Record<string, unknown>)[k];
-    if (!raw || typeof raw !== "object") continue;
-    const s = raw as Record<string, unknown>;
-    const style: { size?: number; italic?: boolean; bold?: boolean } = {};
-    if (typeof s.size === "number" && Number.isFinite(s.size)) {
-      style.size = Math.max(6, Math.min(96, s.size));
-    }
-    if (s.italic === true) style.italic = true;
-    if (s.bold === true) style.bold = true;
-    if (Object.keys(style).length) out[k] = style;
+    const style = fontStyleOrNull((v as Record<string, unknown>)[k]);
+    if (style) out[k] = style;
   }
   return out;
+}
+
+/** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid
+ *  is left (the template's font). Also the legend's and the plot title's (`PlotView.legendFont` / `titleFont`). */
+export function fontStyleOrNull(raw: unknown): { size?: number; italic?: boolean; bold?: boolean } | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const s = raw as Record<string, unknown>;
+  const style: { size?: number; italic?: boolean; bold?: boolean } = {};
+  if (typeof s.size === "number" && Number.isFinite(s.size)) style.size = Math.max(6, Math.min(96, s.size));
+  if (s.italic === true) style.italic = true;
+  if (s.bold === true) style.bold = true;
+  return Object.keys(style).length ? style : undefined;
 }
 
 const ANNOTATION_ANCHORS: readonly Annotation["anchor"][] = ["data", "page"];

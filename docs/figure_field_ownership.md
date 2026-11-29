@@ -78,6 +78,8 @@ to all 57 fields and is not repeated per row.
 | `legendTitle` | `legend.title` | `plot.view.legendTitle` | No direct Stage setter; Bulk (Recipe, Origin via `originLegendState`) is the only writer | no |
 | `axisLabelOffsets` | `axes.labelOffsets` | `plot.view.axisLabelOffsets` | Setter `setAxisLabelOffset` (`store/pointerTool.ts`, drag-commit) | no |
 | `axisLabelStyles` | `axes.labelStyles` | `plot.view.axisLabelStyles` | Setter `setAxisLabelStyle` (`store/pointerTool.ts`) | no |
+| `legendFont` | `legend.font` | `plot.view.legendFont` | Setter `setTextFont('legend', ...)` (`store/textFonts.ts`; the Legend popup) | no |
+| `titleFont` | `plot.titleFont` | `plot.view.titleFont` | Setter `setTextFont('title', ...)` (`store/textFonts.ts`; the Titles card) | no |
 | `plotTemplate` | `style.templateId` | `plot.view.plotTemplate` | Setter `setPlotTemplate`; Bulk (Recipe) | no |
 | `showAxisBox` | `axes.box.visible` | `plot.view.showAxisBox` | Setter `setShowAxisBox`; Bulk (Origin's `ORIGIN_FIGURE_AXIS`) | no |
 | `xReversed` | `axes.x.reversed` | `plot.view.xReversed` | the X Axis popup "Reverse" (Apply, one undo step; the panel's `AxisScaleControls` "Reverse X" is hidden by `lib/objectEditorMode.ts`, plan item 50); Rebind default from `metadata.x_reversed` (`datasetViewDefaults`) | no |

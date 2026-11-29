@@ -33,7 +33,7 @@ import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows }
 import { marks } from "./marksLoader";
 import { fixedXRange, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
-import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
+import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisLabelStyle, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
 import {
   axisBoxPlugin,
   colorScatterPlugin,
@@ -634,6 +634,8 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   axisBox?: boolean;
   /** Chart title rendered above the plot (blank/undefined = none). */
   title?: string;
+  /** The title's font (`PlotView.titleFont`); absent = the template's. Styled by the rich-label plugin. */
+  titleFont?: AxisLabelStyle;
   /** Override the x-axis label: a non-empty string shows verbatim; blank
    *  (`""`) or `undefined` derives from the data (today's default, and the
    *  single-plot store convention — see `store/useApp.ts`'s `xAxisLabel`
@@ -948,11 +950,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // present, pointer tool). Facet panels (MultiPanelStage) pass no edit bridge,
   // so plain unmoved titles there stay on uPlot's draw with no extra plugin.
   const rl = richLabels();
-  if (rl && (xDrawn || yDrawn || y2Drawn || titleRich || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
+  if (rl && (xDrawn || yDrawn || y2Drawn || titleRich || args.titleFont || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
     plugins.push(
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
-        { px: titlePx, family: uiFamily, color: axisColor, weight: "600" },
+        { px: titlePx, family: uiFamily, color: axisColor, weight: "600", titleFont: args.titleFont },
         args.axisLabelEdit ?? undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),
