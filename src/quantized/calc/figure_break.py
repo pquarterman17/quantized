@@ -46,7 +46,12 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
-from quantized.calc.figure_break_marks import draw_panel_marks, finish_marks, series_marks
+from quantized.calc.figure_break_marks import (
+    draw_panel_marks,
+    finish_marks,
+    legend_proxy,
+    series_marks,
+)
 from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
 from quantized.calc.figure_cut_note import apply_line_cut_note
@@ -226,7 +231,10 @@ def render_breaks_impl(
             size_pt = plain_kwargs(kw) if (states or mk) else None
             if mk and mk.base is not None:
                 kw["linestyle"] = "none"  # a colour-by series draws points only, as the canvas does
-            drawn = ax.plot(x[shown], yv, label=label, **kw)
+            colored = bool(mk and mk.base is not None)
+            drawn = ax.plot(x[shown], yv, label="_nolegend_" if colored else label, **kw)
+            if colored and mk and i == 0:
+                legend_proxy(ax, mk, label, x, series[si][1])  # legend entry: the scale colours
             if mk and spec:
                 mark_colors[si] = drawn[0].get_color()
                 col = mark_colors[si]

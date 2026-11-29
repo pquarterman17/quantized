@@ -55,6 +55,8 @@ def _panels(fig: Any) -> list[list[dict[str, Any]]]:
         for coll in ax.collections:
             sizes, faces = coll.get_sizes(), coll.get_facecolor()
             for j, (x, _y) in enumerate(coll.get_offsets()):
+                if not np.isfinite(x):  # the colour-by legend entry's off-plot proxy points
+                    continue
                 s = sizes[j if len(sizes) > 1 else 0]
                 pts.append({
                     "x": float(x),
@@ -146,3 +148,64 @@ def test_a_greyed_excluded_row_is_drawn_on_its_own_panel(monkeypatch: pytest.Mon
     drawn = [(float(x), float(y)) for x, y in zip(*ghost.get_data(), strict=True) if np.isfinite(y)]
     assert drawn == [(3.0, 7.0)]
     assert all(not np.isfinite(y) for y in right.lines[1].get_ydata())
+
+
+GREY = json.loads(
+    (Path(__file__).parent / "fixtures" / "wire" / "break_marks.json").read_text("utf-8")
+)["grey"]
+
+
+def _finite(xs: Any, ys: Any) -> list[tuple[float, float]]:
+    pairs = zip(xs, ys, strict=True)
+    return sorted((float(x), float(y)) for x, y in pairs if y is not None and np.isfinite(y))
+
+
+@pytest.mark.parametrize("case", GREY, ids=[c["name"] for c in GREY])
+def test_a_segment_excluded_whole_is_a_panel_on_both_sides(
+    case: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The screen and the export panel the FULL rows' x, so a segment whose every row is
+    excluded is a panel holding only its companion points, on both sides."""
+    fig = _figure(monkeypatch, case["request"])
+    axes = [a for a in fig.axes if a.lines]
+    screen = case["screen"]["panels"]
+    assert len(axes) == len(screen) == 3
+    for ax, want in zip(axes, screen, strict=True):
+        kept, ghost = ax.lines[0], ax.lines[1]
+        assert _finite(*kept.get_data()) == _finite(want["x"], want["kept"])
+        assert _finite(*ghost.get_data()) == _finite(want["x"], want["ghost"] or [None] * 3)
+
+
+def _legend(fig: Any) -> Any:
+    legends = [a.get_legend() for a in fig.axes if a.get_legend()]
+    assert len(legends) == 1
+    return legends[0]
+
+
+def test_a_colour_by_series_has_the_flat_plots_scatter_legend_handle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The flat export's legend entry for a colour-by series is its colour-mapped scatter;
+    the break export gives the same kind of handle (colours spanning the scale), once, and keeps
+    the series' own invisible line out of the legend."""
+    from matplotlib.collections import PathCollection
+
+    named = next(c for c in CASES if "colour-by only" in c["name"])
+    request = json.loads(json.dumps(named["request"]))
+    request["y_keys"] = [0, 2]
+    request["series_styles"] = [request["series_styles"][0], None]
+    request["overrides"].pop("legend")  # the default legend (a typed one is not drawn on a break)
+    label = request["dataset"]["labels"][0]
+    brk = _legend(_figure(monkeypatch, request))
+    flat_overrides = {k: v for k, v in request["overrides"].items() if k != "x_breaks"}
+    flat = _legend(_figure(monkeypatch, {**request, "overrides": flat_overrides}))
+    names = [t.get_text() for t in brk.get_texts()]
+    assert names.count(label) == 1
+    assert sorted(names) == sorted(t.get_text() for t in flat.get_texts())
+    handle = brk.legend_handles[names.index(label)]
+    assert isinstance(handle, PathCollection)
+    flat_handle = flat.legend_handles[[t.get_text() for t in flat.get_texts()].index(label)]
+    assert type(handle) is type(flat_handle)
+    cmap = matplotlib.colormaps["viridis"]
+    got = [to_hex(c) for c in handle.get_facecolor()]
+    assert got[0] == to_hex(cmap(0.0)) and got[-1] == to_hex(cmap(1.0))

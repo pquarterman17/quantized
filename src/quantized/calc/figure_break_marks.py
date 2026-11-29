@@ -26,7 +26,7 @@ from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.calc.figure_colorscatter_rows import _scale_fills
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
 
-__all__ = ["SeriesMarks", "draw_panel_marks", "finish_marks", "series_marks"]
+__all__ = ["SeriesMarks", "draw_panel_marks", "finish_marks", "legend_proxy", "series_marks"]
 
 RowStates = tuple[list[str | None] | None, list[str | None] | None]
 
@@ -57,6 +57,28 @@ def series_marks(spec: Mapping[str, Any] | None, n: int) -> SeriesMarks | None:
     gradient = bool(spec.get("color_stops") and spec.get("color_lim"))
     base, mappable = _scale_fills(zz, spec, gradient)
     return SeriesMarks(base, mappable, diam)
+
+
+def legend_proxy(
+    ax: Any, marks: SeriesMarks, label: str, x: NDArray[np.float64], y: Any
+) -> None:
+    """The legend entry of a colour-by series on the first panel: a colour-mapped scatter
+    handle, as the flat plot's own scatter gives (its legend shows the scale's colours).
+    The series' (invisible) line is kept out of the legend. The proxy has six points coloured
+    evenly over the scale's range; they are created on a real data point of the series (so the
+    axes' limits do not move) and then blanked, since scatter drops NaN points together with
+    their colours."""
+    yv = np.asarray(y, dtype=float)
+    ok = np.flatnonzero(np.isfinite(x) & np.isfinite(yv))
+    if marks.mappable is None or not ok.size:
+        return
+    at = (float(x[ok[0]]), float(yv[ok[0]]))
+    lo, hi = marks.mappable.norm.vmin, marks.mappable.norm.vmax
+    sc = ax.scatter(
+        [at[0]] * 6, [at[1]] * 6, c=np.linspace(lo, hi, 6), cmap=marks.mappable.cmap,
+        norm=marks.mappable.norm, label=label,
+    )
+    sc.set_offsets(np.full((6, 2), np.nan))
 
 
 def draw_panel_marks(

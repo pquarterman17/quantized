@@ -69,10 +69,10 @@ function Arranged() {
   return <MultiPanelStage composition={useEffectiveComposition(active)} />;
 }
 
-function setup(style: SeriesStyle, opts: { grey?: boolean } = {}): void {
+function setup(style: SeriesStyle, opts: { grey?: boolean; ds?: Dataset; breaks?: [number, number][] } = {}): void {
   useApp.setState(useApp.getInitialState(), true);
   useApp.setState({
-    datasets: [sheet()], activeId: "d1", xKey: null, yKeys: [0], stackMode: false, history: [], future: [],
+    datasets: [opts.ds ?? sheet()], activeId: "d1", xKey: null, yKeys: [0], stackMode: false, history: [], future: [],
     excludedDisplay: opts.grey ? "grey" : "hide", seriesStyles: { 0: style },
     plotWindows: [{
       id: "w1", kind: "plot", title: "", datasetId: "d1", geometry: { x: 0, y: 0, w: 480, h: 360 }, z: 0, winState: "normal",
@@ -81,7 +81,7 @@ function setup(style: SeriesStyle, opts: { grey?: boolean } = {}): void {
     }],
     focusedWindowId: "w1",
   });
-  useApp.getState().breakAtGaps("d1", [[5, 105]]);
+  useApp.getState().breakAtGaps("d1", opts.breaks ?? [[5, 105]]);
 }
 
 beforeEach(() => {
@@ -177,6 +177,35 @@ describe("axis break: excluded rows drawn grey", () => {
   });
 });
 
+/** A sheet whose MIDDLE x segment is excluded whole: three segments, two analysis panels. y = 2 * row + 1. */
+const GAPPED_X = [0, 1, 2, 10, 11, 12, 100, 101, 102];
+const gapped = (): Dataset => ({
+  id: "d1", name: "gapped", excludedRows: [3, 4, 5],
+  data: { time: GAPPED_X, values: GAPPED_X.map((_x, r) => [2 * r + 1]), labels: ["y"], units: [""], metadata: {} },
+});
+const GAPS: [number, number][] = [[5, 8], [50, 60]];
+
+describe("axis break: a segment whose every row is excluded (grey)", () => {
+  it("is a panel of its own, holding only its excluded rows, as the export's partition is", async () => {
+    setup({ color: "#336699" }, { grey: true, ds: gapped(), breaks: GAPS });
+    render(<Arranged />);
+    await waitFor(() => expect(last(3).filter((p) => p.ys.length === 2).length).toBeGreaterThan(0));
+    const [a, b, c] = last(3);
+    expect([a.x, b.x, c.x]).toEqual([[0, 1, 2], [10, 11, 12], [100, 101, 102]]);
+    expect(b.ys[0]).toEqual([null, null, null]); // nothing kept in it
+    expect(b.ys[1]).toEqual([7, 9, 11]); // its rows 3-5, by hand: y = 2 * row + 1
+    expect(a.ys[0]).toEqual([1, 3, 5]);
+    expect(c.ys[0]).toEqual([13, 15, 17]);
+  });
+
+  it("hide mode keeps the two analysis panels", async () => {
+    setup({ color: "#336699" }, { ds: gapped(), breaks: GAPS });
+    render(<Arranged />);
+    await settle();
+    expect(last(2).map((p) => p.x)).toEqual([[0, 1, 2], [100, 101, 102]]);
+  });
+});
+
 describe("the wire fixture", () => {
   it("pins the screen's points and the export request together (the backend half renders the request)", async () => {
     const cases = [];
@@ -197,7 +226,18 @@ describe("the wire fixture", () => {
       cases.push({ name, request: exportSpec(), screen: { panels } });
       view.unmount();
     }
-    const now = JSON.parse(JSON.stringify({ cases })) as unknown;
+    // the all-excluded segment: screen panels (kept series, companion) beside the grey export request
+    created.length = 0;
+    setup({ color: "#336699" }, { grey: true, ds: gapped(), breaks: GAPS });
+    const view = render(<Arranged />);
+    await waitFor(() => expect(last(3).filter((p) => p.ys.length === 2).length).toBeGreaterThan(0));
+    const grey = [{
+      name: "an axis break whose middle segment is excluded whole, rows 4-6 of 9",
+      request: { ...exportSpec(true), fmt: "svg" },
+      screen: { panels: last(3).map((p) => ({ x: p.x, kept: p.ys[0], ghost: p.ys[1] ?? null })) },
+    }];
+    view.unmount();
+    const now = JSON.parse(JSON.stringify({ cases, grey })) as unknown;
     if (process.env.BREAK_MARKS_FIXTURE_WRITE === "1") writeFileSync(FIXTURE, `${JSON.stringify(now, null, 2)}\n`);
     expect(now).toEqual(JSON.parse(readFileSync(FIXTURE, "utf-8")));
   });

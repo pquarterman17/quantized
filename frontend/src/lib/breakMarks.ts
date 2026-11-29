@@ -37,28 +37,28 @@ export function panelMarkSpecs(panel: BreakPanel, view: Dataset, styles: Record<
 }
 
 /** The panels with each excluded / filtered-out row drawn as a muted "(excluded)" companion, as the flat plot does
- *  (`plotdata.maskExcludedPayload`): each panel is re-cut from the FULL rows over its own channels. The export's grey
- *  build appends the same rows as ghost channels. A row whose panels no longer line up with the full cut (a segment
- *  whose every row is excluded) keeps the plain panels: never a point on the wrong panel. */
+ *  (`plotdata.maskExcludedPayload`). The panels are the FULL cut of the sheet (`breakPayloads` over every row), which
+ *  is the export's own partition: its grey build appends the excluded rows as ghost channels and the break renderer
+ *  panels every row's x (`calc/figure_break.py::_visible_bounds`). So a segment whose every row is excluded is a panel
+ *  here too, holding only its companion points. Every panel takes the analysis panels' channel list, as the export's
+ *  one `y_keys` does. Nothing dropped at a finite x: the plain panels. */
 export function greyBreakPanels(
   panels: BreakPanel[],
   view: Dataset,
   source: { breaks: readonly [number, number][]; xKey: number | null },
 ): BreakPanel[] {
   const dropped = droppedRows(view);
-  if (dropped.size === 0) return panels;
-  const full = breakPayloads(view.data, source.xKey, panels[0]?.channels ?? null, source.breaks);
-  if (full.length !== panels.length) return panels;
-  let changed = false;
-  const out = panels.map((p, i): BreakPanel => {
-    const f = full[i];
-    const rows = f.rows ?? [];
+  if (dropped.size === 0 || panels.length === 0) return panels;
+  const channels = panels[0].channels;
+  const cut = breakPayloads(view.data, source.xKey, channels, source.breaks);
+  const locals = cut.map((f) => {
     const local = new Set<number>();
-    rows.forEach((r, j) => dropped.has(r) && local.add(j));
-    if (local.size === 0 || rows.length - local.size !== (p.rows?.length ?? -1)) return p;
-    changed = true;
-    const payload = buildColumns(f.data ?? view.data, null, source.xKey, p.channels);
-    return { ...p, payload: maskExcludedPayload(payload, local, "grey"), data: f.data, rows, xRange: f.xRange, full: true };
+    (f.rows ?? []).forEach((r, j) => dropped.has(r) && local.add(j));
+    return local;
   });
-  return changed ? out : panels;
+  if (!locals.some((l) => l.size > 0)) return panels;
+  return cut.map((f, i): BreakPanel => {
+    const payload = buildColumns(f.data ?? view.data, null, source.xKey, channels);
+    return { ...f, channels, payload: maskExcludedPayload(payload, locals[i], "grey"), full: true };
+  });
 }
