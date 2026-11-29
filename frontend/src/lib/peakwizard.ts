@@ -19,6 +19,7 @@
 // (`saveRecipe` throws) and rename / duplicate / import dedupe around it.
 
 import { DEFAULT_FIT, parseRecipeFit, type PeakRecipeFit } from "./peakRecipeFit";
+import { parseRecipeSubset, type RecipeSubset } from "./peakRecipeRange";
 import { warnStorageRefused } from "./storageWarning";
 
 export const PEAK_RECIPE_VERSION = 2;
@@ -86,6 +87,8 @@ export interface PeakRecipe {
    *  integrate-only path's per-region baseline, applied to the step-① trace. */
   report: { mode: "fit" | "integrate"; regionWidth: number; integrateBaseline?: IntegrateBaseline };
   fit: PeakRecipeFit;
+  /** The subset range the recipe was saved over (lib/peakRecipeRange); absent = the whole data. */
+  subset?: RecipeSubset;
 }
 
 /** The peak shapes and width-linking modes the wizard offers (steps.tsx) —
@@ -230,7 +233,9 @@ export function upgradePeakRecipe(v: unknown, warnings?: string[]): PeakRecipe {
   }
   if (!isPeakRecipe(v)) throw new Error("not a peak recipe");
   const fit = v.version === 1 ? DEFAULT_FIT : parseRecipeFit(v.fit, warnings);
-  return { ...v, version: 2, fit };
+  const { subset: raw, ...rest } = v;
+  const subset = parseRecipeSubset(raw); // throws when malformed: the record is skipped with that reason, never half-loaded
+  return { ...rest, version: 2, fit, ...(subset ? { subset } : {}) };
 }
 
 function readRaw(): unknown[] {

@@ -27,6 +27,7 @@ import { useWizardSubset } from "./useWizardSubset";
 import { modelPeaksForIntegrate, usePeakWizardOutput, type IntegrateResult } from "./usePeakWizardOutput";
 import { defaultPeakShape, effectiveFit, loadedRecipe, savedFit, STRONGEST_PEAKS, weakerThanStrongest } from "./peakDefaults";
 import { useAutoBaseline, useAutoShape, useFitOnEntry } from "./usePeakDefaults";
+import { applyRecipeSubset, subsetForSave } from "./recipeSubset";
 
 import { fitMultiPeak } from "../../../lib/api/peaks";
 import {
@@ -417,7 +418,9 @@ export function usePeakWizard(): PeakWizardState {
       toast(`recipe not saved — fix the parameter table first: ${model.problems[0]}`, "danger");
       return;
     }
-    const named = { ...recipe, name };
+    const range = subsetForSave(active, subset); // the window's range goes with the recipe
+    if (!range.ok) return toast(`recipe not saved — ${range.reason}`, "danger");
+    const named = { ...recipe, name, subset: range.subset };
     try {
       // The effective background goes in explicitly: the batch runner fits
       // what the wizard showed (./peakDefaults `savedFit`).
@@ -433,6 +436,8 @@ export function usePeakWizard(): PeakWizardState {
   const applyRecipe = (name: string) => {
     const r = recipes.find((x) => x.name === name);
     if (!r) return;
+    const refused = applyRecipeSubset(r, active, segX); // a saved range that no longer fits refuses the whole apply
+    if (refused) return toast(`recipe "${name}" not applied — ${refused}`, "danger");
     // P3.5 "recently used" — after the existence guard, so applying a recipe
     // that is already gone records nothing.
     recordUse({ kind: "peak", scope: "global", id: r.name });

@@ -31,6 +31,7 @@ import { errorRoleViewDefaults } from "../../../lib/errorbars";
 import { cutRange, subtractBaseline, type PeakRecipe } from "../../../lib/peakwizard";
 import type { InputX } from "../../../lib/resultInputsRecord";
 import { analysisData } from "../../../lib/rowstate";
+import { recipeSubsetBatchBlock, recipeWindow } from "../../../lib/peakRecipeRange";
 import type { Dataset } from "../../../lib/types";
 import { segmentYErr } from "./modelFitWeights";
 import { setupProblems } from "./modelSetupChecks";
@@ -172,9 +173,9 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
 
 /** Why this recipe cannot run as a batch at all, or null. */
 export function recipeBatchBlock(recipe: PeakRecipe): string | null {
-  return recipe.fit.engine === "classic"
+  return recipeSubsetBatchBlock(recipe) ?? (recipe.fit.engine === "classic"
     ? `recipe "${recipe.name}" uses the Classic engine; the batch runs the mixed-shape model engine (the one that reports uncertainties) — switch the recipe to the model engine in step 3 and save it again`
-    : null;
+    : null);
 }
 
 export type PreparedItem =
@@ -192,7 +193,7 @@ export async function prepareBatchItem(
   errKeys: Readonly<Record<number, number>> = {},
 ): Promise<PreparedItem> {
   try {
-    const seg = batchSegment(ds, ch, recipe.range);
+    const seg = batchSegment(ds, ch, recipeWindow(recipe)); // the fit range narrowed by the saved subset's X range
     const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline);
     const workingY = baseline ? subtractBaseline(seg.y, baseline) : seg.y;
     const found = await recipeFind(seg.x, workingY, recipe.find);
