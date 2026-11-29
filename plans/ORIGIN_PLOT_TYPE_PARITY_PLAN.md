@@ -12,7 +12,7 @@ private `test-data` corpus.
 **Parent:** MAIN_PLAN.md
 **Status:** Active
 **Created:** 2026-11-15
-**Updated:** 2026-11-16
+**Updated:** 2026-11-29
 
 ---
 
@@ -131,6 +131,178 @@ installed `Plot.ogs`, with ids from `PlotPopup/FilterPlotTypes.xml`.
 - Items 10-19 are creation gaps for the cloud sessions, independent of each
   other; #10 and #14 share the missing bar-creation UI. Re-run
   `tools/plot_corpus/scratch_run.py` to verify each.
+
+### Import mapping by quantized plot type (booked 2026-11-29)
+
+For every 2D plot type quantized creates (the "Plot type" gallery,
+`lib/plotTypes.ts`, plus the Stat Stage modes in `lib/statstage.ts`), this
+records what an imported Origin graph of that type becomes. It was read from
+the decoder and the apply code, then checked by two decode sweeps on main
+`c5792f663`; nothing below is inferred from a name. Rows say **Mapped**
+(a decoder branch plus an apply path exist), **Partly** (some layers map,
+others are left out) or **Not mapped**. A type that Origin can make but that
+no decoder branch reads imports as whatever its curves' own plot byte says
+(usually a plain line or scatter), and never as the quantized type.
+
+**The pipeline, in order** (`io/origin_project/import_manifest.py`
+`origin_figures_and_fidelity`, then `store/originApplyRun.ts`):
+
+1. *Curves.* `.opju`: `opju_figure_curves` reads one 519-byte curve record per
+   plot (`curve_style_color.opju_style_record`); `.opj`: `opj_curves` reads the
+   same record as the "curve anchor". Byte 76 is Origin's
+   `DataPlot::GetPlotType()` (equal on all 231 generated specimens, see
+   "Plot-type codes" above); byte 17 is the line connect; offsets 21 / 23 / 25
+   are line width, symbol kind and symbol size; 306 / 362 the symbol and line
+   colours; 28 / 23 the error-bar band and direction.
+2. *Layer signals* (`.opju` only): the layer record's flags
+   (`opju_layer_record.layer_flags`: byte 104 bit `0x40` = axes exchanged,
+   byte 187 bit `0x02` = 100 % stack), the graph page's template name cut to
+   9 characters (`opju_layer_kind.page_layer_kind`: `Polar`, `OffsetSta`,
+   `Box`, `Violin`, `ColumnSca`, `StackColP`, `HISTPROB`, `Ternary`, ...), and
+   the token's modifier block (`opju_plot_kinds.token_modifiers`: size, colour,
+   width and vector-end columns).
+3. *Per-layer resolution*, in this order (`import_manifest.py`):
+   `apply_layer_kinds` (polar kept, offset-stacked left out),
+   `pair_histogram_cumulative`, `apply_bar_kinds` (column / bar / stacks /
+   pie / floating / vector), `apply_stat_kinds` (box / violin / strip /
+   histogram), `bind_map_books` (heatmap / contour / ternary),
+   `attach_error_bars`, `apply_row_filters`. A curve the pass cannot prove is
+   left out with a reason (`curve_sheet_omitted`), never drawn as a line.
+4. *Apply* (`store/originApplyRun.ts`): `queueFigurePie`, `figureStatState`
+   (Stat Stage histogram / box / violin / strip, and `figureBarState` for
+   `bar_layout`), `figurePolarState`, `figureMapState` (Map tab),
+   `queueFigureTernary`, `originDataMarkPatch` (floating columns, vectors),
+   `doubleYPartner` (two layers on one dataset), `resolveSpatialPanels`
+   (three or more layers), else the XY stage with
+   `originCurveSeriesStyle` per curve.
+
+**Carried by every mapping** (XY stage or stage swap): the curve to column
+binding (book, sheet, X, Y; `xRecorded` makes the record's own X win), the
+axis range, log flag and major step of each axis, the decoded axis titles,
+legend labels (and the legend's title and corner), positioned text objects
+as annotations, `.opj` region shapes as shades, Origin's error-bar plots
+(`yErr`, `yErrPlus` / `yErrMinus`, `xErr...`, `errBand`), and the curve's
+line colour, width, symbol shape (kinds 1-8: square, circle, triangle,
+down-triangle, diamond, plus, cross, star) and symbol size.
+**Dropped by every mapping** (`fidelity.omissions`): line dash (no
+`OriginCurve` field; the corpus plants 139 dashes), symbol fill versus edge
+colour, symbol kinds above 8, graphic objects other than text, `.opj`
+rectangles and the data marks below, rich-text run formatting, advanced axis types, and any layer geometry that did not decode. A page with a saved preview keeps Origin's PNG beside the import.
+
+**Not an imported plot type.** *Inset*: an Origin inset layer imports as a
+panel at its page rectangle (`resolveSpatialPanels` layout `page`), never as
+a quantized `InsetPlot`. *Axis break*: composite-layout break objects are
+skipped (`figure_text.py`), so the figure imports unbroken. *Multi-panel*:
+frames to a grid (`originPanels.ts`); an unreadable frame falls back to an
+ordinal stack with a note. *Cross-book overlay*: a layer whose curves span
+several books becomes one overlay dataset (`buildOverlayDataset`).
+
+**Evidence used.** (a) `tools/plot_corpus/score_import.py` over the 233
+generated specimens, scored against Origin's own `oracle.json`: 0 wrong, 0
+phantom, plot type 186 match / 53 omitted. The omitted cells are exactly the
+types marked *Partly* or *Not mapped* below. (b) A figure sweep of the real
+corpus (373 `.opj` / `.opju` files outside `generated/`, `_exports/`,
+`probes/` and `specimens/`; 370 reached, 3 skipped for paths over 260
+characters, `Etna ... origin.opju` re-checked by hand; 13 imports raised and
+are not counted). It lists, per quantized kind, the first graphs that carry
+it. Re-run either with:
+
+```
+uv run python tools/plot_corpus/score_import.py --corpus ../test-data/origin/generated \
+    --generated ../test-data/origin/generated/_families --out <dir>
+# real corpus: loop score_import.import_specimen(path) over the files, and
+# read each figure's plotType / bar_layout / map / ternary / pie / data_marks
+# / coordinates and its curve_sheet_omitted reasons.
+```
+
+#### XY family
+
+| quantized type | Origin plot ID and template | Container | Mapping | Carried beyond the common list | Dropped, with reason | Example |
+|---|---|---|---|---|---|---|
+| Line | 200 `Line` (byte 76 `0xc8`) | `.opj` + `.opju` | Mapped | `style: line` | dash | generated `line/*` 18 of 18; real `Fixed Lambdas SI` Graph1 (`.opju`) |
+| Scatter | 201 `Scatter` (`0xc9`) | both | Mapped | `style: scatter`, width 0 | symbol fill vs edge | generated `scatter/*` 18 of 18; real `Fixed Lambdas SI` Graph1 |
+| Line + Symbol | 202 `LineSymb` (`0xca`) | both | Mapped | `style: line_symbol` | as scatter | generated `line_symbol/*` 18 of 18; real `Moke.opj` Graph1 |
+| Step | 200 `Line` with connect byte 17 = 11 (`line.connect` 7, step horizontal) | `.opju` | Partly: only horizontal step | `plotType: step` (`step: "post"`); the straight style is withheld (`opju_plot_gates.withhold_step_style`) | connect 8 (step vertical), 9 / 10 (centred) and 3 / 4 (segments) are not read, so by code read they draw as straight lines; no specimen of them | generated `step_horizontal/*` 18 of 18; no real file carries one |
+| Area | 204 `Area` (`0xcc`) | `.opju` | Mapped | `plotType: area`, fill down to Y = 0, line colour | fill colour and pattern (the fill takes the line colour), a baseline other than 0 | generated `area/*` 18 of 18; real `Figure_14` Graph1 |
+| Stacked area | 214 `StackArea` | `.opju` | Partly: one series per layer only | a stack of one is the series, so `area` | several stacked areas are left out (`plot_type_not_drawn`) although the gallery builds them (item 13) | generated `stacked_area/*` 0 of 8 (all left out); real `Figure_14` Graph1 (21 one-series pages) |
+| Double-Y | two layers, `DOUBLEY` template; each layer reads 202 | both | Mapped | layer 2 on `y2Keys` with its own range, log flag, step and title (`doubleYPartner`: exactly two layers, one dataset, both with curves) | a third layer or a cross-book pair falls to the panel or overlay path | generated `double_y/*` 16 of 16 layers (layer 2 needs the `09` axis separator, `opju_axis_sep_last`); real `Moke.opj` Graph4, `MnN_Diffusion_PNR.opj` Graph30 |
+| Waterfall (2D offset) | 200 `OffsetStackY` (template `OffsetSta`); not the 3D `Waterfal` | `.opju` | Not mapped | none | the layer's offset is a layer property that is not decoded, so its curves are left out (`layer_kind_not_decoded`) rather than drawn un-offset | generated `stacked_lines_offset/*` 0 of 8; real `cleaned_data` Graph3 (252 left out across the corpus) |
+| Stacked panels | a multi-layer page; templates seen include `PAN4` and `PAN2HORZ` (`plot_kinds.md`) | both | Mapped when frames decode | grid from the decoded layer frames; each layer its own dataset and channels | an overlap with no trusted page rectangle becomes an ordinal 1 x N stack with a note | real `MnN_Diffusion_PNR.opj` Graph12 (6 layers), Graph22 (4 layers); no generated specimen |
+| Error bars (not a type) | 231 Y-error, 233 X-error (`0xe7`, `0xe9`) | both | Mapped | bars attached to the curve the record's X field names; asymmetric halves; a Y band when offset 28 = 2 | two unequal both-ways plots on one curve, half a pair, an X band | generated `y_error/error_columns`; real `Fixed Lambdas SI` Graph1 (Y), `MnN_Diffusion_PNR.opj` Graph6 (X), `PerceivedRiskandPrediction` Graph1 (band) |
+
+#### Category family
+
+| quantized type | Origin plot ID and template | Container | Mapping | Carried beyond the common list | Dropped, with reason | Example |
+|---|---|---|---|---|---|---|
+| Column per X row | 203 `Column` (`0xcb`), one series | both | Mapped | `plotType: column` drawn as `bars: true` on the XY stage, line colour as the fill | bar width, gap, pattern (`bar_marks_not_decoded` on the grouped form) | generated `column/duplicates`, `column/single_point`; real `相关性UNTITLED` Graph1 and Graph2, `PALS_10_585_v2` Graph9 (one series each) |
+| Column / Bar (Stat Stage) | 203, several series on one X | `.opju` | Mapped when proven | `bar_layout: grouped`; the Stat Stage bar chart grouped by X, one category per row, Origin's Y range | the X must be the sheet's own, unique and evenly spaced; a curve with an error bar, another X, an uneven X, or a multi-layer page draws by line style as before | generated `column/clean` and 8 more (9 of 11); real `fig_6_a` Graph1, `fig_7_a` Graph1, `Supplemetary_Fig_9` Graph1 |
+| Stacked column | 213 `StackColumn` or `StackColP` | `.opju` | Mapped when proven | `bar_layout: stacked`, or `percent` when layer byte 187 bit `0x02` is set; one series is a plain column | a stack on a multi-layer page, or with an unreadable 100 % flag, is left out | generated `stacked_column/*` plot type 11 of 11 (9 stacked layouts, 2 single-series); real Etna `origin.opju` Graph17 / 19 (stacked), `fig_6_a` Graph2 / 3 (percent) |
+| Horizontal bar | 215 `Bar`; the layer has axes exchanged (byte 104 bit `0x40`) | both | Partly | one bar or column plot of a one-layer page becomes `plotType: bar`, `bars: "horizontal"` (`uplotOrient`); `.opj` maps 215 straight to `bar` with no layer flag | grouped or stacked sideways bars (several 215, or a plot group in an exchanged layer) are left out; `.opj` multi-series bars overlap | generated `bar/duplicates`, `bar/single_point` (2 of 11); real `LSA_fig6` Graph1 and Graph2, `bar-column.opj` Graph2 |
+| Horizontal stacked bar | 216 `StackBar` | `.opju` | Not mapped | none | `LAYER_BAR_KINDS` marks 216 `not_drawn`; the gallery builds it (item 11) so the renderer exists, the decode rule does not | generated `stacked_bar/*` 0 of 11 |
+| Floating column | 207 `FloatCol` | `.opju` | Partly: a proven pair only | two 207 plots (group head then member) naming one width column (modifier 39) become `data_marks` rectangles (`originDataMarkPatch`) | three or more floating plots, a plot with no width column, and the bar colour; not through the `SeriesStyle.float` the gallery builds | generated `floating_column/*` 0 of 9; real `Degree of impact ...` Graph511 / 512 |
+| Pie / Doughnut | 225 `Pie2D`, `Doughnut` | `.opju` | Mapped (one-layer pages) | `figure.pie`: values from each Y, labels from X, one ring per Y (first innermost), hole from byte 165 when the doughnut flag (byte 206) is set, clockwise from 12 o'clock | wedge colours, wedge labels, radius, explosion (`pie_marks_not_decoded`); bar-of-pie; pies on multi-layer pages | real `soil deep` Graph3 (pie), `RSOS_SC_micstruc` RSOS_SC_CIR (10-ring doughnut); no generated specimen |
+| Pareto | template `PARETO*` appears in the corpus layer-record survey | `.opju` | Not mapped | none | no decoder branch reads it; its columns import as whatever byte 76 says | none named (`docs/origin_re/plot_kinds.md`) |
+
+#### Statistics family
+
+| quantized type | Origin plot ID and template | Container | Mapping | Carried beyond the common list | Dropped, with reason | Example |
+|---|---|---|---|---|---|---|
+| Box | 206 `Box` (also `BOX+DATA+`, `gBox`) | `.opju` | Mapped when row-less | Stat Stage `box`, one box per plotted column | Origin's whisker rule, mean marker and data overlay (`box_marks_not_decoded`); grouped (indexed) charts (`stat_plot_x_not_decoded`); user or merged templates naming no kind (`box_kind_not_decoded`); a box layer on a multi-layer page | generated `box/*` 11 of 11; real `Significance_boxplot` Graph1BC; omitted: `fig04_box_raw_penguins` Graph9 |
+| Violin | 206 `Violin*` | `.opju` | Mapped when row-less | Stat Stage `violin` | as box | generated `violin/*` 11 of 11; real `soil deep` Graph2 |
+| Strip | 206 `ColumnScatter` | `.opju` | Mapped when row-less | Stat Stage `strip` | as box | generated `strip/*` 11 of 11; no real example |
+| Histogram | 219 `Hist` | both | Partly | one column: the Stat Stage histogram of that column | bin width and start (`histogram_bins_not_decoded`; quantized uses its own rule); several columns are left out (`histogram_of_several_columns`, 47 curves in the real corpus) although the Stat Stage now bins several (`statPicks.histCols`, item 15) | generated `histogram/duplicates`, `large_n`, `single_point` (3 of 11); real `histogram.opj` Graph1, `SOP_meas` Graph7 (left out) |
+| Histogram + probabilities | `HISTPROB`: row-less 219 layer plus a line layer on `Book@N` | `.opju` | Mapped (all four conditions must hold) | layer 1 re-bound to Origin's own bin counts as a column plot, layer 2 on y2 | edge-to-edge bars (`bar_width_not_decoded`), the cumulative line's step connect | real `SOP_meas` Graph37 / 38 / 42 / 45 |
+| Stacked histogram | `HistStacked` (219, several columns) | `.opju` | Not mapped | none | left out as several-column histograms | named in the gap findings only; real `HistStack` pages are left out |
+| Violin, half and split | `HalfViolin`, `ViolinSplit` | `.opju` | Not mapped | none | `HalfViolin` is not built over COM (gap findings). By code read the template regex `(?i)violin` matches the 9-character cut `ViolinSpl`, so a split violin would import as a plain violin; no specimen exists to confirm, so treat as unverified | none |
+| CDF / ECDF | template `CDF` (gap findings) | `.opju` | Not mapped | none | no branch; by code read it would import as the line or step curves of its computed sheet | none |
+| Marginal plots | `Marginal_*`, `plot_marginal` | `.opju` | Not mapped | by code read its layers import separately | a 206 or 219 margin layer on a multi-layer page is left out (`stat_layer_in_multi_layer_page`; 280 curves across the real corpus, none known to be a marginal plot), so by code read only the scatter layer would appear | none |
+| Ridgeline | `Ridgeline` (`worksheet -p 121 ridgeline`) | `.opju` | Not mapped | none | plot code 121 has no decoder branch and no specimen | none |
+| Paired before-after | `BeforeAfter` | `.opju` | Not mapped | none | no branch | none |
+| Lollipop | `Lollipop`, `gdot`, `statdot`; a real lollipop is a scatter with X-error halves | `.opju` | Not mapped as a type | the X halves attach as `xErrPlus` / `xErrMinus`, so the stems draw (`test_realdata_lollipop_x_halves_draw_stems_to_zero`) | the Stat Stage `lollipop` mode is never chosen on import | real `43Lollipop` |
+| Q-Q, Bland-Altman, Parallel, Hexbin, 2-D KDE | `QQ` (gap findings); no Origin template is named for the other four | `.opju` | Not mapped | none | no decoder branch exists | none |
+
+#### Specialised family
+
+| quantized type | Origin plot ID and template | Container | Mapping | Carried beyond the common list | Dropped, with reason | Example |
+|---|---|---|---|---|---|---|
+| Contour / Heatmap (matrix) | 105 `HeatMap`, 226 `Contour`, 220 `image` | `.opju` | Mapped | `figure.map` `{book, kind}` opens the Map tab on the matrix (contour lines on for 226; an image opens as a heatmap) | colour limits and scale type (`map_scale_not_decoded`), colormap levels, a reversed Y axis, virtual matrices | generated `contour_matrix/matrix`, `heatmap_matrix/matrix`; real `fig05_heatmap_flights` Graph1 (226), `04_confusion_matrix` (105) |
+| Contour (XYZ) | 243 `TriContour` | `.opju` | Mapped when picks equal | `figure.map` `{book, x, y, z}`; opens only when the Map tab's own default picks are Origin's X, Y, Z | any other order stays unmapped (picks are window-local); loose-dataset contours | generated `contour_xyz/xyz_grid`; no real example (two real plots on loose datasets are `map_plot_not_decoded`) |
+| Polar | layer coordinate system (`Polar` template, `192 Polar`); plot reads 200 | `.opju` | Mapped (narrow) | `coordinates: polar`, theta = X degrees, r = Y, `polarMode` | any polar page that is not one layer, one (book, X), theta 0 to 360 is left out (`layer_kind_not_decoded`) | generated `polar/polar`; no real file (7,536 real layers are all Cartesian) |
+| Polar map / pole figure | `PolarheatmapMat`, `PolarContour` | `.opju` | Not mapped | none | no branch | none |
+| Ternary | layer coordinate system (`245 Ternary`); plot reads 201 | `.opju` | Mapped | `figure.ternary` `{book, a, b, c}` queues the ternary workshop with A, B, C in Origin's order | grid and colour; a ternary open on the same dataset keeps its own picks | generated `ternary/ternary`; no real file |
+| Ternary map | `TernaryContour` | `.opju` | Not mapped | none | no branch | none |
+| Bubble | 193 `bubble`; plot reads 201 with modifier 9 (size) | `.opju` | Mapped | `sizeBy` column; the 0.2 pt bogus size is dropped | Origin's size scale and unit (`marker_scale_not_decoded`; quantized uses its own range) | generated `bubble/*` 7 of 7; no real file decodes (real modifiers fail closed) |
+| Colour-mapped scatter | `colormapped` (247 id); plot reads 201 with modifier 18 and edge colour `0x00400065` | `.opju` | Mapped | `colorBy` column | Origin's colormap levels (quantized uses its own); index-mode and `0x48` colour modifiers stay plain scatter | generated `color_mapped/*` 7 of 7; no real file |
+| Vector | 218 XYXY, 208 XYAM | `.opju` | Partly | 218 with modifiers 13 and 14 on own-sheet columns becomes arrow `data_marks` | arrowhead size; 208 and any other 218 are left out | real `30流场` Graph6, `50流场` Graph10; no generated specimen (218 made no graph) |
+
+#### Multi-panel, inset and break
+
+The real sweep found two-layer, one-book pages (the double-Y shape) in
+`Moke.opj` Graph4, `MnN_Diffusion_PNR.opj` Graph30 and `PNR.opj` Graph18, and
+pages of three or more layers with decoded frames in `MnN_Diffusion_PNR.opj`
+Graph12 (6 layers), Graph19 (10), Graph13 (6) and Graph22 (4). There is no
+generated specimen of a panel layout, an inset or an axis break: the corpus
+generator (`tools/plot_corpus/plot_types.py`) has no recipe for them. The
+apply is exercised by `originPanels.test.ts`, `originApplyLayers.test.ts` and
+`originApplyOverlayY2.test.ts`; none of these compares against an
+Origin-built figure.
+
+#### Findings for later lanes
+
+- Four types the gallery builds import as nothing: stacked area (several
+  series), horizontal stacked bar, the histogram of several columns and the
+  waterfall. Each is a decoder-rule gap, not a renderer gap.
+- The floating column and vector mappings use data marks, not the
+  `SeriesStyle.float` / series path the gallery builds, so an imported figure
+  and a built one are different objects.
+- Step connects other than 11 are unread and would draw as straight lines.
+- The `(?i)violin` template regex would also match a split-violin template.
+  Both this and the previous point need a specimen from the origin-oracle
+  lane before any change.
+- Every row marked *Not mapped* with an Origin template name has no specimen,
+  so each needs an Origin-built example (the generator in
+  `tools/plot_corpus/plot_types.py` has no recipe for them) before a decoder
+  branch can be proven.
 
 ### Resolved decisions (owner, 2026-11-15)
 
