@@ -145,6 +145,14 @@ describe("Curve measurements over a chosen range", () => {
     await measure();
     expect(level).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toHaveTextContent(/The saved measurement range cannot be replayed: .*beyond the worksheet's 41 rows/);
+    // "Whole data" answers the refusal on purpose: the section offers it (no range is set), and the tool then measures every row.
+    fireEvent.click(header());
+    expect(screen.getByRole("button", { name: "Whole data" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
+    await measure(); // the earlier refusal line stays until the next run, which now measures
+    expect(screen.queryByText(/cannot be replayed/)).toBeNull();
+    expect(sent().x).toEqual(T.filter((_, i) => !fixture.excludedRows.includes(i)));
+    expect(screen.getByRole("button", { name: "Whole data" })).toBeDisabled(); // nothing left to release
   });
 
   it("draws the range's edge lines for this window, and removes them on close", async () => {
