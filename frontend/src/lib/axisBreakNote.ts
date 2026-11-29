@@ -14,19 +14,27 @@ import { cutNote } from "./axisBreakCut";
 import type { AxisBreak } from "./axisBreaks";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
+import type { SeriesStyle } from "./seriesStyleTypes";
+import { stackBase, stackedBelow } from "./uplotStack";
 
 /** One plotted panel (the whole plot, or one panel of an x-break row): what the note reads. */
 export interface CutPart {
   payload: { data: ArrayLike<ArrayLike<number | null | undefined>>; series: readonly { axis?: number; overlay?: boolean; band?: number }[] };
   hidden?: readonly boolean[];
+  /** The series styles (display order): a stacked series is read at its running total, as the export draws it. */
+  styles?: readonly (SeriesStyle | undefined)[];
   errorBars?: Map<number, (number | null)[]>;
   errorSpans?: Map<number, ErrorSpan[]>;
 }
 
 const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
-/** The plotted values of the primary Y axis the note is about (points, then bar ends). */
-export function lineCutValues(parts: readonly CutPart[]): number[] {
+/** Said before the sentence of a break on the secondary Y axis (`calc/figure_cut_note.Y2_NOTE_PREFIX`). */
+export const Y2_NOTE_PREFIX = "Y2 axis: ";
+
+/** The plotted values of Y axis `on` (0 primary, 1 secondary) the note is about (points, then bar ends). A stacked
+ *  series counts at its running total on its own axis (`calc/figure_bars.stacked_series`), bar ends hung from it. */
+export function lineCutValues(parts: readonly CutPart[], on: 0 | 1 = 0): number[] {
   const series = parts.flatMap((p) => p.payload.series);
   const hidden = parts.flatMap((p) => p.payload.series.map((_s, i) => !!p.hidden?.[i]));
   const off = offAutoscale(series, hidden);
@@ -34,9 +42,13 @@ export function lineCutValues(parts: readonly CutPart[]): number[] {
   let base = 0;
   for (const p of parts) {
     const xs = p.payload.data[0];
+    const axes = p.payload.series.map((s) => s.axis);
     p.payload.series.forEach((s, i) => {
-      if ((s.axis ?? 0) !== 0 || hidden[base + i]) return;
-      const ys = p.payload.data[i + 1] ?? [];
+      if ((s.axis ?? 0) !== on || hidden[base + i]) return;
+      const raw = p.payload.data[i + 1] ?? [];
+      const below = stackedBelow(p.styles, axes, i);
+      const cols = below.length ? Array.from(p.payload.data, (c) => Array.from(c)) : [];
+      const ys = below.length ? Array.from(raw, (v, r) => (ok(v) ? stackBase(cols, below, r) + v : null)) : raw;
       if (!off[base + i]) for (let r = 0; r < ys.length; r++) if (ok(ys[r]) && ok(xs[r])) out.push(ys[r] as number);
       const legacy = p.errorBars?.get(i + 1);
       const spans: ErrorSpan[] = p.errorSpans?.get(i + 1) ?? (legacy ? [{ axis: "y", plus: legacy, minus: legacy }] : []);
@@ -55,16 +67,19 @@ export function lineCutValues(parts: readonly CutPart[]): number[] {
 }
 
 /** The note for `parts` under `breaks`, or null when no value lies inside one. */
-export const lineCutNote = (parts: readonly CutPart[], breaks: readonly AxisBreak[]): string | null => cutNote(lineCutValues(parts), breaks);
-
-/** The top band the note needs above the frame (CSS px): uPlot's `opts` plugin hook body. */
-export function reserveNoteBand(opts: uPlot.Options): uPlot.Options {
-  const pad = opts.padding ?? [null, null, null, null];
-  return { ...opts, padding: [Math.max(typeof pad[0] === "number" ? pad[0] : 0, 22), pad[1], pad[2], pad[3]] };
+export function lineCutNote(parts: readonly CutPart[], breaks: readonly AxisBreak[], on: 0 | 1 = 0): string | null {
+  const note = cutNote(lineCutValues(parts, on), breaks);
+  return note && on === 1 ? Y2_NOTE_PREFIX + note : note;
 }
 
-/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept. */
-export function drawLineCutNote(u: uPlot, note: string, ink: string): void {
+/** The top band the note needs above the frame (CSS px): uPlot's `opts` plugin hook body. */
+export function reserveNoteBand(opts: uPlot.Options, lines = 1): uPlot.Options {
+  const pad = opts.padding ?? [null, null, null, null];
+  return { ...opts, padding: [Math.max(typeof pad[0] === "number" ? pad[0] : 0, 22 + 13 * (lines - 1)), pad[1], pad[2], pad[3]] };
+}
+
+/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept (`line` 1 is one line higher). */
+export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): void {
   const { ctx } = u;
   const pr = devicePixelRatio || 1;
   ctx.save();
@@ -73,6 +88,6 @@ export function drawLineCutNote(u: uPlot, note: string, ink: string): void {
   ctx.globalAlpha = 0.75;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(note, u.bbox.left, u.bbox.top - 6 * pr);
+  ctx.fillText(note, u.bbox.left, u.bbox.top - (6 + 13 * line) * pr);
   ctx.restore();
 }

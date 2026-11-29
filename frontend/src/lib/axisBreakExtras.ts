@@ -15,6 +15,7 @@ import { breakAutoRange, breakBackward, breakForward, breakGap, breakTicks, type
 import type { CutPart } from "./axisBreakNote";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
+import type { SeriesStyle } from "./seriesStyleTypes";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
 
@@ -49,6 +50,8 @@ export interface AxisExtrasContext {
   errorSpans?: Map<number, ErrorSpan[]>;
   /** Panels sharing one y (x-break panels): what the note reads over ALL of them, set on the outer panel. */
   cutParts?: readonly CutPart[];
+  /** The series styles, display order (a stacked series is read at its total by the note). */
+  styles?: readonly (SeriesStyle | undefined)[];
 }
 
 /** Finite min/max of every series riding axis `on` (0 = y, 1 = y2), or null.

@@ -121,7 +121,7 @@ export function applyAxisExtras(
     const cross = applyTickExtras(axis, own, scale, (v) => !!breaks && insideBreak(v, breaks));
     const look = applyAxisLook(axis, idx, cross ? { ...own, offset: undefined } : own, scale, ink, ctx);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
-    const note = breaks && ctx && idx === 1 && ctx.breakMarks !== false ? lineCutNote(ctx.cutParts ?? [ctx], breaks) : null;
+    const note = breaks && ctx && idx && idx < 3 && ctx.breakMarks !== false ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : null;
     extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, note });
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
@@ -140,7 +140,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
   return {
     // A band above the frame for a Y / Y2 factor, so it is never clipped.
     ...(dividedAxes.length || extras.some((e) => e.note)
-      ? { opts: (_u: uPlot, o: uPlot.Options) => { const r = dividedAxes.length ? reserveDivideBand(o, dividedAxes) : o; return extras.some((e) => e.note) ? reserveNoteBand(r) : r; } }
+      ? { opts: (_u: uPlot, o: uPlot.Options) => { const r = dividedAxes.length ? reserveDivideBand(o, dividedAxes) : o; const n = extras.filter((e) => e.note).length; return n ? reserveNoteBand(r, n) : r; } }
       : {}),
     hooks: {
       // Minor grid lines go under the series, as uPlot's own grid does.
@@ -207,7 +207,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
             }
           }
           if (breaks && marks && !horizontal) drawBreakMarks(u, key, edge, breaks, pr);
-          if (note) drawLineCutNote(u, note, ink);
+          if (note) drawLineCutNote(u, note, ink, idx === 2 && extras.some((e) => e.idx === 1 && e.note) ? 1 : 0);
           if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1 && fmt.divideMark !== false) {
             // Outside the frame, where the export's offset text sits, in the
             // axis' own tick font (lib/axisDivideLabel.ts): inside the corner
