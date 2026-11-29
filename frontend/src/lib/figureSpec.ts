@@ -207,7 +207,7 @@ function buildFigureSpecForView(
   const { pageSize, overrides } = pageViewOverrides(st); // #54 Stage 3: the window page (figureViewOverrides.ts)
   // BUG-012: x breaks ride the wire only when the screen's rule (>= 2 surviving panels) draws them;
   // the broken panels draw no fit overlays on screen, so none ride with them.
-  const xBreaks = breakCompositionFromData(pruneToLiveDataset(data, extras.liveDataset), extras.xBreaks, st.xKey, st.yKeys, o.greyExcluded ? data : undefined) && extras.xBreaks;
+  const xBreaks = breakCompositionFromData(pruneToLiveDataset(data, extras.liveDataset), extras.xBreaks, st.xKey, st.yKeys, !!o.greyExcluded && data) && extras.xBreaks;
   const withBreaks = xBreaks
     ? (compactOverrides({ ...overrides, overlays: undefined, x_breaks: xBreaks.map((range) => [...range] as [number, number]) }) ?? undefined)
     : overrides;

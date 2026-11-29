@@ -223,11 +223,12 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     ensureBookData,
   });
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
+  const isBreak = !!breakPanelsOf(composition);
 
   return (
     <div className="qzk-stage">
-      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), breakPanelsOf(composition) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
-      {(breakPanelsOf(composition) && (showLegend || plotTitle.trim())) || (facetGrid && showLegend) ? (
+      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), isBreak && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      {(isBreak && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
       <FacetRefusalNote note={textNote} />

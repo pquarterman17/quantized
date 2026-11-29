@@ -321,7 +321,7 @@ export function breakCompositionFromBreaks(
   breaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
-  grey = false,
+  grey?: boolean,
 ): Composition | null {
   // `!breaks?.length` FIRST, before `analysisData` (review round 3, finding
   // 2): both call sites (`Stage/useEffectiveComposition.ts`,
@@ -340,7 +340,7 @@ export function breakCompositionFromBreaks(
   // ~0.1 ms with it. `breakCompositionFromData` re-checks the same
   // condition, so this line is a pure guard and changes no result.
   if (!breaks?.length || !dataset) return null;
-  return breakCompositionFromData(analysisData(dataset) ?? dataset.data, breaks, xKey, yKeys, grey ? dataset.data : undefined);
+  return breakCompositionFromData(analysisData(dataset) ?? dataset.data, breaks, xKey, yKeys, grey && dataset.data);
 }
 
 /** `breakCompositionFromBreaks` over a DataStruct that has already been
@@ -356,7 +356,7 @@ export function breakCompositionFromData(
   breaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
-  all?: DataStruct,
+  all?: DataStruct | false,
 ): Composition | null {
   if (!breaks?.length || !data) return null;
   const panels = breakPayloads(data, xKey, yKeys, breaks);
@@ -386,7 +386,7 @@ export function durableComposition(
   xBreaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
-  grey = false,
+  grey?: boolean,
 ): Composition | null {
   return (
     facetCompositionFromBinding(dataset, facetKey, xKey, yKeys) ??
