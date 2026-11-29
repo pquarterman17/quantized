@@ -52,7 +52,12 @@ export function setScalesPx(u: uPlot, px: (k: string, s: uPlot.Scale) => [number
   u.batch(() => {
     for (const k of Object.keys(u.scales)) {
       const r = px(k, u.scales[k]);
-      if (!r) continue;
+      if (!r) {
+        // Left alone means HELD: an auto-ranged scale would re-fit to the other axis's new window.
+        const { min, max } = u.scales[k];
+        if (min != null && max != null) u.setScale(k, { min, max });
+        continue;
+      }
       const a = u.posToVal(r[0], k);
       const b = u.posToVal(r[1], k);
       // Past a reciprocal axis's pole posToVal is NaN or Infinity: stop there.
