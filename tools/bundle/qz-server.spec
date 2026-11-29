@@ -1,8 +1,9 @@
 # PyInstaller spec — self-contained quantized server sidecar.
 # Build (from the repo root, frontend already built into src/quantized/web):
 #   uv run pyinstaller tools/bundle/qz-server.spec --noconfirm
-# Output: dist/qz-server/ (one-dir; ~300 MB — numpy/scipy BLAS + matplotlib).
+# Output: dist/qz-server/ (one-dir; numpy/scipy BLAS + matplotlib + the analysis extras).
 
+import importlib.util
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules  # noqa: F401
@@ -30,6 +31,42 @@ hidden = [
 ]
 hidden += collect_submodules("quantized")
 
+# The analysis extras (pyproject [project.optional-dependencies]: stats,
+# wavelets, bumps, office) ride in the installer, because an installed-app user
+# cannot `pip install` them (plan item 49). release.yml syncs them with
+# `uv sync --extra ...`; every package below is imported lazily INSIDE a calc
+# function (heavy_imports), which PyInstaller's static analysis cannot see, so
+# each one is collected explicitly. A package that is not installed is skipped
+# rather than failing the build, so a lean local build still works; the
+# release smoke (tools/bundle/smoke_extras.py) is what fails if one is missing.
+#   stats:    statsmodels (GLM, ARIMA, ADF, LOWESS) + lifelines (survival, Cox)
+#   wavelets: pywt
+#   bumps:    bumps (amoeba / lm / de / DREAM) and its dream sampler
+#   office:   docx + pptx (their default .docx/.pptx templates are data files)
+extra_datas = []
+for pkg, whole_package in (
+    ("statsmodels", False),
+    ("lifelines", True),
+    ("pywt", True),
+    ("bumps", True),
+    ("docx", True),
+    ("pptx", True),
+):
+    if importlib.util.find_spec(pkg) is None:
+        continue
+    if whole_package:
+        hidden += collect_submodules(pkg)
+    # statsmodels is ~1,700 modules; take only the submodules the calc layer
+    # imports (below) and let PyInstaller follow their imports.
+    extra_datas += collect_data_files(pkg)
+if importlib.util.find_spec("statsmodels") is not None:
+    hidden += [
+        "statsmodels.api",
+        "statsmodels.tsa.arima.model",
+        "statsmodels.tsa.stattools",
+        "statsmodels.nonparametric.smoothers_lowess",
+    ]
+
 a = Analysis(  # noqa: F821
     [str(ROOT / "tools" / "bundle" / "qz_entry.py")],
     pathex=[str(ROOT / "src")],
@@ -49,7 +86,7 @@ a = Analysis(  # noqa: F821
     # frozen module's __file__ resolves under the same <bundle>/quantized/...
     # tree, so the sibling data file is still right next to it.
     # Nested CLAUDE.md files are agent instructions, not package data.
-    datas=collect_data_files("quantized", excludes=["**/CLAUDE.md"]),
+    datas=collect_data_files("quantized", excludes=["**/CLAUDE.md"]) + extra_datas,
     hiddenimports=hidden,
     excludes=[
         # dev/test-only heavyweights that must never ride along.

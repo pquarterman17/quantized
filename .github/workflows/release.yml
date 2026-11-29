@@ -94,7 +94,10 @@ jobs:
 
       - name: Build server sidecar (PyInstaller)
         run: |
-          uv sync --group bundle
+          # The four analysis extras ride in the installer (an installed-app user
+          # cannot pip install them). `desktop` and `origin-com` stay out: the
+          # Tauri shell replaces pywebview, and Origin COM is opt-in on Windows.
+          uv sync --group bundle --extra stats --extra wavelets --extra bumps --extra office
           uv run pyinstaller tools/bundle/qz-server.spec --noconfirm --distpath dist-sidecar
 
       - name: Smoke-test the sidecar (Windows)
@@ -147,7 +150,15 @@ jobs:
               }
             } catch { $failReason = "samples demo endpoint failed: $_" }
           }
+          # The analysis extras (stats, wavelets, bumps, office) are frozen into
+          # the sidecar; one real method from each must answer.
+          $extrasOk = $true
+          if ($ok) {
+            uv run --no-sync python tools/bundle/smoke_extras.py http://127.0.0.1:8000 $env:QZ_API_TOKEN
+            if ($LASTEXITCODE -ne 0) { $extrasOk = $false }
+          }
           Stop-Process -Id $p.Id -Force
+          if (-not $extrasOk) { throw "sidecar analysis-extras smoke failed (see FAIL lines above)" }
           if (-not $ok -or $spa -ne 200 -or $locked -ne 401) {
             throw "sidecar smoke failed (health=$ok spa=$spa locked=$locked)"
           }
@@ -199,7 +210,16 @@ jobs:
               fail_reason="samples demo endpoint returned no data"
             fi
           fi
+          # The analysis extras (stats, wavelets, bumps, office) are frozen into
+          # the sidecar; one real method from each must answer.
+          extras_ok=1
+          if [ "$ok" = "1" ]; then
+            uv run --no-sync python tools/bundle/smoke_extras.py http://127.0.0.1:8000 "$QZ_API_TOKEN" || extras_ok=0
+          fi
           kill "$pid" 2>/dev/null || true
+          if [ "$extras_ok" != "1" ]; then
+            echo "sidecar analysis-extras smoke failed (see FAIL lines above)"; exit 1
+          fi
           if [ "$ok" != "1" ] || [ "$spa" != "200" ] || [ "$locked" != "401" ]; then
             echo "sidecar smoke failed (health=$ok spa=$spa locked=$locked)"; exit 1
           fi
