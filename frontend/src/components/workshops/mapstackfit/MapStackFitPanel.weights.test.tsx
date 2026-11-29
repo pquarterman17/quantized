@@ -72,9 +72,9 @@ describe("Map stack fit weighting", () => {
     layers.forEach((n, i) => fireEvent.change(screen.getByLabelText(`Error map for ${n}`), { target: { value: `e${i}` } }));
     fireEvent.click(screen.getByRole("button", { name: /Fit every pixel/ }));
     await waitFor(() => expect(useApp.getState().analysisResults.length).toBe(1));
-    const req = submitMock.mock.calls[0]![0];
+    const req = submitMock.mock.calls[0]![0] as { weight_mode: string; error_datasets: DataStruct[] };
     expect(req.weight_mode).toBe("sigma");
-    expect(req.error_datasets.map((d: DataStruct) => d.values[0]![2])).toEqual([0.5, 1.5, 2.5]);
+    expect(req.error_datasets.map((d) => d.values[0]![2])).toEqual([0.5, 1.5, 2.5]);
     const r = useApp.getState().analysisResults[0]!;
     expect(r.sources.map((s) => s.datasetId)).toEqual(["m0", "m1", "m2", "e0", "e1", "e2"]);
   });
