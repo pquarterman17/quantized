@@ -21,6 +21,7 @@ import { errorRoleViewDefaults } from "./errorbars";
 import { boundsForWire } from "./fitBoundsWire";
 import type { FitTemplateSettings } from "./fitTemplates";
 import { dyForFit, weightRequestFields } from "./fitweights";
+import { fitRangeRefusal } from "./fitRangeRule";
 import { analysisData } from "./rowstate";
 import type { Dataset, FitWeighting } from "./types";
 
@@ -48,10 +49,15 @@ export async function templateFitRequest(
   const yKey = d.labels.findIndex((_, k) => !hidden.has(k));
   if (yKey < 0) throw new Error("no response column is available to fit");
   const notes: string[] = [];
+  // The template's X range is held to the same predicate as every fit mode: a From not below To refuses.
+  const badRange = fitRangeRefusal({ range: t.range ?? null }, ds.data.time.length);
+  if (badRange) throw new Error(badRange);
   const inRange = d.time.map((x) => !t.range || (x >= t.range.lo && x <= t.range.hi));
   const rows = d.time.flatMap((_, i) => (inRange[i] ? [i] : []));
   const pairs = dropGapRows(rows.map((i) => d.time[i]!), rows.map((i) => d.values[i]![yKey]!));
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
+  const tooFew = fitRangeRefusal({ range: t.range ?? null }, ds.data.time.length, { points: pairs.x.length, free: t.rows.filter((r) => !r.fixed).length });
+  if (tooFew) throw new Error(tooFew);
   const keep = pairs.keep.map((k) => rows[k]!);
 
   let weight: FitWeighting | null = null;

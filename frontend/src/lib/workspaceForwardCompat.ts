@@ -42,6 +42,11 @@
 // a 0.34 render of such a block titles its Y axis the old way. REPORT_FIGURE_SPEC
 // records that class.
 //
+// NESTED KEY `FitSpec.fitRange` (Curve Fit's chosen range; lib/fitTypes.ts): SAFE-DROP, classified by hand
+// (FitSpec has no map). v0.45.0's parseFitSpec keeps listed keys only, so it drops `fitRange` on open + save;
+// the subset itself stays in `rowIds` (+ fingerprints), which it keeps and replays, so only the range DISPLAY
+// ("Edit / rerun" reopening on X 2.5 - 7) is lost, never the rows fitted. Not gated.
+//
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).

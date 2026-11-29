@@ -5,6 +5,7 @@
 // (`fitStepParams`), which the eager fit path records with. Import this by
 // path; lib/fitselection.ts does not re-export it.
 
+import { parseFitRange } from "./fitSpecParse";
 import type { FitSpec, FitWeighting, WeightMode } from "./types";
 
 const WEIGHT_MODES: readonly WeightMode[] = ["none", "yerr", "poisson", "manual", "direct"];
@@ -42,6 +43,8 @@ export function fitSpecFromStepParams(params: Record<string, unknown>): FitSpec 
       params.range.every((value) => typeof value === "number" && Number.isFinite(value)) && params.range[0] <= params.range[1]) {
     spec.range = [params.range[0] as number, params.range[1] as number];
   }
+  const chosen = parseFitRange(params.fitRange);
+  if (chosen) spec.fitRange = chosen;
   if (Object.hasOwn(params, "rowIds")) {
     spec.rowIds = Array.isArray(params.rowIds) && params.rowIds.length <= 1_000_000 &&
       params.rowIds.every((row) => Number.isInteger(row) && (row as number) >= 0)

@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fitModel } from "../../../lib/api";
 import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
+import { fitRangeRefusal } from "../../../lib/fitRangeRule";
 import { dyForData, weightRequestFields } from "../../../lib/fitweights";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult, Dataset, DataStruct, FitWeighting } from "../../../lib/types";
@@ -79,6 +80,8 @@ export function useCurveFitByLevel(
   weight: FitWeighting | undefined = undefined,
   initialByCol: number | null = null,
   selected: AnalysisSelectionItem | null = null,
+  /** The model's free parameters, for the fit range's point count. */
+  free = 0,
 ): CurveFitByLevelState {
   const byPartition = useByPartition(active, data, columns, initialByCol);
   const [results, setResults] = useState<CurveFitLevelResult[]>([]);
@@ -96,7 +99,7 @@ export function useCurveFitByLevel(
     // Aborts the fits still in flight when the inputs change or the panel closes
     // (the `byrun` runner does the same), instead of leaving them to finish unseen.
     const controller = new AbortController();
-    const ranInputs = [byPartition.levels, modelName, xKey, yKey, start, active, weight];
+    const ranInputs = [byPartition.levels, modelName, xKey, yKey, start, active, weight, selected, free];
     setBusy(true);
     void Promise.all(
       byPartition.levels.map(async (lvl): Promise<CurveFitLevelResult> => {
@@ -104,6 +107,10 @@ export function useCurveFitByLevel(
         const xv = fitX == null ? lvl.data.time : lvl.data.values.map((row) => row[fitX]);
         const yv = lvl.data.values.map((row) => row[yKey]);
         const n = Math.min(xv.length, yv.length);
+        // The fit range (X values or worksheet rows) already narrowed `lvl.data`; one predicate refuses what cannot fit.
+        const sheet = active?.data.time.length ?? 0;
+        const badRange = fitRangeRefusal(selected, sheet);
+        if (badRange) return { label: lvl.label, n: 0, result: null, error: badRange };
         const x: number[] = [];
         const y: number[] = [];
         const keep: number[] = [];
@@ -114,6 +121,8 @@ export function useCurveFitByLevel(
             keep.push(i);
           }
         }
+        const tooFew = fitRangeRefusal(selected, sheet, { points: x.length, free });
+        if (tooFew) return { label: lvl.label, n: x.length, result: null, error: tooFew };
         // Weighted levels: the sigma / weight column rides along in the
         // level's own rows. Fail closed — a level whose weighting is invalid
         // reports an error instead of silently fitting unweighted.
@@ -164,10 +173,10 @@ export function useCurveFitByLevel(
       cancelled = true;
       controller.abort();
     };
-  }, [byPartition.levels, modelName, xKey, yKey, start, active, weight]);
+  }, [byPartition.levels, modelName, xKey, yKey, start, active, weight, selected, free]);
 
   const { byOptions, byCol, setByCol, levels, totalLevels } = byPartition;
-  const inputsNow = [byPartition.levels, modelName, xKey, yKey, start, active, weight];
+  const inputsNow = [byPartition.levels, modelName, xKey, yKey, start, active, weight, selected, free];
   const current = !busy && ranFor !== null && ranFor.every((v, i) => v === inputsNow[i]);
   const provenance = useMemo(() => ({
     parameters: { model: modelName, weighting: weight ? { ...weight } : null, customStart: start !== undefined, ...(start ? { start: { p0: start.p0.map(encodeNumber), lower: start.lower.map(encodeNumber), upper: start.upper.map(encodeNumber), fixed: start.fixed } } : {}) },

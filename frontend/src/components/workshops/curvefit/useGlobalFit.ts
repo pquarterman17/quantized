@@ -39,6 +39,8 @@ import { fmtNum } from "../../../lib/format";
 import { cancelJob, JobCancelledError, pollJob } from "../../../lib/jobs";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { fitChannelOf } from "../../../lib/fitselection";
+import { fitRangeRefusal, type FitRangeInput } from "../../../lib/fitRangeRule";
+import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { analysisData } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -87,6 +89,11 @@ export interface GlobalFitState {
   setMemberModel: (key: string, name: string) => void;
   /** Some series use another model than the main one: the table lists every model's parameters. */
   multi: boolean;
+  /** The ONE X range every series shares (the Fit range section's), or null = all data. */
+  sharedX: { lo: number; hi: number } | null;
+  /** A series' own range (X values or worksheet rows) that replaces the shared one; key: memberKey. */
+  overrides: Record<string, FitRangeInput>;
+  setOverride: (key: string, range: FitRangeInput | null) => void;
   shared: boolean[];
   setShared: (i: number, v: boolean) => void;
   busy: boolean;
@@ -124,6 +131,12 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   const [source, setSourceState] = useState<GlobalSource>("channels");
   const [picked, setPicked] = useState<string[] | null>(null);
   const [rows, setRows] = useState<FitParamRow[]>(() => rowsFromModel(baseModel as FitModel | undefined));
+  const [overrides, setOverrides] = useState<Record<string, FitRangeInput>>({});
+  // The shared range is the Curve Fit selection's X range on the active worksheet. A row range is never shared
+  // (row numbers mean different points on different worksheets); it is refused at the run.
+  const sharedItem = useAnalysisSelection((s) => (s.toolId === "curvefit" ? s.selection?.items.find((i) => i.datasetId === active?.id) ?? null : null));
+  const sharedX = sharedItem?.range ?? null;
+  const sharedRows = sharedItem?.rowRange ?? null;
   const [memberModels, setMemberModels] = useState<Record<string, string>>({});
   const prevModel = useRef<{ base: string; model: GlobalModel | null } | null>(null);
   const [shared, setSharedFlags] = useState<boolean[]>([]);
@@ -206,7 +219,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   // and the X channel only where it defines the members: with datasets, "Show"
   // activates another dataset, which must not count as an edit.
   const ticks = model ? model.paramNames.map((_, j) => (shared[j] ? 1 : 0)).join("") : "";
-  const freshKey = `${source}|${pickedKeys.join(",")}|${ticks}|${JSON.stringify(rows)}|${modelKey}|${assignKey}|${source === "channels" ? xKey : ""}|${dataKey}`;
+  const freshKey = `${source}|${pickedKeys.join(",")}|${ticks}|${JSON.stringify(rows)}|${modelKey}|${assignKey}|${source === "channels" ? xKey : ""}|${dataKey}|${JSON.stringify([sharedX, sharedRows, overrides])}`;
   const stamp = useRunStamp(freshKey);
   const stale = result !== null && stamp.stale;
   useEffect(() => setComparison(null), [freshKey]);
@@ -255,12 +268,20 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     setProgressFraction(null);
     const op = trackJob(mode === "compare" ? "Compare datasets" : "Global fit");
     try {
-      const data = [];
+      const data: { ds: NonNullable<Awaited<ReturnType<typeof resolveDataset>>>; d: NonNullable<ReturnType<typeof memberData>> }[] = [];
+      const free = model.paramNames.length - parsed.fixed.filter(Boolean).length;
       const hadPending = members.some((m) => datasets.find((d) => d.id === m.datasetId)?.pending);
       for (const m of members) {
         const ds = await resolveDataset(m.datasetId);
-        const d = ds ? memberData(ds, m) : null;
+        const own = overrides[memberKey(m)];
+        if (!own && sharedRows) throw new Refusal("A row range cannot be shared by several datasets: use Whole data, or give each dataset its own range.");
+        const use: FitRangeInput = own ?? { range: sharedX, rowRange: null };
+        const badRange = ds ? fitRangeRefusal(use, ds.data.time.length) : null;
+        if (badRange) throw new Refusal(`${m.label}: ${badRange}`);
+        const d = ds ? memberData(ds, m, use) : null;
         if (!ds || !d || d.x.length === 0) throw new Refusal(`${m.label} has no finite X/Y pairs to fit`);
+        const tooFew = fitRangeRefusal(use, ds.data.time.length, { points: d.x.length, free });
+        if (tooFew) throw new Refusal(`${m.label}: ${tooFew}`);
         data.push({ ds, d });
       }
       // A lazy book that just arrived moved the key: let that commit land first,
@@ -300,7 +321,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
       const overlays = data.map(({ ds, d }, i): FitOverlay => ({
         datasetId: ds.id,
         binding: { yKey: members[i]!.yKey, xKey: d.xKey },
-        y: memberOverlay(ds, d.pairs, fit.yFit[i] ?? []),
+        y: memberOverlay(ds, d.pairs, fit.yFit[i] ?? [], d.sourceRows),
         curveFit: true,
       }));
       setShown(null);
@@ -377,6 +398,12 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     memberModels,
     setMemberModel: (key, name) => setMemberModels((cur) => ({ ...cur, [key]: name })),
     multi,
+    sharedX,
+    overrides,
+    setOverride: (key, range) => setOverrides((cur) => {
+      const { [key]: _gone, ...rest } = cur;
+      return range && (range.range || range.rowRange) ? { ...rest, [key]: range } : rest;
+    }),
     setRow: (i, patch) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))),
     shared,
     setShared: (i, v) =>

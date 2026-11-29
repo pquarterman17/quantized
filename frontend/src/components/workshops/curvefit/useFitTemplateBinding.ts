@@ -57,9 +57,8 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     // A HELD row with a blank start is fitted at the model default (parseFitParams'
     // blankStart), so that is what the template records: a held row cannot replay blank.
     rows: p.paramRows.map((r, i) => (auto.has(i) ? { ...r, start: "" } : r.fixed && r.start.trim() === "" ? { ...r, start: String(model?.p0[i] ?? 1) } : r)),
-    // The automatic visible-x range is where the plot happened to be zoomed,
-    // not a choice: a template never carries it (UX8-D, ./FitRangeBar).
-    ...(selectionRange && selectionRange.source !== "visible x range" ? { range: { lo: selectionRange.lo, hi: selectionRange.hi } } : {}),
+    // A template carries the X range (a row range is worksheet-specific and is not saved in it).
+    ...(selectionRange ? { range: { lo: selectionRange.lo, hi: selectionRange.hi } } : {}),
   };
   const apply = (t: FitTemplateSettings): FitApplyResult => {
     if (!p.models.some((m) => m.name === t.model)) {
@@ -75,7 +74,8 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     const manual = t.manualLabel !== undefined && active ? active.data.labels.indexOf(t.manualLabel) : -1;
     p.setManualKey(manual >= 0 ? manual : null);
     p.replaceParamRows(t.rows);
-    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null });
+    // Applying a template is an explicit action, so it sets (or clears) the range; a template carries an X range only.
+    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null, rowRange: null });
     return { ok: true, skipped };
   };
   return { current, apply };

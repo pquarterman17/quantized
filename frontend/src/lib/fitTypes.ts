@@ -67,6 +67,11 @@ export interface FitSpec {
   /** Original worksheet row ids used by an explicit AnalysisSelection.
    * Absent means the whole current analysis view (legacy behavior). */
   rowIds?: number[];
+  /** The range the user CHOSE for the fit (the Fit range section): X values and/or worksheet rows
+   *  (0-based, ends included). `rowIds` stays what replays; this lets a re-run reopen on the same
+   *  range. Absent = the whole data. A release before it drops it on open + save and still replays
+   *  by `rowIds` (safe-drop: the range display is lost, never the subset). */
+  fitRange?: { x?: [number, number]; rows?: [number, number] };
   /** Raw row count; structural insert/delete invalidates positional `rowIds`. */
   sourceRowCount?: number;
   /** Ordered X digest; detects reorder/replace edits preserving row count. */

@@ -1,7 +1,7 @@
-// UX audit 8 #5 (lane UX8-D): Curve Fit's range defaults to what the user can
-// see. Zoomed in, the fit runs on the visible X range; not zoomed, a
-// single-peak model offers "Fit range: drag on plot", and the dragged range is
-// what the next fit reads.
+// Curve Fit's Fit range section (owner decisions, 2026-11-29): the range is chosen on purpose,
+// by a drag across the main plot or typed (X values or worksheet rows), never by the zoom or a
+// pre-picked region. Every test goes through the panel's own controls, and the rows the fit
+// receives are compared with the subset worked out here from the data.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { autoGuess, listFitModels } from "../../../lib/api/curvefit";
 import { armRegionPick } from "../../../lib/regionPickOwner";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useFitRangeEdges } from "../../../store/fitRangeEdges";
 import { useApp } from "../../../store/useApp";
 import CurveFitPanel from "./CurveFitPanel";
 
@@ -27,7 +28,7 @@ vi.mock("../../../lib/api/curvefit", async (importOriginal) => ({
   bootstrapFit: vi.fn(),
 }));
 
-const X = Array.from({ length: 21 }, (_, i) => 100 + i * 10); // 100..300
+const X = Array.from({ length: 21 }, (_, i) => 100 + i * 10); // 100..300, rows 1..21
 const DS: Dataset = {
   id: "d1",
   name: "raman.txt",
@@ -51,123 +52,161 @@ beforeEach(() => {
   useApp.setState({
     datasets: [DS], activeId: "d1", xKey: null, yKeys: [0], seriesOrder: null, errKeys: {},
     fitOverlay: null, curveFitOpen: true, xLim: null, plotTool: "pointer", regionPicked: null,
-    qfitRoi: null, integral: null, selection: null,
+    qfitRoi: null, qfitRoiFor: null, integral: null, selection: null,
   });
 });
 
 const fittedX = (): number[] => vi.mocked(fitModel).mock.calls.at(-1)![0].x;
+const header = () => screen.getByTestId("cf-fit-range");
+const model = () => screen.getByRole("combobox", { name: /model/i });
+const alerts = () => screen.getAllByRole("alert").map((el) => el.textContent).join(" | ");
+const open = () => fireEvent.click(header());
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
 async function fit(): Promise<void> {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
   });
 }
+async function ready() {
+  const view = render(<CurveFitPanel />);
+  await screen.findAllByRole("option", { name: /^Lorentzian/ });
+  return view;
+}
 
-describe("Curve Fit range (UX8-D)", () => {
-  it("fits the whole X range when the plot is not zoomed", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
+describe("Fit range section", () => {
+  it("is closed by default and says the whole data is fitted", async () => {
+    await ready();
+    expect(header()).toHaveAttribute("aria-expanded", "false");
+    expect(header()).toHaveTextContent("Fit range: all data");
     await fit();
     expect(fittedX()).toEqual(X);
   });
 
-  it("defaults to the visible X range while zoomed in, and follows the zoom until a fit lands", async () => {
-    useApp.setState({ xLim: [150, 250] });
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
-    expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range 150 – 250 (visible x range)");
-    act(() => useApp.setState({ xLim: [null, 180] })); // before a fit: follows
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("Fit range 100 – 180 (visible x range)");
+  it("zoom changes nothing; Use visible range applies it, labelled", async () => {
+    await ready();
     act(() => useApp.setState({ xLim: [150, 250] }));
+    expect(header()).toHaveTextContent("Fit range: all data");
+    await fit();
+    expect(fittedX()).toEqual(X);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Use visible range" }));
+    expect(header()).toHaveTextContent("Fit range: X 150 – 250 (visible range)");
     await fit();
     expect(fittedX()).toEqual(X.filter((x) => x >= 150 && x <= 250));
-
-    // Zooming to LOOK at the fit changes neither its range nor its freshness.
+    // zooming on afterwards does not move it
     act(() => useApp.setState({ xLim: [null, 180] }));
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("Fit range 150 – 250 (visible x range)");
-    expect(screen.queryByText(/Inputs changed/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Use visible range" })); // ...unless asked
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("Fit range 100 – 180 (visible x range)");
-    act(() => useApp.setState({ xLim: null })); // no fit current now: the whole range again
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
-    await fit();
-    expect(fittedX()).toEqual(X);
+    expect(header()).toHaveTextContent("X 150 – 250");
   });
 
-  it("offers a drag for a single-peak model; the dragged range is fitted until Whole range", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    expect(screen.queryByRole("button", { name: "Fit range: drag on plot" })).toBeNull(); // Linear
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Fit range: drag on plot" }));
+  it("a drag across the main plot fills the X boxes and is what the fit reads", async () => {
+    await ready();
+    fireEvent.change(model(), { target: { value: "Lorentzian" } });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     expect(useApp.getState().plotTool).toBe("region");
-    expect(screen.getByText("Drag across the peak on the plot…")).toBeInTheDocument();
-
-    // The plot's rubber-band (usePlotStageActions' onRegionSelect).
     act(() => {
-      useApp.getState().setRegionPicked({ x: [240, 160] });
+      useApp.getState().setRegionPicked({ x: [240, 160] }); // the plot's rubber-band
       useApp.getState().setPlotTool("zoom");
     });
     expect(useApp.getState().regionPicked).toBeNull(); // consumed here
     expect(useApp.getState().plotTool).toBe("pointer"); // back to the user's tool
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("Fit range 160 – 240 (dragged)");
+    expect(screen.getByLabelText("X from")).toHaveValue(160);
+    expect(screen.getByLabelText("X to")).toHaveValue(240);
+    expect(header()).toHaveTextContent("Fit range: X 160 – 240 (dragged)");
     await fit();
     expect(fittedX()).toEqual(X.filter((x) => x >= 160 && x <= 240));
-
-    fireEvent.click(screen.getByRole("button", { name: "Whole range" }));
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
+    expect(header()).toHaveTextContent("all data");
     await fit();
     expect(fittedX()).toEqual(X);
   });
 
-  it("claims no range in custom-equation mode, whose fit does not read one, and restores it on return", async () => {
-    useApp.setState({ xLim: [150, 250] });
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
-    const range = () => useAnalysisSelection.getState().selection?.items[0]?.range ?? null;
-    expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range 150 – 250 (visible x range)");
-    // The equation fit (useEquationFit) runs over the whole X: no bar, and the
-    // automatic range leaves the selection so Review inputs does not claim it.
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "custom:" } });
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
-    expect(range()).toBeNull();
-    act(() => useApp.setState({ xLim: [160, 240] }));
-    expect(range()).toBeNull();
-    // Back on a registry model: the zoom applies again.
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Linear" } });
-    expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range 160 – 240 (visible x range)");
-    expect(range()).toMatchObject({ lo: 160, hi: 240, source: "visible x range" });
+  it("typed X From / To fit every point inside, ends included", async () => {
+    await ready();
+    open();
+    type("X from", "130");
+    type("X to", "210");
+    expect(header()).toHaveTextContent("Fit range: X 130 – 210 (typed)");
+    await fit();
+    expect(fittedX()).toEqual([130, 140, 150, 160, 170, 180, 190, 200, 210]);
   });
 
-  it("claims no range in Global fit mode either", async () => {
-    useApp.setState({ xLim: [150, 250] });
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
-    expect(await screen.findByTestId("cf-fit-range")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
-    expect(useAnalysisSelection.getState().selection?.items[0]?.range ?? null).toBeNull();
+  it("typed rows are SOURCE rows, 1-based and inclusive; an excluded row inside stays out", async () => {
+    await ready();
+    act(() => useApp.setState({ datasets: [{ ...DS, excludedRows: [5] }] })); // row 6 (X = 150) excluded
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+    type("Row from", "3");
+    type("Row to", "8");
+    expect(header()).toHaveTextContent("Fit range: rows 3 – 8");
+    await fit();
+    expect(fittedX()).toEqual([120, 130, 140, 160, 170]); // rows 3, 4, 5, 7, 8; row 6 is excluded
+  });
+
+  it("a pre-picked ∫ region is offered and applied only when clicked", async () => {
+    await ready();
+    act(() => useApp.setState({ integral: { xlo: 140, xhi: 220, area: 1, context: { datasetId: "d1", xKey: null } } }));
+    expect(header()).toHaveTextContent("all data"); // never applied on its own
+    await fit();
+    expect(fittedX()).toEqual(X);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Use the ∫ region" }));
+    expect(header()).toHaveTextContent("Fit range: X 140 – 220 (∫ region)");
+    await fit();
+    expect(fittedX()).toEqual(X.filter((x) => x >= 140 && x <= 220));
+  });
+
+  it("refuses, with the reason, a From not below To, too few points and rows off the sheet", async () => {
+    await ready();
+    open();
+    type("X from", "250");
+    type("X to", "150");
+    expect(alerts()).toContain("From (250) must be below its To (150)");
+    await fit();
+    expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
+
+    type("X from", "100");
+    type("X to", "110"); // two points
+    fireEvent.change(model(), { target: { value: "Lorentzian" } });
+    await fit();
+    expect((await screen.findAllByText(/fewer than the model's 3 free parameters/)).length).toBeGreaterThan(0);
+    expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+    type("Row from", "15");
+    type("Row to", "40");
+    expect(alerts()).toContain("beyond the worksheet's 21 rows");
+    await fit();
+    expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
   });
 
   it("never takes a drag the Baseline workshop armed", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Fit range: drag on plot" }));
+    await ready();
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     act(() => armRegionPick("baseline")); // Baseline's "Fit from region" re-armed the tool
     act(() => useApp.getState().setRegionPicked({ x: [160, 240] }));
     expect(useApp.getState().regionPicked).toEqual({ x: [160, 240] }); // left for Baseline
-    expect(screen.queryByTestId("cf-fit-range")).toBeNull();
+    expect(header()).toHaveTextContent("all data");
   });
 
   it("Cancel goes back to the tool the user had and changes nothing", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Fit range: drag on plot" }));
+    await ready();
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(useApp.getState().plotTool).toBe("pointer");
-    expect(screen.getByRole("button", { name: "Fit range: drag on plot" })).toBeInTheDocument();
+    expect(header()).toHaveTextContent("all data");
+  });
+
+  it("shows the range's two ends on the main plot while open, and takes them off on close", async () => {
+    const view = await ready();
+    open();
+    type("X from", "130");
+    type("X to", "210");
+    expect(useFitRangeEdges.getState().lines.map((l) => l.value)).toEqual([130, 210]);
+    view.unmount();
+    expect(useFitRangeEdges.getState().lines).toEqual([]);
   });
 });

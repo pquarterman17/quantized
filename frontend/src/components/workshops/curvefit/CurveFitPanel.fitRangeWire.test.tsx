@@ -1,8 +1,7 @@
-// Acceptance defect D1: the panel said "60 of 101 rows" and "(visible x range)"
-// while the request fitted all 101. Through the REAL path (panel + stores + the
-// by-handle request the app sends once the server holds the worksheet), the
-// rows on the wire must be the rows the summary states, for a visible, a
-// dragged and an Axes-limits range alike.
+// Acceptance defect D1: the panel said "60 of 101 rows" while the request fitted all 101.
+// Through the REAL path (panel + stores + the by-handle request the app sends once the
+// server holds the worksheet), the rows on the wire must be the rows the Fit range
+// section states, for a visible, a dragged, a typed X and a typed-rows range alike.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,75 +71,63 @@ async function fit(): Promise<void> {
   await waitFor(() => expect(fitCalls().length).toBeGreaterThan(before));
 }
 
-describe("Curve Fit sends the rows its range line states (D1)", () => {
-  it("the visible x range, zoomed before opening", async () => {
+const header = () => screen.getByTestId("cf-fit-range");
+const open = () => fireEvent.click(header());
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const pin = () => registerLayoutTool({ id: "curvefit", title: "Curve fit", width: 340, head: null, body: document.createElement("div"), busy: false, pinRestored: true, autoPin: null });
+
+describe("Curve Fit sends the rows its Fit range section states (D1)", () => {
+  it("zoomed before opening: nothing is set and the whole worksheet goes on the wire", async () => {
     useApp.setState({ xLim: [0.99, 6.99] });
     render(<CurveFitPanel />);
     await screen.findAllByRole("option", { name: "Linear" });
-    expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("visible x range");
+    expect(header()).toHaveTextContent("Fit range: all data");
     await fit();
-    expect(sentRows()).toEqual(wantRows(0.99, 6.99));
-    expect(sentRows()).toHaveLength(60);
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("visible x range"); // no flip to whole range
+    expect(sentRows()).toHaveLength(101);
   });
 
-  // The window layout pins a pinnable tool to its dataset while it runs
-  // (store/layoutToolActions toolBusyChanged), which re-labels the selection as
-  // a frozen "plot" capture. The bar must keep the range it set, not clear it.
-  it("the layout's auto-pin for the run keeps the visible range, on the wire and in the line", async () => {
-    useApp.setState({ xLim: [0.99, 6.99] });
+  it("Use visible range, then refit; the layout's auto-pin for the run keeps it", async () => {
     render(<CurveFitPanel />);
     await screen.findAllByRole("option", { name: "Linear" });
-    expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("visible x range");
-    registerLayoutTool({ id: "curvefit", title: "Curve fit", width: 340, head: null, body: document.createElement("div"), busy: false, pinRestored: true, autoPin: null });
+    act(() => useApp.getState().setXLim([0.99, 6.99])); // the Axes limits box's own action
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Use visible range" }));
+    pin();
     await act(async () => { toolBusyChanged("curvefit", true); }); // what the host does when the run starts
     expect(useAnalysisSelection.getState().selection?.source).toBe("plot");
     await fit();
     expect(sentRows()).toEqual(wantRows(0.99, 6.99));
+    expect(sentRows()).toHaveLength(60);
     await act(async () => { toolBusyChanged("curvefit", false); });
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("visible x range");
-    expect(useAnalysisSelection.getState().selection?.items[0]?.range).toMatchObject({ lo: 0.99, hi: 6.99 });
+    expect(header()).toHaveTextContent("X 0.99 – 6.99");
   });
 
-  it("a dragged range survives the run's auto-pin too", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Fit range: drag on plot" }));
-    act(() => {
-      useApp.getState().setRegionPicked({ x: [0.99, 6.99] });
-      useApp.getState().setPlotTool("zoom");
-    });
-    registerLayoutTool({ id: "curvefit", title: "Curve fit", width: 340, head: null, body: document.createElement("div"), busy: false, pinRestored: true, autoPin: null });
-    await act(async () => { toolBusyChanged("curvefit", true); });
-    await fit();
-    expect(sentRows()).toEqual(wantRows(0.99, 6.99));
-    await act(async () => { toolBusyChanged("curvefit", false); });
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("dragged");
-  });
-
-  it("Use visible range, then refit", async () => {
+  it("a dragged range, kept through the auto-pin", async () => {
     render(<CurveFitPanel />);
     await screen.findAllByRole("option", { name: "Linear" });
-    await fit();
-    expect(sentRows()).toHaveLength(101);
-    act(() => useApp.getState().setXLim([0.99, 6.99])); // the Axes limits box's own action
-    fireEvent.click(await screen.findByRole("button", { name: "Use visible range" }));
-    await fit();
-    expect(sentRows()).toEqual(wantRows(0.99, 6.99));
-  });
-
-  it("a dragged range", async () => {
-    render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: /^Lorentzian/ });
-    fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "Lorentzian" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Fit range: drag on plot" }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     act(() => {
       useApp.getState().setRegionPicked({ x: [6.99, 0.99] });
       useApp.getState().setPlotTool("zoom");
     });
-    expect(screen.getByTestId("cf-fit-range")).toHaveTextContent("dragged");
+    expect(header()).toHaveTextContent("dragged");
+    pin();
+    await act(async () => { toolBusyChanged("curvefit", true); });
     await fit();
     expect(sentRows()).toEqual(wantRows(0.99, 6.99));
+    await act(async () => { toolBusyChanged("curvefit", false); });
+    expect(header()).toHaveTextContent("dragged");
+  });
+
+  it("a typed row range sends exactly those worksheet rows (1-based, inclusive)", async () => {
+    render(<CurveFitPanel />);
+    await screen.findAllByRole("option", { name: "Linear" });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+    type("Row from", "20");
+    type("Row to", "85");
+    await fit();
+    expect(sentRows()).toEqual(Array.from({ length: 66 }, (_, i) => 19 + i));
   });
 });

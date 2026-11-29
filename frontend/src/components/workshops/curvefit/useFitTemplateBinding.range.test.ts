@@ -1,6 +1,6 @@
-// A fit template saves a range the user CHOSE (dragged, a Live-fit band, a
-// template's own), never the automatic visible-x range -- that is only where
-// the plot happened to be zoomed when the template was saved (UX8-D review).
+// A fit template saves the X range the user CHOSE (dragged, typed, a pre-picked region they
+// accepted, "Use visible range"). The zoom never sets a range by itself any more, so a range on
+// the selection is always a choice and a template carries it.
 
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,14 +32,14 @@ const settings = () => ({
 beforeEach(() => useAnalysisSelection.getState().clear());
 
 describe("fit templates and the automatic fit range", () => {
-  it("do not capture the visible-x range", () => {
-    withRange({ lo: 1, hi: 2, source: "visible x range" });
+  it("capture no range when none was chosen", () => {
+    withRange(null);
     const { result } = renderHook(() => useFitTemplateBinding(settings()));
     expect(result.current.current.range).toBeUndefined();
   });
 
   it("capture a range the user chose", () => {
-    for (const source of ["dragged", "gadget region", "manual"] as const) {
+    for (const source of ["dragged", "typed", "visible x range", "gadget region", "manual"] as const) {
       withRange({ lo: 1, hi: 2, source });
       const { result } = renderHook(() => useFitTemplateBinding(settings()));
       expect(result.current.current.range).toEqual({ lo: 1, hi: 2 });

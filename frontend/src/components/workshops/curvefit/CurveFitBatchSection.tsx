@@ -28,6 +28,8 @@ import CurveFitBatchPlotChips from "./CurveFitBatchPlotChips";
 import { asOneEditStep } from "../../../store/undoStep";
 import { plotSummaryParameter } from "../../../store/plotSummaryParameter";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { batchItemRange } from "./batchFitRange";
 
 /** The start values, bounds and holds a custom parameter table adds to a fit request. */
 interface FitStartsRequest { p0?: number[]; lower?: number[]; upper?: number[]; fixed?: boolean[] }
@@ -69,7 +71,10 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
   const seedPrev = useRef<number[] | null>(null);
   // The X column each input was last fitted against (undefined until it runs, so a failed input records none).
   const xRan = useRef<Record<string, InputX>>({});
-  const runItem = useCallback(async (dataset: Dataset, selection: AnalysisSelectionItem): Promise<AnalysisBatchOutcome> => {
+  const runItem = useCallback(async (dataset: Dataset, given: AnalysisSelectionItem): Promise<AnalysisBatchOutcome> => {
+    const selection = batchItemRange(given); // the batch shares one X range; a row range refuses
+    const badRange = fitRangeRefusal(selection, dataset.data.time.length);
+    if (badRange) throw new Error(badRange);
     xRan.current[dataset.id] = undefined;
     ran.current = {
       model: modelName, columns: batchColumns(model?.paramNames ?? paramRows.map((r) => r.name)),
@@ -132,6 +137,8 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     xRan.current[dataset.id] = selected.xKey;
     const pairs = dropGapRows(selected.x, selected.y);
     if (pairs.x.length === 0) throw new Error("No finite X/Y pairs are available to fit.");
+    const tooFew = fitRangeRefusal(selection, dataset.data.time.length, { points: pairs.x.length, free: names.length - paramRows.filter((r) => r.fixed).length });
+    if (tooFew) throw new Error(tooFew);
     // x/y go by dataset handle when the server holds the worksheet (lib/fitSource,
     // P4 phase 3): the rows are the ones the arrays above carry, the same
     // mapping as the single fit. No handle (or a stale one) posts the arrays.

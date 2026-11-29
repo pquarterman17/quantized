@@ -293,7 +293,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   );
   const byLevel = useCurveFitByLevel(
     active, data, byColumns, modelName, xKey, plottedYKeyNow, customStart, byWeight,
-    selected?.factorKeys[0] ?? null, selected,
+    selected?.factorKeys[0] ?? null, selected, (model?.paramNames.length ?? 0) - (customStart?.fixed.filter(Boolean).length ?? 0),
   );
 
   // The fit rides the shared workbench shell (../workbench) in MANUAL mode:

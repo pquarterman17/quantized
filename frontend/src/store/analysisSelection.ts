@@ -8,6 +8,7 @@ import type { RoiSector } from "../lib/roi";
 import { selectionToSpec } from "../lib/selectionplot";
 import { channelModelingType, isCategorical } from "../lib/modeling";
 import { errKeysFromBindings } from "../lib/errorRoles";
+import { applyFitRangePolicy } from "./fitRangeSeed";
 import { useApp } from "./useApp";
 
 interface AnalysisSelectionState {
@@ -101,6 +102,7 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
   // A re-seed that captured the SAME inputs only changes the source label: hand the tool back
   // its own items (same identity), so an effect keyed on the selected item does not re-run.
   const held = useAnalysisSelection.getState();
+  if (toolId === "curvefit" && source === "tool-default") applyFitRangePolicy(selection, held.toolId === toolId ? held.selection : null);
   // A re-seed the plot drives (source "tool-default") must not silently drop a
   // row range the user set on this tool: carry it onto the same worksheet.
   // Explicit re-seeds (Refresh, Analysis Center, a worksheet handoff) start clean.

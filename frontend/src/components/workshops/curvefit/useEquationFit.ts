@@ -43,6 +43,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { fitRangeRefusal } from "../../../lib/fitRangeRule";
 
 export type { EquationParamRow };
 
@@ -259,7 +260,7 @@ export function useEquationFit(
   // label only names the result, so it is no input). A result whose key differs
   // is out of date; an answer for inputs that changed in flight is dropped.
   const key = active
-    ? JSON.stringify([datasetInputsToken(active), equation, rows.map((r) => [r.name, r.guess, r.min, r.max, r.fixed]), xKey, yKeys, seriesOrder])
+    ? JSON.stringify([datasetInputsToken(active), equation, rows.map((r) => [r.name, r.guess, r.min, r.max, r.fixed]), xKey, yKeys, seriesOrder, selected?.range, selected?.rowRange, selected?.rowIds])
     : "";
   const fitRun = useWorkbenchPreview<FitRun | null>({
     key,
@@ -293,6 +294,8 @@ export function useEquationFit(
       : undefined;
     const runXKey = runSelection?.xKey ?? state.xKey;
     const runYKeys = runSelection?.yKeys ?? state.yKeys;
+    const badRange = fitRangeRefusal(runSelection, ds.data.time.length);
+    if (badRange) throw new Refusal(badRange);
     const d = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
     if (!d) {
       const why = fitSelectionRefusal(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
@@ -305,6 +308,8 @@ export function useEquationFit(
       toast(`${pairs.n - pairs.keep.length} of ${pairs.n} rows are gaps; they were excluded from the fit.`);
     }
     const n = ds.data.time.length;
+    const tooFew = fitRangeRefusal(runSelection, n, { points: pairs.x.length, free: fixed.filter((held) => !held).length });
+    if (tooFew) throw new Refusal(tooFew);
     const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds)); // the overlay is laid back onto these
     // x/y by dataset handle when the server holds the dataset (lib/fitSource).
     const r = await leanEquationFit({
