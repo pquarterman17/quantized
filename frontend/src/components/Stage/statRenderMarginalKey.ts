@@ -81,19 +81,22 @@ export function drawMarginalKey(
       ctx.fillText(s.label, x, y - 14);
     }
     if (s.labels) {
-      // categorical: one named row per level, dot = that level's size
+      // categorical: one named row per level, dot = that level's size. The dots share one column wide enough for the
+      // largest, so no dot reaches its own label (the export's legend keeps a handle column the same way).
+      const col = Math.max(...s.marks.map(([, d]) => d)) / 2;
+      const pitch = Math.max(ROW, 2 * col + 1); // and the rows are far enough apart that neighbouring dots do not touch
       s.marks.forEach(([, d], i) => {
-        const ry = cell.y + cell.h - ROW * (s.marks.length - i + (s.more ? 1 : 0)) - (s.label ? 12 : 0);
+        const ry = cell.y + cell.h - pitch * (s.marks.length - i + (s.more ? 1 : 0)) - (s.label ? 12 : 0);
         ctx.fillStyle = muted;
         ctx.beginPath();
-        ctx.arc(x + 5, ry, d / 2, 0, 2 * Math.PI);
+        ctx.arc(x + col, ry, d / 2, 0, 2 * Math.PI);
         ctx.fill();
         ctx.fillStyle = ink;
-        ctx.fillText(s.labels![i], x + 12, ry);
+        ctx.fillText(s.labels![i], x + 2 * col + 3, ry);
       });
       if (s.more) {
         ctx.fillStyle = muted;
-        ctx.fillText(`+ ${s.more} more`, x + 12, cell.y + cell.h - ROW / 2);
+        ctx.fillText(`+ ${s.more} more`, x + 2 * col + 3, cell.y + cell.h - pitch / 2);
       }
     }
     for (const [v, d] of s.labels ? [] : s.marks) {
