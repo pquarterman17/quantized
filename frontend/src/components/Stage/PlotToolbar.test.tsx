@@ -308,10 +308,10 @@ describe("PlotToolbar on a horizontal bar graph (the plot turned on its side)", 
     render(<PlotToolbar {...props} />);
     const armed: Record<string, string> = { Pan: "pan", Measure: "measure", "Region stats": "stats", Integrate: "integ", "Peak / FWHM": "fwhm", "Live fit / quick analysis": "qfit" };
     for (const name of ["Pointer", "Zoom", "Data cursor", "Select rows", "Lasso mask", "Pick points", ...Object.keys(armed)]) {
-      expect(screen.getByRole("button", { name: new RegExp(`^${name.replace("/", "\/")}`) })).toBeEnabled();
+      expect(screen.getByRole("button", { name: new RegExp(`^${name}`) })).toBeEnabled();
     }
     for (const [name, tool] of Object.entries(armed)) {
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name.replace("/", "\/")}`) }));
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
       expect(useApp.getState().plotTool).toBe(tool);
     }
   });
