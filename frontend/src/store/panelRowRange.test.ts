@@ -100,6 +100,19 @@ describe("panel row windows in the real store", () => {
     expect(useApp.getState().status).toMatch(/panel row range \(rows 21-44\) was cleared/);
   });
 
+  it("one re-import that clears a plot window AND a panel window says both, after the caller's own status", async () => {
+    const { setPlotRowRange } = await import("./plotRowRangeSet");
+    setPlotRowRange({ from: 5, to: 9 });
+    setPanelRowRange(kd, { from: 20, to: 43 }, n);
+    useApp.setState({ status: "Corrections applied: 200 -> 190 rows" });
+    markRowsReplaced("d", true);
+    expect(useApp.getState().rowRange).toBeUndefined();
+    expect(held()).toBeUndefined();
+    expect(useApp.getState().status).toBe(
+      "Corrections applied: 200 -> 190 rows; The panel row range (rows 21-44) was cleared: the worksheet's rows were replaced; The plot row range (rows 6-10) was cleared: the worksheet's rows were replaced, so it no longer means the same rows.",
+    );
+  });
+
   it("a key that no longer resolves is dropped with a status, never attached to another panel by position", () => {
     setPanelRowRange(kd, { from: 20, to: 43 }, n);
     setPanelRowRange(ke, { from: 1, to: 4 }, n);
