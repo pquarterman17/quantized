@@ -32,6 +32,9 @@ CASES: list[dict[str, Any]] = json.loads(
 )["cases"]
 NAMES = [c["name"] for c in CASES]
 MARK = "elided stretch"
+_TAIL = "inside an elided stretch: drawn in the break gap, not to scale"
+ONE = "1 plotted value lies " + _TAIL
+TWO = "2 plotted values lie " + _TAIL
 
 
 def _num(raw: list[Any]) -> np.ndarray:
@@ -89,8 +92,12 @@ def test_the_flat_plot_footnote_is_the_fixture_note(name: str) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    [c["name"] for c in CASES if "no x" not in c["name"] and "blank" not in c["name"] and "on" not in c and not c.get("turned")
-     and not any(sr.get("stack") for sr in c["series"])],  # an x-break row draws no stack
+    [
+        c["name"]
+        for c in CASES
+        if "no x" not in c["name"] and "blank" not in c["name"] and "on" not in c
+        and not c.get("turned") and not any(sr.get("stack") for sr in c["series"])
+    ],  # an x-break row draws no stack, no Y2 and no turn
 )
 def test_an_x_break_figure_says_it_once_over_every_panel(name: str) -> None:
     case = next(c for c in CASES if c["name"] == name)
@@ -189,7 +196,7 @@ def test_each_panel_of_a_page_keeps_its_own_note_on_its_own_line() -> None:
 
 
 def test_a_turned_plot_names_the_same_values_as_the_upright_one() -> None:
-    """Horizontal bars turn the plot; the break is still on the value axis and the note says the same."""
+    """Horizontal bars turn the plot; the break stays on the value axis, and so does the note."""
     turned = next(c for c in CASES if c.get("turned"))
     upright = {**turned, "turned": False}
     assert _note_in(_svg(turned)) == _note_in(_svg(upright)) == turned["note"]
@@ -205,8 +212,8 @@ def test_the_secondary_axis_note_is_said_beside_the_primary_one() -> None:
     ).decode("utf-8")
     found = re.findall(r">([^<>]*elided stretch[^<>]*)<", svg)
     assert found == [
-        "1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale",
-        "Y2 axis: 2 plotted values lie inside an elided stretch: drawn in the break gap, not to scale",
+        ONE,
+        "Y2 axis: " + TWO,
     ]
 
 
@@ -218,4 +225,4 @@ def test_a_stacked_total_is_not_a_raw_value() -> None:
         fmt="svg", y_fmt={"mode": "auto", "breaks": [[10, 100]]},
         series_styles=[{"stack": True}, {"stack": True}],
     ).decode("utf-8")
-    assert _note_in(svg) == "1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale"
+    assert _note_in(svg) == ONE

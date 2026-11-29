@@ -182,7 +182,9 @@ def draw_secondary_axes(
     apply_tick_steps(ax2, None, y_step, "linear", resolved_y_scale, ("X", "Y2"))
     apply_tick_formats(ax2, None, y_fmt)
     # A value inside the secondary axis' own break is named too, on the stacked totals just drawn.
-    apply_line_cut_note(ax2, xv, series, series_styles, error_spans, y_fmt, resolved_y_scale, prefix=Y2_NOTE_PREFIX)
+    apply_line_cut_note(
+        ax2, xv, series, series_styles, error_spans, y_fmt, resolved_y_scale, prefix=Y2_NOTE_PREFIX
+    )
     if y_label:
         ax2.set_ylabel(y_label)
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):

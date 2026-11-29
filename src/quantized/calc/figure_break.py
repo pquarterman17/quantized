@@ -327,16 +327,16 @@ def render_breaks_impl(
     if y_label:
         axes[0].set_ylabel(y_label)
     if handles:
-        # The single figure's rule (`figure_overrides._apply_overrides`): an `overrides.legend` decides
-        # show / loc / title / frame; with none, the preset's own legend for more than one series.
+        # The single figure's rule (`figure_overrides._apply_overrides`): an `overrides.legend`
+        # decides show / loc / title / frame; with none, the preset's legend for several series.
         legend_ov = ov.get("legend")
-        kw = (
-            legend_kwargs(fig, axes[-1], st, legend_ov, n_series=len(series))
-            if legend_ov is not None
-            else preset_legend_kwargs(st) if len(series) > 1 else None
-        )
-        if kw is not None:
-            style_legend(draw_legend(axes[-1], ov, kw, handles), fonts)
+        legend_kw: dict[str, Any] | None = None
+        if legend_ov is not None:
+            legend_kw = legend_kwargs(fig, axes[-1], st, legend_ov, n_series=len(series))
+        elif len(series) > 1:
+            legend_kw = preset_legend_kwargs(st)
+        if legend_kw is not None:
+            style_legend(draw_legend(axes[-1], ov, legend_kw, handles), fonts)
     # Page setup margins (calc.figure_layout): a broken figure never laid
     # itself out, but a padded page must still fit every label inside it.
     apply_figure_layout(fig, ov, default_tight=False)

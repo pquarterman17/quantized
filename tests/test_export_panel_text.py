@@ -1,9 +1,10 @@
-"""An x-break row's title and legend, and a facet panel's legend, with the plot's fonts -- BACKEND half.
+"""An x-break row's title and legend, and a facet panel's legend, with the plot's fonts.
 
-``frontend/src/components/Stage/MultiPanelStage.panelText.test.tsx`` draws the real panels and builds
-the Stage's export request, and pins both as ``tests/fixtures/wire/panel_text.json``. This file renders
-each request and reads the text back out of the figure: the title and the legend rows are the screen's,
-and a font is the screen's CSS px times 0.75 in points.
+BACKEND half. ``frontend/src/components/Stage/MultiPanelStage.panelText.test.tsx`` draws the
+real panels and builds the Stage's export request, and pins both as
+``tests/fixtures/wire/panel_text.json``. This file renders each request and reads the text back
+out of the figure: the title and the legend rows are the screen's, and a font is the screen's
+CSS px times 0.75 in points.
 """
 
 from __future__ import annotations
@@ -48,17 +49,17 @@ def _px_to_pt(px: str) -> float:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_the_figure_says_what_the_canvas_says(monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]) -> None:
+def test_the_figure_says_what_the_canvas_says(
+    monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
     fig = _figure(monkeypatch, case["request"])
     screen = case["screen"]
-    drawn = [
-        [t.get_text() for t in ax.get_legend().get_texts()] for ax in fig.axes if ax.get_legend() is not None
-    ]
+    legends = [ax.get_legend() for ax in fig.axes if ax.get_legend() is not None]
+    drawn = [[t.get_text() for t in legend.get_texts()] for legend in legends]
     assert drawn == screen["legends"]
-    for ax in fig.axes:
-        if ax.get_legend() is not None:
-            sizes = {round(t.get_fontsize(), 3) for t in ax.get_legend().get_texts()}
-            assert sizes == {round(_px_to_pt(screen["legendPx"][0]), 3)}
+    for legend in legends:
+        sizes = {round(t.get_fontsize(), 3) for t in legend.get_texts()}
+        assert sizes == {round(_px_to_pt(screen["legendPx"][0]), 3)}
     if screen["titles"]:
         sup = fig._suptitle
         assert sup is not None

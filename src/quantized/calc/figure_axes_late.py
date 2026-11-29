@@ -35,4 +35,5 @@ def apply_late_layers(
     apply_layers(ax, ov)  # inset graphs of other data, images, tables (calc.figure_layers)
     apply_overlays(ax, xv, series, series_styles, ov, artists, x_scale, y_scale)
     apply_point_labels(ax, ov, artists, series_styles)  # the laid-out list (gap audit 8)
-    apply_line_cut_note(ax, xv, series, series_styles, error_spans, y_fmt, y_scale)  # a turned plot too: same values, same predicate
+    # A turned plot too (horizontal bars): the value axis moves, the values do not.
+    apply_line_cut_note(ax, xv, series, series_styles, error_spans, y_fmt, y_scale)

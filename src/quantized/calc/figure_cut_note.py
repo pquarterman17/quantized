@@ -39,7 +39,7 @@ from quantized.heavy_import import heavy_imports
 
 __all__ = ["Y2_NOTE_PREFIX", "apply_line_cut_note", "line_cut_note"]
 
-#: Said before the sentence of a break on the secondary Y axis (the screen twin: `lib/axisBreakNote.ts`).
+#: Said before the sentence of a break on the secondary Y axis (twin: `lib/axisBreakNote.ts`).
 Y2_NOTE_PREFIX = "Y2 axis: "
 
 Spec = Mapping[str, Any] | None
