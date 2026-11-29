@@ -62,6 +62,7 @@ from quantized.calc.figure_render import in_render_scope, new_figure, savefig_by
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_symbols import apply_symbol_details
+from quantized.calc.figure_text_fonts import reserve_title_room, style_legend, style_title
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.tick_multiplier import auto_multiplier_allowed, disable_auto_multiplier
 
@@ -286,15 +287,18 @@ def render_breaks_impl(
         axes[i + 1].plot([0], [0], transform=axes[i + 1].transAxes, **glyph_kw)
         axes[i + 1].plot([0], [1], transform=axes[i + 1].transAxes, **glyph_kw)
 
-    if title:
-        fig.suptitle(title)
+    fonts = ov.get("text_fonts")  # legend / plot-title font (calc.figure_text_fonts)
+    sup = fig.suptitle(title) if title else None
+    style_title(sup, fonts)
     if x_label:
         fig.supxlabel(x_label)
     if y_label:
         axes[0].set_ylabel(y_label)
     if len(series) > 1 and "legend" not in ov and handles:
-        draw_legend(axes[-1], ov, preset_legend_kwargs(st), handles)
+        style_legend(draw_legend(axes[-1], ov, preset_legend_kwargs(st), handles), fonts)
     # Page setup margins (calc.figure_layout): a broken figure never laid
     # itself out, but a padded page must still fit every label inside it.
     apply_figure_layout(fig, ov, default_tight=False)
+    if not ov.get("margins"):
+        reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

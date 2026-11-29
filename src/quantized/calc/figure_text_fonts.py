@@ -16,7 +16,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-__all__ = ["apply_text_fonts", "validate_text_fonts"]
+__all__ = [
+    "apply_text_fonts",
+    "reserve_title_room",
+    "style_legend",
+    "style_title",
+    "validate_text_fonts",
+]
 
 _PARTS = ("legend", "title")
 
@@ -50,11 +56,42 @@ def apply_text_fonts(ax: Any, spec: Any) -> None:
     does not name, and a legend that is not drawn, are left untouched."""
     if not isinstance(spec, Mapping):
         return
-    title = spec.get("title")
-    if isinstance(title, Mapping) and ax.get_title():
-        _style(ax.title, title)
-    legend = spec.get("legend")
-    leg = ax.get_legend()
-    if isinstance(legend, Mapping) and leg is not None:
-        for text in [*leg.get_texts(), leg.get_title()]:
-            _style(text, legend)
+    if ax.get_title():
+        style_title(ax.title, spec)
+    style_legend(ax.get_legend(), spec)
+
+
+def style_title(artist: Any, spec: Any) -> None:
+    """Apply ``spec["title"]`` to one title artist (a panel title, a figure ``suptitle``, a
+    page cell's title text). Layouts that draw titles of their own (a facet grid, an x-break
+    figure, a page cell) call this where ``apply_text_fonts`` cannot reach an axes title."""
+    title = spec.get("title") if isinstance(spec, Mapping) else None
+    if artist is not None and isinstance(title, Mapping):
+        _style(artist, title)
+
+
+def style_legend(legend: Any, spec: Any) -> None:
+    """Apply ``spec["legend"]`` to one drawn legend (its entries and its header)."""
+    font = spec.get("legend") if isinstance(spec, Mapping) else None
+    if legend is not None and isinstance(font, Mapping):
+        for text in [*legend.get_texts(), legend.get_title()]:
+            _style(text, font)
+
+
+def reserve_title_room(fig: Any, title: Any, spec: Any) -> None:
+    """Lower the axes' top edge below a figure title the user enlarged (``spec["title"]["size"]``),
+    for a layout that never laid itself out (the x-break figure): the plot shrinks to make room.
+    A figure the user gave no title size is left exactly as it was."""
+    font = spec.get("title") if isinstance(spec, Mapping) else None
+    if title is None or not isinstance(font, Mapping) or font.get("size") is None:
+        return
+    fig.canvas.draw()
+    height = fig.bbox.height
+    low = min(title.get_window_extent(fig.canvas.get_renderer()).y0 / height, 1.0)
+    axes = [a for a in fig.axes if a.get_visible()]
+    top = max(a.get_tightbbox(fig.canvas.get_renderer()).y1 / height for a in axes)
+    if top > low:  # the axes' tallest content reaches into the title
+        shift = top - low + 0.01
+        for a in axes:
+            pos = a.get_position()
+            a.set_position((pos.x0, pos.y0, pos.width, max(0.05, pos.height - shift)))

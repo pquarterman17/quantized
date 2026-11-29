@@ -21,7 +21,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 
-import type { HalfLim } from "../../lib/axisLim";
 import { limOr } from "../../lib/axisLimFields";
 import { drawableLim, resolveCanvasLims } from "../../lib/canvasLims";
 
@@ -29,7 +28,6 @@ import {
   breakPanelsOf,
   facetPanelsOf,
   spatialPanelsOf,
-  type Composition,
 } from "../../lib/composition";
 import { secondaryAxisFromPanel } from "../../lib/axisspec";
 import { stackErrorSpans } from "../../lib/stackErrorSpans";
@@ -44,32 +42,27 @@ import {
 import {
   columnWidths,
   cumulativeOffsets,
-  type PanelFit,
   rowBoundaryGaps,
   rowHeights,
   spatialPixelRects,
   suppressedXIndices,
 } from "../../lib/panelLayout";
-import type { PageSetup } from "../../lib/pagesetup";
-import { scaleFromLog, type PlotBg } from "../../lib/plotview";
-import type { AxisFormat, AxisScale, Dataset, DefaultTrace, RefLine, SeriesStyle } from "../../lib/types";
+import { scaleFromLog } from "../../lib/plotview";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import { buildOpts } from "../../lib/uplotOpts";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { Readout } from "../../lib/uplotTools";
-import type { Accent, ExcludedDisplay, PlotTool, Theme } from "../../store/useApp";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
 import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatialPanelFetch";
 import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
-import { panelRangeSelect, type PanelBoxHandler } from "./panelBoxSelect";
-import type { FacetEncodingRender } from "./useFacetEncoding";
+import { panelRangeSelect } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
-import type { MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
+import type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
-export type { MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
+export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
 /** The focused stage's uPlot cursor-sync group (all its panels crosshair
  *  together). A background stack window passes its OWN per-window key instead
@@ -81,95 +74,6 @@ const GRID_GAP = 8;
  *  would be referentially new on every render and re-run the render effect
  *  (which depends on `seriesLabels`) for nothing. */
 const EMPTY_LABELS: Record<number, string> = {};
-
-export interface MultiPanelStageParams {
-  /** The dataset under the plain per-channel stack (the focused view passes
-   *  the ACTIVE dataset; a background window passes its own bound dataset). */
-  active: Dataset | null;
-  /** Spatial-panel dataset lookup only — a background window (which never
-   *  renders spatial arrangements) passes a stable empty list. */
-  datasets: Dataset[];
-  /** The transient panel arrangement (decode-plan #36 / gap #21) — focused-only
-   *  singleton state; background windows pass null. */
-  composition: Composition | null;
-  /** How the spatial composition fills the host (#54). Optional so background
-   *  windows (which never render spatial mode) can omit it; defaults to the
-   *  PR #47 letterbox ("frames"). */
-  panelFit?: PanelFit;
-  /** The window's page model (#54 Stage 2) — the letterbox aspect for the
-   *  "page" fit. Omitted/null on background windows and non-page fits. */
-  pageSetup?: PageSetup | null;
-  yScale: AxisScale;
-  xScale: AxisScale;
-  xLim: HalfLim | null; // a null side = auto for that side (lib/axisLim.ts)
-  yLim: HalfLim | null;
-  xFmt: AxisFormat;
-  yFmt: AxisFormat;
-  showGrid: boolean;
-  showAxisBox: boolean; xReversed?: boolean; // x high-to-low: the stack and facet panels, as the flat plot (dir -1)
-  /** Same presentation inputs PlotViewport receives. Multi-panel modes must
-   * not silently fall back to uPlot's 12px/1.5px/Line defaults. */
-  fontSize?: number;
-  baseLineWidth?: number;
-  defaultTrace?: DefaultTrace;
-  refLines: RefLine[];
-  seriesStyles: Record<number, SeriesStyle>;
-  breakSeriesStyles?: Record<number, SeriesStyle>; // x-break leg only: `seriesStyles` with the P3.3 cycle resolved (`useBreakSeriesStyles`)
-  /** Per-channel legend renames, keyed by dataset channel index (BUG-014).
-   *  Honoured by the plain stack, the paneled x-break and the facet grid
-   *  alike (round 4): `buildOpts` sets `legend: { show: false }` and
-   *  `PlotStage.tsx` mounts this hook's view INSTEAD of `PlotViewport` +
-   *  `PlotLegend`, so a panel's y-axis label (`uplotOpts`' `soloLabel`, fed
-   *  by the same resolved `labels` array) is the one slot a series' name
-   *  appears in — while the EXPORT of every one of those views carries the
-   *  rename (`lib/figureSpec.ts`'s `series_styles[i].legend` for the stack
-   *  and break views, which export as the flat figure;
-   *  `lib/figureSpecFacets.ts` for the grid). SPATIAL is the exception: each
-   *  decoded panel carries its own labels from the source figure
-   *  (`multipanel.spatialCellStyling`). A background window renders the
-   *  stack mode and, with a durable `facetKey` or saved `plot.axisBreaks.x`
-   *  (`BackgroundPlotWindow`'s `durableComposition`), the facet grid or the
-   *  x-break arrangement too — it passes its own `view.seriesLabels`. */
-  seriesLabels?: Record<number, string>;
-  /** P3.3 dash/marker cycle — SPATIAL mode only; see `spatialCellStyling`. */
-  autoSeriesStyles?: boolean | number;
-  /** F4.2c (a) excluded rows — SPATIAL only (`spatialPanelFetch`); callers grey facets (`useGreyedFacets`). */
-  excludedDisplay?: ExcludedDisplay;
-  xKey: number | null;
-  yKeys: number[] | null;
-  y2Keys: number[] | null;
-  // Item A (PNR.opj Book14 Graph11 repro): the same "Y-error"-designated
-  // column bug also hits the plain per-channel stack mode (any Origin book
-  // manually stacked, not just an applied multi-layer figure) — these are
-  // the SAME fields PlotStage/usePlotPayload already read for the
-  // single-plot view, just threaded into this mode's own fetch/render below.
-  errKeys: Record<number, number>;
-  hiddenChannels: number[];
-  seriesOrder: number[] | null;
-  /** P1.4 residual 3: the facet grid's encoding (`useFacetEncoding`), or null. */
-  encodedFacets?: FacetEncodingRender | null;
-  /** A Select rows box drawn inside one panel (`usePanelBoxSelect`); stable, so it never rebuilds the panels. */
-  onPanelBox?: PanelBoxHandler;
-  /** The focused view passes the live plot tool; a background window passes
-   *  the inert "zoom" default (Key Decision 2 — non-interactive). */
-  tool: PlotTool;
-  theme: Theme;
-  accent: Accent;
-  /** This instance's uPlot cursor-sync group (`MULTIPANEL_SYNC_KEY` for the
-   *  focused stage; a per-window key for a background stack window). */
-  syncKey: string;
-  /** Item-18 per-window background override, threaded into every panel's
-   *  `buildOpts` so axis/grid/ink resolve against the window's actual page
-   *  colour. The focused view passes undefined (≡ "theme" — byte-identical
-   *  to the pre-item-15 calls, which never passed `bg`). */
-  bg?: PlotBg;
-  /** ORIGIN_FILE_DECODE_PLAN #38 lazy-book fetch trigger. A STORE ACTION
-   *  (stable reference), called imperatively inside the fetch effects —
-   *  deliberately NOT a dependency anywhere, mirroring the pre-item-15
-   *  `useApp.getState().ensureBookData` idiom so every dependency list stays
-   *  field-for-field identical. */
-  ensureBookData: (id: string) => void;
-}
 
 export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelStageState {
   const {
@@ -186,6 +90,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     yFmt,
     showGrid,
     showAxisBox, xReversed = false,
+    titleFont,
     fontSize,
     baseLineWidth,
     defaultTrace,
@@ -521,11 +426,11 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         box, onBox: onPanelBox,
         cell: {
           yScale, xScale, xLim: facetXLim, xReversed, xFmt, yFmt, showGrid,
-          axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace,
+          axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, titleFont,
           tool, onReadout: setReadout, bg,
         },
       });
-      const ro = new ResizeObserver(() => resizeFacetGrid(host, plotsRef.current, facetGrid, GRID_GAP, box));
+      const ro = new ResizeObserver(() => resizeFacetGrid(host, plotsRef.current, facetGrid, GRID_GAP, box, titleFont));
       ro.observe(host);
       return () => {
         ro.disconnect();
@@ -590,6 +495,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     yFmt,
     showGrid,
     showAxisBox, xReversed,
+    titleFont, // the facet panels' titles
     fontSize,
     baseLineWidth,
     defaultTrace,

@@ -31,6 +31,7 @@ import uPlot from "uplot";
 
 import type { FacetPanel } from "../../lib/facet";
 import { cellSize, type xZoomSyncHook } from "../../lib/multipanel";
+import { titleBandPx } from "../../lib/textFontCss";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import type { SeriesStyle } from "../../lib/types";
 import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
@@ -86,10 +87,14 @@ export function facetPanelStyles(
   return panel.channels.map((ch) => styles[ch]);
 }
 
+/** The px a panel's title band grows past the template's own for `font` (see `titleBandPx`). */
+const titleGrowth = (font: FacetCellOpts["titleFont"]): number => titleBandPx(font) - titleBandPx(undefined);
+
 /** Build one uPlot per facet panel into `host` (which the caller has already
  *  emptied) and return them in panel order. */
 export function renderFacetGrid(host: HTMLDivElement, args: FacetGridArgs): uPlot[] {
   const { cellW, cellH } = cellSize(args.box.w, args.box.h, args.grid, args.gap);
+  const plotH = Math.max(1, cellH - titleGrowth(args.cell.titleFont)); // a big title font takes its room from the plot
   const shared = new Map<number, number>();
   const plots = args.panels.map((p, i) => {
     const div = document.createElement("div");
@@ -97,7 +102,7 @@ export function renderFacetGrid(host: HTMLDivElement, args: FacetGridArgs): uPlo
     const opts = buildOpts(p.payload, {
       ...args.cell,
       width: cellW,
-      height: cellH,
+      height: plotH,
       title: p.label,
       // `channels[i]` is the dataset channel behind `payload.series[i]`,
       // carried by the panel because the default (null `yKeys`) channel list
@@ -131,9 +136,11 @@ export function resizeFacetGrid(
   grid: { rows: number; cols: number },
   gap: number,
   fallback: { w: number; h: number },
+  titleFont?: FacetCellOpts["titleFont"],
 ): void {
   const w = host.clientWidth || fallback.w;
   const h = host.clientHeight || fallback.h;
   const { cellW, cellH } = cellSize(w, h, grid, gap);
-  resizeAligned(plots, () => plots.forEach((u) => u.setSize({ width: cellW, height: cellH })));
+  const plotH = Math.max(1, cellH - titleGrowth(titleFont));
+  resizeAligned(plots, () => plots.forEach((u) => u.setSize({ width: cellW, height: plotH })));
 }

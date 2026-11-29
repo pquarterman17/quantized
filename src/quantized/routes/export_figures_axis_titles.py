@@ -83,16 +83,23 @@ def _staggering_offsets(req: Any) -> list[float] | None:
     return offsets
 
 
+def facet_overrides(req: Any) -> dict[str, Any] | None:
+    """``req.overrides`` with only the legend / plot-title fonts folded in as ``text_fonts``:
+    the facet grid draws plain axis titles (as the canvas does), so it takes no ``axis_titles``."""
+    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
+    base: dict[str, Any] | None = req.overrides
+    if not fonts:
+        return base
+    dumped = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
+    return {**(base or {}), "text_fonts": dumped}
+
+
 def _axis_title_overrides(req: Any) -> dict[str, Any] | None:
     """``req.overrides`` with the axis-title fields folded in as
     ``axis_titles``; ``req.overrides`` itself when the request sets neither."""
     styles: dict[str, AxisLabelStyle] = req.axis_label_styles or {}
     offsets: dict[str, tuple[float, float]] = req.axis_label_offsets or {}
-    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
-    base: dict[str, Any] | None = req.overrides
-    if fonts:
-        dumped = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
-        base = {**(base or {}), "text_fonts": dumped}
+    base = facet_overrides(req)  # the legend / plot-title fonts ride the same bag
     if not styles and not offsets:
         return base
     titles: dict[str, dict[str, Any]] = {}

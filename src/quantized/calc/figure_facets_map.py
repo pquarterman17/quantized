@@ -37,6 +37,7 @@ from quantized.calc.figure_overrides import _validate_overrides
 from quantized.calc.figure_render import new_figure, render_scope
 from quantized.calc.figure_scale import resolve_axis_scale
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import style_title
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["render_facets_figure_map"]
@@ -140,6 +141,7 @@ def _facet_grid(
         # `supylabel` return -- `render_facets_figure_map` harvests them
         # as real hit targets (`collect_facet_map`'s own doc).
         title_artist = fig.suptitle(title) if title else None
+        style_title(title_artist, ov.get("text_fonts"))
         xlabel_artist = fig.supxlabel(x_label) if x_label else None
         ylabel_artist = fig.supylabel(y_label) if y_label else None
         fig.tight_layout()

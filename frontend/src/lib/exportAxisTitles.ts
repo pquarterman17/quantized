@@ -4,8 +4,8 @@
 // as the preset's plain one (`tests/fixtures/wire/axis_titles.json`). The size
 // rides in POINTS (the canvas px x 0.75, `annotationSizePt`, the one conversion
 // an annotation's `size` takes too); the dragged offset still rides as screen px
-// read as points (`calc/figure_axis_titles.py`). A facet grid sends neither: the Stage's
-// facet canvas draws plain titles. An x-axis break view still sends both (the
+// read as points (`calc/figure_axis_titles.py`). A facet grid sends neither (its
+// canvas draws plain titles) but still sends the legend / plot-title fonts (`textFontsWire`). An x-axis break view still sends both (the
 // backend may decline the break and draw the flat figure), and the break
 // renderer skips them, as the break panels do.
 
@@ -28,6 +28,13 @@ function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
   return Object.keys(e).length > 0 ? e : undefined;
 }
 
+/** The request's `text_fonts`: the legend's and the plot title's font. EVERY layout sends it (a facet grid, an x-break
+ *  figure, a page panel and the flat plot), as each draws the title and the legend; `{}` when neither is set. */
+export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont">): Pick<FigureSpec, "text_fonts"> {
+  const fonts = { legend: fontWire(st.legendFont), title: fontWire(st.titleFont) };
+  return fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {};
+}
+
 /** The request fields for `st`'s axis-title Format and offsets; `{}` when no
  *  title is formatted or moved. */
 export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont">): AxisTitleWire {
@@ -44,9 +51,8 @@ export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelO
     const o = st.axisLabelOffsets[axis];
     if (o && o.every(Number.isFinite) && (o[0] !== 0 || o[1] !== 0)) offsets[axis] = [o[0], o[1]];
   }
-  const fonts = { legend: fontWire(st.legendFont), title: fontWire(st.titleFont) };
   return {
-    ...(fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {}),
+    ...textFontsWire(st),
     ...(Object.keys(styles).length > 0 ? { axis_label_styles: styles } : {}),
     ...(Object.keys(offsets).length > 0 ? { axis_label_offsets: offsets } : {}),
   };

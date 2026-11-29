@@ -17,6 +17,7 @@ import {
   originRegionShades,
 } from "./originFigureSelection";
 import type { OriginFigureEntry } from "./originFigures";
+import { strayMarkMoves } from "./originStrayMarks";
 import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./originOverlayFigure";
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
@@ -43,7 +44,9 @@ export function resolveFigurePanels(
   const out: Omit<SpatialPanel, "row" | "col">[] = [];
   // An empty cell plots no column, so any of the page's own books can carry it.
   const fallbackId = family.find((e) => e.datasetId && datasets.some((d) => d.id === e.datasetId))?.datasetId;
-  for (const entry of family) {
+  // A page label Origin hangs on one layer but places over another goes to the panel that holds it.
+  const { kept, moved } = strayMarkMoves(family.map((e) => e.figure));
+  for (const [fi, entry] of family.entries()) {
     const ds = datasets.find((d) => d.id === entry.datasetId);
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
@@ -87,7 +90,13 @@ export function resolveFigurePanels(
       // Each panel's OWN layer's marks, in that layer's own data coords —
       // annotation_marks are already recorded per-layer, so no coordinate
       // transform is needed (fix #5: multi-panel figures used to drop them).
-      annotations: originFigureAnnotations([fig], entry.id),
+      annotations: [
+        ...originFigureAnnotations([{ ...fig, annotation_marks: kept[fi] }], entry.id),
+        ...originFigureAnnotations(
+          [{ ...fig, annotation_marks: moved.filter((m) => m.to === fi).map((m) => m.mark) }],
+          `${entry.id}-moved`,
+        ),
+      ],
       // Same per-layer/data-coordinate contract as annotations. This is
       // rendering plumbing for the already-proven Rect* decode, not a new
       // graphic-object interpretation.
