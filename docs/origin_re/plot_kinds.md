@@ -48,6 +48,7 @@ render of the same page (`origin_preview_shots.mjs`).
 | kind | rule | pages (public) | preview check |
 |---|---|---|---|
 | stacked area (214), one per layer | a stack of one is the series: `area` (fill to 0) | 21 (`Figure_14/16/17`, all `StackArea`) | filled curve, same shape |
+| several stacked areas (214) or stacked bars (216) of a one-layer page, one real X, no error bar, 100 % flag read and off | `plotType` `stacked_area` (upright layer) / `stacked_bar` (exchanged layer): the gallery stacked series styles, plot order (F-126) | none in the public corpus (generated `stacked_area` 8, `stacked_bar` 8 of 11) | Origin previews of the specimens: series on the running total; bars sideways |
 | horizontal bar: the one bar / column plot of a one-layer page whose layer has its X/Y axes exchanged (Lane P2; Lane P used the `Bar` template) | `bar` (turned plot, `lib/uplotOrient`) | 7 (`LSA_fig6` Graph1-5/7/9) | horizontal. `SOP_meas` Graph67 (upright layer) is now an upright column, as its preview shows (see Lane P2 below) |
 | stacked column (213), one series, not on a `StackColP` page | a stack of one: `column` (a 100 % stack of one is left out) | 1 (`SOP_meas` Graph20) | upright columns |
 | several column series (203) on one X | `bar_layout: grouped`: Stat Stage bar chart grouped by X | 8 (`fig_6_a` G1, `fig_7_a`, `5_sidechain` x2, `Supplemetary_Fig_9`, `Figure_1`, `Figure_2`, `TEA_ExcelGraphs` Graph2) | bars side by side per X, same order and heights |
@@ -101,9 +102,10 @@ Each was drawn as lines before. Each preview shows a different figure:
 Kinds still left as before: several 203 series on several X columns (one
 `(book, X)` per curve: `optimal_MOI` x6, `sm_X5` x3, `fig03_bar_sem_tips`),
 on an uneven X (`SOP_meas`), in mixed layers or on multi-layer pages draw by
-their line style, as on `main`; several-column histograms
-(`histogram_of_several_columns`, `SOP_meas` Graph7/8/9/16/21, `HistStack`
-pages); box layers on multi-layer pages (`stat_layer_in_multi_layer_page`);
+their line style, as on `main`; stacked / probability
+several-column histograms (`histogram_of_several_columns`, `SOP_meas`
+Graph7/8/9/16/21, `HistStack` pages; a plain `Hist` page of several columns
+now opens the Stat Stage histogram, F-127); box layers on multi-layer pages (`stat_layer_in_multi_layer_page`);
 offset-stacked layers; templates naming no box kind.
 
 ## Owner checks (COM) left open

@@ -39,9 +39,12 @@ depends on the layer's other plots:
   only for that pick, ``statPicks.withPickedXGroup``). A category is one
   row, so its bar IS the row's value (n = 1: no error whisker). Otherwise several 203 series draw as
   before (by their line style, ``opju_stat_plots``).
-* **anything else** -- several stacked areas, a grouped sideways layer, a
-  stack whose 100 % flag is unknown, a stacked layer of a multi-layer page,
-  a ``"not_drawn"`` kind -- is LEFT OUT (``plot_type_not_drawn``): drawn as
+* **several stacked areas / stacked bars** (214 / 216) of a one-layer page on
+  one X, 100 % flag read and off, keep their ``plotType`` and draw as the
+  gallery's stacked series (``opju_stack_series``).
+* **anything else** -- a grouped sideways layer, a stack whose 100 % flag is
+  unknown, a stacked layer of a multi-layer page, a stack of one bar, a
+  ``"not_drawn"`` kind -- is LEFT OUT (``plot_type_not_drawn``): drawn as
   lines these show values where Origin shows none (a bar-of-pie, the
   unstacked tops of a stack).
 
