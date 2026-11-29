@@ -8,6 +8,9 @@ import { Button } from "../../primitives";
 import { fmtNum } from "../../../lib/format";
 import { clearSelectionForTool } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
+import { ownXKey } from "../../../lib/perSeriesX";
+import { plottedYKey } from "../../../lib/fitselectionActions";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
 import ReopenBanner from "../resultcommit/ReopenBanner";
@@ -18,10 +21,16 @@ import { useHysteresis } from "./useHysteresis";
 
 export default function HysteresisPanel() {
   const setOpen = useApp((s) => s.setHysteresisOpen);
+  const plotX = useApp((s) => s.xKey);
+  const plotYs = useApp((s) => s.yKeys);
+  const order = useApp((s) => s.seriesOrder);
   useReopenScope("hysteresis-background");
   const { active, result, units, busy, warning, error, bgBusy, subtractBackground } =
     useHysteresis();
   const { h, m } = units;
+  // The loop's field is the plotted Y's OWN X (a per-series X), which a drag on the plot may not be.
+  const yKey = active ? plottedYKey(active, plotX, plotYs, order) : null;
+  const fieldKey = active && yKey !== null ? { own: ownXKey(active, plotX, yKey) } : null;
   const area = h && m ? `${h}·${m}` : "";
 
   const sfd = (result?.SFD as Record<string, unknown> | undefined) ?? {};
@@ -45,7 +54,8 @@ export default function HysteresisPanel() {
     }}>
       <ReopenBanner tool="hysteresis-background" />
       <AnalysisInputReview toolId="hysteresis" singleY supportsBatch />
-      <AnalysisRangeSection toolId="hysteresis" active={active} noun="Hysteresis range" testId="hysteresis-range" />
+      <AnalysisRangeSection toolId="hysteresis" active={active} noun="Hysteresis range" testId="hysteresis-range"
+        xName={fieldKey && active ? columnName(active, fieldKey.own) : undefined} dragDisabled={fieldKey && active ? plotXMismatch(active, fieldKey.own, plotX) : undefined} />
       {!active && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select an M-H dataset.

@@ -157,4 +157,28 @@ describe("Optical gap over a chosen range", () => {
     await waitFor(() => expect(document.body.textContent).toMatch(/is beyond the worksheet's 81 rows/));
     expect(taucMock).not.toHaveBeenCalled();
   });
+
+  it("a drag is enabled when the plot's X is the spectrum's X, and the typed boxes name the column", async () => {
+    await shown();
+    fireEvent.click(header());
+    expect(screen.getByRole("button", { name: "Drag on plot" })).toBeEnabled();
+    expect(screen.getByText("X (Energy) From")).toBeInTheDocument();
+  });
+
+  it("fails closed when the plot's X is another column: drag, visible range and offers are off, with the reason", async () => {
+    useApp.setState({ xKey: 0, xLim: [2.6, 3.8] });
+    await shown();
+    fireEvent.click(header());
+    const why = "the plot's X is alpha, this tool reads Energy";
+    expect(screen.getByRole("button", { name: "Drag on plot" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Drag on plot" })).toHaveAttribute("title", why);
+    expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Use visible range" })).toHaveAttribute("title", why);
+    // A typed X range still works, on the spectrum's own X.
+    type("X from", "2.6");
+    type("X to", "3.8");
+    fit();
+    await screen.findByText(/Eg = /);
+    expect(sent().x).toEqual(T.subsetX);
+  });
 });
