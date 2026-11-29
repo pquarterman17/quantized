@@ -46,13 +46,13 @@
 import uPlot from "uplot";
 
 import { breakAutoRange } from "../../lib/axisBreaks";
+import { padBreakY, widenBreakY, type PanelBars } from "../../lib/breakYRange";
 import { normalizeBreaks } from "../../lib/axisFormat";
-import { buildErrorColumns, buildErrorSpans, type ErrorSpan } from "../../lib/errorbars";
+import { buildErrorColumns, buildErrorSpans } from "../../lib/errorbars";
 import type { ErrorBinding } from "../../lib/errorRoles";
 import type { BreakPanel } from "../../lib/facet";
 import { breakPanelWidths, xZoomSyncHook } from "../../lib/multipanel";
 import type { SeriesStyle } from "../../lib/types";
-import { errorReach } from "../../lib/uplotErrorRange";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { applySeamSides, breakPlotWidths, yTitleKey } from "./breakPanelLayout";
@@ -126,11 +126,6 @@ function makeBreakGlyph(width: number): HTMLDivElement {
   return glyph;
 }
 
-interface PanelBars {
-  errorBars?: Map<number, (number | null)[]>;
-  errorSpans?: Map<number, ErrorSpan[]>;
-}
-
 /** One panel's bars, keyed by its payload column like the flat plot's. */
 function panelBars(p: BreakPanel, errors: BreakErrors | undefined): PanelBars {
   if (!errors || !p.data) return {};
@@ -140,27 +135,6 @@ function panelBars(p: BreakPanel, errors: BreakErrors | undefined): PanelBars {
     ...(bars.size ? { errorBars: bars } : {}),
     ...(spans?.size ? { errorSpans: spans } : {}),
   };
-}
-
-/** `lim` widened by every visible panel's y bar ends — the flat plot's
- *  autoscale rule, ends under the log floor (two decades below the lowest
- *  point) skipped as `uplotErrorRange.errorRange` skips them. */
-function widenByBars(
-  lim: [number, number],
-  panels: readonly BreakPanel[],
-  bars: readonly PanelBars[],
-  hidden: readonly number[],
-  positiveOnly: boolean,
-): [number, number] {
-  let [lo, hi] = lim;
-  const floor = positiveOnly ? lim[0] / 100 : -Infinity;
-  panels.forEach((p, i) => {
-    for (const e of errorReach(p.payload, bars[i].errorBars, bars[i].errorSpans) ?? []) {
-      if (e.on !== 0 || hidden.includes(p.channels[e.series])) continue;
-      for (const v of e.rows.flat()) if (v > floor) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
-    }
-  });
-  return [lo, hi];
 }
 
 /** Each built row's panel x spans, for `resizeBreakPanels`. */
@@ -194,7 +168,7 @@ export function renderBreakPanels(host: HTMLDivElement, args: BreakPanelsArgs): 
   const { yScale } = args.cell;
   const bars = args.panels.map((p) => panelBars(p, args.errors));
   const yLim = args.yAuto && args.cell.yLim
-    ? widenByBars(args.cell.yLim, args.panels, bars, args.hiddenChannels, yScale !== "linear")
+    ? widenBreakY(args.cell.yLim, args.panels, bars, args.hiddenChannels, yScale !== "linear")
     : args.cell.yLim;
   // A Y break (yFmt.breaks on a linear y) pads the shared range by its KEPT
   // span, as a single broken axis and the export do -- the unbroken padding
@@ -203,8 +177,8 @@ export function renderBreakPanels(host: HTMLDivElement, args: BreakPanelsArgs): 
   const padded =
     args.yAuto && yLim && yBreaks
       ? breakAutoRange(yLim[0], yLim[1], yBreaks)
-      : args.yAuto && yLim && yScale !== "reciprocal" && typeof uPlot.rangeNum === "function" // (a test's mock may lack it)
-      ? ((yScale === "log" ? uPlot.rangeLog(yLim[0], yLim[1], 10, false) : uPlot.rangeNum(yLim[0], yLim[1], 0.1, true)) as [number, number])
+      : args.yAuto && yLim
+      ? padBreakY(yLim, args.panels, args.hiddenChannels, yScale) // the ONE rule, `lib/breakYRange.ts`
       : null;
   const title0 = args.panels.length ? yTitleKey(args.panels[0], args.seriesLabels) : "";
   args.panels.forEach((p, i) => {
