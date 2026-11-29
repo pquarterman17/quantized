@@ -136,7 +136,7 @@ export interface StatplotFigureSpec {
     | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; breaks?: [number, number][] }
     | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; breaks?: [number, number][] }
-    | { type: "stack"; stack: boolean; percent?: boolean }
+    | { type: "stack"; stack: boolean; percent?: boolean; breaks?: [number, number][] }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean }
     | null;
 }

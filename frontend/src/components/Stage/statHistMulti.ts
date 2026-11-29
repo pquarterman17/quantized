@@ -99,10 +99,13 @@ export async function computeGroupHistogramDraw(
 }
 
 /** The stacked-bars part of a histogram export: the `stack` option (and `percent`, which also
- *  retitles the count axis), or nothing for a draw that is not stacked. */
+ *  retitles the count axis), and the count axis' `breaks` (stamped on a several-series draw:
+ *  `stack: false` then names the overlaid histogram), or nothing for a plain draw. */
 export function stackWire(draw: StatDrawData | null): Partial<StatplotFigureSpec> {
-  if (draw?.mode !== "histogram" || !draw.stack) return {};
-  return draw.percent ? { dist3: { type: "stack", stack: true, percent: true }, y_label: "percent" } : { dist3: { type: "stack", stack: true } };
+  if (draw?.mode !== "histogram") return {};
+  const breaks = draw.yBreaks ? { breaks: draw.yBreaks } : {};
+  if (!draw.stack) return draw.yBreaks ? { dist3: { type: "stack", stack: false, ...breaks } } : {};
+  return draw.percent ? { dist3: { type: "stack", stack: true, percent: true, ...breaks }, y_label: "percent" } : { dist3: { type: "stack", stack: true, ...breaks } };
 }
 
 /** The export request of a group-split histogram draw (null for any other draw). */

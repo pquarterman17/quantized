@@ -145,6 +145,8 @@ export type StatDrawData =
       rug?: RugDraw | null;
       /** The series are the levels of a "group by" column: each one's raw values (item 20). */
       values?: number[][];
+      /** Elided stretches of the count axis, several series only (`statBreakStamp`, `lib/statBreaks.breaksApply`). */
+      yBreaks?: [number, number][];
     }
   | CdfDraw
   | MarginalDraw

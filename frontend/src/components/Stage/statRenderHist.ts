@@ -4,11 +4,14 @@
 // per column in its own series colour with a name legend. The export draws the
 // same (`calc/figure_hist_multi.py`).
 
+import { cutNote } from "../../lib/axisBreakCut";
 import { stackGeometry } from "../../lib/statDist3";
+import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
+import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
 
 export function drawHistogram(
@@ -25,11 +28,18 @@ export function drawHistogram(
   const stack = d.stack && sets.length > 1 ? stackGeometry(d.edges, sets.map((s) => s.counts), !!d.percent) : null;
   const percent = !!stack && !!d.percent;
   const yDomain: [number, number] = percent ? [0, 105] : zeroBasedDomain(stack ? [[stack.y_max]] : [...sets.map((s) => s.counts), d.fit?.pdf ?? []]);
+  // The count axis' break (several series only: `lib/statBreaks.breaksApply`), sized from the bars' own final domain.
+  const tops = histogramTops(sets, stack ? stack.bars : null);
+  const axis = valueAxis(d.yBreaks, yDomain);
+  const caption = percent ? "percent" : d.density ? "density" : "count";
   drawNumericXAxis(ctx, rect, xDomain, d.valueLabel, ink, muted);
-  drawValueAxis(ctx, rect, yDomain, percent ? "percent" : d.density ? "density" : "count", ink, muted);
+  if (axis) {
+    drawBrokenValueAxis(ctx, rect, axis, caption, ink, muted);
+    drawCutNote(ctx, rect, cutNote(tops, d.yBreaks), muted);
+  } else drawValueAxis(ctx, rect, yDomain, caption, ink, muted);
 
   const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
-  const sy = (v: number) => rect.y + rect.h - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * rect.h;
+  const sy = (v: number) => rowOf(rect, yDomain, axis, v);
 
   sets.forEach((set, k) => {
     const color = seriesColor(k);

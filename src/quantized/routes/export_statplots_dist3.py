@@ -13,7 +13,10 @@ from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
 from quantized.calc.statplots_breaks import breaks_apply
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["FACET_KINDS", "LISTED_KINDS", "Dist3Options", "check_dist_options", "render_facets"]
+__all__ = [
+    "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "check_dist_options", "check_hist_breaks",
+    "render_facets",
+]
 
 
 def _checked_breaks(raw: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -107,9 +110,13 @@ class StackOptions(BaseModel):
     type: Literal["stack"]
     stack: bool = True
     percent: bool = False  # normalise each bin to 100 %
+    # Elided stretches of the count axis of a histogram of several columns, stacked or not
+    # (``calc.statplots_hist_breaks``); ``stack=False`` with breaks is the overlaid histogram's.
+    breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")
     def _percent_needs_the_stack(self) -> StackOptions:
+        _checked_breaks(self.breaks)
         if self.percent and not self.stack:
             raise ValueError("a 100 % histogram is a stacked one")
         return self
@@ -168,6 +175,24 @@ def check_dist_options(
     for f in facets or ():
         if f.dist3 is not None and _KIND[f.dist3.type] != kind:
             return f"the options of panel {f.label!r} do not match the plot kind"
+    return None
+
+
+def check_hist_breaks(
+    kind: str, data: Any, facets: Sequence[Any] | None, dist3: Dist3Model | None,
+) -> str | None:
+    """The 422 detail when a histogram request asks for a Y break it cannot draw, else None: one
+    predicate (``breaks_apply``) for the canvas stamp and this export. A lone histogram keeps its
+    fit and density axis; a faceted histogram draws each panel alone."""
+    if kind != "histogram":
+        return None
+    if facets and any(getattr(f.dist3, "breaks", None) for f in facets):
+        return "a break is not drawn on a facet grid"
+    if dist3 is None or not getattr(dist3, "breaks", None):
+        return None
+    series = len(data) if data and isinstance(data[0], list) else 0
+    if not breaks_apply("histogram", {"series": series}):
+        return "a break needs a numeric Y axis: not a single-column histogram"
     return None
 
 

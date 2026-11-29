@@ -25290,6 +25290,24 @@
       "StackOptions": {
         "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
         "properties": {
+          "breaks": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 4,
+            "title": "Breaks",
+            "type": "array"
+          },
           "percent": {
             "default": false,
             "title": "Percent",

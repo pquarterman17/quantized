@@ -1,0 +1,57 @@
+"""The Y-axis break of a split (several-series) histogram.
+
+A histogram's Y axis counts, so an elided stretch of counts is a break like any numeric Y axis,
+once there is more than one series (a lone histogram keeps its refusal: it also carries the fit
+curve and the density axis). The bars rise from zero through the seam; a bar whose top lies inside
+the elided stretch ends in the break's gap, and the plot says so (``calc.axis_break_cut``).
+
+* :func:`hist_tops` -- the top of every bar (its count, or the stack's running total), the values
+  the cut note reads; a stack's bottoms are the series below's tops, already counted.
+* :func:`hist_value_domain` -- the plot's own final Y domain, from the data alone (the canvas:
+  ``zeroBasedDomain`` / ``[0, 105]`` for a 100 % stack), so the screen and the export size the gap
+  from the same span without a ``y_domain`` on the wire. Mirror of ``statRenderHist.ts``.
+* :func:`hist_cut_note` -- the footnote for a request, recomputed from its data with the bin rule
+  the figure used.
+
+Pure: numpy (via ``calc.statplots``), never matplotlib.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+
+from quantized.calc.axis_break_cut import cut_note
+from quantized.calc.statplots import histogram_multi
+from quantized.calc.statplots_stack import stack_geometry
+
+__all__ = ["hist_cut_note", "hist_tops", "hist_value_domain"]
+
+PAD = 0.08  # the canvas' zero-based domain pad (``zeroBasedDomain``)
+
+
+def hist_tops(h: dict[str, Any], stack: bool, percent: bool) -> list[float]:
+    """The top of every bar of a ``histogram_multi`` result, series by series."""
+    if stack:
+        return [float(b[3]) for row in stack_geometry(h, percent)["bars"] for b in row]
+    return [float(c) for s in h["series"] for c in s["counts"]]
+
+
+def hist_value_domain(tops: Sequence[float], percent: bool) -> tuple[float, float]:
+    """``(0, 105)`` for a 100 % stack, else ``(0, tallest * 1.08)`` (``(0, 1)`` with no height)."""
+    if percent:
+        return (0.0, 105.0)
+    hi = max([0.0, *(float(t) for t in tops if np.isfinite(t))])
+    return (0.0, hi * (1.0 + PAD)) if hi > 0 else (0.0, 1.0)
+
+
+def hist_cut_note(data: Sequence[Any], bins: str | int, opts: dict[str, Any] | None) -> str | None:
+    """The cut note of a several-column histogram request whose ``opts`` carry breaks."""
+    o = opts or {}
+    if not o.get("breaks") or len(data) < 2:
+        return None
+    h = histogram_multi([np.asarray(g, dtype=float).ravel() for g in data], bins=bins)
+    stack = bool(o.get("stack"))
+    return cut_note(hist_tops(h, stack, stack and bool(o.get("percent"))), o["breaks"])

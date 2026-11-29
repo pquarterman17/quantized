@@ -21,9 +21,11 @@ export interface BrokenValueAxis {
 }
 
 /** THE refusal, called by the stamp (screen) and mirrored by the export request validator:
- *  a numeric Y axis exists for the half / split violin, paired and a VERTICAL lollipop only (a
- *  horizontal lollipop's Y axis holds category names, a histogram's holds counts). */
-export function breaksApply(mode: string, horizontal?: boolean): boolean {
+ *  a numeric Y axis exists for the half / split violin, paired, a VERTICAL lollipop and a histogram
+ *  of several series (`series` > 1: its Y axis counts) only; a horizontal lollipop's Y axis holds
+ *  category names. */
+export function breaksApply(mode: string, horizontal?: boolean, series = 0): boolean {
+  if (mode === "histogram") return series > 1; // a lone histogram also carries the fit and the density axis
   if (mode === "sideviolin" || mode === "paired") return true;
   return mode === "lollipop" && !horizontal;
 }
@@ -69,6 +71,13 @@ export function geometryValues(geo: SideViolinGeometry | PairedGeometry | Lollip
     for (const seg of geo.whiskers ?? []) for (const p of seg) out.push(p[1]);
   }
   return out;
+}
+
+/** The top of every bar of a histogram draw, series by series (mirror of
+ *  `statplots_hist_breaks.hist_tops`): its count, or the stack's running total; a stack's bottoms
+ *  are the series below's tops, already counted. */
+export function histogramTops(sets: readonly { counts: readonly number[] }[], stackBars: readonly (readonly (readonly number[])[])[] | null): number[] {
+  return stackBars ? stackBars.flatMap((row) => row.map((b) => b[3])) : sets.flatMap((s) => [...s.counts]);
 }
 
 /** The note for the geometry's values inside an elided stretch (null: none, or no breaks). */

@@ -41,14 +41,19 @@ __all__ = [
     "value_ticks",
 ]
 
-VALUE_BREAK_KINDS = ("sideviolin", "paired", "lollipop")
+VALUE_BREAK_KINDS = ("sideviolin", "paired", "lollipop", "histogram")
 
 
 def breaks_apply(kind: str, options: dict[str, Any] | None) -> bool:
-    """Whether a plot of ``kind`` with ``options`` has a numeric Y axis a break can elide."""
+    """Whether a plot of ``kind`` with ``options`` has a numeric Y axis a break can elide: a
+    vertical lollipop, a half / split violin, a paired plot, and a histogram of several series
+    (``options["series"]``; a lone histogram also carries the fit and the density axis)."""
     if kind not in VALUE_BREAK_KINDS:
         return False
-    return not (kind == "lollipop" and bool((options or {}).get("horizontal")))
+    o = options or {}
+    if kind == "histogram":
+        return int(o.get("series", 0)) > 1
+    return not (kind == "lollipop" and bool(o.get("horizontal")))
 
 
 def value_axis(raw: Any, domain: Sequence[float]) -> dict[str, Any] | None:
