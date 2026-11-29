@@ -26,9 +26,9 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+
 from _origin_oracle_fit import read_fit
 from _origin_oracle_fixture import load_fixture
-
 from quantized.calc.fit_models import FIT_MODELS
 
 pytestmark = pytest.mark.realdata
