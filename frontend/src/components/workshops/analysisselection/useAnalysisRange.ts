@@ -46,9 +46,11 @@ export interface RangeOptions {
   noun?: string;
   /** A tool with no X role (a column's distribution, a t-test): rows only, no X offers. */
   rowsOnly?: boolean;
+  /** The plot's X is not the column the tool reads (the section's `dragDisabled`): draw no edge lines for it. */
+  edgesOff?: boolean;
 }
 
-export function useAnalysisRange(toolId: string, active: Dataset | null, { noun = "Range", rowsOnly = false }: RangeOptions = {}) {
+export function useAnalysisRange(toolId: string, active: Dataset | null, { noun = "Range", rowsOnly = false, edgesOff = false }: RangeOptions = {}) {
   const activeId = useApp((s) => s.activeId);
   const xLim = useApp((s) => s.xLim);
   const xKey = useApp((s) => s.xKey);
@@ -121,14 +123,14 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
 
   // The edge lines: the range's ends in X (a row range: the X span of its rows).
   const ends = useMemo<[number, number] | null>(() => {
-    if (!active || !item || rowsOnly) return null;
+    if (!active || !item || rowsOnly || edgesOff) return null;
     if (range && range.lo < range.hi) return [range.lo, range.hi];
     if (rowRange && rowRange.was === undefined && rowRange.refused === undefined && rowRange.from <= rowRange.to) {
       const x = fullPlottedX(active.data, item.xKey ?? xKey).slice(rowRange.from, rowRange.to + 1);
       return finiteExtent(x);
     }
     return null;
-  }, [active, item, range, rowRange, xKey, rowsOnly]);
+  }, [active, item, range, rowRange, xKey, rowsOnly, edgesOff]);
   useEffect(() => {
     setRangeEdges(toolId, id ?? "", id ? ends : null);
   }, [toolId, id, ends?.[0], ends?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps

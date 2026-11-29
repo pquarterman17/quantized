@@ -181,4 +181,22 @@ describe("Optical gap over a chosen range", () => {
     await screen.findByText(/Eg = /);
     expect(sent().x).toEqual(T.subsetX);
   });
+
+  it("draws no edge lines while the plot's X is another column, and says the range in the header", async () => {
+    useApp.setState({ xKey: 0 });
+    await shown();
+    fireEvent.click(header());
+    type("X from", "2.6");
+    type("X to", "3.8");
+    expect(header()).toHaveTextContent("Optical gap range: X 2.6 – 3.8");
+    expect(useRangeEdges.getState().byTool["optical-gap"]).toBeUndefined();
+  });
+
+  it("draws them when the plot's X is the spectrum's X", async () => {
+    await shown();
+    fireEvent.click(header());
+    type("X from", "2.6");
+    type("X to", "3.8");
+    expect(useRangeEdges.getState().byTool["optical-gap"]?.lines.map((l) => l.value)).toEqual([2.6, 3.8]);
+  });
 });

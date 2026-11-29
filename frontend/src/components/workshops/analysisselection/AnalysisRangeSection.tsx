@@ -60,7 +60,7 @@ export interface AnalysisRangeSectionProps extends RangeOptions {
 }
 
 export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled, xName }: AnalysisRangeSectionProps) {
-  const r = useAnalysisRange(toolId, active, { noun, rowsOnly });
+  const r = useAnalysisRange(toolId, active, { noun, rowsOnly, edgesOff: !!dragDisabled });
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"x" | "rows">(rowsOnly || r.rowRange ? "rows" : "x");
   const [xLo, setXLo] = useState(text(r.range?.lo));
