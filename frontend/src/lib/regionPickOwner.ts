@@ -6,7 +6,7 @@
 // its own. Module state, not store state: it is read at the moment a pick
 // lands, never rendered.
 
-export type RegionPickOwner = "baseline" | "curvefit";
+export type RegionPickOwner = string;
 
 let owner: RegionPickOwner | null = null;
 

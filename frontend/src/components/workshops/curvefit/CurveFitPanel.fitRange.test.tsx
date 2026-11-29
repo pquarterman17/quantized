@@ -11,7 +11,7 @@ import { autoGuess, listFitModels } from "../../../lib/api/curvefit";
 import { armRegionPick } from "../../../lib/regionPickOwner";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { useFitRangeEdges } from "../../../store/fitRangeEdges";
+import { useRangeEdges } from "../../../store/rangeEdges";
 import { useApp } from "../../../store/useApp";
 import CurveFitPanel from "./CurveFitPanel";
 
@@ -212,8 +212,8 @@ describe("Fit range section", () => {
     open();
     type("X from", "130");
     type("X to", "210");
-    expect(useFitRangeEdges.getState().lines.map((l) => l.value)).toEqual([130, 210]);
+    expect(useRangeEdges.getState().byTool.curvefit?.lines.map((l) => l.value)).toEqual([130, 210]);
     view.unmount();
-    expect(useFitRangeEdges.getState().lines).toEqual([]);
+    expect(useRangeEdges.getState().byTool.curvefit).toBeUndefined();
   });
 });

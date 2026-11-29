@@ -11,7 +11,7 @@ import { NumberField } from "../../primitives/NumberField";
 import DatasetCompareResult from "./DatasetCompareResult";
 import GlobalFitResults from "./GlobalFitResults";
 import FitRangeOverrides from "./FitRangeOverrides";
-import { fitRangeText } from "../../../lib/fitRangeRule";
+import { fitRangeText } from "../../../lib/analysisRangeRule";
 import { useApp } from "../../../store/useApp";
 import { memberKey, type GlobalSource } from "./globalFitData";
 import type { FitModel } from "../../../lib/types";

@@ -7,8 +7,8 @@ import { autoStartRows, type FitParamRow } from "../../../lib/fitParams";
 import type { FitTemplateSettings } from "../../../lib/fitTemplates";
 import { planColumnFields } from "../../../lib/presetAdapter";
 import type { Dataset, FitModel, WeightMode } from "../../../lib/types";
-import { fitRangeRefusal, fitRangeText } from "../../../lib/fitRangeRule";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { fitRangeRefusal, fitRangeText } from "../../../lib/analysisRangeRule";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 
 interface PanelSettings {
   active: Dataset | null;
@@ -38,12 +38,8 @@ export interface FitTemplateBinding {
 
 export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
   const updateAnalysisItem = useAnalysisSelection((state) => state.updateItem);
-  const selectionRange = useAnalysisSelection((state) =>
-    state.toolId === "curvefit" ? (state.selection?.items[0]?.range ?? null) : null,
-  );
-  const selectionRows = useAnalysisSelection((state) =>
-    state.toolId === "curvefit" ? (state.selection?.items[0]?.rowRange ?? null) : null,
-  );
+  const selectionRange = useAnalysisSelection((state) => toolSelectionOf(state, "curvefit")?.items[0]?.range ?? null);
+  const selectionRows = useAnalysisSelection((state) => toolSelectionOf(state, "curvefit")?.items[0]?.rowRange ?? null);
   const rows = selectionRows && selectionRows.was === undefined && selectionRows.refused === undefined && !selectionRange ? selectionRows : null;
   const { active } = p;
   const model = p.models.find((m) => m.name === p.modelName);
@@ -86,7 +82,7 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
       const why = fitRangeRefusal({ rowRange: t.rowRange }, active.data.time.length);
       if (why) return { ok: false, reason: `its ${fitRangeText({ rowRange: t.rowRange })} do not fit this worksheet: ${why}` };
     }
-    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null, rowRange: t.rowRange ? { ...t.rowRange } : null });
+    if (active) updateAnalysisItem(active.id, { range: t.range ? { ...t.range, source: "manual" } : null, rowRange: t.rowRange ? { ...t.rowRange } : null }, "curvefit");
     return { ok: true, skipped };
   };
   return { current, apply };

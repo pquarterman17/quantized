@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fitRangeRecord, fitRangeRefusal, fitRangeText } from "./fitRangeRule";
+import { fitRangeRecord, fitRangeRefusal, fitRangeText } from "./analysisRangeRule";
 import { parseFitSpec } from "./fitSpecParse";
 import { fitReplayRefusal } from "./fitReplayRefusal";
 import { templateFitRequest } from "./fitTemplateReplay";

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 import type { AnalysisSelection } from "../../../lib/analysisSelection";
-import { seedAnalysisSelection, useAnalysisSelection } from "../../../store/analysisSelection";
+import { clearSelectionForTool, seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 
 /** Return only a seed owned by this tool. A direct menu/shortcut launch gets a
@@ -9,6 +9,7 @@ import { useApp } from "../../../store/useApp";
 export function useToolAnalysisSelection(toolId: string): AnalysisSelection | null {
   const owner = useAnalysisSelection((state) => state.toolId);
   const selection = useAnalysisSelection((state) => state.selection);
+  const parked = useAnalysisSelection((state) => state.parked[toolId] ?? null);
   // A direct launch is a live projection of the plot/Library selection, not a
   // reviewed frozen handoff. Keep only the inputs that affect capture in this
   // signature: peak overlays, fit results, annotations, and other app writes
@@ -34,22 +35,27 @@ export function useToolAnalysisSelection(toolId: string): AnalysisSelection | nu
       errorRoles: dataset.errorRoles,
     })),
   }));
-  const initialized = useRef(false);
+  // Seeded by THIS mount (not a stale slot from an earlier open of the tool).
+  const [seeded, setSeeded] = useState(false);
   useEffect(() => {
     const current = useAnalysisSelection.getState();
-    if (!initialized.current) {
+    if (!seeded) {
       // A direct-launch seed is only valid for that panel mount. Reopening a
       // tool must snapshot today's plot/rows, while explicit Analysis Center,
       // worksheet, and rerun handoffs survive the mount that consumes them.
       if (current.toolId !== toolId || !current.selection || current.selection.source === "tool-default") {
+        // A tool's subset range lasts only while the tool is open: a fresh open starts on the whole data.
+        clearSelectionForTool(toolId);
         seedAnalysisSelection(toolId, "tool-default");
       }
-      initialized.current = true;
-    } else if (current.toolId === toolId && current.selection?.source === "tool-default") {
+      setSeeded(true);
+    } else if (toolSelectionOf(current, toolId)?.source === "tool-default") {
       // Preserve old direct-tool behavior: changing worksheet or plotted roles
-      // while the panel is open immediately changes what the next run means.
-      seedAnalysisSelection(toolId, "tool-default");
+      // while the panel is open immediately changes what the next run means. A
+      // window another tool has since taken the slot from refreshes its own copy.
+      seedAnalysisSelection(toolId, "tool-default", false, current.toolId !== toolId);
     }
-  }, [captureSignature, toolId]);
-  return owner === toolId ? selection : null;
+  }, [captureSignature, toolId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An open window keeps its own selection (and range) while another window owns the slot.
+  return owner === toolId ? selection : seeded ? parked : null;
 }

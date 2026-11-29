@@ -40,7 +40,7 @@ describe("peakInputs rows", () => {
   it("the analysis view and its gap drop", () => check({ id: "d", name: "d", data: data() }, [0]));
   it("manual exclusions", () => check({ id: "d", name: "d", data: data(), excludedRows: [0, 5, 6] }, [0]));
   it("an analysis selection", () =>
-    check({ id: "d", name: "d", data: data(), excludedRows: [4] }, [0], { rows: [1, 2, 3, 4, 8, 9, 10], lo: 0, hi: 9 }));
+    check({ id: "d", name: "d", data: data(), excludedRows: [4] }, [0], { rows: [1, 2, 3, 4, 5, 6, 8, 9, 10], lo: 0, hi: 10 }));
   it("per-series X", () => check({ id: "d", name: "d", data: data(), columnDesignations: { 1: "X" } }, [2]));
   it("the fallback channel", () => check({ id: "d", name: "d", data: data(), excludedRows: [9] }, []));
 });

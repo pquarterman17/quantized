@@ -36,6 +36,7 @@ import { useAnalysisResultInlineTableActions, type AnalysisResultBusy } from "./
 import { reopenOnRecordedRows } from "../../../store/recordedRangeNav";
 import { openAnalysisSourceRows } from "../../../store/analysisResultRowNavigation";
 import { openWorksheet } from "../../../store/worksheetOpen";
+import { seedPeaksRerun } from "../../../store/peakRerun";
 // Its own seam, not store/analysisResultLazy.ts: importing that from this
 // chunk would split it into a separate eagerly-named chunk (measured).
 const loadActions = () => runLazy("Loading analysis result actions…", () => import("../../../store/analysisResultActions"));
@@ -114,6 +115,7 @@ export default function AnalysisResultPanel() {
   const editPeaks = () => {
     if (!source) return;
     setActive(source.id);
+    if (seedPeaksRerun(source)) return; // the saved range no longer fits: refused with the reason
     setStageTab("plot");
     setPeaksOpen(true);
     close();

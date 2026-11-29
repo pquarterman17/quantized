@@ -29,7 +29,7 @@ import { SMALL_SCREEN_PX } from "../lib/windowLayout/seed";
 import { loadLayoutTemplate, toolFirstPlacement } from "../lib/windowLayout/template";
 import type { WindowLayoutV1 } from "../lib/windowLayout/types";
 import { isLayoutTool, PINNABLE_TOOLS, pinRefusal } from "../lib/windowLayout/toolCatalog";
-import { seedAnalysisSelection, useAnalysisSelection } from "./analysisSelection";
+import { putToolSelection, seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
 import { layoutTool, mountedTools, patchLayoutTool } from "./layoutTools";
 import { useApp } from "./useApp";
 import { applyLayout, reopenRef } from "./windowLayoutActions";
@@ -77,7 +77,7 @@ export function dropUnknownTools(): string | null {
 /** The dataset a tool reads now: its owned selection item, else the active one. */
 export function toolDataset(id: string): string | null {
   const sel = useAnalysisSelection.getState();
-  const owned = sel.toolId === id ? sel.selection?.items[0]?.datasetId : undefined;
+  const owned = toolSelectionOf(sel, id)?.items[0]?.datasetId;
   return owned ?? useApp.getState().activeId;
 }
 
@@ -95,9 +95,10 @@ export function toolPin(id: string): { datasetId: string; auto: boolean } | null
  *  capture of the Library selection, whose first item may be another dataset. */
 function freezeSelection(id: string, datasetId: string): void {
   const sel = useAnalysisSelection.getState();
-  const owned = sel.toolId === id && sel.selection?.items[0]?.datasetId === datasetId ? sel.selection : null;
+  const mine = toolSelectionOf(sel, id);
+  const owned = mine?.items[0]?.datasetId === datasetId ? mine : null;
   if (owned) {
-    if (owned.source !== "plot") sel.setSelection(id, { ...owned, source: "plot" });
+    if (owned.source !== "plot") putToolSelection(id, { ...owned, source: "plot" });
     return;
   }
   const s = useApp.getState();
@@ -113,7 +114,7 @@ function freezeSelection(id: string, datasetId: string): void {
     selection: live && s.selection?.datasetId === datasetId ? s.selection : null,
     range: null,
   };
-  sel.setSelection(id, captureAnalysisSelection(capture, "plot"));
+  putToolSelection(id, captureAnalysisSelection(capture, "plot"));
 }
 
 /** The source an explicit input (a named range, a worksheet pick, an Analysis Center handoff) had before a run pinned it. */
@@ -124,9 +125,10 @@ const inputBeforeRun = new Map<string, AnalysisSelectionSource>();
  *  for the plotted ones (acceptance pass 11, W2: a fit from a named range was "out of date" the moment it ended). */
 function thawSelection(id: string, chosen?: AnalysisSelectionSource): void {
   const sel = useAnalysisSelection.getState();
-  if (sel.toolId !== id || sel.selection?.source !== "plot") return;
-  if (chosen) sel.setSelection(id, { ...sel.selection, source: chosen });
-  else seedAnalysisSelection(id, "tool-default", true);
+  const mine = toolSelectionOf(sel, id);
+  if (mine?.source !== "plot") return;
+  if (chosen) putToolSelection(id, { ...mine, source: chosen });
+  else seedAnalysisSelection(id, "tool-default", true, sel.toolId !== id);
 }
 
 /** The pin button: pin the tool to the dataset it reads now. Returns the
@@ -169,7 +171,8 @@ export function toolBusyChanged(id: string, busy: boolean): string | null {
     const datasetId = toolDataset(id);
     if (!datasetId) return null;
     const held = useAnalysisSelection.getState();
-    const was = held.toolId === id && held.selection?.items[0]?.datasetId === datasetId ? held.selection.source : undefined;
+    const mine = toolSelectionOf(held, id);
+    const was = mine?.items[0]?.datasetId === datasetId ? mine.source : undefined;
     if (was && was !== "tool-default" && was !== "plot") inputBeforeRun.set(id, was);
     else inputBeforeRun.delete(id);
     freezeSelection(id, datasetId);

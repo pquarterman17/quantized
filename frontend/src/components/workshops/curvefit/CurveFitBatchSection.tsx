@@ -27,8 +27,8 @@ import { Checkbox } from "../../primitives/Checkbox";
 import CurveFitBatchPlotChips from "./CurveFitBatchPlotChips";
 import { asOneEditStep } from "../../../store/undoStep";
 import { plotSummaryParameter } from "../../../store/plotSummaryParameter";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
+import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { batchItemRange } from "./batchFitRange";
 
 /** The start values, bounds and holds a custom parameter table adds to a fit request. */
@@ -56,7 +56,7 @@ const median = (values: number[]): number | null => {
 
 export default function CurveFitBatchSection({ modelName, model, paramRows, weightMode, manualKey, scaleErrors = true, expandSignal = 0 }: Props) {
   const datasets = useApp((s) => s.datasets);
-  const multi = useAnalysisSelection((st) => st.toolId === "curvefit" && (st.selection?.items.length ?? 0) >= 2);
+  const multi = useAnalysisSelection((st) => (toolSelectionOf(st, "curvefit")?.items.length ?? 0) >= 2);
   const names = model?.paramNames ?? paramRows.map((r) => r.name);
   const columns = batchColumns(names);
   // What the LAST RUN fitted. The summary worksheet is built from the run's

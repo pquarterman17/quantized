@@ -16,7 +16,7 @@ import { ownXKey } from "../../../lib/perSeriesX";
 import { detectMagXKind, magXAxis, stampXIdentity } from "../../../lib/magDataKind";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import type { CalcResult, Dataset, DataStruct } from "../../../lib/types";
-import { selectionItemForTool, useAnalysisSelection } from "../../../store/analysisSelection";
+import { selectionItemForTool, useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -173,9 +173,7 @@ export function useHysteresis(): HysteresisState {
     const inputSignature = JSON.stringify({
       sourceId,
       activeId: startApp.activeId,
-      reviewedTargetId: startSelectionState.toolId === "hysteresis"
-        ? startSelectionState.selection?.items[0]?.datasetId ?? null
-        : null,
+      reviewedTargetId: toolSelectionOf(startSelectionState, "hysteresis")?.items[0]?.datasetId ?? null,
       xKey: startXKey,
       yKeys: startYKeys,
       seriesOrder: startSeriesOrder,
@@ -192,9 +190,7 @@ export function useHysteresis(): HysteresisState {
       const liveApp = useApp.getState();
       const liveSelectionState = useAnalysisSelection.getState();
       const liveSelection = selectionItemForTool("hysteresis", sourceId);
-      const liveTargetId = liveSelectionState.toolId === "hysteresis"
-        ? liveSelectionState.selection?.items[0]?.datasetId ?? null
-        : null;
+      const liveTargetId = toolSelectionOf(liveSelectionState, "hysteresis")?.items[0]?.datasetId ?? null;
       const liveSignature = JSON.stringify({
         sourceId,
         activeId: liveApp.activeId,

@@ -4,12 +4,12 @@
 // applying it to a single sheet and fitting the rest whole.
 
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 
 /** `selection` with the batch's shared X range, or throws why the batch cannot run. */
 export function batchItemRange(selection: AnalysisSelectionItem): AnalysisSelectionItem {
   const state = useAnalysisSelection.getState();
-  const items = state.toolId === "curvefit" ? state.selection?.items ?? [] : [];
+  const items = toolSelectionOf(state, "curvefit")?.items ?? [];
   const first = items[0];
   if (items.length >= 2 && first?.rowRange) {
     throw new Error("A row range applies to one worksheet, not a batch: use Whole data, or set an X range shared by every worksheet.");

@@ -9,7 +9,7 @@ import type { DataStruct, Dataset } from "../../../lib/types";
 import { registerAnalysisResult } from "../../../store/analysisResultActions";
 import { nextAnalysisResultId } from "../../../store/idSeq";
 import { beginOp, endOp, updateOp } from "../../../store/pendingOps";
-import { analysisBatchRuntime, useAnalysisSelection } from "../../../store/analysisSelection";
+import { analysisBatchRuntime, useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { INDEX_X, defaultNameChoice, numericMetaFields, paramNamesOf, type SummaryXChoice } from "../../../lib/batchSummaryX";
 import { Button } from "../../primitives";
@@ -134,8 +134,7 @@ export default function AnalysisBatchControls({
   toolId, label, summaryColumns, runItem, resultParameters, blockedReason, onSummarySheet, afterRun, defaultExpanded = false, expandSignal = 0,
   inputs = "selection", settingsKey, settingsChange = "drop", xKeyOf, onRunStart, options,
 }: Props) {
-  const owner = useAnalysisSelection((state) => state.toolId);
-  const selection = useAnalysisSelection((state) => state.selection);
+  const owned = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
   const datasets = useApp((state) => state.datasets);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [seenSignal, setSeenSignal] = useState(expandSignal);
@@ -161,7 +160,6 @@ export default function AnalysisBatchControls({
   const pickX = (choice: SummaryXChoice) => { userPickedX.current = true; setXChoice(choice); };
   const cancelRef = useRef(false);
   const runningRef = useRef(false);
-  const owned = owner === toolId ? selection : null;
   const current = useMemo(
     () => owned && inputs === "statistics" ? statisticsSelection(owned, datasets) : owned,
     [owned, inputs, datasets],

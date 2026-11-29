@@ -183,7 +183,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         const item = selectionItemForTool("peaks", ds.id);
         const inputs = peakInputs(ds, item?.xKey ?? st.xKey, item?.yKeys ?? st.yKeys, st.seriesOrder, item);
         if (inputs.refusal) throw new Error(inputs.refusal);
-        const { x, y, fullX, xKeyUsed, yKeyUsed, fallback, sourceRows, rows } = inputs;
+        const { x, y, fullX, xKeyUsed, yKeyUsed, fallback, rows } = inputs;
         const multiBody = {
           x, y, peaks: seedsFrom(peaks), model: opts.model,
           bg_degree: opts.bgDegree, constrain: opts.constrain, link_mode: opts.linkMode,
@@ -198,7 +198,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         // P2.1: the fit becomes this dataset's durable peak table (survives a
         // panel close, a dataset switch, and a `.dwk` save/reopen).
         publishFitResult(ds.id, res, "simultaneous", {
-          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...(sourceRows ? { rowIds: sourceRows } : {}),
+          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });
         overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
       } catch (e: unknown) {
@@ -238,7 +238,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         const item = selectionItemForTool("peaks", ds.id);
         const inputs = peakInputs(ds, item?.xKey ?? st.xKey, item?.yKeys ?? st.yKeys, st.seriesOrder, item);
         if (inputs.refusal) throw new Error(inputs.refusal);
-        const { x, y, fullX, xKeyUsed, yKeyUsed, fallback, sourceRows, rows } = inputs;
+        const { x, y, fullX, xKeyUsed, yKeyUsed, fallback, rows } = inputs;
         // x/y by dataset handle when the server holds it (lib/fitSource, P4 phase 3).
         const source = yKeyUsed === null || !rows ? undefined : { data: ds.data, xKey: xKeyUsed, yKey: yKeyUsed };
         const fitRows = source && rows ? rows() : [];
@@ -271,7 +271,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         // a cancel that produced zero peaks must not replace a good saved table
         // with an empty one.
         if (fitted.length > 0) publishFitResult(ds.id, result, "independent", {
-          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...(sourceRows ? { rowIds: sourceRows } : {}),
+          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });
         if (fitted.length > 0) overlayFitted(ds, fitted, { fullX, xKeyUsed, yKeyUsed, fallback });
         // A deliberate cancel with zero completed peaks isn't a failure to report.

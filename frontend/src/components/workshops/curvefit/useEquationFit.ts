@@ -37,14 +37,14 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { toast } from "../../../store/toasts";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
 import { analysisTargetDataset } from "../../../lib/analysisInputs";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendFitCurve } from "./useExtendFitCurve";
-import { fitRangeRefusal } from "../../../lib/fitRangeRule";
+import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
 
 export type { EquationParamRow };
 
@@ -153,9 +153,8 @@ export function useEquationFit(
   // panel on its own) the active worksheet and plotted channels apply.
   const fallbackActive = useActiveDataset();
   const datasets = useApp((s) => s.datasets);
-  const owner = useAnalysisSelection((s) => s.toolId);
-  const seed = useAnalysisSelection((s) => s.selection);
-  const item = owner === "curvefit" ? seed?.items[0] ?? null : null;
+  const seed = useAnalysisSelection((s) => toolSelectionOf(s, "curvefit"));
+  const item = seed?.items[0] ?? null;
   const active = analysisTargetDataset(datasets, fallbackActive?.id ?? null, item, seed?.source === "tool-default");
   const selected = item && item.datasetId === active?.id ? item : null; // never another sheet's roles
   const setFitOverlay = useApp((s) => s.setFitOverlay);
@@ -290,9 +289,7 @@ export function useEquationFit(
     if (!ds) return null;
     const state = useApp.getState();
     const currentSeed = useAnalysisSelection.getState();
-    const runSelection = currentSeed.toolId === "curvefit"
-      ? currentSeed.selection?.items.find((entry) => entry.datasetId === ds.id)
-      : undefined;
+    const runSelection = toolSelectionOf(currentSeed, "curvefit")?.items.find((entry) => entry.datasetId === ds.id);
     const runXKey = runSelection?.xKey ?? state.xKey;
     const runYKeys = runSelection?.yKeys ?? state.yKeys;
     const badRange = fitRangeRefusal(runSelection, ds.data.time.length);

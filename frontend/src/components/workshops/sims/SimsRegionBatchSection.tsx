@@ -14,7 +14,7 @@ import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { summaryX, summaryXNote, type SummaryXChoice } from "../../../lib/batchSummaryX";
 import type { Dataset } from "../../../lib/types";
-import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { commitBatchTable } from "../../../store/commitBatchTable";
 import { useApp } from "../../../store/useApp";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -41,14 +41,13 @@ interface Props {
 export default function SimsRegionBatchSection({ form, species, xUnit, formError }: Props) {
   const datasets = useApp((s) => s.datasets);
   const setStatus = useApp((s) => s.setStatus);
-  const owner = useAnalysisSelection((s) => s.toolId);
-  const selection = useAnalysisSelection((s) => s.selection);
+  const selection = useAnalysisSelection((s) => toolSelectionOf(s, TOOL));
   const [allowBlanks, setAllowBlanks] = useState(false);
   const selected = useMemo(() => {
-    if (owner !== TOOL || !selection) return [];
+    if (!selection) return [];
     const ids = new Set(selection.items.map((i) => i.datasetId));
     return datasets.filter((d) => ids.has(d.id));
-  }, [owner, selection, datasets]);
+  }, [selection, datasets]);
   const blockedReason = formError ?? depthUnitProblem(selected, xUnit);
   const settings = useMemo<RegionBatchSettings>(() => ({ form, species, xUnit, allowBlanks }), [form, species, xUnit, allowBlanks]);
   const runItem = useCallback(

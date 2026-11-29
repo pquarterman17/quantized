@@ -24,7 +24,7 @@
 //
 // Lazy: imported only by the after-mount panel chunk and the tools' own headers.
 
-import { useAnalysisSelection } from "../store/analysisSelection";
+import { toolSelectionOf, useAnalysisSelection } from "../store/analysisSelection";
 import { useFitModelStore } from "../store/fitModel";
 import { useFitYByXStore } from "../store/fitYByX";
 import { useProfilerStore } from "../store/profiler";
@@ -60,9 +60,8 @@ export function showOnPlot(datasetId: string): void {
  *  the plot (false for a pinned tool, which deliberately reads another one). */
 export function toolInputTarget(toolId: string): { datasetId: string | null; rebind: boolean } {
   const held = useAnalysisSelection.getState();
-  const handoff = held.toolId === toolId && held.selection && held.selection.source !== "tool-default"
-    ? held.selection.items[0]?.datasetId ?? null
-    : null;
+  const mine = toolSelectionOf(held, toolId);
+  const handoff = mine && mine.source !== "tool-default" ? mine.items[0]?.datasetId ?? null : null;
   const app = useApp.getState();
   const pinned = pinOf(app.windowLayout, toolRef(toolId));
   if (pinned && app.datasets.some((d) => d.id === pinned)) return { datasetId: pinned, rebind: false };
