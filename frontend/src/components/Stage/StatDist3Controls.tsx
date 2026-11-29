@@ -7,7 +7,7 @@
 
 import type { ReactNode } from "react";
 
-import { breaksApply } from "../../lib/statBreaks";
+import { yBreakRefusal } from "../../lib/statBreaks";
 import { resolveRug } from "../../lib/statCdf";
 import { useApp } from "../../store/useApp";
 import { LOLLIPOP_SORTS, LOLLIPOP_STATS, LOLLIPOP_WHISKERS, VIOLIN_MARKS, VIOLIN_SIDES } from "../../lib/plotviewSanitize";
@@ -161,17 +161,18 @@ function Controls({ st }: { st: StatStageState }) {
  *  left as a plot that quietly ignores them: the Stat Stage draws neither axis breaks nor an inset,
  *  and a faceted histogram has no rug (the export refuses it too). */
 export function variantNotes(
-  st: Pick<StatStageState, "mode" | "facetCol" | "dist2" | "groupCol" | "rug" | "fit">,
+  st: Pick<StatStageState, "mode" | "facetCol" | "dist2" | "groupCol" | "rug" | "fit"> & { draw?: StatStageState["draw"] },
   plot: { breaks: boolean; inset: boolean; yBreaks?: boolean },
 ): string[] {
   const variant = st.mode === "sideviolin" || st.mode === "lollipop" || st.mode === "paired" || (st.mode === "histogram" && st.dist2.histSplit && st.groupCol != null);
   const plainFacetHist = st.mode === "histogram" && st.facetCol != null;
-  if (!variant && !plainFacetHist) return [];
+  // A lone histogram is no variant, yet it can carry a saved Y break the export refuses: say so too.
+  if (!variant && !plainFacetHist) return plot.yBreaks && st.mode === "histogram" ? yBreakNotes(st) : [];
   const out: string[] = [];
   if (st.mode === "sideviolin" && st.dist2.violinSide === "split" && st.dist2.violinRain) out.push("Rain points are drawn beside a half violin only: none on a split violin.");
   if (st.mode === "lollipop" && st.dist2.lollipopStat !== "mean" && st.dist2.lollipopWhisker !== "none") out.push("Whiskers are drawn for the mean only: none on a median lollipop.");
   if (plainFacetHist && st.dist2.histPercent && !st.dist2.histStack) out.push("100 % needs the stacked histogram.");
-  if (plot.yBreaks && !yBreaksDrawn(st)) out.push(yBreakNote(st));
+  if (plot.yBreaks) out.push(...yBreakNotes(st));
   if (plot.breaks) out.push("This plot is not drawn with axis breaks: the breaks stay saved but do not apply here.");
   if (plot.inset) out.push("This plot is not drawn with an inset: the inset stays saved but does not apply here.");
   if (st.mode === "histogram" && st.facetCol != null && resolveRug(st.rug)) out.push("The rug is not drawn on a faceted histogram.");
@@ -179,16 +180,14 @@ export function variantNotes(
   return out;
 }
 
-/** Whether the plot's Y-axis breaks are drawn: the SAME predicate the canvas stamp and the export use
- *  (`lib/statBreaks.breaksApply`), and never on a facet grid (each panel is drawn alone). A histogram
- *  reaches here only as a split one (two or more groups: `variantNotes`). */
-function yBreaksDrawn(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): boolean {
-  return st.facetCol == null && breaksApply(st.mode, st.mode === "lollipop" && st.dist2.lollipopHoriz, st.mode === "histogram" ? 2 : 0);
-}
-
-function yBreakNote(st: Pick<StatStageState, "mode" | "facetCol" | "dist2">): string {
-  if (st.facetCol != null) return "The y-axis break stays saved but is not drawn on a facet grid.";
-  return "The y-axis break stays saved but is not drawn on a horizontal lollipop (its Y axis names the groups).";
+/** The reason the plot's saved Y-axis breaks are not drawn, if so: the SAME predicate the canvas stamp and the
+ *  export use (`lib/statBreaks.breaksApply`, through `yBreakRefusal`), with the same inputs: the facet grid and the
+ *  series the draw really has (a histogram of one series is refused, whatever the controls say). */
+function yBreakNotes(st: Pick<StatStageState, "mode" | "facetCol" | "dist2"> & { draw?: StatStageState["draw"] }): string[] {
+  const d = st.draw;
+  const series = st.mode !== "histogram" ? 0 : d?.mode === "histogram" ? (d.series?.length ?? 0) : null;
+  const why = yBreakRefusal(st.mode, st.facetCol != null, st.mode === "lollipop" && st.dist2.lollipopHoriz, series);
+  return why ? [why] : [];
 }
 
 /** Whether the focused plot carries axis breaks / an inset the variants cannot draw. */
