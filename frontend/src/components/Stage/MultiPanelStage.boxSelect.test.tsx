@@ -49,6 +49,7 @@ import { STACK_UNTRACEABLE, stackBoxRows } from "../../lib/stackBoxRows";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { useToasts } from "../../store/toasts";
+import { selectedBlock } from "../workshops/namedranges/nameBoxModel";
 import MultiPanelStage from "./MultiPanelStage";
 
 interface Box { x: [number, number]; y: [number, number] }
@@ -200,6 +201,24 @@ describe("a facet grid", () => {
       expect(useApp.getState().status).toContain("selected 3 rows in panel");
       expect(toasts()).toBe("");
       expect(ps[F.facet.level].series.length).toBe(3); // x and one series per level of `h`: the grid is really split
+    });
+
+    // Pass 20 U4: "the selection has gaps" is NOT a toast of the box. It is the worksheet Name box's hint for ANY selection that
+    // is not one block of rows (ROW_RANGE_CONTRACT 5.5, refused when naming it). The box raises no toast (above), and the Name
+    // box reads the SAME sheet rows the box selected: it warns exactly when those rows have a gap in the sheet, and not when
+    // they are one block. A grid split by a group over an interleaved sheet really selects gapped rows.
+    it("leaves the Name box to say 'gaps' only when the selected sheet rows really have a gap", async () => {
+      const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "hide" });
+      const [a, b] = corners(ps[F.facet.level], F.facet.box);
+      drag(ps[F.facet.level], a, b);
+      await waitFor(() => expect(selected()).toEqual(F.facet.rows));
+      const hint = (rows: readonly number[]) => selectedBlock({ cell: null, rows: new Set(rows), cols: new Set(), width: 2 });
+      const rows = selected() ?? [];
+      const gapped = rows.some((r, i) => i > 0 && r !== rows[i - 1] + 1); // numpy's rows, by hand
+      expect("reason" in (hint(rows) ?? {})).toBe(gapped);
+      expect(hint([4, 5, 6])).toEqual({ cols: [0, 1], rows: { from: 4, to: 6 } }); // one block: no warning
+      expect(hint([2, 3, 6])).toEqual({ reason: "the selection has gaps (rows 3-4, 7): use Extract rows, or Exclude others" });
+      expect(toasts()).toBe("");
     });
 
     it("a neighbouring panel selects its own rows, and the plot's row window offsets them", async () => {
