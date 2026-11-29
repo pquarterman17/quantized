@@ -41,6 +41,10 @@ import { useFacetEncoding } from "../Stage/useFacetEncoding";
 import { useGreyedFacets } from "../Stage/useGreyedFacets";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { stackDataset } from "../Stage/stackRows";
+import FacetRefusalNote, { facetGridRefusal, withNoteStrip } from "../Stage/FacetRefusalNote";
+import { facetPanelsOf } from "../../lib/composition";
+import { droppedRows } from "../../lib/rowstate";
+import { plainTextStyles } from "../../lib/facetTextRefusal";
 import { useMultiPanelStage } from "../Stage/useMultiPanelStage";
 import { useStatStage } from "../Stage/useStatStage";
 
@@ -169,6 +173,9 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     view.xKey, view.yKeys, view.seriesLabels, view.seriesStyles, excludedDisplay,
   );
   const shown = useGreyedFacets(composition, rows, view.facetKey, view.xKey, excludedDisplay);
+  // The focused stage's ONE refusal (`facetGridRefusal`), same inputs: a refused grid draws plain markers and says so.
+  const { refusal, note } = facetGridRefusal(facetPanelsOf(shown), { split: !!encodedFacets || view.groupKey !== null, grey: excludedDisplay === "grey" && droppedRows(rows).size > 0 }, view.seriesStyles);
+  const gridStyles = useMemo(() => (refusal === null ? view.seriesStyles : plainTextStyles(view.seriesStyles)), [refusal, view.seriesStyles]);
   const rampedStyles = useRampedStyles(view, dataset, document); // G1: the gradient, as the flat plot
   const breakSeriesStyles = useBreakSeriesStyles(useWindowCycles(view, document), composition, rows, { ...view, seriesStyles: rampedStyles });
   const stackActive = useMemo(() => stackDataset(dataset, composition === null ? view.rowRange : null), [dataset, composition, view.rowRange]); // the rows the flat plot draws
@@ -189,7 +196,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     baseLineWidth: canvasLineWidth(view.plotTemplate, defaultLineWidth),
     defaultTrace,
     refLines: view.refLines,
-    seriesStyles: view.seriesStyles,
+    seriesStyles: gridStyles,
     breakSeriesStyles,
     seriesLabels: view.seriesLabels,
     xKey: view.xKey,
@@ -208,5 +215,10 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     bg,
     ensureBookData,
   });
-  return <div ref={hostRef} style={hostStyle} />;
+  return (
+    <>
+      <div ref={hostRef} style={withNoteStrip(hostStyle, note)} />
+      <FacetRefusalNote note={note} />
+    </>
+  );
 }
