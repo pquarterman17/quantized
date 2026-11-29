@@ -16,10 +16,11 @@ export default function SeasonalInputs({ t }: { t: StatsTestsState }) {
   const rt = t.params.rowt;
   const set = (patch: Partial<RowTParams>) => t.setParams({ rowt: { ...rt, ...patch } });
   const opts = t.columns.map((c) => ({ value: String(c.index), label: c.label }));
-  const pick = (label: string, value: number, onPick: (i: number) => void) => (
+  const groupOpts = t.groupColumns.map((c) => ({ value: String(c.index), label: c.label })); // CSV text columns can hold season labels
+  const pick = (label: string, value: number, onPick: (i: number) => void, options = opts) => (
     <div style={{ flex: "1 1 110px", minWidth: 0 }}>
       <label className="qzk-field-lbl">{label}</label>
-      <Select aria-label={label} options={opts} value={String(value)} onChange={(e) => onPick(Number(e.target.value))} />
+      <Select aria-label={label} options={options} value={String(value)} onChange={(e) => onPick(Number(e.target.value))} />
     </div>
   );
   return (
@@ -34,7 +35,7 @@ export default function SeasonalInputs({ t }: { t: StatsTestsState }) {
           onChange={(e) => set({ seasonFrom: e.target.value as SeasonFrom })} />
       </div>
       {rt.seasonFrom === "column" ? (
-        <div style={row}>{pick("Season column", t.sel.byCol, (byCol) => t.setSel({ byCol }))}</div>
+        <div style={row}>{pick("Season column", t.sel.byCol, (byCol) => t.setSel({ byCol }), groupOpts)}</div>
       ) : (
         <div style={{ marginTop: 8 }}>
           <label className="qzk-field-lbl">Period P</label>

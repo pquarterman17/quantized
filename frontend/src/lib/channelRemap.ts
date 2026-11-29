@@ -76,6 +76,7 @@ import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
 import { CELL_NOTES_KEY } from "./rowSidecars";
+import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 
 /** One column-count change: a plain number is the REMOVED column (every
@@ -95,6 +96,7 @@ export interface ColumnMove {
  *  column. `null` = the index WAS the removed column and the caller must drop
  *  it; a move never returns `null`. */
 export function remapChannel(c: number, shift: ColumnShift): number | null {
+  if (c >= TEXT_FACET_BASE) return c; // a text-column facet key (lib/textFacet.ts) is no channel number
   if (typeof shift !== "number" && "from" in shift) {
     const { from, to } = shift;
     if (c === from) return to;

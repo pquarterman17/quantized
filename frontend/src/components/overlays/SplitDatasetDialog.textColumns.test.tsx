@@ -1,8 +1,7 @@
 // A plain `id,grp,sub,val` CSV: "Split by column value" offers the text columns the importer left in
 // `metadata.text_columns`. Driven through the real dialog (pick the column, Split into N datasets); the
 // children's rows are compared with pandas (`df.groupby("grp")`), named by the text, and carry the
-// sheet's own columns (no appended text channel). "Facet by column" lists them too and says why it
-// cannot facet by one.
+// sheet's own columns (no appended text channel). "Facet by column" lists them and facets by one.
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,13 +56,12 @@ describe("Split by column value on a CSV text column", () => {
 });
 
 describe("Facet by column on a CSV text column", () => {
-  it("lists grp and sub and refuses the pick with the reason, never faceting by another column", async () => {
+  it("lists grp and sub and facets by the picked text column (panels in MultiPanelStage.textFacet.test.tsx)", async () => {
     vi.mocked(askParams).mockResolvedValue({ column: "grp" });
     await runFacetByColumn(useApp.getState);
     const field = vi.mocked(askParams).mock.calls[0]![1][0] as { options: string[] };
     expect(field.options).toEqual(["val", "id", "grp", "sub"]);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining("text column"), "info");
-    expect(useApp.getState().composition).toBeNull();
-    expect(useApp.getState().facetKey ?? null).toBeNull();
+    expect(useApp.getState().composition).toMatchObject({ kind: "facet" });
+    expect(useApp.getState().facetKey).toBeGreaterThanOrEqual(1_000_000);
   });
 });

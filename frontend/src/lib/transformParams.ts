@@ -112,6 +112,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
       return {
         op: "split",
         col: num("col"),
+        ...(typeof raw.colName === "string" ? { colName: raw.colName } : {}),
         tolerance: typeof tolerance === "number" && Number.isFinite(tolerance) ? tolerance : null,
       };
     }

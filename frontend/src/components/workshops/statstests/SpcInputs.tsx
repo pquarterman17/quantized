@@ -40,9 +40,10 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
       {r.label}
     </Checkbox>
   );
-  const pickCol = (label: string, value: number, onPick: (i: number) => void) => (
+  const groupCols = t.groupColumns.map((c) => ({ value: String(c.index), label: c.label })); // CSV text columns can hold subgroup names
+  const pickCol = (label: string, value: number, onPick: (i: number) => void, options = cols) => (
     <Field label={label}>
-      <Select aria-label={label} options={cols} value={String(value)} onChange={(e) => onPick(Number(e.target.value))} />
+      <Select aria-label={label} options={options} value={String(value)} onChange={(e) => onPick(Number(e.target.value))} />
     </Field>
   );
   const num = (label: string, value: number | null, onValue: (v: number | undefined) => void, width = 80) => (
@@ -78,7 +79,7 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
           </Field>
           {p.subgroupMode === "size"
             ? num("Subgroup size", p.subgroupSize, (v) => v != null && set({ subgroupSize: Math.round(v) }))
-            : pickCol("Subgroup column", t.sel.byCol, (byCol) => t.setSel({ byCol }))}
+            : pickCol("Subgroup column", t.sel.byCol, (byCol) => t.setSel({ byCol }), groupCols)}
           {!isChart && (
             <Field label="Within sigma">
               <Select aria-label="Within sigma" options={opt(SPC_SIGMA_OPTIONS)} value={p.sigmaMethod}
