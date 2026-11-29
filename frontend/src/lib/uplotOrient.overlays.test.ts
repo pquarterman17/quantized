@@ -187,6 +187,17 @@ describe("orientPlugins on a turned plot", () => {
     expect(Math.abs(t!.at[1] - dy(5))).toBeLessThan(60);
   });
 
+  it("an annotation near the top of a tall canvas is not culled: the bound is tested in canvas pixels, not in the view's frame", () => {
+    // A 300 x 900 canvas: the upright view runs 900 px along its x, so an anchor at the top (X = 10, canvas y = 50) sits at view
+    // x = 400, which is past the canvas WIDTH (300) although it is well inside the canvas.
+    const { u, rec } = turnedPlot();
+    (u.ctx as unknown as { canvas: { width: number; height: number } }).canvas = { width: 300, height: 900 };
+    draw(annotationPlugin([{ id: "t", x: 10, y: 50, text: "Top" }, { id: "o", x: 5, y: 99, text: "Gone" }], "#000", "12px sans-serif"), u);
+    expect(rec.texts.some((x) => x.s.includes("Top"))).toBe(true);
+    expect(rec.points).toHaveLength(1); // the anchor at canvas x = 396 is off the 300 px canvas: culled, as before
+    expect(rec.points[0][1]).toBeCloseTo(dy(10));
+  });
+
   it("the cursor readout reads the data index, unchanged by the turn", () => {
     const { u } = turnedPlot();
     let got: unknown = null;
