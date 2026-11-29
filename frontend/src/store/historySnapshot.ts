@@ -13,7 +13,6 @@ import type { BreakComposition, SpatialComposition } from "../lib/composition";
 import { hydrateView, navigationView, snapshotView, type NavigationView, type PlotView, type PlotWindow } from "../lib/plotview";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow, windowsWithLiveFit } from "./windowDocuments";
 import { takesNav } from "./historyNav";
-import { trashPatch } from "./historyTrash";
 import { focusTransientReset } from "./windows";
 import { overlaysNow } from "./windowOverlaysLazy";
 import type { LibrarySelection } from "./libraryPanel";
@@ -194,7 +193,6 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
   // never written back to its record). Each window keeps its own.
   return {
     ...fields,
-    ...trashPatch(s, snap), // a Trash restore's undo/redo (store/historyTrash.ts)
     ...hydrateView(view),
     ...(ownNav ? {} : liveNavigation(s, snap.plotWindows.find((w) => w.id === snap.focusedWindowId))),
     expandedFolders: restoredExpandedFolders(s, snap),

@@ -131,13 +131,6 @@ const DEFAULT_OUTPUT: FigureOutputSettings = {
   filename: null,
 };
 
-/** `{ frozenAt }` when `data` carries a parseable date, else `{}`: a bad value never reaches the Library. A live
- *  document never has one (it is only ever spread beside a snapshot). */
-function frozenAtOf(data: { frozenAt?: unknown }): { frozenAt?: string } {
-  const at = data.frozenAt;
-  return typeof at === "string" && Number.isFinite(Date.parse(at)) ? { frozenAt: at } : {};
-}
-
 function clone<T>(value: T): T {
   return structuredClone(value);
 }
@@ -203,7 +196,7 @@ export function createFigureDocument(input: CreateFigureDocumentInput): FigureDo
       errors: input.errors ? clone([...input.errors]) : legacyErrorBindings(errKeys),
       ...(input.encoding === undefined ? {} : { encoding: clone(input.encoding) }),
     },
-    data: data.snapshot === undefined ? { mode: data.mode } : { mode: data.mode, snapshot: clone(data.snapshot), ...frozenAtOf(data) },
+    data: data.snapshot === undefined ? { mode: data.mode } : { ...data, snapshot: clone(data.snapshot) },
     plot: {
       mark: input.mark ?? "line",
       view,
@@ -452,7 +445,7 @@ export function sanitizeFigureDocument(value: unknown): FigureDocument | null {
     name: value.name,
     bindings,
     data: mode === "frozen"
-      ? { mode, snapshot: frozenSnapshot!, ...frozenAtOf(value.data) }
+      ? { mode, snapshot: frozenSnapshot!, ...(typeof value.data.frozenAt === "string" ? { frozenAt: value.data.frozenAt } : {}) }
       : { mode },
     plot: {
       mark,

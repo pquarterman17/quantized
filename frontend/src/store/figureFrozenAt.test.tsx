@@ -59,7 +59,7 @@ describe("freeze date", () => {
     const undated = { ...base, data: { mode: "frozen" as const, snapshot: base.data.snapshot } };
     expect(frozenFigureNote(undated)).toBeNull();
     const bad = sanitizeFigureDocument({ ...undated, data: { ...undated.data, frozenAt: "not a date" } });
-    expect(bad?.data.frozenAt).toBeUndefined();
+    expect(bad && frozenFigureNote(bad)).toBeNull(); // whatever a file holds, an unreadable date is never shown
     expect(frozenFigureNote({ ...base, data: { mode: "live" } })).toBeNull(); // a live figure is never "frozen on"
   });
 

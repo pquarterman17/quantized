@@ -224,11 +224,21 @@ describe("trash slice — dataset (unchanged behaviour, P3.7 return-envelope upd
     expect(useApp.getState().trash.map((e) => `${e.kind}:${(e as DatasetTrashEntry).dataset.id}`)).toEqual(["dataset:a"]);
     useApp.getState().redo();
     expect(useApp.getState().datasets.map((d) => d.id).sort()).toEqual(["a", "b"]);
-    expect(useApp.getState().trash).toHaveLength(0);
-    // and the entry that came back by undo can be restored again
-    useApp.getState().undo();
+    // Redo is the ordinary snapshot restore: the entry stays in the Trash beside the live object (as after undoing a
+    // delete); restoring it finds the id live and only drops it, never a duplicate.
     expect((await useApp.getState().restoreFromTrash("dataset:a")).ok).toBe(true);
     expect(useApp.getState().datasets.map((d) => d.id).sort()).toEqual(["a", "b"]);
+    expect(useApp.getState().trash).toHaveLength(0);
+  });
+
+  it("a purge made after the restore stays purged when the restore is undone", async () => {
+    useApp.getState().removeDataset("a");
+    useApp.getState().removeDataset("b");
+    await useApp.getState().restoreFromTrash("dataset:a");
+    expect(useApp.getState().trash.map(trashEntryId)).toEqual(["dataset:b"]);
+    useApp.getState().purgeTrash("dataset:b"); // permanent
+    useApp.getState().undo(); // undo the restore
+    expect(useApp.getState().trash.map(trashEntryId)).toEqual(["dataset:a"]); // a is back, b is NOT resurrected
   });
 
   it("a refused restore records no undo step", async () => {
