@@ -33,6 +33,9 @@ const REFUSED: [string, string][] = [
   ["make_date(2024, 13, 1)", "make_date(): month must be a whole number from 1 to 12"],
   ["make_date(0, 1, 1)", "make_date(): year must be a whole number from 1 to 9999"],
   ["make_date(2024, 2, 30)", "make_date(): that month has no such day"],
+  ["make_date(2023, 2, 29)", "make_date(): that year is not a leap year, so February has no 29th"],
+  ["make_date(1900, 2, 29)", "make_date(): that year is not a leap year, so February has no 29th"],
+  ["make_date(2100, 2, 29)", "make_date(): that year is not a leap year, so February has no 29th"],
   ["make_date(2024, 1, 1, 24)", "make_date(): hour must be a whole number from 0 to 23"],
   ["make_date(2024, 1, 1, 0, 60)", "make_date(): minute must be a whole number from 0 to 59"],
   ["make_date(2024, 1, 1, 0, 0, 60)", "make_date(): second must be 0 or more and below 60"],
@@ -58,6 +61,9 @@ describe("constantArgumentRefusal for the text and date functions", () => {
     'len(left(col("T"), 2))',
     'len(mid(col("T"), 2, 3))',
     "make_date(2024, 2, 29)",
+    "make_date(2000, 2, 29)", // divisible by 400: a leap year
+    "make_date(2023, 2, 28)",
+    "make_date(A, 2, 29)", // the year is a column: some rows are leap years, so one bad cell stays a blank
     "make_date(2024, 12, 31, 23, 59, 59.5)",
     "weeknum(A, 2, 2)",
     "len(monthname(A, 2))", // an unknown style is Origin's documented empty text: a value, not an error
