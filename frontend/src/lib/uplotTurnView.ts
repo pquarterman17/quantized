@@ -20,6 +20,15 @@ export function isTurned(u: uPlot): boolean {
   return u.scales?.x?.ori === 1; // a stand-in plot may have no scales
 }
 
+/** The point of the upright VIEW (`view`, from `uprightView`) that lands on canvas pixel (x, y): the inverse of the
+ *  view's canvas transform (view (vx, vy) -> canvas (e - vy, f - vx)). A page-anchored object is a canvas fraction, so
+ *  its layout is placed through this and stays where it is on the page when the plot turns (`view.bbox` is the
+ *  plot's with width and height swapped, hence the crossed reads). */
+export function canvasToView(view: Pick<uPlot, "bbox">, x: number, y: number): { x: number; y: number } {
+  const { left, top, width, height } = view.bbox;
+  return { x: left + top + width - y, y: left + top + height - x };
+}
+
 /** An upright view of turned plot `u` for one draw hook (module notes). */
 export function uprightView(u: uPlot): uPlot {
   const { bbox, matrix } = turnedFrame(u);

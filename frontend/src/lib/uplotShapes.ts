@@ -27,8 +27,7 @@ import type uPlot from "uplot";
 
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
-import { handlesInCanvas, overlayFrame, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
-import { turnedPlot } from "./uplotPointer";
+import { handlesInCanvas, overlayFrame, reshapeHandle, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
 import { pointerVal } from "./uplotPointerPx";
 import { drawArrowhead } from "./arrowhead";
 import {
@@ -38,8 +37,9 @@ import {
   shapeReshapeFields,
 } from "./shapeHit";
 import type { Shape } from "./types";
-import { armOf, defaultMeasureWidth, drawMeasureShape, drawnExtras, isMeasureKind, snapDraw } from "./uplotMeasureShapes";
-import { canvasPxToPageXY, clampPageXY, clampToCanvas, pageXYToCanvasPx } from "./annotationGeometry";
+import { armOf, defaultMeasureWidth, drawMeasureShape, isMeasureKind } from "./uplotMeasureShapes";
+import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
+import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx } from "./annotationGeometry";
 
 /** Default whole-shape opacity (fill AND stroke, ONE knob — MAIN #27) when
  *  the shape carries no explicit override: 1 for line/arrow (a mark should
@@ -90,15 +90,15 @@ export interface ShapeLayout {
   y3?: number;
 }
 export function shapeLayout(
-  u: Pick<uPlot, "valToPos" | "ctx" | "bbox">,
+  u: Pick<uPlot, "valToPos" | "ctx" | "bbox"> & Partial<Pick<uPlot, "scales">>,
   shape: Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3" | "anchor">,
 ): ShapeLayout | null {
   if (![shape.x1, shape.y1, shape.x2, shape.y2].every(Number.isFinite)) return null;
   if (shape.anchor === "page") {
     const canvasW = u.ctx.canvas?.width ?? u.bbox.left + u.bbox.width;
     const canvasH = u.ctx.canvas?.height ?? u.bbox.top + u.bbox.height;
-    const p1 = pageXYToCanvasPx({ x: shape.x1, y: shape.y1 }, canvasW, canvasH);
-    const p2 = pageXYToCanvasPx({ x: shape.x2, y: shape.y2 }, canvasW, canvasH);
+    const p1 = pageViewPx(u, pageXYToCanvasPx({ x: shape.x1, y: shape.y1 }, canvasW, canvasH));
+    const p2 = pageViewPx(u, pageXYToCanvasPx({ x: shape.x2, y: shape.y2 }, canvasW, canvasH));
     return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
   }
   return {
@@ -171,7 +171,7 @@ export interface ShapeAnchorConversion {
   y2: number;
 }
 export function shapeAnchorConversions(
-  u: Pick<uPlot, "ctx" | "posToVal" | "root" | "over">,
+  u: Pick<uPlot, "ctx" | "posToVal" | "root" | "over"> & Partial<Pick<uPlot, "scales">>,
   layout: ShapeLayout,
 ): { toPage: ShapeAnchorConversion; toData: ShapeAnchorConversion } {
   const canvasW = u.ctx.canvas?.width ?? 0;
@@ -183,14 +183,10 @@ export function shapeAnchorConversions(
   const frame = { width: canvasW, height: canvasH };
   const o1 = canvasToOverCss({ x: layout.x1, y: layout.y1 }, frame, rootRect, overRect);
   const o2 = canvasToOverCss({ x: layout.x2, y: layout.y2 }, frame, rootRect, overRect);
+  const [d1, d2] = [overCssToData(u, o1), overCssToData(u, o2)]; // a turned plot reads X down the side
   return {
     toPage: { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y },
-    toData: {
-      x1: u.posToVal(o1.x, "x"),
-      y1: u.posToVal(o1.y, "y"),
-      x2: u.posToVal(o2.x, "x"),
-      y2: u.posToVal(o2.y, "y"),
-    },
+    toData: { x1: d1.x, y1: d1.y, x2: d2.x, y2: d2.y },
   };
 }
 
@@ -240,7 +236,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
   // pattern as annotationPlugin's `dragMove`/`dragResize`.
   let dragMove: { id: string; x1: number; y1: number; x2: number; y2: number } | null = null;
   let dragReshape: { id: string; patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">> } | null = null;
-  let drawLive: { kind: Shape["kind"] | "textbox"; x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number } | null = null;
+  let drawLive: DrawLive | null = null;
   let destroyed = false;
 
   const redrawSoon = (u: uPlot) =>
@@ -307,45 +303,10 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                 (e: MouseEvent) => {
                   if (e.button !== 0 || !o?.drawKind) return;
                   e.preventDefault();
-                  // stopImmediatePropagation (not just stopPropagation): annotationPlugin
-                  // may ALSO listen on this same root (draw-a-new-shape mode can be
-                  // active while the pointer tool + existing annotations are present) —
-                  // plain stopPropagation() does NOT stop a sibling listener on the SAME
-                  // node (bug-hunt Bug 1), so an in-progress shape draw could otherwise
-                  // deselect an annotation on every mousedown.
+                  // stopImmediatePropagation (not just stopPropagation): annotationPlugin may ALSO listen on this same
+                  // root, and plain stopPropagation() does NOT stop a sibling listener on the SAME node (bug-hunt Bug 1).
                   e.stopImmediatePropagation();
-                  const kind = o.drawKind;
-                  const rect = root.getBoundingClientRect();
-                  const overRect = over.getBoundingClientRect();
-                  const downOver = { x: e.clientX - overRect.left, y: e.clientY - overRect.top };
-                  const down = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-                  const startX = u.posToVal(downOver.x, "x");
-                  const startY = u.posToVal(downOver.y, "y");
-                  drawLive = { kind, x1: startX, y1: startY, x2: startX, y2: startY };
-                  u.redraw();
-                  const onMoveEv = (ev: MouseEvent) => {
-                    const nowX = ev.clientX - overRect.left;
-                    const nowY = ev.clientY - overRect.top;
-                    drawLive = { kind, x1: startX, y1: startY, ...snapDraw(u, kind, startX, startY, u.posToVal(nowX, "x"), u.posToVal(nowY, "y")) };
-                    u.redraw();
-                  };
-                  const onUp = (ev: MouseEvent) => {
-                    document.removeEventListener("mousemove", onMoveEv);
-                    document.removeEventListener("mouseup", onUp);
-                    const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-                    // "textbox" commits on ANY click (a point placement); a
-                    // real shape kind needs actual drag travel — a plain
-                    // click leaves the mode active for a retry.
-                    const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
-                    if (drawLive && (kind === "textbox" || moved)) {
-                      o.onDrawCommit?.(kind, drawLive.x1, drawLive.y1, drawLive.x2, drawLive.y2, drawnExtras(kind, drawLive));
-                    }
-                    drawLive = null;
-                    u.redraw();
-                    redrawSoon(u);
-                  };
-                  document.addEventListener("mousemove", onMoveEv);
-                  document.addEventListener("mouseup", onUp);
+                  runShapeDraw(u, e, o.drawKind, { setLive: (d) => (drawLive = d), commit: o.onDrawCommit, redrawSoon });
                 },
                 { capture: true },
               );
@@ -400,7 +361,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     // sibling listener on the same root.
                     e.stopImmediatePropagation();
                     const s = shapes.find((x) => x.id === selId)!;
-                    const { xField, yField } = shapeReshapeFields(s.kind, handleIdx);
+                    const { xField, yField } = shapeReshapeFields(s.kind, reshapeHandle(overlayFrame(u), s, handleIdx));
                     const overRect = over.getBoundingClientRect();
                     const onMoveEv = (ev: MouseEvent) => {
                       const patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">> = {};
@@ -416,7 +377,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                         // drag can't commit coords unreachable by a later click
                         // (mirrors annotationPlugin's dot-drag clamp — shared
                         // via uplotOverlays.clampToCanvas).
-                        const c = clampToCanvas(u, pointerVal(u, overRect, ev, "x"), pointerVal(u, overRect, ev, "y"));
+                        const c = clampToCanvas(u, pointerVal(u, overRect, ev, "x"), pointerVal(u, overRect, ev, "y"), 6, { root: rect, over: overRect });
                         patch[xField] = c.x;
                         patch[yField] = c.y;
                       }
@@ -462,6 +423,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   const s = shapes.find((x) => x.id === hit)!;
                   dragMove = { id: hit, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 };
                   const overRect = over.getBoundingClientRect();
+                  const gesture = { root: rect, over: overRect }; // read before the rebuild a selection causes
                   const onMoveEv = (ev: MouseEvent) => {
                     if (s.anchor === "page") {
                       const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
@@ -482,8 +444,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     // off-canvas drag can't commit coords unreachable by a
                     // later click (mirrors the page-anchor branch above,
                     // which already clamps c1/c2 independently via clampPageXY).
-                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData);
-                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData);
+                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData, 6, gesture);
+                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData, 6, gesture);
                     dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
                     u.redraw();
                   };
@@ -507,7 +469,6 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
               root.addEventListener(
                 "contextmenu",
                 (e: MouseEvent) => {
-                  if (turnedPlot(u)) return; // its page/data conversion reads upright frames: no object menu on a turned plot
                   const rect = root.getBoundingClientRect();
                   const p = canvasPointer(rect, e.clientX - rect.left, e.clientY - rect.top);
                   const gs = geoms();

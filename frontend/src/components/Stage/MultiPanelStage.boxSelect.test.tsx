@@ -3,7 +3,7 @@
 // panel's own data coordinates, with the sheet's excluded rows removed and a row window's offset applied
 // (`tests/fixtures/wire/box_select_panels.json`, kept honest by `tests/test_box_select_panels_fixture.py`).
 // A per-channel stack names the sheet rows from each panel's own payload (verified); a grid that greys excluded rows
-// or one split by a group refuses with its reason.
+// refuses with its reason; one split by a group names its rows through each panel's own `rowIds`, verified.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,6 +64,11 @@ const sheet = (x: number[], y: number[], g?: number[], excluded?: number[]): Dat
   data: { time: x, values: y.map((v, i) => (g ? [v, g[i]] : [v])), labels: g ? ["y", "g"] : ["y"], units: g ? ["", ""] : [""], metadata: {} },
 });
 const facetSheet = () => sheet(F.facet.x, F.facet.y, F.facet.g, F.facet.excluded);
+/** The same sheet with a third column `h` (row parity) to Group by: two encoded series per panel, one per level of `h`. */
+const groupedSheet = (): Dataset => {
+  const d = facetSheet();
+  return { ...d, data: { ...d.data, values: d.data.values.map((v, r) => [...v, r % 2]), labels: [...d.data.labels, "h"], units: [...d.data.units, ""] } };
+};
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const panels = () => created as uPlot[];
@@ -101,9 +106,12 @@ async function mountFacet(ds: Dataset, extra: Record<string, unknown> = {}) {
   useApp.setState({ datasets: [ds], activeId: "d", facetKey: 1, yKeys: [0], xKey: null, stackMode: true, plotTool: "select", ...extra });
   const composition = facetCompositionFromBinding(windowedDataset(ds, rowRange), 1, null, [0]);
   render(<MultiPanelStage composition={composition} />);
-  await waitFor(() => expect(panels().length).toBe(3));
+  // A split grid rebuilds its panels once the encoding module has loaded: take the live ones.
+  const live = () => panels().filter((u) => u.root.isConnected);
+  await waitFor(() => expect(live().length).toBe(3));
+  if (extra.groupKey != null) await waitFor(() => expect(live().map((u) => u.series.length >= 3)).toEqual([true, true, true])); // the encoding module has loaded
   await tick();
-  return panels().map(lay);
+  return live().map(lay);
 }
 
 beforeAll(() => loadToolPlugins());
@@ -183,12 +191,33 @@ describe("a facet grid", () => {
   });
   });
 
-  it("a grid split by a group refuses, with its reason, and selects nothing", async () => {
-    const ps = await mountFacet(facetSheet(), { groupKey: 1, excludedDisplay: "hide" });
-    const [a, b] = corners(ps[F.facet.level], F.facet.box);
-    drag(ps[F.facet.level], a, b);
-    await waitFor(() => expect(toasts()).toContain("split by a group or an encoding"));
-    expect(selected()).toBeUndefined();
+  describe("split by a group (one encoded series per level, panels named by `rowIds`)", () => {
+    it("a box in one panel selects the same rows as the unsplit grid, as numpy finds them", async () => {
+      const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "hide" });
+      const [a, b] = corners(ps[F.facet.level], F.facet.box);
+      drag(ps[F.facet.level], a, b);
+      await waitFor(() => expect(selected()).toEqual(F.facet.rows));
+      expect(useApp.getState().status).toContain("selected 3 rows in panel");
+      expect(toasts()).toBe("");
+      expect(ps[F.facet.level].series.length).toBe(3); // x and one series per level of `h`: the grid is really split
+    });
+
+    it("a neighbouring panel selects its own rows, and the plot's row window offsets them", async () => {
+      const win = { from: F.facet.window.from, to: F.facet.window.to };
+      const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "hide", rowRange: win });
+      const [a, b] = corners(ps[F.facet.level], F.facet.box);
+      drag(ps[F.facet.level], a, b);
+      await waitFor(() => expect(selected()).toEqual(F.facet.window.rows));
+    });
+
+    it("a panel that greys an excluded row keeps the refusal, with its reason, and selects nothing", async () => {
+      const level = F.facet.g[F.facet.excluded[0]];
+      const ps = await mountFacet(groupedSheet(), { groupKey: 2, excludedDisplay: "grey" });
+      const [a, b] = corners(ps[level], F.facet.box);
+      drag(ps[level], a, b);
+      await waitFor(() => expect(toasts()).toContain("couldn't select those points"));
+      expect(selected()).toBeUndefined();
+    });
   });
 });
 

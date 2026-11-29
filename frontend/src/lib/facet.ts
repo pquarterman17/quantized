@@ -48,6 +48,9 @@ export interface FacetPanel {
   /** Plan item 24: the rows of the data the panels were cut from (`facetSlices`'s `rows`) behind the payload's rows,
    *  so a per-point text symbol can read its row's text. Absent on hand-built panels (no per-point text). */
   rows?: readonly number[];
+  /** An ENCODED panel's (a grid split by a group or an encoding) dataset rows behind its points: `rowIds[j]` is the row
+   *  of the dataset the panels were built over (`lib/encodedPanelRows.ts` checks it point by point). */
+  rowIds?: readonly number[];
   /** `rows` index the data's OWN rows, not its analysis view: a panel that greys the excluded rows draws every row of
    *  its level (`lib/facetExcluded.greyFacetPanels`). */
   full?: true;

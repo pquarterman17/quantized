@@ -3,7 +3,8 @@
 // handlers read the raw canvas, so a hit test must compare the pointer with where the draw lands: the layout is made
 // through the SAME view, then each point goes through the view's canvas transform (`at`). On an upright plot `at` is
 // the identity and the view is the plot, so nothing changes there. A PAGE-anchored object is not drawn from a data
-// position on a turned plot (its fractions are canvas fractions, not view ones): it is left out, never grabbed.
+// position on a turned plot (its fractions are canvas fractions, not view ones): its layout is placed through
+// `canvasToView`, so it stays put on the page and is grabbed where it is drawn.
 import type uPlot from "uplot";
 
 import { annotationBox, type AnnotationLayout } from "./annotationGeometry";
@@ -40,7 +41,7 @@ export function annotationHit(l: AnnotationLayout, fr: OverlayFrame): Annotation
 }
 
 type Pts = { x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number };
-type Shapish = { id: string; kind: ShapeGeom["kind"]; anchor?: string };
+type Shapish = { id: string; kind: ShapeGeom["kind"] };
 
 /** A shape's two (or three) points through `at`: its canvas geometry for the body hit test. */
 function shapeCanvasPoints(l: Pts, fr: OverlayFrame): Pts {
@@ -50,7 +51,7 @@ function shapeCanvasPoints(l: Pts, fr: OverlayFrame): Pts {
 }
 
 /** Every shape's hit geometry: `geom` in canvas px, `view` in the layout's own frame (its handles keep the order
- *  `shapeReshapeFields` names). Skips a shape with no layout, and a page-anchored one on a turned plot. */
+ *  `shapeReshapeFields` names). Skips a shape with no layout. */
 export function shapeGeoms<S extends Shapish>(
   u: uPlot,
   shapes: readonly S[],
@@ -59,7 +60,7 @@ export function shapeGeoms<S extends Shapish>(
   const fr = overlayFrame(u);
   const out: { id: string; geom: ShapeGeom; view: ShapeGeom }[] = [];
   for (const s of shapes) {
-    const l = fr.turned && s.anchor === "page" ? null : layout(fr.lu, s);
+    const l = layout(fr.lu, s);
     if (l) out.push({ id: s.id, view: { id: s.id, kind: s.kind, ...l }, geom: { id: s.id, kind: s.kind, ...shapeCanvasPoints(l, fr) } });
   }
   return out;
@@ -68,3 +69,11 @@ export type ShapeGeoms = ReturnType<typeof shapeGeoms>;
 
 /** `handles` (laid out in the view's frame, so each keeps its index for `shapeReshapeFields`) in canvas px. */
 export const handlesInCanvas = (handles: { x: number; y: number }[], fr: OverlayFrame) => handles.map((h) => fr.at(h.x, h.y));
+
+/** The handle whose fields a drag patches. A page-anchored rect or ellipse on a turned plot has its corners laid out
+ *  through the view, where a corner's view x comes from the stored Y (the view is the canvas turned), so the
+ *  corners that mix one endpoint's x with the other's y (handles 1 and 3) trade places; the rest keep theirs. */
+export function reshapeHandle(fr: OverlayFrame, s: { kind: ShapeGeom["kind"]; anchor?: string }, handle: number): number {
+  const corner = s.kind === "rect" || s.kind === "ellipse";
+  return fr.turned && s.anchor === "page" && corner && handle % 2 === 1 ? 4 - handle : handle;
+}

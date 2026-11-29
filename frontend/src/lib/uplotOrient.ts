@@ -79,7 +79,7 @@ export function orientAxes(
 // (lib/uplotPointer.ts, lib/uplotPointerPx.ts): the box (Select rows, the baseline Region), lasso and Pick tools, and
 // the drag tools (Pan, Measure, Region stats, Integrate, Peak / FWHM, Live fit), so every tool gives a turned plot the
 // numbers it gives an upright one over the same data, and so do wheel zoom (per scale axis) and the reference-line drag.
-// Drag editing of annotations and shapes lays each object out through the same upright view and maps it to canvas px (lib/turnedOverlayHit.ts); drawing a NEW shape is still off. The cursor and its readout need nothing: uPlot moves the crosshair
+// Drag editing of annotations and shapes lays each object out through the same upright view and maps it to canvas px (lib/turnedOverlayHit.ts); so does drawing a NEW shape (lib/shapeDrawGesture.ts). The cursor and its readout need nothing: uPlot moves the crosshair
 // with the orientation and the readout reads the cursor's data index.
 
 /** Tools that work on a turned plot: everything else reads raw pointer
@@ -98,7 +98,6 @@ export function orientArgs<A extends OrientableArgs>(args: A): A {
     ...args,
     tool: TURNED_TOOLS.includes(args.tool) ? args.tool : "zoom",
     axisLabelEdit: null,
-    shapeDraw: null,
     peakWizardEdit: undefined,
     anchorEdit: undefined,
   };
@@ -111,7 +110,6 @@ interface OrientableArgs {
   annotationEdit?: unknown;
   axisLabelEdit?: unknown;
   shapeEdit?: unknown;
-  shapeDraw?: unknown;
   peakWizardEdit?: unknown;
   anchorEdit?: unknown;
 }
