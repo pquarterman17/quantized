@@ -245,7 +245,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
   it("Save as never replaces a locked (newer version) fit template", async () => {
     const { toFitTemplate } = await import("../../../lib/fitTemplates");
     const base = toFitTemplate("future", { version: 1, model: "Linear", weight: "none", rows: [] });
-    const locked = { ...base, steps: [{ ...base.steps[0]!, params: { ...base.steps[0]!.params, fitTemplate: { version: 2, model: "Linear", weight: "none", rows: [] } } }] };
+    const locked = { ...base, steps: [{ ...base.steps[0]!, params: { ...base.steps[0]!.params, fitTemplate: { version: 3, model: "Linear", weight: "none", rows: [] } } }] };
     localStorage.setItem("qz.analysisTemplates", JSON.stringify([locked]));
     render(<CurveFitPanel />);
     await modelsLoaded();

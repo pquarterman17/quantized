@@ -27,6 +27,20 @@ export function checkResultRange(result: unknown, found: Set<string>): void {
   if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.rowRange)) found.add(RESULT_ROW_RANGE);
 }
 
+/** A saved fit template that carries a ROW range (`analysisTemplates[].steps[].params.fitTemplate.rowRange`, version 2).
+ *  MEASURED by reading v0.45.0's `sanitizeFitTemplate`: it accepts only `version: 1` and builds its result key by key,
+ *  so it refuses a version-2 template (the Pipeline step then falls back to a plain {model} fit of the WHOLE data). A
+ *  file holding one is written as v9, which no release below reads. */
+export const FIT_TEMPLATE_ROW_RANGE = "FitTemplate.rowRange";
+
+export function checkTemplates(list: unknown, found: Set<string>): void {
+  for (const t of Array.isArray(list) ? list : []) {
+    for (const step of isObj(t) && Array.isArray(t.steps) ? t.steps : []) {
+      if (isObj(step) && isObj(step.params) && isObj(step.params.fitTemplate) && isObj(step.params.fitTemplate.rowRange)) found.add(FIT_TEMPLATE_ROW_RANGE);
+    }
+  }
+}
+
 /** A saved ROI of kind "polygon" (the map's Polygon tool): `savedRois[].kind`. MEASURED by reading v0.34.0's and
  *  v0.45.0's `store/roisCodec.ts`: `deserializeRois` accepts only rect / ruler / sector and skips any other kind with a
  *  warning, so the next save would drop the polygon. Gated at v9 (NEW_SINCE_V045). */

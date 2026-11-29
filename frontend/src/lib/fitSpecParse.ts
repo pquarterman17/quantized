@@ -46,6 +46,17 @@ function weighting(v: unknown): FitWeighting | undefined {
   return out;
 }
 
+/** The chosen range of a saved fit (`FitSpec.fitRange`), or undefined when absent or unreadable. */
+export function parseFitRange(v: unknown): FitSpec["fitRange"] | undefined {
+  const o = (v ?? {}) as { x?: unknown; rows?: unknown };
+  const x = numbers(o.x);
+  const rows = numbers(o.rows);
+  const out: NonNullable<FitSpec["fitRange"]> = {};
+  if (x?.length === 2) out.x = [x[0], x[1]];
+  if (rows?.length === 2 && rows.every(Number.isInteger)) out.rows = [rows[0], rows[1]];
+  return out.x || out.rows ? out : undefined;
+}
+
 /** Validate a persisted fit recipe; undefined when it names no model. */
 export function parseFitSpec(v: unknown): FitSpec | undefined {
   if (typeof v !== "object" || v === null) return undefined;
@@ -78,6 +89,8 @@ export function parseFitSpec(v: unknown): FitSpec | undefined {
       ? [...new Set(rowIds)].sort((a, b) => a - b)
       : [];
   }
+  const chosen = parseFitRange(fs.fitRange);
+  if (chosen) spec.fitRange = chosen;
   if (Number.isInteger(fs.sourceRowCount) && (fs.sourceRowCount as number) >= 0) {
     spec.sourceRowCount = fs.sourceRowCount as number;
   }

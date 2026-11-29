@@ -29,6 +29,8 @@ export interface CurveFitPanelHandle {
 }
 
 export const CURVEFIT_WORKSHOP = "curvefit";
+/** Still 1: `rowRange` is an OPTIONAL key (absent = no row range), so a stored or exported preset without it is
+ *  exactly what it was. A release that does not know the key rejects a preset carrying it (never drops it). */
 export const CURVEFIT_SCHEMA = FIT_TEMPLATE_VERSION;
 
 const checkModel: FieldCheck = (v) => (typeof v !== "string" || !v.trim() || v.length > 64 ? "must be a model name of 1 to 64 characters" : null);
@@ -47,6 +49,13 @@ const checkRange: FieldCheck = (v) => {
   return ok ? null : "must be null or an X range with lo <= hi";
 };
 
+const checkRowRange: FieldCheck = (v) => {
+  if (v === null) return null;
+  const r = v as { from?: unknown; to?: unknown } | undefined;
+  const whole = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  return typeof v === "object" && r && whole(r.from) && whole(r.to) && (r.from as number) <= (r.to as number) ? null : "must be null or worksheet rows with from <= to";
+};
+
 const DEFAULTS: CurveFitSettings = { model: "Linear", weight: "none", manualLabel: "", scaleErrors: true, rows: [], range: null };
 
 const WEIGHT_WORDS: Record<WeightMode, string> = { none: "unweighted", yerr: "Y error column", poisson: "Poisson", manual: "manual error column", direct: "direct weights" };
@@ -60,15 +69,21 @@ export function createCurveFitAdapter(panel: CurveFitPanelHandle): PresetAdapter
     columnFields: ["manualLabel"],
     fieldNames: { manualLabel: "manual error column" },
     defaults: () => ({ ...DEFAULTS, rows: [] }),
-    parse: (raw) =>
-      parseFields<CurveFitSettings>(raw, {
+    parse: (raw) => {
+      // `rowRange` is optional: the strict parser needs every key, so an absent one is read as null and left out again.
+      const has = typeof raw === "object" && raw !== null && "rowRange" in raw;
+      const out = parseFields<CurveFitSettings>(has || typeof raw !== "object" || raw === null ? raw : { ...raw, rowRange: null }, {
         model: checkModel,
         weight: checkOneOf(FIT_WEIGHTS),
         manualLabel: checkLabel,
         scaleErrors: checkBoolean,
         rows: checkRows,
         range: checkRange,
-      }),
+        rowRange: checkRowRange,
+      });
+      if (!has && !("error" in out)) delete out.rowRange;
+      return out;
+    },
     capture: () => fromTemplateSettings(panel.current),
     apply(settings): ApplyOutcome {
       const out = panel.apply(toTemplateSettings(settings));
@@ -79,7 +94,7 @@ export function createCurveFitAdapter(panel: CurveFitPanelHandle): PresetAdapter
     describe: (s) => {
       const column = s.manualLabel ? ` '${s.manualLabel}'` : "";
       const held = s.rows.filter((r) => r.fixed).length;
-      return `${s.model}, ${WEIGHT_WORDS[s.weight]}${column}, ${s.range ? `X ${s.range.lo} to ${s.range.hi}` : "full X range"}, ${s.rows.length} parameters${held ? ` (${held} held)` : ""}`;
+      return `${s.model}, ${WEIGHT_WORDS[s.weight]}${column}, ${s.rowRange ? `rows ${s.rowRange.from + 1} to ${s.rowRange.to + 1}` : s.range ? `X ${s.range.lo} to ${s.range.hi}` : "full X range"}, ${s.rows.length} parameters${held ? ` (${held} held)` : ""}`;
     },
   };
   adapter.backend = fitTemplateBackend(adapter);

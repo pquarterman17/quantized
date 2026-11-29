@@ -42,6 +42,11 @@
 // a 0.34 render of such a block titles its Y axis the old way. REPORT_FIGURE_SPEC
 // records that class.
 //
+// NESTED KEY `FitSpec.fitRange` (Curve Fit's chosen range; lib/fitTypes.ts): SAFE-DROP, classified by hand
+// (FitSpec has no map). v0.45.0's parseFitSpec keeps listed keys only, so it drops `fitRange` on open + save;
+// the subset itself stays in `rowIds` (+ fingerprints), which it keeps and replays, so only the range DISPLAY
+// ("Edit / rerun" reopening on X 2.5 - 7) is lost, never the rows fitted. Not gated.
+//
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).
@@ -79,7 +84,7 @@ import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045
 export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { checkResultRange, checkSavedRois, checkValueGates, groupShapesOn, RESULT_ROW_RANGE, SAVED_ROI_POLYGON } from "./workspaceValueGates";
+import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, groupShapesOn, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, SAVED_ROI_POLYGON } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -397,7 +402,7 @@ export function featuresV045WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, SAVED_ROI_POLYGON, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, SAVED_ROI_POLYGON, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -434,6 +439,7 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
   for (const d of datasets) { checkType(d, "Dataset", found); for (const f of metadataFeaturesOf(d)) found.add(f); }
   for (const r of Array.isArray(doc.analysisResults) ? doc.analysisResults : []) { checkResultRange(r, found); checkResultRecipe(r, found); }
   checkSavedRois(doc.savedRois, found);
+  checkTemplates(doc.analysisTemplates, found);
   for (const w of Array.isArray(doc.plotWindows) ? doc.plotWindows : []) {
     checkType(w, "PlotWindow", found);
     if (isObj(w)) checkDocument(w.document, found);

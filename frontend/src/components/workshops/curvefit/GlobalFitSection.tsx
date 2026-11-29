@@ -10,6 +10,9 @@ import { WorkbenchMessage, WorkbenchProgress } from "../workbench/WorkbenchParts
 import { NumberField } from "../../primitives/NumberField";
 import DatasetCompareResult from "./DatasetCompareResult";
 import GlobalFitResults from "./GlobalFitResults";
+import FitRangeOverrides from "./FitRangeOverrides";
+import { fitRangeText } from "../../../lib/fitRangeRule";
+import { useApp } from "../../../store/useApp";
 import { memberKey, type GlobalSource } from "./globalFitData";
 import type { FitModel } from "../../../lib/types";
 import { useGlobalFit, type GlobalModel } from "./useGlobalFit";
@@ -21,6 +24,7 @@ const SOURCES = [
 
 export default function GlobalFitSection({ model, catalog = [] }: { model: GlobalModel | null; catalog?: readonly FitModel[] }) {
   const s = useGlobalFit(model, catalog);
+  const datasets = useApp((st) => st.datasets);
   const resultsRef = useRef<HTMLDivElement>(null);
   // The results sit below the form, out of a docked window's view: bring them in once a fit or comparison lands.
   useEffect(() => {
@@ -70,6 +74,13 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
           );
         })}
       </div>
+      <FitRangeOverrides
+        members={s.candidates.filter((m) => s.picked.includes(memberKey(m)))}
+        sheetRows={(m) => datasets.find((d) => d.id === m.datasetId)?.data.time.length ?? 0}
+        overrides={s.overrides}
+        onChange={s.setOverride}
+        shared={fitRangeText(s.sharedX ? { range: s.sharedX } : null) ?? "all data"}
+      />
       {s.missing.length > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
           Without these columns: {s.missing.join(", ")}

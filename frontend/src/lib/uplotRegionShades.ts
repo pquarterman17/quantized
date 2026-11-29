@@ -110,6 +110,9 @@ export function drawOffScaleRefLine(
   ctx.restore();
 }
 
+/** Id prefix of Curve Fit's screen-only fit-range edge lines (store/fitRangeEdges): never picked for a drag. */
+export const FIT_EDGE_PREFIX = "__fit-range-";
+
 /** Draw dashed reference lines at fixed X/Y values, clipped to the plot area.
  *  When `opts.interactive` and `opts.onMove` are given, lines become draggable:
  *  the pointer near a line shows a resize cursor and a drag moves it. The live
@@ -141,7 +144,7 @@ export function refLinePlugin(
                 // would therefore steal zoom/cursor gestures almost
                 // everywhere. Pattern positions stay fixed; group styling is
                 // edited in the Reference lines Inspector instead.
-                const cands = lines.filter((ln) => !ln.stick).map((ln) => ({
+                const cands = lines.filter((ln) => !ln.stick && !ln.id.startsWith(FIT_EDGE_PREFIX)).map((ln) => ({
                   id: ln.id,
                   axis: ln.axis,
                   px: u.valToPos(ln.value, ln.axis === "x" ? "x" : "y"),

@@ -6,6 +6,7 @@
 import { fitModel } from "../../../lib/api";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { FIT_SUBSET_MISMATCH, fitDataForSpec } from "../../../lib/fitselection";
+import { fitReplayRefusal } from "../../../lib/fitReplayRefusal";
 import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";
@@ -220,7 +221,7 @@ export async function executeSteps(
             const st = store();
             const sel = fitDataForSpec(ds, spec, st.xKey, st.yKeys, st.seriesOrder);
             if (!sel || sel.x.length === 0) {
-              throw new Error(spec.rowIds !== undefined ? FIT_SUBSET_MISMATCH : "no data to fit");
+              throw new Error(fitReplayRefusal(ds, spec) ?? (spec.rowIds !== undefined ? FIT_SUBSET_MISMATCH : "no data to fit"));
             }
             x = sel.x;
             y = sel.y;
@@ -233,6 +234,8 @@ export async function executeSteps(
           }
           const pairs = dropGapRows(x, y);
           if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
+          const tooFew = spec.yKey === undefined ? null : fitReplayRefusal(ds, spec, pairs.x.length);
+          if (tooFew) throw new Error(tooFew);
           const finiteDy = dy ? pairs.keep.map((i) => dy![i]!) : undefined;
           const gapNote = pairs.complete ? "" : ` (${pairs.n - pairs.keep.length} gap rows excluded)`;
           const request = {

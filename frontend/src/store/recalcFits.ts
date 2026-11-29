@@ -33,11 +33,14 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet): Promise<
       // Reproduce the fit's RECORDED channels (audit P1 #3), falling back
       // to the live plotted selection for legacy specs — not time/values[0].
       const sel = fitDataForSpec(d, d.fitSpec, get().xKey, get().yKeys, get().seriesOrder);
+      const { fitReplayRefusal } = await import("../lib/fitReplayRefusal");
       if (!sel || sel.x.length === 0) {
-        throw new Error(d.fitSpec.rowIds !== undefined ? FIT_SUBSET_MISMATCH : "no data");
+        throw new Error(fitReplayRefusal(d, d.fitSpec) ?? (d.fitSpec.rowIds !== undefined ? FIT_SUBSET_MISMATCH : "no data"));
       }
       const pairs = dropGapRows(sel.x, sel.y);
       if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
+      const tooFew = fitReplayRefusal(d, d.fitSpec, pairs.x.length);
+      if (tooFew) throw new Error(tooFew);
       const dy = sel.dy ? pairs.keep.map((i) => sel.dy![i]!) : undefined;
       // MAIN #30: replay the RECORDED starting values / bounds / fixed flags
       // too. Without this the recipe records them while the recompute quietly

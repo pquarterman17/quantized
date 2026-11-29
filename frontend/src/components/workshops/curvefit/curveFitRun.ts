@@ -26,6 +26,7 @@ import { Refusal as FitRefusal } from "../workbench/refusal";
 import { parseFitStarts } from "./fitStarts";
 import { fittedStatus, isLinearFamily, statusResult } from "./curveFitStatus";
 import { isSinglePeakModel } from "./fitRange";
+import { fitRangeRecord, fitRangeRefusal } from "../../../lib/fitRangeRule";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
 
 /** The fit cannot run on these inputs (as opposed to the backend failing). */
@@ -44,6 +45,9 @@ async function prepare(activeId: string) {
   const runSelection = seed.toolId === "curvefit" ? seed.selection?.items.find((item) => item.datasetId === ds.id) : undefined;
   const runXKey = runSelection?.xKey ?? state.xKey;
   const runYKeys = runSelection?.yKeys ?? state.yKeys;
+  // One predicate for every fit mode (lib/fitRangeRule): a range that cannot apply refuses, never widens.
+  const badRange = fitRangeRefusal(runSelection, ds.data.time.length);
+  if (badRange) throw new FitRefusal(badRange);
   const localXy = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
   if (!localXy) {
     try {
@@ -61,7 +65,7 @@ async function prepare(activeId: string) {
   const rows = fitRowsOf(pairs.keep, kept, n);
   // x/y go by handle (lib/fitSource); a large fit comes back as a display curve
   const source = { data: ds.data, xKey: fitXKey, yKey: localXy.yKey };
-  return { ds, localXy, fitXKey, pairs, n, kept, rows, source };
+  return { ds, localXy, fitXKey, pairs, n, kept, rows, source, runSelection };
 }
 
 /** Auto-guess starting values (no statistics: a "guess only" result). */
@@ -104,6 +108,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // table the starts the user did not choose come from the data (fitStarts.ts).
   const parsed = await parseFitStarts(a.paramRows, model, modelName, pairs.x, pairs.y, source, rows);
   if (parsed.error) throw new FitRefusal(parsed.error);
+  const tooFew = fitRangeRefusal(p.runSelection, n, { points: pairs.x.length, free: (model?.paramNames.length ?? parsed.p0.length) - parsed.fixed.filter(Boolean).length });
+  if (tooFew) throw new FitRefusal(tooFew);
   const custom = !rowsAreDefault(a.paramRows, model);
   const r = await displayFit(fitModel, {
     model: modelName,
@@ -162,6 +168,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // Same recipe into the typed step (#6) so a template/pipeline batch replays
   // THESE channels + weighting, and the pipeline view can edit the model
   // without losing the provenance.
+  const chosen = fitRangeRecord(p.runSelection);
+  if (chosen) spec.fitRange = chosen;
   const bound = bindFitRowIdentity(ds, spec);
   useApp.getState().recordMacro(`Fit ${modelName}`, `qz.fit("${modelName}")`, {
     kind: "fit",

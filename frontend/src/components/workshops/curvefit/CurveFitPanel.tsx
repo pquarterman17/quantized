@@ -43,9 +43,10 @@ import FitConvergenceWarning from "./FitConvergenceWarning";
 import ModelScanSection from "./ModelScanSection";
 import FitParamsSection from "./FitParamsSection";
 import WeightingSection from "./WeightingSection";
-import { curveFitStatus, isLinearFamily, poorFit } from "./curveFitStatus";
+import { curveFitStatus, isLinearFamily } from "./curveFitStatus";
 import { useLineFitNote } from "./lineFitStatus";
-import FitRangeBar from "./FitRangeBar";
+import FitRangeNote from "./FitRangeNote";
+import FitRangeSection from "./FitRangeSection";
 import { isSinglePeakModel } from "./fitRange";
 import { reportPrefs } from "../../../store/curveFitSession";
 import { useCurveFit } from "./useCurveFit";
@@ -53,7 +54,6 @@ import { useFitTemplateBinding } from "./useFitTemplateBinding";
 import { useModelScan } from "./useModelScan";
 import { useSavedFitModels } from "./useSavedFitModels";
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
-import { ROW_POLICY } from "../../../lib/analysisInputs";
 import { clearSelectionForTool, useAnalysisSelection } from "../../../store/analysisSelection";
 import { connectionHint } from "../../../lib/importFailureHint";
 import { historyTop, toastWithUndo } from "../../../lib/undoToast";
@@ -256,10 +256,8 @@ export default function CurveFitPanel() {
     <CurveFitModelPicker groups={modelGroups} custom={customOptions} value={modelName} onChange={setModelName}
       globalMode={globalMode} onGlobalMode={() => setGlobalMode((v) => !v)} />
   );
-  // The fit range (UX8-D): only the registry fit reads it; the bar stays mounted to take its ranges out.
   const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights };
-  const fitted = !globalMode && !isCustom && !!result && !guessOnly && !resultStale;
-  const rangeBar = <FitRangeBar active={active} enabled={!globalMode && !isCustom} fitted={fitted} offer={!globalMode && !isCustom && (isSinglePeakModel(registryModel?.category) || (fitted && !!poorFit(result!, fitCtx)))} />;
+  const rangeBar = <FitRangeSection active={active} xOnly={globalMode} modelName={globalMode || isCustom ? undefined : modelName} result={globalMode || isCustom ? null : result} />;
 
   if (globalMode) {
     const reg = models.find((m) => m.name === modelName);
@@ -267,8 +265,9 @@ export default function CurveFitPanel() {
       ? { name: currentCustom.name, paramNames: currentCustom.params, p0: currentCustom.guesses.map((g) => g ?? 1), lb: currentCustom.lower, ub: currentCustom.upper, equation: currentCustom.equation }
       : (reg ?? null);
     return (
-      <ToolWindow id="curvefit" title="Curve fit" width={360} x={floatingX(360, "curvefit")} dockable busy={busy} onClose={close} header={<CurveFitHeader modelPicker={modelPicker} range={rangeBar} />}>
-        <AnalysisInputReview toolId="curvefit" singleY policy={ROW_POLICY.analysisView} />
+      <ToolWindow id="curvefit" title="Curve fit" width={360} x={floatingX(360, "curvefit")} dockable busy={busy} onClose={close} header={<CurveFitHeader modelPicker={modelPicker} />}>
+        <AnalysisInputReview toolId="curvefit" singleY />
+        {rangeBar}
         <GlobalFitSection model={globalModel} catalog={models} />
       </ToolWindow>
     );
@@ -278,12 +277,13 @@ export default function CurveFitPanel() {
   // (new sub-component — the registry-model body stays untouched).
   if (isCustom) {
     return (
-      <ToolWindow id="curvefit" title="Curve fit" width={340} x={floatingX(340, "curvefit")} dockable busy={busy} onClose={close} header={<CurveFitHeader modelPicker={modelPicker} range={rangeBar} />}>
-        <AnalysisInputReview toolId="curvefit" singleY policy={ROW_POLICY.analysisView} />
+      <ToolWindow id="curvefit" title="Curve fit" width={340} x={floatingX(340, "curvefit")} dockable busy={busy} onClose={close} header={<CurveFitHeader modelPicker={modelPicker} />}>
+        <AnalysisInputReview toolId="curvefit" singleY />
         <EquationModelPanel
           key={modelName}
           initial={currentCustom}
         />
+        {rangeBar}
         <ModelScanSection state={modelScan} onApply={applyScanned} groups={modelGroups} />
       </ToolWindow>
     );
@@ -296,7 +296,6 @@ export default function CurveFitPanel() {
   const header = (
     <CurveFitHeader
       modelPicker={modelPicker}
-      range={rangeBar}
       fit={{
         disabled: !active || busy,
         fitting: busy && runKind === "fit",
@@ -316,6 +315,7 @@ export default function CurveFitPanel() {
       <WorkbenchMessage refusal={refusal ? error : null} error={refusal || !error ? null : `${error}${connectionHint(error)}`} />
       <TabPanel id="setup" tab={tab}>
         <AnalysisInputReview toolId="curvefit" singleY allowFactor supportsBatch />
+        {rangeBar}
         {active && <CurveFitPresetBar template={template} fromResult={startedFromFit} running={busy} />}
         {weighting}
         {fitParams}
@@ -342,6 +342,7 @@ export default function CurveFitPanel() {
       </TabPanel>
 
       <TabPanel id="results" tab={tab}>
+        <FitRangeNote />
         {!active && (
           <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
             Select a dataset to fit.

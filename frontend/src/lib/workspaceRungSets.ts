@@ -3,6 +3,7 @@
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
 // (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V045, the top rung.
 
+import { FIT_TEMPLATE_ROW_RANGE } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -72,6 +73,8 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   "PlotView.legendFont", "PlotView.titleFont",
   // OG20: a saved snapshot result's recorded row range (lib/inputRowRange.ts); measured in workspaceValueGates.
   "AnalysisResult.parameters.rowRange",
+  // Curve Fit: a fit template carrying a row range (version 2; lib/fitTemplates.ts), measured in workspaceValueGates.
+  FIT_TEMPLATE_ROW_RANGE,
   // Nested recipe fields (item 7, workspaceRecipeCompat.ts): psdScaling (the Distribution CI settings are safe-drop, not here).
   ...RECIPE_GATED_FEATURES,
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).

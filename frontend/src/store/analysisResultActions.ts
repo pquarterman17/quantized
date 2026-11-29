@@ -355,10 +355,13 @@ export async function recalculateFitAnalysisResult(
     if (spec.xKey === undefined || spec.yKey === undefined) {
       throw new Error("the legacy fit does not record exact X/Y channels; use Edit / Re-fit first");
     }
+    const { fitReplayRefusal } = await import("../lib/fitReplayRefusal"); // the subset's refusal reasons load with the replay
     const selection = fitDataForSpec(source, spec, state.xKey, state.yKeys, state.seriesOrder);
-    if (!selection) throw new Error("the saved fit's channels are unavailable");
+    if (!selection) throw new Error(fitReplayRefusal(source, spec) ?? "the saved fit's channels are unavailable");
     const pairs = dropGapRows(selection.x, selection.y);
     if (!pairs.x.length) throw new Error("no finite X/Y pairs are available to fit");
+    const tooFew = fitReplayRefusal(source, spec, pairs.x.length);
+    if (tooFew) throw new Error(tooFew);
     const dy = selection.dy ? pairs.keep.map((index) => selection.dy![index]!) : undefined;
     const fitted = await fitModel({
       model: spec.model,

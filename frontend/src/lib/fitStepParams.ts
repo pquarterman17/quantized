@@ -14,7 +14,7 @@ export function fitStepParams(model: string, spec: FitSpec): Record<string, unkn
     params.yKey = spec.yKey;
     if (spec.xKey !== undefined) params.xKey = spec.xKey;
   }
-  for (const k of ["range", "rowIds", "sourceRowCount", "rowXFingerprint", "nPoints", "lower", "upper", "fixed"] as const)
+  for (const k of ["range", "fitRange", "rowIds", "sourceRowCount", "rowXFingerprint", "nPoints", "lower", "upper", "fixed"] as const)
     if (spec[k] != null) params[k] = spec[k];
   if (spec.weight && spec.weight.mode !== "none") params.weight = spec.weight;
   if (spec.statsVersion === 2) params.statsVersion = 2;

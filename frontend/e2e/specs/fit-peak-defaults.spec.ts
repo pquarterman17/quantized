@@ -84,8 +84,11 @@ test.describe("Curve Fit at 1280×720", () => {
     const panel = curveFit(page);
     await expect(panel).toBeVisible();
     await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Lorentzian" });
-    // Not zoomed and a single-peak model: the drag is offered.
-    await expect(panel.getByRole("button", { name: "Fit range: drag on plot" })).toBeVisible();
+    // The whole data is fitted until the user chooses a range: the collapsed Fit range section says so,
+    // and opening it offers the drag across the plot.
+    await expect(panel.getByRole("button", { name: /^Fit range: all data/ })).toBeVisible();
+    await panel.getByRole("button", { name: /^Fit range: all data/ }).click();
+    await expect(panel.getByRole("button", { name: "Drag on plot" })).toBeVisible();
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
 
     const status = panel.locator(".qz-cf-status");

@@ -15,7 +15,7 @@ import type { Dataset } from "../../lib/types";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { useStageSeriesCycle } from "./useStageSeriesCycle";
 import { useFocusedRampedStyles } from "./useSeriesRamp";
-import { useFitPreviewPayload, useStageOverlays } from "./useStageOverlays";
+import { useDrawnRefLines, useFitPreviewPayload, useStageOverlays } from "./useStageOverlays";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useFocusedWindowChrome } from "./useFocusedWindowChrome";
 import { usePointLabelLayout } from "./usePointLabelLayout";
@@ -79,7 +79,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const defaultTrace = useApp((s) => s.defaultTrace);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
   const wheelZoom = useApp((s) => s.wheelZoom);
-  const refLines = useApp((s) => s.refLines);
+  const refLines = useDrawnRefLines(useApp((s) => s.refLines), active?.id);
   const updateRefLine = useApp((s) => s.updateRefLine);
   const annotations = useApp((s) => s.annotations);
   const shapes = useApp((s) => s.shapes);

@@ -94,7 +94,7 @@ describe("curve fit adapter: fit templates are the presets", () => {
     const base = toFitTemplate("t", { version: 1, model: "Linear", weight: "none", rows: [] });
     const withBag = (name: string, bag: unknown) => ({ ...base, name, steps: [{ ...base.steps[0]!, params: { ...base.steps[0]!.params, fitTemplate: bag } }] });
     localStorage.setItem("qz.analysisTemplates", JSON.stringify([
-      withBag("future", { version: 2, model: "Linear", weight: "none", rows: [] }),
+      withBag("future", { version: 3, model: "Linear", weight: "none", rows: [] }),
       withBag("extra", { version: 1, model: "Linear", weight: "none", rows: [], bogus: 1 }),
       withBag("badweight", { version: 1, model: "Linear", weight: "heavy", rows: [] }),
     ]));

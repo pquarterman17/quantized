@@ -12,6 +12,8 @@
 
 import { dropGapRows, restoreGapRows, type FinitePairs } from "../../../lib/api/finitePairs";
 import type { GlobalFitResult } from "../../../lib/api/globalFit";
+import type { FitRangeInput } from "../../../lib/fitRangeRule";
+import { selectedFitData } from "../../../lib/fitselection";
 import { ownXKey } from "../../../lib/perSeriesX";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
@@ -61,10 +63,19 @@ export interface MemberData {
   x: number[];
   y: number[];
   pairs: FinitePairs;
+  /** The worksheet row of each pre-gap pair when a fit range narrowed the rows (absent = the whole analysis view). */
+  sourceRows?: number[];
 }
 
-/** The member's analysis rows (exclusions/filters applied), gap rows dropped. */
-export function memberData(ds: Dataset, m: GlobalMember): MemberData | null {
+/** The member's analysis rows (exclusions/filters applied), gap rows dropped,
+ *  narrowed to `range` (X values or worksheet rows) when one is set. */
+export function memberData(ds: Dataset, m: GlobalMember, range?: FitRangeInput | null): MemberData | null {
+  if (range && (range.range || range.rowRange)) {
+    const sel = selectedFitData(ds, m.xKey, [m.yKey], null, { rowIds: null, range: range.range ? { ...range.range, source: "manual" } : null, rowRange: range.rowRange ?? null });
+    if (!sel) return null;
+    const pairs = dropGapRows(sel.x, sel.y);
+    return { xKey: sel.xKey, x: pairs.x, y: pairs.y, pairs, sourceRows: sel.sourceRows };
+  }
   const data = analysisData(ds);
   if (!data) return null;
   const xKey = ownXKey(ds, m.xKey, m.yKey); // a secondary-X Y fits against its own X
@@ -76,9 +87,9 @@ export function memberData(ds: Dataset, m: GlobalMember): MemberData | null {
 
 /** A fitted curve aligned to ALL of the dataset's rows (gaps and dropped rows
  *  null/NaN), in register with the full-length plot x — the fit overlay. */
-export function memberOverlay(ds: Dataset, pairs: FinitePairs, yFit: readonly (number | null)[]): (number | null)[] {
+export function memberOverlay(ds: Dataset, pairs: FinitePairs, yFit: readonly (number | null)[], rows?: readonly number[]): (number | null)[] {
   const n = ds.data.time.length;
-  const kept = activeRowIndices(n, droppedRows(ds));
+  const kept = rows ?? activeRowIndices(n, droppedRows(ds));
   const aligned = restoreGapRows(yFit, pairs);
   return kept.length === n ? aligned : expandToFull(aligned, kept, n);
 }
