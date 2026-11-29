@@ -65,7 +65,7 @@ export default function PanelCurveDialog({ panelKey, index, onClose }: { panelKe
       {held?.named && held.refused !== undefined && <p className="qzk-analysis-input-issue warning" role="status">{`Following named range ${held.namedAs ?? ""}: not read (${held.refused}). The panel draws no rows.`}</p>}
       {mine.length > 0 && (
         <label>Named range
-          <select className="qz-input" value={named} onChange={(e) => setNamed(e.target.value)}>
+          <select className="qz-select" value={named} onChange={(e) => setNamed(e.target.value)}>
             <option value="">(rows typed below)</option>
             {mine.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
