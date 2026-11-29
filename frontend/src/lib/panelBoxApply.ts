@@ -7,7 +7,7 @@ import { useApp } from "../store/useApp";
 import { panelBoxRows, type PanelBoxPick } from "./panelBoxRows";
 import type { PlotPayload } from "./plotdata";
 import type { RowRange } from "./rowRange";
-import { stackBoxRows } from "./stackBoxRows";
+import { stackBoxPick } from "./stackBoxRows";
 import type { Dataset } from "./types";
 
 export function applyPanelBox(
@@ -28,9 +28,12 @@ export function applyStackBox(
   args: { sheet: Dataset; range: RowRange | undefined; xKey: number | null; label: string },
   pick: PanelBoxPick,
 ): void {
-  const rows = stackBoxRows(panel, args.sheet, args.range, args.xKey, pick);
-  if (typeof rows === "string") return void toast(`couldn't select those points: ${rows}`, "danger");
+  const got = stackBoxPick(panel, args.sheet, args.range, args.xKey, pick);
+  if (typeof got === "string") return void toast(`couldn't select those points: ${got}`, "danger");
+  const { rows, drawn, total } = got;
   const st = useApp.getState();
   st.setRowSelection(rows);
-  st.setStatus(`selected ${rows.length} row${rows.length === 1 ? "" : "s"} in panel ${args.label}`);
+  // A decimated panel draws a subset of its rows, and only drawn points can be selected.
+  const note = drawn < total ? ` (the panel draws ${drawn} of its ${total} rows; only drawn points are selected)` : "";
+  st.setStatus(`selected ${rows.length} row${rows.length === 1 ? "" : "s"} in panel ${args.label}${note}`);
 }

@@ -1,0 +1,70 @@
+// Where an annotation or a shape IS on a turned plot, for the drag editors (lib/uplotAnnotations.ts, lib/uplotShapes.ts).
+// Their draw hooks are handed the upright view (lib/uplotTurnView.ts) and the canvas turns under it; their pointer
+// handlers read the raw canvas, so a hit test must compare the pointer with where the draw lands: the layout is made
+// through the SAME view, then each point goes through the view's canvas transform (`at`). On an upright plot `at` is
+// the identity and the view is the plot, so nothing changes there. A PAGE-anchored object is not drawn from a data
+// position on a turned plot (its fractions are canvas fractions, not view ones): it is left out, never grabbed.
+import type uPlot from "uplot";
+
+import { annotationBox, type AnnotationLayout } from "./annotationGeometry";
+import type { AnnotationHitGeometry } from "./annotationHit";
+import type { ShapeGeom } from "./shapeHit";
+import { isTurned, turnedFrame, uprightView } from "./uplotTurnView";
+
+export interface OverlayFrame {
+  turned: boolean;
+  /** What the overlay is laid out against: the plot, or its upright view when turned. */
+  lu: uPlot;
+  /** A point of that layout in canvas pixels. */
+  at: (x: number, y: number) => { x: number; y: number };
+}
+
+export function overlayFrame(u: uPlot): OverlayFrame {
+  if (!isTurned(u)) return { turned: false, lu: u, at: (x, y) => ({ x, y }) };
+  const [, , , , e, f] = turnedFrame(u).matrix; // view (x, y) -> canvas (e - y, f - x)
+  return { turned: true, lu: uprightView(u), at: (x, y) => ({ x: e - y, y: f - x }) };
+}
+
+/** An annotation's hit geometry in canvas px (dot, label box) and its resize handle. A turned plot draws the label
+ *  upright at the dot (lib/uplotTurnView.ts), on the side its view alignment names, so its box is built there. */
+export function annotationHit(l: AnnotationLayout, fr: OverlayFrame): AnnotationHitGeometry & { handle: { x: number; y: number } } {
+  const view = annotationBox(l);
+  const vh = view.width > 0 ? { x: view.left + view.width, y: view.top + view.height } : { x: l.px + 10, y: l.py + 10 };
+  const dot = fr.at(l.px, l.py);
+  if (!fr.turned) return { id: "", px: dot.x, py: dot.y, box: view, handle: vh };
+  // Text: left-aligned on the canvas, above the anchor (view "left") or below it ("right"); rich text always above.
+  const anchor = fr.at(l.rich && l.align === "right" ? l.tx - l.textWidth : l.tx, l.ty);
+  const above = l.align === "left" || !!l.rich;
+  const box = { left: anchor.x, top: above ? anchor.y - l.lineHeight : anchor.y, width: l.textWidth, height: l.lineHeight };
+  return { id: "", px: dot.x, py: dot.y, box, handle: fr.at(vh.x, vh.y) };
+}
+
+type Pts = { x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number };
+type Shapish = { id: string; kind: ShapeGeom["kind"]; anchor?: string };
+
+/** A shape's two (or three) points through `at`: its canvas geometry for the body hit test. */
+function shapeCanvasPoints(l: Pts, fr: OverlayFrame): Pts {
+  const [p, q] = [fr.at(l.x1, l.y1), fr.at(l.x2, l.y2)];
+  const r = l.x3 !== undefined && l.y3 !== undefined ? fr.at(l.x3, l.y3) : null;
+  return { x1: p.x, y1: p.y, x2: q.x, y2: q.y, ...(r ? { x3: r.x, y3: r.y } : {}) };
+}
+
+/** Every shape's hit geometry: `geom` in canvas px, `view` in the layout's own frame (its handles keep the order
+ *  `shapeReshapeFields` names). Skips a shape with no layout, and a page-anchored one on a turned plot. */
+export function shapeGeoms<S extends Shapish>(
+  u: uPlot,
+  shapes: readonly S[],
+  layout: (lu: uPlot, s: S) => Pts | null,
+): { id: string; geom: ShapeGeom; view: ShapeGeom }[] {
+  const fr = overlayFrame(u);
+  const out: { id: string; geom: ShapeGeom; view: ShapeGeom }[] = [];
+  for (const s of shapes) {
+    const l = fr.turned && s.anchor === "page" ? null : layout(fr.lu, s);
+    if (l) out.push({ id: s.id, view: { id: s.id, kind: s.kind, ...l }, geom: { id: s.id, kind: s.kind, ...shapeCanvasPoints(l, fr) } });
+  }
+  return out;
+}
+export type ShapeGeoms = ReturnType<typeof shapeGeoms>;
+
+/** `handles` (laid out in the view's frame, so each keeps its index for `shapeReshapeFields`) in canvas px. */
+export const handlesInCanvas = (handles: { x: number; y: number }[], fr: OverlayFrame) => handles.map((h) => fr.at(h.x, h.y));

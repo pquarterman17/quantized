@@ -36,12 +36,12 @@ const payload: PlotPayload = { data: [X, Y] as PlotPayload["data"], series: [{ l
 const live: uPlot[] = [];
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-async function mount(turned: boolean, extra: Partial<BuildOptsArgs>): Promise<uPlot> {
-  const opts = buildOpts(payload, {
+async function mount(turned: boolean, extra: Partial<BuildOptsArgs>, data: PlotPayload = payload): Promise<uPlot> {
+  const opts = buildOpts(data, {
     width: 600, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(),
     linearPaths: uPlot.paths.linear!(), exchangeXY: turned, ...extra,
   });
-  const u = new uPlot(opts, payload.data, document.body.appendChild(document.createElement("div")));
+  const u = new uPlot(opts, data.data, document.body.appendChild(document.createElement("div")));
   live.push(u);
   await tick();
   // jsdom lays nothing out: the plot area is uPlot's own bbox (ratio 1).
@@ -104,6 +104,33 @@ describe("wheel zoom on a turned plot", () => {
       expect(lim(u, "x")).toEqual([ox0, ox1]);
       const [oy0, oy1] = lim(u, "y");
       expect(oy1 - oy0).toBeCloseTo((by[1] - by[0]) * STEP, 6);
+    }
+  });
+});
+
+const ramp: PlotPayload = { ...payload, data: [X, X.map((x) => x * 2)] as PlotPayload["data"] };
+
+describe("an X-only or Y-only wheel zoom leaves the other axis's range exactly as it was", () => {
+  // Pass 18, U: Y is auto-ranged, and a narrower X window re-fit it (a zoom in left [0, 4.6], out [-0.5, 4.6]).
+  it("holds Y under Ctrl (zoom in and out) and X under Shift, upright and turned", async () => {
+    for (const turned of both) {
+      const u = await mount(turned, { wheelZoom: true }, ramp); // a ramp: Y's auto range follows the X window
+      const [cx, cy] = dataToPx(u, 7, 7, "y");
+      const wheel = (init: WheelEventInit) =>
+        u.over.dispatchEvent(new WheelEvent("wheel", { clientX: cx, clientY: cy, cancelable: true, ...init }));
+      const y0 = lim(u, "y");
+      for (const deltaY of [-100, -100, 100, 100, 100]) {
+        wheel({ deltaY, ctrlKey: true });
+        await tick();
+        expect(lim(u, "y")).toEqual(y0);
+      }
+      const x1 = lim(u, "x");
+      expect(x1[1] - x1[0]).not.toBeCloseTo(10, 3);
+      for (const deltaY of [-100, 100]) {
+        wheel({ deltaY, shiftKey: true });
+        await tick();
+        expect(lim(u, "x")).toEqual(x1);
+      }
     }
   });
 });

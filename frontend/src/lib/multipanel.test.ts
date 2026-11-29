@@ -47,6 +47,12 @@ describe("splitPayload", () => {
     expect(panels[1].xUnit).toBe("s");
   });
 
+  it("keeps the rows a reduced payload names, on every panel, and adds nothing to a full one", () => {
+    const reduced = splitPayload({ ...PAYLOAD, rowIds: [0, 5, 9], decimated: true });
+    for (const p of reduced) expect([p.rowIds, p.decimated]).toEqual([[0, 5, 9], true]);
+    for (const p of splitPayload(PAYLOAD)) expect(Object.keys(p)).not.toEqual(expect.arrayContaining(["rowIds"]));
+  });
+
   it("returns an empty list for no series", () => {
     expect(splitPayload({ ...PAYLOAD, data: [[0, 1, 2]], series: [] })).toEqual([]);
   });

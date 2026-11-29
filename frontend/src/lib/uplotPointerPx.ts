@@ -11,7 +11,7 @@ export function dataToPx(u: uPlot, x: number, y: number, key: string): [number, 
 }
 
 /** Does scale `key` run up the side (uPlot's `ori` 1: Y upright, X turned)? */
-export const scaleVertical = (u: uPlot, key: string): boolean => (u.scales[key]?.ori ?? (key === "x" ? 0 : 1)) === 1;
+export const scaleVertical = (u: uPlot, key: string): boolean => (u.scales?.[key]?.ori ?? (key === "x" ? 0 : 1)) === 1; // a stand-in plot may have no scales
 
 /** A mouse event's plot-area offset along scale `key`'s own axis: vertical for a scale uPlot runs up the side (X on
  *  a turned plot), horizontal otherwise. The one reading every drag tool (pan, measure, region stats, Integrate,

@@ -27,13 +27,15 @@ import type uPlot from "uplot";
 
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
+import { handlesInCanvas, overlayFrame, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
+import { turnedPlot } from "./uplotPointer";
+import { pointerVal } from "./uplotPointerPx";
 import { drawArrowhead } from "./arrowhead";
 import {
   boundingEllipse,
   hitTestShapeBody,
   shapeHandles,
   shapeReshapeFields,
-  type ShapeGeom,
 } from "./shapeHit";
 import type { Shape } from "./types";
 import { armOf, defaultMeasureWidth, drawMeasureShape, drawnExtras, isMeasureKind, snapDraw } from "./uplotMeasureShapes";
@@ -286,18 +288,12 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   cssY,
                 );
 
-              const geoms = (): { id: string; geom: ShapeGeom }[] =>
-                shapes
-                  .map((s) => {
-                    const l = shapeLayout(u, live(s));
-                    return l ? { id: s.id, geom: { id: s.id, kind: s.kind, ...l } } : null;
-                  })
-                  .filter((v): v is { id: string; geom: ShapeGeom } => v != null);
-
-              const handlesFor = (id: string, gs: { id: string; geom: ShapeGeom }[]) => {
+              // `geom` is in canvas px (what the pointer is compared with); on a turned plot it comes through the upright view.
+              type Geom = ShapeGeoms[number];
+              const geoms = (): Geom[] => shapeGeoms(u, shapes.map(live), shapeLayout);
+              const handlesFor = (id: string, gs: Geom[]) => {
                 const g = gs.find((x) => x.id === id);
-                if (!g) return [];
-                return shapeHandles(g.geom.kind, g.geom);
+                return g ? handlesInCanvas(shapeHandles(g.view.kind, g.view), overlayFrame(u)) : [];
               };
 
               const setCursor = (c: string) => {
@@ -407,7 +403,6 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     const { xField, yField } = shapeReshapeFields(s.kind, handleIdx);
                     const overRect = over.getBoundingClientRect();
                     const onMoveEv = (ev: MouseEvent) => {
-                      const nowOver = { x: ev.clientX - overRect.left, y: ev.clientY - overRect.top };
                       const patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">> = {};
                       if (s.anchor === "page") {
                         const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
@@ -421,7 +416,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                         // drag can't commit coords unreachable by a later click
                         // (mirrors annotationPlugin's dot-drag clamp — shared
                         // via uplotOverlays.clampToCanvas).
-                        const c = clampToCanvas(u, u.posToVal(nowOver.x, "x"), u.posToVal(nowOver.y, "y"));
+                        const c = clampToCanvas(u, pointerVal(u, overRect, ev, "x"), pointerVal(u, overRect, ev, "y"));
                         patch[xField] = c.x;
                         patch[yField] = c.y;
                       }
@@ -467,7 +462,6 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   const s = shapes.find((x) => x.id === hit)!;
                   dragMove = { id: hit, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 };
                   const overRect = over.getBoundingClientRect();
-                  const downOver = { x: e.clientX - overRect.left, y: e.clientY - overRect.top };
                   const onMoveEv = (ev: MouseEvent) => {
                     if (s.anchor === "page") {
                       const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
@@ -481,10 +475,9 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                       u.redraw();
                       return;
                     }
-                    const nowX = ev.clientX - overRect.left;
-                    const nowY = ev.clientY - overRect.top;
-                    const dxData = u.posToVal(nowX, "x") - u.posToVal(downOver.x, "x");
-                    const dyData = u.posToVal(nowY, "y") - u.posToVal(downOver.y, "y");
+                    // Each axis reads the pointer along ITS OWN direction (a turned plot runs X up the side).
+                    const dxData = pointerVal(u, overRect, ev, "x") - pointerVal(u, overRect, e, "x");
+                    const dyData = pointerVal(u, overRect, ev, "y") - pointerVal(u, overRect, e, "y");
                     // Bug 3: clamp each endpoint independently so a far
                     // off-canvas drag can't commit coords unreachable by a
                     // later click (mirrors the page-anchor branch above,
@@ -514,6 +507,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
               root.addEventListener(
                 "contextmenu",
                 (e: MouseEvent) => {
+                  if (turnedPlot(u)) return; // its page/data conversion reads upright frames: no object menu on a turned plot
                   const rect = root.getBoundingClientRect();
                   const p = canvasPointer(rect, e.clientX - rect.left, e.clientY - rect.top);
                   const gs = geoms();

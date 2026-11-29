@@ -32,7 +32,10 @@ import {
   resolveFrameStroke,
   type AnnotationEditOpts,
 } from "./annotationGeometry";
+import { annotationHit, overlayFrame } from "./turnedOverlayHit";
 import { clampAnnotationSize } from "./uplotOverlays";
+import { turnedPlot } from "./uplotPointer";
+import { pointerVal } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
 
 /** Draw an annotation's `frame` (MAIN #27's "text box") — a filled+stroked
@@ -106,23 +109,20 @@ export function annotationPlugin(
               // Current on-canvas geometry for every annotation (live-override
               // aware) — recomputed per event, not cached: annotation counts
               // are small (a handful of labels), so this stays cheap.
-              const geoms = () =>
-                annotations
+              // On a turned plot the layout is made through the upright view and mapped to canvas px (lib/turnedOverlayHit.ts).
+              type Geom = { id: string; layout: AnnotationLayout; hit: ReturnType<typeof annotationHit> };
+              const geoms = (): Geom[] => {
+                const fr = overlayFrame(u);
+                return annotations
+                  .filter((a) => !(fr.turned && a.anchor === "page"))
                   .map((a) => {
-                    const layout = annotationLayout(u, live(a), font);
-                    return layout ? { id: a.id, layout } : null;
+                    const layout = annotationLayout(fr.lu, live(a), font);
+                    return layout ? { id: a.id, layout, hit: annotationHit(layout, fr) } : null;
                   })
-                  .filter((v): v is { id: string; layout: AnnotationLayout } => v != null);
-              const hitGeoms = (gs: { id: string; layout: AnnotationLayout }[]) =>
-                gs.map((g) => ({ id: g.id, px: g.layout.px, py: g.layout.py, box: annotationBox(g.layout) }));
-              const handleFor = (id: string, gs: { id: string; layout: AnnotationLayout }[]) => {
-                const g = gs.find((x) => x.id === id);
-                if (!g) return null;
-                const box = annotationBox(g.layout);
-                return box.width > 0
-                  ? { x: box.left + box.width, y: box.top + box.height }
-                  : { x: g.layout.px + 10, y: g.layout.py + 10 };
+                  .filter((v): v is Geom => v != null);
               };
+              const hitGeoms = (gs: Geom[]) => gs.map((g) => ({ ...g.hit, id: g.id }));
+              const handleFor = (id: string, gs: Geom[]) => gs.find((x) => x.id === id)?.hit.handle ?? null;
 
               // Interaction surface = u.root (the WHOLE plot, axes margins
               // included) — a label dragged into the margin must stay
@@ -285,7 +285,6 @@ export function annotationPlugin(
                   // not `root` — and the distinction MATTERS on log/reciprocal
                   // scales where posToVal isn't affine.
                   const overRect = over.getBoundingClientRect();
-                  const downOver = { x: e.clientX - overRect.left, y: e.clientY - overRect.top };
                   const onMoveEv = (ev: MouseEvent) => {
                     if (a.anchor === "page") {
                       // MAIN #21: a page annotation has no data scale to drag
@@ -305,14 +304,13 @@ export function annotationPlugin(
                       u.redraw();
                       return;
                     }
-                    const nowX = ev.clientX - overRect.left;
-                    const nowY = ev.clientY - overRect.top;
                     // Delta-based (not absolute posToVal-of-pointer): grabbing
                     // anywhere on the label keeps that grab point under the
                     // cursor, instead of snapping the dot to it. Clamped so the
                     // label can reach the margins but never leave the canvas.
-                    const dxData = u.posToVal(nowX, "x") - u.posToVal(downOver.x, "x");
-                    const dyData = u.posToVal(nowY, "y") - u.posToVal(downOver.y, "y");
+                    // Each axis reads the pointer along ITS OWN direction (a turned plot runs X up the side).
+                    const dxData = pointerVal(u, overRect, ev, "x") - pointerVal(u, overRect, e, "x");
+                    const dyData = pointerVal(u, overRect, ev, "y") - pointerVal(u, overRect, e, "y");
                     const clamped = clampToCanvas(u, a.x + dxData, a.y + dyData);
                     dragMove = { id: hit, x: clamped.x, y: clamped.y };
                     u.redraw();
@@ -340,6 +338,7 @@ export function annotationPlugin(
               root.addEventListener(
                 "contextmenu",
                 (e: MouseEvent) => {
+                  if (turnedPlot(u)) return; // its page/data conversion reads upright frames: no object menu on a turned plot
                   const rect = root.getBoundingClientRect();
                   const p = canvasPointer(rect, e.clientX - rect.left, e.clientY - rect.top);
                   const gs = geoms();

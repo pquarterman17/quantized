@@ -21,6 +21,9 @@ export function splitPayload(p: PlotPayload): PlotPayload[] {
 
     xLabel: p.xLabel,
     xUnit: p.xUnit,
+    // A reduced payload names its rows (lib/stackBoxRows.ts selects through them): the panels keep what the payload says.
+    ...(p.rowIds ? { rowIds: p.rowIds } : {}),
+    ...(p.decimated ? { decimated: true } : {}),
   }));
 }
 

@@ -119,7 +119,7 @@ export function clampPageXY(
  *  it. Degenerate (zero/negative) canvas dims skip the clamp (return x/y
  *  unchanged), matching `clampPageXY`'s same-case fallback. */
 export function clampToCanvas(
-  u: Pick<uPlot, "valToPos" | "posToVal" | "ctx" | "root" | "over">,
+  u: Pick<uPlot, "valToPos" | "posToVal" | "ctx" | "root" | "over"> & Partial<Pick<uPlot, "scales">>,
   x: number,
   y: number,
   pad = 6,
@@ -130,11 +130,13 @@ export function clampToCanvas(
   const rootRect = u.root.getBoundingClientRect();
   const overRect = u.over.getBoundingClientRect();
   const s = rootRect.width > 0 ? cw / rootRect.width : 1;
-  const px = Math.min(Math.max(u.valToPos(x, "x", true), pad), cw - pad);
-  const py = Math.min(Math.max(u.valToPos(y, "y", true), pad), chh - pad);
-  const cssX = px / s - (overRect.left - rootRect.left);
-  const cssY = py / s - (overRect.top - rootRect.top);
-  return { x: u.posToVal(cssX, "x"), y: u.posToVal(cssY, "y") };
+  // Each value is clamped along ITS scale's own canvas axis: X runs up the side of a turned plot (uPlot's `ori` 1).
+  const one = (v: number, key: "x" | "y"): number => {
+    const up = (u.scales?.[key]?.ori ?? (key === "x" ? 0 : 1)) === 1;
+    const pos = Math.min(Math.max(u.valToPos(v, key, true), pad), (up ? chh : cw) - pad);
+    return u.posToVal(pos / s - (up ? overRect.top - rootRect.top : overRect.left - rootRect.left), key);
+  };
+  return { x: one(x, "x"), y: one(y, "y") };
 }
 
 /** One annotation's on-canvas geometry — the SINGLE geometry implementation
