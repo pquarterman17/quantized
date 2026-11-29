@@ -17,7 +17,7 @@ import { toast } from "../../../store/toasts";
 import { fitStepParams, selectedFitData, throwFitSelectionRefusal } from "../../../lib/fitselection";
 import { activeCorrectionNames, fitSpecFrom } from "../../../lib/fitselectionActions";
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
-import { boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
+import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
@@ -171,9 +171,11 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   const chosen = fitRangeRecord(p.runSelection);
   if (chosen) spec.fitRange = chosen;
   const bound = bindFitRowIdentity(ds, spec);
+  const autoStarts = custom ? autoStartRows(a.paramRows, model) : [];
   useApp.getState().recordMacro(`Fit ${modelName}`, `qz.fit("${modelName}")`, {
     kind: "fit",
-    params: fitStepParams(modelName, bound.spec),
+    // A start the user did not type is recorded as automatic: each replay guesses from its own data.
+    params: fitStepParams(modelName, autoStarts.length ? { ...bound.spec, autoStart: autoStarts } : bound.spec),
   });
   useApp.getState().setFitSpec(ds.id, bound.spec, bound.rowIdentities);
   recordRecentModel(modelName); // the picker's Recent group: models a fit RAN with (lib/fitModelPicker)

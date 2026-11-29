@@ -70,7 +70,7 @@ import type { DataStruct, Dataset } from "./types";
 import { joinWorksheets, stackWorksheet, transposeWorksheet, unstackWorksheet, type AggregateMode, type JoinMode } from "./worksheetTransforms";
 import type { JoinKey, JoinKeyMode } from "./worksheetJoin";
 import { nextDatasetId, type AppState } from "../store/useApp";
-import { resolveSplitColumn } from "./splitTextColumn";
+import { resolveSplitColumn, splitColumnRefusal } from "./splitTextColumn";
 
 export { transformParamsOf } from "./transformParams";
 export { ALGEBRA_SYMBOL, isInPlaceOp, refsOf, transformStepText };
@@ -370,7 +370,7 @@ export async function runTransform(
     const src = s().datasets.find((d) => d.id === primaryId);
     if (!src) throw new Error("the input dataset is unavailable");
     const col = resolveSplitColumn(src.data, p.col, p.colName);
-    if (col === null) throw new Error(`"${src.name}" has no text column named "${p.colName}"`);
+    if (col === null) throw new Error(splitColumnRefusal(src, p.col, p.colName)!);
     const ids = await s().splitDatasetByColumn(primaryId, col, p.tolerance ?? undefined);
     // The store action already said why (a notification): fewer than two
     // groups, or more than the group cap. Point at it rather than guess.

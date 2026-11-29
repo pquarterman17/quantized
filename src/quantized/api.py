@@ -107,10 +107,10 @@ from quantized.calc.figure_map import render_map_figure
 from quantized.calc.figure_statplots import render_statplot_figure
 
 # ── Curve & peak fitting ───────────────────────────────────────────────────
-from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_holds import check_held_starts
 from quantized.calc.fit_implicit import fit_ellipse
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_start_auto import start_with_auto
 from quantized.calc.fitting import curve_fit
 from quantized.calc.optical_gap import tauc_fit
 from quantized.calc.peak_batch import batch_integrate_peaks
@@ -299,7 +299,7 @@ def fit_model(
     x: ArrayLike,
     y: ArrayLike,
     *,
-    p0: Sequence[float] | None = None,
+    p0: Sequence[float | None] | None = None,
     lower: Sequence[float | None] | None = None,
     upper: Sequence[float | None] | None = None,
     fixed: Sequence[bool] | None = None,
@@ -310,13 +310,14 @@ def fit_model(
     with the same rules for unweighted or direct ``weights``.
 
     ``p0`` defaults to the model's automatic initial guess from the data,
-    exactly as the app's fit does; bounds default to unbounded, and a ``None``
-    entry in ``lower``/``upper`` is an open side (as the endpoint reads a
-    JSON ``null``). A HELD parameter (``fixed``) whose start lies outside its
-    own bounds is refused with ``ValueError``, as the endpoint refuses it (a
-    clipped start would be reported as held while it is not). Returns
-    :func:`curve_fit`'s result (``params``, ``errors``, ``R2``, ``yFit``…)
-    plus ``paramNames``. Raises ``ValueError`` for an unknown model name.
+    exactly as the app's fit does (a ``None`` entry is guessed too); bounds
+    default to unbounded, and a ``None`` entry in ``lower``/``upper`` is an
+    open side (as the endpoint reads a JSON ``null``). A HELD parameter
+    (``fixed``) whose start lies outside its own bounds is refused with
+    ``ValueError``, as the endpoint refuses it (a clipped start would be
+    reported as held while it is not). Returns :func:`curve_fit`'s result
+    (``params``, ``errors``, ``R2``, ``yFit``…) plus ``paramNames``. Raises
+    ``ValueError`` for an unknown model name.
     """
     if model not in FIT_MODELS:
         raise ValueError(f"unknown fit model {model!r}")
@@ -332,8 +333,8 @@ def fit_model(
             raise ValueError(
                 f"{name} has {len(given)} entries but {model} has {n_params} parameters"
             )
-    start = list(p0) if p0 is not None else auto_guess(model, xs, ys)
     lo, hi = with_domain_bounds(model, lower, upper)
+    start = start_with_auto(model, p0, xs, ys, lo, hi)
     check_held_starts(FIT_MODELS[model]["paramNames"], start, fixed, lo, hi)
     result = curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=fixed, weights=weights)
     result["paramNames"] = list(FIT_MODELS[model]["paramNames"])

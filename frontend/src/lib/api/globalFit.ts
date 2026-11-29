@@ -84,6 +84,8 @@ export interface DatasetCompareResult {
   sharedParams: string[];
   conclusion: "shared" | "separate";
   paramNames: string[];
+  /** A stalled shared or separate fit, and a note not to read the F-test. */
+  warnings?: string[];
 }
 
 /** Queue a dataset comparison (same request as the global fit; the

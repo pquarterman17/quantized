@@ -2,10 +2,10 @@
 // says so and withholds Report / Show / the exportable table; refusals and job
 // failures are distinct alerts.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { globalFitJob, type GlobalFitResult } from "../../../lib/api/globalFit";
+import { compareDatasetsJob, globalFitJob, type DatasetCompareResult, type GlobalFitResult } from "../../../lib/api/globalFit";
 import { reportEmit } from "../../../lib/api/report";
 import { pollJob } from "../../../lib/jobs";
 import type { DataStruct } from "../../../lib/types";
@@ -71,5 +71,40 @@ describe("GlobalFitSection freshness", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveAttribute("data-kind", "error"));
     expect(screen.getByRole("alert")).toHaveTextContent("unconverged");
+  });
+});
+
+describe("GlobalFitSection dataset comparison", () => {
+  it("Compare datasets shows the comparison's warnings above the F-test verdict", async () => {
+    const note = "the separate fit stalled: do not read the F-test";
+    const cmp: DatasetCompareResult = {
+      test: { F: 12.5, dfNum: 2, dfDen: 10, p: 0.002 },
+      shared: { rss: 30, n: 6, nParams: 3, df: 3, aic: 1, aicc: 2, bic: 3 },
+      separate: { rss: 10, n: 6, nParams: 4, df: 2, aic: 0, aicc: 1, bic: 2 },
+      sharedParams: ["m", "b"], conclusion: "separate", paramNames: ["m", "b"], warnings: [note],
+    };
+    vi.mocked(compareDatasetsJob).mockResolvedValue({ job_id: "c1" });
+    vi.mocked(pollJob).mockResolvedValue(cmp);
+    render(<GlobalFitSection model={MODEL} />);
+    fireEvent.click(screen.getByRole("button", { name: "Compare datasets" }));
+    const group = await screen.findByRole("group", { name: "Dataset comparison" });
+    const warning = within(group).getByRole("alert");
+    expect(warning).toHaveTextContent(note);
+    const verdict = within(group).getByText(/Reject one shared value/);
+    expect(warning.compareDocumentPosition(verdict) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no warning block when the comparison has none", async () => {
+    vi.mocked(compareDatasetsJob).mockResolvedValue({ job_id: "c2" });
+    vi.mocked(pollJob).mockResolvedValue({
+      test: { F: 1, dfNum: 2, dfDen: 10, p: 0.5 },
+      shared: { rss: 30, n: 6, nParams: 3, df: 3, aic: 1, aicc: 2, bic: 3 },
+      separate: { rss: 29, n: 6, nParams: 4, df: 2, aic: 0, aicc: 1, bic: 2 },
+      sharedParams: ["m", "b"], conclusion: "shared", paramNames: ["m", "b"],
+    } satisfies DatasetCompareResult);
+    render(<GlobalFitSection model={MODEL} />);
+    fireEvent.click(screen.getByRole("button", { name: "Compare datasets" }));
+    const group = await screen.findByRole("group", { name: "Dataset comparison" });
+    expect(within(group).queryByRole("alert")).toBeNull();
   });
 });

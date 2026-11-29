@@ -73,6 +73,11 @@ export function fitSpecFromStepParams(params: Record<string, unknown>): FitSpec 
     if (Array.isArray(params.fixed) && params.fixed.length === n && params.fixed.every((f) => typeof f === "boolean")) {
       spec.fixed = params.fixed as boolean[];
     }
+    // Which starts were automatic (lib/fitAutoStart.ts); a held one keeps its value, so it is dropped.
+    if (Array.isArray(params.autoStart)) {
+      const idx = [...new Set(params.autoStart)].filter((i): i is number => Number.isInteger(i) && i >= 0 && i < n && !spec.fixed?.[i]);
+      if (idx.length) spec.autoStart = idx.sort((a, b) => a - b);
+    }
   }
   return spec;
 }

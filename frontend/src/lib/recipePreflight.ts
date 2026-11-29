@@ -39,6 +39,7 @@
 
 import { addedColumnNames, derivesOutput, hasMetadata, hasTimeUnitX, inputSegment, editsInPlace, recordedXUnit, type ExpectedColumn, type RecipeExpectations } from "./recipeExpect";
 import type { ErrorBinding } from "./errorRoles";
+import { splitColumnRefusal } from "./splitTextColumn";
 import type { PipelineStep } from "./pipeline";
 import type { ColumnFilter, DataStruct, Dataset } from "./types";
 
@@ -47,6 +48,7 @@ export type Binding = number | "blank" | null;
 
 export type PreflightKind =
   | "missing-column"
+  | "missing-split-column"
   | "blank-required"
   | "unit-mismatch"
   | "missing-metadata"
@@ -160,6 +162,13 @@ export function preflightRecipe(
     push("no-output", "the recipe derives no dataset (a fit-only template: use Batch… or the folder's template run)", true);
   } else if (runnable.some((s) => s.kind === "fit")) {
     push("fit-not-kept", "its fit steps run, but only the derived dataset is kept, not a fit result", false);
+  }
+  // A text-column Split reads its column by NAME on the sheet it runs on. Only the first transform reads the
+  // target as it is (a later one reads a derived sheet), so only that one is asked, with the run's own predicate.
+  const first = runnable.find((s) => s.kind === "transform");
+  if (first?.params.op === "split" && typeof first.params.colName === "string" && first.params.inputIsTarget !== false) {
+    const why = splitColumnRefusal(ds, Number(first.params.col), first.params.colName);
+    if (why) push("missing-split-column", why, true);
   }
   let unitMismatch = false;
   (recipe.expects?.columns ?? []).forEach((c, i) => {
