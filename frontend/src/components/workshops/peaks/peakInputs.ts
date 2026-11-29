@@ -86,6 +86,7 @@ export function peakInputs(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
   selection?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
+  limits: { noun: string; min: number } = { noun: "peak range", min: MIN_PEAK_POINTS },
 ): PeakInputs {
   const resolved = resolveFitInputs(ds, xKey, yKeys, seriesOrder, selection);
   const sel = resolved.ok ? resolved.fit : null;
@@ -107,7 +108,7 @@ export function peakInputs(
   if (sel) {
     const pairs = dropGapRows(sel.x, sel.y);
     // A chosen range that leaves too few points is refused, never widened to the whole data.
-    const few = fitRangeRefusal(selection, ds.data.time.length, { points: pairs.x.length, free: MIN_PEAK_POINTS, need: "points" }, "peak range");
+    const few = fitRangeRefusal(selection, ds.data.time.length, { points: pairs.x.length, free: limits.min, need: "points" }, limits.noun);
     if (few) {
       return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0, refusal: few };
     }

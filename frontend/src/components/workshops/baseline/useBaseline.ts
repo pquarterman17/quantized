@@ -21,10 +21,15 @@ import { useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { baselineSeed } from "./baselineReopen";
 import type { BaselineMethod } from "./baselineMethods";
-import { baselineBinding, baselineInput, batchInput, inputToken, loadingBooks, type BaselineBinding } from "./baselineInput";
-import { baselineBy, callBaseline, callBaselinePreview, type BaselinePreview } from "./baselineCall";
+import { fitRangeRecord } from "../../../lib/analysisRangeRule";
+import { baselineBinding, batchInput, inputToken, loadingBooks, type BaselineBinding } from "./baselineInput";
+import { estimateBaseline, type Estimate } from "./baselineEstimate";
+import { expandToRows, sharedBatchSubset, useBaselineRange } from "./useBaselineRange";
+import { baselineBy, callBaseline } from "./baselineCall";
 import { bgSubName, commitBaselineBatch, subtractBaselineData, type BaselineBatchItem } from "./baselineBatch";
 
+/** The region box's own pick tag: "baseline" is the range section's drag (the tool id). */
+const BOX_PICK = "baseline-region";
 const BASELINE_PRODUCER = { id: "baseline-subtract", label: "Baseline subtract", version: 1 } as const;
 
 export type { BaselineMethod };
@@ -97,13 +102,6 @@ export interface BaselineState {
   applyAnchors: () => Promise<void>;
 }
 
-/** One estimate, with exactly what it was computed on (the shell keys it). */
-interface Estimate extends BaselinePreview {
-  binding: BaselineBinding;
-  /** The source's analysis-view fingerprint: the shared commit refuses a source that changed since. */
-  fp: string;
-}
-
 export function useBaseline(): BaselineState {
   const active = useActiveDataset();
   const xKey = useApp((s) => s.xKey);
@@ -129,6 +127,7 @@ export function useBaseline(): BaselineState {
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null); // the estimate is not ready yet
   const binding = active ? baselineBinding(active, xKey, yKeys, seriesOrder) : null;
+  const range = useBaselineRange(active, seeded?.fitRange ?? null, binding?.xKey ?? null);
   // The estimate rides the shared workbench shell (../workbench): keyed on
   // every input it is computed from, so an answer for older inputs is never
   // current (Subtract then says why) and one that lands after a change, a
@@ -136,7 +135,7 @@ export function useBaseline(): BaselineState {
   // method re-estimates itself, debounced, as anchors are placed or dragged.
   const inputKey = active ? JSON.stringify([inputToken(active), xKey, yKeys, seriesOrder]) : "";
   const preview = useWorkbenchPreview<Estimate>({
-    key: active ? JSON.stringify([inputKey, method, params, method === "anchor" ? anchors : null]) : "",
+    key: active ? JSON.stringify([inputKey, range.key, method, params, method === "anchor" ? anchors : null]) : "",
     auto: method === "anchor" && anchors.length >= 2,
     delayMs: 150,
     fallbackError: "baseline failed",
@@ -156,10 +155,8 @@ export function useBaseline(): BaselineState {
       }
       if (!ds) throw new Error("the dataset is no longer available");
       const state = useApp.getState();
-      const input = baselineInput(ds, state.xKey, state.yKeys, state.seriesOrder);
-      if (typeof input === "string") throw new Error(input);
-      const res = await callBaselinePreview(method, input.x, input.y, params, anchors, baselineBy(ds.data, input.binding.xKey, input.binding.yKey));
-      return { ...res, binding: input.binding, fp: analysisDataFingerprint(ds) };
+      if (range.replayBlock) throw new Error(range.replayBlock);
+      return estimateBaseline(ds, state, method, params, anchors);
     },
   });
   const shown = preview.latest?.value ?? null; // possibly stale: still drawn, never subtracted
@@ -198,9 +195,11 @@ export function useBaseline(): BaselineState {
   // when present — otherwise an x-only re-drag after an earlier box pick
   // would silently keep masking against the stale y-box.
   useEffect(() => {
-    // Curve Fit's drag (armed, or just taken there), not ours.
-    if (!regionPicked || regionPickOwner() === "curvefit" || regionPickTaken(regionPicked)) return;
-    releaseRegionPick("baseline", regionPicked);
+    // Only a drag armed for the box (or armed by nobody): the range section's drag (owner "baseline") and
+    // another tool's belong to them.
+    const owner = regionPickOwner();
+    if (!regionPicked || (owner !== null && owner !== BOX_PICK) || regionPickTaken(regionPicked)) return;
+    releaseRegionPick(BOX_PICK, regionPicked);
     const [xLo, xHi] = regionPicked.x;
     const [yLo, yHi] = regionPicked.yRange ?? [Number.NaN, Number.NaN];
     setParamsState((p) => ({ ...p, regionXMin: xLo, regionXMax: xHi, regionYMin: yLo, regionYMax: yHi }));
@@ -208,7 +207,7 @@ export function useBaseline(): BaselineState {
   }, [regionPicked, setRegionPicked]);
 
   const pickRegion = (): void => {
-    armRegionPick("baseline"); // only Baseline takes this drag
+    armRegionPick(BOX_PICK); // only the box takes this drag
     setPlotTool("region");
   };
 
@@ -299,6 +298,7 @@ export function useBaseline(): BaselineState {
     xKey: fresh.binding.xKey, // the X the baseline was estimated against (C9)
     settings: {
       method, params, binding: fresh.binding, anchors: method === "anchor" ? anchors : null,
+      ...(fresh.fitRange ? { fitRange: fresh.fitRange } : {}),
       n: fresh.baseline.length, sum: fresh.baseline.reduce<number>((acc, b) => acc + (b ?? 0), 0),
     },
     status: `subtracted ${method} baseline`,
@@ -311,7 +311,7 @@ export function useBaseline(): BaselineState {
   /** Subtract into a new dataset (or the reopened result's output); true only when one was written. */
   async function subtractInto(): Promise<boolean> {
     if (!active || !fresh) return false;
-    const { binding, baseline, full: fetchFull } = fresh;
+    const { binding, baseline, full: fetchFull, rows } = fresh;
     const outcome = await commit.commitAsync(async () => {
       const ds = await resolveActive(active.id);
       if (!ds) return null;
@@ -328,7 +328,7 @@ export function useBaseline(): BaselineState {
         setError("the baseline no longer matches this dataset; recompute it before subtracting");
         return null;
       }
-      return (source) => ({ name: bgSubName(source.name), data: subtractBaselineData(source.data, full, binding, method) });
+      return (source) => ({ name: bgSubName(source.name), data: subtractBaselineData(source.data, full, binding, method, rows) });
     });
     const written = outcome?.kind === "created" || outcome?.kind === "replaced";
     if (written) rememberRun();
@@ -348,18 +348,22 @@ export function useBaseline(): BaselineState {
     const outputs: BaselineBatchItem[] = [];
     const sources: Dataset[] = [];
     try {
+      const shared = active ? sharedBatchSubset(active.id) : null;
+      if (typeof shared === "string") throw new Error(shared);
       for (const id of ids) {
         const ds = await useApp.getState().resolveDataset(id);
         if (!ds) throw new Error("a selected dataset could not be loaded");
-        const input = batchInput(ds, binding);
+        const input = batchInput(ds, binding, shared);
         if (typeof input === "string") throw new Error(input);
         const computedOn = analysisDataFingerprint(ds);
-        const res = await callBaseline(method, input.x, input.y, params, anchors, baselineBy(ds.data, input.binding.xKey, input.binding.yKey)).catch((e: unknown) => {
+        const res = await callBaseline(method, input.x, input.y, params, anchors, baselineBy(ds.data, input.binding.xKey, input.binding.yKey, input.rows)).catch((e: unknown) => {
           throw new Error(`${ds.name}: ${e instanceof Error ? e.message : "baseline failed"}`);
         });
+        const full = expandToRows(res.baseline, input.rows, ds.data.time.length);
         outputs.push({
-          name: bgSubName(ds.name), data: subtractBaselineData(ds.data, res.baseline, input.binding, method),
-          sourceId: ds.id, computedOn, settings: { method, params, binding: input.binding }, xKey: input.binding.xKey,
+          name: bgSubName(ds.name), data: subtractBaselineData(ds.data, full, input.binding, method, input.rows),
+          sourceId: ds.id, computedOn, xKey: input.binding.xKey,
+          settings: { method, params, binding: input.binding, ...(input.rows ? { fitRange: fitRangeRecord(shared) } : {}) },
         });
         sources.push(ds);
       }
@@ -387,7 +391,8 @@ export function useBaseline(): BaselineState {
     // For any other plotted pair, subtract the exact plotted-channel preview
     // into a linked dataset instead of silently correcting the wrong channel.
     const plotted = fresh?.binding ?? binding;
-    if (plotted && (plotted.xKey != null || plotted.yKey !== 0)) {
+    // A chosen range never rides the whole-worksheet correction step: it subtracts the previewed (range-bounded) baseline.
+    if (plotted && (plotted.xKey != null || plotted.yKey !== 0 || range.key !== "")) {
       if (!fresh) {
         setHint("wait for the selected-channel preview, then Apply again");
         return;
@@ -462,7 +467,7 @@ export function useBaseline(): BaselineState {
     busy,
     fromResult: seeded !== null,
     estimating: preview.running,
-    error: error ?? (fresh ? null : hint) ?? (preview.error || null),
+    error: error ?? range.replayBlock ?? (fresh ? null : hint) ?? (preview.error || null),
     anchors,
     binding,
     setMethod,

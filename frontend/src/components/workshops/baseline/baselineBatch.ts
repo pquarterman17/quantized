@@ -10,6 +10,7 @@ import { moveToFolderViaWorkbooks } from "../../../store/collapsedWorkbookAction
 import { asOneEditStep } from "../../../store/undoStep";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { dataFingerprint } from "../../../lib/dataFingerprint";
+import { placeOnSourceRows } from "../../../lib/rangeColumnWrite";
 import type { CommitSettings } from "../../../lib/committedOutput";
 import { commitAnalysisOutput } from "../../../store/analysisOutputCommit";
 import type { AppState } from "../../../store/useApp";
@@ -24,18 +25,25 @@ export interface BaselineSource {
 }
 
 /** `src` with `baseline` subtracted from channel `source.yKey` (non-finite
- *  samples and null baseline points are left untouched). */
+ *  samples and null baseline points are left untouched). `rows`: the source rows
+ *  a chosen range kept (lib/rangeColumnWrite): the subtracted column is blank
+ *  (NaN) on every other row, placed by SOURCE row; `baseline` is full length. */
 export function subtractBaselineData(
   src: DataStruct,
   baseline: readonly (number | null)[],
   source: BaselineSource,
   method: string,
+  rows?: readonly number[],
 ): DataStruct {
   const yKey = source.yKey;
-  const values = src.values.map((row, i) => {
+  const sub = (row: readonly number[], i: number): number => {
     const b = baseline[i];
+    return Number.isFinite(row[yKey]) && b != null ? row[yKey] - b : row[yKey];
+  };
+  const column = rows ? placeOnSourceRows(src.values.length, rows, rows.map((r) => sub(src.values[r], r))) : null;
+  const values = src.values.map((row, i) => {
     const next = [...row];
-    if (Number.isFinite(row[yKey]) && b != null) next[yKey] = row[yKey] - b;
+    next[yKey] = column ? column[i] : sub(row, i);
     return next;
   });
   return {

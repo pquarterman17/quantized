@@ -32,9 +32,10 @@ export interface BaselineBy {
 /** The by-handle source for the whole X/Y columns of `data` (`xKey` null =
  *  time). The server holds the data only when `data` has a remembered handle;
  *  otherwise `postBySource` posts the arrays. */
-export function baselineBy(data: DataStruct, xKey: number | null, yKey: number): BaselineBy {
+export function baselineBy(data: DataStruct, xKey: number | null, yKey: number, rows?: readonly number[]): BaselineBy {
   const n = data.time.length;
-  return { src: { data, xKey, yKey }, rows: { runs: n > 0 ? [[0, n]] : [] } };
+  // A chosen range reads exactly its rows (ascending source rows), never the whole column.
+  return { src: { data, xKey, yKey }, rows: rows ?? { runs: n > 0 ? [[0, n]] : [] } };
 }
 
 /** The full response of any baseline route, as far as the workshop reads it. */

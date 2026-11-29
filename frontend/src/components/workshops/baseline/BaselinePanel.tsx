@@ -15,6 +15,7 @@ import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchMessage, WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BaselineInputSummary from "./BaselineInputSummary";
 import BaselineBatchSection from "./BaselineBatchSection";
 import BaselineByLevel from "./BaselineByLevel";
@@ -112,6 +113,7 @@ function BaselinePanelBody() {
       {binding ? <BaselineInputSummary binding={binding} /> : (
         <div className="qzk-hint" style={{ marginTop: 6 }}>Select a plotted Y channel</div>
       )}
+      <AnalysisRangeSection toolId="baseline" active={active} noun="Baseline range" testId="baseline-range" />
 
       <div
         style={{
