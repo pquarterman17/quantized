@@ -27,7 +27,8 @@ def test_equation_fit_equals_per_pixel_scipy_curve_fit() -> None:
     for j, i in PIXELS:
         popt, pcov = scipy_curve_fit(_expd, X, z[:, j, i], p0=truth[:, j, i])
         np.testing.assert_allclose(res.params[:, j, i], popt, rtol=1e-4, atol=1e-6)
-        np.testing.assert_allclose(res.errors[:, j, i], np.sqrt(np.diag(pcov)), rtol=1e-3, atol=1e-6)
+        se = np.sqrt(np.diag(pcov))
+        np.testing.assert_allclose(res.errors[:, j, i], se, rtol=1e-3, atol=1e-6)
 
 
 def test_equation_fit_equals_the_registry_model_it_spells_out() -> None:

@@ -3,6 +3,7 @@
 
 import type { StackFitRequest } from "../../../lib/api/mapStackFit";
 import type { DataStruct, FitModel } from "../../../lib/types";
+import { EQUATION_MODEL } from "./useStackEquation";
 
 export interface ParamRow {
   start: string;
@@ -13,6 +14,8 @@ export interface ParamRow {
 
 export interface StackForm {
   model: string;
+  /** The user-defined equation, used when `model` is the equation entry. */
+  equation: string;
   xLabel: string;
   keepUnconverged: boolean;
   /** "sigma": error maps hold 1-sigma (weight 1/sigma²); "inv_var": they hold the weight. */
@@ -68,7 +71,8 @@ export function buildStackRequest(
       layer_names: layers.map((l) => l.name),
       x_values: x,
       x_label: form.xLabel.trim() || "x",
-      model: model.name,
+      model: form.model === EQUATION_MODEL ? "" : model.name,
+      ...(form.model === EQUATION_MODEL ? { equation: form.equation.trim() } : {}),
       p0: start,
       lower,
       upper,

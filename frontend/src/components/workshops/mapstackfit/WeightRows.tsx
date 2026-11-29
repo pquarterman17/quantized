@@ -24,11 +24,11 @@ export default function WeightRows({ m }: { m: MapStackFitState }) {
       {on && (
         <>
           <div className="qzk-helptext" style={{ marginTop: 4, ...faint }}>
-            Pick, for each ticked map, the map holding its {m.form.weighting === "sigma" ? "errors" : "weights"} (same grid). A pixel whose error is missing, zero or negative fails and is counted.
+            Pick, for each ticked map, the map holding its {m.form.weighting === "sigma" ? "errors" : "weights"} (same grid). A map named like the layer plus _err, _sigma or d is picked for you when it is the only one; change any pick. A pixel whose error is missing, zero or negative fails and is counted.
           </div>
           {m.layers.map((d) => (
             <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }} title={d.name}>{d.name}</span>
+              <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }} title={d.name}>{d.name}{m.pairedByName.has(d.id) && m.errorOf(d.id) ? " (paired by name)" : ""}</span>
               <Select
                 aria-label={`Error map for ${d.name}`}
                 options={[{ value: "", label: "(none)" }, ...m.errorChoices.map((c) => ({ value: c.id, label: c.name }))]}

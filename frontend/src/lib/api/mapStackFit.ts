@@ -11,7 +11,10 @@ export interface StackFitRequest {
   layer_names: string[];
   x_values: number[];
   x_label: string;
+  /** A registry model name, or "" when `equation` is given. */
   model: string;
+  /** A user-defined model: an equation in x, parsed by the server's safe equation parser. */
+  equation?: string;
   /** null = start from each pixel's own auto-guess. */
   p0: (number | null)[];
   /** null = open on that side. */

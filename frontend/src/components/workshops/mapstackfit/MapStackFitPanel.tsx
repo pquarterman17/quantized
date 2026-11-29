@@ -12,6 +12,7 @@ import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { LayerRows, ParamRows } from "./StackFields";
 import WeightRows from "./WeightRows";
 import { useMapStackFit } from "./useMapStackFit";
+import { EQUATION_MODEL } from "./useStackEquation";
 
 const gap = { marginTop: 8 } as const;
 
@@ -32,10 +33,18 @@ export default function MapStackFitPanel() {
           <label className="qzk-field-lbl" style={gap}>Model</label>
           <Select
             aria-label="Model"
-            options={m.models.map((x) => ({ value: x.name, label: `${x.category}: ${x.name}` }))}
+            options={[...m.models.map((x) => ({ value: x.name, label: `${x.category}: ${x.name}` })), { value: EQUATION_MODEL, label: "Custom: your own equation…" }]}
             value={m.form.model}
             onChange={(e) => m.setModel(e.target.value)}
           />
+          {m.form.model === EQUATION_MODEL && (
+            <>
+              <label className="qzk-field-lbl" style={gap}>Equation in x</label>
+              <NumberField aria-label="Equation" numeric={false} width={300} placeholder="e.g. a*exp(-x/tau)+c" value={m.form.equation} onChange={(v) => m.setForm({ equation: v })} />
+              <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>x is the variable of each map; every other name is a fitted parameter. Parsed safely, never executed.</div>
+              {m.equationError && <div className="qzk-ds-meta" role="alert" style={{ ...gap, color: "var(--danger)" }}>{m.equationError}</div>}
+            </>
+          )}
           {m.model && <ParamRows m={m} model={m.model} />}
           <WeightRows m={m} />
           <div style={gap}>

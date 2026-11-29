@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+
+import { pairErrorMaps } from "./stackErrorPairing";
+
+const L = (...names: string[]) => names.map((name, i) => ({ id: `l${i}`, name }));
+const C = (...names: string[]) => names.map((name, i) => ({ id: `c${i}`, name }));
+
+describe("pairErrorMaps", () => {
+  it("pairs _err, _sigma and d suffixes, ignoring case and extensions", () => {
+    const out = pairErrorMaps(L("T300.dat", "T350", "T400"), C("T300_ERR.dat", "T350_sigma", "T400d"));
+    expect(out).toEqual({ l0: "c0", l1: "c1", l2: "c2" });
+  });
+  it("pairs nothing where the match is ambiguous", () => {
+    const out = pairErrorMaps(L("T300", "T350"), C("T300_err", "T300_sigma", "T350_err"));
+    expect(out).toEqual({ l1: "c2" });
+  });
+  it("gives an error map claimed by two layers to neither", () => {
+    const out = pairErrorMaps(L("T300.dat", "T300.txt"), C("T300_err"));
+    expect(out).toEqual({});
+  });
+  it("does not pair a name that merely starts the same", () => {
+    const out = pairErrorMaps(L("T30"), C("T300_err", "T30x_err", "T30_other", "T30"));
+    expect(out).toEqual({});
+  });
+});
