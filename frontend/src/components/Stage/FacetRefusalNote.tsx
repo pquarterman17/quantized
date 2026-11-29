@@ -28,6 +28,9 @@ export function withNoteStrip(style: CSSProperties, note: string | null): CSSPro
   return note ? { ...style, bottom: 8 + NOTE_STRIP } : style;
 }
 
+/** The host's style with `band` px reserved at the top for a plot title. */
+export const withTitleBand = (style: CSSProperties, band: number): CSSProperties => (band ? { ...style, top: 8 + band } : style);
+
 export default function FacetRefusalNote({ note }: { note: string | null }) {
   if (!note) return null;
   return (

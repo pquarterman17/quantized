@@ -1,0 +1,76 @@
+// The text a facet grid and an x-break row draw around their panels, as the single plot does: the break row's plot
+// title above it and its ONE legend (the export's, on the last panel), and a facet panel's own legend when it holds
+// more than one series. All of it takes `PlotView.titleFont` / `legendFont` (#1276). LAZY: `MultiPanelStage` loads it
+// the first time one of them has something to say. Screen = export is pinned by `tests/fixtures/wire/panel_text.json`.
+
+import { useEffect, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { useShallow } from "zustand/react/shallow";
+
+import { breakPanelsOf, facetPanelsOf, type Composition } from "../../lib/composition";
+import type { PlotSeriesSpec } from "../../lib/plotdata";
+import { snapshotView } from "../../lib/plotview";
+import { textFontCss } from "../../lib/textFontCss";
+import { useActiveDataset, useApp } from "../../store/useApp";
+import BackgroundLegend from "../windows/BackgroundLegend";
+
+interface Group { series: PlotSeriesSpec[]; channels: number[] }
+
+/** The series of every break panel once, in panel order: the export's one legend lists the request's series. */
+function breakGroup(panels: readonly { payload: { series: PlotSeriesSpec[] }; channels: number[] }[]): Group {
+  const seen = new Map<number, PlotSeriesSpec>();
+  for (const p of panels) p.channels.forEach((ch, i) => { if (!seen.has(ch)) seen.set(ch, p.payload.series[i]); });
+  return { series: [...seen.values()], channels: [...seen.keys()] };
+}
+
+export default function PanelFigureText({ hostRef, composition, isDarkBg, inkColor }: {
+  hostRef: RefObject<HTMLDivElement | null>;
+  composition: Composition | null;
+  isDarkBg: boolean;
+  inkColor?: string;
+}) {
+  const view = useApp(useShallow((s) => snapshotView(s)));
+  const defaultTrace = useApp((s) => s.defaultTrace);
+  const active = useActiveDataset();
+  const brk = breakPanelsOf(composition);
+  const facet = facetPanelsOf(composition);
+  const [cells, setCells] = useState<HTMLElement[]>([]);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!facet || !host) return setCells([]);
+    const read = () => setCells((was) => {
+      const now = Array.from(host.children) as HTMLElement[];
+      return was.length === now.length && was.every((c, i) => c === now[i]) ? was : now;
+    });
+    read();
+    const watch = new MutationObserver(read); // the grid builds its cells after this renders
+    watch.observe(host, { childList: true });
+    return () => watch.disconnect();
+  }, [hostRef, facet]);
+  if (!active) return null;
+  const legend = (g: Group) => (
+    <BackgroundLegend
+      dataset={active} view={view} series={g.series} plotted={g.channels} staggeredRows={0}
+      styleList={g.channels.map((ch) => view.seriesStyles[ch])} hidden={g.channels.map((ch) => view.hiddenChannels.includes(ch))}
+      isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace}
+    />
+  );
+  return (
+    <>
+      {brk && view.plotTitle.trim() ? (
+        <div className="u-title" style={{ position: "absolute", top: 8, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont) }}>
+          {view.plotTitle}
+        </div>
+      ) : null}
+      {brk && view.showLegend ? legend(breakGroup(brk)) : null}
+      {facet && view.showLegend
+        ? facet.map((p, i) => {
+            const cell = cells[i];
+            if (!cell || p.payload.series.length < 2) return null; // the export's rule: a panel of more than one series
+            cell.style.position = "relative";
+            return createPortal(legend({ series: p.payload.series, channels: p.channels }), cell, `facet-legend-${i}`);
+          })
+        : null}
+    </>
+  );
+}
