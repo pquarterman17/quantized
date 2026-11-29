@@ -133,8 +133,8 @@ function rowsOf(data: DataStruct, cols: number[]): number[][] {
   return out;
 }
 
-function groupRows(values: number[], codes: number[] | null, size: number, named = false): { groups: number[][]; order?: number[] } | string {
-  if (codes) return orderedSubgroups(values, codes, named);
+function groupRows(values: number[], codes: number[] | null, size: number): { groups: number[][]; order?: number[] } | string {
+  if (codes) return orderedSubgroups(values, codes);
   if (!Number.isInteger(size) || size < 2) return "Subgroup size must be a whole number of at least 2.";
   if (values.length % size !== 0) {
     return `${values.length} usable rows do not divide into subgroups of ${size}; remove or add rows (nothing is trimmed for you).`;
@@ -166,7 +166,7 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
   const x = rows[0];
   if (x.length === 0) return fail(`${name(sel.x)} has no finite values.`);
   const grouped = spcUsesSubgroups(id, p)
-    ? groupRows(x, p.subgroupMode === "column" ? rows[1] : null, p.subgroupSize, p.subgroupMode === "column" && groupNaming(data, sel.byCol) !== undefined)
+    ? groupRows(x, p.subgroupMode === "column" ? rows[1] : null, p.subgroupSize)
     : null;
   if (typeof grouped === "string") return fail(grouped);
   const subgroups = grouped?.groups ?? null;

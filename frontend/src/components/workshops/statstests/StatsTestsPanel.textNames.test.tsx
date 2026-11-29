@@ -94,7 +94,7 @@ describe("level names of a text group in the result tables", () => {
     expect(cells(table)).toEqual([["Q2", "3", "3", "3", "0", "0.25"], ["Q1", "3", "1", "3", "0", "0.5"], ["Q3", "3", "1", "3", "0", "0.75"]]);
   });
 
-  it("X-bar and R: the points table names the subgroups, in the facet's order, with the numbers unchanged", async () => {
+  it("X-bar and R: the points table names the subgroups, in time order, with the numbers unchanged", async () => {
     runMock.mockResolvedValue({
       id: "control-chart",
       data: {
@@ -112,11 +112,12 @@ describe("level names of a text group in the result tables", () => {
     choose("Measurement", "meas");
     choose("Subgroup column", "sg");
     const body = (await run()) as { subgroups: number[][] };
-    // Subgroups in the sheet's level order (G02, G01, G03), rows in file order, the blank measurement left out.
-    expect(body.subgroups).toEqual([[9.5, 10.2], [11, 10.5, 12.5], [10.8, 12, 13]]);
+    // Subgroups in TIME order, first appearance among the rows used (G01, G02, G03), not the sheet's level order
+    // (G02 first appears only on the blank row 0): the run rules read the chart's point sequence.
+    expect(body.subgroups).toEqual([[11, 10.5, 12.5], [9.5, 10.2], [10.8, 12, 13]]);
     const table = (await screen.findByText("X-bar chart points")).closest("div,section,figure")!.querySelector("table") as HTMLElement;
     expect(cells(table)).toEqual([
-      ["1", "G02", "10.1", "10", "9", "11", "no", ""], ["2", "G01", "9.9", "10", "9", "11", "no", ""], ["3", "G03", "12", "10", "9", "11", "yes", ""],
+      ["1", "G01", "10.1", "10", "9", "11", "no", ""], ["2", "G02", "9.9", "10", "9", "11", "no", ""], ["3", "G03", "12", "10", "9", "11", "yes", ""],
     ]);
     expect(within(table).getByText("subgroup")).toBeTruthy();
     expect(screen.getByText(/point 3 \(G03\)/)).toBeTruthy();

@@ -33,12 +33,13 @@ describe("textGroupNames", () => {
     expect(groupNaming(grouped, 1)?.levels).toEqual(panels);
   });
 
-  it("orders named subgroups by code, unnamed ones by first appearance, and names them in that order", () => {
-    // Code 1 appears first among the rows used, code 0 second.
+  it("keeps control-chart subgroups in time order (first appearance among the rows used), and names them in it", () => {
+    // Code 1 appears first among the rows used, code 0 second (code 0's first sheet row was dropped): the chart's
+    // points stay in time order, which its run rules read, not in code order.
     const vals = [5, 6, 7, 8];
     const codes = [1, 0, 1, 0];
-    expect(orderedSubgroups(vals, codes, true)).toEqual({ groups: [[6, 8], [5, 7]], order: [0, 1] });
-    expect(orderedSubgroups(vals, codes, false)).toEqual({ groups: [[5, 7], [6, 8]], order: [1, 0] });
+    expect(orderedSubgroups(vals, codes)).toEqual({ groups: [[5, 7], [6, 8]], order: [1, 0] });
+    expect(subgroupNames({ levels: ["A", "B"], order: [1, 0] })).toEqual(["B", "A"]);
     expect(subgroupNames({ levels: ["A", "B"], order: [0, 1] })).toEqual(["A", "B"]);
     expect(subgroupNames({ levels: ["A", "B"] })).toBeUndefined();
   });

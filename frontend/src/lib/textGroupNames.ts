@@ -6,11 +6,12 @@
 // them back. Every result builder that takes a text group calls `groupLevelName` / `subgroupNames` here, so
 // no two of them name a level differently.
 //
-// ORDER (one rule for the three places a text group is listed): the levels run in order of FIRST APPEARANCE
-// down the whole sheet. That is the code order, the order of `facetSlices`' panels for a text facet
-// (lib/facet.ts, pinned in `textGroupNames.test.ts`), the seasons table (the backend lists seasons by code)
-// and the control-chart subgroups (`orderedSubgroups`: by code, not by first appearance among the rows a
-// range or a blank cell left). A numeric group column has no names and keeps its own order.
+// ORDER: a text group's CODES run in order of first appearance down the whole sheet, the order of
+// `facetSlices`' panels for a text facet (lib/facet.ts, pinned in `textGroupNames.test.ts`) and of the
+// seasons table (the backend lists seasons by code). A control chart is the exception on purpose: its points
+// are a TIME sequence that the run rules read, so its subgroups stay in order of first appearance among the
+// rows it actually uses (`orderedSubgroups`), named or not; the names only label them. The two orders differ
+// only when an exclusion, a blank cell or a row range drops a level's first rows.
 //
 // Imported by the statistical-tests builders and result tables only (a lazy chunk), never by an eager module.
 
@@ -43,10 +44,10 @@ export function subgroupNames(naming: GroupNaming | undefined): string[] | undef
   return naming?.order?.map((code) => String(groupLevelName(naming, code)));
 }
 
-/** Rows grouped by `codes` for a control chart, in the group order above: named groups by code, unnamed ones
- *  by first appearance (their old behaviour). Returns the groups and each group's code. */
+/** Rows grouped by `codes` for a control chart, in order of first appearance among the rows used (the chart's
+ *  time order, which its run rules read), named or not. Returns the groups and each group's code. */
 export function orderedSubgroups(
-  values: readonly number[], codes: readonly number[], named: boolean,
+  values: readonly number[], codes: readonly number[],
 ): { groups: number[][]; order: number[] } {
   const byCode = new Map<number, number[]>();
   values.forEach((v, i) => {
@@ -54,6 +55,5 @@ export function orderedSubgroups(
     if (g) g.push(v); else byCode.set(codes[i], [v]);
   });
   const order = [...byCode.keys()];
-  if (named) order.sort((a, b) => a - b);
   return { groups: order.map((c) => byCode.get(c)!), order };
 }
