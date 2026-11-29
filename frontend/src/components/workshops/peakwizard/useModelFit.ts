@@ -70,7 +70,7 @@ import type { BaselineOverlay, Dataset, FitOverlay, OverlayBinding } from "../..
 import { confirmReplacingPeakTable, incomingPeaks, publishBuiltPeakTable } from "../../../store/peakTables";
 import { useApp } from "../../../store/useApp";
 import { curveToRows, segmentRows, segmentToFullRows } from "./modelFitOverlay";
-import { modelFitPublishProblem, peakBackgrounds, peakTableFromModelFit } from "./modelFitPeakTable";
+import { modelFitPublishProblem, peakBackgrounds, peakTableFromModelFit, type ModelFitPublishContext } from "./modelFitPeakTable";
 import { setupProblems } from "./modelSetupChecks";
 import {
   backgroundNote,
@@ -136,9 +136,12 @@ export interface ModelFitState {
   release: () => void;
 }
 
+/** What a saved table records of a chosen range (`PeakTableProvenance.rowIds` / `.fitRange`). */
+type FitSubset = Pick<ModelFitPublishContext, "rowIds" | "fitRange">;
+
 export interface ModelFitInputs {
   active: Dataset | null;
-  segment: { x: number[]; kept: number[]; yKey: number; binding: OverlayBinding } | null;
+  segment: { x: number[]; kept: number[]; yKey: number; binding: OverlayBinding; subset?: FitSubset } | null;
   workingY: number[] | null;
   /** 1σ per segment point (the designated error column), or null = unweighted. */
   yErr?: number[] | null;
@@ -167,6 +170,8 @@ interface Ran {
   recipe: string | null;
   baseline: string;
   bgAtCenter: number[];
+  /** The exact rows and range a chosen range kept (absent: the whole analysis view). */
+  subset?: FitSubset;
 }
 
 function digest(v: readonly number[] | null | undefined): [number, number, number] {
@@ -331,6 +336,7 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
         // What was really subtracted: a failed or pending baseline leaves workingY raw.
         baseline: baselineOn && baseline ? inp.baselineMethod ?? "on" : "none",
         bgAtCenter: peakBackgrounds(res, segment.x, baselineOn ? baseline : null),
+        ...(segment.subset ? { subset: segment.subset } : {}),
       });
       publish(res, active, segment);
       // The status must match the result: a fit that stopped unconverged is not "fitted".
@@ -377,7 +383,8 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
       const out = await publishBuiltPeakTable(ran.dataset, (ds, fingerprint) =>
         peakTableFromModelFit(ran.result, ds, {
           xKey: ran.xKey, recipe: ran.recipe, baseline: ran.baseline, bgAtCenter: ran.bgAtCenter, fingerprint,
-        }, ds.peakTable), () => seq.current === id, ran.yKey, ran.xKey);
+          ...ran.subset,
+        }, ds.peakTable), () => seq.current === id, ran.yKey, ran.xKey, ran.subset?.rowIds);
       if ("reason" in out) {
         fail(out.reason);
       } else {

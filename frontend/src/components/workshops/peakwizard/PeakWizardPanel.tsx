@@ -26,6 +26,7 @@ import {
 import { PEAK_WIZARD_WINDOW_ID } from "./usePeakCandidates";
 import { usePeakWizard, WIZARD_STEPS } from "./usePeakWizard";
 import WizardInputLine from "./WizardInputLine";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import PeakBatchView from "./PeakBatchView";
 import PeakWizardByLevel from "./PeakWizardByLevel";
 import { fitRunningBlock } from "./peakNavGate";
@@ -103,6 +104,7 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
+          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" />
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
           {/* Step chips: click to jump (state persists across steps). One
               line (UX-F): an inactive chip shows only its number (shell.css);

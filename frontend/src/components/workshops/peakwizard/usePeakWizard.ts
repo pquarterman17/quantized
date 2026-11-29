@@ -23,6 +23,7 @@ import { usePeakCandidates, type CandidatePeak } from "./usePeakCandidates";
 import { useModelFit, type ModelFitState } from "./useModelFit";
 import { segmentYErr } from "./modelFitWeights";
 import { wizardSegment, type WizardInputLine } from "./wizardSegment";
+import { useWizardSubset } from "./useWizardSubset";
 import { modelPeaksForIntegrate, usePeakWizardOutput, type IntegrateResult } from "./usePeakWizardOutput";
 import { defaultPeakShape, effectiveFit, loadedRecipe, savedFit, STRONGEST_PEAKS, weakerThanStrongest } from "./peakDefaults";
 import { useAutoBaseline, useAutoShape, useFitOnEntry } from "./usePeakDefaults";
@@ -220,9 +221,10 @@ export function usePeakWizard(): PeakWizardState {
   // The wizard's working segment: the PLOTTED X + primary Y over the analysis
   // rows (audit P1 #1), range-cut — so the whole recipe (baseline, find, fit,
   // integrate) tracks what the user sees, not time/values[0].
+  const subset = useWizardSubset(active?.id);
   const { segment, line: inputLine } = useMemo(
-    () => wizardSegment(active, xKey, yKeys, seriesOrder, recipe.range.lo, recipe.range.hi),
-    [active, xKey, yKeys, seriesOrder, recipe.range.lo, recipe.range.hi],
+    () => wizardSegment(active, xKey, yKeys, seriesOrder, recipe.range.lo, recipe.range.hi, subset),
+    [active, xKey, yKeys, seriesOrder, recipe.range.lo, recipe.range.hi, subset],
   );
 
   // ① starts from SNIP on a log-Y or decaying trace (./usePeakDefaults); the
