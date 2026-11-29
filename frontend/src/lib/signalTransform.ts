@@ -4,6 +4,7 @@ import { lit } from "./macro";
 import {
   bindSignalRecipe,
   dataXUnit,
+  runCorrectionRecipe,
   signalRecipeInputData,
   signalRecipeLabel,
   type SignalAnalysisRecipe,
@@ -98,17 +99,17 @@ export async function computeSignalTransform(
       },
     };
   }
-  const data = await applyCorrections({
-    dataset: input,
+  const { raw, data } = await runCorrectionRecipe(recipe, source, (rows) => applyCorrections({
+    dataset: rows,
     params: recipe.params,
     ...(source.errorRoles ? { error_bindings: source.errorRoles } : {}),
-  }, signal);
+  }, signal));
   return {
     data,
     name: `${source.name} (${recipe.operation})`,
     recipe,
     datasetPatch: {
-      raw: input,
+      raw,
       corrections: recipe.params,
       analysisRecipe: recipe,
       derivedFrom: { datasetId: source.id, pipeline: label },

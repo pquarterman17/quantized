@@ -2,7 +2,7 @@ import { applyCorrections } from "../lib/api";
 import { remapChannelList, type ColumnShift } from "../lib/channelRemap";
 import { recomputeFromBaseOrEmpty } from "../lib/formulaInputs";
 import { rowStateIdentity } from "../lib/rowstate";
-import { bindSignalRecipe, signalRecipeInputData } from "../lib/signalRecipe";
+import { bindSignalRecipe, runCorrectionRecipe } from "../lib/signalRecipe";
 import type { Dataset } from "../lib/types";
 import { shiftForColumnChange } from "./derivedSheetShift";
 import type { AppState } from "./useApp";
@@ -64,12 +64,11 @@ export async function runDerivedWorksheetRecompute(
     const own = sheet.formulas?.length ?? 0;
     const before = sheet.data.labels.slice(0, sheet.data.labels.length - own);
     const shifted = shiftForColumnChange(sheet, before, source.data.labels);
-    const input = signalRecipeInputData(recipe, source);
-    const corrected = await applyCorrections({
-      dataset: input,
+    const { raw: input, data: corrected } = await runCorrectionRecipe(recipe, source, (rows) => applyCorrections({
+      dataset: rows,
       params: recipe.params,
       ...(source.errorRoles ? { error_bindings: source.errorRoles } : {}),
-    });
+    }));
     const { data, formulaErrors } = recomputeFromBaseOrEmpty(corrected, shifted.sheet.formulas);
     const errors = shifted.forcedErrors ? { ...formulaErrors, ...shifted.forcedErrors } : formulaErrors;
     const result = {

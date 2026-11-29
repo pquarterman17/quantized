@@ -33,7 +33,7 @@ describe("classification maps agree with the sanitizers that read the recipes", 
     const bessel = { family: "bessel", btype: "lowpass", order: 4, cutoff: [1], besselNorm: "phase", zeroPhase: false };
     const second = { datasetId: "b", datasetName: "B", xUnit: "s", channel: { index: 1, label: "R2", unit: "V" } };
     const samples = [
-      { ...base, psdScaling: "spectrum", bandwidth: 0.5 },
+      { ...base, psdScaling: "spectrum", bandwidth: 0.5, fitRange: { x: [1, 2] } },
       { ...base, operation: "filter", outputType: "magnitude", iir },
       { ...base, operation: "filter", outputType: "magnitude", iir: bessel },
       { ...base, operation: "correlation", outputType: "magnitude", channels: [{ index: 0, label: "R1" }], secondarySource: second },
@@ -53,6 +53,7 @@ describe("classification maps agree with the sanitizers that read the recipes", 
     });
     const samples = [
       rec("Smooth", { smoothEnabled: true, smoothWindow: 5, smoothMethod: "savgol", smoothPolyOrder: 2, xTrimMin: 0, xTrimMax: 1, dropYUncertainty: true }),
+      { ...rec("Detrend", { detrendOrder: 1 }), fitRange: { rows: [2, 9] } },
       rec("Normalize to reference", { normMethod: "Reference", normReferenceMin: 1, normReferenceMax: 2 }),
       rec("Normalize to reference", { normMethod: "Reference", normReferenceValue: 3 }),
       rec("Detrend", { detrendOrder: 2 }),
@@ -68,7 +69,7 @@ describe("classification maps agree with the sanitizers that read the recipes", 
   it("the gated list is exactly the `gated` entries, all in NEW_SINCE_V045 (the top rung), and the CI default is pinned", () => {
     const gated = Object.entries(RECIPE_CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "gated").map((k) => `${t}.${k}`));
     expect(sorted(RECIPE_GATED_FEATURES)).toEqual(sorted(gated));
-    expect(sorted(gated)).toEqual(["SpectralRecipe.psdScaling"]);
+    expect(sorted(gated)).toEqual(["CorrectionRecipe.fitRange", "RangedStep.resample", "RangedStep.sigop", "RangedStep.spectrogram", "SpectralRecipe.fitRange", "SpectralRecipe.psdScaling"]);
     for (const f of gated) expect(NEW_SINCE_V045.has(f)).toBe(true);
     expect(DEFAULT_CI_PERCENT).toBe(95); // v0.45.0 has no CI feature; the fallback an older release shows is 95 %
     expect(DISTRIBUTION_RECIPE.ciPercent).toBe("safe-drop");

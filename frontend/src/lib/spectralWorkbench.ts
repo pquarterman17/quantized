@@ -1,4 +1,5 @@
 import { iirRequest, sanitizeIirSpec, type IirSpec } from "./spectralIir";
+import { signalRangeParse, type SignalRange } from "./signalRange";
 import type { DataStruct } from "./types";
 
 export type SpectralOperation = "fft" | "filter" | "correlation";
@@ -51,6 +52,8 @@ export interface SpectralAnalysisRecipe {
   iir?: IirSpec;
   /** Absent = every worksheet row; see SignalInputRows (lib/signalRecipe). */
   inputRows?: "analysis-view";
+  /** The subset range the transform ran on (absent = the whole data). Read with the analysis view. */
+  fitRange?: SignalRange;
 }
 
 export const DEFAULT_SPECTRAL_RECIPE: Omit<SpectralAnalysisRecipe, "channels"> = {
@@ -222,6 +225,9 @@ export function sanitizeSpectralRecipe(value: unknown): SpectralAnalysisRecipe |
   if (finite(r.xMin) && finite(r.xMax) && r.xMin >= r.xMax) return undefined;
   if (r.bandwidth !== undefined && (!finite(r.bandwidth) || r.bandwidth <= 0)) return undefined;
   if (r.psdScaling !== undefined && (r.psdScaling !== "spectrum" || r.outputType !== "psd")) return undefined;
+  let fitRange: SignalRange | undefined;
+  try { fitRange = signalRangeParse(r.fitRange); } catch { return undefined; } // a malformed range rejects the recipe
+  if (fitRange && secondarySource) return undefined; // row numbers mean different points on two worksheets
   const iir = r.iir === undefined ? undefined : sanitizeIirSpec(r.iir);
   if (r.iir !== undefined && (!iir || r.operation !== "filter")) return undefined;
   return {
@@ -248,6 +254,7 @@ export function sanitizeSpectralRecipe(value: unknown): SpectralAnalysisRecipe |
     order: Number(r.order),
     correlationDemean: r.correlationDemean !== false,
     ...(iir ? { iir } : {}),
-    ...(r.inputRows === "analysis-view" ? { inputRows: "analysis-view" as const } : {}),
+    ...(r.inputRows === "analysis-view" || fitRange ? { inputRows: "analysis-view" as const } : {}),
+    ...(fitRange ? { fitRange } : {}),
   };
 }

@@ -1,0 +1,49 @@
+// The Signal Processing window's subset range: the range the shared section drives (toolId = the window's id), read
+// through the tool's OWN selection slot, and the analysis-view subset it keeps (lib/signalRange). One hook for the
+// recipe bodies, the filters and the spectrogram, which all sit in the one window.
+
+import { useEffect, useMemo } from "react";
+
+import { rangeAsItem, rangedInput, signalRangeOf, signalRangeSet, type RangedInput, type SignalRange } from "../../../lib/signalRange";
+import type { Dataset } from "../../../lib/types";
+import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
+
+/** The window id, which is also the range tool's id. */
+export const SIGNAL_TOOL = "signal-processing";
+
+export interface SignalRangeState {
+  range: SignalRange | undefined;
+  /** The subset (null with no range, or when it is refused). */
+  ranged: RangedInput | null;
+  /** Why the range cannot be applied ("" = it can, or none is set). */
+  refusal: string;
+  /** The tool's selection exists for this worksheet (a restore can be applied). */
+  ready: boolean;
+  /** Put a recorded range back (a result's "Edit / rerun"): the section then shows it and the tool reads it. */
+  restore: (range: SignalRange) => void;
+}
+
+/** `need` is the fewest points the picked operation reads. */
+export function useSignalRange(active: Dataset | null, need: number): SignalRangeState {
+  const selection = useToolAnalysisSelection(SIGNAL_TOOL);
+  const update = useAnalysisSelection((state) => state.updateItem);
+  const item = active ? selection?.items.find((entry) => entry.datasetId === active.id) ?? null : null;
+  // The tool's X is the worksheet's own X column, whatever the plot shows.
+  useEffect(() => {
+    if (item && item.xKey !== null) update(item.datasetId, { xKey: null }, SIGNAL_TOOL);
+  }, [item?.datasetId, item?.xKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const range = useMemo(() => signalRangeOf(item), [item?.range, item?.rowRange, item?.rowIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = item !== null;
+  const restore = (saved: SignalRange) => {
+    if (item) update(item.datasetId, rangeAsItem(saved), SIGNAL_TOOL);
+  };
+  return useMemo(() => {
+    if (!active || !signalRangeSet(range)) return { range, ranged: null, refusal: "", ready, restore };
+    try {
+      return { range, ranged: rangedInput(active, range, need, "signal range"), refusal: "", ready, restore };
+    } catch (error) {
+      return { range, ranged: null, refusal: error instanceof Error ? error.message : "The signal range cannot be applied.", ready, restore };
+    }
+  }, [active, range, need, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+}

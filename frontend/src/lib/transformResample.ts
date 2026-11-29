@@ -27,6 +27,8 @@ import { blanksToNaN } from "./blankCells";
 import { analysisData } from "./rowstate";
 import type { DatasetRef } from "./transformRun";
 import type { TransformWarning, TransformWarningCode } from "./transformWarnings";
+import { rangedInput, resampleBounds, signalRangeParse, type SignalRange } from "./signalRange";
+import { sliceDataStruct } from "./datasetsplit";
 import type { DataStruct, Dataset } from "./types";
 
 export type ResampleMode = "n_points" | "step" | "range" | "match";
@@ -56,6 +58,9 @@ export interface ResampleParams {
   /** `match`: the [source, matched] x-unit pair the user explicitly accepted
    *  as different. Only that exact pair is let through on replay. */
   acceptedXUnits?: [string, string];
+  /** The subset range the source is read through (absent = every analysis row). The range bounds the input AND the
+   *  output grid. Gated: v0.45.0 drops it (workspaceRecipeCompat). */
+  fitRange?: SignalRange;
 }
 
 /** What one resample produces, before anything is committed. */
@@ -189,6 +194,34 @@ export async function computeResample(
   };
 }
 
+/** `computeResample` over a dataset's analysis view read through the step's recorded range. The range bounds the INPUT
+ *  (only the subset is interpolated) and the OUTPUT grid (a `range` grid reaching outside it is refused; a `match`
+ *  grid keeps only the matched X values inside it; `n_points` / `step` grids span the subset), so no output point lies
+ *  outside the range and nothing is extrapolated from outside it. */
+export async function computeResampleRanged(
+  p: ResampleParams,
+  dataset: Dataset,
+  match: { name: string; data: DataStruct } | null,
+  opts: { preview?: boolean; signal?: AbortSignal } = {},
+): Promise<ResampleComputed> {
+  const ranged = rangedInput(dataset, p.fitRange, 2, "resample range");
+  const bounds = resampleBounds(p.fitRange, ranged.input.time);
+  if (!ranged.positions || !bounds) return computeResample(p, { name: dataset.name, data: ranged.input }, match, opts);
+  const { lo, hi } = bounds;
+  const text = `${Number(lo.toPrecision(6))} to ${Number(hi.toPrecision(6))}`;
+  if (p.mode === "range") {
+    const ends = [p.start, p.stop].filter(finite);
+    if (ends.some((v) => v < lo || v > hi)) throw new Error(`The resample grid ${gridText(p)} reaches outside the range (X ${text}); it is bounded by the range, never extrapolated.`);
+  }
+  let target = match;
+  if (p.mode === "match" && match) {
+    const keep = match.data.time.flatMap((x, i) => (Number.isFinite(x) && x >= lo && x <= hi ? [i] : []));
+    if (keep.length < 2) throw new Error(`The matched X values leave ${keep.length} point${keep.length === 1 ? "" : "s"} inside the range (X ${text}).`);
+    target = { name: match.name, data: sliceDataStruct(match.data, keep) };
+  }
+  return computeResample(p, { name: dataset.name, data: ranged.input }, target, opts);
+}
+
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Validate a recorded `resample` step's params (a .dwk / template is user-
@@ -233,5 +266,7 @@ export function resampleParamsOf(raw: Record<string, unknown>): ResampleParams {
     if (typeof o.id !== "string" || !o.id) throw new Error('resample "match" has no recorded dataset to match');
     p.with = { id: o.id, name: typeof o.name === "string" ? o.name : o.id };
   }
+  const fitRange = signalRangeParse(raw.fitRange, "resample range");
+  if (fitRange) p.fitRange = fitRange;
   return p;
 }

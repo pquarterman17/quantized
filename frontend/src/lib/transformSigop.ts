@@ -16,7 +16,8 @@ import { sigopOf } from "./api/sigopByHandle";
 import { blanksToNaN } from "./blankCells";
 import type { XWindow } from "./resultInputsRecord";
 import type { TransformWarning } from "./transformWarnings";
-import type { DataStruct } from "./types";
+import { ROW_KEEPING_SIGOP, SPECTRAL_NEED, blankOutside, rangedInput, sameRows, signalRangeParse, type SignalRange } from "./signalRange";
+import type { DataStruct, Dataset } from "./types";
 
 export type SigopMethod =
   | "median" | "despike" | "lowess" | "convolve" | "deconvolve" | "hilbert" | "ifft"
@@ -40,6 +41,8 @@ export interface SigopParams {
   args: SigopArgs;
   /** X unit the range / width were recorded in (recipes only): replay refuses a different unit. */
   xUnit?: string;
+  /** The subset range the operation ran on (absent = every analysis row). Gated: v0.45.0 drops it (workspaceRecipeCompat). */
+  fitRange?: SignalRange;
 }
 
 export interface SigopComputed {
@@ -120,6 +123,21 @@ export async function computeSigop(
   };
 }
 
+/** `computeSigop` over a dataset's analysis view read through the step's recorded range. A row-keeping method writes its
+ *  result on the view's rows, blank outside the range; a method that makes a new axis or fewer rows (inverse FFT,
+ *  Reduce XY, the wavelet transforms) takes the subset as its whole input. */
+export async function computeSigopRanged(
+  p: SigopParams,
+  dataset: Dataset,
+  opts: { signal?: AbortSignal } = {},
+): Promise<SigopComputed> {
+  const ranged = rangedInput(dataset, p.fitRange, SPECTRAL_NEED, "signal range");
+  const r = await computeSigop(p, { name: dataset.name, data: ranged.input }, opts);
+  if (!ranged.positions || !ROW_KEEPING_SIGOP.has(p.method)) return r;
+  if (!sameRows(ranged.input, r.data)) throw new Error(`"${p.method}" did not return the rows of the range, so it cannot be written blank outside it.`);
+  return { ...r, data: blankOutside(ranged, r.data) };
+}
+
 /** Validate a recorded `sigop` step's params (a .dwk / template is user-editable JSON). */
 export function sigopParamsOf(raw: Record<string, unknown>): SigopParams {
   const method = String(raw.method ?? "") as SigopMethod;
@@ -141,5 +159,6 @@ export function sigopParamsOf(raw: Record<string, unknown>): SigopParams {
     }
   }
   const xUnit = typeof raw.xUnit === "string" ? raw.xUnit : undefined;
-  return { op: "sigop", method, channels: channels as number[], args: clean, ...(xUnit !== undefined ? { xUnit } : {}) };
+  const fitRange = signalRangeParse(raw.fitRange);
+  return { op: "sigop", method, channels: channels as number[], args: clean, ...(xUnit !== undefined ? { xUnit } : {}), ...(fitRange ? { fitRange } : {}) };
 }

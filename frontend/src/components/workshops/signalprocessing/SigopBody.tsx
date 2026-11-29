@@ -30,6 +30,8 @@ import {
   type SigopForm,
 } from "./sigopModel";
 import { useSigopRun } from "./useSigopRun";
+import { useSignalRange } from "./useSignalRange";
+import { ROW_KEEPING_SIGOP, SPECTRAL_NEED } from "../../../lib/signalRange";
 import { fmtInt } from "../../../lib/locale";
 import { EXTRA_NEW_AXIS } from "./sigopExtrasModel";
 import ScalogramPreview, { scalogramShape } from "./ScalogramPreview";
@@ -71,14 +73,20 @@ export default function SigopBody({ active, method, onPick, onClose }: {
   }, [active.id, active.data.time]);
 
   const ranged = (FILTERS_WITH_RANGE as readonly string[]).includes(method);
-  const built = useMemo(() => sigopParamsFromForm(method, form, channels), [method, form, channels]);
+  const sr = useSignalRange(active, SPECTRAL_NEED); // the window's shared subset range (mounted by the panel)
+  const built = useMemo(() => {
+    const made = sigopParamsFromForm(method, form, channels);
+    if (typeof made === "string" || !sr.range) return made;
+    return sr.refusal ? sr.refusal : { ...made, fitRange: sr.range };
+  }, [method, form, channels, sr.range, sr.refusal]);
   // The wavelet methods need the optional PyWavelets extra: when the server says it is
   // missing, the method is refused here with the install instruction (no preview, no Create).
   const wavelets = useWaveletsStatus(isWaveletMethod(method));
   const params = isWaveletMethod(method) && wavelets && !wavelets.available ? wavelets.reason : built;
   const run = useSigopRun(active.pending ? null : active, params);
   const validation = active.pending ? "Wait for the full dataset to load." : typeof params === "string" ? params : "";
-  const source = analysisData(active) ?? active.data;
+  const source = sr.ranged?.input ?? analysisData(active) ?? active.data; // the rows the filter reads
+  const shown = sr.ranged && ROW_KEEPING_SIGOP.has(method) ? sr.ranged.base : source; // a row-keeping result sits on the whole view
   const channel = method === "ifft" ? form.magnitudeChannel : channels[0] ?? available[0] ?? 0;
   const flagged = useMemo(
     () => (run.result && run.result.rowsIn === source.time.length ? run.result.flagged[String(channel)] ?? [] : []).flatMap((row) => {
@@ -106,7 +114,7 @@ export default function SigopBody({ active, method, onPick, onClose }: {
       <WorkbenchPreviewFrame loading={run.loading}>
         {run.result && scalogramShape(run.result.data) ? <ScalogramPreview data={run.result.data} /> : (
           <SignalPreview
-            source={source}
+            source={shown}
             result={run.result?.data ?? null}
             channel={channel}
             resultChannel={0}

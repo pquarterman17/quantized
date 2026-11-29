@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAckForKey, tokenOf } from "../../../lib/previewKey";
 import { BatchSkip, runSequentialBatch, type BatchProgress, type BatchResult } from "../../../lib/sequentialBatch";
 import {
-  computeResample,
+  computeResampleRanged,
   resampleSource,
   xUnitConflict,
   type ResampleComputed,
@@ -34,6 +34,7 @@ import { useApp } from "../../../store/useApp";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { resampleSeed } from "../../../lib/transformReopenSeed";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
+import { useResampleRange } from "./useResampleRange";
 import { defaultForm, formFromSeed, formToParams, withRangeDefaults, type ResampleForm } from "./resampleForm";
 
 /** Debounce between an edit and the preview request. */
@@ -58,6 +59,8 @@ export interface ResampleState {
   fromResult: boolean;
   /** The form's problem, if it cannot be previewed yet. */
   formError: string | null;
+  /** The worksheet the subset-range section is shown for (one ticked dataset), else null. */
+  rangeDataset: Dataset | null;
   /** Picks actually resampled (the "match" dataset is the grid, not a pick). */
   targets: Dataset[];
   /** Fresh preview entries for `targets` (empty while a preview is pending). */
@@ -106,12 +109,16 @@ export function useResample(): ResampleState {
   const batchAbort = useRef<AbortController | null>(null);
   useEffect(() => () => batchAbort.current?.abort(), []);
 
-  const parsed = useMemo(() => formToParams(form, datasets), [form, datasets]);
+  const formParsed = useMemo(() => formToParams(form, datasets), [form, datasets]);
   const matchDs = form.mode === "match" ? datasets.find((d) => d.id === form.matchId) : undefined;
   const targets = useMemo(
     () => picks.flatMap((id) => datasets.find((d) => d.id === id && d.id !== matchDs?.id) ?? []),
     [picks, datasets, matchDs],
   );
+  // The window's subset range bounds the input and the output grid (lib/transformResample `computeResampleRanged`).
+  const recordedParams = reopened?.settings?.["params"];
+  const rr = useResampleRange(targets, typeof recordedParams === "object" && recordedParams !== null ? (recordedParams as Record<string, unknown>)["fitRange"] : undefined);
+  const parsed = typeof formParsed === "string" ? formParsed : rr.problem ? rr.problem : rr.range ? { ...formParsed, fitRange: rr.range } : formParsed;
   // Everything the preview depends on: the grid, the pick, and the data of
   // every picked dataset and of the match dataset (by object identity —
   // `tokenOf`).
@@ -137,7 +144,7 @@ export function useResample(): ResampleState {
       return Promise.all(
         targets.map(async (ds): Promise<PreviewEntry> => {
           try {
-            const result = await computeResample(parsed, { name: ds.name, data: resampleSource(ds) }, match, { preview: true, signal });
+            const result = await computeResampleRanged(parsed, ds, match, { preview: true, signal });
             return { id: ds.id, name: ds.name, result };
           } catch (e) {
             return { id: ds.id, name: ds.name, error: message(e, "resample failed") };
@@ -249,6 +256,7 @@ export function useResample(): ResampleState {
     replaceForm: (f) => { setError(null); setFormState(f); },
     fromResult: resampleSeed(reopened?.settings) !== null,
     formError: typeof parsed === "string" ? parsed : null,
+    rangeDataset: rr.dataset,
     targets,
     entries,
     loading: preview.loading,

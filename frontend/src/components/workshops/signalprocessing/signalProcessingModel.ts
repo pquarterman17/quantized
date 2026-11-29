@@ -2,6 +2,7 @@ import type { CorrectionParams, DataStruct, Dataset } from "../../../lib/types";
 import type { SignalCorrectionRecipe } from "../../../lib/signalTransform";
 import { analysisData } from "../../../lib/rowstate";
 import { dataXUnit, inputRowsOption } from "../../../lib/signalRecipe";
+import type { SignalRange } from "../../../lib/signalRange";
 import type { SpectralOperation } from "../../../lib/spectralWorkbench";
 
 export type CorrectionOperation =
@@ -58,8 +59,8 @@ export const DEFAULT_SIGNAL_SETTINGS: SignalSettings = {
 };
 
 /** The recipe carrying the row choice (written only when it is not the default). */
-export function withInputRows<T extends { inputRows?: "analysis-view" }>(recipe: T, useAllRows: boolean): T {
-  return { ...recipe, ...inputRowsOption(useAllRows) };
+export function withInputRows<T extends { inputRows?: "analysis-view"; fitRange?: SignalRange }>(recipe: T, useAllRows: boolean, range?: SignalRange): T {
+  return { ...recipe, ...inputRowsOption(useAllRows && !range), ...(range ? { fitRange: range } : {}) };
 }
 
 /** The rows a single run analyses for `dataset` under the row choice. */

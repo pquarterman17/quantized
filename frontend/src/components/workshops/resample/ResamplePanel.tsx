@@ -16,6 +16,8 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { WorkbenchMessage, WorkbenchPreviewFrame, WorkbenchProgress } from "../workbench/WorkbenchParts";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { RESAMPLE_TOOL } from "./useResampleRange";
 import ReduceXYSection from "./ReduceXYSection";
 import ResamplePreviewPlot from "./ResamplePreviewPlot";
 import { MODE_OPTIONS, OUT_OF_RANGE_OPTIONS } from "./resampleForm";
@@ -141,6 +143,7 @@ function ResampleWorkshop() {
             ))}
           </div>
 
+          <AnalysisRangeSection toolId={RESAMPLE_TOOL} active={r.rangeDataset} noun="Resample range" testId="resample-range" />
           <label className="qzk-field-lbl" style={gap}>Target grid</label>
           <Select
             aria-label="Target grid"

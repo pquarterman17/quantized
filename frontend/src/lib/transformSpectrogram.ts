@@ -11,7 +11,8 @@
 import { runSpectrogram } from "./api/spectrogram";
 import { xWindowOf } from "./transformSigop";
 import type { XWindow } from "./resultInputsRecord";
-import type { DataStruct } from "./types";
+import { SPECTRAL_NEED, rangedInput, signalRangeParse, type SignalRange } from "./signalRange";
+import type { DataStruct, Dataset } from "./types";
 
 export type SpectrogramWindowName = "hann" | "hamming" | "blackman" | "flattop" | "none";
 const WINDOWS: readonly string[] = ["hann", "hamming", "blackman", "flattop", "none"];
@@ -32,6 +33,8 @@ export interface SpectrogramParams {
   xMax?: number;
   /** X unit the range and frequency axis were recorded in (recipes only): replay refuses a different unit. */
   xUnit?: string;
+  /** The subset range the spectrogram reads (absent = every analysis row). Gated: v0.45.0 drops it (workspaceRecipeCompat). */
+  fitRange?: SignalRange;
 }
 
 export function spectrogramLabel(primaryName: string): string {
@@ -58,9 +61,16 @@ export async function computeSpectrogram(
   source: { name: string; data: DataStruct },
   opts: { signal?: AbortSignal } = {},
 ): Promise<{ data: DataStruct; name: string }> {
-  const { op: _op, xUnit: _xUnit, ...rest } = p;
+  const { op: _op, xUnit: _xUnit, fitRange: _range, ...rest } = p;
   const data = await runSpectrogram(spectrogramBody(source.data, rest), opts.signal);
   return { data, name: spectrogramOutputName(source.name) };
+}
+
+/** `computeSpectrogram` over a dataset's analysis view read through the step's recorded range: the spectrogram of a
+ *  subset is the subset's (scipy.signal.spectrogram on exactly those rows). */
+export function computeSpectrogramRanged(p: SpectrogramParams, dataset: Dataset, opts: { signal?: AbortSignal } = {}) {
+  const ranged = rangedInput(dataset, p.fitRange, Math.max(SPECTRAL_NEED, p.segment_len), "signal range");
+  return computeSpectrogram(p, { name: dataset.name, data: ranged.input }, opts);
 }
 
 /** Validate a recorded `spectrogram` step's params (a .dwk / template is user-editable JSON). */
@@ -88,6 +98,7 @@ export function spectrogramParamsOf(raw: Record<string, unknown>): SpectrogramPa
   const xMin = bound("xMin");
   const xMax = bound("xMax");
   if (xMin !== undefined && xMax !== undefined && xMin >= xMax) throw new Error('"spectrogram" X minimum must be below X maximum');
+  const fitRange = signalRangeParse(raw.fitRange);
   return {
     op: "spectrogram",
     channel: whole("channel", 0),
@@ -100,5 +111,6 @@ export function spectrogramParamsOf(raw: Record<string, unknown>): SpectrogramPa
     ...(typeof raw.xUnit === "string" ? { xUnit: raw.xUnit } : {}),
     ...(xMin !== undefined ? { xMin } : {}),
     ...(xMax !== undefined ? { xMax } : {}),
+    ...(fitRange ? { fitRange } : {}),
   };
 }
