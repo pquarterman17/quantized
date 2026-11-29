@@ -37,8 +37,8 @@ export function boxCursor(opts: uPlot.Options, tool: string, sync: uPlot.Cursor.
  *  is down, the pointer's position on the document drives `setCursor`, clamped to the plot area, and uPlot's
  *  own mouseleave (which parks the cursor at -10) is held back. Everything is attached at mousedown and
  *  removed at mouseup, so nothing outlives the drag or the panel. */
-export function clampBoxDragToPanel(u: uPlot, tool: string): void {
-  if (tool !== "select") return;
+export function clampBoxDragToPanel(u: uPlot, tool: string): uPlot {
+  if (tool !== "select") return u;
   const over = u.over;
   over.addEventListener("mousedown", (down) => {
     if (down.button !== 0) return;
@@ -59,4 +59,5 @@ export function clampBoxDragToPanel(u: uPlot, tool: string): void {
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", end, true);
   });
+  return u;
 }

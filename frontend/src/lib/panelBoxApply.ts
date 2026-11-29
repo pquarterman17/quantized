@@ -4,9 +4,13 @@
 
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
+import { spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { panelBoxRows, type PanelBoxPick } from "./panelBoxRows";
+import type { PanelWindowInfo } from "./panelRowRanges";
 import type { PlotPayload } from "./plotdata";
 import type { RowRange } from "./rowRange";
+import { windowedDataset } from "./rowWindowDataset";
+import { spatialBoxRows } from "./spatialBoxRows";
 import { stackBoxPick } from "./stackBoxRows";
 import type { Dataset } from "./types";
 
@@ -36,4 +40,31 @@ export function applyStackBox(
   // A decimated panel draws a subset of its rows, and only drawn points can be selected.
   const note = drawn < total ? ` (the panel draws ${drawn} of its ${total} rows; only drawn points are selected)` : "";
   st.setStatus(`selected ${rows.length} row${rows.length === 1 ? "" : "s"} in panel ${args.label}${note}`);
+}
+
+/** What a spatial page hands the box: its panels, the live sheets they are drawn from, and each panel's effective window. */
+export interface SpatialBoxSource {
+  panels: readonly SpatialPanel[];
+  datasets: readonly Dataset[];
+  windows: readonly PanelWindowInfo[];
+}
+
+/** The same for panel `index` of a page of panels drawn from their own sheets: its rows are rows of ITS sheet (the panel's own
+ *  window applied, `spatialBoxRows`), and the selection carries that sheet (`selection.datasetId`). The worksheet, Keep only and
+ *  Exclude follow it once that sheet is the active one; the status line says which sheet the rows are on. */
+export function applySpatialBox(panel: PlotPayload, src: SpatialBoxSource, index: number, pick: PanelBoxPick): void {
+  const p = src.panels[index];
+  const w = src.windows[index];
+  const live = src.datasets.find((d) => d.id === p?.datasetId);
+  const refuse = (why: string) => void toast(`couldn't select those points: ${why}`, "danger");
+  if (!p || !w || !live) return refuse("that panel is not on the page any more");
+  if (live.pending != null) return refuse("that panel's worksheet is still loading");
+  if (w.range?.refused !== undefined) return refuse(w.range.refused); // a window that cannot be read draws no rows, and is never widened
+  const offset = w.range && !w.refusal ? w.range.from : 0; // a window that does not fit is not applied: the panel draws every row
+  const rows = spatialBoxRows(panel, windowedDataset(live, w.range), offset, spatialPlottedChannels(p), p.xKey, pick);
+  if (typeof rows === "string") return refuse(rows);
+  const st = useApp.getState();
+  useApp.setState({ selection: rows.length ? { datasetId: live.id, rows } : null });
+  const where = live.id === st.activeId ? "" : ` of “${live.name}” (make it the active sheet to Keep or Exclude them)`;
+  st.setStatus(`selected ${rows.length} row${rows.length === 1 ? "" : "s"}${where} in panel ${index + 1}`);
 }
