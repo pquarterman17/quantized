@@ -16,6 +16,7 @@ import { textFontCss } from "../../lib/textFontCss";
 import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
+import StatInsetBox from "./StatInsetBox";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -37,6 +38,8 @@ interface Props {
   /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends; a flat plot draws no title, its legends take the legend font. */
   titleFont?: AxisLabelStyle;
   legendFont?: AxisLabelStyle;
+  /** Draw the magnifier inset over a flat plot (the stage has asked `statInsetRefusal`). */
+  showInset?: boolean;
 }
 
 /** Height of the footnote strip under the figure, px. */
@@ -76,7 +79,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false }: Props) {
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => (decorate ? decorate(draw) : draw), [decorate, draw]);
@@ -134,6 +137,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   ) : (
     <div style={{ position: "absolute", left: 0, top, right, bottom: foot }}>
       <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(shown)} />
+      {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
     </div>
   );
   return (

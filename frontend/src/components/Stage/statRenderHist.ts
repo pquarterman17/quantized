@@ -13,7 +13,17 @@ import { legendCtxFont } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
+import { clipToView } from "./statViewClip";
 
+
+/** The histogram's full ranges: X is the bin edges, Y the count (a density, a percent) axis. The
+ *  painter and the Stat inset (`statInsetDomain`) read the same function. */
+export function histogramDomain(d: Extract<StatDrawData, { mode: "histogram" }>): { x: [number, number]; y: [number, number] } {
+  const sets = d.series ?? [{ label: "", counts: d.counts }];
+  const stack = d.stack && sets.length > 1 ? stackGeometry(d.edges, sets.map((s) => s.counts), !!d.percent) : null;
+  const y: [number, number] = stack && d.percent ? [0, 105] : zeroBasedDomain(stack ? [[stack.y_max]] : [...sets.map((s) => s.counts), d.fit?.pdf ?? []]);
+  return { x: finiteDomain([d.edges]), y };
+}
 
 export function drawHistogram(
   ctx: CanvasRenderingContext2D,
@@ -24,11 +34,12 @@ export function drawHistogram(
 ) {
   if (!d.counts.length) return;
   const sets = d.series ?? [{ label: "", counts: d.counts }];
-  const xDomain = finiteDomain([d.edges]);
   // Stacked (item 20): series k sits on the running total of 0..k-1 (`lib/statDist3.stackGeometry`).
   const stack = d.stack && sets.length > 1 ? stackGeometry(d.edges, sets.map((s) => s.counts), !!d.percent) : null;
   const percent = !!stack && !!d.percent;
-  const yDomain: [number, number] = percent ? [0, 105] : zeroBasedDomain(stack ? [[stack.y_max]] : [...sets.map((s) => s.counts), d.fit?.pdf ?? []]);
+  const full = histogramDomain(d);
+  const xDomain = d.view?.x ?? full.x; // the Stat inset's window, else the whole plot
+  const yDomain = d.view?.y ?? full.y;
   // The count axis' break (several series only: `lib/statBreaks.breaksApply`), sized from the bars' own final domain.
   const tops = histogramTops(sets, stack ? stack.bars : null);
   const axis = valueAxis(d.yBreaks, yDomain);
@@ -41,6 +52,7 @@ export function drawHistogram(
 
   const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
   const sy = (v: number) => rowOf(rect, yDomain, axis, v);
+  const clipped = clipToView(ctx, rect, d.view);
 
   sets.forEach((set, k) => {
     const color = seriesColor(d.colorLevels?.[k] ?? k);
@@ -87,4 +99,5 @@ export function drawHistogram(
     ctx.stroke();
   }
   if (d.rug) drawRug(ctx, rect, d.rug, xDomain);
+  if (clipped) ctx.restore();
 }

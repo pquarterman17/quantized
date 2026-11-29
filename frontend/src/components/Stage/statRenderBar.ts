@@ -89,7 +89,7 @@ export function drawBar(
 
   // Domain: every drawn extent (bar top/bottom ± error), always including 0,
   // or the draw's fixed `valueRange` — shared with the click hit-test.
-  const domain = barDomain(d, m);
+  const domain = d.view?.y ?? barDomain(d, m);
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const slots = categorySlots(groups.length);
   drawCategoryAxis(ctx, rect, slots, groups.map((g) => g.label), d.groupLabel, ink, muted, axisStyleOf(d));
@@ -99,7 +99,7 @@ export function drawBar(
 
   const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
   // A fixed range (an Origin layer's zoomed Y) cuts bars at the frame, as Origin does.
-  const clip = !!d.valueRange;
+  const clip = !!d.valueRange || !!d.view;
   if (clip) {
     ctx.save();
     ctx.beginPath();
