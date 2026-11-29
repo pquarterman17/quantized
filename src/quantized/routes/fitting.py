@@ -36,6 +36,7 @@ from quantized.calc.fitting import curve_fit
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._datasetrows import XYSource, source_xy, source_xyw
 from quantized.routes._errors import CALC_ERRORS, call_calc
+from quantized.routes._fit_equation_run import run_equation_fit
 from quantized.routes._fit_options import (
     FitOptions,
     open_bounds,
@@ -271,31 +272,7 @@ def equation_fit(req: EquationFitRequest, response: Response) -> dict[str, Any]:
                         fixed=req.fixed)
         weights = resolve_weights(req, len(x), dy_col, w_col)
 
-        def run_eq(start: Sequence[float]) -> dict[str, Any]:
-            return curve_fit(
-                x,
-                y,
-                fcn,
-                start,
-                lower=lower,
-                upper=upper,
-                weights=weights,
-                fixed=req.fixed,
-                calc_errors=req.calc_errors,
-                **stats_kwargs(req),
-            )
-
-        result = run_eq(p0)
-        # A start the user typed stands, but a fit that stalled on it is not
-        # presented as converged (same predicate as /fit). Held values keep
-        # their start, so nothing is compared then; an all-blank start is
-        # already the automatic one.
-        if any(g is not None for g in given) and not (req.fixed and any(req.fixed)):
-            result = flag_stalled_user_start(
-                run_eq, result,
-                lambda: auto_start(fcn, names, x, y, lower=lower, upper=upper),
-                [1.0] * len(names), x, y, weighted=weights is not None,
-            )
+        result = run_equation_fit(req, fcn, names, x, y, p0, given, lower, upper, weights)
         # A free parameter the model is even in (a width) is reported positive.
         positive_even_params(fcn, x, result, lower, upper, req.fixed)
     except CALC_ERRORS as exc:
