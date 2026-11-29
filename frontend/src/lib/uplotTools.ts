@@ -86,12 +86,13 @@ export function wheelZoomPlugin(step = 1.18): uPlot.Plugin {
             const f = e.deltaY < 0 ? 1 / step : step; // up → zoom in (shrink range)
             const onlyX = e.metaKey || e.ctrlKey;
             const onlyY = e.shiftKey;
-            // New edges in OLD pixel space, scaled about the cursor.
-            setScalesPx(u, (k) =>
-              k === "x"
-                ? onlyY ? null : [cx - cx * f, cx + (wid - cx) * f]
-                : onlyX ? null : [cy - cy * f, cy + (hgt - cy) * f],
-            );
+            // New edges in OLD pixel space, scaled about the cursor, along each scale's OWN axis: X runs up the side
+            // of a turned plot (uPlot's `ori` 1), so it reads the vertical offset. Same data zoom as an upright plot.
+            setScalesPx(u, (k, sc) => {
+              if (k === "x" ? onlyY : onlyX) return null;
+              const [c, len] = (sc.ori ?? (k === "x" ? 0 : 1)) === 1 ? [cy, hgt] : [cx, wid];
+              return [c - c * f, c + (len - c) * f];
+            });
           },
           { passive: false },
         );

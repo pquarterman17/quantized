@@ -21,6 +21,7 @@ import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
+import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
 
 // The error-bar drawing rides this startup chunk too (lib/uplotErrorDraw.ts).
@@ -145,13 +146,15 @@ export function refLinePlugin(
                   axis: ln.axis,
                   px: u.valToPos(ln.value, ln.axis === "x" ? "x" : "y"),
                 }));
-                return pickRefLine(cands, { x: clientX - rect.left, y: clientY - rect.top });
+                // Each scale's offset along its own axis: X is vertical on a turned plot (uplotPointerPx).
+                const at = { clientX, clientY };
+                return pickRefLine(cands, { x: pointerOff(u, rect, at, "x"), y: pointerOff(u, rect, at, "y") });
               };
 
               over.addEventListener(MOVE, (e: MouseEvent) => {
                 if (dragId) return; // cursor managed during drag
                 const h = hit(e.clientX, e.clientY);
-                over.style.cursor = h ? (h.axis === "x" ? "ew-resize" : "ns-resize") : "";
+                over.style.cursor = h ? (scaleVertical(u, h.axis) ? "ns-resize" : "ew-resize") : "";
               });
 
               over.addEventListener(
@@ -163,10 +166,7 @@ export function refLinePlugin(
                   e.preventDefault();
                   e.stopPropagation(); // capture-phase: beat uPlot's drag handler
                   const rect = over.getBoundingClientRect();
-                  const valAt = (ev: MouseEvent) =>
-                    h.axis === "x"
-                      ? u.posToVal(ev.clientX - rect.left, "x")
-                      : u.posToVal(ev.clientY - rect.top, "y");
+                  const valAt = (ev: MouseEvent) => pointerVal(u, rect, ev, h.axis);
                   dragId = h.id;
                   dragValue = lines.find((l) => l.id === h.id)?.value ?? valAt(e);
 
