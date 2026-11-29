@@ -156,6 +156,8 @@ export interface PlotViewSettingsSlice {
   /** Draw only these worksheet rows (ROW_RANGE_CONTRACT 3.3, lib/plotRowWindow.ts): absent = every row. Written by
    *  `setPlotRowRange` (store/plotRowRangeSet.ts, lazy): a view edit, one undo step. */
   rowRange?: RowRange;
+  /** A spatial page: each panel's own window (lib/panelRowRanges.ts), by the panel's key. Written by `setPanelRowRange` (store/panelRowRangeSet.ts, lazy). */
+  panelRowRanges?: Record<string, RowRange>;
 }
 
 /** Is a multi-panel layout engaged — the per-channel stack, a facet binding, a
