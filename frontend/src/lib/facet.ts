@@ -340,7 +340,7 @@ export function breakCompositionFromBreaks(
   // ~0.1 ms with it. `breakCompositionFromData` re-checks the same
   // condition, so this line is a pure guard and changes no result.
   if (!breaks?.length || !dataset) return null;
-  return breakCompositionFromData(grey ? dataset.data : (analysisData(dataset) ?? dataset.data), breaks, xKey, yKeys, grey);
+  return breakCompositionFromData(analysisData(dataset) ?? dataset.data, breaks, xKey, yKeys, grey ? dataset.data : undefined);
 }
 
 /** `breakCompositionFromBreaks` over a DataStruct that has already been
@@ -356,12 +356,15 @@ export function breakCompositionFromData(
   breaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
-  full = false,
+  all?: DataStruct,
 ): Composition | null {
   if (!breaks?.length || !data) return null;
-  // `full`: `data` is every row the plot draws (excluded ones grey), so a segment of excluded rows is a panel, as in the export.
-  const panels = breakPayloads(data, xKey, yKeys, breaks).map((p) => (full ? { ...p, full: true as const } : p));
-  return panels.length >= 2 ? breakComposition(panels, { breaks, xKey, yKeys }) : null;
+  const panels = breakPayloads(data, xKey, yKeys, breaks);
+  if (panels.length >= 2) return breakComposition(panels, { breaks, xKey, yKeys });
+  // `all`: every row the plot draws (excluded ones grey). When the kept rows leave under two panels, a segment of
+  // excluded rows still is one, as in the export's partition (`breakRowStates` greys them; `full` marks the rows).
+  const cut = all ? breakPayloads(all, xKey, yKeys, breaks).map((p) => ({ ...p, full: true as const })) : [];
+  return cut.length >= 2 ? breakComposition(cut, { breaks, xKey, yKeys }) : null;
 }
 
 /** The arrangement a SAVED figure shows on screen when the live render cache
