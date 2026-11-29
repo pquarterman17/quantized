@@ -7,6 +7,7 @@ import { useState } from "react";
 import { SAMPLES, openSample } from "../../../store/learningSamples";
 import { Button } from "../../primitives";
 import LearningModal from "./LearningModal";
+import SampleThumb from "./SampleThumb";
 
 export default function SampleGallery({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export default function SampleGallery({ onClose }: { onClose: () => void }) {
       <ul aria-label="Samples" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {SAMPLES.map((s) => (
           <li key={s.id} className="qzk-sample-card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+            <SampleThumb sample={s} />
             <strong>{s.title}</strong>
             <span className="qzk-helptext">{s.blurb}</span>
             <span className="qzk-helptext">{s.how}</span>

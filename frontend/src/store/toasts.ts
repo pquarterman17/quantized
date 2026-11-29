@@ -23,6 +23,14 @@ export interface ToastAction {
   keep?: boolean;
 }
 
+/** The ONE way an action button runs: the live Toaster and the Recent hints log both call it, so a click does the
+ *  same thing in both (fire the handler, then take the toast down unless the action says `keep`; dismissing a toast
+ *  that is already gone is a no-op). */
+export function fireToastAction(id: number, a: ToastAction): void {
+  a.onClick();
+  if (!a.keep) useToasts.getState().dismiss(id);
+}
+
 export interface Toast {
   id: number;
   msg: string;
