@@ -13,6 +13,7 @@
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
+import { blankNote, evaluationProblem } from "../../../lib/evaluationProblem";
 import type { Dataset } from "../../../lib/types";
 import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { COMPLEX_RESULT_ERROR, COMPLEX_SPLIT_LABEL } from "../../../lib/formulaComplexNames";
@@ -140,7 +141,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         ? range.error
         : expr !== deferredExpr || expr.trim() === ""
           ? null // still evaluating what was just typed, or nothing typed yet
-          : (evaluation.error ?? null);
+          : evaluationProblem(evaluation, target);
   // A computed column's σ partner follows a range change, not a new formula.
   const current = target.kind === "column" && kind === "computed" ? ds.formulas?.[target.col - baseCountOf(ds)] : undefined;
   const sigma = current?.derived?.sigma;
@@ -279,6 +280,11 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         {shown && (
           <div id={ids.problem} role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>
             {shown}
+          </div>
+        )}
+        {!shown && target.kind === "new" && blankNote(evaluation) && (
+          <div className="qzk-ds-meta" style={{ whiteSpace: "normal" }}>
+            {blankNote(evaluation)}
           </div>
         )}
         {complexResult && (

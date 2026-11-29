@@ -110,7 +110,28 @@ const OTHER: Record<string, Rule[]> = {
   mod: [on(1, (v) => v !== 0, "the divisor must not be 0")],
 };
 
-const RULES: Record<string, Rule[]> = { ...DIST, ...OTHER };
+// -- date functions (lib/formulaDate.ts, lib/formulaDateExtras.ts) --------
+// make_date and weeknum give a missing result for every row when a constant part is out of range (formulaCalendar.ts
+// makeEpoch, weekNum). monthname / weekdayname are NOT here: an unknown style is Origin's documented EMPTY text, a value.
+
+const range = (i: number, lo: number, hi: number, what: string): Rule => on(i, (v) => Number.isInteger(v) && v >= lo && v <= hi, `${what} must be a whole number from ${lo} to ${hi}`);
+const MOST_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // February at its longest: the year is not known here
+const DATES: Record<string, Rule[]> = {
+  make_date: [
+    range(0, 1, 9999, "year"), range(1, 1, 12, "month"), range(2, 1, 31, "day"), range(3, 0, 23, "hour"), range(4, 0, 59, "minute"),
+    on(5, (v) => Number.isFinite(v) && v >= 0 && v < 60, "second must be 0 or more and below 60"),
+    (a) => (bothKnown(a, 1, 2) && Number.isInteger(a[1]) && (a[1] as number) >= 1 && (a[1] as number) <= 12 && (a[2] as number) > MOST_DAYS[(a[1] as number) - 1] ? "that month has no such day" : null),
+  ],
+  weeknum: [on(1, (v) => v === 1 || v === 2, "the week start must be 1 (Sunday) or 2 (Monday)"), on(2, (v) => v === 0 || v === 1 || v === 2, "the week-numbering system must be 0, 1 or 2")],
+};
+
+const RULES: Record<string, Rule[]> = { ...DIST, ...OTHER, ...DATES };
+
+/** The argument error for `owner` when `arg` is a constant, not NaN (`value`), that its function refuses. For the text
+ *  functions (lib/formulaText.ts), which parse their own arguments. A column argument is not constant: one bad cell stays blank. */
+export function constantTextArgError(owner: string, arg: FormulaFn, value: number, msg: string): Error | undefined {
+  return Number.isNaN(value) || !isConstantArg(arg) ? undefined : argumentError(`${owner}(): ${msg}`);
+}
 
 /** The refusal of a call of the plain function `fname` whose constant arguments are invalid for every row, or undefined. */
 export function argumentRefusal(fname: string, args: readonly FormulaFn[]): Error | undefined {

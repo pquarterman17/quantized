@@ -14,6 +14,7 @@
 // with the dialog.
 
 import type { CellEdit } from "../lib/clipboardGrid";
+import { evaluationProblem } from "../lib/evaluationProblem";
 import { deriveColumns } from "../lib/derivedColumn";
 import {
   baseCountOf,
@@ -109,6 +110,9 @@ async function applyUnguarded(id: string, req: SetColumnValuesRequest): Promise<
   }
   const col = req.target.col;
   if (kind === "computed") {
+    // One predicate with the dialog: replacing an existing column's formula refuses a per-cell error too.
+    const refusal = evaluationProblem(evaluateFormula(ds, get().datasets, req.expr), req.target);
+    if (refusal) return { ok: false, error: refusal };
     const why = mirrorEditReason(ds, col, get().datasets); // a mirror's formula is its link: edit the source, or Detach
     if (why) {
       refuseMirrorEdit(why);
@@ -118,7 +122,8 @@ async function applyUnguarded(id: string, req: SetColumnValuesRequest): Promise<
   }
   // A data column (or X): values, written once.
   const ev = evaluateFormula(ds, get().datasets, req.expr);
-  if (ev.error !== undefined) return { ok: false, error: ev.error };
+  const refusal = evaluationProblem(ev, req.target);
+  if (refusal !== null || ev.values === undefined) return { ok: false, error: refusal ?? "the formula has no values" };
   const edits: CellEdit[] = [];
   for (let r = req.range.from; r <= Math.min(req.range.to, ds.data.time.length); r++) edits.push({ row: r - 1, col, value: ev.values[r - 1] });
   if (edits.length === 0) return { ok: false, error: "no rows in that range" };
