@@ -30,6 +30,15 @@ export { compileFormula, referencedColumns, tokenize } from "./formulaParser";
 // the store and workshops need no churn.
 export { baseColumns };
 
+/** What one pass over the formula list gives: the data, each failing column's first error, the columns whose
+ *  first error is a constant-argument one, and the per-cell failures (the count and the first few 1-based rows). */
+export interface FormulaPass {
+  data: DataStruct;
+  errors: Record<string, string>;
+  argumentErrors?: ReadonlySet<string>;
+  failedRows?: Record<string, { count: number; rows: number[] }>;
+}
+
 /** The shared computation `applyFormulas`/`formulaErrors` both delegate to
  *  (K5b): ONE pass over the formula list, producing the resulting DataStruct
  *  AND the per-column error state side by side, so the two views can never
@@ -41,10 +50,7 @@ export { baseColumns };
  *  companion). Row-aware functions (row/lag/diff/aggregates) see the SAME
  *  rows as the plain scalar context — see the module header's "Aggregate /
  *  row-scope" note for what that means today. */
-function computeFormulas(
-  base: DataStruct,
-  formulas: ComputedColumn[],
-): { data: DataStruct; errors: Record<string, string>; argumentErrors?: ReadonlySet<string> } {
+function computeFormulas(base: DataStruct, formulas: ComputedColumn[]): FormulaPass {
   if (!formulas.length) return { data: base, errors: {} };
   const labels = [...base.labels];
   const units = [...base.units];
@@ -52,6 +58,7 @@ function computeFormulas(
   const rowCount = base.time.length;
   const errors: Record<string, string> = {};
   const argumentErrors = new Set<string>(); // columns whose FIRST error is a constant-argument one (lib/formulaArgError.ts)
+  const failedRows: Record<string, { count: number; rows: number[] }> = {}; // rows whose evaluation threw (not a complex result), per column
   // J2: seeded from the base's own categorical channels so a recode can
   // resolve its source's level table, and grown as each recode column is
   // appended (see computeRecodeColumn) so a LATER column may recode an
@@ -107,7 +114,12 @@ function computeFormulas(
             v = fn(ctx, { row: r, rowCount, columns: colSnapshot, fits: f.derived?.fits, ...extras });
           } catch (e) {
             v = Number.NaN;
-            blankAll ||= (e as Error).cause === 1; // a complex result (C6): the whole column is blank
+            if ((e as Error).cause === 1) blankAll = true; // a complex result (C6): the whole column is blank
+            else {
+              const bad = (failedRows[f.name] ??= { count: 0, rows: [] });
+              bad.count++;
+              if (bad.rows.length < 5) bad.rows.push(r + 1);
+            }
             // First failing row wins (later rows' errors are usually the same
             // root cause repeated); don't overwrite a compile-time error above.
             if (!errors[f.name]) {
@@ -134,6 +146,7 @@ function computeFormulas(
     data: { ...base, labels, units, values, ...(Object.keys(catLevels).length ? { cat_levels: catLevels } : {}) },
     errors,
     argumentErrors,
+    failedRows,
   };
 }
 
@@ -154,10 +167,7 @@ export function formulaErrors(base: DataStruct, formulas: ComputedColumn[]): Rec
 
 /** `applyFormulas` + `formulaErrors` from ONE evaluation pass. Calling the two
  *  separately evaluates every formula over every row twice. */
-export function applyFormulasWithErrors(
-  base: DataStruct,
-  formulas: ComputedColumn[],
-): { data: DataStruct; errors: Record<string, string>; argumentErrors?: ReadonlySet<string> } {
+export function applyFormulasWithErrors(base: DataStruct, formulas: ComputedColumn[]): FormulaPass {
   return computeFormulas(base, formulas);
 }
 
