@@ -1,4 +1,4 @@
-"""Fit-function names against the local corpus (``realdata``; ledger F-119).
+"""Fit-function names against the local corpus (``realdata``; ledger F-123).
 
 Expectations are computed at run time: the specimen's own known linear fit
 (x = 1..8, slope -1.5, intercept 9.5) and the public files' parameter runs.

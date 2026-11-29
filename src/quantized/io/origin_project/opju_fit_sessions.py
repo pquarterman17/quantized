@@ -8,7 +8,7 @@ is stored as the same token stream ``opju_blocks.rle_expand`` reads: a count byt
 text is cut at the first byte below 0x20 and never parsed as a whole document; the
 fields are read by pattern.
 
-**The proven field** (ledger F-119). The fit's final state is the ``NLT`` tree: a run of
+**The proven field** (ledger F-123). The fit's final state is the ``NLT`` tree: a run of
 parameter-name nodes ``<n_A NodeID="..">A</n_A>`` (each preceded by its value
 ``<A NodeID="..">9.5</A>``) followed, within a few hundred characters, by the fitted
 function ``<func NodeID="..">Line</func>``. ``fitreport2.opju`` (a specimen: Origin's

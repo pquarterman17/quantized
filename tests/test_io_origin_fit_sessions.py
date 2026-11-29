@@ -1,4 +1,4 @@
-"""The function an ``.opju`` fit used: decode shape, mapping and stamping (ledger F-119).
+"""The function an ``.opju`` fit used: decode shape, mapping and stamping (ledger F-123).
 
 The synthetic encoder writes the token stream Origin stores XML in (count byte then
 literals, ``c0+`` repeat tokens), so the shape is pinned without private data; the
