@@ -102,3 +102,32 @@ def test_cancel_ends_cancelled_and_leaves_no_result(monkeypatch: pytest.MonkeyPa
     snaps = _poll(job_id)
     assert snaps[-1]["status"] == "cancelled"
     assert client.get(f"/api/jobs/{job_id}/result").status_code == 409
+
+
+def _errors(sigma: float = 0.02) -> list[dict[str, Any]]:
+    out = []
+    for _ in X:
+        ds = grid_map_datastruct(
+            np.full((NY, NX), sigma), np.arange(NX, dtype=float), np.arange(NY, dtype=float),
+            x_label="x", x_unit="mm", y_label="y", y_unit="mm", z_unit="cts",
+        )
+        out.append(datastruct_payload(ds))
+    return out
+
+
+def test_weighted_job_records_its_weighting_and_refuses_bad_error_maps() -> None:
+    r = client.post(URL, json=_body(weight_mode="sigma", error_datasets=_errors()))
+    assert r.status_code == 200
+    snaps = _poll(r.json()["job_id"])
+    assert snaps[-1]["status"] == "done"
+    res = client.get(f"/api/jobs/{r.json()['job_id']}/result").json()["result"]
+    assert res["summary"]["weighting"] == "sigma" and res["summary"]["n_failed"] == 0
+    # weighting asked for, no error maps: 422 before anything is queued
+    r = client.post(URL, json=_body(weight_mode="sigma"))
+    assert r.status_code == 422 and "error map" in r.json()["detail"]
+    # a wrong count of error maps
+    r = client.post(URL, json=_body(weight_mode="sigma", error_datasets=_errors()[:-1]))
+    assert r.status_code == 422
+    # error maps without the mode on
+    r = client.post(URL, json=_body(error_datasets=_errors()))
+    assert r.status_code == 422

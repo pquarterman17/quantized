@@ -25130,6 +25130,21 @@
             "title": "Datasets",
             "type": "array"
           },
+          "error_datasets": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Datasets"
+          },
           "fixed": {
             "anyOf": [
               {
@@ -25222,6 +25237,11 @@
               }
             ],
             "title": "Upper"
+          },
+          "weight_mode": {
+            "default": "none",
+            "title": "Weight Mode",
+            "type": "string"
           },
           "x_col": {
             "anyOf": [

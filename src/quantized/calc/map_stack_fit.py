@@ -28,6 +28,12 @@ and summarised by reason, and it never stops the run. ``keep_unconverged=True``
 in the converged map; the default drops them, so no unconverged value reaches a
 map unmarked. Non-finite layers of a pixel are left out of that pixel's curve.
 
+**Weights (opt-in).** ``weight_mode`` ``"sigma"`` or ``"inv_var"`` with one error
+map per layer weights each pixel's curve (``calc.map_stack_weights``: ``1/sigma**2``
+or the weight as given; parameter errors scaled by the reduced chi-square, as
+``scipy.optimize.curve_fit(sigma=...)``). A finite layer value with an unusable
+error fails that pixel rather than leaving the layer out. Default ``"none"``.
+
 **Outputs.** For each FREE parameter a value map and a standard-error map
 (Origin / scipy convention, ``calc.fitting``'s ``jtj`` errors scaled by the
 reduced chi-square), plus a reduced chi-square map and a converged map
@@ -55,6 +61,11 @@ from quantized.calc.fit_holds import check_held_starts
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fitting import curve_fit
 from quantized.calc.map_ops import MapGrid
+from quantized.calc.map_stack_weights import (
+    WEIGHT_PROBLEM,
+    check_weight_grids,
+    weight_stack,
+)
 from quantized.datastruct import DataStruct
 from quantized.io._array_books import grid_map_datastruct
 
@@ -169,14 +180,22 @@ def fit_map_stack(
     upper: Sequence[float | None] | None = None,
     fixed: Sequence[bool] | None = None,
     keep_unconverged: bool = False,
+    weight_mode: str = "none",
+    error_grids: Sequence[MapGrid] | None = None,
     progress: ProgressFn | None = None,
     abort_check: AbortFn | None = None,
 ) -> StackFitResult:
-    """Fit ``model`` to the curve ``(x_values, layer values)`` at every pixel."""
+    """Fit ``model`` to the curve ``(x_values, layer values)`` at every pixel.
+
+    ``weight_mode`` ``"sigma"`` / ``"inv_var"`` weights every layer by its own
+    error map (``calc.map_stack_weights``); ``"none"`` (the default) is the
+    unweighted fit, unchanged."""
     spec = FIT_MODELS.get(model)
     if spec is None:
         raise ValueError(f"unknown model: {model}")
     xv = check_stack(grids, x_values)
+    check_weight_grids(grids, error_grids, weight_mode)
+    wts = weight_stack(error_grids, weight_mode) if error_grids and weight_mode != "none" else None
     n_par = int(spec["nParams"])
     names = [str(s) for s in spec["paramNames"]]
     held = [False] * n_par if fixed is None else [bool(v) for v in fixed]
@@ -202,9 +221,12 @@ def fit_map_stack(
         return np.asarray(evaluate(model, xx, pp), dtype=float)
 
     def run(
-        xs: NDArray[np.float64], ys: NDArray[np.float64], start: Sequence[float]
+        xs: NDArray[np.float64],
+        ys: NDArray[np.float64],
+        start: Sequence[float],
+        ws: NDArray[np.float64] | None,
     ) -> dict[str, Any]:
-        return curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=held)
+        return curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=held, weights=ws)
 
     n_total = ny * nx
     n_fit = n_none = n_bad = n_open = 0
@@ -231,6 +253,10 @@ def fit_map_stack(
                     n_none += 1
                     continue
                 xs, ys = xv[ok], col[ok]
+                ws = None if wts is None else wts[:, j, i][ok]
+                if ws is not None and not bool(np.all(np.isfinite(ws))):
+                    fail(WEIGHT_PROBLEM, j, i)
+                    continue
                 try:
                     try:
                         auto = auto_guess(model, xs, ys)
@@ -242,7 +268,7 @@ def fit_map_stack(
                     tries.append(_fill(given, catalogue))
                     best: dict[str, Any] | None = None
                     for start in tries:
-                        res = run(xs, ys, start)
+                        res = run(xs, ys, start, ws)
                         finite = bool(np.all(np.isfinite(res["params"])))
                         if finite and int(res["exitFlag"]) == 1:
                             best = res
@@ -277,6 +303,7 @@ def fit_map_stack(
     summary: dict[str, Any] = {
         "n_pixels": n_total,
         "n_layers": n_layers,
+        "weighting": weight_mode,
         "n_fitted": n_fit,
         "n_failed": n_bad,
         "n_no_data": n_none,

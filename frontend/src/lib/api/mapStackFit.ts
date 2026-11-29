@@ -19,6 +19,10 @@ export interface StackFitRequest {
   upper: (number | null)[];
   fixed: boolean[];
   keep_unconverged: boolean;
+  /** "none" (default) = unweighted; "sigma" = the error maps hold 1-sigma (weight 1/sigma²); "inv_var" = they hold the weight. */
+  weight_mode?: "none" | "sigma" | "inv_var";
+  /** One error map per layer, in layer order, on the layers' grid. */
+  error_datasets?: DataStruct[];
 }
 
 export interface StackFitOutput {
@@ -30,6 +34,7 @@ export interface StackFitOutput {
 export interface StackFitSummary {
   n_pixels: number;
   n_layers: number;
+  weighting?: "none" | "sigma" | "inv_var";
   n_fitted: number;
   n_failed: number;
   n_no_data: number;

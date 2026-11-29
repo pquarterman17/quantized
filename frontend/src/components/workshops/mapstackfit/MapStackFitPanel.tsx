@@ -10,6 +10,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { LayerRows, ParamRows } from "./StackFields";
+import WeightRows from "./WeightRows";
 import { useMapStackFit } from "./useMapStackFit";
 
 const gap = { marginTop: 8 } as const;
@@ -36,6 +37,7 @@ export default function MapStackFitPanel() {
             onChange={(e) => m.setModel(e.target.value)}
           />
           {m.model && <ParamRows m={m} model={m.model} />}
+          <WeightRows m={m} />
           <div style={gap}>
             <Checkbox checked={m.form.keepUnconverged} onChange={(v) => m.setForm({ keepUnconverged: v })}>Keep fits that did not converge (flagged 0)</Checkbox>
           </div>
