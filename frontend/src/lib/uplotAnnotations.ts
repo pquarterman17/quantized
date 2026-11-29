@@ -34,7 +34,6 @@ import {
 } from "./annotationGeometry";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
 import { clampAnnotationSize } from "./uplotOverlays";
-import { turnedPlot } from "./uplotPointer";
 import { pointerVal } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
 
@@ -114,7 +113,6 @@ export function annotationPlugin(
               const geoms = (): Geom[] => {
                 const fr = overlayFrame(u);
                 return annotations
-                  .filter((a) => !(fr.turned && a.anchor === "page"))
                   .map((a) => {
                     const layout = annotationLayout(fr.lu, live(a), font);
                     return layout ? { id: a.id, layout, hit: annotationHit(layout, fr) } : null;
@@ -338,7 +336,6 @@ export function annotationPlugin(
               root.addEventListener(
                 "contextmenu",
                 (e: MouseEvent) => {
-                  if (turnedPlot(u)) return; // its page/data conversion reads upright frames: no object menu on a turned plot
                   const rect = root.getBoundingClientRect();
                   const p = canvasPointer(rect, e.clientX - rect.left, e.clientY - rect.top);
                   const gs = geoms();
@@ -356,7 +353,7 @@ export function annotationPlugin(
                     // to compute this itself (see AnnotationEditOpts.onContextMenu's doc).
                     const a = annotations.find((x) => x.id === hit)!;
                     const g = gs.find((x) => x.id === hit)!;
-                    o.onContextMenu?.(hit, e.clientX, e.clientY, annotationAnchorConversions(u, live(a), g.layout));
+                    o.onContextMenu?.(hit, e.clientX, e.clientY, annotationAnchorConversions(u, live(a), { px: g.hit.px, py: g.hit.py }));
                   }
                 },
                 { capture: true },

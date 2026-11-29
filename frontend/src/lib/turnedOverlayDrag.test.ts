@@ -28,6 +28,7 @@ import { annotationsSettled } from "./annotationsLoader";
 import type { PlotPayload } from "./plotdata";
 import { regionDecorSettled } from "./regionDecorLoader";
 import { shapesSettled } from "./shapesLoader";
+import { shapeLayout } from "./uplotShapes";
 import type { Annotation, Shape } from "./types";
 import { buildOpts, type BuildOptsArgs } from "./uplotOpts";
 import { orientTurnSettled } from "./uplotOrient";
@@ -145,7 +146,7 @@ describe("annotation drag and resize on a turned plot", () => {
     expect(sizes[0]).toBeGreaterThan(12);
   });
 
-  it("does not grab a page-anchored annotation on a turned plot, and still does upright", async () => {
+  it("grabs a page-anchored annotation where it is on the page, upright and turned", async () => {
     const page: Annotation = { id: "p1", x: 0.5, y: 0.5, text: "on the page", anchor: "page" };
     const hit: boolean[] = [];
     for (const turned of both) {
@@ -155,7 +156,7 @@ describe("annotation drag and resize on a turned plot", () => {
       drag(u, [cw / 2, ch / 2], [cw / 2, ch / 2]);
       hit.push(onSelect.mock.calls.some((c) => c[0] === "p1"));
     }
-    expect(hit).toEqual([true, false]);
+    expect(hit).toEqual([true, true]);
   });
 });
 
@@ -205,7 +206,7 @@ describe("shape drag and resize on a turned plot", () => {
     }
   });
 
-  it("does not grab a page-anchored shape on a turned plot", async () => {
+  it("grabs a page-anchored shape where it is on the page, upright and turned", async () => {
     const page: Shape = { id: "g1", kind: "rect", x1: 0.3, y1: 0.3, x2: 0.7, y2: 0.7, anchor: "page" };
     const hit: boolean[] = [];
     for (const turned of both) {
@@ -215,7 +216,7 @@ describe("shape drag and resize on a turned plot", () => {
       drag(u, [0.3 * cw, 0.5 * ch], [0.3 * cw, 0.5 * ch]); // on its left edge upright
       hit.push(onSelect.mock.calls.some((c) => c[0] === "g1"));
     }
-    expect(hit).toEqual([true, false]);
+    expect(hit).toEqual([true, true]);
   });
 });
 
@@ -249,7 +250,7 @@ describe("the first drag of an UNSELECTED object (the plot is rebuilt under the 
     }
   });
 
-  it("moves a shape and reshapes through a handle the same way", async () => {
+  it("moves a shape exactly as a selected one, upright and turned", async () => {
     for (const turned of both) {
       const moved: number[][] = [];
       for (const rebuild of [false, true]) {
@@ -262,6 +263,144 @@ describe("the first drag of an UNSELECTED object (the plot is rebuilt under the 
         moved.push((onMove.mock.calls[0] as number[]).slice(1, 5));
       }
       moved[0].forEach((v, i) => expect(moved[1][i]).toBeCloseTo(v, 6));
+    }
+  });
+});
+
+/** Drawing a NEW shape, the right-click object menu and page-anchored objects on a turned plot: each gesture through its
+ *  real mouse event, the same data (or page) gesture upright and turned, the same stored result. */
+describe("drawing a new shape on a turned plot", () => {
+  const draw = async (turned: boolean, kind: Shape["kind"], from: [number, number], to: [number, number]): Promise<number[]> => {
+    const onDrawCommit = vi.fn();
+    const u = await mount(turned, { shapeDraw: { drawKind: kind, onDrawCommit } });
+    const [ax, ay] = canvasPx(u, ...from);
+    const [bx, by] = canvasPx(u, ...to);
+    drag(u, [ax, ay], [bx, by]);
+    expect(onDrawCommit).toHaveBeenCalledTimes(1);
+    const [k, ...c] = onDrawCommit.mock.calls[0] as [string, ...number[]];
+    expect(k).toBe(kind);
+    return c.slice(0, 4);
+  };
+
+  it("stores the data coordinates of the drag, for a rectangle and a line", async () => {
+    for (const kind of ["rect", "line"] as const) {
+      const got = [await draw(false, kind, [2, 1], [6, 4]), await draw(true, kind, [2, 1], [6, 4])];
+      [2, 1, 6, 4].forEach((v, i) => {
+        expect(got[0][i]).toBeCloseTo(v, 1);
+        expect(got[1][i]).toBeCloseTo(v, 1); // one canvas px of quantisation
+      });
+    }
+  });
+
+  it("snaps a scale bar along the axis the drag follows, in either orientation", async () => {
+    const wide = [await draw(false, "scalebar", [2, 1], [8, 1.3]), await draw(true, "scalebar", [2, 1], [8, 1.3])];
+    for (const g of wide) {
+      expect(g[2]).toBeCloseTo(8, 1);
+      expect(g[3]).toBeCloseTo(g[1], 6); // level in DATA terms: y2 = y1
+    }
+    const tall = [await draw(false, "scalebar", [2, 0], [2.3, 4]), await draw(true, "scalebar", [2, 0], [2.3, 4])];
+    for (const g of tall) {
+      expect(g[2]).toBeCloseTo(g[0], 6); // x2 = x1
+      expect(g[3]).toBeCloseTo(4, 1);
+    }
+  });
+});
+
+type MenuConv = { toPage: Record<string, number>; toData: Record<string, number> };
+
+describe("the right-click object menu on a turned plot", () => {
+  const menu = (u: uPlot, at: [number, number]): void => {
+    u.root.dispatchEvent(new MouseEvent("contextmenu", { button: 2, clientX: at[0], clientY: at[1], bubbles: true, cancelable: true }));
+  };
+
+  it("hands a shape's page and data conversion the same values upright and turned", async () => {
+    for (const turned of both) {
+      const onContextMenu = vi.fn();
+      const u = await mount(turned, { shapes: [box], shapeEdit: { selectedId: null, onContextMenu } });
+      menu(u, canvasPx(u, 3.5, 2));
+      expect(onContextMenu).toHaveBeenCalledTimes(1);
+      const [id, , , conv] = onContextMenu.mock.calls[0] as [string, number, number, MenuConv];
+      expect(id).toBe("s1");
+      // The page conversion is the CANVAS fraction of each corner as the draw puts it; the data one is the shape's own coordinates.
+      const [cw, ch] = [u.ctx.canvas.width, u.ctx.canvas.height];
+      const [p1, p2] = [canvasPx(u, box.x1, box.y1), canvasPx(u, box.x2, box.y2)];
+      expect(conv.toPage.x1).toBeCloseTo(p1[0] / cw, 6);
+      expect(conv.toPage.y1).toBeCloseTo(p1[1] / ch, 6);
+      expect(conv.toPage.x2).toBeCloseTo(p2[0] / cw, 6);
+      expect(conv.toPage.y2).toBeCloseTo(p2[1] / ch, 6);
+      for (const [k, v] of Object.entries({ x1: box.x1, y1: box.y1, x2: box.x2, y2: box.y2 })) expect(conv.toData[k]).toBeCloseTo(v, 6);
+    }
+  });
+
+  it("hands an annotation's page and data conversion its dot's", async () => {
+    for (const turned of both) {
+      const onContextMenu = vi.fn();
+      const u = await mount(turned, { annotations: [note], annotationEdit: { selectedId: null, onContextMenu } });
+      menu(u, canvasPx(u, note.x, note.y));
+      expect(onContextMenu).toHaveBeenCalledTimes(1);
+      const conv = (onContextMenu.mock.calls[0] as [string, number, number, MenuConv])[3];
+      const [px, py] = canvasPx(u, note.x, note.y);
+      expect(conv.toPage.x).toBeCloseTo(px / u.ctx.canvas.width, 6);
+      expect(conv.toPage.y).toBeCloseTo(py / u.ctx.canvas.height, 6);
+      expect(conv.toData.x).toBeCloseTo(note.x, 6);
+      expect(conv.toData.y).toBeCloseTo(note.y, 6);
+    }
+  });
+});
+
+describe("page-anchored objects on a turned plot", () => {
+  const frac = (u: uPlot, f: [number, number]): [number, number] => [f[0] * u.ctx.canvas.width, f[1] * u.ctx.canvas.height];
+
+  it("an annotation stays where it is on the page and moves by the page fraction of the drag", async () => {
+    const page: Annotation = { id: "p1", x: 0.3, y: 0.4, text: "on the page", anchor: "page" };
+    for (const turned of both) {
+      const onMove = vi.fn();
+      const u = await mount(turned, { annotations: [page], annotationEdit: { selectedId: "p1", onMove } });
+      const [px, py] = frac(u, [0.3, 0.4]);
+      drag(u, [px, py], [px + 60, py + 30]);
+      const [, x, y] = onMove.mock.calls[0] as [string, number, number];
+      expect(x).toBeCloseTo(0.3 + 60 / u.ctx.canvas.width, 6);
+      expect(y).toBeCloseTo(0.4 + 30 / u.ctx.canvas.height, 6);
+    }
+  });
+
+  it("a shape is laid out at its page fractions through the view, and a body drag moves it by the drag's fraction", async () => {
+    const page: Shape = { id: "g1", kind: "rect", x1: 0.2, y1: 0.3, x2: 0.6, y2: 0.5, anchor: "page" };
+    for (const turned of both) {
+      const onMove = vi.fn();
+      const u = await mount(turned, { shapes: [page], shapeEdit: { selectedId: null, onMove } });
+      if (turned) {
+        // The one geometry the draw and the hit test share: the corner lands on canvas (0.2 W, 0.3 H) once the view's transform is applied.
+        const [, , , , e, f] = turnedFrame(u).matrix;
+        const l = shapeLayout(uprightView(u), page)!;
+        const [cx, cy] = frac(u, [0.2, 0.3]);
+        expect(e - l.y1).toBeCloseTo(cx, 6);
+        expect(f - l.x1).toBeCloseTo(cy, 6);
+      }
+      const [px, py] = frac(u, [0.4, 0.3]); // on its top edge
+      drag(u, [px, py], [px + 40, py + 20]);
+      const [id, x1, y1, x2, y2] = onMove.mock.calls[0] as [string, number, number, number, number];
+      expect(id).toBe("g1");
+      const [dx, dy] = [40 / u.ctx.canvas.width, 20 / u.ctx.canvas.height];
+      [x1, y1, x2, y2].forEach((v, i) => expect(v).toBeCloseTo([0.2 + dx, 0.3 + dy, 0.6 + dx, 0.5 + dy][i], 6));
+    }
+  });
+
+  it("every corner handle of a page rectangle patches the corner it was grabbed at, upright and turned", async () => {
+    const page: Shape = { id: "g1", kind: "rect", x1: 0.2, y1: 0.3, x2: 0.6, y2: 0.5, anchor: "page" };
+    // The canvas fraction of each corner, and the fields its drag patches.
+    const corners: [number, number, "x1" | "x2", "y1" | "y2"][] = [[0.2, 0.3, "x1", "y1"], [0.6, 0.3, "x2", "y1"], [0.6, 0.5, "x2", "y2"], [0.2, 0.5, "x1", "y2"]];
+    for (const [fx, fy, xf, yf] of corners) {
+      for (const turned of both) {
+        const onReshape = vi.fn();
+        const u = await mount(turned, { shapes: [page], shapeEdit: { selectedId: "g1", onReshape } });
+        const [px, py] = frac(u, [fx, fy]);
+        drag(u, [px, py], [px + 25, py + 15]);
+        const [, patch] = onReshape.mock.calls[0] as [string, Record<string, number>];
+        expect(Object.keys(patch).sort()).toEqual([xf, yf]);
+        expect(patch[xf]).toBeCloseTo(fx + 25 / u.ctx.canvas.width, 6);
+        expect(patch[yf]).toBeCloseTo(fy + 15 / u.ctx.canvas.height, 6);
+      }
     }
   });
 });
