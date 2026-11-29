@@ -10,6 +10,7 @@ import type { BreakPanel, FacetPanel } from "./facet";
 import { encodedPanelSheetRows } from "./encodedPanelRows";
 import { panelSheetRows } from "./panelSheetRows";
 import { rowsInBox, rowsInRange } from "./plotPointMask";
+import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
 /** A drag inside one panel: its x band and, for a box, the y edges (unordered). */
@@ -39,10 +40,13 @@ export function panelBoxRows(
   const sheet = split ? encodedPanelSheetRows(panel, view, xKey, offset) : panelSheetRows({ full: undefined, ...panel }, view, xKey, offset);
   if (!sheet) return split ? PANEL_SPLIT_UNTRACEABLE : PANEL_MISALIGNED;
   const { series, data } = panel.payload;
-  const shown = series.flatMap((_s, i) => (hidden.includes(panel.channels[i]) ? [] : [i]));
+  // A greyed split panel's muted companions follow its `channels` (lib/encodedPanelRows.ts): never selectable.
+  const shown = series.flatMap((_s, i) => (hidden.includes(panel.channels[i]) || (split && i >= panel.channels.length) ? [] : [i]));
   const cols = [data[0] ?? [], ...shown.map((i) => data[i + 1] ?? [])] as (number | null)[][];
   const hit = pick.y
     ? rowsInBox(cols, shown.map((i) => series[i]), shown.length, { x0: pick.x0, x1: pick.x1, y: pick.y })
     : rowsInRange(cols[0], pick.x0, pick.x1);
-  return [...new Set(hit.map((j) => sheet[j]))].sort((a, b) => a - b);
+  const out = split ? droppedRows(view) : undefined; // a greyed panel's excluded points are drawn but not selectable
+  const kept = split && out && out.size > 0 ? hit.filter((j) => !out.has(split[j])) : hit;
+  return [...new Set(kept.map((j) => sheet[j]))].sort((a, b) => a - b);
 }
