@@ -18,8 +18,8 @@ export interface CurveFitSettings {
   rows: FitParamRow[];
   /** A value-space X range the user chose; null = the full range. */
   range: { lo: number; hi: number } | null;
-  /** Worksheet rows (0-based, ends included); null = none. Schema 2: a version-1 preset has none. */
-  rowRange: { from: number; to: number } | null;
+  /** Worksheet rows (0-based, ends included); null = none. Optional: absent = none (a version-1 preset). */
+  rowRange?: { from: number; to: number } | null;
 }
 
 export function fromTemplateSettings(t: FitTemplateSettings): CurveFitSettings {
@@ -30,7 +30,7 @@ export function fromTemplateSettings(t: FitTemplateSettings): CurveFitSettings {
     scaleErrors: t.scaleErrors !== false,
     rows: t.rows.map((r) => ({ ...r })),
     range: t.range ? { ...t.range } : null,
-    rowRange: t.rowRange ? { ...t.rowRange } : null,
+    ...(t.rowRange ? { rowRange: { ...t.rowRange } } : {}),
   };
 }
 

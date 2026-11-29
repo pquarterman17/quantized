@@ -9,7 +9,7 @@
 
 import { dropEntry, moveEntry } from "../../../lib/recipeIndex";
 import type { RecipeRef } from "../../../lib/recipeLibrary";
-import { toFitTemplate } from "../../../lib/fitTemplates";
+import { FIT_TEMPLATE_ROWS_VERSION, toFitTemplate } from "../../../lib/fitTemplates";
 import type { PresetAdapter, PresetBackend } from "../../../lib/presetAdapter";
 import type { PresetEntry, PresetOutcome } from "../../../lib/presets";
 import { resolveSettings } from "../../../lib/presets";
@@ -86,7 +86,7 @@ export function fitTemplateBackend(adapter: PresetAdapter<CurveFitSettings>): Pr
     const i = inspect(r);
     return i !== null ? sameName(i.t.name, name) : isObject(r) && typeof r.name === "string" && sameName(r.name.trim(), name);
   });
-  const lockedBag = (bag: Record<string, unknown> | null) => bag !== null && typeof bag.version === "number" && bag.version > adapter.schema;
+  const lockedBag = (bag: Record<string, unknown> | null) => bag !== null && typeof bag.version === "number" && bag.version > FIT_TEMPLATE_ROWS_VERSION;
 
   return {
     sameName: (a, b) => sameName(a.trim(), b.trim()),
@@ -103,7 +103,7 @@ export function fitTemplateBackend(adapter: PresetAdapter<CurveFitSettings>): Pr
           entries.push({ ...base, state: "locked", reason: "needs a newer version of Quantized" });
           continue;
         }
-        const r = v === 1 || v === 2 ? resolveSettings(adapter, v, candidate(i.bag)) : ({ state: "rejected", reason: "setting 'version' is not a fit template version this build knows" } as const);
+        const r = v === 1 || v === 2 ? resolveSettings(adapter, adapter.schema, candidate(i.bag)) : ({ state: "rejected", reason: "setting 'version' is not a fit template version this build knows" } as const);
         entries.push(r.state === "ok" ? { ...base, state: "ok", settings: r.settings, dropped: r.dropped } : { ...base, state: r.state, reason: r.reason });
       }
       entries.sort((a, b) => a.name.localeCompare(b.name));

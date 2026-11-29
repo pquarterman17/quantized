@@ -60,6 +60,8 @@ const fittedX = (): number[] => vi.mocked(fitModel).mock.calls.at(-1)![0].x;
 const header = () => screen.getByTestId("cf-fit-range");
 const model = () => screen.getByRole("combobox", { name: /model/i });
 const alerts = () => screen.getAllByRole("alert").map((el) => el.textContent).join(" | ");
+// Fit switches to the Results tab; the section lives in Setup.
+const setup = () => fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
 const open = () => fireEvent.click(header());
 const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
@@ -89,6 +91,7 @@ describe("Fit range section", () => {
     expect(header()).toHaveTextContent("Fit range: all data");
     await fit();
     expect(fittedX()).toEqual(X);
+    setup();
     open();
     fireEvent.click(screen.getByRole("button", { name: "Use visible range" }));
     expect(header()).toHaveTextContent("Fit range: X 150 – 250 (visible range)");
@@ -116,6 +119,7 @@ describe("Fit range section", () => {
     expect(header()).toHaveTextContent("Fit range: X 160 – 240 (dragged)");
     await fit();
     expect(fittedX()).toEqual(X.filter((x) => x >= 160 && x <= 240));
+    setup();
     fireEvent.click(screen.getByRole("button", { name: "Whole data" }));
     expect(header()).toHaveTextContent("all data");
     await fit();
@@ -130,6 +134,7 @@ describe("Fit range section", () => {
     expect(header()).toHaveTextContent("Fit range: X 130 – 210 (typed)");
     await fit();
     expect(fittedX()).toEqual([130, 140, 150, 160, 170, 180, 190, 200, 210]);
+    expect(screen.getByTestId("cf-fit-range-note")).toHaveTextContent("Fit range: X 130 – 210"); // the Results tab says it too
   });
 
   it("typed rows are SOURCE rows, 1-based and inclusive; an excluded row inside stays out", async () => {
@@ -150,6 +155,7 @@ describe("Fit range section", () => {
     expect(header()).toHaveTextContent("all data"); // never applied on its own
     await fit();
     expect(fittedX()).toEqual(X);
+    setup();
     open();
     fireEvent.click(screen.getByRole("button", { name: "Use the ∫ region" }));
     expect(header()).toHaveTextContent("Fit range: X 140 – 220 (∫ region)");
@@ -173,6 +179,7 @@ describe("Fit range section", () => {
     expect((await screen.findAllByText(/fewer than the model's 3 free parameters/)).length).toBeGreaterThan(0);
     expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
 
+    setup();
     fireEvent.click(screen.getByRole("button", { name: "Rows" }));
     type("Row from", "15");
     type("Row to", "40");

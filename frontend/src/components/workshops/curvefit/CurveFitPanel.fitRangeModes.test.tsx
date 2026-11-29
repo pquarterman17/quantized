@@ -140,6 +140,7 @@ describe("global fit", () => {
     type("X from", "2");
     type("X to", "6");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
+    open(); // the section is rebuilt for this mode, closed
     // a row range is not a shared range: the Rows form is off in Global fit
     expect(screen.getByRole("button", { name: "Rows" })).toBeDisabled();
     fireEvent.change(await screen.findByLabelText("Own range for B"), { target: { value: "rows" } });
@@ -257,6 +258,7 @@ describe("the curve extended across all the data", () => {
     type("X from", "2");
     type("X to", "6");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
+    open(); // the section is rebuilt for this mode, closed
     fireEvent.click(await screen.findByRole("button", { name: "Fit globally" }));
     await waitFor(() => expect(calls(pollJob)).toBeGreaterThan(0));
     await waitFor(() => expect(useApp.getState().fitOverlay).not.toBeNull());

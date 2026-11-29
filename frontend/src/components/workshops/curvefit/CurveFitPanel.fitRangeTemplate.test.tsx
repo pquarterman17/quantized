@@ -106,10 +106,10 @@ describe("a template carries a row range", () => {
 });
 
 describe("version compatibility", () => {
-  it("a version-1 template (no row range) still loads, as schema-2 settings with no row range", () => {
+  it("a version-1 template (no row range) still loads, with no row range", () => {
     saveTemplate(toFitTemplate("legacy", { version: 1, model: "Linear", weight: "none", rows: [], range: { lo: 1, hi: 4 } }));
     const adapter = createCurveFitAdapter({ current: { version: 1, model: "Linear", weight: "none", rows: [] }, apply: () => ({ ok: true, skipped: [] }) });
-    expect(adapter.backend!.list().entries[0]).toMatchObject({ state: "ok", settings: { range: { lo: 1, hi: 4 }, rowRange: null } });
+    expect(adapter.backend!.list().entries[0]).toMatchObject({ state: "ok", settings: { range: { lo: 1, hi: 4 } } });
   });
 
   it("a row range is version 2 only, and never beside an X range", () => {

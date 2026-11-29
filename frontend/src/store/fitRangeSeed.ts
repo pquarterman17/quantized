@@ -13,6 +13,6 @@ export function applyFitRangePolicy(fresh: AnalysisSelection, held: AnalysisSele
     const before = held?.items.find((entry) => entry.datasetId === item.datasetId);
     item.range = before?.range ?? null;
     item.rowIds = before?.rowIds ?? null;
-    item.rowRange = before?.rowRange ?? null;
+    if (before?.rowRange) item.rowRange = before.rowRange; // absent stays absent (a palette-opened fit offers the worksheet's range)
   }
 }

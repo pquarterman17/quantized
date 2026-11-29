@@ -184,6 +184,7 @@ describe("the fitted curve", () => {
   it("is drawn over the fitted range only, and across all the data when extended", async () => {
     act(() => useApp.setState({ datasets: [sheet(12, { excludedRows: [10] })] }));
     await fitOver("x");
+    fireEvent.click(screen.getByRole("tab", { name: "Setup" })); // Fit switched to Results
     expect(overlayY()).toEqual(T.map((t) => (t >= 3 && t <= 7 ? 2 * t + 1 : null)));
     fireEvent.click(screen.getByRole("checkbox", { name: /Extend the curve/ }));
     await waitFor(() => expect(overlayY()).toEqual(T.map((t) => (t === 10 ? null : 2 * t + 1)))); // every analysis row; the excluded row stays out
