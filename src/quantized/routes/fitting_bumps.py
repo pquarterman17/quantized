@@ -20,6 +20,7 @@ from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_bumps import BUMPS_ENGINES, bumps_available, fit_bumps
 from quantized.calc.fit_models import FIT_MODELS
+from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS, call_calc
 from quantized.routes._payload import to_jsonable
@@ -57,8 +58,8 @@ def bumps_fit(req: BumpsFitRequest) -> dict[str, Any]:
         raise HTTPException(
             status_code=422,
             detail=(
-                "bumps is not installed - the optional fit engine needs "
-                "'pip install quantized-lab[bumps]'"
+                "bumps is not installed - the optional fit engine is unavailable. "
+                + install_hint("bumps")
             ),
         )
     try:

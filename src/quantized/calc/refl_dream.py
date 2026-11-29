@@ -73,6 +73,7 @@ from quantized.calc.refl_dream_bands import PERCENTILES, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_model import ReflChannel, ReflParams
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -101,8 +102,8 @@ _BALL_SD = (1e-6, 0.1)
 _NEAR = 0.1
 _WIDE = 0.5
 _INSTALL_HINT = (
-    "bumps is not installed - DREAM sampling needs 'pip install quantized-lab[bumps]' "
-    "(or: uv sync --extra bumps)"
+    "bumps is not installed - DREAM sampling is unavailable. "
+    + install_hint("bumps", uv_sync=True)
 )
 
 ProgressFn = Callable[[float], None]

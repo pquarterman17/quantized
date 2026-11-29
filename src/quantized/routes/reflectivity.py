@@ -28,6 +28,7 @@ from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES, default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
+from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import call_calc
 from quantized.routes._payload import to_jsonable
@@ -318,7 +319,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
         raise HTTPException(
             status_code=422,
             detail=(
-                "bumps is not installed - DREAM sampling needs 'pip install quantized-lab[bumps]'"
+                "bumps is not installed - DREAM sampling is unavailable. " + install_hint("bumps")
             ),
         )
     params = [p.model_dump() for p in req.parameters]

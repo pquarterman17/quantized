@@ -47,6 +47,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc import wavelet_origin as wo
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -74,7 +75,7 @@ Vec = NDArray[np.float64]
 
 WAVELETS_MISSING = (
     "Wavelet transforms need PyWavelets, which is not installed. "
-    "Install it with: pip install quantized-lab[wavelets]"
+    + install_hint("wavelets")
 )
 
 #: The continuous wavelets offered, and the discrete extension modes.

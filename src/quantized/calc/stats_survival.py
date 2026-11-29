@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
 # warnings.catch_warnings swaps the process-wide filter list, so concurrent
@@ -40,7 +41,7 @@ def _check_lifelines() -> None:
             import lifelines  # noqa: F401
     except ImportError as exc:
         raise RuntimeError(
-            "Survival methods require lifelines. Install with: pip install quantized-lab[stats]"
+            f"Survival methods require lifelines, which is missing. {install_hint('stats')}"
         ) from exc
 
 

@@ -31,6 +31,7 @@ import io as _io
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 from quantized.io.report_blocks import params_rows, table_rows
 from quantized.io.report_figures import (
@@ -75,7 +76,7 @@ def check_office_library(fmt: str) -> None:
                 import docx  # noqa: F401
         except ImportError as exc:
             raise OfficeLibraryMissing(
-                "Word export needs 'python-docx' (pip install quantized-lab[office])"
+                f"Word export needs 'python-docx'. {install_hint('office')}"
             ) from exc
     elif fmt == "pptx":
         try:
@@ -83,7 +84,7 @@ def check_office_library(fmt: str) -> None:
                 import pptx  # noqa: F401
         except ImportError as exc:
             raise OfficeLibraryMissing(
-                "PowerPoint export needs 'python-pptx' (pip install quantized-lab[office])"
+                f"PowerPoint export needs 'python-pptx'. {install_hint('office')}"
             ) from exc
 
 
