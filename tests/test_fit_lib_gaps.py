@@ -222,9 +222,12 @@ sys.path.insert(0, str(TOOLS))
 # planted data (strict xfail: the day one is fixed this test says so). None of these is one
 # of the pole fits above.
 PICKER_GAPS: dict[str, str] = {
-    "fit_beta": "outside its support the model is y0 and Origin drops the points (FORMULA_DIFFERS)",
-    "fit_expassoc2": "Origin's own fit is a 4e3-sized cancelling pair, not a well-posed optimum",
-    "fit_invspoly": "the planted denominator crosses zero near x = 3.2: a pole inside the data",
+    "fit_beta": "convention: Origin drops the 45 points outside the support (test_fit_picker_"
+    "residual_gaps: 3.9x over all 60 points at Origin's own parameters, 1.0 on the 15 it kept)",
+    "fit_expassoc2": "ill-posed: Origin's optimum has condition number ~1e15 (test_fit_picker_"
+    "residual_gaps); the picker's start is 10x its residual, the planted start reaches it",
+    "fit_invspoly": "the fixture plants a pole at x = 3.18 inside the data (test_fit_picker_"
+    "residual_gaps); no c3 kind reaches a pole-aware rational start",
 }
 EXCLUDED = {"fit_doubleexpoffset"}  # Origin's own rss is 0 on its noiseless fixture: no ratio
 

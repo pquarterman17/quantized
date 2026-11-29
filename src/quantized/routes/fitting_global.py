@@ -41,15 +41,19 @@ from quantized.calc.global_curve_fit import (
 )
 from quantized.calc.global_multi_model import (
     MemberModel,
-    global_fit_models,
     joint_statistics,
     union_names,
     validate_constraints,
 )
-from quantized.calc.global_stalled import flag_stalled_global
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._global_members import resolve_member
+from quantized.routes._global_stalled import (
+    fit_members,
+    flag_compare,
+    flag_members,
+    flag_single,
+)
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
 
@@ -126,6 +130,7 @@ class _Problem:
     max_iter: int
     model: str | None = None  # the registry name (None: equation or per-dataset models)
     typed_start: bool = False  # the caller supplied p0 (not derived from the data)
+    specs: list[Any] | None = None  # per-dataset model specs (dataset_models requests)
 
 
 def _bounds(v: list[float | None] | None, fill: float, n: int, side: str) -> list[float] | None:
@@ -254,7 +259,7 @@ def _prepare_multi(req: GlobalFitRequest) -> _Problem:
         members=members, fcn=members[0].fcn, names=union_names(members),
         series=[(s.x, s.y) for s in req.datasets], constraints=constraints,
         p0=[], lower=None, upper=None, weights=weights, fixed=None,
-        covariance=req.covariance, max_iter=req.max_iter,
+        covariance=req.covariance, max_iter=req.max_iter, specs=list(req.dataset_models),
     )
 
 
@@ -264,10 +269,9 @@ def _solve(
     abort_check: AbortFn | None = None,
 ) -> dict[str, Any]:
     if prob.members is not None:
-        fit = global_fit_models(
-            list(prob.series), prob.members, prob.constraints, weights=prob.weights,
-            covariance=prob.covariance, max_iter=prob.max_iter,
-            progress_callback=progress, abort_check=abort_check)
+        fit = fit_members(prob, prob.members, progress, abort_check)
+        # A typed start stands, but a fit that stalled on it is not presented as converged.
+        fit = flag_members(prob, fit, progress, abort_check)
         return to_jsonable({**fit, **joint_statistics(fit, prob.weights)})  # type: ignore[no-any-return]
 
     def run(start: Any) -> dict[str, Any]:
@@ -278,16 +282,9 @@ def _solve(
             progress_callback=progress, abort_check=abort_check,
         )
 
-    result = run(prob.p0)
-    if prob.typed_start and prob.model is not None:
-        # A typed start stands, but a fit that stalled on it is not presented as
-        # converged (calc.fit_start_fallback, the same predicate as /fit).
-        model = prob.model
-        result = flag_stalled_global(
-            run, result, lambda: [auto_guess(model, xs, ys) for xs, ys in prob.series],
-            FIT_MODELS[model]["p0"], prob.series, weighted=prob.weights is not None,
-            held=prob.fixed,
-        )
+    # A typed start stands, but a fit that stalled on it is not presented as
+    # converged (calc.fit_start_fallback, the same predicate as /fit).
+    result = flag_single(prob, run, run(prob.p0))
     out: dict[str, Any] = to_jsonable({**result, **joint_statistics(result, prob.weights)})
     out["paramNames"] = prob.names
     return out
@@ -366,6 +363,7 @@ def _compare(
         fixed=prob.fixed, covariance=prob.covariance, max_iter=prob.max_iter,
         progress_callback=progress, abort_check=abort_check,
     )
+    flag_compare(prob, out, progress, abort_check)
     for key in ("sharedFit", "separateFit"):
         out[key] = {k: out[key][k] for k in _COMPARE_FIT_KEYS if k in out[key]}
     res: dict[str, Any] = to_jsonable(out)

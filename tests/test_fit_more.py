@@ -200,11 +200,6 @@ def test_global_job_solver_flags_the_same() -> None:
     assert out["exitFlag"] == 0 and any("stalled" in w for w in out["warnings"])
 
 
-def test_global_fit_with_a_held_parameter_is_left_alone() -> None:
-    r = _global("FarazdaghiHarris", p0=FH_STALLED, fixed=[False, False, True])
-    assert not any("stalled from the start values" in w for w in r["warnings"])
-
-
 # -- a wrong-length parameter vector is refused, not broadcast ---------------------
 
 

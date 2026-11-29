@@ -104,16 +104,22 @@ def pooled_fit_is_poor(
     series: Sequence[tuple[ArrayLike, ArrayLike]],
     *,
     weighted: bool = False,
+    present: ArrayLike | None = None,
 ) -> bool:
     """:func:`fit_is_poor` for a global fit: ``params`` is one row per dataset and
     the noise floor is the sum of every dataset's own floor (a floor taken over
-    the concatenated data would count the jumps between datasets as noise)."""
+    the concatenated data would count the jumps between datasets as noise).
+    ``present`` (datasets x parameters) marks the slots a dataset's own model has;
+    the others are NaN in a per-dataset-model fit and are not looked at."""
     if result["exitFlag"] == 0:
         return True
     params = np.asarray(result["params"], dtype=float)
+    scale = np.maximum(1.0, np.abs(np.asarray(p0_catalogue, dtype=float)))
+    if present is not None:
+        keep = np.asarray(present, dtype=bool)
+        params, scale = params[keep], np.broadcast_to(scale, keep.shape)[keep]
     if not bool(np.all(np.isfinite(params))):
         return True
-    scale = np.maximum(1.0, np.abs(np.asarray(p0_catalogue, dtype=float)))
     if bool(np.any(np.abs(params) > RUNAWAY * scale)):
         return True
     floors = [_noise_floor_ssr(xs, ys) for xs, ys in series]
@@ -170,6 +176,7 @@ def flag_stalled_user_start(
     *,
     weighted: bool = False,
     is_poor: Callable[[dict[str, Any]], bool] | None = None,
+    use_catalogue: bool = True,
 ) -> dict[str, Any]:
     """Refuse to present a stalled fit from a start the user supplied as a good one.
 
@@ -183,16 +190,19 @@ def flag_stalled_user_start(
     ``warnings`` names the lower residual and the start that reached it.
     ``auto_start`` is only called when the fit is poor. ``is_poor`` replaces the
     single-curve :func:`fit_is_poor` test for a fit of several curves at once
-    (the global fit pools the noise floor of every dataset).
+    (the global fit pools the noise floor of every dataset). ``use_catalogue``
+    False (a custom equation has no catalogue start) tries the automatic start only.
     """
     poor = is_poor or (lambda r: fit_is_poor(r, p0_catalogue, x, y, weighted=weighted))
     if result["exitFlag"] == 0 or not poor(result):
         return result
     own = _ssr(result)
     try:
-        candidates = [("automatic", list(auto_start())), ("catalogue", list(p0_catalogue))]
+        candidates = [("automatic", list(auto_start()))]
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        candidates = [("catalogue", list(p0_catalogue))]
+        candidates = []
+    if use_catalogue:
+        candidates.append(("catalogue", list(p0_catalogue)))
     for label, start in candidates:
         try:
             alt = run(start)
