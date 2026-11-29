@@ -25,6 +25,7 @@ const APPLY_WAIT_MS = 1500;
  *  selection to change, and if it never does (a tool already holding its own) apply to the held one. Says so when it
  *  could not. */
 function applyWhenSeeded(plans: readonly Okay[], toolId?: string): void {
+  if (toolId) return applyToOwnSlot(plans, toolId);
   // A range tool keeps its OWN slot (whichever window owns the shared one): the window lands there.
   const slot = (state: ReturnType<typeof useAnalysisSelection.getState>) => (toolId ? toolSelectionOf(state, toolId) : state.selection);
   const before = slot(useAnalysisSelection.getState());
@@ -54,6 +55,39 @@ function applyWhenSeeded(plans: readonly Okay[], toolId?: string): void {
   }
   unsubscribe = useAnalysisSelection.subscribe((state) => {
     if (!finished && slot(state) !== before && tryApply()) finish(true);
+  });
+}
+
+/** A tool with its own range (RANGE_TOOLS), reopened on a recorded window. Driven by its slot, never a timer: a tool that is
+ *  already open has its slot now, so the window lands at once; a tool that is opening seeds its slot when it mounts (which
+ *  clears the one before), so the window lands the moment that slot appears. If the mount's seed replaces a slot we already
+ *  filled, the next change puts the window back once (a user's own edit after that is left alone). */
+function applyToOwnSlot(plans: readonly Okay[], toolId: string): void {
+  const read = () => toolSelectionOf(useAnalysisSelection.getState(), toolId);
+  const ready = (selection: ReturnType<typeof read>) => !!selection && plans.every((p) => selection.items.some((item) => item.datasetId === p.datasetId));
+  let applied: ReturnType<typeof read> = null;
+  let busy = false; // updateItem notifies the subscriber below
+  const put = (): void => {
+    busy = true;
+    try {
+      for (const p of plans) useAnalysisSelection.getState().updateItem(p.datasetId, { rowRange: p.link ?? { from: p.range.from, to: p.range.to } }, toolId);
+    } finally {
+      busy = false;
+    }
+    applied = read();
+  };
+  let unsubscribe = (): void => undefined;
+  if (ready(read())) put();
+  unsubscribe = useAnalysisSelection.subscribe(() => {
+    const now = read();
+    if (busy || now === applied) return;
+    if (applied === null) {
+      if (ready(now)) put(); // the tool just mounted and seeded: this is the slot to fill
+      return;
+    }
+    // The slot was replaced after we filled it: a fresh seed carries no window, an edit does.
+    if (ready(now) && plans.every((p) => !now!.items.find((item) => item.datasetId === p.datasetId)?.rowRange)) put();
+    unsubscribe();
   });
 }
 

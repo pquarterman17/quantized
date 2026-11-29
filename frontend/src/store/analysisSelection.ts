@@ -156,10 +156,22 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
  *  tool owns it (null = none). Read by the statistics tools, which consume no
  *  selection item of their own; `selection` defaults to the live one. */
 export function rowRangeOn(datasetId: string, selection?: AnalysisSelection | null): RowRange | null {
-  const held = useAnalysisSelection.getState();
-  // A range tool's window owns the shared slot while it is focused: its range is its own, never another tool's.
-  const used = selection === undefined ? (RANGE_TOOLS.has(held.toolId ?? "") ? null : held.selection) : selection;
+  const used = selection === undefined ? worksheetSelection(useAnalysisSelection.getState()) : selection;
   return used?.items.find((item) => item.datasetId === datasetId)?.rowRange ?? null;
+}
+
+/** The selection that holds the WORKSHEET row range a tool without its own range reads: the shared slot when a
+ *  tool without its own range owns it, else the first parked slot of one. A range tool's range (Peaks, Distribution...)
+ *  is its own: which window is focused never changes what another tool reads. */
+export function worksheetSelection(state: Pick<AnalysisSelectionState, "toolId" | "selection" | "parked">): AnalysisSelection | null {
+  const id = worksheetOwner(state);
+  return id === null ? null : toolSelectionOf(state, id);
+}
+
+/** The tool id whose slot `worksheetSelection` is (null when none). */
+export function worksheetOwner(state: Pick<AnalysisSelectionState, "toolId" | "selection" | "parked">): string | null {
+  if (state.toolId && !RANGE_TOOLS.has(state.toolId)) return state.toolId;
+  return Object.keys(state.parked).find((id) => !RANGE_TOOLS.has(id)) ?? null;
 }
 
 /** Write `selection` as `toolId`'s own slot without taking the shared one from the focused window. */
