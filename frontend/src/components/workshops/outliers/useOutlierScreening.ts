@@ -30,6 +30,7 @@ import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import type { ToolResultBook } from "../resultbook/useToolResultBook";
+import { outlierMinimumRefusal } from "./outlierMinimum";
 import { useOutlierScreeningResultBridge } from "./useOutlierScreeningResultBridge";
 import { defaultAlpha } from "../../../lib/locale";
 
@@ -162,6 +163,15 @@ export function useOutlierScreening(): OutlierScreeningState {
       setResult(null);
       setResultKey(null);
       setError(null);
+      return;
+    }
+    // Too few values for the method: say so in the panel's words and send nothing (no request, no 422 in the console).
+    const tooFew = outlierMinimumRefusal(method, values.filter(Number.isFinite).length, k);
+    if (tooFew) {
+      setResult(null);
+      setResultKey(null);
+      setError(tooFew);
+      setBusy(false);
       return;
     }
     let cancelled = false;

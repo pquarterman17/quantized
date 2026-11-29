@@ -31,9 +31,17 @@ def draw_corner_key(
     marker_color: str,
 ) -> None:
     """Fill the (axis-less) corner axes ``ax``: groups top, colour bar middle, sizes bottom."""
-    with heavy_imports("matplotlib.colors", "matplotlib.lines"):
+    with heavy_imports("matplotlib.colors", "matplotlib.legend", "matplotlib.lines"):
         from matplotlib.colors import LinearSegmentedColormap
+        from matplotlib.legend import Legend
         from matplotlib.lines import Line2D
+
+    def add_legend(handles: list[Any], labels: list[str], **kw: Any) -> Any:
+        # ONE registration: `ax.legend(...)` sets the axes' legend AND returns it, so also handing
+        # it to `add_artist` drew it twice. A `Legend` built on `ax` is only the artist added here.
+        leg = Legend(ax, handles, labels, **kw)
+        ax.add_artist(leg)
+        return leg
 
     ax.set_axis_off()
     ax.set_gid("marginal-key")
@@ -47,10 +55,10 @@ def draw_corner_key(
         if groups["more"]:
             handles.append(Line2D([], [], linestyle="none"))
             labels.append(f"+ {groups['more']} more")
-        ax.add_artist(ax.legend(
+        add_legend(
             handles, labels, loc="upper left", frameon=False, fontsize=_FONT,
             handletextpad=0.2, borderaxespad=0.0, labelspacing=0.2,
-        ))
+        )
     levels = key.get("color_levels")
     if levels:
         handles = [
@@ -61,11 +69,11 @@ def draw_corner_key(
         if levels["more"]:
             handles.append(Line2D([], [], linestyle="none"))
             labels.append(f"+ {levels['more']} more")
-        ax.add_artist(ax.legend(
+        add_legend(
             handles, labels, loc="upper left", frameon=False, fontsize=_FONT,
             title=levels["label"] or None, title_fontsize=_FONT,
             handletextpad=0.2, borderaxespad=0.0, labelspacing=0.2,
-        ))
+        )
     c = key.get("color")
     if c:
         cax = ax.inset_axes((0.05, 0.6, 0.9, 0.1), gid="marginal-key-colorbar")
@@ -90,15 +98,14 @@ def draw_corner_key(
         if "labels" in s:  # categorical: one row per level, named (not a magnitude)
             names = list(s["labels"]) + ([f"+ {s['more']} more"] if s["more"] else [])
             handles += [Line2D([], [], linestyle="none")] * (len(names) - len(handles))
-            leg = ax.legend(
+            add_legend(
                 handles, names, loc="lower left", frameon=False, fontsize=_FONT,
                 title=s["label"] or None, title_fontsize=_FONT, handletextpad=0.2,
                 borderaxespad=0.0, borderpad=0.0, labelspacing=0.2,
             )
         else:
-            leg = ax.legend(
+            add_legend(
                 handles, [f"{v:.3g}" for v, _ in marks], loc="lower left", frameon=False,
                 fontsize=_FONT, ncol=len(marks), title=s["label"] or None, title_fontsize=_FONT,
                 handletextpad=0.0, columnspacing=0.3, borderaxespad=0.0, borderpad=0.0,
             )
-        ax.add_artist(leg)

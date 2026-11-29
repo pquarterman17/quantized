@@ -16,6 +16,7 @@ import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackBase, stackedBelow } from "./uplotStack";
+import { canvasToView, isUprightView } from "./uplotTurnView";
 
 /** One plotted panel (the whole plot, or one panel of an x-break row): what the note reads. */
 export interface CutPart {
@@ -78,7 +79,9 @@ export function reserveNoteBand(opts: uPlot.Options, lines = 1): uPlot.Options {
   return { ...opts, padding: [Math.max(typeof pad[0] === "number" ? pad[0] : 0, 22 + 13 * (lines - 1)), pad[1], pad[2], pad[3]] };
 }
 
-/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept (`line` 1 is one line higher). */
+/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept (`line` 1 is one line higher). On a
+ *  turned plot the hook draws through the upright view, whose "top-left" is the canvas' bottom-right (the note ran off
+ *  the canvas: "5 plo"): the anchor is the same CANVAS pixel, placed through the view. */
 export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): void {
   const { ctx } = u;
   const pr = devicePixelRatio || 1;
@@ -88,6 +91,10 @@ export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): 
   ctx.globalAlpha = 0.75;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(note, u.bbox.left, u.bbox.top - (6 + 13 * line) * pr);
+  const y = u.bbox.top - (6 + 13 * line) * pr;
+  if (isUprightView(u)) {
+    const at = canvasToView(u, u.bbox.left, y); // the view's bbox keeps the plot's own left and top
+    ctx.fillText(note, at.x, at.y);
+  } else ctx.fillText(note, u.bbox.left, y);
   ctx.restore();
 }

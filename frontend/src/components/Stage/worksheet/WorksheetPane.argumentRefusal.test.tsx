@@ -49,35 +49,56 @@ describe("constantArgumentRefusal: the one predicate", () => {
 });
 
 describe("the formula bar", () => {
-  it.each(REFUSED)("%s: no column, no recorded step, the reason inline", async (expr, why) => {
+  // Pass 20 U2: the bar's Add column is DISABLED for a refused constant-argument formula, as Set Column Values' button is,
+  // by the same predicate, with the reason as its tooltip (it used to refuse only on click).
+  it.each(REFUSED)("%s: Add column is disabled with the reason, and nothing is added or recorded", async (expr, why) => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await user.type(screen.getByRole("textbox", { name: "Formula" }), expr);
-    await user.click(screen.getByRole("button", { name: "Add column" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(why);
+    const add = screen.getByRole("button", { name: "Add column" });
+    await waitFor(() => expect(add).toBeDisabled());
+    expect(add).toHaveAttribute("title", why);
+    await user.click(add);
     expect(ds().formulas ?? []).toHaveLength(0);
     expect(ds().data.labels).toEqual(["A"]);
     expect(st().macroSteps).toHaveLength(0);
   });
 
-  it("Enter in the box refuses the same way", async () => {
+  it("the bar and Set Column Values disable on the same text", async () => {
+    const user = userEvent.setup();
+    const bar = render(<WorksheetPane datasetId="b" />);
+    await user.type(screen.getByRole("textbox", { name: "Formula" }), "percfilt(A, 4, 50)");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled());
+    bar.unmount();
+    render(<SetColumnValuesDialog ds={ds()} target={{ kind: "new" }} xName="X" onClose={() => undefined} />);
+    fireEvent.change(screen.getByLabelText(/=$/), { target: { value: "percfilt(A, 4, 50)" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled());
+  });
+
+  it("Enter in the box does not add it either", async () => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
-    await user.type(screen.getByRole("textbox", { name: "Formula" }), "percfilt(A, 4, 50){Enter}");
-    expect(await screen.findByRole("alert")).toHaveTextContent("percfilt(): window must be odd");
+    await user.type(screen.getByRole("textbox", { name: "Formula" }), "percfilt(A, 4, 50)");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled());
+    await user.type(screen.getByRole("textbox", { name: "Formula" }), "{Enter}");
+    expect(ds().formulas ?? []).toHaveLength(0);
     expect(st().macroSteps).toHaveLength(0);
   });
 
-  it("clearing the box clears the alert (C2); a refusal does not wipe the typed text", async () => {
+  it("fixing the formula enables Add column again, with no tooltip; clearing the box disables it as before", async () => {
     const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     const box = screen.getByRole("textbox", { name: "Formula" });
     await user.type(box, "percfilt(A, 4, 50)");
-    await user.click(screen.getByRole("button", { name: "Add column" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(box).toHaveValue("percfilt(A, 4, 50)");
+    const add = screen.getByRole("button", { name: "Add column" });
+    await waitFor(() => expect(add).toBeDisabled());
     await user.clear(box);
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await user.type(box, "percfilt(A, 5, 50)");
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(add).not.toHaveAttribute("title");
+    await user.clear(box);
+    await waitFor(() => expect(add).toBeDisabled());
+    expect(add).not.toHaveAttribute("title");
   });
 
   it("a blank cell is a value-level error: the column is still added, with its per-cell badge", async () => {

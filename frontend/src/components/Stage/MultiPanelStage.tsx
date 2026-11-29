@@ -127,7 +127,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const showAxisBox = useApp((s) => s.showAxisBox);
   const xReversed = useApp((s) => s.xReversed);
   const titleFont = useApp((s) => s.titleFont); // the facet panels' titles (`PlotView.titleFont`)
-  const plotTitle = useApp((s) => s.plotTitle); // an x-break row draws it above the panels (PanelFigureText)
+  const plotTitle = useApp((s) => s.plotTitle); // an x-break row or a facet grid draws it above the panels (PanelFigureText)
   const plotTemplate = useApp((s) => s.plotTemplate);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
   const defaultTrace = useApp((s) => s.defaultTrace);
@@ -231,8 +231,8 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
 
   return (
     <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
-      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), isBreak && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
-      {(isBreak && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
+      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
       <FacetRefusalNote note={textNote} />

@@ -708,6 +708,38 @@ def test_no_unmerged_ledger_sections_in_docs() -> None:
     )
 
 
+_LEDGER_ROW = re.compile(r"^\|\s*([FBR]-\d+)\s*\|")
+
+
+def _duplicate_ledger_ids(text: str) -> dict[str, list[int]]:
+    """Row ID (F-NNN, B-NN, R-NN: first cell of a table row) -> its 1-based lines, if used twice."""
+    seen: dict[str, list[int]] = {}
+    for lineno, line in enumerate(text.splitlines(), 1):
+        match = _LEDGER_ROW.match(line)
+        if match:
+            seen.setdefault(match.group(1), []).append(lineno)
+    return {row_id: lines for row_id, lines in seen.items() if len(lines) > 1}
+
+
+def test_every_decode_ledger_row_id_appears_once() -> None:
+    """A new row takes the table's highest ID plus one. #1285 numbered its row after the table's
+    LAST row and reused F-119, so two different findings shared one ID that other docs cite."""
+    dupes = _duplicate_ledger_ids(LEDGER.read_text(encoding="utf-8"))
+    assert not dupes, (
+        "DECODE_LEDGER.md row IDs used more than once (grep the whole ledger for the highest "
+        f"F-/B-/R- number before adding a row): {dupes}"
+    )
+
+
+def test_the_ledger_id_check_sees_a_reused_id() -> None:
+    sample = (
+        "| F-1 | a |\n| F-2 | b |\nprose | F-1 | not a row start\n"
+        "| F-1 | reused |\n| B-07 | x |\n| R-07 | y |\n"
+    )
+    assert _duplicate_ledger_ids(sample) == {"F-1": [1, 4]}
+    assert _duplicate_ledger_ids("| F-119 |x|\n| F-120 |y|\n") == {}
+
+
 def test_skills_have_front_matter() -> None:
     skills = sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md"))
     assert skills, "expected shared skills under .claude/skills/"

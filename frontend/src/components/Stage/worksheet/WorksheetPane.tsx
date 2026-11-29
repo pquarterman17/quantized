@@ -41,6 +41,7 @@ import { useApp } from "../../../store/useApp";
 import GridViewport from "./GridViewport";
 import HeaderEditor, { type HeaderEditTarget } from "./HeaderEditor";
 import SheetTabs from "./SheetTabs";
+import { useAddColumnRefusal } from "./useAddColumnRefusal";
 import { useCellRules } from "./useCellRules";
 import { useShowFormulas } from "./formulaView";
 import { useColumnVisibility } from "./useColumnVisibility";
@@ -129,6 +130,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
     setHeaderEdit({ col, x: box?.left ?? 80, y: box?.bottom ?? 80 }); // just under the header
   };
   const colVis = useColumnVisibility(ds, view.selectedCols, view.clearColSelection);
+  const addRefusal = useAddColumnRefusal(ds, useApp((s) => s.datasets), view.formula); // the formula bar's Add column, disabled as Set Column Values is
   const formulas = useShowFormulas(ds, windowId); // view only: formula cells draw their text (./formulaView.ts)
   const cursor = useGridCursor(ds, view, {
     onColumnMenu: (col, x, y) => setMenu({ kind: "col", target: col, x, y }),
@@ -220,6 +222,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         setColName={view.setColName}
         onAddColumn={view.addColumn}
         addColumnPending={view.addColumnPending}
+        addRefusal={addRefusal}
         showStats={view.showStats}
         onToggleStats={() => view.setShowStats((v) => !v)}
         onCopy={view.copyRows}
