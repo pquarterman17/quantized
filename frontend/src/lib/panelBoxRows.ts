@@ -7,6 +7,7 @@
 // leaves it is clipped there and never reaches a neighbour.
 
 import type { BreakPanel, FacetPanel } from "./facet";
+import { encodedPanelSheetRows } from "./encodedPanelRows";
 import { panelSheetRows } from "./panelSheetRows";
 import { rowsInBox, rowsInRange } from "./plotPointMask";
 import type { Dataset } from "./types";
@@ -20,20 +21,23 @@ export interface PanelBoxPick {
 
 export const PANEL_MISALIGNED =
   "this panel's points do not line up with the sheet's rows (a stale arrangement)";
+export const PANEL_SPLIT_UNTRACEABLE =
+  "this split panel's points cannot be traced exactly to the sheet's rows (it greys an excluded row, or the arrangement is stale)";
 
 /** The sheet rows (ascending) behind the drawn points of `panel` inside `pick`: its X in the band and, for a box,
  *  the Y of any shown series inside the edges. `hidden` lists hidden channels (their points are not drawn). A string
  *  when the panel cannot name its rows exactly. */
 export function panelBoxRows(
-  panel: Pick<FacetPanel, "payload" | "rows" | "channels" | "full"> | Pick<BreakPanel, "payload" | "rows" | "channels">,
+  panel: Pick<FacetPanel, "payload" | "rows" | "channels" | "full" | "rowIds"> | Pick<BreakPanel, "payload" | "rows" | "channels">,
   view: Dataset,
   xKey: number | null,
   offset: number,
   pick: PanelBoxPick,
   hidden: readonly number[] = [],
 ): number[] | string {
-  const sheet = panelSheetRows({ full: undefined, ...panel }, view, xKey, offset);
-  if (!sheet) return PANEL_MISALIGNED;
+  const split = "rowIds" in panel && panel.rowIds;
+  const sheet = split ? encodedPanelSheetRows(panel, view, xKey, offset) : panelSheetRows({ full: undefined, ...panel }, view, xKey, offset);
+  if (!sheet) return split ? PANEL_SPLIT_UNTRACEABLE : PANEL_MISALIGNED;
   const { series, data } = panel.payload;
   const shown = series.flatMap((_s, i) => (hidden.includes(panel.channels[i]) ? [] : [i]));
   const cols = [data[0] ?? [], ...shown.map((i) => data[i + 1] ?? [])] as (number | null)[][];

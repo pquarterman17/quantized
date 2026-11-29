@@ -164,7 +164,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, textRefusal !== null); // item 24
   const gridStyles = textRefusal === null ? seriesStyles : plainStyles;
   // Item 22: a Select rows box drawn inside one panel (a facet level, a break segment) selects that panel's rows.
-  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null });
+  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null });
   const rampedStyles = useFocusedRampedStyles(active, useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document)); // G1, as the flat plot
   // S1 (b): an x-break exports as the flat figure, so its panels cycle exactly when that figure does.
   const breakSeriesStyles = useBreakSeriesStyles(
