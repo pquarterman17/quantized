@@ -74,6 +74,8 @@ export interface FormulaExtension {
   /** Evaluate `fn` with `sheet()` reading `datasets` instead of the live
    *  store — for a recompute inside a store update, before it is committed. */
   withSheetDatasets<T>(datasets: readonly Dataset[], fn: () => T): T;
+  /** The error of a call of the plain function `fname` whose constant arguments are invalid for every row (lib/formulaArgChecks.ts). */
+  argumentRefusal(fname: string, args: readonly FormulaFn[]): Error | undefined;
   /** Row statistics across columns: rowmean(A, B, …) etc. */
   funcs: Record<string, (...a: number[]) => number>;
 }

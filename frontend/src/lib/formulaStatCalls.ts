@@ -24,6 +24,8 @@
 // so a one-cell edit recomputes the whole column (formulaIncremental.ts), and
 // the headless exporter refuses them (they are not in the plain FUNCS table).
 
+import { argErr, isConstantArg } from "./formulaArgChecks";
+import { argumentError } from "./formulaArgError";
 import { equalsNumber, matches, parseCondition, type Condition, type CondSource } from "./formulaCondition";
 import { COND_NAMES, COLUMN_NAMES, PAIR_NAMES, WINDOW_NAMES } from "./formulaStatNames";
 import { columnStat, exponentialAverage, movingSlope, movingWindow, pairStat, percentileOf, type ColumnStat, type PairStat, type WindowKind } from "./formulaStats";
@@ -77,8 +79,8 @@ function memoized<T>(): (arr: readonly number[], key: string, make: () => T) => 
   };
 }
 
-function wholeNumber(fname: string, what: string, v: number): number {
-  if (!Number.isInteger(v) || v < 0) throw new Error(`${fname}(): ${what} must be a whole number of rows, 0 or more`);
+function wholeNumber(fname: string, what: string, v: number, src: FormulaFn): number {
+  if (!Number.isInteger(v) || v < 0) throw argErr(src, `${fname}(): ${what} must be a whole number of rows, 0 or more`);
   return v;
 }
 
@@ -94,7 +96,7 @@ function parseWindow(fname: string, ops: ParserOps, consts: Record<string, numbe
     const y = column(ex, fname, col);
     const [b, f] = [back(c, ex), fwd(c, ex)];
     if (Number.isNaN(b) || Number.isNaN(f)) return NaN;
-    const [nb, nf] = [wholeNumber(fname, "back", b), wholeNumber(fname, "forward", f)];
+    const [nb, nf] = [wholeNumber(fname, "back", b, back), wholeNumber(fname, "forward", f, fwd)];
     const x = fname === "movslope" ? column(ex, fname, "x") : undefined;
     let hit = memo(y, `${nb}:${nf}`, () => ({ x, out: x ? movingSlope(x, y, nb, nf) : movingWindow(WINDOW_KIND[fname], y, nb, nf) }));
     if (hit.x !== x) hit = { x, out: movingSlope(x as number[], y, nb, nf) }; // a different x under the same y: recompute
@@ -112,7 +114,7 @@ function parseEmovavg(fname: string, ops: ParserOps, consts: Record<string, numb
     const y = column(ex, fname, col);
     const len = n(c, ex);
     if (Number.isNaN(len)) return NaN;
-    if (!Number.isInteger(len) || len < 1) throw new Error("emovavg(): n must be a whole number, 1 or more");
+    if (!Number.isInteger(len) || len < 1) throw argErr(n, "emovavg(): n must be a whole number, 1 or more");
     return memo(y, String(len), () => exponentialAverage(y, len))[ex!.row] ?? NaN;
   };
 }
@@ -150,6 +152,7 @@ function parsePercentile(fname: string, ops: ParserOps, consts: Record<string, n
   return (c, ex) => {
     const y = column(ex, fname, col);
     const pv = p(c, ex);
+    if (!Number.isNaN(pv) && !(pv >= 0 && pv <= 100) && isConstantArg(p)) throw argumentError("percentile(): p must be from 0 to 100"); // a bad CELL stays blank (percentileOf)
     return memo(y, String(pv), () => percentileOf(y, pv));
   };
 }

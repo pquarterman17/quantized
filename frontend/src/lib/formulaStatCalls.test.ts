@@ -107,8 +107,13 @@ describe("column statistics", () => {
     expect(all("kurt(A)", make([[1, 2, 3]]))).toBeNaN();
     expect(all("geomean(A)", make([[1, 0, 3]]))).toBeNaN();
     expect(all("harmean(A)", make([[1, -2, 3]]))).toBeNaN();
-    expect(all("percentile(A, 101)")).toBeNaN();
+    expect(all("percentile(A, A + 100)")).toBeNaN(); // p read from a column: a bad cell is a blank cell
     expect(all("skew(A)", make([[5, 5, 5, 5]]))).toBeNaN(); // no spread
+  });
+  it("a constant p outside 0..100 is an argument error (refused by the bar), not a column of blanks", () => {
+    const out = applyFormulasWithErrors(D, [{ name: "f", expr: "percentile(A, 101)" }]);
+    expect(out.errors).toEqual({ f: "percentile(): p must be from 0 to 100" });
+    expect(out.argumentErrors?.has("f")).toBe(true);
   });
   it("blank cells are ignored", () => {
     expect(all("geomean(A)", make([[2, NaN_, 8]]))).toBeCloseTo(4, 12);

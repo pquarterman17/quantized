@@ -19,6 +19,7 @@
 // recomputes the column); index/offset read one other row, as A[i] and lag().
 // None is in the headless table, so the exporter refuses them.
 
+import { argErr } from "./formulaArgChecks";
 import { columnArg } from "./formulaSpecial";
 import type { ParserOps } from "./formulaRowFns";
 import type { FormulaFn, FormulaRowContext, Tok } from "./formulaTypes";
@@ -107,7 +108,7 @@ function parseTableCall(fname: string, ops: ParserOps): FormulaFn {
       const type = fname === "match" && extra ? extra(c, ex) : 1;
       if (type !== 1 && type !== 0 && type !== -1) {
         if (Number.isNaN(type)) return NaN;
-        throw new Error("match(): the type must be 1 (ascending), 0 (exact) or -1 (descending)");
+        throw argErr(extra!, "match(): the type must be 1 (ascending), 0 (exact) or -1 (descending)");
       }
       if (Number.isNaN(at)) return NaN;
       row = type === 0 ? (tableOf(fname, xCol, xs, "exact").first!.get(at) ?? -1) : lastWithin(tableOf(fname, xCol, xs, type === 1 ? "asc" : "desc"), at, type === 1 ? "asc" : "desc");
