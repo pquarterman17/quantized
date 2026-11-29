@@ -157,7 +157,7 @@ export async function addDerivedColumn(
           // The σ column is an ordinary formula over the inputs and their error columns (lib/derivedPropagate.ts),
           // so the exported script can add it too: its text and unit are kept with the step (lib/pipelineDerived.ts).
           // The numbers of the fit the formula reads (fit("M", "p")): the script writes each as a constant (lib/pipelineFitRefs.ts).
-          ...(keptFits(added[0]?.derived?.fits) ? { fits: keptFits(added[0]?.derived?.fits) } : {}),
+          ...(keptFits(added[0]?.derived?.fits, step.expr) ? { fits: keptFits(added[0]?.derived?.fits, step.expr) } : {}),
           ...(step.propagate ? { propagate: true, sigmaName: added[1]?.name, sigmaExpr: added[1]?.expr, sigmaUnit: added[1]?.unit ?? "" } : {}),
           ...(step.allowUnitMismatch ? { allowUnitMismatch: true } : {}),
         },

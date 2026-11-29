@@ -4,6 +4,7 @@
 // excludes rows; "Select flagged rows" stays a single-run action.
 
 import { statsDixonQ, statsGrubbs, statsMadOutliers, statsRosner } from "../../../lib/api";
+import { outlierMinimumRefusal } from "./outlierMinimum";
 import type { OutlierMethod } from "./useOutlierScreening";
 
 export interface OutlierSettings {
@@ -19,8 +20,11 @@ export const OUTLIER_SUMMARY_HEADERS = ["Finite N", "Flagged", "Flagged values"]
 const SHOWN_VALUES = 5;
 
 /** Screen `values` (finite and non-finite; each test drops non-finite itself)
- *  and return [finite N, flagged count, the first flagged values]. */
+ *  and return [finite N, flagged count, the first flagged values]. Too few (or, for Dixon's Q, too many) finite
+ *  values throw the panel's own refusal (`outlierMinimumRefusal`, the single run's predicate) BEFORE any request. */
 export async function screenSummary(values: number[], s: OutlierSettings): Promise<(string | number)[]> {
+  const refusal = outlierMinimumRefusal(s.method, values.filter(Number.isFinite).length, s.k);
+  if (refusal) throw new Error(refusal);
   const result = s.method === "grubbs" ? await statsGrubbs(values, s.alpha)
     : s.method === "rosner" ? await statsRosner(values, s.k, s.alpha)
       : s.method === "dixon-q" ? await statsDixonQ(values, s.alpha)

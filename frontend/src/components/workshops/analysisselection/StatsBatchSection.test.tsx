@@ -202,4 +202,21 @@ describe("Outlier screening batch", () => {
     expect(savedRows().map((r) => r.slice(3, 6))).toEqual([[4, 1, "4"], [4, 1, "40"]]);
     expect(register.mock.calls[0]![0].parameters).toMatchObject({ channel: "Signal", method: "grubbs", alpha: 0.05 });
   });
+
+  it("refuses a worksheet with too few finite values in the panel's own words, sending no request for it", async () => {
+    vi.mocked(statsGrubbs).mockImplementation(async (x: number[]) => ({
+      G: 1, G_critical: 2, flagged: false, flagged_indices: [], index: 0, value: x[0]!,
+      tail: "two-sided", alpha: 0.05, N: x.length, excluded_indices: [], method: "Grubbs",
+    }));
+    const tiny = struct(["Signal"], [[1], [2], [Number.NaN]]);
+    setup([sheet("a", A), sheet("t", tiny, { channelTypes: {} })]);
+    const o = { col: 1, method: "grubbs", alpha: 0.05, k: 2, threshold: 3.5, columns: [{ index: -1, label: "T" }, { index: 0, label: "Group" }, { index: 1, label: "Signal" }] };
+    render(<OutlierBatchSection o={o as unknown as OutlierScreeningState} />);
+    openBatch();
+    run("Outlier screening");
+    await finished();
+    expect(savedRows()[1]!.slice(0, 2)).toEqual(["t.csv", "Failed"]);
+    expect(savedRows()[1]!.at(-1)).toBe("Grubbs' test needs at least 3 values; this selection has 2");
+    expect(vi.mocked(statsGrubbs)).toHaveBeenCalledTimes(1);
+  });
 });

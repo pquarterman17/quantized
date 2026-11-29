@@ -53,9 +53,11 @@ describe("every refused constant argument is blank for every x in the function i
 describe("the date and text functions give a blank for every row where a constant argument is refused", () => {
   const T0 = Date.UTC(2024, 5, 15, 12) / 1000;
   it("make_date and weeknum", () => {
-    for (const bad of [[2024, 13, 1], [2024, 0, 1], [0, 1, 1], [10000, 1, 1], [2024, 2, 30], [2024, 4, 31], [2024, 1, 0], [2024, 1, 32], [2024, 1, 1, 24], [2024, 1, 1, 0, 60], [2024, 1, 1, 0, 0, 60], [2024, 1, 1, 0, 0, -1]]) {
+    for (const bad of [[2024, 13, 1], [2024, 0, 1], [0, 1, 1], [10000, 1, 1], [2024, 2, 30], [2023, 2, 29], [1900, 2, 29], [2024, 4, 31], [2024, 1, 0], [2024, 1, 32], [2024, 1, 1, 24], [2024, 1, 1, 0, 60], [2024, 1, 1, 0, 0, 60], [2024, 1, 1, 0, 0, -1]]) {
       expect(DATE_FUNCS.make_date(...bad), bad.join()).toBeNaN();
     }
+    expect(DATE_FUNCS.make_date(2000, 2, 29)).not.toBeNaN();
+    expect(DATE_FUNCS.make_date(2024, 2, 29)).not.toBeNaN();
     for (const x of [T0, 0, 86400 * 400]) for (const [n1, n2] of [[3, 0], [0, 0], [1, 3], [2, -1]]) expect(DATE_FUNCS.weeknum(x, n1, n2)).toBeNaN();
   });
   beforeAll(async () => { await loadFormulaExtension(); });

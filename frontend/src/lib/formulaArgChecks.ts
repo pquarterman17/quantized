@@ -15,6 +15,7 @@
 // throws) for every row, so a refusal never rejects a formula that had a value;
 // formulaArgChecks.test.ts pins that premise function by function.
 
+import { daysInMonth } from "./formulaCalendar";
 import { argumentError } from "./formulaArgError";
 import type { FormulaFn } from "./formulaTypes";
 
@@ -116,11 +117,18 @@ const OTHER: Record<string, Rule[]> = {
 
 const range = (i: number, lo: number, hi: number, what: string): Rule => on(i, (v) => Number.isInteger(v) && v >= lo && v <= hi, `${what} must be a whole number from ${lo} to ${hi}`);
 const MOST_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // February at its longest: the year is not known here
+const notLeapFeb29: Rule = (a) => {
+  const [y, m, d] = a;
+  if (y === undefined || m !== 2 || d === undefined || !Number.isInteger(y) || !Number.isInteger(d) || y < 1 || y > 9999) return null;
+  return d > daysInMonth(y, 2) ? "that year is not a leap year, so February has no 29th" : null;
+};
 const DATES: Record<string, Rule[]> = {
   make_date: [
     range(0, 1, 9999, "year"), range(1, 1, 12, "month"), range(2, 1, 31, "day"), range(3, 0, 23, "hour"), range(4, 0, 59, "minute"),
     on(5, (v) => Number.isFinite(v) && v >= 0 && v < 60, "second must be 0 or more and below 60"),
     (a) => (bothKnown(a, 1, 2) && Number.isInteger(a[1]) && (a[1] as number) >= 1 && (a[1] as number) <= 12 && (a[2] as number) > MOST_DAYS[(a[1] as number) - 1] ? "that month has no such day" : null),
+    // The year is constant too: February's real length is known, so a non-leap 29 February is refused like the other days.
+    notLeapFeb29,
   ],
   weeknum: [on(1, (v) => v === 1 || v === 2, "the week start must be 1 (Sunday) or 2 (Monday)"), on(2, (v) => v === 0 || v === 1 || v === 2, "the week-numbering system must be 0, 1 or 2")],
 };

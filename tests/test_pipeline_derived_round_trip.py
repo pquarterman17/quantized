@@ -113,4 +113,9 @@ def test_the_fit_parameter_columns_are_the_saved_fit_numbers() -> None:
     np.testing.assert_allclose(col["scaled"], a * p0, rtol=1e-12)
     np.testing.assert_allclose(col["shifted"], a + p1 * x, rtol=1e-12)
     np.testing.assert_allclose(col["fitE"], a * p2 + x * p1, rtol=1e-12)
+    # fitval("Gaussian", x * 1e-5) * 3 - 1: the fitted Gaussian at x * 1e-5 (independent numpy)
+    u = x * 1e-5
+    gauss = p0 * np.exp(-((u - p1) ** 2) / (2 * p2**2))
+    np.testing.assert_allclose(col["modelled"], gauss * 3 - 1, rtol=1e-12)
     assert "fit(" not in fx["script"]
+    assert "fitval" not in fx["script"]

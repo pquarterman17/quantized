@@ -59,7 +59,8 @@ describe("Outlier screening By", () => {
     await waitFor(() => expect(within(byTable()).getAllByRole("row")).toHaveLength(3));
     const [a, b] = within(byTable()).getAllByRole("row").slice(1);
     expect(within(a!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["0", "4", "4", "1", "99"]);
-    expect(b!.textContent).toContain("not enough data (n=2)");
+    expect(b!.textContent).toContain("Grubbs' test needs at least 3 values; this selection has 2")
+    expect(vi.mocked(statsGrubbs)).not.toHaveBeenCalledWith([5, 6], expect.anything());
     // Never selects rows by itself.
     expect(useApp.getState().selection).toBeNull();
   });
