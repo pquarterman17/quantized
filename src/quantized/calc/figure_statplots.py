@@ -10,6 +10,7 @@ identical statistics. Shares ``render_figure``'s style presets and formats.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -24,7 +25,6 @@ from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import (
     add_caveat,
     annotate_top_counts,
-    connect_segments,
     mark_empty_slots,
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
@@ -39,7 +39,9 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
+from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots import qq_plot as _qq_plot
@@ -98,6 +100,7 @@ def render_statplot_figure(
     cdf: dict[str, Any] | None = None,
     rug: dict[str, Any] | None = None,
     dist2: dict[str, Any] | None = None,
+    text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -198,13 +201,13 @@ def render_statplot_figure(
         return render_dist3_figure(
             kind, data, labels, dist2, fmt=fmt, style=style, title=title, x_label=x_label,
             y_label=y_label, dpi=dpi, width_in=width_in, height_in=height_in, colors=colors,
-            svg_text_as_paths=svg_text_as_paths,
+            svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
     if kind in DIST2_KINDS:
         return render_dist2_figure(
             kind, data, labels, dist2, fmt=fmt, style=style, bins=bins, title=title,
             x_label=x_label, y_label=y_label, dpi=dpi, width_in=width_in, height_in=height_in,
-            colors=colors, svg_text_as_paths=svg_text_as_paths,
+            colors=colors, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
@@ -258,6 +261,7 @@ def render_statplot_figure(
         if not st.box_on:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
+        style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         fig.tight_layout(rect=layout_rect)  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
@@ -291,42 +295,6 @@ def _clean_groups_with_indices(
     if not any(g.size for g in groups):
         raise ValueError("at least one group must have a finite value")
     return groups, idxs
-
-
-def _draw_connect_means_line(
-    ax: Any, groups: list[np.ndarray], ticks: list[int], labels: list[str],
-    breaks: list[bool] | None = None,
-    tiers: list[tuple[str, str]] | None = None,
-    box_stats: list[dict[str, Any] | None] | None = None,
-) -> None:
-    """Connect-group-means line (JMP_GAP J5 residual): a dashed line through
-    each group's mean, in on-screen category order -- the "interaction plot"
-    read for a box/strip plot grouped by a categorical column. Reads the
-    SAME ``box_stats`` mean the summary marker uses, never a second/
-    independent computation. Broken into segments exactly where the screen
-    breaks it (``figure_group_notes.connect_segments``): at an empty slot and
-    at a nested outer-factor boundary. ``tiers`` (P2.6 review finding 4) is
-    the request's own ``axis_style.tiers`` -- when given, the outer-factor
-    boundary is read straight off its pairs rather than re-split from
-    ``labels``, so an outer level whose own text contains ``" / "`` breaks
-    correctly too.
-
-    ``box_stats`` (P2.6 review finding 10, optional, parallel to ``groups``,
-    ``None`` entries for empty slots): the ALREADY-COMPUTED stats
-    ``_draw_statplot`` shares with :func:`figure_stat_marks.overlay_summary`
-    -- reused for the mean here instead of a third recomputation over the
-    SAME groups. ``None`` (default) falls back to computing it here,
-    byte-identical to before this fix."""
-    empty = [g.size == 0 for g in groups]
-    stats = box_stats if box_stats is not None else [None] * len(groups)
-    for seg in connect_segments(labels, empty, breaks, tiers):
-        if len(seg) < 2:
-            continue
-        means = [(stats[i] or _box_stats(groups[i]))["mean"] for i in seg]
-        ax.plot(
-            [ticks[i] for i in seg], means, color="black", linewidth=1.25, linestyle="--",
-            zorder=5,
-        )
 
 
 def _draw_statplot(
@@ -448,7 +416,7 @@ def _draw_statplot(
             if box_stats_cache is not None:
                 for i, gi in enumerate(filled):
                     all_stats[gi] = box_stats_cache[i]
-            _draw_connect_means_line(
+            draw_connect_means_line(
                 ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
             )
         draw_comparisons(ax, comparisons, all_ticks)
@@ -468,6 +436,12 @@ def _draw_statplot(
     if kind == "histogram" and is_multi(data):  # several columns, shared bins (figure_hist_multi)
         draw_histogram_multi(ax, data, labels, bins, colors, opts=hist_opts)  # type: ignore[arg-type]
         draw_rug(ax, data, colors, rug)  # type: ignore[arg-type]
+        return None
+    if kind == "histogram" and fit is None and (hist_opts or {}).get("breaks"):
+        # a lone histogram with a count-axis break: the several-column drawing of one column
+        one_col = [np.asarray(data, dtype=float).ravel()]
+        draw_histogram_multi(ax, one_col, labels, bins, colors, opts=hist_opts)
+        draw_rug(ax, one_col, colors, rug)
         return None
     sample = np.asarray(data, dtype=float).ravel()
     # One glyph colour (``colors[0]``): the canvas' ``seriesColor(0)``, when

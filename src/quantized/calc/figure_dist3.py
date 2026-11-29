@@ -12,7 +12,7 @@ audits can find them.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.axis_breaks import apply_y_breaks
@@ -21,6 +21,7 @@ from quantized.calc.figure_group_notes import add_caveat
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots_breaks import breaks_apply, geometry_cut_note
 from quantized.calc.statplots_lollipop import lollipop_geometry, lollipop_series
 from quantized.calc.statplots_paired import DIRECTIONS, paired_geometry, paired_series
@@ -261,6 +262,7 @@ def render_dist3_figure(
     height_in: float | None,
     colors: Sequence[str | None] | None,
     svg_text_as_paths: bool,
+    text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
 ) -> bytes:
     """Render a half / split violin, paired or lollipop figure to image bytes."""
     opts = options or {}
@@ -283,6 +285,7 @@ def render_dist3_figure(
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
         rect = add_caveat(fig, note)  # the cut-value note, a footnote (None: layout as before)
+        style_figure(fig, text_fonts)
         fig.tight_layout(rect=rect)
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),

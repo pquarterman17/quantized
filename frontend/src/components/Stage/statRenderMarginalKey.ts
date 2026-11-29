@@ -6,9 +6,9 @@
 
 import { colormap } from "../../lib/colormap";
 import type { MarginalKey } from "../../lib/statMarginal";
+import { keyCtxFont } from "./statLegendFont";
 import type { Rect } from "./statRender";
 
-const ROW = 11;
 const num = (v: number) => String(Number(v.toPrecision(3)));
 
 export function drawMarginalKey(
@@ -23,7 +23,8 @@ export function drawMarginalKey(
   ctx.beginPath();
   ctx.rect(cell.x, cell.y, cell.w, cell.h);
   ctx.clip();
-  ctx.font = "9px 'JetBrains Mono', monospace";
+  const { font, row: ROW } = keyCtxFont(); // the legend font (9 px mono, 11 px rows with none)
+  ctx.font = font;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   const pad = 4;
