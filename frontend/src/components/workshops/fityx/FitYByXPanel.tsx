@@ -7,6 +7,7 @@
 import ToolWindow from "../../overlays/ToolWindow";
 import { Select } from "../../primitives";
 import { useFitYByXStore } from "../../../store/fitYByX";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { fitYByXRows } from "../analysisselection/statsInputReviewRows";
 import FitYByXBatchSection from "./FitYByXBatchSection";
@@ -98,7 +99,7 @@ export default function FitYByXPanel() {
             </div>
           )}
 
-          {(byActive ? f.byResults.length > 0 || f.byBusy : !!(f.oneway || f.bivariate || f.contingency)) && (
+          {resultBlocked(f.inputs) ? <BlockedResultNote /> : (byActive ? f.byResults.length > 0 || f.byBusy : !!(f.oneway || f.bivariate || f.contingency)) && (
             <div style={{ marginTop: 10 }}>
               <FitYByXResultBook f={f} />
             </div>

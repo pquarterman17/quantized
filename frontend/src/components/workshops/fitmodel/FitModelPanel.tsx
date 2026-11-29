@@ -5,6 +5,7 @@
 // contract are useFitModel, the numbers are calc/stats_linear_model.py.
 
 import ToolWindow from "../../overlays/ToolWindow";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { useFitModelStore } from "../../../store/fitModel";
 import FitModelResultBook from "./FitModelResultBook";
@@ -33,7 +34,7 @@ export default function FitModelPanel() {
           {m.problem && note(m.problem)}
           {!m.problem && m.busy && note("fitting…")}
           {!m.problem && m.error && note(m.error, true)}
-          {!m.problem && !m.error && m.fit && (
+          {resultBlocked(m.inputs) ? <BlockedResultNote /> : !m.problem && !m.error && m.fit && (
             <div style={{ marginTop: 10 }}>
               <FitModelResultBook m={m} />
             </div>

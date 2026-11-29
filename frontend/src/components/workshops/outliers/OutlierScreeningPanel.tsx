@@ -12,6 +12,7 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
 import { useOutlierScreeningStore } from "../../../store/outlierScreening";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { outlierRows } from "../analysisselection/statsInputReviewRows";
 import OutlierBatchSection from "./OutlierBatchSection";
@@ -108,7 +109,7 @@ export default function OutlierScreeningPanel() {
             </div>
           )}
 
-          {!o.busy && !o.error && o.result && (
+          {resultBlocked(o.inputs) ? <BlockedResultNote /> : !o.busy && !o.error && o.result && (
             <>
               <div style={{ marginTop: 12 }}>
                 <OutlierResultBook o={o} />

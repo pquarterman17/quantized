@@ -16,6 +16,7 @@ import { Select } from "../../primitives";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useDistributionRequestStore } from "../../../store/distribution";
 import { useApp } from "../../../store/useApp";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { distributionRows } from "../analysisselection/statsInputReviewRows";
 import DistributionBatchSection from "./DistributionBatchSection";
@@ -98,7 +99,7 @@ export default function DistributionPanel() {
             </>
           )}
 
-          {!byActive && d.error ? (
+          {resultBlocked(d.inputs) ? <BlockedResultNote /> : !byActive && d.error ? (
             <div className="qzk-ds-meta" style={{ marginTop: 12, color: "var(--text-faint)" }}>
               {d.error}
             </div>
