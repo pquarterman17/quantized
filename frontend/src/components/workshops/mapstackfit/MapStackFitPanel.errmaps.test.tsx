@@ -46,4 +46,27 @@ describe("Map stack fit default ticks", () => {
     fireEvent.click(await box("m300_err.csv"));
     expect((await box("m300_err.csv")).checked).toBe(true);
   });
+
+  it("with an error map focused, its partner is the layer and the error map is not", async () => {
+    // m400d.csv is m400.csv's error map: focusing it must not tick it as a layer
+    useApp.setState({ activeId: "m4" });
+    render(<AnalysisExtrasHost />);
+    const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
+    act(() => cmd.run());
+    const box = async (n: string) => (await screen.findByLabelText(G(n))) as HTMLInputElement;
+    expect((await box("m400d.csv")).checked).toBe(false);
+    expect((await box("m400.csv")).checked).toBe(true);
+    expect((await box("m300.csv")).checked).toBe(true);
+    expect((await box("m300_err.csv")).checked).toBe(false);
+    fireEvent.click(await box("m400d.csv"));
+    expect((await box("m400d.csv")).checked).toBe(true); // the user can still tick it
+  });
+
+  it("a focused map that pairs with nothing stays ticked", async () => {
+    useApp.setState({ activeId: "m2" }); // m350.csv: no error map, and nobody's error map
+    render(<AnalysisExtrasHost />);
+    const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
+    act(() => cmd.run());
+    expect(((await screen.findByLabelText(G("m350.csv"))) as HTMLInputElement).checked).toBe(true);
+  });
 });

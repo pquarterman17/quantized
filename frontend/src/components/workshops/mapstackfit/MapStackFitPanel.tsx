@@ -13,6 +13,7 @@ import { LayerRows, ParamRows } from "./StackFields";
 import WeightRows from "./WeightRows";
 import { useMapStackFit } from "./useMapStackFit";
 import { EQUATION_MODEL } from "./useStackEquation";
+import { SAVED_PREFIX, savedOptions } from "./stackSavedModels";
 
 const gap = { marginTop: 8 } as const;
 
@@ -33,8 +34,8 @@ export default function MapStackFitPanel() {
           <label className="qzk-field-lbl" style={gap}>Model</label>
           <Select
             aria-label="Model"
-            options={[...m.models.map((x) => ({ value: x.name, label: `${x.category}: ${x.name}` })), { value: EQUATION_MODEL, label: "Custom: your own equation…" }]}
-            value={m.form.model}
+            options={[...m.models.map((x) => ({ value: x.name, label: `${x.category}: ${x.name}` })), { value: EQUATION_MODEL, label: "Custom: your own equation…" }, ...savedOptions(m.savedModels)]}
+            value={m.form.model === EQUATION_MODEL && m.savedName !== null ? SAVED_PREFIX + m.savedName : m.form.model}
             onChange={(e) => m.setModel(e.target.value)}
           />
           {m.form.model === EQUATION_MODEL && (
