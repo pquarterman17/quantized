@@ -75,18 +75,18 @@ export function orientAxes(
 // error bars and spans, colour-mapped series, off-scale markers and the axis
 // extras alike, and nothing in those modules changes.
 //
-// Pointer tools read mouse offsets, which no view can turn. The box (Select
-// rows, the baseline Region), lasso and Pick tools map them through the one
-// transform in lib/uplotPointer.ts, so they work here; the others (Pan,
-// Measure, Region stats, Integrate, Peak / FWHM, Live fit) and drag editing
-// read raw offsets and `orientArgs` switches them off on a turned plot (the
-// toolbar shows why: `TURNED_TOOL_NOTE`). The cursor and its readout need
-// nothing: uPlot moves the crosshair with the orientation and the readout
-// reads the cursor's data index.
+// Pointer tools read mouse offsets, which no view can turn. Each reads them through the one transform
+// (lib/uplotPointer.ts, lib/uplotPointerPx.ts): the box (Select rows, the baseline Region), lasso and Pick tools, and
+// the drag tools (Pan, Measure, Region stats, Integrate, Peak / FWHM, Live fit), so every tool gives a turned plot the
+// numbers it gives an upright one over the same data. Drag editing (reference lines, annotations, shapes) still reads
+// raw offsets and is switched off by `orientArgs`. The cursor and its readout need nothing: uPlot moves the crosshair
+// with the orientation and the readout reads the cursor's data index.
 
 /** Tools that work on a turned plot: everything else reads raw pointer
  *  positions along the upright axes. */
-export const TURNED_TOOLS: readonly PlotTool[] = ["pointer", "zoom", "cursor", "select", "lasso", "pick", "region"];
+export const TURNED_TOOLS: readonly PlotTool[] = [
+  "pointer", "zoom", "cursor", "select", "lasso", "pick", "region", "pan", "measure", "stats", "integ", "fwhm", "qfit",
+];
 export const TURNED_TOOL_NOTE =
   "Not available on a turned plot";
 

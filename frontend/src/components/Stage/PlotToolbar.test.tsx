@@ -303,18 +303,17 @@ describe("PlotToolbar — the Stack toggle follows the multi-panel layout (S1 a)
 });
 
 describe("PlotToolbar on a horizontal bar graph (the plot turned on its side)", () => {
-  it("keeps Pointer, Zoom, Data cursor and the box, lasso and pick tools; the raw-offset tools are disabled with the reason", () => {
+  it("keeps every tool enabled, and a click on Pan, Measure, Region stats, Integrate, Peak / FWHM and Live fit arms it", () => {
     useApp.setState({ seriesStyles: { 0: { bars: "horizontal" } } });
     render(<PlotToolbar {...props} />);
-    for (const name of ["Pointer", "Zoom", "Data cursor", "Select rows", "Lasso mask", "Pick points"]) {
+    const armed: Record<string, string> = { Pan: "pan", Measure: "measure", "Region stats": "stats", Integrate: "integ", "Peak / FWHM": "fwhm", "Live fit / quick analysis": "qfit" };
+    for (const name of ["Pointer", "Zoom", "Data cursor", "Select rows", "Lasso mask", "Pick points", ...Object.keys(armed)]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${name}`) })).toBeEnabled();
     }
-    for (const name of ["Pan", "Measure", "Region stats", "Integrate", "Peak / FWHM", "Live fit / quick analysis"]) {
-      const btn = screen.getByRole("button", { name: new RegExp(`^${name.replace("/", "\\/")}`) });
-      expect(btn).toBeDisabled();
-      expect(btn.closest("[title]")?.getAttribute("title") ?? btn.getAttribute("aria-describedby") ?? "").not.toBe("");
+    for (const [name, tool] of Object.entries(armed)) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+      expect(useApp.getState().plotTool).toBe(tool);
     }
-    expect(document.body.textContent ?? "").toContain("Not available on a turned plot");
   });
 
   it("disables the magnifier inset beside an exchange (the inset does not turn), and when on lets it be closed", () => {
