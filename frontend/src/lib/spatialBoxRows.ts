@@ -20,7 +20,7 @@ const same = (a: number | null | undefined, b: number | null | undefined): boole
 
 /** The worksheet rows (ascending) behind the drawn, non-excluded points of a spatial panel inside `pick`, or why they cannot
  *  be named. `view` is the sheet the panel drew (cut to its window), `offset` the window's first row (0 = no window), and
- *  `plotted` the channels its series were fetched for, in order. A box matches the Y of any shown series; a band matches the
+ *  `plotted` the channels its series were fetched for, in order. A box matches the Y of any shown series on that series' own axis (`y` primary, `y2` for a y2 overlay series); a band matches the
  *  X alone. A greyed companion series (an excluded point drawn muted) is never matched, so a greyed row is never selected. */
 export function spatialBoxRows(panel: PlotPayload, view: Dataset, offset: number, plotted: readonly number[], xKey: number | null, pick: PanelBoxPick): number[] | string {
   const { data } = view;
@@ -43,6 +43,6 @@ export function spatialBoxRows(panel: PlotPayload, view: Dataset, offset: number
     }
   }
   const cols = [xs, ...panel.series.slice(0, k).map((_s, s) => panel.data[s + 1])] as (number | null)[][];
-  const hit = pick.y ? rowsInBox(cols, panel.series.slice(0, k), k, { x0: pick.x0, x1: pick.x1, y: pick.y }) : rowsInRange(cols[0], pick.x0, pick.x1);
+  const hit = pick.y || pick.y2 ? rowsInBox(cols, panel.series.slice(0, k), k, pick) : rowsInRange(cols[0], pick.x0, pick.x1);
   return [...new Set(hit.map(at).filter((r) => !dropped.has(r)).map((r) => offset + r))].sort((a, b) => a - b);
 }

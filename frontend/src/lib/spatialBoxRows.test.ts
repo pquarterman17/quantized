@@ -29,4 +29,12 @@ describe("spatialBoxRows", () => {
     expect(spatialBoxRows(payload([10, 20, 30, 40]), sheet(), 0, [0], null, { x0: 0, x1: 4, y: [0, 99] })).toBe(SPATIAL_UNTRACEABLE);
     expect(spatialBoxRows(payload([10, 20, 30, 40, 50], { rowIds: [0, 1] }), sheet(), 0, [0], null, { x0: 0, x1: 4 })).toBe(SPATIAL_UNTRACEABLE);
   });
+
+  it("a box reads a y2 overlay series against its own y2 edges, and a pick with no y2 edges never takes it", () => {
+    const view: Dataset = { id: "d", name: "d", data: { time: [0, 1, 2, 3], values: [[1, 100], [2, 200], [3, 300], [4, 400]], labels: ["a", "b"], units: ["", ""], metadata: {} } };
+    const p = { data: [[0, 1, 2, 3], [1, 2, 3, 4], [100, 200, 300, 400]], series: [{ label: "a" }, { label: "b", axis: 1 }], xLabel: "x", xUnit: "" } as unknown as PlotPayload;
+    expect(spatialBoxRows(p, view, 0, [0, 1], null, { x0: -1, x1: 4, y: [0.5, 1.5], y2: [250, 350] })).toEqual([0, 2]); // a on y, b on y2
+    expect(spatialBoxRows(p, view, 0, [0, 1], null, { x0: -1, x1: 4, y2: [150, 250] })).toEqual([1]); // a y2-only box
+    expect(spatialBoxRows(p, view, 0, [0, 1], null, { x0: -1, x1: 4, y: [150, 250] })).toEqual([]); // b is on y2: 150..250 on y reaches nothing
+  });
 });

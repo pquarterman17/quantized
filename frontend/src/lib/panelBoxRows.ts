@@ -13,11 +13,13 @@ import { rowsInBox, rowsInRange } from "./plotPointMask";
 import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
-/** A drag inside one panel: its x band and, for a box, the y edges (unordered). */
+/** A drag inside one panel: its x band and, for a box, the y edges (unordered) on the primary axis and, on a panel that
+ *  draws a y2 overlay, on the secondary axis (read from the panel's own `y2` scale). */
 export interface PanelBoxPick {
   x0: number;
   x1: number;
   y?: [number, number];
+  y2?: [number, number];
 }
 
 export const PANEL_MISALIGNED =
@@ -43,8 +45,8 @@ export function panelBoxRows(
   // A greyed split panel's muted companions follow its `channels` (lib/encodedPanelRows.ts): never selectable.
   const shown = series.flatMap((_s, i) => (hidden.includes(panel.channels[i]) || (split && i >= panel.channels.length) ? [] : [i]));
   const cols = [data[0] ?? [], ...shown.map((i) => data[i + 1] ?? [])] as (number | null)[][];
-  const hit = pick.y
-    ? rowsInBox(cols, shown.map((i) => series[i]), shown.length, { x0: pick.x0, x1: pick.x1, y: pick.y })
+  const hit = pick.y || pick.y2
+    ? rowsInBox(cols, shown.map((i) => series[i]), shown.length, pick)
     : rowsInRange(cols[0], pick.x0, pick.x1);
   const out = split ? droppedRows(view) : undefined; // a greyed panel's excluded points are drawn but not selectable
   const kept = split && out && out.size > 0 ? hit.filter((j) => !out.has(split[j])) : hit;

@@ -17,7 +17,7 @@ export type PanelBoxHandler = (kind: PanelKind, index: number, pick: PanelBoxPic
 /** `buildOpts`'s `onRangeSelect` for panel `index`: the drag's data-coordinate band or box, to `onBox`. */
 export const panelRangeSelect =
   (onBox: PanelBoxHandler | undefined, kind: PanelKind, index: number, panel?: PlotPayload) =>
-  (onBox ? (x0: number, x1: number, y?: [number, number]) => onBox(kind, index, { x0, x1, ...(y ? { y } : {}) }, panel) : undefined);
+  (onBox ? (x0: number, x1: number, y?: [number, number], y2?: [number, number]) => onBox(kind, index, { x0, x1, ...(y ? { y } : {}), ...(y2 ? { y2 } : {}) }, panel) : undefined);
 
 /** `opts.hooks` with `setScale` added, keeping the box tool's drag-end and live-box hooks `buildOpts` made. */
 export function withBoxHooks(opts: uPlot.Options, setScale: NonNullable<uPlot.Hooks.Arrays["setScale"]>): uPlot.Hooks.Arrays {
