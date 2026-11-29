@@ -192,6 +192,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     showGrid: view.showGrid,
     showAxisBox: view.showAxisBox,
     xReversed: view.xReversed,
+    titleFont: view.titleFont,
     fontSize: template.fontSize,
     baseLineWidth: canvasLineWidth(view.plotTemplate, defaultLineWidth),
     defaultTrace,

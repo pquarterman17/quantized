@@ -45,6 +45,7 @@ from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_symbols import apply_symbol_details
+from quantized.calc.figure_text_fonts import style_legend, style_title
 from quantized.calc.figure_text_symbols import warn_text_source_unresolved
 from quantized.calc.figure_ticks import apply_tick_formats
 from quantized.heavy_import import heavy_imports
@@ -105,6 +106,7 @@ def draw_facet_grid(
     ``render_facets_figure``'s own trailing-cell convention.
     """
     ov = dict(overrides or {})
+    fonts = ov.get("text_fonts")  # legend / plot-title font (calc.figure_text_fonts)
     if greyscale:
         panels = greyscale_facet_panels(panels)
     n = len(panels)
@@ -129,7 +131,9 @@ def draw_facet_grid(
             draw_series_rug(ax, x, yv, s.get("style"), line.get_color())
             artists.append(line)
         panel_artists.append(artists)
-        ax.set_title(safe_mathtext_label(str(panel.get("label", ""))), fontsize=st.font_size)
+        label = safe_mathtext_label(str(panel.get("label", "")))
+        # The screen's panel titles carry the plot title's font.
+        style_title(ax.set_title(label, fontsize=st.font_size), fonts)
         apply_axis_scale(ax, "x", resolved_x_scale)
         apply_axis_scale(ax, "y", resolved_y_scale)
         apply_tick_formats(ax, x_fmt, y_fmt)
@@ -147,7 +151,8 @@ def draw_facet_grid(
         apply_cross(ax, "x", x_fmt, "bottom")
         apply_cross(ax, "y", y_fmt, "left")
         if len(series) > 1 or panel.get("key"):
-            ax.legend(fontsize=max(6.0, st.legend_font_size - 2), frameon=st.legend_box)
+            leg = ax.legend(fontsize=max(6.0, st.legend_font_size - 2), frameon=st.legend_box)
+            style_legend(leg, fonts)
     for j in range(n, len(axes)):
         axes[j].set_visible(False)
     return panel_artists

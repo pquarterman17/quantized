@@ -39,6 +39,7 @@ import { useLivePaint } from "./useLivePaint";
 import { useScatterOverlays } from "./useScatterOverlays";
 import { useCanvasPointLabels } from "./usePointLabelLayout";
 import { NO_LABELS } from "../../lib/pointLabelText";
+import { titleBandPx } from "../../lib/textFontCss";
 import { useResolvedLims } from "./useResolvedLims";
 import { usePlotKeyboard } from "./usePlotKeyboard";
 
@@ -150,7 +151,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // uPlot's title div sits above the plot and its height is NOT counted in the
     // height we pass, so reserve room for it (matches the .u-title CSS height) to
     // keep the x-axis inside the overflow-hidden host.
-    const titleH = args.title?.trim() ? 24 : 0;
+    const titleH = args.title?.trim() ? titleBandPx(args.titleFont) : 0;
     const h = Math.max(1, (host.clientHeight || 400) - titleH);
     plotRef.current?.destroy();
     // Read the LATEST committed lims through the ref (see its declaration

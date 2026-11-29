@@ -179,6 +179,7 @@ from quantized.calc.figure_facets import draw_facet_grid
 from quantized.calc.figure_facets_grid import _grid_shape
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_scale import resolve_axis_scale
+from quantized.calc.figure_text_fonts import style_title
 
 if TYPE_CHECKING:
     from quantized.calc.figure_page import PagePanel
@@ -240,7 +241,8 @@ def _draw_grid_cell(
 
     sf = fig.add_subfigure(cell_spec)
     if p.title:
-        sf.suptitle(safe_mathtext_label(p.title))
+        fonts = (p.overrides or {}).get("text_fonts")
+        style_title(sf.suptitle(safe_mathtext_label(p.title)), fonts)
     axes_grid = sf.subplots(rows, cols, sharex=True, sharey=False, squeeze=False)
     sub_axes = [ax for row in axes_grid for ax in row]
 
@@ -307,10 +309,11 @@ def _draw_inset_cell(
         )
         title_ax = fig.add_subplot(title_gs[0, 0])
         title_ax.set_axis_off()
-        title_ax.text(
+        title_text = title_ax.text(
             0.5, 0.5, safe_mathtext_label(p.title), ha="center", va="center",
             fontsize=st.title_font_size, fontweight="bold",
         )
+        style_title(title_text, (p.overrides or {}).get("text_fonts"))
 
     sub_gs = GridSpec(
         rows, cols, left=inset_left, right=inset_right,

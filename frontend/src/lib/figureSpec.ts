@@ -51,7 +51,7 @@ import { perSeriesXSpec } from "./figureSpecPerSeriesX";
 import { pageViewOverrides } from "./figureViewOverrides";
 import type { ErrorBinding } from "./errorRoles";
 import type { Dataset, DataStruct, DefaultTrace } from "./types";
-import { axisTitleWire } from "./exportAxisTitles";
+import { axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
@@ -385,7 +385,7 @@ function buildFigureSpecForView(
       : {}),
     overrides: pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
-    ...(wireFacets === undefined ? axisTitleWire(st) : {}),
+    ...(wireFacets === undefined ? axisTitleWire(st) : textFontsWire(st)), // a facet grid: the fonts only
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
     ...(o.greyscale ? { greyscale: true } : {}),
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see

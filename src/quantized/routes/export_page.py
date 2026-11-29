@@ -28,7 +28,7 @@ from quantized.routes._export_common import (
 )
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes.export_figures import FigureRequest, _figure_series
-from quantized.routes.export_figures_axis_titles import request_overrides
+from quantized.routes.export_figures_axis_titles import facet_overrides, request_overrides
 from quantized.routes.export_figures_facets import _facet_panels
 from quantized.routes.export_figures_multi_y import refuse_multi_y
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC, _tick_fmt, _x_tick_fmt
@@ -51,7 +51,7 @@ router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSO
 # override on a facet panel must still 200 (silently unused), matching that
 # pre-existing contract -- only genuinely malformed shapes still 422 (the
 # full dict is still shape-checked below via _validate_overrides).
-_FACET_OVERRIDE_KEYS = ("x_lim", "grid", "spines")
+_FACET_OVERRIDE_KEYS = ("x_lim", "grid", "spines", "text_fonts")
 
 
 class PagePanelSpec(BaseModel):
@@ -149,7 +149,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                 # the narrow subset the facet renderer actually consumes --
                 # see _FACET_OVERRIDE_KEYS' own doc for why the full dict
                 # can't go straight onto PagePanel.overrides here.
-                full_ov = dict(f.overrides or {})
+                full_ov = dict(facet_overrides(f) or {})  # + the legend / plot-title fonts
                 _validate_overrides(full_ov)
                 facet_ov = {k: full_ov[k] for k in _FACET_OVERRIDE_KEYS if k in full_ov}
                 panels.append(
