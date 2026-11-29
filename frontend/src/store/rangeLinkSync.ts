@@ -23,6 +23,7 @@ import type { RowRange } from "../lib/rowRange";
 import { useAnalysisSelection } from "./analysisSelection";
 import { registerNamedRangeDependants, type NamedRangeDependant, type NamedRangeDependants } from "./namedRanges";
 import type { FigureDocument } from "../lib/figureDocument";
+import { hasPanelLinks, panelLinksPatch } from "./panelRangeLinkSync";
 import { useApp, type AppState } from "./useApp";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
@@ -39,6 +40,7 @@ export function hasRangeLinks(s: AppState = useApp.getState()): boolean {
     linked(s.rowRange) ||
     s.plotWindows.some((w) => w.kind === "plot" && linked(windowRange(w))) ||
     s.editableFigures.some((d) => linked(figureRange(d))) ||
+    hasPanelLinks(s) ||
     !!useAnalysisSelection.getState().selection?.items.some((item) => linked(item.rowRange))
   );
 }
@@ -70,6 +72,7 @@ export function syncRangeLinks(): void {
     return sameLink(range, next) ? d : { ...d, plot: { ...d.plot, view: { ...d.plot.view, rowRange: next } } };
   });
   if (figures.some((d, i) => d !== s.editableFigures[i])) patch.editableFigures = figures;
+  Object.assign(patch, panelLinksPatch({ ...s, ...patch })); // a spatial panel's own window that follows a named range
   if (Object.keys(patch).length) useApp.setState(patch);
 
   const held = useAnalysisSelection.getState().selection;
@@ -121,7 +124,7 @@ export function installRangeLinkSync(): void {
   }
   const off = [
     useApp.subscribe((s, prev) => {
-      if (s.namedRanges !== prev.namedRanges || s.datasets !== prev.datasets || s.rowRange !== prev.rowRange || s.plotWindows !== prev.plotWindows || s.editableFigures !== prev.editableFigures || s.activeId !== prev.activeId) {
+      if (s.namedRanges !== prev.namedRanges || s.datasets !== prev.datasets || s.rowRange !== prev.rowRange || s.plotWindows !== prev.plotWindows || s.editableFigures !== prev.editableFigures || s.panelRowRanges !== prev.panelRowRanges || s.activeId !== prev.activeId) {
         if (hasRangeLinks(s)) syncRangeLinks();
       }
     }),
