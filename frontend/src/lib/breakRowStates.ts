@@ -9,6 +9,7 @@
 // row_states_break.json` pins the two together. A panel whose points cannot be named exactly gets none (never a
 // colour on the wrong measurement).
 
+import type { ColorScatterSpec } from "./colorscatter";
 import type { BreakPanel } from "./facet";
 import type { Composition } from "./composition";
 import { greyBreakPanels, panelMarkSpecs } from "./breakMarks";
@@ -16,6 +17,11 @@ import { panelSheetRows } from "./panelSheetRows";
 import { usableRowStyle } from "./rowStyle";
 import { rowStateSpecs } from "./rowStyleSpecs";
 import type { Dataset, SeriesStyle } from "./types";
+
+/** `specs` without their size key: the key is drawn once, on the last panel, where the export puts it (`calc/figure_break_marks.finish_marks`). */
+function withoutSizeKey(specs: Map<number, ColorScatterSpec>): Map<number, ColorScatterSpec> {
+  return new Map([...specs].map(([col, spec]) => [col, spec.size ? { ...spec, size: undefined } : spec]));
+}
 
 /** `c` with each panel's marks attached, or `c` itself when no panel gets any: the excluded rows drawn grey when `grey`
  *  (`lib/breakMarks`), then each series' colour-by / size-by, then its row states on top (a row with a state takes its
@@ -34,13 +40,13 @@ export function withBreakRowStates(
   const rs = usableRowStyle(sheet);
   const cut = grey && c.source ? greyBreakPanels(c.panels, view, c.source) : c.panels;
   let changed = cut !== c.panels;
-  const panels = cut.map((p): BreakPanel => {
+  const panels = cut.map((p, i): BreakPanel => {
     const base = panelMarkSpecs(p, view, styles);
     const rows = rs ? panelSheetRows({ full: undefined, ...p }, view, xKey, offset) : null;
     const colorBy = rs && rows ? rowStateSpecs(base, rs, rows, p.channels, styles) : base;
     if (colorBy.size === 0) return p;
     changed = true;
-    return { ...p, colorBy };
+    return { ...p, colorBy: i === cut.length - 1 ? colorBy : withoutSizeKey(colorBy) };
   });
   return changed ? { ...c, panels } : c;
 }

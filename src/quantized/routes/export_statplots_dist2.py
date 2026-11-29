@@ -28,9 +28,15 @@ class MarginalOptions(BaseModel):
     color_label: str = Field(default="", max_length=200)
     size: list[float] | None = Field(default=None, max_length=1_000_000)
     size_label: str = Field(default="", max_length=200)
+    # A text-coded colour / size column: ``color`` / ``size`` are then level ids into these names
+    # (level ``i`` = palette entry ``i``; see ``calc.statplots_marginal``).
+    color_levels: list[str] | None = Field(default=None, max_length=64)
+    size_levels: list[str] | None = Field(default=None, max_length=64)
 
     def n_groups(self) -> int:
         """How many palette colours the group split needs (0: no split)."""
+        if self.color_levels:
+            return len(self.color_levels)
         if self.group is None:
             return 0
         return len(self.group_labels) if self.group_labels else max(self.group, default=-1) + 1

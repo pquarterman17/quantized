@@ -8,6 +8,7 @@
 // it) stays in lib/uplotOverlays.ts.
 import type uPlot from "uplot";
 import { canvasToOverCss } from "./annotationHit";
+import { canvasToView } from "./uplotTurnView";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich, type RichFont } from "./richtextCanvas";
 import type { Annotation } from "./types";
@@ -86,6 +87,19 @@ export function pageXYToCanvasPx(
   return { x: page.x * canvasW, y: page.y * canvasH };
 }
 
+/** A page anchor's canvas pixel as the layout frame `u` has it: unchanged upright, through the view when `u` is the
+ *  upright view of a turned plot. The one place a page-anchored annotation or shape meets the turn. */
+export function pageViewPx(u: Pick<uPlot, "bbox"> & Partial<Pick<uPlot, "scales">>, p: { x: number; y: number }): { x: number; y: number } {
+  return u.scales?.x?.ori === 1 ? canvasToView(u, p.x, p.y) : p;
+}
+
+/** Data (X on the X scale, Y on `yKey`) at a plot-area CSS point. X runs up the side of a turned plot, so it is read
+ *  from the vertical offset there and Y from the horizontal one. */
+export function overCssToData(u: Pick<uPlot, "posToVal"> & Partial<Pick<uPlot, "scales">>, css: { x: number; y: number }, yKey = "y"): { x: number; y: number } {
+  const turned = u.scales?.x?.ori === 1;
+  return { x: u.posToVal(turned ? css.y : css.x, "x"), y: u.posToVal(turned ? css.x : css.y, yKey) };
+}
+
 /** Clamp a page-anchor fraction so its CANVAS pixel stays `pad` px inside the
  *  canvas edges — the page-anchor analogue of the interactive plugin's
  *  `clampToCanvas` (data-anchor pad), expressed directly in fraction space so
@@ -118,17 +132,23 @@ export function clampPageXY(
  *  handle-reshape drags reuse the SAME ONE clamp rather than reimplementing
  *  it. Degenerate (zero/negative) canvas dims skip the clamp (return x/y
  *  unchanged), matching `clampPageXY`'s same-case fallback. */
+/** The part of a DOMRect the clamp reads. */
+export type RectLike = { left: number; top: number; width: number };
+
 export function clampToCanvas(
   u: Pick<uPlot, "valToPos" | "posToVal" | "ctx" | "root" | "over"> & Partial<Pick<uPlot, "scales">>,
   x: number,
   y: number,
   pad = 6,
+  rects?: { root: RectLike; over: RectLike },
 ): { x: number; y: number } {
   const cw = u.ctx.canvas?.width ?? 0;
   const chh = u.ctx.canvas?.height ?? 0;
   if (cw <= 0 || chh <= 0) return { x, y };
-  const rootRect = u.root.getBoundingClientRect();
-  const overRect = u.over.getBoundingClientRect();
+  // A drag passes the rects it read at mousedown: selecting the object rebuilds the plot, which detaches this
+  // instance, and a detached element reads as an all-zero rect (the plot-area offset would drop out).
+  const rootRect = rects?.root ?? u.root.getBoundingClientRect();
+  const overRect = rects?.over ?? u.over.getBoundingClientRect();
   const s = rootRect.width > 0 ? cw / rootRect.width : 1;
   // Each value is clamped along ITS scale's own canvas axis: X runs up the side of a turned plot (uPlot's `ori` 1).
   const one = (v: number, key: "x" | "y"): number => {
@@ -186,9 +206,10 @@ export function annotationLayout(
   // through valToPos exactly as before this field existed.
   const hasY2 = u.scales.y2 != null;
   const yScale = a.axis === 1 && hasY2 ? "y2" : "y";
+  // A page anchor stays where it is on the page when the plot turns: `u` is the upright view then, so the canvas pixel goes through it.
   const { x: px, y: py } =
     a.anchor === "page"
-      ? pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH)
+      ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
   const font = annotationFont(baseFont, a.size);
   u.ctx.font = font;
@@ -354,8 +375,7 @@ export function annotationAnchorConversions(
   const overCss = canvasToOverCss({ x: layout.px, y: layout.py }, { width: canvasW, height: canvasH }, rootRect, overRect);
   const hasY2 = u.scales.y2 != null;
   const yScale = a.axis === 1 && hasY2 ? "y2" : "y";
-  // Upright only: annotation drag editing (the one caller) is switched off on a turned plot (uplotOrient.orientArgs), so x is the horizontal position here.
-  const toData = { x: u.posToVal(overCss.x, "x"), y: u.posToVal(overCss.y, yScale) };
+  const toData = overCssToData(u, overCss, yScale);
   return { toPage, toData };
 }
 

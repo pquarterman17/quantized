@@ -3860,7 +3860,9 @@ describe("useApp breakAtGaps (gap #21 last residual)", () => {
   });
 
   it("no-ops when every row is excluded (guard #11 analysis view is empty)", () => {
+    // hide mode: nothing is drawn (grey mode draws the rows and breaks them: store/breakGreyGaps.test.tsx)
     useApp.setState({
+      excludedDisplay: "hide",
       datasets: [
         { id: "d1", name: "ds1", data: breakData, excludedRows: breakData.time.map((_, i) => i) },
       ],

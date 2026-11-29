@@ -41,7 +41,8 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     state.toolId === "curvefit" ? (state.selection?.items[0]?.range ?? null) : null,
   );
   const { active } = p;
-  const auto = new Set(autoStartRows(p.paramRows, p.models.find((m) => m.name === p.modelName)));
+  const model = p.models.find((m) => m.name === p.modelName);
+  const auto = new Set(autoStartRows(p.paramRows, model));
   const current: FitTemplateSettings = {
     version: 1,
     model: p.modelName,
@@ -53,7 +54,9 @@ export function useFitTemplateBinding(p: PanelSettings): FitTemplateBinding {
     // A start the user did not choose is saved BLANK (auto): applied in the
     // panel or replayed as a pipeline step it is guessed from THAT data, not
     // frozen at this model's seeded default.
-    rows: p.paramRows.map((r, i) => (auto.has(i) ? { ...r, start: "" } : r)),
+    // A HELD row with a blank start is fitted at the model default (parseFitParams'
+    // blankStart), so that is what the template records: a held row cannot replay blank.
+    rows: p.paramRows.map((r, i) => (auto.has(i) ? { ...r, start: "" } : r.fixed && r.start.trim() === "" ? { ...r, start: String(model?.p0[i] ?? 1) } : r)),
     // The automatic visible-x range is where the plot happened to be zoomed,
     // not a choice: a template never carries it (UX8-D, ./FitRangeBar).
     ...(selectionRange && selectionRange.source !== "visible x range" ? { range: { lo: selectionRange.lo, hi: selectionRange.hi } } : {}),

@@ -156,6 +156,9 @@ class MarginalRequest(BaseModel):
     color_label: str = ""
     size: list[float] | None = None
     size_label: str = ""
+    # A text-coded colour / size column: its values are level ids into these names.
+    color_levels: list[str] | None = Field(default=None, max_length=64)
+    size_levels: list[str] | None = Field(default=None, max_length=64)
 
 
 @router.post("/marginal")
@@ -167,7 +170,8 @@ def marginal_route(req: MarginalRequest) -> dict[str, Any]:
             marginal_series(
                 req.x, req.y, kind=req.kind, bins=req.bins, group=req.group,
                 group_labels=req.group_labels, color=req.color, color_label=req.color_label,
-                size=req.size, size_label=req.size_label,
+                size=req.size, size_label=req.size_label, color_levels=req.color_levels,
+                size_levels=req.size_levels,
             )
         )
     except CALC_ERRORS as exc:

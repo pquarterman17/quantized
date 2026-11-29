@@ -1052,7 +1052,8 @@ const TS_MODULE_PINS: Record<string, number> = {
   // extraction, so their merge went 21 over — resolved by also moving the
   // drag-to-place dispatch whole to previewDrag.ts, which dropped the hook
   // under the general ceiling and off this list entirely.
-  "/lib/uplotShapes.ts": 593,
+  // 593 -> 550 (wave 22): the draw-a-new-shape gesture moved whole to lib/shapeDrawGesture.ts.
+  "/lib/uplotShapes.ts": 550,
   // components/Stage/statRender.ts GRADUATED (P2.6 box 2, pin was 505): the
   // bar painter moved whole to statRenderBar.ts (the missing-level work
   // changes it more than any other mode) and the `n=` caption helper to

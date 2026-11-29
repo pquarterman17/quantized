@@ -1,0 +1,122 @@
+// An x-break row draws its plot title and ONE legend, and a facet panel of several series its own legend, with the
+// plot's title and legend fonts (#1276), as the single plot does. Screen and export are pinned together as
+// `tests/fixtures/wire/panel_text.json` (Python half: `tests/test_export_panel_text.py`). Expected texts are the sheet's
+// own labels, by hand; a font is CSS px on screen and points (px x 0.75) in the request.
+//
+// Regenerate only after a DELIBERATE rule change:
+//   PANEL_TEXT_FIXTURE_WRITE=1 npx vitest run src/components/Stage/MultiPanelStage.panelText.test.tsx
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createFigureDocument } from "../../lib/figureDocument";
+import { buildStageFigureSpec } from "../../lib/figureSpecStage";
+import { defaultPlotView } from "../../lib/plotview";
+import type { Dataset } from "../../lib/types";
+import { useActiveDataset, useApp } from "../../store/useApp";
+import MultiPanelStage from "./MultiPanelStage";
+import { useEffectiveComposition } from "./useEffectiveComposition";
+
+const { MockUPlot } = vi.hoisted(() => ({
+  MockUPlot: class {
+    scales = { x: { min: 0, max: 1 } };
+    destroy(): void {}
+    setSize(): void {}
+    setScale(): void {}
+  },
+}));
+vi.mock("uplot", () => ({ default: MockUPlot }));
+
+const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "tests", "fixtures", "wire", "panel_text.json");
+const N = 12;
+/** x = row with a gap after row 5; y "a" = row, "lvl" = row parity (two facet levels), "b" = 2 * row. */
+const sheet = (): Dataset => ({
+  id: "d1", name: "sheet",
+  data: {
+    time: Array.from({ length: N }, (_v, r) => (r < 6 ? r : r + 100)),
+    values: Array.from({ length: N }, (_v, r) => [r, r % 2, 2 * r]),
+    labels: ["a", "lvl", "b"], units: ["", "", ""], metadata: {},
+  },
+});
+
+function Arranged() {
+  const active = useActiveDataset();
+  return <MultiPanelStage composition={useEffectiveComposition(active)} />;
+}
+
+function setup(layout: "break" | "facet", extra: object = {}): void {
+  useApp.setState(useApp.getInitialState(), true);
+  useApp.setState({
+    datasets: [sheet()], activeId: "d1", xKey: null, yKeys: [0, 2], stackMode: false, history: [], future: [],
+    plotTitle: "Two series", titleFont: { size: 20 }, legendFont: { size: 16 }, showLegend: true, ...extra,
+    plotWindows: [{
+      id: "w1", kind: "plot", title: "", datasetId: "d1", geometry: { x: 0, y: 0, w: 480, h: 360 }, z: 0, winState: "normal",
+      bg: "theme", linkGroup: null, pinned: false, view: defaultPlotView(),
+      document: createFigureDocument({ id: "fig-w1", name: "w1", datasetId: "d1", view: defaultPlotView() }),
+    }],
+    focusedWindowId: "w1",
+  });
+  if (layout === "break") useApp.getState().breakAtGaps("d1", [[5, 105]]);
+  else useApp.getState().facetByColumn("d1", 1);
+}
+
+const request = () => buildStageFigureSpec(useApp.getState, useApp.getState().datasets[0], "panels", { fmt: "svg", style: "default", dpi: 100, title: useApp.getState().plotTitle, xLabel: "", yLabel: "" });
+const legends = () => [...document.querySelectorAll(".qzk-legend")].map((l) => [...l.querySelectorAll(".qzk-legend-label")].map((t) => t.textContent));
+const titles = () => [...document.querySelectorAll(".u-title")].map((t) => ({ text: t.textContent, size: (t as HTMLElement).style.fontSize }));
+const legendPx = () => [...document.querySelectorAll(".qzk-legend")].map((l) => (l as HTMLElement).style.getPropertyValue("--lg-fs"));
+
+beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
+afterEach(cleanup);
+
+describe("an x-break row", () => {
+  it("draws the plot title and one legend with their fonts", async () => {
+    setup("break");
+    render(<Arranged />);
+    await waitFor(() => expect(legends()).toEqual([["a", "b"]]));
+    expect(titles()).toEqual([{ text: "Two series", size: "20px" }]);
+    expect(legendPx()).toEqual(["16px"]);
+  });
+
+  it("draws no legend when the legend is off, and no title when there is none", async () => {
+    setup("break", { showLegend: false, plotTitle: "" });
+    render(<Arranged />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(legends()).toEqual([]);
+    expect(titles()).toEqual([]);
+  });
+});
+
+describe("a facet grid", () => {
+  it("draws a legend in each panel that holds several series", async () => {
+    setup("facet");
+    render(<Arranged />);
+    await waitFor(() => expect(legends()).toEqual([["a", "b"], ["a", "b"]]));
+    expect(legendPx()).toEqual(["16px", "16px"]);
+  });
+
+  it("draws none with the legend off", async () => {
+    setup("facet", { showLegend: false });
+    render(<Arranged />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(legends()).toEqual([]);
+  });
+});
+
+describe("the wire fixture", () => {
+  it("pins the screen's text and the export request together (the backend half renders the request)", async () => {
+    const cases = [];
+    for (const [name, layout] of [["an x-break row", "break"], ["a facet grid", "facet"]] as const) {
+      setup(layout);
+      const view = render(<Arranged />);
+      await waitFor(() => expect(legends().length).toBeGreaterThan(0));
+      cases.push({ name, request: request(), screen: { titles: layout === "break" ? titles() : [], legends: legends(), legendPx: legendPx() } });
+      view.unmount();
+    }
+    const now = JSON.parse(JSON.stringify({ cases })) as unknown;
+    if (process.env.PANEL_TEXT_FIXTURE_WRITE === "1") writeFileSync(FIXTURE, `${JSON.stringify(now, null, 2)}\n`);
+    expect(now).toEqual(JSON.parse(readFileSync(FIXTURE, "utf-8")));
+  });
+});

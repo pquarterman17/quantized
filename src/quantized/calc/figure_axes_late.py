@@ -14,7 +14,6 @@ from typing import Any
 
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_layers import apply_layers
-from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_overlays_draw import apply_overlays
 from quantized.calc.figure_point_labels import apply_point_labels
 
@@ -36,5 +35,5 @@ def apply_late_layers(
     apply_layers(ax, ov)  # inset graphs of other data, images, tables (calc.figure_layers)
     apply_overlays(ax, xv, series, series_styles, ov, artists, x_scale, y_scale)
     apply_point_labels(ax, ov, artists, series_styles)  # the laid-out list (gap audit 8)
-    if not isinstance(ax, TransposedAxes):  # a turned plot's value axis is X: no break there
-        apply_line_cut_note(ax, xv, series, series_styles, error_spans, y_fmt, y_scale)
+    # A turned plot too (horizontal bars): the value axis moves, the values do not.
+    apply_line_cut_note(ax, xv, series, series_styles, error_spans, y_fmt, y_scale)

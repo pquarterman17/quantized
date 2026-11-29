@@ -68,9 +68,9 @@ import { useMemo } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
-import { facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
+import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
-import FacetRefusalNote, { facetGridRefusal, withNoteStrip } from "./FacetRefusalNote";
+import FacetRefusalNote, { facetGridRefusal, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { droppedRows } from "../../lib/rowstate";
@@ -90,10 +90,14 @@ import { useFocusedRampedStyles } from "./useSeriesRamp";
 import { MULTIPANEL_SYNC_KEY, useMultiPanelStage } from "./useMultiPanelStage";
 import { selectFocusedWindowCycles } from "./useStageSeriesCycle";
 import SpatialPanelLegend from "./SpatialPanelLegend";
+import { lazyRegion } from "../../lib/lazyRegion";
+import { titleBandPx } from "../../lib/textFontCss";
 import { stackDataset } from "./stackRows";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import PanelRowChips from "./PanelRowChips";
 import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
+
+const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -123,6 +127,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const showAxisBox = useApp((s) => s.showAxisBox);
   const xReversed = useApp((s) => s.xReversed);
   const titleFont = useApp((s) => s.titleFont); // the facet panels' titles (`PlotView.titleFont`)
+  const plotTitle = useApp((s) => s.plotTitle); // an x-break row draws it above the panels (PanelFigureText)
   const plotTemplate = useApp((s) => s.plotTemplate);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
   const defaultTrace = useApp((s) => s.defaultTrace);
@@ -166,7 +171,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const textFacets = useFacetTextStyles(shown, active, rows, rowRange, xKey, seriesStyles, seriesLabels, textRefusal !== null); // item 24
   const gridStyles = textRefusal === null ? seriesStyles : plainStyles;
   // Item 22: a Select rows box drawn inside one panel (a facet level, a break segment) selects that panel's rows.
-  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null });
+  const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null });
   const rampedStyles = useFocusedRampedStyles(active, useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document)); // G1, as the flat plot
   // S1 (b): an x-break exports as the flat figure, so its panels cycle exactly when that figure does.
   const breakSeriesStyles = useBreakSeriesStyles(
@@ -221,10 +226,14 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     ensureBookData,
   });
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
+  const isBreak = !!breakPanelsOf(composition);
 
   return (
     <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
-      <div ref={hostRef} style={withNoteStrip(hostStyle, textNote)} />
+      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), isBreak && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      {(isBreak && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
+        <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
+      ) : null}
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />

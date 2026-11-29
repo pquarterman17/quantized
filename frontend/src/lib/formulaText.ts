@@ -68,6 +68,7 @@
 
 import { parseIsoDate, formatIso } from "./formulaCalendar";
 import { parseDateName } from "./formulaDateExtras";
+import { constantTextArgError } from "./formulaArgChecks";
 import type { FormulaFn, FormulaRowContext, Tok } from "./formulaTypes";
 import type { ParserOps } from "./formulaRowFns";
 
@@ -213,7 +214,10 @@ function parseProducer(fname: string, ops: ParserOps, reads: { v: boolean }): Te
       ops.expectOp(")");
       return (c, ex) => {
         const v = s(c, ex);
-        const k = intOf(n(c, ex), 0);
+        const nv = n(c, ex);
+        const k = intOf(nv, 0);
+        const bad = k === null ? constantTextArgError(fname, n, nv, "n must be a whole number, 0 or more") : undefined;
+        if (bad) throw bad;
         if (v === null || k === null) return null;
         const a = cps(v);
         return (fname === "left" ? a.slice(0, k) : a.slice(Math.max(a.length - k, 0))).join("");
@@ -229,8 +233,11 @@ function parseProducer(fname: string, ops: ParserOps, reads: { v: boolean }): Te
       ops.expectOp(")");
       return (c, ex) => {
         const v = s(c, ex);
-        const i = intOf(start(c, ex), 1);
-        const k = intOf(len(c, ex), 0);
+        const [sv, lv] = [start(c, ex), len(c, ex)];
+        const i = intOf(sv, 1);
+        const k = intOf(lv, 0);
+        const bad = (i === null ? constantTextArgError(fname, start, sv, "start must be a whole number, 1 or more") : undefined) ?? (k === null ? constantTextArgError(fname, len, lv, "length must be a whole number, 0 or more") : undefined);
+        if (bad) throw bad;
         return v === null || i === null || k === null ? null : cps(v).slice(i - 1, i - 1 + k).join("");
       };
     }

@@ -127,6 +127,8 @@ def draw_marginal(
     color_label: str = "",
     size_by: ArrayLike | None = None,
     size_label: str = "",
+    color_levels: Sequence[str] | None = None,
+    size_levels: Sequence[str] | None = None,
     parent: Any = None,
 ) -> dict[str, Any]:
     """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
@@ -134,11 +136,14 @@ def draw_marginal(
     ``{"main", "x", "y"}`` (``x`` = the top strip, ``y`` = the right) plus ``"key"``
     (the corner cell) when an encoding is on. ``group`` / ``color_by`` / ``size_by`` are
     the opt-in encodings of ``calc.statplots_marginal``; group ``g`` is colour
-    ``group_colors[g]``."""
+    ``group_colors[g]``. ``color_levels`` / ``size_levels`` make ``color_by`` / ``size_by`` level
+    ids of a text-coded column: level ``i`` is ``group_colors[i]`` (colour) and its own marker
+    size."""
     geo = marginal_geometry(
         marginal_series(
             x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
             color_label=color_label, size=size_by, size_label=size_label,
+            color_levels=color_levels, size_levels=size_levels,
         )
     )
     r, g = MARGINAL_RATIO, MARGINAL_GAP
@@ -156,6 +161,8 @@ def draw_marginal(
         paint = geo["fills"]
     elif "point_group" in geo:
         paint = [_color(group_colors, g) for g in geo["point_group"]]
+    elif "point_color" in geo:
+        paint = [_color(group_colors, g) for g in geo["point_color"]]
     sizes: Any = [d * d for d in geo["diameters"]] if "diameters" in geo else 9
     main.scatter([p[0] for p in pts], [p[1] for p in pts], s=sizes, color=paint,
                  alpha=POINT_ALPHA, linewidths=0, gid="marginal-points")
@@ -261,6 +268,7 @@ def render_dist2_figure(
                 group_colors=colors, color_by=opts.get("color"),
                 color_label=str(opts.get("color_label") or ""), size_by=opts.get("size"),
                 size_label=str(opts.get("size_label") or ""),
+                color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
             )
             if not st.box_on:
                 for a in axes.values():

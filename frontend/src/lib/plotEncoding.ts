@@ -358,10 +358,10 @@ export function buildEncodedXY(
  *  source, each slice's `rows` index it, and each slice's `data` gives the
  *  panel's x and Y columns. `yLegends` is the per-Y rename, as `encodedNames`;
  *  `channelStyles` the per-channel styles (one in every panel) the encoding is laid
- *  over (`encodedStyle`, FEATURE-001); `dropped` greys FULL level slices (F4.2c (a)). */
+ *  over (`encodedStyle`, FEATURE-001); `dropped` greys FULL level slices (F4.2c (a)). `rows` -> `rowIds`, `local` -> `rows`. */
 export function encodedFacetPanels(
   data: DataStruct,
-  slices: readonly Pick<FacetSlice, "label" | "data" | "rows">[],
+  slices: readonly (Pick<FacetSlice, "label" | "data" | "rows"> & { local?: readonly number[] })[],
   xKey: number | null,
   yChannels: readonly number[],
   enc: Encoding,
@@ -386,6 +386,7 @@ export function encodedFacetPanels(
     const base = buildColumns(slice.data, null, xKey, [...yChannels]);
     return {
       label: slice.label,
+      rowIds: slice.rows, ...(slice.local ? { rows: slice.local } : {}), // dataset rows / analysis-view positions (lib/facet.ts)
       payload: withChannelCompanions(applyEncodedSplit(base, split, specs), base, slice.rows, dropped),
       channels: series.map((s) => s.channel),
       series,

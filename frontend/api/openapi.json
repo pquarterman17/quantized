@@ -15519,6 +15519,21 @@
             "title": "Color Label",
             "type": "string"
           },
+          "color_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Levels"
+          },
           "group": {
             "anyOf": [
               {
@@ -15579,6 +15594,21 @@
             "maxLength": 200,
             "title": "Size Label",
             "type": "string"
+          },
+          "size_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Levels"
           }
         },
         "title": "MarginalOptions",
@@ -15618,6 +15648,21 @@
             "default": "",
             "title": "Color Label",
             "type": "string"
+          },
+          "color_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Levels"
           },
           "group": {
             "anyOf": [
@@ -15671,6 +15716,21 @@
             "default": "",
             "title": "Size Label",
             "type": "string"
+          },
+          "size_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Levels"
           },
           "x": {
             "items": {

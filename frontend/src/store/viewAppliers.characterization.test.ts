@@ -534,7 +534,8 @@ describe("breakAtGaps — the x-break applier", () => {
   });
 
   it("an empty analysis view changes NOTHING and toasts", () => {
-    useApp.setState({ datasets: [{ ...ds("g1", gappedData), excludedRows: [0, 1, 2, 3, 4, 5] }] });
+    // hide mode: the excluded rows are not drawn, so nothing is left to break (grey mode draws them: breakGreyGaps.test.ts)
+    useApp.setState({ excludedDisplay: "hide", datasets: [{ ...ds("g1", gappedData), excludedRows: [0, 1, 2, 3, 4, 5] }] });
     const before = snapshot();
     useApp.getState().breakAtGaps("g1");
     expect(changedSince(before)).toEqual([]);

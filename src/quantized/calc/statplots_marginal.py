@@ -39,6 +39,12 @@ Without them the result and the geometry are exactly the ones above.
   size maps the marker diameter over the same kind of range onto ``DEFAULT_SIZE_RANGE``
   (``lib/sizescatter.sizeDiameter``). A group split and a colour column both colour the
   points, so asking for both is refused.
+- **Categorical colour / size.** ``color_levels`` / ``size_levels`` name the levels of a text-coded
+  column; ``color`` / ``size`` then carry one integer level id per row (an index into that list).
+  Level ``i`` is palette entry ``i`` (colour) and the ``i``-th of ``n`` evenly spaced marker
+  diameters across ``DEFAULT_SIZE_RANGE`` (size), so the same level looks the same in every panel
+  of a facet grid that passes the whole level list. A level id is never read as a magnitude: there
+  is no gradient, and the key names the levels (``key["color_levels"]``, ``key["size"]["labels"]``).
 - **Rows.** A row also needs a valid group id and a finite colour and size value to be
   kept; a row that is not leaves the scatter and every margin together, as before.
 - **Key.** ``geometry["key"]`` names what the corner cell above the right strip shows:
@@ -129,6 +135,18 @@ def _numeric(z: NDArray[np.float64], label: str) -> dict[str, Any]:
     }
 
 
+def _levelled(z: NDArray[np.float64], label: str, levels: Sequence[str]) -> dict[str, Any]:
+    """A categorical column: level ids ``0..n-1`` (an index into ``levels``); ``lo`` / ``hi`` are
+    the whole level range, not the range present, so a level keeps its size in every panel."""
+    n = len(levels)
+    if z.size and (z.min() < 0 or z.max() >= n or not np.array_equal(z, np.floor(z))):
+        raise ValueError(f"a level id of {label or 'the column'} is past the last level label")
+    return {
+        "z": [float(v) for v in z], "lo": 0.0, "hi": float(max(n - 1, 0)), "label": label,
+        "levels": [str(s) for s in levels],
+    }
+
+
 def marginal_series(
     x: ArrayLike,
     y: ArrayLike,
@@ -141,6 +159,8 @@ def marginal_series(
     color_label: str = "",
     size: ArrayLike | None = None,
     size_label: str = "",
+    color_levels: Sequence[str] | None = None,
+    size_levels: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Everything a marginal plot of ``(x, y)`` draws: the complete finite
     pairs, each axis's padded domain and its marginal distribution (``edges`` /
@@ -150,7 +170,9 @@ def marginal_series(
     ``group`` / ``color`` / ``size`` (one value per input row) are the opt-in
     encodings of the module docstring; the result then also carries ``group``
     (+ ``n_groups``, ``group_labels`` and per-group ``marginals["groups"]``),
-    ``color`` and ``size`` (each ``z`` / ``lo`` / ``hi`` / ``label``) for the kept rows."""
+    ``color`` and ``size`` (each ``z`` / ``lo`` / ``hi`` / ``label``) for the kept rows. With
+    ``color_levels`` / ``size_levels`` the column is categorical: its values are level ids and
+    its entry also carries ``levels``."""
     if kind not in MARGINAL_KINDS:
         raise ValueError(f"marginal kind must be one of {MARGINAL_KINDS}")
     xa = np.asarray(x, dtype=float).ravel()
@@ -160,6 +182,8 @@ def marginal_series(
     g = _per_row(group, xa.size, "group")
     c = _per_row(color, xa.size, "color")
     z = _per_row(size, xa.size, "size")
+    if (color_levels is not None and c is None) or (size_levels is not None and z is None):
+        raise ValueError("color_levels / size_levels need their color / size column")
     if g is not None and c is not None:
         raise ValueError("a group split and a colour column both colour the points: use one")
     keep = np.isfinite(xa) & np.isfinite(ya)
@@ -204,9 +228,15 @@ def marginal_series(
             for ax, v in (("x", xs), ("y", ys))
         }
     if c is not None:
-        out["color"] = _numeric(c[keep], color_label)
+        out["color"] = (
+            _levelled(c[keep], color_label, color_levels) if color_levels is not None
+            else _numeric(c[keep], color_label)
+        )
     if z is not None:
-        out["size"] = _numeric(z[keep], size_label)
+        out["size"] = (
+            _levelled(z[keep], size_label, size_levels) if size_levels is not None
+            else _numeric(z[keep], size_label)
+        )
     return out
 
 
@@ -297,16 +327,33 @@ def marginal_geometry(result: dict[str, Any]) -> dict[str, Any]:
         }
     if "color" in result:
         c = result["color"]
-        geo["fills"] = gradient_colors(np.asarray(c["z"]), c["lo"], c["hi"], GRADIENT_STOPS)
-        key["color"] = {"label": c["label"], "lo": c["lo"], "hi": c["hi"]}
+        if "levels" in c:  # categorical: level i is palette entry i, never a gradient
+            geo["point_color"] = [int(v) for v in c["z"]]
+            ids = sorted(set(geo["point_color"]))[:KEY_GROUPS]
+            key["color_levels"] = {
+                "label": c["label"], "ids": ids, "labels": [c["levels"][i] for i in ids],
+                "more": max(0, len(set(geo["point_color"])) - KEY_GROUPS),
+            }
+        else:
+            geo["fills"] = gradient_colors(np.asarray(c["z"]), c["lo"], c["hi"], GRADIENT_STOPS)
+            key["color"] = {"label": c["label"], "lo": c["lo"], "hi": c["hi"]}
     if "size" in result:
         s = result["size"]
         geo["diameters"] = [_size_mark(s["lo"], s["hi"], v) for v in s["z"]]
-        vals = [s["lo"], (s["lo"] + s["hi"]) / 2, s["hi"]] if s["hi"] > s["lo"] else [s["lo"]]
-        key["size"] = {
-            "label": s["label"], "lo": s["lo"], "hi": s["hi"],
-            "marks": [[v, _size_mark(s["lo"], s["hi"], v)] for v in vals],
-        }
+        if "levels" in s:  # one diameter per level; the key names the first KEY_GROUPS present
+            present = sorted({int(v) for v in s["z"]})
+            ids = present[:KEY_GROUPS]
+            key["size"] = {
+                "label": s["label"], "lo": s["lo"], "hi": s["hi"],
+                "marks": [[float(i), _size_mark(s["lo"], s["hi"], i)] for i in ids],
+                "labels": [s["levels"][i] for i in ids], "more": max(0, len(present) - len(ids)),
+            }
+        else:
+            vals = [s["lo"], (s["lo"] + s["hi"]) / 2, s["hi"]] if s["hi"] > s["lo"] else [s["lo"]]
+            key["size"] = {
+                "label": s["label"], "lo": s["lo"], "hi": s["hi"],
+                "marks": [[v, _size_mark(s["lo"], s["hi"], v)] for v in vals],
+            }
     if key:
         geo["key"] = key
     return geo

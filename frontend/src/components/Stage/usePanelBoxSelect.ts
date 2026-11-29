@@ -4,13 +4,15 @@
 //
 // A drag that crosses panels is CLIPPED to the panel it started in (uPlot clamps the box to its own plot area), not
 // refused: the part over a neighbour is simply not selected. Layouts whose points cannot be named exactly refuse, with
-// the reason: a page of panels, each drawn from its own sheet, X and channel set, and a grid split by a group or an
-// encoding or one that greys excluded rows (its panels no longer hold one row per point). A per-channel stack names
+// the reason: a page of panels, each drawn from its own sheet, X and channel set. A grid split by a group or an
+// encoding names its rows through each panel's `rowIds` (`lib/encodedPanelRows.ts`), verified point by point, and one
+// that greys excluded rows keeps the refusal (its panels carry companion series). A per-channel stack names
 // its rows from the panel's own payload, verified against the sheet (`lib/stackBoxRows.ts`),; a server-decimated one is traced through its `rowIds`, and only its drawn points are selected.
 
 import { useCallback, useEffect, useRef } from "react";
 
 import { breakPanelsOf, facetPanelsOf, type Composition } from "../../lib/composition";
+import type { FacetPanel } from "../../lib/facet";
 import type { PanelBoxPick } from "../../lib/panelBoxRows";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { RowRange } from "../../lib/rowRange";
@@ -22,7 +24,7 @@ import type { PanelBoxHandler, PanelKind } from "./panelBoxSelect";
 const REFUSED: Partial<Record<PanelKind, string>> = {
   spatial: "a page of panels draws each panel from its own sheet, and its points cannot be traced to this sheet's rows. Select in the worksheet",
 };
-const SPLIT = "a facet grid split by a group or an encoding draws one series per level, not one per column";
+const SPLIT = "a facet grid split by a group or an encoding is not ready to select from (its panels are not built yet)";
 
 export interface PanelBoxState {
   composition: Composition | null;
@@ -34,6 +36,8 @@ export interface PanelBoxState {
   hiddenChannels: readonly number[];
   /** The grid is split by a group or an encoding (`useFacetEncoding`, or a group key). */
   split: boolean;
+  /** The split grid's panels (`useFacetEncoding`): each names its dataset rows (`rowIds`), checked point by point. */
+  encoded?: readonly FacetPanel[] | null;
 }
 
 /** The handler the render legs call with a finished box. Its identity never changes (the legs' build effect must not
@@ -56,8 +60,8 @@ export function usePanelBoxSelect(state: PanelBoxState): PanelBoxHandler {
         onLoadFailure,
       );
     }
-    if (kind === "facet" && s.split) return refuse(SPLIT);
-    const panel = (kind === "facet" ? facetPanelsOf(s.composition) : breakPanelsOf(s.composition))?.[index];
+    if (kind === "facet" && s.split && !s.encoded?.[index]) return refuse(SPLIT);
+    const panel = kind === "facet" && s.split ? s.encoded?.[index] : (kind === "facet" ? facetPanelsOf(s.composition) : breakPanelsOf(s.composition))?.[index];
     if (!panel || !s.view || !s.sheet) return refuse("that panel is not on the sheet any more");
     const [view, offset] = [s.view, s.view === s.sheet ? 0 : (s.rowRange?.from ?? 0)];
     const label = "label" in panel ? `“${panel.label}”` : `segment ${index + 1}`;

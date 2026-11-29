@@ -23,3 +23,22 @@ describe("pairErrorMaps", () => {
     expect(out).toEqual({});
   });
 });
+
+describe("pairErrorMaps on gridded names", () => {
+  const g = (n: string) => `${n} \u00b7 grid Linear`;
+  it("pairs maps named exactly as gridding makes them", () => {
+    const out = pairErrorMaps(
+      L(g("m300.csv"), g("m400.csv")),
+      C(g("m300_err.csv"), g("m400d.csv")),
+    );
+    expect(out).toEqual({ l0: "c0", l1: "c1" });
+  });
+  it("pairs neither when two suffixes both match", () => {
+    const out = pairErrorMaps(L(g("m350.csv")), C(g("m350_err.csv"), g("m350_sigma.csv")));
+    expect(out).toEqual({});
+  });
+  it("strips every suffix gridding can write, and only those", () => {
+    expect(pairErrorMaps(L("a \u00b7 variance Kriging logXY"), C("a_err \u00b7 variance Kriging logXY"))).toEqual({ l0: "c0" });
+    expect(pairErrorMaps(L("a \u00b7 grid Linear"), C("a_err \u00b7 grid Other"))).toEqual({});
+  });
+});

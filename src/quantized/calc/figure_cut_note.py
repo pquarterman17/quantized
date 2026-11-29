@@ -37,7 +37,10 @@ from quantized.calc.figure_errorbars import _pair
 from quantized.calc.figure_overlay_scale import OVERLAY_STYLE_KEY
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["apply_line_cut_note", "line_cut_note"]
+__all__ = ["Y2_NOTE_PREFIX", "apply_line_cut_note", "line_cut_note"]
+
+#: Said before the sentence of a break on the secondary Y axis (twin: `lib/axisBreakNote.ts`).
+Y2_NOTE_PREFIX = "Y2 axis: "
 
 Spec = Mapping[str, Any] | None
 
@@ -109,10 +112,13 @@ def apply_line_cut_note(
     y_fmt: Mapping[str, Any] | None,
     y_scale: str,
     rows: NDArray[np.bool_] | None = None,
+    prefix: str = "",
 ) -> str | None:
-    """Add :func:`line_cut_note` as a footer line of ``ax``'s figure; returns it (or ``None``)."""
+    """Add :func:`line_cut_note` as a footer line of ``ax``'s figure; returns it (or ``None``).
+    ``prefix`` names the axis when it is not the primary one (:data:`Y2_NOTE_PREFIX`)."""
     note = line_cut_note(x, series, styles, spans, y_fmt, y_scale, rows)
     if note:
+        note = prefix + note
         with heavy_imports("quantized.calc.figure_point_label_place"):
             from quantized.calc.figure_point_label_place import footnote
 

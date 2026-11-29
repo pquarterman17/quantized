@@ -7457,7 +7457,12 @@
       "overlap": 1.37,
       "bw": 0.3,
       "each": true
-     }
+     },
+     "color_levels": [
+      0,
+      1,
+      2
+     ]
     },
     {
      "label": "south",
@@ -7492,7 +7497,12 @@
       "overlap": 1.37,
       "bw": 0.3,
       "each": true
-     }
+     },
+     "color_levels": [
+      0,
+      1,
+      2
+     ]
     }
    ]
   }

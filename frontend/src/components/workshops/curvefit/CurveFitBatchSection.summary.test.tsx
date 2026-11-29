@@ -124,8 +124,8 @@ describe("CurveFitBatchSection — weighting", () => {
 
   it("an edited table's unchosen starts come from each input's own data", async () => {
     const rows = [
-      { name: "A", start: "1", min: "", max: "", fixed: false }, // still the seeded default: auto
-      { name: "mu", start: "1", min: "", max: "", fixed: false },
+      { name: "A", start: "", min: "", max: "", fixed: false }, // blank: auto
+      { name: "mu", start: "", min: "", max: "", fixed: false },
       { name: "sigma", start: "0.3", min: "", max: "", fixed: true }, // held at a typed value
     ];
     useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === "b" ? { ...d, data: { ...d.data, values: [[7], [8], [9]] } } : d)) }));

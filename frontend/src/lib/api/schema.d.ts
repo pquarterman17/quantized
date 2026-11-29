@@ -14225,6 +14225,8 @@ export interface components {
              * @default
              */
             color_label?: string;
+            /** Color Levels */
+            color_levels?: string[] | null;
             /** Group */
             group?: number[] | null;
             /** Group Labels */
@@ -14242,6 +14244,8 @@ export interface components {
              * @default
              */
             size_label?: string;
+            /** Size Levels */
+            size_levels?: string[] | null;
         };
         /** MarginalRequest */
         MarginalRequest: {
@@ -14257,6 +14261,8 @@ export interface components {
              * @default
              */
             color_label?: string;
+            /** Color Levels */
+            color_levels?: string[] | null;
             /** Group */
             group?: number[] | null;
             /** Group Labels */
@@ -14273,6 +14279,8 @@ export interface components {
              * @default
              */
             size_label?: string;
+            /** Size Levels */
+            size_levels?: string[] | null;
             /** X */
             x: number[];
             /** Y */

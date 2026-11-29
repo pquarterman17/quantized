@@ -28,6 +28,7 @@ import { DIST_ENTRIES } from "./formulaDistHelp";
 import { WAVE2_ENTRIES } from "./formulaWave2Help";
 import { resolveColumnNames } from "./formulaRefs";
 import { editRefusalNotice, isRederived } from "./rederived";
+import { readsOnlyExistingColumns, type BlankRows } from "./evaluationProblem";
 import { linkSheets } from "./sheetRefs";
 import type { Dataset } from "./types";
 
@@ -162,7 +163,8 @@ export function sameFormula(a: string, b: string): boolean {
   }
 }
 
-export type Evaluation = { values: number[]; error?: undefined; argument?: undefined } | { values?: undefined; error: string; argument?: boolean };
+/** `blank`: the rows that failed per cell (values hold NaN there); see lib/evaluationProblem.ts. */
+export type Evaluation = { values: number[]; error?: undefined; argument?: undefined; blank?: BlankRows } | { values?: undefined; error: string; argument?: boolean; blank?: undefined };
 
 /** `expr` evaluated over every row of `ds`, as a column appended after all of
  *  its columns — exactly what the apply writes. Fail closed: an unknown or
@@ -179,10 +181,13 @@ export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr:
   }
   const linked = linkSheets(resolved, datasets, ds.id);
   if ("error" in linked) return { error: linked.error };
-  const { data, errors, argumentErrors } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
+  const { data, errors, argumentErrors, failedRows } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
   const error = errors["(preview)"];
+  const values = data.values.map((row) => row[row.length - 1]);
+  const bad = failedRows?.["(preview)"];
+  if (error && argumentErrors?.has("(preview)") !== true && bad && bad.count > 0 && readsOnlyExistingColumns(ds, resolved)) return { values, blank: { message: error, ...bad } };
   if (error) return { error, argument: argumentErrors?.has("(preview)") === true };
-  return { values: data.values.map((row) => row[row.length - 1]) };
+  return { values };
 }
 
 /** THE refusal of a constant-argument error (an even window, a negative order,

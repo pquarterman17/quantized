@@ -27,10 +27,16 @@ export function drawMarginalKey(
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   const pad = 4;
-  if (key.groups) {
-    const g = key.groups;
+  const g = key.groups ?? key.color_levels; // a categorical colour column is listed like groups
+  if (g) {
+    // its column name heads the list when the cell has the room (else the rows win)
+    const head = key.color_levels?.label && ROW * (g.ids.length + (g.more ? 1 : 0) + 1) <= cell.h ? 1 : 0;
+    if (head) {
+      ctx.fillStyle = muted;
+      ctx.fillText(key.color_levels!.label, cell.x + pad, cell.y + ROW * 0.5);
+    }
     g.ids.forEach((id, i) => {
-      const y = cell.y + ROW * (i + 0.5);
+      const y = cell.y + ROW * (i + head + 0.5);
       ctx.fillStyle = groupColor(id);
       ctx.beginPath();
       ctx.arc(cell.x + pad + 3, y, 3, 0, 2 * Math.PI);
@@ -40,7 +46,7 @@ export function drawMarginalKey(
     });
     if (g.more) {
       ctx.fillStyle = muted;
-      ctx.fillText(`+ ${g.more} more`, cell.x + pad + 10, cell.y + ROW * (g.ids.length + 0.5));
+      ctx.fillText(`+ ${g.more} more`, cell.x + pad + 10, cell.y + ROW * (g.ids.length + head + 0.5));
     }
   }
   if (key.color) {
@@ -74,7 +80,23 @@ export function drawMarginalKey(
       ctx.fillStyle = ink;
       ctx.fillText(s.label, x, y - 14);
     }
-    for (const [v, d] of s.marks) {
+    if (s.labels) {
+      // categorical: one named row per level, dot = that level's size
+      s.marks.forEach(([, d], i) => {
+        const ry = cell.y + cell.h - ROW * (s.marks.length - i + (s.more ? 1 : 0)) - (s.label ? 12 : 0);
+        ctx.fillStyle = muted;
+        ctx.beginPath();
+        ctx.arc(x + 5, ry, d / 2, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = ink;
+        ctx.fillText(s.labels![i], x + 12, ry);
+      });
+      if (s.more) {
+        ctx.fillStyle = muted;
+        ctx.fillText(`+ ${s.more} more`, x + 12, cell.y + cell.h - ROW / 2);
+      }
+    }
+    for (const [v, d] of s.labels ? [] : s.marks) {
       ctx.fillStyle = muted;
       ctx.beginPath();
       ctx.arc(x + d / 2, y, d / 2, 0, 2 * Math.PI);

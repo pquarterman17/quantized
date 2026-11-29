@@ -28,6 +28,7 @@ import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { withFacetRows } from "./figureSpecFacets";
 import { facetSplitChannels } from "./facetDomains";
+import { panelBoxRows } from "./panelBoxRows";
 import { encodedFacetPanels, encodedSpecRender, encodeSpec } from "./plotEncoding";
 import type { FigureEncoding } from "./plotEncodingBinding";
 import { facetEncoding, facetSplitEncoding } from "./plotEncodingWire";
@@ -176,6 +177,19 @@ describe("Color / Symbol / Label on an xy facet grid — preview, Stage and expo
     const panels = encodedFacetPanels(DATA, [only([0, 1]), only([6, 7])], 0, Y, enc);
     expect(panels.map((p) => p.styles.map((st) => st.color))).toEqual([[SERIES_VARS[1]], [SERIES_VARS[1]]]);
     expect(panels[0].styles[0].markerShape).toBe("square");
+  });
+
+  it("each panel names its dataset rows (`rowIds`) and its view positions (`rows`), and the box select takes them", async () => {
+    const { result } = renderHook(() => useFacetEncoding(DS, PICKS, null, null, 5, 0, Y));
+    await waitFor(() => expect(result.current).not.toBeNull());
+    const panels = result.current!.panels;
+    expect(panels.map((p) => p.rowIds)).toEqual([[0, 1, 2, 4, 5, 10, 11, 12], [6, 7, 8, 9]]); // the export's rows; excluded row 3 in none
+    expect(panels[0].rows).toEqual([0, 1, 2, 3, 4, 9, 10, 11]); // the analysis view: every row after 3 sits one earlier
+    // An x band over the whole grid selects each panel's own sheet rows, ascending, never the excluded row.
+    expect(panelBoxRows(panels[0], DS, 0, 0, { x0: -1, x1: 99 })).toEqual([0, 1, 2, 4, 5, 10, 11, 12]);
+    expect(panelBoxRows(panels[1], DS, 0, 0, { x0: -1, x1: 99 })).toEqual([6, 7, 8, 9]);
+    // A box: B in [4.5, 9.5] and Rxy in [2.9, 3.5] keeps rows 8 and 9 of panel 2 (Rxy 3.1, 3.3), not 6 or 7 (1.1, 1.3).
+    expect(panelBoxRows(panels[1], DS, 0, 0, { x0: 4.5, x1: 9.5, y: [2.9, 3.5] })).toEqual([8, 9]);
   });
 
   it("without explicit Y channels the grid splits the FLAT plot's default list, the same in every panel", async () => {

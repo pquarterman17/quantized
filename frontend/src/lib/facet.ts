@@ -48,6 +48,9 @@ export interface FacetPanel {
   /** Plan item 24: the rows of the data the panels were cut from (`facetSlices`'s `rows`) behind the payload's rows,
    *  so a per-point text symbol can read its row's text. Absent on hand-built panels (no per-point text). */
   rows?: readonly number[];
+  /** An ENCODED panel's (a grid split by a group or an encoding) dataset rows behind its points: `rowIds[j]` is the row
+   *  of the dataset the panels were built over (`lib/encodedPanelRows.ts` checks it point by point). */
+  rowIds?: readonly number[];
   /** `rows` index the data's OWN rows, not its analysis view: a panel that greys the excluded rows draws every row of
    *  its level (`lib/facetExcluded.greyFacetPanels`). */
   full?: true;
@@ -321,6 +324,7 @@ export function breakCompositionFromBreaks(
   breaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
+  grey?: boolean,
 ): Composition | null {
   // `!breaks?.length` FIRST, before `analysisData` (review round 3, finding
   // 2): both call sites (`Stage/useEffectiveComposition.ts`,
@@ -339,7 +343,7 @@ export function breakCompositionFromBreaks(
   // ~0.1 ms with it. `breakCompositionFromData` re-checks the same
   // condition, so this line is a pure guard and changes no result.
   if (!breaks?.length || !dataset) return null;
-  return breakCompositionFromData(analysisData(dataset) ?? dataset.data, breaks, xKey, yKeys);
+  return breakCompositionFromData(analysisData(dataset) ?? dataset.data, breaks, xKey, yKeys, grey && dataset.data);
 }
 
 /** `breakCompositionFromBreaks` over a DataStruct that has already been
@@ -355,10 +359,15 @@ export function breakCompositionFromData(
   breaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
+  all?: DataStruct | false,
 ): Composition | null {
   if (!breaks?.length || !data) return null;
   const panels = breakPayloads(data, xKey, yKeys, breaks);
-  return panels.length >= 2 ? breakComposition(panels, { breaks, xKey, yKeys }) : null;
+  if (panels.length >= 2) return breakComposition(panels, { breaks, xKey, yKeys });
+  // `all`: every row the plot draws (excluded ones grey). When the kept rows leave under two panels, a segment of
+  // excluded rows still is one, as in the export's partition (`breakRowStates` greys them; `full` marks the rows).
+  const cut = all ? breakPayloads(all, xKey, yKeys, breaks).map((p) => ({ ...p, full: true as const })) : [];
+  return cut.length >= 2 ? breakComposition(cut, { breaks, xKey, yKeys }) : null;
 }
 
 /** The arrangement a SAVED figure shows on screen when the live render cache
@@ -380,9 +389,10 @@ export function durableComposition(
   xBreaks: readonly [number, number][] | null | undefined,
   xKey: number | null,
   yKeys: number[] | null,
+  grey?: boolean,
 ): Composition | null {
   return (
     facetCompositionFromBinding(dataset, facetKey, xKey, yKeys) ??
-    breakCompositionFromBreaks(dataset, xBreaks, xKey, yKeys)
+    breakCompositionFromBreaks(dataset, xBreaks, xKey, yKeys, grey)
   );
 }

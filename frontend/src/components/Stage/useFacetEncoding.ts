@@ -76,7 +76,7 @@ export function useFacetEncoding(
     if (!view.data) return null;
     const channels = facetSplitChannels(view.data, xKey, yKeys);
     if (!channels) return null;
-    const slices = facetSlices(view.data, facetKey).map((s) => ({ ...s, rows: facetSliceRowIds(s, view.rowIds) }));
+    const slices = facetSlices(view.data, facetKey).map((s) => ({ ...s, local: s.rows, rows: facetSliceRowIds(s, view.rowIds) }));
     const renames = channels.map((c) => seriesLabels[c]);
     // F4.2c (a) greyed: FULL level panels, the dropped rows as grey companions.
     const dropped = excludedDisplay === "grey" ? droppedRows(active) : undefined;

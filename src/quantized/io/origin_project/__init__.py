@@ -32,6 +32,7 @@ from quantized.io.origin_project.opju import (
     read_opju,
     read_opju_books,
 )
+from quantized.io.origin_project.opju_fit_sessions import mark_fit_sessions
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_row_masks import mark_row_masks
 from quantized.io.origin_project.opju_worksheet_filter import mark_worksheet_filters
@@ -130,7 +131,9 @@ def read_origin_books(path: Path) -> list[DataStruct]:
     folder_paths = opju_folder_paths(raw) if is_opju else opj_folder_paths(raw)
     books = mark_link_tables([_with_folder_path(b, folder_paths) for b in books])
     # worksheet data filters and row masks: metadata only, no data change
-    return mark_row_masks(mark_worksheet_filters(books, raw), raw) if is_opju else books
+    if not is_opju:
+        return books
+    return mark_fit_sessions(mark_row_masks(mark_worksheet_filters(books, raw), raw), raw)
 
 
 @import_scoped
@@ -186,7 +189,7 @@ def read_origin_project_all(
         folder_paths = opju_folder_paths(raw) if is_opju else opj_folder_paths(raw)
         books = mark_link_tables([_with_folder_path(b, folder_paths) for b in books])
         if is_opju:
-            books = mark_row_masks(mark_worksheet_filters(books, raw), raw)
+            books = mark_fit_sessions(mark_row_masks(mark_worksheet_filters(books, raw), raw), raw)
     return primary, books
 
 
