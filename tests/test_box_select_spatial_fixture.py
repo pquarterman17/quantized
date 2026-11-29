@@ -1,8 +1,9 @@
 """Plan item 31 -- the Select rows box on the panels of a page drawn from their own sheets.
 
-``frontend/src/lib/spatialBoxRows.ts`` names, for a box drawn in one panel, the rows of THAT panel's own worksheet: its
-own window applied, its excluded rows left out. ``tests/fixtures/wire/box_select_spatial.json`` holds numpy's answer
-(``QZ_WRITE_FIXTURES=1`` rewrites it); ``MultiPanelStage.spatialBox.test.tsx`` drives real pointer events on the real page.
+``frontend/src/lib/spatialBoxRows.ts`` names, for a box drawn in one panel, the rows of THAT panel's
+own worksheet: its own window applied, its excluded rows left out.
+``tests/fixtures/wire/box_select_spatial.json`` holds numpy's answer (``QZ_WRITE_FIXTURES=1``
+rewrites it); ``MultiPanelStage.spatialBox.test.tsx`` drives real pointer events on the real page.
 """
 
 from __future__ import annotations
@@ -36,9 +37,13 @@ def _fresh() -> dict[str, Any]:
     box_b = {"x": [8.5, 26.5], "y": [20.0, 70.0]}
     keep_b = in_window & ~np.isin(i, excluded)
     return {
-        "a": {"x": xa.tolist(), "y": ya.tolist(), "box": box_a, "rows": _rows(xa, ya, box_a, np.ones(40, bool))},
+        "a": {
+            "x": xa.tolist(), "y": ya.tolist(), "box": box_a,
+            "rows": _rows(xa, ya, box_a, np.ones(40, bool)),
+        },
         "b": {
-            "x": xb.tolist(), "y": yb.tolist(), "excluded": excluded, "window": window, "box": box_b,
+            "x": xb.tolist(), "y": yb.tolist(), "excluded": excluded, "window": window,
+            "box": box_b,
             "rows": _rows(xb, yb, box_b, keep_b),
             "unwindowed_rows": _rows(xb, yb, box_b, ~np.isin(i, excluded)),
         },
