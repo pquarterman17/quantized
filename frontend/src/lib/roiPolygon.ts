@@ -139,3 +139,36 @@ export function removeVertex(poly: RoiPolygon, index: number): { polygon: RoiPol
   const problem = closeProblem(points);
   return problem ? { problem: `Cannot remove this vertex: ${problem}` } : { polygon: { ...poly, points } };
 }
+
+/** True when (x, y) is inside the closed outline (even-odd, the rule the region is selected by). */
+export function pointInPolygon(points: readonly { x: number; y: number }[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const { x: xi, y: yi } = points[i]!;
+    const { x: xj, y: yj } = points[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The shift (dx, dy) cut back so no vertex leaves the axes' ranges: the whole polygon moves
+ *  by one common amount (its shape is never squeezed), or stops at the edge of the map. */
+export function clampShift(
+  points: readonly Vertex[],
+  dx: number,
+  dy: number,
+  xRange: readonly [number, number],
+  yRange: readonly [number, number],
+): [number, number] {
+  const fit = (shift: number, vals: number[], lo: number, hi: number): number =>
+    Math.min(hi - Math.max(...vals), Math.max(lo - Math.min(...vals), shift));
+  return [
+    fit(dx, points.map((p) => p[0]), Math.min(...xRange), Math.max(...xRange)),
+    fit(dy, points.map((p) => p[1]), Math.min(...yRange), Math.max(...yRange)),
+  ];
+}
+
+/** The polygon with every vertex shifted by (dx, dy) in DATA units; nothing is resampled or rounded to a pixel. */
+export function translatePolygon(poly: RoiPolygon, dx: number, dy: number): RoiPolygon {
+  return { ...poly, points: poly.points.map((p): Vertex => [p[0] + dx, p[1] + dy]) };
+}

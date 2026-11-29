@@ -254,7 +254,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
             if (!payload) return;
             roi.onKeyDown(ev, payload);
             ruler.onKeyDown(ev, payload);
-            polygon.onKeyDown(ev);
+            polygon.onKeyDown(ev, payload);
           }}
         />
         {dragPx && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closeProblem, edgeAt, insertVertex, moveVertex, onOutline, polygonRefusal, polygonRegion, polygonToPx, removeVertex, signedArea, vertexAt, type RoiPolygon } from "./roiPolygon";
+import { closeProblem, edgeAt, insertVertex, moveVertex, clampShift, onOutline, pointInPolygon, polygonRefusal, polygonRegion, polygonToPx, removeVertex, signedArea, translatePolygon, vertexAt, type RoiPolygon } from "./roiPolygon";
 
 const tri: RoiPolygon = { space: "map", axes: ["A", "B"], points: [[0, 0], [4, 0], [2, 3]] };
 
@@ -67,5 +67,29 @@ describe("vertex insert and remove", () => {
     expect(removeVertex(tri, 0)).toMatchObject({ problem: expect.stringMatching(/at least 3 vertices/) });
     const flat: RoiPolygon = { space: "q", points: [[0, 0], [1, 1], [2, 2], [0, 5]] };
     expect(removeVertex(flat, 3)).toMatchObject({ problem: expect.stringMatching(/on a line/) });
+  });
+});
+
+describe("whole-polygon move helpers", () => {
+  it("pointInPolygon is the even-odd interior", () => {
+    const px = tri.points.map(([x, y]) => ({ x, y }));
+    expect(pointInPolygon(px, 2, 1)).toBe(true);
+    expect(pointInPolygon(px, 0.2, 2)).toBe(false);
+    expect(pointInPolygon(px, 5, 1)).toBe(false);
+    const bow = [{ x: 0, y: 0 }, { x: 4, y: 4 }, { x: 4, y: 0 }, { x: 0, y: 4 }]; // self-crossing: the two lobes
+    expect(pointInPolygon(bow, 3.5, 2)).toBe(true);
+    expect(pointInPolygon(bow, 2, 3.5)).toBe(false);
+  });
+  it("translatePolygon shifts every vertex by the same data amount and keeps the area", () => {
+    const moved = translatePolygon(tri, 1.25, -0.5);
+    expect(moved.points).toEqual([[1.25, -0.5], [5.25, -0.5], [3.25, 2.5]]);
+    expect(signedArea(moved.points)).toBeCloseTo(signedArea(tri.points), 12);
+    expect(moved.axes).toEqual(tri.axes);
+  });
+  it("clampShift stops the polygon at the map edge by one common amount", () => {
+    expect(clampShift(tri.points, 100, 100, [0, 10], [0, 8])).toEqual([6, 5]);
+    expect(clampShift(tri.points, -100, -100, [0, 10], [0, 8])).toEqual([0, 0]);
+    expect(clampShift(tri.points, 1, 2, [0, 10], [0, 8])).toEqual([1, 2]);
+    expect(clampShift(tri.points, 100, 0, [10, 0], [8, 0])).toEqual([6, 0]); // reversed axis range
   });
 });
