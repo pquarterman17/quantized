@@ -19,7 +19,8 @@
 //   * the frame: the canvas' letterboxed equal aspect for axes sharing a unit
 //     (Qx/Qz), and the heatmap's axis span (calc frames it like the canvas).
 //   * the committed slices and text labels the map shows (`mapSliceGeometry`).
-// ROIs, the ruler and the sector wedge are tools, not part of the figure.
+// ROIs, the ruler and the sector wedge are tools, not part of the figure; the one exception is a polygon ROI's
+// outline, drawn only when the Export map dialog's "Polygon outline" is Yes (default No).
 
 import type { CellLabelOptions } from "../../lib/cellLabels";
 import type { NativeCellGrid } from "../../lib/cellLabelsNative";
