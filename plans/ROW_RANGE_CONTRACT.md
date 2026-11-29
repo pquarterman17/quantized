@@ -186,6 +186,33 @@ shifts on insert and delete happen inside the existing "insert rows" and "delete
 snapshot the datasets. A view holds the range, so those two operations must snapshot the window views too: pinned by
 a test (section 10, R2).
 
+### 3.6 Panels drawn from other sheets (added 2026-11-28)
+
+A page of panels (`SpatialPanel`, `lib/multipanel.ts`) can draw each panel from its own sheet. Today the plot's
+window narrows only the panels of the sheet it was set on, and the chip says "panels of other sheets draw every
+row" (#1224). The orchestrator's decisions, for the lane that builds it:
+
+- P1. The plot's window applies only to the panels drawn from the sheet it was set on. It never carries over by
+  position to another sheet's panels: rows 21-44 of one sheet are other rows of another.
+- P2. A panel drawn from another sheet takes its own window, Origin's per-data-plot range: a `RowRangeRef` on that
+  panel's own sheet. A named range must belong to that sheet. It is set in the panel's curve popup, a "Rows from /
+  to" pair (1-based), since the popup is the only editor of a curve (OG23). That is a reversal-ledger row (E11).
+- P3. A spatial panel is re-derived from its source each time (`originSpatialPanels.resolveFigurePanels`), so the
+  window does not live on the panel. It lives on the plot view: `PlotView.panelRowRanges?: Record<string,
+  RowRangeRef>`, keyed by the panel's stable identity, its first `sourceFigureIds` entry, or else `datasetId` and the
+  panel's index. A key that no longer resolves is dropped with a status line, never attached by position to another
+  panel.
+- P4. On screen a panel's window behaves as the plot's does (3.3): rows outside it hidden through the same two-interval
+  mask, the axes ranged over the drawn rows, `rowIds` kept so the panel's box still maps to its sheet's rows. The
+  chip lists each panel's window. A window that does not fit its sheet is not applied, and its panel says so.
+- P5. Export: the page export (a legacy `.opj` page today; no `.opju` decodes a page size, pass 18) sends each panel's
+  own resolved rows, with the same `lib/rowRange.ts` resolver. A window that does not fit refuses the export.
+  Screen = export is pinned by a wire fixture.
+- P6. Row operations on a panel's sheet shift its window as 3.2 shifts a plot range. A re-import that changes the row
+  count clears it, with a status line.
+- P7. Persistence: a nested `PlotView` key, so check by hand whether v0.45.0 drops it, and gate it at v9 if it does
+  (9.1). Plot recipes do not capture it (3.3).
+
 ## 4. Materialized subsets
 
 A subset is a copy. It is the answer to "I want these exact rows as their own data", and it is the only one of the
