@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import ToolWindow from "../../overlays/ToolWindow";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { variabilityRows } from "../analysisselection/statsInputReviewRows";
 import { Select } from "../../primitives";
@@ -78,7 +79,7 @@ export default function VariabilityChartPanel() {
             </div>
           )}
 
-          {!v.busy && !v.error && v.summary && v.anova && (
+          {resultBlocked(v.inputs) ? <BlockedResultNote /> : !v.busy && !v.error && v.summary && v.anova && (
             <div style={{ marginTop: 10 }}>
               <VariabilityResultBook v={v} />
             </div>

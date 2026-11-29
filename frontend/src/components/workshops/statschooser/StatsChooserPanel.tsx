@@ -7,6 +7,7 @@ import { fmtNum } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { useStatsTestsStore } from "../../../store/statsTests";
 import ToolWindow from "../../overlays/ToolWindow";
+import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { chooserRows } from "../analysisselection/statsInputReviewRows";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -143,7 +144,7 @@ export default function StatsChooserPanel() {
             </div>
           )}
 
-          {c.testResult && (
+          {resultBlocked(c.inputs) ? <BlockedResultNote /> : c.testResult && (
             <div style={{ marginTop: 10 }}>
               <DataTable
                 columns={["stat", "value"]}

@@ -1,6 +1,7 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
 import type uPlot from "uplot";
 
@@ -660,6 +661,8 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   xStep?: number | null;
   yStep?: number | null;
   y2Step?: number | null;
+  /** Spatial panels: thin a decoded step to the density the panel's pixel size allows (`lib/thinFixedStep.ts`). */
+  thinFixedSteps?: boolean;
   /** Y3, Y4, ... in play (gap audit 4 G11, lib/multiY.ts); the payload already tags their series. */
   yAxes?: readonly ResolvedExtraY[];
   /** This window's background override (item 18) — "theme" (default)
@@ -1029,8 +1032,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
         reciprocalAxisSplits(scaleMin, scaleMax);
     }
     if (scale === "linear" && lim && step != null && step > 0) {
-      return (_u: uPlot, _axisIdx: number, scaleMin: number, scaleMax: number): number[] =>
-        fixedLinearAxisSplits(scaleMin, scaleMax, step);
+      return (_u: uPlot, _axisIdx: number, scaleMin: number, scaleMax: number, foundIncr?: number): number[] =>
+        fixedLinearAxisSplits(scaleMin, scaleMax, args.thinFixedSteps ? thinnedStep(step, foundIncr) : step);
     }
     return scale === "log"
       ? (u: uPlot, axisIdx: number, scaleMin: number, scaleMax: number): number[] =>

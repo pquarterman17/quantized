@@ -362,9 +362,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           yLim: p.yLim,
           xStep: p.xStep,
           yStep: p.yStep,
-          // This panel's OWN merged y2 overlay, when one was paired in
-          // (decode-plan #36 residual) — mirrors the single-plot double-Y
-          // apply's y2Lim/y2Scale/y2Step/y2AxisLabel, scoped to this cell.
+          thinFixedSteps: true,
+          // This panel's OWN merged y2 overlay, when one was paired in (decode-plan #36 residual) —
+          // mirrors the single-plot double-Y apply's y2Lim/y2Scale/y2Step/y2AxisLabel, scoped to this cell.
           y2Lim: p.y2Lim ?? null,
           // #54 pass B: the y2Log -> AxisScale bridge lives in the shared
           // adapter (lib/axisspec.secondaryAxisFromPanel), so this render
