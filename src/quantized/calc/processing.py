@@ -152,6 +152,18 @@ def log_derivative(
     return out.ravel() if was_1d else out
 
 
+def check_savgol_window(n: int, half_width: int) -> None:
+    """Refuse a Savitzky-Golay window longer than the data (``2*half_width + 1 > n``).
+
+    The one predicate every smoothing entry point calls: the window used to be clamped
+    silently, so the values came back unsmoothed while the run read "completed"."""
+    if 2 * half_width + 1 > n:
+        raise ValueError(
+            f"Savitzky-Golay window ({2 * half_width + 1} points) is longer than the data "
+            f"({n} points): use a smaller smoothing window"
+        )
+
+
 def smooth_data(
     y: NDArray[np.float64],
     *,
@@ -168,8 +180,9 @@ def smooth_data(
     - ``'savitzky-golay'``: SG convolution interior + per-point polynomial fits
       over the boundary window at each edge (matches MATLAB's edge handling).
 
-    The half-width is clamped to ``n-1`` per column; columns shorter than 2 are
-    returned unchanged.
+    The moving/gaussian half-width is clamped to ``n-1`` per column; columns shorter
+    than 2 are returned unchanged. A Savitzky-Golay window longer than a column
+    raises ``ValueError`` (:func:`check_savgol_window`) instead of being clamped.
     """
     if method not in ("moving", "gaussian", "savitzky-golay"):
         raise ValueError("method must be moving/gaussian/savitzky-golay")
@@ -182,6 +195,8 @@ def smooth_data(
     for c in range(mat.shape[1]):
         col = mat[:, c]
         n = col.size
+        if method == "savitzky-golay" and n >= 2:
+            check_savgol_window(n, hw)
         hwc = min(hw, n - 1)
         if hwc < 1:
             out[:, c] = col

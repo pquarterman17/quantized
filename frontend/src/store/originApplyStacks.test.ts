@@ -55,6 +55,9 @@ beforeEach(() => {
       entry("half", rowless("half_violin", "B", "C")),
       entry("pair", rowless("paired", "B", "C")),
       entry("ridge", rowless("ridgeline", "B", "C", "D")),
+      entry("marg", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]),
+      entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal" }]),
+      entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal" }]),
     ],
   });
 });
@@ -110,5 +113,25 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(s.statPicks).toMatchObject({ mode: "ridgeline", ridgeOverlap: 1, ridgeBw: "scott" });
     expect(s.statPicks.cols?.group).toBeNull();
     expect(s.yKeys).toEqual([0, 1, 2]);
+  });
+
+  it("a scatter with marginal histograms opens the Stat Stage marginal plot of its X and Y", () => {
+    useApp.getState().applyOriginFigure("marg");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks).toMatchObject({ mode: "marginal", marginal: "histogram" });
+    expect(s.statPicks.cols?.value).toEqual([0, "B"]); // Y is the value; X is the dataset's own X column
+    expect(s.statPicks.histCols).toBeUndefined();
+  });
+
+  it("a marginal plot against another column keeps it as the strip's X; an unknown X is not opened", () => {
+    useApp.getState().applyOriginFigure("marg2");
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "marginal", histCols: [1] });
+  });
+
+  it("a marginal plot whose X column is not in the book is not opened as one", () => {
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("marg3");
+    expect(useApp.getState().statPicks.mode).not.toBe("marginal");
   });
 });

@@ -71,7 +71,7 @@ export interface FitSpec {
    *  (0-based, ends included). `rowIds` stays what replays; this lets a re-run reopen on the same
    *  range. Absent = the whole data. A release before it drops it on open + save and still replays
    *  by `rowIds` (safe-drop: the range display is lost, never the subset). */
-  fitRange?: { x?: [number, number]; rows?: [number, number] };
+  fitRange?: { x?: [number, number]; rows?: [number, number]; rowIds?: number[] };
   /** Raw row count; structural insert/delete invalidates positional `rowIds`. */
   sourceRowCount?: number;
   /** Ordered X digest; detects reorder/replace edits preserving row count. */

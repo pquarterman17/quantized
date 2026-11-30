@@ -101,6 +101,19 @@ describe("the range rides with the saved fit", () => {
     expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range: rows 4 – 8");
   });
 
+  it("never restores a range whose rows were all deleted as a live range", async () => {
+    const view = await fitOver("rows");
+    const ds = useApp.getState().datasets[0]!;
+    useApp.setState({ datasets: [{ ...ds, fitSpec: { ...ds.fitSpec!, fitRange: { rows: [-1, -1] } } }] });
+    view.unmount();
+    useAnalysisSelection.getState().clear();
+    render(<CurveFitPanel />);
+    await screen.findByTestId("cf-fit-range");
+    const item = useAnalysisSelection.getState().selection?.items.find((entry) => entry.datasetId === "d1");
+    expect(item?.rowRange ?? null).toBeNull();
+    expect(header()).not.toHaveTextContent("rows 0");
+  });
+
   it("a recorded pipeline step replays the same rows; a row range replays as rows", async () => {
     for (const kind of ["x", "rows"] as const) {
       const view = await fitOver(kind);

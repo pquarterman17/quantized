@@ -209,7 +209,7 @@ export function fitDataForSpec(
   }
   const xKey = spec.xKey ?? null;
   const selected = selectedFitData(dataset, xKey, [yKey], null, {
-    rowIds: spec.rowIds ?? null,
+    rowIds: spec.fitRange?.rowIds ?? spec.rowIds ?? null, // fitRange.rowIds is the one recorded field; older saves have only rowIds
     range: spec.range ? { lo: spec.range[0], hi: spec.range[1], source: "manual" } : null,
   });
   if (!selected) return null;

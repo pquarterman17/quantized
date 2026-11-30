@@ -263,7 +263,7 @@ export interface PeakTableProvenance {
   /** The subset range the user chose for the fit (X values and / or worksheet rows, 0-based, ends
    *  included; same shape as `FitSpec.fitRange`). `rowIds` stays what identifies the rows; this lets
    *  "Edit / Re-fit" reopen Peaks on the same range. Absent = the whole data. */
-  fitRange?: { x?: [number, number]; rows?: [number, number] };
+  fitRange?: { x?: [number, number]; rows?: [number, number]; rowIds?: number[] };
   /** ISO-8601 instant the fit completed. */
   fittedAt: string;
   // ── model-fit tables only ──────────────────────────────────────────────

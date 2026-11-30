@@ -45,6 +45,7 @@ from quantized.io.origin_project.opju_graph_pages import (
 from quantized.io.origin_project.opju_hist_cumulative import pair_histogram_cumulative
 from quantized.io.origin_project.opju_layer_kind import apply_layer_kinds
 from quantized.io.origin_project.opju_map_plots import bind_map_books
+from quantized.io.origin_project.opju_marginal import apply_marginal
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
@@ -100,6 +101,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_kinds(raw_figs, raw)
             # a CDF page's axis titles and plot title (F-141)
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
+            # a scatter + two histogram strips page: one marginal plot (opju_marginal)
+            raw_figs = apply_marginal(raw_figs)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven
