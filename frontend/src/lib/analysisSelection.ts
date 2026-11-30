@@ -46,6 +46,10 @@ export interface AnalysisSelectionItem {
   /** null means every row in the dataset's current analysis view. */
   rowIds: number[] | null;
   range: AnalysisRangeSelection | null;
+  /** The column `range` is in, for a tool whose X range is on a column of its own choosing (Fit model: one of its
+   *  several predictors; -1 is the worksheet X). Absent: the range is in the item's `xKey`, as for every other tool.
+   *  Never persisted (the slot is transient); a saved result records it beside the window (lib/savedXRange). */
+  rangeCol?: number | null;
   /** A contiguous window of worksheet rows (positions, lib/rowRange). Absent or
    *  null = no window. Transient like the rest of the item: never persisted
    *  here, and a result records the rows it used as `rowRuns`. */

@@ -19,9 +19,10 @@ import { buildFitModelBody, modelColumns, modelProblem, termLabel, type FitModel
 import { fitModelTextColumns, isTextKey, textDigest, textFactorValues } from "../../../lib/fitModelText";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { useActiveDataset } from "../../../store/useApp";
-import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
+import { useSubsetXInputs } from "../analysisselection/useSubsetInputs";
 import type { ToolResultBook } from "../resultbook/useToolResultBook";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
+import { useFitModelRange, type FitModelRangeState } from "./useFitModelRange";
 import { useFitModelResultBridge } from "./useFitModelResultBridge";
 
 export interface FitModelColumn {
@@ -33,6 +34,8 @@ export interface FitModelColumn {
 export interface FitModelState {
   hasData: boolean;
   inputs: AnalysisInputs;
+  /** The X range's picker and guards (one continuous predictor; hook: useFitModelRange). */
+  range: FitModelRangeState;
   columns: FitModelColumn[];
   responseCol: number;
   setResponseCol: (col: number) => void;
@@ -97,17 +100,6 @@ export function useFitModel(): FitModelState {
     setKindOverrides({});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new dataset's columns are unrelated
   }, [active?.id]);
-  useFollowColumnPicks(active, (follow) => {
-    const r = follow(responseCol);
-    if (r !== responseCol) setResponseCol(r ?? defaultResponse(active));
-    const next = terms.flatMap((t) => {
-      const moved = t.map(follow);
-      return moved.every((c): c is number => c !== null) ? [moved] : [];
-    });
-    if (JSON.stringify(next) !== JSON.stringify(terms)) setTerms(next);
-    setKindOverrides({});
-  });
-
   const labelOf = useCallback(
     (col: number) => columns.find((c) => c.index === col)?.label ?? (col < 0 ? xName : `col ${col}`),
     [columns, xName],
@@ -125,7 +117,19 @@ export function useFitModel(): FitModelState {
   const termLabels = useMemo(() => terms.map((t) => termLabel(t, labelOf)), [labelOf, terms]);
 
   const used = modelColumns(terms);
-  const inputs = useSubsetInputs("fit-model", { noun: "Fit model range", min: 3 }, { yKeys: [responseCol, ...used].filter((c) => !isTextKey(c)) });
+  const range = useFitModelRange(active, terms, responseCol, kindOf, labelOf);
+  useFollowColumnPicks(active, (follow) => {
+    const r = follow(responseCol);
+    if (r !== responseCol) setResponseCol(r ?? defaultResponse(active));
+    const next = terms.flatMap((t) => {
+      const moved = t.map(follow);
+      return moved.every((c): c is number => c !== null) ? [moved] : [];
+    });
+    if (JSON.stringify(next) !== JSON.stringify(terms)) setTerms(next);
+    setKindOverrides({});
+    range.follow(follow);
+  });
+  const inputs = useSubsetXInputs("fit-model", { noun: "Fit model range", min: 3 }, { yKeys: [responseCol, ...used].filter((c) => !isTextKey(c)), xKey: range.xKey });
   const data = inputs.ok ? inputs.data : null;
   const rowIds = useMemo(() => (inputs.ok ? [...inputs.rowIds] : []), [inputs]);
   const problem = active ? modelProblem(recipe, active.data.labels.length, textCols.length) : null;
@@ -161,7 +165,7 @@ export function useFitModel(): FitModelState {
   });
 
   return {
-    hasData: !!active, inputs, columns, responseCol, setResponseCol, terms, setTerms, center, setCenter,
+    hasData: !!active, inputs, range, columns, responseCol, setResponseCol, terms, setTerms, center, setCenter,
     labelOf, kindOf, termLabels, recipe, problem, busy, error, fit, rowIds: current?.rowIds ?? [], ...bridge,
   };
 }

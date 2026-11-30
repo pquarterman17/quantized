@@ -6,9 +6,20 @@
 import { create } from "zustand";
 import type { FitModelRecipe } from "../lib/fitModelRecipe";
 
+/** The column a reopened result's X window was read on, waiting for the window to land in the tool's slot (the slot's
+ *  window is written by the shared replay, which knows no columns): the hook stamps it once the window is there. */
+export interface PendingRangeColumn {
+  datasetId: string;
+  col: number;
+  lo: number;
+  hi: number;
+}
+
 interface FitModelStoreState {
   open: boolean;
   request: FitModelRecipe | null;
+  pendingRangeColumn: PendingRangeColumn | null;
+  setPendingRangeColumn: (pending: PendingRangeColumn | null) => void;
   setOpen: (open: boolean) => void;
   openWith: (request: FitModelRecipe) => void;
   consumeRequest: () => void;
@@ -17,6 +28,8 @@ interface FitModelStoreState {
 export const useFitModelStore = create<FitModelStoreState>((set) => ({
   open: false,
   request: null,
+  pendingRangeColumn: null,
+  setPendingRangeColumn: (pendingRangeColumn) => set({ pendingRangeColumn }),
   setOpen: (open) => set({ open }),
   openWith: (request) => set({ open: true, request }),
   consumeRequest: () => set({ request: null }),

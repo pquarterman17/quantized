@@ -42,7 +42,10 @@ export function applyRangePolicy(fresh: AnalysisSelection, held: AnalysisSelecti
   const dropped: string[] = [];
   for (const item of fresh.items) {
     const before = held?.items.find((entry) => entry.datasetId === item.datasetId);
-    const xChanged = !!before?.range && before.xKey !== item.xKey;
+    // A range on a column of the tool's own choosing (rangeCol) is independent of the plot's X: it is kept.
+    const ownColumn = before?.rangeCol !== undefined;
+    const xChanged = !!before?.range && !ownColumn && before.xKey !== item.xKey;
+    if (before && ownColumn) item.rangeCol = before.rangeCol;
     item.range = xChanged ? null : before?.range ?? null;
     if (xChanged) dropped.push(item.datasetId);
     item.rowIds = before?.rowIds ?? null;

@@ -11,8 +11,8 @@ import type { DataStruct, Dataset } from "./types";
 export interface ReadWindow {
   /** Source rows, 0-based inclusive. */
   rows?: Pick<RowRange, "from" | "to"> | null;
-  /** X values, inclusive. */
-  x?: { lo: number; hi: number } | null;
+  /** X values, inclusive, on the worksheet X, or on value column `col` (-1 = the worksheet X) when one is named. */
+  x?: { lo: number; hi: number; col?: number } | null;
 }
 
 /** The analysis view of `dataset` narrowed to `window`; the view itself when there is none. */
@@ -25,7 +25,10 @@ export function readRowsView(dataset: Dataset, window: ReadWindow): DataStruct {
   for (let index = 0; index < data.time.length; index++) {
     const row = sourceRows ? sourceRows[index]! : index;
     if (window.rows && (row < window.rows.from || row > window.rows.to)) continue;
-    if (window.x && !(data.time[index]! >= window.x.lo && data.time[index]! <= window.x.hi)) continue;
+    if (window.x) {
+      const at = window.x.col !== undefined && window.x.col >= 0 ? data.values[index]?.[window.x.col] : data.time[index];
+      if (!(at! >= window.x.lo && at! <= window.x.hi)) continue;
+    }
     keep.push(index);
   }
   return sliceDataStruct(data, keep);

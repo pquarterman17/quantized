@@ -24,9 +24,17 @@ export function planRecordedXRange(result: AnalysisResult, datasets: readonly Da
   const source = datasets.find((d) => d.id === result.sources[0]?.datasetId);
   if (!source) return no(`The source worksheet no longer exists, so ${label} cannot be put back.`);
   if (source.pending) return no(`“${source.name}” is still loading: open it, then try again.`);
-  const xName = source.data.metadata?.["x_column_name"];
-  if (range.xName && typeof xName === "string" && xName !== range.xName) {
-    return no(`The X column of “${source.name}” is now “${xName}”, not “${range.xName}” as when this result was saved, so ${label} would be other points.`);
+  if (range.col !== undefined && range.col >= 0) {
+    // A window on a chosen column (Fit model's predictor): that column, by index AND name, must still be there.
+    const now = source.data.labels[range.col];
+    if (now === undefined || (range.xName && now !== range.xName)) {
+      return no(`The column this X range was read on (${range.xName ? `“${range.xName}”` : `column ${range.col + 1}`}) is no longer column ${range.col + 1} of “${source.name}”${now === undefined ? "" : ` (it is “${now}”)`}, so ${label} would be other points.`);
+    }
+  } else {
+    const xName = source.data.metadata?.["x_column_name"];
+    if (range.xName && typeof xName === "string" && xName !== range.xName) {
+      return no(`The X column of “${source.name}” is now “${xName}”, not “${range.xName}” as when this result was saved, so ${label} would be other points.`);
+    }
   }
   if (!current) return no(`“${source.name}” has changed since this result was saved, so ${label} may now be other points. Run the analysis again.`);
   return { ok: true, datasetId: source.id, sourceName: source.name, range, label };
