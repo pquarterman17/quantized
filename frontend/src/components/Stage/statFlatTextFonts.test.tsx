@@ -119,7 +119,7 @@ describe("the marginal corner key", () => {
   const cell = { x: 0, y: 0, w: 120, h: 160 };
 
   it("keeps its own 9 px mono and 11 px rows with no font set", () => {
-    expect(keyCtxFont()).toEqual({ font: "9px 'JetBrains Mono', monospace", row: 11 });
+    expect(keyCtxFont()).toEqual({ font: "9px 'JetBrains Mono', monospace", row: 11, scale: 1 });
     const r = rec();
     drawMarginalKey(r.ctx, cell, key, () => "#888", "#000", "#666");
     expect(r.fonts[0]).toBe("9px 'JetBrains Mono', monospace");

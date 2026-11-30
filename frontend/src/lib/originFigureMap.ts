@@ -58,7 +58,9 @@ export function queueFigureTernary(figure: OriginFigure, ds: Dataset | undefined
   if (!t || !ds || bookOf(ds) !== t.book) return false;
   const [a, b, c] = [t.a, t.b, t.c].map((l) => columnIndex(ds, l));
   if (a === null || b === null || c === null || new Set([a, b, c]).size !== 3) return false;
-  requestTernaryPicks({ datasetId: ds.id, a, b, c });
+  const z = t.z === undefined ? undefined : columnIndex(ds, t.z);
+  if (z === null || (z !== undefined && (z < 0 || [a, b, c].includes(z)))) return false;
+  requestTernaryPicks({ datasetId: ds.id, a, b, c, ...(z === undefined ? {} : { z }) });
   return true;
 }
 

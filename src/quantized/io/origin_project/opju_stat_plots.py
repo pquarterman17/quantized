@@ -46,6 +46,14 @@ template: ``SOP_meas`` Graph78's template is plain ``BOX`` yet Origin draws a
 distribution curve beside each box, so every box-family figure carries the
 note.
 
+**Half violin and paired (F-130).** A ``HalfVioli`` page (cut to 9 characters) keeps
+``plotType`` ``"half_violin"`` and a ``BeforeAft`` page ``"paired"``: the frontend
+opens the Stat Stage's half violin (one right-hand half per column) and paired
+(first column before, second after) plots. A paired layer of any other column
+count is omitted. The split violin (``ViolinSpl``) stays omitted: its specimen,
+two columns and no group column, is drawn by Origin as a full violin per column,
+so no pairing of levels (the split) is recorded to read.
+
 A histogram layer of several columns is the Stat Stage histogram of the first
 column plus the others as ``statPicks.histCols`` (plan item 15; Origin overlays
 each column's histogram on shared bins, ``histogram/clean`` preview), when the
@@ -88,11 +96,15 @@ _BOX_KINDS = (
     # exact: the plain template and its box / data-point variants; a split violin
     # (cut to ``ViolinSpl``) or any other violin template is NOT one (fail closed)
     (re.compile(rb"(?i)violin(?:box|dat)?(?![a-z])(?![ _-]?spl)"), "violin"),
+    # the half violin (``HalfVioli``) and the before-after plot (``BeforeAft``) share
+    # 206 with the box; only their template token tells them apart (F-130)
+    (re.compile(rb"(?i)halfvioli"), "half_violin"),
+    (re.compile(rb"(?i)beforeaf"), "paired"),
     (re.compile(rb"(?i)columnsca"), "strip"),
     (re.compile(rb"(?i)box"), "box"),
 )
 _PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
-_STAT_KINDS = frozenset({"box", "violin", "strip", "histogram"})
+_STAT_KINDS = frozenset({"box", "violin", "strip", "histogram", "half_violin", "paired"})
 
 
 def _rowless(c: Any) -> bool:
@@ -135,6 +147,9 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage
             kind, reason = None, STAT_LAYER_OF_SEVERAL_BOOKS
+        elif kind == "paired" and len(curves) != 2:
+            # a before-after plot is exactly one column pair (before, after)
+            kind, reason = None, BOX_KIND_NOT_DECODED
         elif kind == "histogram" and len(curves) > 1:
             if pages is None:
                 pages = opju_pages(b)

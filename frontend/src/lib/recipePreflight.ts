@@ -163,12 +163,18 @@ export function preflightRecipe(
   } else if (runnable.some((s) => s.kind === "fit")) {
     push("fit-not-kept", "its fit steps run, but only the derived dataset is kept, not a fit result", false);
   }
-  // A text-column Split reads its column by NAME on the sheet it runs on. Only the first transform reads the
-  // target as it is (a later one reads a derived sheet), so only that one is asked, with the run's own predicate.
-  const first = runnable.find((s) => s.kind === "transform");
-  if (first?.params.op === "split" && typeof first.params.colName === "string" && first.params.inputIsTarget !== false) {
-    const why = splitColumnRefusal(ds, Number(first.params.col), first.params.colName);
-    if (why) push("missing-split-column", why, true);
+  // A text-column Split reads its column by NAME on the sheet it runs on. A transform that did not record another
+  // sheet as its input (`inputIsTarget` not false) runs on THIS target whichever step it is (lib/transformReplay.ts),
+  // so every such Split is asked, with the run's own predicate; a Split of a recorded derived sheet is not (its
+  // columns are unknown before the run). A name asked twice is reported once.
+  const asked = new Set<string>();
+  for (const s of runnable) {
+    if (s.kind !== "transform" || s.params.op !== "split" || typeof s.params.colName !== "string" || s.params.inputIsTarget === false) continue;
+    const why = splitColumnRefusal(ds, Number(s.params.col), s.params.colName);
+    if (why && !asked.has(why)) {
+      asked.add(why);
+      push("missing-split-column", why, true);
+    }
   }
   let unitMismatch = false;
   (recipe.expects?.columns ?? []).forEach((c, i) => {

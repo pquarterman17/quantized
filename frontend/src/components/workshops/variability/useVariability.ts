@@ -17,8 +17,8 @@ import { useEffect, useMemo, useState } from "react";
 import { reportEmit, statsNestedAnova, statsVarianceComponents, statsVariabilitySummary, type NestedAnovaResponse, type VarianceComponentsResponse, type VariabilitySummaryResponse } from "../../../lib/api";
 import { fmtNum } from "../../../lib/format";
 import { channelModelingType } from "../../../lib/modeling";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { type AnalysisInputs } from "../../../lib/analysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import type { ModelingType } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { buildNestedLevels, toWireGroups, type VariabilityFactorLevel } from "../../../lib/variability";
@@ -130,7 +130,7 @@ export function useVariability(): VariabilityState {
   // analysis view plus the original-row map the jittered points need
   // (`lib/variability.buildNestedLevels`'s `rowIds`); a lazy Origin preview
   // is refused.
-  const inputs = useAnalysisInputs({ noX: true, yKeys: [responseCol, factorACol, factorBCol], policy: ROW_POLICY.analysisView, textGroups: true });
+  const inputs = useSubsetInputs("variability", { noun: "Variability range", min: 3 }, { yKeys: [responseCol, factorACol, factorBCol], textGroups: true });
   const data = inputs.ok ? inputs.data : null;
   const rowIds = inputs.ok ? inputs.rowIds : null;
 

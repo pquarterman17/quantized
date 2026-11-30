@@ -179,9 +179,11 @@ describe("a column added through Set Column Values, exported as a script", () =>
     expect(ok).toContain('"A * 2"');
     const { fits: _fits, ...old } = step.params;
     expect(pipelineToPython([IMPORT, { ...step, params: old }])).toContain("NOT REPRODUCED: derived column: it reads a fitted value, fit(), and the step did not keep the fit's numbers");
+    expect(pipelineToPython([IMPORT, { ...step, params: old }])).toContain("delete the column and add it again to export it");
     // fitval() with no kept model formula (a step recorded before it was kept), and a model with no closed form, are refused.
     const model = pipelineToPython([IMPORT, { ...step, params: { ...step.params, expr: 'fitval("Gaussian", x)' } }]);
     expect(model).toContain("NOT REPRODUCED: derived column: fitval(\"Gaussian\") needs the model's formula, which the step did not keep");
+    expect(model).toContain("delete the column and add it again to export it"); // what to do about a step recorded earlier
     const unread = pipelineToPython([IMPORT, { ...step, params: { ...step.params, expr: "fitval(x)" } }]);
     expect(unread).toContain("NOT REPRODUCED: derived column: it has a fitval() call the script cannot read");
     await addThroughBar("model", 'fitval("Gaussian", A + fitval("Gaussian", x) * 0) + fit("Gaussian", "p0")');

@@ -45,6 +45,8 @@ const PRODUCER_TOOL: Readonly<Record<string, string>> = {
   "distribution-analysis": "distribution", "outlier-screening": "outlier-screening", "multivariate-analysis": "multivar",
   "multivar-cluster": "multivar", "multivar-ext": "multivar", [CLUSTER_RESULT]: "multivar",
   "km-curve": "stats-tests", "row-t-tests": "stats-tests", "statistical-test": "stats-tests",
+  "fit-y-by-x": "fit-y-by-x", "variability-analysis": "variability", [FIT_MODEL_PRODUCER]: "fit-model",
+  "fit-model-columns": "fit-model", tabulate: "tabulate", [TIME_SERIES_RESULT]: "time-series", "time-series": "time-series",
 };
 
 /** The range tool whose own slot a producer's result reopens on (undefined: the shared one). */
@@ -61,9 +63,14 @@ const selectionOfProducer = (producerId: string): AnalysisSelection | null | und
  *  never saved: it would reopen on every row. Set on a source's item, in the tool's own slot. */
 export const SELECTED_ROWS_REFUSAL = "These results read selected rows, which a saved result cannot record. Use a Rows range instead, or Whole data.";
 
-const pickedRows = (producerId: string, sourceId: string): boolean => {
-  const own = selectionOfProducer(producerId);
-  return !!own?.items.find((item) => item.datasetId === sourceId)?.rowIds;
+/** An X range is no window a saved result can record (the record holds worksheet rows): Time series, the one tool with
+ *  both kinds, refuses the save under one. Set on a source's item, in the tool's own slot. */
+export const X_RANGE_REFUSAL = "This result read an X range, which a saved result cannot record. Use a Rows range instead, or Whole data.";
+
+/** Why a result read under the producer's own slot cannot be saved at all (rows it cannot record), or null. */
+export const unrecordableRange = (producerId: string, sourceId: string): string | null => {
+  const item = selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === sourceId);
+  return item?.rowIds ? SELECTED_ROWS_REFUSAL : item?.range ? X_RANGE_REFUSAL : null;
 };
 
 export interface SavedRange {
@@ -79,7 +86,8 @@ function rangesFor(producers: ReadonlySet<string>, producerId: string, sources: 
   const own = selectionOfProducer(producerId);
   const selection = own === undefined ? passed : own;
   for (const source of sources) {
-    if (pickedRows(producerId, source.id)) return { ranges: [], refusal: SELECTED_ROWS_REFUSAL };
+    const unrecordable = unrecordableRange(producerId, source.id);
+    if (unrecordable) return { ranges: [], refusal: unrecordable };
     const live: RowRange | null = selection === undefined ? rowRangeOn(source.id) : rowRangeOn(source.id, selection);
     if (!live) { ranges.push(null); continue; }
     const rows = source.data.time.length;

@@ -108,6 +108,18 @@ describe("Signal Processing: wavelets", () => {
     await waitFor(() => expect(vi.mocked(sigopDataset).mock.calls.at(-1)![0].args).toMatchObject({ rule: "percent", percent: 25, threshold: "hard" }));
   });
 
+  it("the sqtwolog rule is offered, labelled as Origin's, and sent hard with the origin-periodic extension", async () => {
+    render(<SignalProcessingPanel />);
+    fireEvent.change(screen.getByLabelText("Operation"), { target: { value: "wavelet-denoise" } });
+    const rule = await screen.findByLabelText("Threshold rule");
+    expect(screen.getByRole("option", { name: /sqtwolog \(Origin's rule/ })).toBeInTheDocument();
+    fireEvent.change(rule, { target: { value: "origin-sqtwolog" } });
+    expect(screen.queryByLabelText("Thresholding")).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/origin-periodic edge extension/); // the default edge extension is refused with its reason
+    fireEvent.change(screen.getByLabelText("Edge extension"), { target: { value: "origin-periodic" } });
+    await waitFor(() => expect(vi.mocked(sigopDataset).mock.calls.at(-1)![0].args).toMatchObject({ rule: "origin-sqtwolog", threshold: "hard", mode: "origin-periodic" }));
+  });
+
   it("refuses the method with the install instruction when the extra is missing, and sends nothing", async () => {
     vi.mocked(waveletsStatus).mockResolvedValue({ available: false, reason: "Wavelet transforms need PyWavelets. Install it with: pip install quantized-lab[wavelets]" });
     render(<SignalProcessingPanel />);

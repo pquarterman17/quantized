@@ -195,3 +195,71 @@ def test_real_matrix_maps_equal_origins(
         if f.get("map"):  # Origin: a linear colour scale, axes 0.5 .. n + 0.5 both ways
             got_y = (f["y_from"], f["y_to"], f["x_log"], f["y_log"])
             assert got_y == (f["x_from"], f["x_to"], False, False)
+
+
+# -- ternary CONTOUR (plot 243 on a Ternary template; ledger F-135) -------------
+
+_Z2 = {"f37": 0x20, "f38": 0x61}
+TERN4 = XYZ + _column(4, 5, "D", assoc=2, **_Z2)  # X, Y, Z fraction, Z value
+
+
+def test_a_ternary_template_contour_binds_a_b_c_and_its_value_column() -> None:
+    got = _layer(TERN4, _token(4, 243), template="TernaryContour")
+    assert got["ternary"] == {"book": "Book", "a": "A", "b": "B", "c": "C", "z": "D"}
+    assert MAP_SCALE_NOT_DECODED in got and "map" not in got
+    # negative control: the same contour on any other page stays an XYZ contour
+    plain = _layer(TERN4, _token(4, 243))
+    assert plain["map"]["kind"] == "contour" and "ternary" not in plain
+
+
+def test_a_ternary_contour_fails_closed_when_the_third_composition_is_ambiguous() -> None:
+    # only the value column: no third composition column
+    only = _column(1, 3, "A", f38=0x50) + _column(2, 0, "B", assoc=1)
+    only += _column(4, 5, "D", assoc=2, **_Z2)
+    assert _layer(only, _token(4, 243), template="Ternary") == {MAP_NOT_DECODED: True}
+    # two candidates for the third composition column
+    many = TERN4 + _column(5, 5, "E", assoc=2, **_Z2)
+    assert _layer(many, _token(4, 243), template="Ternary") == {MAP_NOT_DECODED: True}
+
+
+_SPECIMENS = Path.home() / "origin_specimens_w25"
+
+
+def _import_specimen(name: str) -> tuple[list, list]:  # type: ignore[type-arg]
+    from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+
+    path = _SPECIMENS / name / "specimen.opju"
+    if not path.is_file():
+        pytest.skip("local Origin specimen not present")
+    raw = path.read_bytes()
+    primary, books = read_origin_project_all(path, raw=raw)
+    books = drop_empty_library_books(books)
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    return books, figs
+
+
+@pytest.mark.realdata
+def test_realdata_ternary_map_specimen_names_its_composition_and_value() -> None:
+    import numpy as np
+
+    books, figs = _import_specimen("ternary_map")
+    assert len(figs) == 1 and figs[0]["ternary"] == {
+        "book": "Specimen", "a": "A", "b": "B", "c": "C", "z": "D"}
+    assert MAP_NOT_DECODED not in figs[0]
+    book = books[0]
+    cols = np.column_stack([book.time, book.values])  # A, B, C, D
+    # the specimen planted D = round(2 A + B, 4) (tools/plot_corpus/missing_type_specimens.py)
+    np.testing.assert_allclose(cols[:, 3], 2 * cols[:, 0] + cols[:, 1], atol=1e-3)
+    np.testing.assert_allclose(cols[:, :3].sum(axis=1), 1.0, atol=2e-5)
+
+
+@pytest.mark.realdata
+def test_realdata_polar_map_specimen_stays_a_cartesian_heatmap_of_its_matrix() -> None:
+    """Origin's polar heatmap has a LINEAR radius (specimen: 0..10); quantized's
+    polar map is a pole figure (chi 0..90, equal-area), so the two are not the
+    same picture and no polar mapping is made (ledger F-136): it stays the
+    matrix heatmap, whose angle (X, 0..360) and radius (Y) values are exact."""
+    _books, figs = _import_specimen("polar_map")
+    assert figs[0]["map"] == {"book": "SpecimenM", "kind": "heatmap"}
+    assert "coordinates" not in figs[0]

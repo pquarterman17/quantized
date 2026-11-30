@@ -28,7 +28,7 @@ const number = (v: number): string => (v < 0 ? `(${v})` : String(v)); // the par
 
 /** The model formula at `arg` with the kept numbers, or why not. */
 function model(snap: KeptFit, name: string, arg: string): { text: string } | { problem: string } {
-  if (!snap.expr) return { problem: `fitval("${name}") needs the model's formula, which the step did not keep (recorded before it was kept)` };
+  if (!snap.expr) return { problem: `fitval("${name}") needs the model's formula, which the step did not keep (it was recorded before the formula was kept); delete the column and add it again to export it` };
   let bad: string | null = null;
   const text = snap.expr.replace(/\b(?:x|p(\d+))\b/g, (all, n: string | undefined) => {
     if (n === undefined) return `(${arg})`;

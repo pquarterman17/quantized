@@ -210,6 +210,7 @@ describe("Dataset.fitSpec: the MAIN_PLAN #30 recipe survives save/reopen", () =>
     recomputedAt: "2026-01-02T00:00:00.000Z",
     preprocessing: ["smooth", "bgPoly"],
     p0: [1, 1, 1],
+    autoStart: [0, 2], // the starts the data chose: a Recalculate guesses them again
     lower: [0, null, 0],
     upper: [null, 5, 9],
     fixed: [false, true, false],

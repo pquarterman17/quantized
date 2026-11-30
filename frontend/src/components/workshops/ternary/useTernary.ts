@@ -85,8 +85,8 @@ export function useTernary(): TernaryState {
     // come back with the project); else the sheet's own first columns.
     const saved = req ? null : usable(savedFigures[activeId ?? ""], data.labels.length);
     const [a, b, c] = req ? [req.a, req.b, req.c] : compositionPicks(data, 3);
-    setPicks(saved ? saved.picks : { a, b, c, colorBy: null });
-    setFieldState(saved ? saved.field : DEFAULT_TERNARY_FIELD);
+    setPicks(saved ? saved.picks : { a, b, c, colorBy: req?.z ?? null });
+    setFieldState(saved ? saved.field : req?.z === undefined ? DEFAULT_TERNARY_FIELD : { ...DEFAULT_TERNARY_FIELD, kind: "contour" });
     setTitle(activeName);
     // The dataset's identity and name are the reset triggers; `data` is
     // re-read each time but must not reset picks on a row-state edit.

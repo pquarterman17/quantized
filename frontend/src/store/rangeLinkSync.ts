@@ -18,6 +18,7 @@
 // Installed once, on demand: when a link is made (`linkPlotRowRange`, `analysisInputFromNamedRange`) and when a loaded
 // project holds one (`installIfLinked`, called from the project load). It does nothing while no link exists.
 
+import type { AnalysisSelection } from "../lib/analysisSelection";
 import { resolveRangeLink, sameLink } from "../lib/rangeLink";
 import type { RowRange } from "../lib/rowRange";
 import { useAnalysisSelection } from "./analysisSelection";
@@ -34,6 +35,12 @@ const windowRange = (w: AppState["plotWindows"][number]): RowRange | undefined =
 // Optional chaining: a partial document (an older file, a test fixture) may lack `data` or `plot`; it holds no link.
 const figureRange = (d: FigureDocument): RowRange | undefined => (d?.data?.mode === "frozen" ? undefined : d?.plot?.view?.rowRange);
 
+/** The owner's analysis selection and every parked tool's own: each keeps its own range, so each can hold a link. */
+const analysisSlots = (): AnalysisSelection[] => {
+  const { selection, parked } = useAnalysisSelection.getState();
+  return [...(selection ? [selection] : []), ...Object.values(parked)];
+};
+
 /** Is any plot view or analysis input holding a named link? */
 export function hasRangeLinks(s: AppState = useApp.getState()): boolean {
   return (
@@ -41,7 +48,7 @@ export function hasRangeLinks(s: AppState = useApp.getState()): boolean {
     s.plotWindows.some((w) => w.kind === "plot" && linked(windowRange(w))) ||
     s.editableFigures.some((d) => linked(figureRange(d))) ||
     hasPanelLinks(s) ||
-    !!useAnalysisSelection.getState().selection?.items.some((item) => linked(item.rowRange))
+    analysisSlots().some((held) => held.items.some((item) => linked(item.rowRange)))
   );
 }
 
@@ -75,8 +82,8 @@ export function syncRangeLinks(): void {
   Object.assign(patch, panelLinksPatch({ ...s, ...patch })); // a spatial panel's own window that follows a named range
   if (Object.keys(patch).length) useApp.setState(patch);
 
-  const held = useAnalysisSelection.getState().selection;
-  if (held?.items.some((item) => linked(item.rowRange))) {
+  const store = useAnalysisSelection.getState();
+  const follow = (held: AnalysisSelection): AnalysisSelection => {
     let changed = false;
     const items = held.items.map((item) => {
       if (!linked(item.rowRange)) return item;
@@ -85,8 +92,12 @@ export function syncRangeLinks(): void {
       changed = true;
       return { ...item, rowRange: next };
     });
-    if (changed) useAnalysisSelection.setState({ selection: { ...held, items } });
-  }
+    return changed ? { ...held, items } : held;
+  };
+  // The owner's slot AND every parked tool's own (a window that is open but not focused still follows its name).
+  const owner = store.selection ? follow(store.selection) : store.selection;
+  const parked = Object.fromEntries(Object.entries(store.parked).map(([id, held]) => [id, follow(held)]));
+  if (owner !== store.selection || Object.keys(parked).some((id) => parked[id] !== store.parked[id])) useAnalysisSelection.setState({ selection: owner, parked });
 }
 
 /** The plot windows and analysis inputs that follow range `id`, for the delete dialog (store/namedRanges registers this). A
@@ -104,7 +115,7 @@ export const rangeLinkDependants: NamedRangeDependants = {
     for (const d of s.editableFigures) {
       if (figureRange(d)?.named === id) out.push({ kind: "figure", label: `the editable figure "${d.name}" (${name(d.bindings.datasetId)})` });
     }
-    for (const item of useAnalysisSelection.getState().selection?.items ?? []) {
+    for (const item of analysisSlots().flatMap((held) => held.items)) {
       if (item.rowRange?.named === id) out.push({ kind: "analysis input", label: `the analysis input on ${name(item.datasetId)}` });
     }
     return out;
@@ -129,7 +140,7 @@ export function installRangeLinkSync(): void {
       }
     }),
     useAnalysisSelection.subscribe((s, prev) => {
-      if (s.selection !== prev.selection && s.selection?.items.some((item) => linked(item.rowRange))) syncRangeLinks();
+      if ((s.selection !== prev.selection || s.parked !== prev.parked) && hasRangeLinks()) syncRangeLinks();
     }),
   ];
   unsubscribe = () => off.forEach((f) => f());

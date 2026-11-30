@@ -92,7 +92,11 @@ def flag_members(
         ms = [replace(m, p0=[float(rows[i][c]) for c in cols[i]]) for i, m in enumerate(members)]
         return fit_members(prob, ms, progress, abort)
 
+    memo: list[list[list[float]]] = []
+
     def auto() -> list[list[float]]:
+        if memo:
+            return memo[0]
         out = []
         for i, (m, spec) in enumerate(zip(members, prob.specs, strict=True)):
             xs, ys = prob.series[i]
@@ -102,14 +106,29 @@ def flag_members(
                 own = auto_start(m.fcn, m.names, xs, ys, lower=m.lower, upper=m.upper,
                                  fixed=m.fixed or [False] * len(m.names))
             out.append(widen(i, own))
+        memo.append(out)
         return out
 
     catalogue = None
     if all(s.model is not None for s in prob.specs):
         catalogue = [widen(i, FIT_MODELS[s.model]["p0"]) for i, s in enumerate(prob.specs)]
+    extra: list[tuple[str, Callable[[], list[list[float]]]]] = []
+    if catalogue is None and any(s.model is not None for s in prob.specs):
+        # A mix of registry and equation members: the registry members' catalogue start, and
+        # the automatic start (the only one an equation has) for the equation members.
+        def mixed() -> list[list[float]]:
+            try:
+                auto_rows = auto()
+            except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+                auto_rows = [widen(i, m.p0) for i, m in enumerate(members)]  # as typed
+            return [widen(i, FIT_MODELS[s.model]["p0"]) if s.model is not None else auto_rows[i]
+                    for i, s in enumerate(prob.specs)]
+
+        extra.append(("catalogue (equation members: automatic)", mixed))
     return flag_stalled_global(
         run, result, auto, catalogue, prob.series, weighted=prob.weights is not None,
-        held=held, user_rows=[widen(i, m.p0) for i, m in enumerate(members)], present=present)
+        held=held, user_rows=[widen(i, m.p0) for i, m in enumerate(members)], present=present,
+        extra_starts=extra)
 
 
 def flag_compare(prob: Any, out: dict[str, Any], progress: Progress, abort: Abort) -> None:

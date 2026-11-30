@@ -6,12 +6,13 @@
 
 import { useCallback } from "react";
 
-import { analysisSelectionData, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
+import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import type { Dataset } from "../../../lib/types";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { measuredChannels, operationLabel, type SignalSettings } from "./signalProcessingModel";
+import { signalBatchInput } from "./signalBatchRange";
 import { runSignalOn, SIGNAL_SUMMARY_HEADERS, signalSummary } from "./signalRun";
 import type { SpectralUiSettings } from "./spectralSettings";
 
@@ -28,7 +29,7 @@ export default function SignalBatchSection({ settings, spectral, blockedReason }
     const measured = new Set(measuredChannels(dataset));
     const channels = selection.yKeys.filter((channel) => measured.has(channel));
     if (channels.length === 0) throw new Error("No measured signal column is selected on this worksheet.");
-    const out = await runSignalOn(settings, spectral, channels, dataset, analysisSelectionData(dataset, selection));
+    const out = await runSignalOn(settings, spectral, channels, dataset, signalBatchInput(dataset, selection, settings));
     return { values: signalSummary(out) };
   }, [settings, spectral]);
   // The batch has its own row policy (exclusions left out), so the single-run

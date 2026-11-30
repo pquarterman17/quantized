@@ -15,9 +15,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { reportEmit } from "../../../lib/api";
 import { categoryLevels, resolveCategoryLabels } from "../../../lib/barlayout";
-import { rangedAnalysisView } from "../../../lib/rangedView";
-import { rowRangeOn } from "../../../store/analysisSelection";
-import { useRowRangeOf } from "../analysisselection/useRowRangeOf";
 import {
   STAT_KEYS,
   type StatKey,
@@ -36,6 +33,7 @@ import { useGroupableActive } from "../useGroupableActive";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { tabulateOutput } from "./tabulateExport";
+import { tabulateSubsetOf, tabulateView, useTabulateView } from "./tabulateRange";
 import { colValues, firstCategorical, firstContinuous, moveInArray, seedPicks } from "./tabulateColumns";
 
 const TABULATE_PRODUCER = { id: "tabulate", label: "Tabulate", version: 1 } as const;
@@ -131,9 +129,8 @@ export function useTabulate(): TabulateState {
 
   // Analysis view: excluded/filtered rows pruned so the summary matches the
   // worksheet's (guard #11 — read rows only through lib/rowstate).
-  // Narrowed to the row range set on the worksheet, which the input line states.
-  const rowRange = useRowRangeOf(active?.id);
-  const data = useMemo(() => rangedAnalysisView(grouped, rowRange).data, [grouped, rowRange]);
+  // Narrowed to Tabulate's OWN row range (and the selected rows it was offered), which the input line states.
+  const data = useTabulateView(active, grouped).data;
 
   const columns = useMemo<TabulateColumn[]>(() => {
     if (!grouped) return [];
@@ -279,7 +276,8 @@ export function useTabulate(): TabulateState {
   }
 
   function tsvForDataset(source: Dataset): { text: string; rows: number } | null {
-    const resolved = rangedAnalysisView(withTextGroupChannels(source), rowRangeOn(source.id)).data;
+    const own = tabulateSubsetOf(source.id);
+    const resolved = tabulateView(withTextGroupChannels(source), own.range, own.picked).data;
     if (!resolved) return null;
     const resolvedRows = tabulateNested(
       groupCols.map((c) => colValues(resolved, c)),

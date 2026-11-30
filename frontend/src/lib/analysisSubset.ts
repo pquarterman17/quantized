@@ -9,10 +9,13 @@
 
 import { fitRangeRefusal, fitRangeShapeRefusal, tooFewPoints } from "./analysisRangeRule";
 import type { AnalysisInputs, AnalysisInputsRefused, AnalysisInputsResolved } from "./analysisInputs";
+import type { XFitRange } from "./analysisRangeRule";
 import type { RowRange } from "./rowRange";
 
 /** What a tool's own selection item contributes to its rows. */
 export interface StatsSubset {
+  /** An X window: only a tool with an X role (Time series) has one. */
+  range?: XFitRange | null;
   rowRange?: RowRange | null;
   rowIds?: readonly number[] | null;
 }
@@ -48,21 +51,22 @@ const refused = (inputs: AnalysisInputs, reason: string): AnalysisInputsRefused 
  *  range set keeps whatever refusal it always had. */
 export function withSubsetRefusal(inputs: AnalysisInputs, item: StatsSubset | null | undefined, rule: SubsetRule): AnalysisInputs {
   const rowRange = item?.rowRange ?? null;
-  if (!rowRange || !inputs.dataset) return inputs;
-  const shape = fitRangeShapeRefusal({ rowRange }, inputs.dataset.data.time.length, rule.noun);
+  const range = item?.range ?? null;
+  if ((!rowRange && !range) || !inputs.dataset) return inputs;
+  const shape = fitRangeShapeRefusal({ range, rowRange }, inputs.dataset.data.time.length, rule.noun);
   if (shape) return refused(inputs, shape);
   if (!inputs.ok) {
     // The resolver found nothing in the window: say it in the range's words.
     return inputs.code === "no-rows" && inputs.reason.startsWith("No rows remain") ? refused(inputs, tooFewPoints(0, rule.min, rule.noun, "points") ?? inputs.reason) : inputs;
   }
-  const few = fitRangeRefusal({ rowRange }, inputs.dataset.data.time.length, { points: pointsOf(inputs), free: rule.min, need: "points" }, rule.noun);
+  const few = fitRangeRefusal({ range, rowRange }, inputs.dataset.data.time.length, { points: pointsOf(inputs), free: rule.min, need: "points" }, rule.noun);
   return few ? refused(inputs, few) : inputs;
 }
 
 /** The subset the RESOLVED inputs read, as a short key (a result keyed with it is not current under another subset). */
 export function resolvedSubsetKey(inputs: AnalysisInputs): string {
-  if (!inputs.ok || (!inputs.rowRange && !inputs.rowsNarrowed)) return "";
+  if (!inputs.ok || (!inputs.rowRange && !inputs.range && !inputs.rowsNarrowed)) return "";
   let hash = 0;
   for (const row of inputs.rowIds) hash = (Math.imul(hash, 31) + row + 1) | 0;
-  return `${inputs.rowRange ? `${inputs.rowRange.from}-${inputs.rowRange.to}` : ""}:${inputs.rowCount}:${hash}`;
+  return `${inputs.rowRange ? `${inputs.rowRange.from}-${inputs.rowRange.to}` : ""}${inputs.range ? `x${inputs.range.lo}-${inputs.range.hi}` : ""}:${inputs.rowCount}:${hash}`;
 }

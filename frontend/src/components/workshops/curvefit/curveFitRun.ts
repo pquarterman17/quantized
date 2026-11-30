@@ -172,12 +172,14 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   if (chosen) spec.fitRange = chosen;
   const bound = bindFitRowIdentity(ds, spec);
   const autoStarts = custom ? autoStartRows(a.paramRows, model) : [];
+  // A start the user did not type is recorded as automatic in the step AND in the saved fit, so a Recalculate of the
+  // saved result guesses again on its data, as a pipeline replay does (lib/fitAutoStart.ts).
+  const saved = autoStarts.length ? { ...bound.spec, autoStart: autoStarts } : bound.spec;
   useApp.getState().recordMacro(`Fit ${modelName}`, `qz.fit("${modelName}")`, {
     kind: "fit",
-    // A start the user did not type is recorded as automatic: each replay guesses from its own data.
-    params: fitStepParams(modelName, autoStarts.length ? { ...bound.spec, autoStart: autoStarts } : bound.spec),
+    params: fitStepParams(modelName, saved),
   });
-  useApp.getState().setFitSpec(ds.id, bound.spec, bound.rowIdentities);
+  useApp.getState().setFitSpec(ds.id, saved, bound.rowIdentities);
   recordRecentModel(modelName); // the picker's Recent group: models a fit RAN with (lib/fitModelPicker)
   publishFitAnalysisResult(ds.id);
   // Say so: the status line otherwise kept its previous message (after a

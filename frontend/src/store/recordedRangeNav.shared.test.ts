@@ -1,5 +1,5 @@
-// Reopening a result into a tool WITHOUT its own range (Tabulate and the like) is driven by state, never a timer: the
-// recorded window is written at once (a tool that never seeds a slot of its own, Fit Y by X, reads it from there), and a
+// Reopening a result into a tool WITHOUT its own range (Surface fit, Ellipse fit) is driven by state, never a timer: the
+// recorded window is written at once (a tool that never seeds a slot of its own reads it from there), and a
 // tool that seeds on mount, replacing the slot, gets it back the moment it seeds, however long that takes. One that
 // closes first is left alone. A range tool's slot is never touched.
 
@@ -23,12 +23,12 @@ const SHEET: Dataset = {
   data: { time: [0, 1, 2, 3, 4, 5], values: [[1], [2], [3], [4], [5], [6]], labels: ["v"], units: [""], metadata: {} },
 };
 const request: AnalysisOutputCommit = {
-  producer: { id: "tabulate", label: "Tabulate", version: 1 }, sourceId: "d1", computedOn: analysisDataFingerprint(SHEET),
+  producer: { id: "surface-fit", label: "Surface fit", version: 1 }, sourceId: "d1", computedOn: analysisDataFingerprint(SHEET),
   settings: { a: 1 }, output: () => ({ name: "out", data: { time: [0], values: [[1]], labels: ["o"], units: [""], metadata: {} } }),
 };
 const WINDOW = { from: 1, to: 3 };
 
-/** A Tabulate output saved under worksheet rows 2-4, then the window closed. */
+/** A Surface fit output saved under worksheet rows 2-4, then the window closed. */
 function savedUnderRows() {
   act(() => openWorksheetRowRange("d1", [1, 2, 3]));
   const { result } = renderHook(() => useAnalysisCommit(request));
@@ -60,7 +60,7 @@ describe("a tool without its own range", () => {
     expect(window_()).toEqual(WINDOW); // a tool that never seeds reads it from here
     vi.advanceTimersByTime(60_000); // far past the old 1.5 s wait
     expect(useApp.getState().status).toMatch(/reopened on the recorded rows 2-4/);
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); }); // the tool mounts and seeds its slot, with no window
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); }); // the tool mounts and seeds its slot, with no window
     expect(window_()).toEqual(WINDOW);
   });
 
@@ -75,7 +75,7 @@ describe("a tool without its own range", () => {
   it("that was already open takes the window at once", () => {
     const saved = savedUnderRows();
     open.on = true;
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); });
     expect(window_()).toBeNull();
     expect(reopen(saved)).toBe(true);
     expect(window_()).toEqual(WINDOW);
@@ -84,9 +84,9 @@ describe("a tool without its own range", () => {
   it("puts the window back once if the mount's seed replaces what was filled", () => {
     const saved = savedUnderRows();
     open.on = true;
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); });
     reopen(saved);
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); }); // a re-seed carries no window
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); }); // a re-seed carries no window
     expect(window_()).toEqual(WINDOW);
   });
 
@@ -94,9 +94,9 @@ describe("a tool without its own range", () => {
     const saved = savedUnderRows();
     reopen(saved);
     open.on = false; // closed before it ever mounted
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); });
     expect(window_()).toBeNull();
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); });
     expect(window_()).toBeNull();
   });
 
@@ -105,16 +105,18 @@ describe("a tool without its own range", () => {
     act(() => { seedAnalysisSelection("peaks", "tool-default"); });
     act(() => useAnalysisSelection.getState().updateItem("d1", { rowRange: { from: 0, to: 4 } }, "peaks"));
     reopen(saved);
-    act(() => { seedAnalysisSelection("tabulate", "tool-default"); });
+    act(() => { seedAnalysisSelection("surface-fit", "tool-default"); });
     expect(window_()).toEqual(WINDOW);
     expect(toolSelectionOf(useAnalysisSelection.getState(), "peaks")?.items[0]?.rowRange).toEqual({ from: 0, to: 4 });
   });
 });
 
-describe("the producers whose tool reads the worksheet row range (Fit Y by X, Variability, Fit Model, Time series)", () => {
-  it("are all routed to the shared slot, which the window is written into at once", () => {
-    for (const id of ["fit-y-by-x", "variability-analysis", FIT_MODEL_PRODUCER, TIME_SERIES_RESULT]) {
-      expect(rangeToolOfProducer(id), id).toBeUndefined();
-    }
+describe("the producers whose tool has its own range (Fit Y by X, Variability, Fit Model, Tabulate, Time series)", () => {
+  it("are all routed to that tool's own slot, never the shared one", () => {
+    const own: Record<string, string> = {
+      "fit-y-by-x": "fit-y-by-x", "variability-analysis": "variability", [FIT_MODEL_PRODUCER]: "fit-model",
+      "fit-model-columns": "fit-model", tabulate: "tabulate", [TIME_SERIES_RESULT]: "time-series", "time-series": "time-series",
+    };
+    for (const [id, tool] of Object.entries(own)) expect(rangeToolOfProducer(id), id).toBe(tool);
   });
 });

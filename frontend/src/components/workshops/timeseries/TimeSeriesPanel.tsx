@@ -12,7 +12,10 @@ import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useToolResultRequest } from "../../../store/toolResultRequest";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
+import { useActiveDataset, useApp } from "../../../store/useApp";
 import AnalysisInputSummary from "../analysisselection/AnalysisInputSummary";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import TsForms from "./TsForms";
 import { useRevealResult } from "../resultbook/useRevealResult";
 import TsResultBook from "./TsResultBook";
@@ -25,6 +28,8 @@ const TimeSeriesPresetBar = lazyRegion(() => import("./TimeSeriesPresetBar"), "P
 export default function TimeSeriesPanel() {
   const hide = useAnalysisExtras((s) => s.hide);
   const t = useTimeSeries();
+  const active = useActiveDataset();
+  const plotX = useApp((s) => s.xKey);
   const resultRef = useRevealResult(t.result);
   // Opened from a saved result (its request is waiting at mount): the result outranks a preset.
   const [fromResult] = useState(() => useToolResultRequest.getState().timeSeries !== null);
@@ -36,6 +41,9 @@ export default function TimeSeriesPanel() {
         <>
           <TimeSeriesPresetBar t={t} fromResult={fromResult} />
           <AnalysisInputSummary inputs={t.inputs} />
+          <AnalysisRangeSection toolId="time-series" active={active} noun="Time series range" testId="time-series-range"
+            xName={active ? columnName(active, null) : undefined}
+            dragDisabled={active ? plotXMismatch(active, null, plotX) : undefined} />
           <div style={{ marginTop: 8 }}>
             <label className="qzk-field-lbl">Series (channel against the X column)</label>
             <Select aria-label="Series" options={t.columns.map((c) => ({ value: String(c.index), label: c.label }))}
