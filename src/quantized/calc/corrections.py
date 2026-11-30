@@ -35,6 +35,7 @@ from .corrections_errors import (
 )
 from .linear_uncertainty import Operator, smoothing_operator
 from .processing import (
+    check_savgol_window,
     cumulative_integral,
     derivative,
     log_derivative,
@@ -339,13 +340,9 @@ def apply_corrections(
         # using the canonical processing-layer spelling internally.
         if method == "savgol":
             method = "savitzky-golay"
-        # A Savitzky-Golay window longer than the data was silently clamped (the values came
-        # back unsmoothed and the run read "completed"); refuse it with the reason instead.
-        if method == "savitzky-golay" and 2 * win + 1 > values.shape[0]:
-            raise ValueError(
-                f"Savitzky-Golay window ({2 * win + 1} points) is longer than the data "
-                f"({values.shape[0]} points): use a smaller smoothing window"
-            )
+        # A Savitzky-Golay window longer than the data is refused (not clamped).
+        if method == "savitzky-golay":
+            check_savgol_window(values.shape[0], win)
         poly_order = params.get("smoothPolyOrder", 2)
         if isinstance(poly_order, bool) or not isinstance(poly_order, int):
             raise ValueError("smoothPolyOrder must be a non-negative integer")

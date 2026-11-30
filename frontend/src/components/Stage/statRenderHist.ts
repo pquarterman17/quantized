@@ -73,7 +73,7 @@ export function drawHistogram(
     }
   });
 
-  if (d.series && d.series.length > 1) {
+  if (d.series && d.series.length > 1 && d.showLegend !== false) {
     drawLegendKey(ctx, rect, d.series.map((set, k) => ({ label: set.label, color: seriesColor(d.colorLevels?.[k] ?? k) })), ink);
   }
 

@@ -35,6 +35,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import sparse
 
+from .processing import check_savgol_window
+
 __all__ = [
     "compose",
     "cumulative_trapezoid_sigma",
@@ -120,6 +122,8 @@ def smoothing_operator(
     """The matrix ``smooth_data(y, method=, window=, poly_order=)`` applies."""
     if method not in ("moving", "gaussian", "savitzky-golay"):
         raise ValueError("method must be moving/gaussian/savitzky-golay")
+    if method == "savitzky-golay" and n >= 2:
+        check_savgol_window(n, window)
     hwc = min(window, n - 1)
     if hwc < 1:
         return sparse.identity(n, format="csr")

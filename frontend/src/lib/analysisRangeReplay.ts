@@ -5,6 +5,7 @@
 
 import type { AnalysisSelectionItem } from "./analysisSelection";
 import { fitRangeShapeRefusal, tooFewPoints } from "./analysisRangeRule";
+import { ROWS_MOVED_REASON, recordedRowsMoved } from "./recordedRangeShift";
 import { analysisSubsetRows } from "./rangeColumnWrite";
 import type { Dataset } from "./types";
 
@@ -15,6 +16,8 @@ export type RecordedRange = {
   rowIds?: number[];
   /** The record held picked rows that could not be read: the replay refuses rather than widen. */
   unreadable?: true;
+  /** Every row the result read was deleted since (lib/recordedRangeShift): the replay refuses. */
+  moved?: true;
 };
 
 export type RangeReplay =
@@ -37,6 +40,7 @@ export function recordedRange(value: unknown): RecordedRange | null {
   const out: RecordedRange = {
     ...(pair(x) ? { x: pair(x) } : {}), ...(pair(rows) ? { rows: pair(rows) } : {}), ...(ids ? { rowIds: ids } : {}),
     ...(rowIds !== undefined && !ids ? { unreadable: true as const } : {}),
+    ...(recordedRowsMoved({ rows }) ? { moved: true as const } : {}),
   };
   return out.x || out.rows || out.rowIds || out.unreadable ? out : null;
 }
@@ -48,6 +52,7 @@ export function analysisRangeReplay(ds: Dataset, recorded: RecordedRange, xKey: 
   const rowRange = recorded.rows ? { from: recorded.rows[0], to: recorded.rows[1] } : null;
   const no = (why: string): RangeReplay => ({ ok: false, reason: `The saved ${words.noun} cannot be replayed: ${why}` });
   if (recorded.unreadable) return no("its picked rows could not be read.");
+  if (recorded.moved) return no(`${ROWS_MOVED_REASON}.`);
   const shape = fitRangeShapeRefusal({ range, rowRange }, ds.data.time.length, words.noun);
   if (shape) return no(shape);
   const rowIds = recorded.rowIds ?? null;
