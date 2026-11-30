@@ -51,6 +51,7 @@ import { barMarksWire } from "./statBarMarks";
 import { cdfExportSpec } from "./statCdfExport";
 import { dist2ExportSpec } from "./statDist2Draw";
 import { dist3ExportSpec } from "./statDist3Draw";
+import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
@@ -243,11 +244,12 @@ function axisWire(
 function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: StatExportOut): Promise<void> {
   const fonts = out.textFonts ? { text_fonts: out.textFonts } : {}; // the legend's and the title's font: a flat figure and a facet grid both take them
   const o = { ...(out.style ? { style: out.style } : {}), ...(out.dpi ? { dpi: out.dpi } : {}), ...fonts };
-  // Only a bar (categorical) figure has a series legend to switch: it follows the plot's own legend setting.
-  const legend = out.showLegend === false ? { show_legend: false } : {} // on is the route's default, so a request that is on is byte-identical to one before;
+  // A bar (categorical) figure's series legend and a statplot's own legend (split histogram / violin, paired, lollipop)
+  // follow the plot's own legend setting; on is the route's default, so a request that is on is byte-identical to one before.
+  const legend = out.showLegend === false ? { show_legend: false } : {};
   const title = out.title ? { title: out.title } : {}; // the plot's title: a flat figure and a facet grid both draw it
   const r: StatStageRequest =
-    req.route === "statplot" ? { route: req.route, spec: { ...req.spec, ...o, ...title } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend } };
+    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend } };
   if (out.deliver) return out.deliver(r, signal);
   return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
 }
