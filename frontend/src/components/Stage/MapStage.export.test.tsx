@@ -8,8 +8,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 vi.mock("../../lib/api/mapFigure", () => ({ exportMapFigure: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../lib/plotExport", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../lib/plotExport")>()), exportCanvasPng: vi.fn() }));
 
 import { exportMapFigure } from "../../lib/api/mapFigure";
+import { exportCanvasPng } from "../../lib/plotExport";
 import { EMPTY_MAP_VIEWS } from "../../lib/mapView";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -107,5 +109,36 @@ describe("MapStage export", () => {
     act(() => useApp.getState().setMapPolygon(null));
     expect((await exportWith("Yes")).polygon).toBeUndefined();
     expect(vi.mocked(askParams).mock.calls.at(-1)![1].some((f) => f.key === "polygon")).toBe(false);
+  });
+
+  it("⤓ PNG strokes the polygon outline on a copy of the canvas only when the dialog says Yes (the real stage)", async () => {
+    render(<MapStage />);
+    await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
+    act(() => useApp.getState().setMapPolygon({ space: "map", axes: ["X", "Y"], points: [[0.5, 0.5], [2.5, 0.5], [0.5, 2.5]] }));
+    const strokes: { style: string; width: number }[] = [];
+    const lines: number[] = [];
+    const style = { strokeStyle: "", lineWidth: 0 };
+    const ctx = {
+      drawImage: () => undefined, scale: () => undefined, beginPath: () => undefined,
+      moveTo: () => lines.push(1), lineTo: () => lines.push(1), stroke: () => strokes.push({ style: style.strokeStyle, width: style.lineWidth }),
+      set strokeStyle(v: string) { style.strokeStyle = v; }, set lineWidth(v: number) { style.lineWidth = v; }, set lineJoin(_v: string) {},
+    };
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    const exportPng = async (polygon: string) => {
+      const saved = new Promise<HTMLCanvasElement>((resolve) => vi.mocked(exportCanvasPng).mockImplementationOnce((canvas) => resolve(canvas)));
+      vi.mocked(askParams).mockResolvedValue({ fmt: "png", style: "default", title: "", polygon });
+      fireEvent.click(await screen.findByTitle(/^Export map/));
+      return saved; // the canvas the PNG saves
+    };
+    try {
+      const plain = await exportPng("No");
+      expect(strokes).toEqual([]); // the canvas grab, untouched
+      const drawn = await exportPng("Yes");
+      expect(drawn).not.toBe(plain); // a copy with the outline on it, never the live canvas
+      expect(lines).toHaveLength(4); // three vertices and the closing one
+      expect(strokes).toEqual([{ style: "black", width: 3 }, { style: "white", width: 1.5 }]);
+    } finally {
+      getContext.mockRestore();
+    }
   });
 });
