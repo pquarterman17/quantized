@@ -57,12 +57,16 @@ export function memberSpec(
   anyStartEdited: boolean,
 ): MemberSpec {
   const at = m.paramNames.map((n) => union.paramNames.indexOf(n));
+  const held = at.map((u) => parsed.fixed[u] === true);
+  const anyHeld = parsed.fixed.some(Boolean);
+  // A hold needs its value in p0; the other blank starts are then automatic (null), see globalHold.ts.
+  const start = (u: number, j: number): number | null =>
+    startEdited[u] || parsed.fixed[u] ? parsed.p0[u]! : anyHeld ? null : (m.p0[j] ?? 1);
   return {
     ...(m.equation ? { equation: m.equation } : { model: m.name }),
-    ...(anyStartEdited
-      ? { p0: at.map((u, j) => (startEdited[u] ? parsed.p0[u]! : (m.p0[j] ?? 1))) }
-      : {}),
+    ...(anyStartEdited || anyHeld ? { p0: at.map(start) } : {}),
     lower: boundsForWire(at.map((u) => parsed.lower[u]!)),
     upper: boundsForWire(at.map((u) => parsed.upper[u]!)),
+    ...(held.some(Boolean) ? { fixed: held } : {}),
   };
 }

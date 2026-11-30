@@ -30,6 +30,7 @@ from quantized.calc.dataset_compare import compare_datasets
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
+from quantized.calc.fit_holds import check_collapsed_bounds, check_held_starts
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fitting import weights_from_dy
 from quantized.calc.global_curve_fit import (
@@ -54,6 +55,7 @@ from quantized.routes._global_stalled import (
     flag_members,
     flag_single,
 )
+from quantized.routes._global_starts import held_rows, resolve_start_rows
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
 
@@ -83,7 +85,7 @@ class DatasetModelSpec(BaseModel):
 
     model: str | None = None
     equation: str | None = None
-    p0: list[float] | None = None
+    p0: list[float | None] | None = None
     lower: list[float | None] | None = None
     upper: list[float | None] | None = None
     fixed: list[bool] | None = None
@@ -101,8 +103,9 @@ class GlobalFitRequest(BaseModel):
     constraints: list[ShareGroup] = []
     # One start vector (broadcast to every dataset) or one per dataset.
     # Omitted -> auto-guessed per dataset (registry) / derived from each
-    # dataset's data (equation: calc.fit_equation_init.auto_start).
-    p0: list[list[float]] | list[float] | None = None
+    # dataset's data (equation: calc.fit_equation_init.auto_start). A null
+    # entry is automatic for that parameter alone (routes/_global_starts).
+    p0: list[list[float | None]] | list[float | None] | None = None
     # Bounds apply to every dataset; null = unbounded on that side.
     lower: list[float | None] | None = None
     upper: list[float | None] | None = None
@@ -141,18 +144,6 @@ def _bounds(v: list[float | None] | None, fill: float, n: int, side: str) -> lis
     return [fill if b is None else float(b) for b in v]
 
 
-def _held_rows(fixed: list[list[bool]] | list[bool] | None, k: int, n: int) -> list[list[bool]]:
-    """``fixed`` as K rows of n flags (broadcast a single row); shape errors
-    are left to ``held_slots`` -- this only feeds start derivation."""
-    if fixed is None:
-        return [[False] * n for _ in range(k)]
-    if all(isinstance(v, list) for v in fixed):
-        rows = [list(r) for r in fixed if isinstance(r, list)]
-    else:
-        rows = [[bool(v) for v in fixed if not isinstance(v, list)]] * k
-    return [r if len(r) == n else [False] * n for r in rows[:k]] + [[False] * n] * (k - len(rows))
-
-
 def _prepare(req: GlobalFitRequest) -> _Problem:
     """Validate the request and resolve the model -> a calc-ready problem."""
     if req.dataset_models is not None:
@@ -189,25 +180,20 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
     if req.model is not None:
         lower, upper = with_domain_bounds(req.model, lower, upper)
 
-    p0: list[list[float]]
-    if req.p0 is None:
+    held = held_rows(req.fixed, k, n_par)
+
+    def auto_rows() -> list[list[float]]:
         if req.model is not None:
-            p0 = [[float(v) for v in auto_guess(req.model, s.x, s.y)] for s in req.datasets]
-        else:
-            # Data-driven starts per dataset (blank guesses, finding 14);
-            # held parameters keep the legacy 1.0.
-            held = _held_rows(req.fixed, k, n_par)
-            p0 = [auto_start(fcn, names, s.x, s.y, lower=lower, upper=upper, fixed=held[i])
-                  for i, s in enumerate(req.datasets)]
-    elif all(isinstance(v, list) for v in req.p0):
-        p0 = [[float(v) for v in row] for row in req.p0 if isinstance(row, list)]
-        if len(p0) != k:
-            raise ValueError(f"p0 needs one start vector per dataset ({k}), got {len(p0)}")
-    else:
-        p0 = [[float(v) for v in req.p0 if not isinstance(v, list)]] * k
-    for row in p0:
-        if len(row) != n_par:
-            raise ValueError(f"p0 must have {n_par} values (one per parameter), got {len(row)}")
+            return [[float(v) for v in auto_guess(req.model, s.x, s.y)] for s in req.datasets]
+        # Data-driven starts per dataset (blank guesses, finding 14);
+        # held parameters keep the legacy 1.0.
+        return [auto_start(fcn, names, s.x, s.y, lower=lower, upper=upper, fixed=held[i])
+                for i, s in enumerate(req.datasets)]
+
+    p0, typed = resolve_start_rows(req.p0, k, n_par, held, auto_rows)
+    for i in range(k):  # one predicate, shared with the UI's refusal (lib/paramRowCheck)
+        check_collapsed_bounds(names, lower, upper, held[i])
+        check_held_starts(names, p0[i], held[i], lower, upper)
 
     weights: list[Any] | None = None
     if any(s.dy is not None for s in req.datasets):
@@ -227,7 +213,7 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
         covariance=req.covariance,
         max_iter=req.max_iter,
         model=req.model,
-        typed_start=req.p0 is not None,
+        typed_start=typed,
     )
 
 
