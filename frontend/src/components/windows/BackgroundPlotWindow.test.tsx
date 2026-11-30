@@ -13,6 +13,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { spatialComposition, type SpatialComposition } from "../../lib/composition";
 import { createFigureDocument, figureDocumentToPlotView } from "../../lib/figureDocument";
 import { captureFit } from "../../lib/figureOverlays";
 import { defaultPlotView, type PlotView } from "../../lib/plotview";
@@ -118,6 +119,7 @@ afterEach(() =>
     stackMode: false,
     insetMode: false,
     autoSeriesStyles: false,
+    windowArrangements: {},
   }),
 );
 
@@ -705,5 +707,35 @@ describe("display-only edits in a background window", () => {
     // x + one channel, once the narrower payload lands (a plotted-only rebuild may come first).
     await waitFor(() => expect((created.at(-1)!.opts as { series: unknown[] }).series).toHaveLength(2));
     expect(created.length).toBeGreaterThanOrEqual(2);
+  });
+
+  // Pass 23 W1: an Origin graph window of several layers is a spatial page, which no binding rebuilds. The window keeps it
+  // (`lib/windowArrangement.ts`), and unfocused it draws THAT page, not the per-channel stack of its sheet.
+  describe("a window's own spatial page (pass 23 W1)", () => {
+    const panel = (datasetId: string, yKeys: number[], row: number, col: number) =>
+      ({ datasetId, xKey: null, yKeys, xLim: [0, 3] as [number, number], yLim: [0, 500] as [number, number], xLog: false, yLog: false, row, col });
+    const page = () => spatialComposition([panel("d1", [0], 0, 0), panel("d2", [1], 0, 1), panel("d2", [0], 1, 0)]);
+    const stackView = { ...noBoxView(), stackMode: true };
+
+    it("draws one panel per placed layer (3), not one per channel of its sheet (2)", async () => {
+      useApp.setState({ datasets: [DATASET, DATASET2], windowArrangements: { w1: { datasetId: "d2", composition: page() as SpatialComposition } } });
+      render(<BackgroundPlotWindow dataset={DATASET2} view={stackView} windowId="w1" />);
+      await waitFor(() => expect(created).toHaveLength(3));
+    });
+
+    it("ignores a page kept for another sheet, and another window's page", async () => {
+      useApp.setState({
+        datasets: [DATASET, DATASET2],
+        windowArrangements: { w1: { datasetId: "d1", composition: page() as SpatialComposition }, w2: { datasetId: "d2", composition: page() as SpatialComposition } },
+      });
+      render(<BackgroundPlotWindow dataset={DATASET2} view={stackView} windowId="w1" />);
+      await waitFor(() => expect(created).toHaveLength(2)); // the plain per-channel stack of DATASET2
+    });
+
+    it("a spatial page is not drawn once the window's view is not a stack", async () => {
+      useApp.setState({ datasets: [DATASET, DATASET2], windowArrangements: { w1: { datasetId: "d2", composition: page() as SpatialComposition } } });
+      render(<BackgroundPlotWindow dataset={DATASET2} view={noBoxView()} windowId="w1" />);
+      await waitFor(() => expect(created).toHaveLength(1));
+    });
   });
 });

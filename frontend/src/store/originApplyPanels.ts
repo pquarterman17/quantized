@@ -14,11 +14,15 @@ import { originDividePatch } from "../lib/originTickDivide";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset } from "../lib/types";
 import { lit } from "../lib/macro";
+import { focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
+import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
+
+registerArrangements({ focusOpenPage, handoffArrangements, windowShowingPage }); // focus switches keep each window's page from now on (store/windowArrangementsLazy.ts)
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -87,13 +91,14 @@ export function applySpatialPanels(
     });
   }
   get().setActive(entry.datasetId);
+  const composition = spatialComposition(placed);
   // showAxisBox is the SINGLETON flag `useMultiPanelStage` reads for
   // every spatial panel (item 4) — Origin layers are boxed by default.
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     stackMode: true,
-    composition: spatialComposition(placed),
+    composition,
     // #54: a fresh tiled apply starts at the app-wide default fit
     // (Preferences ▸ Plot ▸ Multi-panel fit). The per-window value then
     // persists in `.dwk`.
@@ -110,6 +115,13 @@ export function applySpatialPanels(
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.
     regionShades: [],
+  });
+  // The window keeps this page when another window takes focus, and is found again by its figure (lib/windowArrangement.ts).
+  set((s) => s.focusedWindowId === null || composition?.kind !== "spatial" ? {} : {
+    windowArrangements: {
+      ...s.windowArrangements,
+      [s.focusedWindowId]: { datasetId: s.activeId, composition, figureId: family[0].id },
+    },
   });
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");

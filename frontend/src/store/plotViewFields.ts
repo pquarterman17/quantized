@@ -26,6 +26,7 @@
 
 import type { HalfLim } from "../lib/axisLim";
 import type { Composition } from "../lib/composition";
+import type { WindowArrangements } from "../lib/windowArrangement";
 import type { PageSetup } from "../lib/pagesetup";
 import type { PanelFit } from "../lib/panelLayout";
 import { defaultPlotView, type PlotView } from "../lib/plotview";
@@ -66,6 +67,8 @@ export interface PlotViewFieldsSlice {
   // binding to rebuild from). Each kind's panel shape, why the three differ,
   // and the reference-stable accessors: `lib/composition.ts`.
   composition: Composition | null;
+  // Each window's own spatial page, kept across focus switches (lib/windowArrangement.ts). Runtime only, never saved.
+  windowArrangements: WindowArrangements;
   insetMode: boolean; // show a magnifier inset over the plot
   inset: PlotView["inset"]; // its source region + placement (Stage/InsetPlot writes it)
   layers: PlotView["layers"]; // inset graphs / images / tables over the plot (lib/graphLayers.ts)
@@ -116,5 +119,5 @@ export interface PlotViewFieldsSlice {
  *  drift; the PlotView fields other slices own (legendXY, shapes, …) come
  *  along at the same defaults those slices declare. */
 export function createPlotViewFieldsSlice(defaultGrid: boolean): PlotViewFieldsSlice {
-  return { ...defaultPlotView(), showGrid: defaultGrid, composition: null };
+  return { ...defaultPlotView(), showGrid: defaultGrid, composition: null, windowArrangements: {} };
 }

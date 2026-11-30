@@ -130,9 +130,13 @@ export default function BackgroundPlotWindow({
   // figure in every background window (round 3, finding 2).
   // The view's row window narrows the sheet the panels are built from (lib/rowWindowDataset), as the focused stage's.
   const windowed = useWindowedSheet(renderDataset, view.rowRange);
+  // The window's own spatial page (an Origin graph window), kept when it lost focus: the one arrangement no binding
+  // rebuilds. Ignored once the window shows another sheet (`lib/windowArrangement.ts`).
+  const kept = useApp((s) => (windowId ? s.windowArrangements[windowId] : undefined));
+  const page = kept && kept.datasetId === dataset?.id ? kept.composition : null;
   const composition = useMemo(
-    () => durableComposition(windowed, view.facetKey, document?.plot.axisBreaks.x, view.xKey, view.yKeys),
-    [windowed, view.facetKey, document?.plot.axisBreaks.x, view.xKey, view.yKeys],
+    () => page ?? durableComposition(windowed, view.facetKey, document?.plot.axisBreaks.x, view.xKey, view.yKeys),
+    [page, windowed, view.facetKey, document?.plot.axisBreaks.x, view.xKey, view.yKeys],
   );
   if (!renderDataset) {
     return (
