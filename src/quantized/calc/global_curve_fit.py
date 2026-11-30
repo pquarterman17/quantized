@@ -343,7 +343,7 @@ def global_curve_fit(
                 "the optimizer stalled -- try another start value" for s in stalled]
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
-                                         super_idx, len(sharing), slots), *warnings]
+                                         super_idx, len(sharing), slots, super_p0), *warnings]
     if warnings:
         exit_flag = 0
 
