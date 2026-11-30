@@ -26,7 +26,8 @@ reproduce from that column's own numbers (above) at the band level the columns' 
 Then the page is ONE figure whose curve is ``plotType`` ``"qq"`` on the SOURCE column (the sample
 the Stat Stage computes on), with ``qq`` = the Stat Stage options that draw Origin's page:
 ``orientation`` ``data`` (sample on X), ``line`` ``moment``, ``band`` ``wald`` at the file's
-level. Not carried: the Y axis is the standard normal quantile where Origin's is
+level. Plot title (F-200): ``Normal Q-Q Plot of %(1X)`` expands to the source column's name only when the
+derived sheet's X long name proves it (``_plot_title``). Not carried: the Y axis is the standard normal quantile where Origin's is
 ``mean + sd * z`` (another Y scale), Origin's colours and the legend names. The band is drawn as
 Origin's own curve, a VERTICAL interval about ``y = x`` at each sample value
 (``calc.statplots_qq``, ``axis="sample"``), not as the horizontal interval at a fixed quantile.
@@ -42,12 +43,14 @@ import numpy as np
 from scipy import stats as sps
 
 from quantized.io.origin_project.opju_bar_kinds import book_column
+from quantized.io.origin_project.opju_page_titles import page_span, page_title_texts
 
 __all__ = ["apply_qq"]
 
 _SOURCE = re.compile(r"^\[([^\]]+)\][^!]*!Col\(([A-Za-z]+)\)$")
 _LEVEL = re.compile(r"^(\d+(?:\.\d+)?)% Confidence Band")
 _STYLES = ["scatter", "line", "line", "line"]
+_TITLE_TOKEN = "%(1X)"  # the plot title's template for plot 1's X column long name (F-200)
 
 
 def _meta(books: Sequence[Any], name: str) -> tuple[Any, dict[str, Any]] | None:
@@ -114,7 +117,32 @@ def _band_level(meta: dict[str, Any], lower: str, upper: str) -> float | None:
     return level if 0.0 < level < 1.0 else None
 
 
-def _qq_page(layers: list[dict[str, Any]], books: Sequence[Any]) -> dict[str, Any] | None:
+def _plot_title(
+    raw: bytes | None, page: str, meta: dict[str, Any], x: str, source_meta: dict[str, Any], col: str
+) -> str:
+    """The page's plot title with ``%(1X)`` expanded, or ``""`` when the file does not prove it.
+
+    The title frame holds ``Normal Q-Q Plot of %(1X)`` (F-200). ``%(1X)`` is plot 1's X column,
+    the derived sheet's ``x`` (the sorted sample), whose long name is the source column's name
+    (``B``): proven only when that long name equals the source column's short name or label, and
+    the template appears exactly once.
+    """
+    span = page_span(raw, page) if raw else None
+    text = page_title_texts(raw, span).get("plot_title", "") if raw and span else ""
+    long_name = str(meta.get("x_column_long") or "") if str(meta.get("x_column_name")) == x else ""
+    names = [str(n) for n in source_meta.get("origin_column_names") or []]
+    labels = [str(n) for n in source_meta.get("origin_column_labels") or []]
+    own = {col}
+    if col in names and len(labels) == len(names):
+        own.add(labels[names.index(col)])
+    if text.count(_TITLE_TOKEN) != 1 or not long_name or long_name not in own:
+        return ""
+    return text.replace(_TITLE_TOKEN, long_name)
+
+
+def _qq_page(
+    layers: list[dict[str, Any]], books: Sequence[Any], raw: bytes | None = None
+) -> dict[str, Any] | None:
     if len(layers) != 1:
         return None
     layer = layers[0]
@@ -164,10 +192,18 @@ def _qq_page(layers: list[dict[str, Any]], books: Sequence[Any]) -> dict[str, An
         return None
     book, column = src
     qq = {"orientation": "data", "line": "moment", "band": {"method": "wald", "level": level}}
-    return {**layer, "curves": [{"book": book, "x": "", "y": column, "plotType": "qq"}], "qq": qq}
+    out = {**layer, "curves": [{"book": book, "x": "", "y": column, "plotType": "qq"}], "qq": qq}
+    src_found = _meta(books, book)
+    page = str(layer.get("name") or "")
+    title = _plot_title(raw, page, meta, ax, src_found[1], column) if src_found else ""
+    if title and not layer.get("plot_title"):
+        out["plot_title"] = title
+    return out
 
 
-def apply_qq(figs: list[dict[str, Any]], books: Sequence[Any]) -> list[dict[str, Any]]:
+def apply_qq(
+    figs: list[dict[str, Any]], books: Sequence[Any], raw: bytes | None = None
+) -> list[dict[str, Any]]:
     """``figs`` with each normal Q-Q page folded into one ``qq`` figure (module docstring)."""
     by_page: dict[str, list[dict[str, Any]]] = {}
     for f in figs:
@@ -176,7 +212,7 @@ def apply_qq(figs: list[dict[str, Any]], books: Sequence[Any]) -> list[dict[str,
     folded = {
         name: one
         for name, layers in by_page.items()
-        if (one := _qq_page(layers, books)) is not None
+        if (one := _qq_page(layers, books, raw)) is not None
     }
     if not folded:
         return figs

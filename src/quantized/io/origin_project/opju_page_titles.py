@@ -8,7 +8,8 @@ page kinds whose callers have proof (``opju_cdf_titles``, ``opju_stat_titles``).
 **The frame.** After an object's name header (``XB`` bottom axis title, ``YL``
 left axis title, ``_PTITLE`` plot title) the text is ``86 01 80 85 <tlen>
 <text> 00`` (axis titles) or ``86 01 06 82 03 80 <2 bytes> <tlen> <text> 00``
-(the plot title), ``tlen`` counting the text and its NUL exactly. Both are read
+(the plot title; its flag byte is ``06`` on the Pareto and ``26`` on the normal Q-Q
+page, F-200), ``tlen`` counting the text and its NUL exactly. Both are read
 strictly (exact length, NUL, printable ASCII), within a short window after the
 header and before the next one; anything else is no title.
 
@@ -30,7 +31,7 @@ __all__ = ["page_span", "page_title_texts"]
 _BUCKET = {"XB": "x_title", "YL": "y_title", "_PTITLE": "plot_title"}
 _WINDOW = 400  # bytes after a header searched for its text
 # axis title frame, plot title frame (module docstring); group 1 = tlen
-_FRAMES = re.compile(rb"\x86\x01(?:\x80\x85|\x06\x82\x03\x80..)([\x02-\x7f])", re.DOTALL)
+_FRAMES = re.compile(rb"\x86\x01(?:\x80\x85|[\x06\x26]\x82\x03\x80..)([\x02-\x7f])", re.DOTALL)
 
 
 def _text_after(b: bytes, start: int, stop: int) -> str:
