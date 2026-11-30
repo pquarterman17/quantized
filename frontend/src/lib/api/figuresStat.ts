@@ -144,10 +144,10 @@ export interface StatplotFigureSpec {
   /** Item 20: half / split violin (`data` = one list per group, placed by `slots` / `sides`), paired
    *  (`data` = `[before, after]`), lollipop (one list per group), or a stacked multi-column histogram. */
   dist3?:
-    | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; breaks?: [number, number][] }
-    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; breaks?: [number, number][] }
-    | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; breaks?: [number, number][] }
-    | { type: "stack"; stack: boolean; percent?: boolean; breaks?: [number, number][] }
+    | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; legend?: boolean; breaks?: [number, number][] }
+    | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean }
     | null;
 }

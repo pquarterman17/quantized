@@ -5,6 +5,7 @@
 import { barDomain, boxValueDomain, comparisonExtent, drawMarks, violinValueDomain } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 import { histogramDomain } from "./statRenderHist";
+import { sliceCategories } from "./statInsetSlice";
 import { slotPlan } from "./statRenderSlots";
 import type { InsetView } from "../../lib/plotview";
 import { STAT_INSET_MODES, statInsetRefusal, statInsetWire, type StatInsetDomain, type StatInsetWire, type StatInsetFacts, type StatInsetMode } from "../../lib/statInset";
@@ -49,11 +50,13 @@ export function statInsetRefusalOf(mode: string, d: StatDrawData | null, faceted
 
 /** The draw the inset paints: the plot's own over `win`, without what a magnifier cannot carry
  *  (selection, significance marks, the per-group n captions). */
-export function insetDraw(d: StatDrawData, win: { x: [number, number]; y: [number, number] }): StatDrawData {
+export function insetDraw(d: StatDrawData, win: { x: [number, number]; y: [number, number] }, domainX?: readonly number[]): StatDrawData {
   const view = { ...(d.mode === "histogram" ? { x: win.x } : {}), y: win.y };
-  if (d.mode === "box" || d.mode === "violin") return { ...d, view, comparisons: null, selection: null, showN: false };
-  if (d.mode === "bar") return { ...d, view, comparisons: null, selection: null, showN: false };
-  return { ...d, view } as StatDrawData;
+  // A category plot's x window is a run of whole categories: the inset paints that run as its own plot.
+  const cut = domainX ? sliceCategories(d, win.x, domainX) : d;
+  if (cut.mode === "box" || cut.mode === "violin") return { ...cut, view, comparisons: null, selection: null, showN: false };
+  if (cut.mode === "bar") return { ...cut, view, comparisons: null, selection: null, showN: false };
+  return { ...cut, view } as StatDrawData;
 }
 
 /** `{ inset }` for an export request: the window the screen shows, when the inset is on and this plot
