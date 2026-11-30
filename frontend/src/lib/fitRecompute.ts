@@ -70,8 +70,10 @@ export function commitRecomputedFit(
   sourceRows?: readonly number[],
   /** The 1-sigma errors the re-fit was weighted with (aligned to `pairs`). */
   dy?: readonly number[],
+  /** The starts this re-fit used when it guessed the automatic ones again: recorded as the fit's `p0`. */
+  starts?: readonly number[],
 ): void {
-  const updatedSpec = stampRecompute(withReadProvenance(spec, binding), result);
+  const updatedSpec = stampRecompute(withReadProvenance(starts ? { ...spec, p0: [...starts] } : spec, binding), result);
   if (get().datasets.find((item) => item.id === dataset.id) !== dataset) {
     throw new Error("source or fit changed while recalculating");
   }

@@ -363,12 +363,14 @@ export async function recalculateFitAnalysisResult(
     const tooFew = fitReplayRefusal(source, spec, pairs.x.length);
     if (tooFew) throw new Error(tooFew);
     const dy = selection.dy ? pairs.keep.map((index) => selection.dy![index]!) : undefined;
+    // A start the data chose is chosen again on the data as it is now (lib/fitAutoStart.ts); a typed one stays as typed.
+    const starts = spec.p0 && spec.autoStart?.length ? await (await import("../lib/fitAutoStart")).replayStarts(spec, pairs.x, pairs.y) : spec.p0;
     const fitted = await fitModel({
       model: spec.model,
       x: pairs.x,
       y: pairs.y,
       ...(dy ? weightRequestFields(spec.weight, dy) : {}),
-      ...(spec.p0 ? { p0: spec.p0 } : {}),
+      ...(starts ? { p0: starts } : {}),
       ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
       ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
       ...(spec.fixed ? { fixed: spec.fixed } : {}),
@@ -391,7 +393,7 @@ export async function recalculateFitAnalysisResult(
     current.recordHistory(`recalculate ${result.name}`);
     const read = { yKey: selection.yKey, xKey: selection.xKey };
     // Records the X this re-fit actually read, never a fallback guess (I3, `withReadProvenance`).
-    current.setFitSpec(sourceId, stampRecompute(withReadProvenance(spec, read), fitted));
+    current.setFitSpec(sourceId, stampRecompute(withReadProvenance(starts ? { ...spec, p0: starts } : spec, read), fitted)); // p0: the starts this fit used
     if (overlayWasVisible) useApp.setState({
       // A Curve Fit curve stays one (its dashed look, lib/fitOverlayStyle.ts); another tool's stays plain.
       fitOverlay: nextOverlay

@@ -96,7 +96,8 @@ export interface FitSpec {
   p0?: number[];
   /** Indices of `p0` entries the user never typed: the automatic guess made on
    *  the data that was fitted. A replay on other data guesses again (lib/fitAutoStart.ts)
-   *  instead of reusing that first dataset's guess. Recorded in a fit STEP only. */
+   *  instead of reusing that first dataset's guess. Recorded in a fit STEP and in the saved fit (a Recalculate guesses again).
+   *  A release before it drops it on open + save and recalculates from the recorded `p0`, as before (safe-drop). */
   autoStart?: number[];
   /** Parameter bounds, `null` where unbounded — JSON has no Infinity literal,
    *  and leaning on `JSON.stringify`'s silent Infinity→null is how a bound
