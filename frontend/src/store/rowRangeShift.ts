@@ -12,6 +12,8 @@ import { rowRangeLabel, shiftRangeForDelete, shiftRangeForInsert, type RowRange 
 import { formulaExtension } from "../lib/formulaExt";
 import type { AnalysisSelection } from "../lib/analysisSelection";
 import { useAnalysisSelection } from "./analysisSelection";
+import { trackRangesForUndo } from "./rangeUndo";
+import { shiftRecordedRanges } from "./recordedRangeShift";
 import { mapPanelRanges, panelRangeCount } from "./panelRowRangeShift";
 import { useApp } from "./useApp";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
@@ -105,17 +107,23 @@ export function markRowsReplaced(datasetId: string, rowsChanged: boolean, whole 
 }
 
 export function shiftRowRangesForInsert(datasetId: string, at: number, count: number): void {
+  const track = trackRangesForUndo(datasetId); // undo and redo of this edit restore the analysis ranges it shifted
   shiftNamedRanges((r) => shiftNamedRangesForInsert(r, datasetId, at, count));
   mapRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
   mapPlotRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
   mapPanelRanges(datasetId, (range) => shiftRangeForInsert(range, at, count), (lost) => `${lost.join(", ")}: the panel row range was cleared`);
+  shiftRecordedRanges(datasetId, { kind: "insert", at, count }); // saved fits, peak tables and results
+  track();
 }
 
 export function shiftRowRangesForDelete(datasetId: string, deleted: ReadonlySet<number>): void {
+  const track = trackRangesForUndo(datasetId);
   shiftNamedRanges((r) => shiftNamedRangesForDelete(r, datasetId, deleted));
   mapRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
   mapPlotRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
   mapPanelRanges(datasetId, (range) => shiftRangeForDelete(range, deleted), (lost) => `${lost.join(", ")} no longer exist${lost.length === 1 && lost[0].startsWith("row ") ? "s" : ""}: the panel row range was cleared`);
+  shiftRecordedRanges(datasetId, { kind: "delete", deleted });
+  track();
 }
 
 /** Status-line note for a sort or Move rows: a range is by position, so it now
