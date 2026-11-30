@@ -177,6 +177,7 @@ def flag_stalled_user_start(
     weighted: bool = False,
     is_poor: Callable[[dict[str, Any]], bool] | None = None,
     use_catalogue: bool = True,
+    extra_starts: Sequence[tuple[str, Callable[[], Sequence[Any]]]] = (),
 ) -> dict[str, Any]:
     """Refuse to present a stalled fit from a start the user supplied as a good one.
 
@@ -192,6 +193,9 @@ def flag_stalled_user_start(
     single-curve :func:`fit_is_poor` test for a fit of several curves at once
     (the global fit pools the noise floor of every dataset). ``use_catalogue``
     False (a custom equation has no catalogue start) tries the automatic start only.
+    ``extra_starts`` are further ``(label, start())`` alternatives, tried last and built only when
+    needed (a global fit that mixes registry and equation members has a catalogue row for the
+    registry members only).
     """
     poor = is_poor or (lambda r: fit_is_poor(r, p0_catalogue, x, y, weighted=weighted))
     if result["exitFlag"] == 0 or not poor(result):
@@ -203,7 +207,15 @@ def flag_stalled_user_start(
         candidates = []
     if use_catalogue:
         candidates.append(("catalogue", list(p0_catalogue)))
-    for label, start in candidates:
+    lazy = list(extra_starts)
+    while candidates or lazy:
+        if not candidates:
+            label, build = lazy.pop(0)
+            try:
+                candidates.append((label, list(build())))
+            except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+                continue
+        label, start = candidates.pop(0)
         try:
             alt = run(start)
         except (ValueError, ArithmeticError, np.linalg.LinAlgError):

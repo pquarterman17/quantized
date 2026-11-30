@@ -5,6 +5,12 @@ parameters / errors / fit statistics into a summary for trend analysis (e.g.
 fitted τ vs temperature). Reuses the bounded ``curve_fit``; optional per-dataset
 auto-guess via a registered model name, x-range restriction, and 1/y or 1/y²
 weighting — all matching the MATLAB original.
+
+Deliberately has no route (wave 26, fit-start2). The Curve Fit batch and by-level sections post one
+``/api/fitting/fit`` per dataset (``CurveFitBatchSection.tsx``), which is where the stalled-start
+check, the collapse guard, the held parameters and the vector-length refusal live; a batch route
+built on this function would skip all four and a typed ``p0`` would have no catalogue to compare
+with. This function stays the library entry for scripts and tests.
 """
 
 from __future__ import annotations
