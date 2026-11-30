@@ -390,6 +390,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
       "ternaryFigures", // plan item 21: a load REPLACES the per-dataset ternary settings
       "toolWindowLayout",
       "visibleDetailsColumns",
+      "windowArrangements", // a load drops the old windows' pages
       "workbookLastChild",
       "workbooks",
       "worksheetId",
@@ -635,6 +636,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
       "toolWindowLayout",
       "visibleDetailsColumns",
       "waterfall",
+      "windowArrangements",
       "workbookLastChild",
       "workbooks",
       "worksheetId",

@@ -27,6 +27,7 @@
 // LAZY: the eager store reaches it through store/windowOverlaysLazy.ts only.
 
 import type { FigureDocument } from "../lib/figureDocument";
+import type { WindowPageRefs } from "../lib/workspaceWindowPages";
 import { figureDocumentToPlotView } from "../lib/figureDocument";
 import { backgroundFromDocument, captureFit, fitFromDocument, overlayRowsKey, sanitizeFigureOverlays } from "../lib/figureOverlays";
 import { overlayLayout, placeOverlay } from "../lib/overlayPlacement";
@@ -199,10 +200,12 @@ export function commit(w: PlotWindow, s: AppState, record = true, view?: PlotVie
  *  sections once (with a notice), put the focused window's own fit back, else
  *  redraw its dataset's saved fit from its parameters (store/overlayRestore.ts,
  *  gap audit 6 lane K). Nothing is written over a fit drawn meanwhile. */
-export async function restoreOverlays(): Promise<"seeded" | "drawn" | "refused" | "none"> {
+export async function restoreOverlays(pages?: WindowPageRefs): Promise<"seeded" | "drawn" | "refused" | "none"> {
   // Plot windows that follow a named range (ROW_RANGE_CONTRACT 5.2) are read against the loaded ranges here, in this
   // lazy chunk, so the eager load path carries nothing for them.
   void import("./rangeLinkSync").catch(() => undefined).then((m) => m?.installIfLinked());
+  // Each window's saved Origin page, rebuilt from the saved figures (store/windowPageRestore.ts).
+  if (pages) void import("./windowPageRestore").then((m) => m.restoreWindowPages(pages)).catch(() => undefined);
   dropUnreadable();
   const s = useApp.getState();
   if (s.fitOverlay) return "none";

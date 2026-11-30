@@ -1820,6 +1820,7 @@ describe("FigureDocument write chokepoint (F1)", () => {
       "/store/windowDocuments.ts", // canonical synchronize/replace helpers
       "/store/windowDefaults.ts", // initial main-window construction
       "/store/windows.ts", // create/duplicate construction through createPlotWindowDocument
+      "/store/windowDuplicate.ts", // the duplicate's construction, moved out of windows.ts
       "/lib/windowDocumentPersistence.ts", // legacy promotion and workspace sanitization
     ];
     const writes = sources()
@@ -2895,6 +2896,7 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     },
     { module: "/store/pasteDataRun.ts", loader: "/store/dataIntake.ts", call: 'import("./pasteDataRun")' },
     { module: "/store/appendWorkspaceRun.ts", loader: "/store/workspaceHydration.ts", call: 'import("./appendWorkspaceRun")' },
+    { module: "/store/windowPageRestore.ts", loader: "/store/windowOverlays.ts", call: 'import("./windowPageRestore")' },
     { module: "/lib/parseWorkspaceFile.ts", loader: "/lib/openWorkspaceRun.ts", call: 'import("./parseWorkspaceFile")' },
     { module: "/components/Stage/objectMenus.tsx", loader: "/components/Stage/objectMenusLoader.ts", call: 'import("./objectMenus")' },
     {

@@ -326,6 +326,12 @@ export const V034_TOP_KEYS = [
 type NewTopKey = Exclude<WorkspaceDocKey, (typeof V034_TOP_KEYS)[number]>;
 export const WORKSPACE_TOP: Classify<Record<NewTopKey, unknown>> = {
   savedRecodeMappings: G, windowLayout: G, ternaryFigures: G, namedRanges: G,
+  // `windowPages` (each window's Origin page reference, lib/workspaceWindowPages.ts): SAFE-DROP, measured against
+  // `git show v0.46.0-rc2:frontend/src/lib/workspace.ts` + `workspaceSerialize.ts`: parseWorkspace reads top-level keys one by one and
+  // serializeWorkspace names every key, neither has `windowPages`, so rc2 drops it on open + save. Each window keeps its own saved view, so
+  // only the page (rebuilt from the saved figure entries and datasets) is lost, exactly as before the key existed; nothing is replayed more
+  // widely. Not gated, so no v10 rung entry.
+  windowPages: S,
 };
 
 /** Every classification map by type name (the test's ratchet reads this). */
