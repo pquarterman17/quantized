@@ -140,7 +140,7 @@ def _box(y: str, kind: str = "box") -> dict[str, str]:
 @pytest.mark.parametrize(
     ("template", "kind"),
     [("Box", "box"), ("BOX+DATA+", "box"), ("Violin", "violin"), ("ViolinDat", "violin"),
-     ("ColumnSca", "strip")],
+     ("ColumnSca", "strip"), ("HalfVioli", "half_violin"), ("BeforeAft", "paired")],
 )
 def test_box_family_kind_from_the_page_template(template: str, kind: str) -> None:
     b = _MAGIC + _graph_page("Graph1", template)
@@ -158,6 +158,21 @@ def test_unnamed_box_kind_fails_closed(template: str) -> None:
     (out,) = apply_stat_kinds(figs, b)
     assert out["curves"] == [] and out["legend_labels"] == []
     assert [n["reason"] for n in out["curve_sheet_omitted"]] == [BOX_KIND_NOT_DECODED]
+
+
+@pytest.mark.parametrize("n", [1, 3])
+def test_paired_page_of_other_than_two_columns_is_omitted(n: int) -> None:
+    b = _MAGIC + _graph_page("Graph1", "BeforeAft")
+    curves = [_box(y) for y in "BCD"[:n]]
+    (out,) = apply_stat_kinds([{"name": "Graph1", "curves": curves}], b)
+    assert out["curves"] == []
+    assert {x["reason"] for x in out["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+
+
+def test_half_violin_page_keeps_every_column() -> None:
+    b = _MAGIC + _graph_page("Graph1", "HalfVioli")
+    (out,) = apply_stat_kinds([{"name": "Graph1", "curves": [_box(y) for y in "BCD"]}], b)
+    assert [c["plotType"] for c in out["curves"]] == ["half_violin"] * 3
 
 
 def test_mixed_layer_omits_its_rowless_curves() -> None:
@@ -321,16 +336,26 @@ def _specimen(name: str) -> Path:
 
 
 @pytest.mark.realdata
-@pytest.mark.parametrize("name", ["split_violin", "half_violin"])
-def test_realdata_split_and_half_violin_are_not_a_plain_violin(name: str) -> None:
+def test_realdata_split_violin_stays_left_out() -> None:
     """Origin reads 206 for box, violin, half violin and split violin alike
     (``oracle.json`` ``plot_type``); only the template tells them apart. The
     split violin's page token is ``ViolinSpl`` (matched by the old
-    ``(?i)violin``) and the half violin's ``HalfVioli``: neither is a violin
-    quantized draws, so both are left out (F-128)."""
-    (fig,) = [f for f in _figures(_specimen(name)) if f.get("name") == "Graph1"]
+    ``(?i)violin``). Its specimen (two columns, no group column) is drawn by
+    Origin as a full violin per column, so the split itself is not readable:
+    left out (F-128, F-130)."""
+    (fig,) = [f for f in _figures(_specimen("split_violin")) if f.get("name") == "Graph1"]
     assert fig["curves"] == []
     assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize(("name", "kind"), [("half_violin", "half_violin"), ("paired", "paired")])
+def test_realdata_half_violin_and_paired_specimens(name: str, kind: str) -> None:
+    """``HalfVioli`` / ``BeforeAft`` pages read 206 over COM (``oracle.json``):
+    both keep their two columns B, C against no X, tagged with their kind (F-130)."""
+    (fig,) = [f for f in _figures(_specimen(name)) if f.get("name") == "Graph1"]
+    assert [(c["x"], c["y"], c["plotType"]) for c in fig["curves"]] == [("", "B", kind), ("", "C", kind)]
+    assert not fig.get("curve_sheet_omitted")
 
 
 @pytest.mark.realdata

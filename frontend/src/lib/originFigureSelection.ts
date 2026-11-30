@@ -139,7 +139,7 @@ export function figureSelectionState(
   return { xKey: null, yKeys: failClosed ? [] : null, seriesStyles: {}, seriesLabels: {} };
 }
 /** The Stat Stage view for a figure whose every curve is an Origin
- *  histogram, box, violin or strip plot of one kind (`OriginCurve.plotType`):
+ *  histogram, box, violin, half violin, paired or strip plot of one kind (`OriginCurve.plotType`):
  *  a histogram of the first curve's column, or one box / violin / strip per
  *  plotted column (no group column: the stage's per-plotted-channel fallback,
  *  the channels `figureChannelSelection` picks). `{}` for any other figure.
@@ -156,17 +156,19 @@ export function figureStatState(
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const letters = Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(String) : [];
   if (figure.bar_layout && mode === "column") return figureBarState(figure, curves, meta, letters, ds);
-  if (mode !== "histogram" && mode !== "box" && mode !== "violin" && mode !== "strip") return {};
+  const stat = mode === "half_violin" ? "sideviolin" : mode; // Origin's half violin = the stage's half side violin
+  if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired") return {};
   const y = curves[0].y;
   const value = y === String(meta.x_column_name ?? "") ? -1 : letters.indexOf(y);
   if (value === -1 && y !== String(meta.x_column_name ?? "")) return {};
   const cols: StatCols = { group: null, group2: null, value, facet: null, color: null };
   // A histogram of several columns (the importer proved a plain Hist page of one book): the first
   // column is the value, the others are the stage's "+ columns" (`StatPicks.histCols`), overlaid.
-  const more = mode === "histogram" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
+  const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  return { statMode: true, statPicks: { mode, ...histCols, cols: statColRefs(ds, cols) } };
+  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : {};
+  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
