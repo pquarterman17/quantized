@@ -144,8 +144,12 @@ describe("a worksheet whose group B is a sidecar text column", () => {
   it("accepts a text column for group A as well, and refuses a stale or misaligned one", () => {
     expect(pairsFromSheet({ ...CSV, excludedRows: [3] }, -3, -2, 1)).toMatchObject([{ a: "x", b: "B", p: 0.0004 }, { a: "y", b: "C" }, { a: "z", b: "C" }]);
     expect(pairsFromSheet(CSV, 0, -9, 1)).toEqual({ error: expect.stringContaining("no longer exists") });
+    // A column LONGER than the sheet cannot be read row for row; one that merely STOPS early (F-180) is read
+    // with blanks past its end, so the first row without a group B is named, as any empty cell is.
+    const long: Dataset = { ...CSV, data: { ...CSV.data, metadata: { text_columns: { B: ["B", "C", "C", "C", "C"] } } } };
+    expect(pairsFromSheet(long, 0, -2, 1)).toEqual({ error: expect.stringContaining("does not line up") });
     const short: Dataset = { ...CSV, data: { ...CSV.data, metadata: { text_columns: { B: ["B"] } } } };
-    expect(pairsFromSheet(short, 0, -2, 1)).toEqual({ error: expect.stringContaining("does not line up") });
+    expect(pairsFromSheet(short, 0, -2, 1)).toEqual({ error: "Row 2: group A or B is empty" });
   });
 });
 

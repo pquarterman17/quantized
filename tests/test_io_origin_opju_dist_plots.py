@@ -156,11 +156,11 @@ def test_realdata_stacked_histogram_specimen_and_corpus_pages_stay_left_out(
 
 
 @pytest.mark.realdata
-@pytest.mark.parametrize("name", ["pareto", "lollipop"])
-def test_realdata_pareto_and_lollipop_stay_left_out(name: str) -> None:
-    """Pareto (two layers, a derived sheet, a cumulative line on a second axis) and lollipop
-    (a text category X on a scatter) have no proven mapping onto a Stat mode (F-139, F-140)."""
-    fig = _graph1(name)
+def test_realdata_lollipop_stays_left_out() -> None:
+    """Lollipop (a text category X on an axes-exchanged scatter, dots only in Origin's picture)
+    has no proven mapping onto the Stat lollipop (F-140, F-183). The Pareto page, left out here
+    until F-181, is mapped: ``test_io_origin_opju_pareto.py``."""
+    fig = _graph1("lollipop")
     assert fig["curves"] == []
     assert fig["curve_sheet_omitted"]
 

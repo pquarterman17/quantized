@@ -270,7 +270,9 @@ def _unbound_reason(
     if y not in values:
         return "column_not_imported"
     pie_labels = x in text_x and curve.get("plotType") == "pie"
-    if x and x != x_name and x not in values and not pie_labels:
+    # ``apply_pareto`` tags a curve only after proving its X is a text column of this sheet
+    pareto_labels = curve.get("plotType") == "pareto"
+    if x and x != x_name and x not in values and not pie_labels and not pareto_labels:
         return "x_not_imported"  # the sheet's X (often a text column) is not imported
     return ""
 
