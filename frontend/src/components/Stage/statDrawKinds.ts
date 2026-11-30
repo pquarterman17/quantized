@@ -6,11 +6,11 @@
 import type { StatMode } from "../../lib/statstage";
 import type { StatDrawData } from "./statRender";
 
-export type PlainDraw = Extract<StatDrawData, { mode: "qq" | "histogram" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" }>;
+export type PlainDraw = Extract<StatDrawData, { mode: "qq" | "histogram" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" | "pareto" }>;
 
 export function isPlainDraw(d: StatDrawData): d is PlainDraw {
   const m = d.mode;
-  return m === "qq" || m === "histogram" || m === "cdf" || m === "marginal" || m === "ridgeline" || isDist3(m);
+  return m === "qq" || m === "histogram" || m === "cdf" || m === "marginal" || m === "ridgeline" || m === "pareto" || isDist3(m);
 }
 
 const isDist3 = (m: string) => m === "sideviolin" || m === "paired" || m === "lollipop";

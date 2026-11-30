@@ -48,7 +48,7 @@ import type { StatStageSeed } from "../../store/useApp";
 /** The item 20 modes' options (marginal strips and size column, ridgeline overlap / bandwidth / per-ridge scale, half / split
  *  violin, paired CI, lollipop, stacked histogram), with their defaults. */
 export type Dist2Picks = Required<
-  Pick<StatPicks, "marginal" | "ridgeOverlap" | "ridgeBw" | "violinSide" | "pairedCi" | "lollipopStat" | "lollipopSort" | "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "histSplit" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared" | "ridgeEach" | "marginalSplit">
+  Pick<StatPicks, "marginal" | "ridgeOverlap" | "ridgeBw" | "violinSide" | "pairedCi" | "lollipopStat" | "lollipopSort" | "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "histSplit" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared" | "ridgeEach" | "marginalSplit" | "paretoSum" | "paretoTable">
 > & Pick<StatPicks, "marginalSize" | "marginalColor"> & {
   /** The opt-in marginal bin width and ridgeline colours / legend / x title, validated (`lib/statDist2Extra`); change it with `setDist2Extra`. */
   extra: Dist2Extra;
@@ -250,7 +250,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
       violinMarks: picks.violinMarks ?? "none", pairedDirection: picks.pairedDirection ?? false,
       lollipopHoriz: picks.lollipopHoriz ?? false, histSplit: picks.histSplit ?? false,
       violinMean: picks.violinMean ?? false, violinRain: picks.violinRain ?? false, pairedTol: picks.pairedTol ?? 0,
-      histPercent: picks.histPercent ?? false, lollipopWhisker: picks.lollipopWhisker ?? "none", lollipopCaps: picks.lollipopCaps ?? false, ridgeShared: picks.ridgeShared ?? false,
+      histPercent: picks.histPercent ?? false, lollipopWhisker: picks.lollipopWhisker ?? "none", lollipopCaps: picks.lollipopCaps ?? false, ridgeShared: picks.ridgeShared ?? false, paretoSum: picks.paretoSum ?? false, paretoTable: picks.paretoTable ?? false,
       ridgeEach: picks.ridgeEach ?? false, marginalSplit: picks.marginalSplit ?? false, marginalSize: picks.marginalSize, marginalColor: picks.marginalColor,
       extra,
     },

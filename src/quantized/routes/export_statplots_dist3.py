@@ -121,6 +121,18 @@ class LollipopOptions(BaseModel):
         return self
 
 
+class ParetoOptions(BaseModel):
+    """``kind="pareto"``: ``labels`` is one category per row, ``data`` one value per row (empty
+    when ``count``: the rows are counted); the table under the axis is opt-in."""
+
+    type: Literal["pareto"]
+    count: bool = True
+    table: bool = False
+    bar_color: str | None = Field(default=None, max_length=32)  # the canvas' seriesColor(0)
+    line_color: str | None = Field(default=None, max_length=32)  # seriesColor(1)
+    right_label: str = Field(default="Cumulative %", max_length=80)
+
+
 class StackOptions(BaseModel):
     """``kind="histogram"`` of several columns: stack the series on the shared bins."""
 
@@ -162,12 +174,16 @@ class RidgePanelOptions(BaseModel):
 
 
 Dist3Options = Annotated[
-    SideViolinOptions | PairedOptions | LollipopOptions | StackOptions | RidgePanelOptions,
+    SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
+    | RidgePanelOptions,
     Field(discriminator="type"),
 ]
 
-Dist3Model = SideViolinOptions | PairedOptions | LollipopOptions | StackOptions | RidgePanelOptions
-_KIND = {"sideviolin": "sideviolin", "paired": "paired", "lollipop": "lollipop",
+Dist3Model = (
+    SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
+    | RidgePanelOptions
+)
+_KIND = {"sideviolin": "sideviolin", "paired": "paired", "lollipop": "lollipop", "pareto": "pareto",
          "stack": "histogram", "ridgeline": "ridgeline"}
 # Kinds whose ``data`` is a list of lists (one per group / column).
 LISTED_KINDS = ("box", "violin", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired",

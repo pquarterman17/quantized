@@ -3,7 +3,7 @@
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
 // (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V046, the top rung.
 
-import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX } from "./workspaceValueGates";
+import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -100,4 +100,7 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // The Stat marginal bin width and ridgeline colours / legend / x title (ONE object): rc2's sanitizeStatPicks keeps listed keys only
   // (MEASURED: `git show v0.46.0-rc2:frontend/src/lib/plotviewSanitize.ts`), so it drops them and the plot reopens on the named rule.
   "StatPicks.dist2Extra",
+  // Pareto mode: v0.46.0-rc2's sanitizeStatPicks drops the unknown mode and both keys. The mode VALUE is gated (STAT_MODE_PARETO),
+  // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
+  STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
 ])
