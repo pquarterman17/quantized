@@ -55,7 +55,7 @@ from quantized.routes._global_stalled import (
     flag_members,
     flag_single,
 )
-from quantized.routes._global_starts import held_rows, resolve_start_rows
+from quantized.routes._global_starts import check_held_shared_starts, held_rows, resolve_start_rows
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
 
@@ -285,6 +285,7 @@ def _checked(req: GlobalFitRequest) -> _Problem:
         if prob.members is None:
             groups = share_groups(prob.constraints, prob.names, len(prob.series))
             _check_held(prob, groups)
+            check_held_shared_starts(req.p0, req.fixed, groups, prob.names)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return prob

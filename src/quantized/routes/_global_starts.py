@@ -13,7 +13,13 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-__all__ = ["held_rows", "resolve_member_start", "resolve_start_rows", "spec_typed"]
+__all__ = [
+    "check_held_shared_starts",
+    "held_rows",
+    "resolve_member_start",
+    "resolve_start_rows",
+    "spec_typed",
+]
 
 
 def held_rows(fixed: Sequence[Any] | None, k: int, n: int) -> list[list[bool]]:
@@ -78,3 +84,34 @@ def spec_typed(spec: Any) -> bool:
         return False
     held = spec.fixed or [False] * len(spec.p0)
     return any(v is not None and not (j < len(held) and held[j]) for j, v in enumerate(spec.p0))
+
+
+def check_held_shared_starts(
+    p0: Sequence[Any] | None,
+    fixed: Sequence[Any] | None,
+    groups: Sequence[dict[str, Any]],
+    names: Sequence[str],
+) -> None:
+    """Refuse a HELD shared parameter whose typed starts differ between its datasets.
+
+    A held value is the caller's value; a shared parameter has one slot, so two
+    different typed starts have no single meaning (the fit used to hold their
+    mean, a number nobody typed). One start for the whole parameter (a single
+    ``p0`` vector, or the same value in every dataset's row) is accepted, and
+    so is none at all (every row null).
+    """
+    if p0 is None or not groups or not all(isinstance(v, list) for v in p0):
+        return
+    k, n = len(p0), len(names)
+    held = held_rows(fixed, k, n)
+    for g in groups:
+        j, ds = int(g["param_idx"]), [d for d in g["datasets"] if d < k]
+        if not ds or not all(held[d][j] for d in ds):
+            continue
+        starts = [p0[d][j] if j < len(p0[d]) else None for d in ds]
+        if any(v != starts[0] for v in starts):
+            raise ValueError(
+                f"{names[j]} is shared and held, but its start differs between datasets "
+                f"({', '.join('blank' if v is None else f'{v:g}' for v in starts)}); "
+                "give one value for it, since a held parameter keeps exactly the value you type"
+            )
