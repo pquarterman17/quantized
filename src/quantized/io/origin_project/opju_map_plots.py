@@ -25,6 +25,11 @@ Evidence (Origin 2026b Student COM, ``DataPlot::GetRangeString`` /
 with ``GetCoordinateType()`` 2 -- every one equal to the chain above. Real
 corpus: see ``ORIGIN_PLOT_TYPE_PARITY_PLAN`` item 7.
 
+* **Ternary contour** -- plot 243 on a ``Ternary*`` page: the plotted Z column
+  is the VALUE; X / Y come from its chain and the one other Z column on that
+  Y is the third composition (``ternary`` gets ``z``; ledger F-135). A polar
+  map (105 on a polar template) stays the matrix heatmap (F-136).
+
 The figure gets ``map`` (``{"book", "kind"[, "x", "y", "z"]}``) or
 ``ternary`` (``{"book", "a", "b", "c"}``) only when that plot is the layer's
 ONLY token: a map with XY overlays, a second map, a matrix book with more
@@ -64,6 +69,10 @@ MAP_SCALE_NOT_DECODED = "map_scale_not_decoded"
 MAP_NOT_DECODED = "map_plot_not_decoded"
 _TERNARY = ((re.compile(rb"(?i)ternary"), "ternary"),)
 _Z_CODE = 5
+# Z column fixed flags (offsets 37 / 38): (0x00, 0x60) on a column Origin
+# designated after the fact, (0x20, 0x61) on one made Z with its sheet
+# (``ternary_map`` specimen, ``designations.opju``); both are plain Z columns.
+_Z_FLAGS = ((0x00, 0x60), (0x20, 0x61))
 
 
 @dataclass(frozen=True)
@@ -117,7 +126,7 @@ def map_ids(b: bytes, pages: Sequence[tuple[int, str]]) -> MapIds:
                     unnamed.append(cid)
                 continue
             named = True
-            if code == _Z_CODE and flags == (0x00, 0x60):
+            if code == _Z_CODE and flags in _Z_FLAGS:
                 z[cid] = (page, name, assoc)
             elif code in (0, 3):
                 cols[cid] = (page, name, assoc, code)
@@ -142,6 +151,34 @@ def _xyz(ids: MapIds, cid: int, off_sheet: Mapping[int, str]) -> tuple[str, str,
     return zc[0], xc[1], yc[1], zc[1]
 
 
+def _ternary_value(ids: MapIds, cid: int, off_sheet: Mapping[int, str]) -> dict[str, str] | None:
+    """A ternary CONTOUR's ``{book, a, b, c, z}``: ``cid`` is the plotted VALUE
+    column (Z), its Y / X come from the association chain, and the third
+    composition column is the ONE other Z column on the same Y (``ternary_map``
+    specimen: X, Y, Z, Z-value; Origin's axes read A, B, C and the colour bar
+    the value). Any other shape fails closed."""
+    zc = ids.z.get(cid)
+    if zc is None or cid in off_sheet:
+        return None
+    abc = _xyz(ids, cid, off_sheet)  # (book, X, Y, value): the chain, value last
+    if abc is None:
+        return None
+    others = [
+        (k, v)
+        for k, v in ids.z.items()
+        if k != cid and v[0] == zc[0] and v[2] == zc[2] and k not in off_sheet
+    ]
+    if len(others) != 1:
+        return None
+    return {"book": abc[0], "a": abc[1], "b": abc[2], "c": others[0][1][1], "z": abc[3]}
+
+
+def _is_ternary_page(b: bytes, page: tuple[int, str], cache: dict[str, bool]) -> bool:
+    if "t" not in cache:
+        cache["t"] = page_layer_kind(b, page[0], page[1], _TERNARY) == "ternary"
+    return cache["t"]
+
+
 def layer_map(
     b: bytes,
     start: int,
@@ -157,6 +194,7 @@ def layer_map(
     plain = 0  # tokens that are not a map plot
     undecoded = False
     ternary: bool | None = None
+    cache: dict[str, bool] = {}
     for m in tokens:
         cid = token_id(b, m)
         rec = opju_style_record(b, m.start() + 3)
@@ -166,6 +204,12 @@ def layer_map(
                 found.append({"map": {"book": ids.matrix[cid], "kind": MATRIX_KINDS[pt]}})
             else:
                 undecoded = True
+        elif pt == XYZ_CONTOUR and page is not None and _is_ternary_page(b, page, cache):
+            tv = None if cid is None else _ternary_value(ids, cid, off_sheet)
+            if tv is None:
+                undecoded = True
+            else:
+                found.append({"ternary": tv})
         elif pt == XYZ_CONTOUR:
             xyz = None if cid is None else _xyz(ids, cid, off_sheet)
             if xyz is None:

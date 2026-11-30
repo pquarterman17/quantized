@@ -19,6 +19,8 @@ export interface OriginTernarySpec {
   a: string;
   b: string;
   c: string;
+  /** A ternary contour's value column (colour); absent on a scatter / line ternary. */
+  z?: string;
 }
 
 /** An Origin pie / doughnut layer (io/origin_project/opju_pie.py): wedge
