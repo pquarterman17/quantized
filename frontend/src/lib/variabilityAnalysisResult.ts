@@ -2,7 +2,7 @@ import type { NestedAnovaResponse, VarianceComponentsResponse, VariabilitySummar
 import { ANALYSIS_RESULT_VERSION, INLINE_TABLE_LIMITS, type AnalysisResult, type AnalysisResultTable } from "./analysisResult";
 import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { fmtNum } from "./format";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 
 export interface VariabilityRecipe {
@@ -114,6 +114,8 @@ export function variabilityAnalysisResult(
   recipe: VariabilityRecipe,
   snapshot: VariabilitySnapshot,
   createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const bounded = boundedTables(variabilityResultTables(snapshot));
   const grandN = finite(snapshot.summary.grand_n);
@@ -160,7 +162,7 @@ export function variabilityAnalysisResult(
         "n2 coefficient": finite(snapshot.varComp.n2_coefficient),
       } : {}),
     },
-    parameters: { recipe: { ...recipe }, [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined }) },
+    parameters: { recipe: { ...recipe }, [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined, ...(view ? { views: [view] } : {}) }) },
     tables: bounded.tables, warnings, createdAt,
   };
 }

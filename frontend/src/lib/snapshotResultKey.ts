@@ -17,6 +17,7 @@
 import type { AnalysisResult } from "./analysisResult";
 import { committedOutputKey, type CommitSettings } from "./committedOutput";
 import { readRecordedRowRange, ROW_RANGE_PARAM, withRowRange } from "./inputRowRange";
+import { readRecordedXRange, withXRange, X_RANGE_PARAM, type RecordedXRange } from "./savedXRange";
 import type { RowRange } from "./rowRange";
 import { distributionRecipe, type DistributionRecipe } from "./distributionAnalysisResult";
 import { fitModelRecipe, termKey, type FitModelRecipe } from "./fitModelRecipe";
@@ -118,8 +119,10 @@ function savedQuestion(result: AnalysisResult): CommitSettings | null {
  *  byte-identical to `snapshotResultKey` alone. */
 export function rangedSnapshotKey<Q extends Record<string, unknown>>(
   producerId: string, sourceId: string, fingerprint: string, question: Q, range: RowRange | null | undefined,
+  /** The X window it was read under (Time series only); part of the key beside the rows. */
+  xRange?: RecordedXRange | null,
 ): string {
-  return snapshotResultKey(producerId, sourceId, fingerprint, withRowRange(question, range));
+  return snapshotResultKey(producerId, sourceId, fingerprint, withXRange(withRowRange(question, range), xRange));
 }
 
 /** The key a SAVED result occupies, or null when it cannot block a new save: a
@@ -131,5 +134,6 @@ export function savedSnapshotKey(result: AnalysisResult): string | null {
   const question = savedQuestion(result);
   // The window the result was saved under is part of its key (OG20); a malformed record reads as none.
   const range = readRecordedRowRange(result.parameters?.[ROW_RANGE_PARAM]);
-  return question ? rangedSnapshotKey(result.producer.id, sourceId, result.sourceFingerprint, question, range) : null;
+  const xRange = readRecordedXRange(result.parameters?.[X_RANGE_PARAM]);
+  return question ? rangedSnapshotKey(result.producer.id, sourceId, result.sourceFingerprint, question, range, xRange) : null;
 }

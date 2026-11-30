@@ -143,6 +143,8 @@ export function useTimeSeries(): TimeSeriesState {
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
       settings: { tab, col, allowIrregular: opts.allowIrregular, options: optionsOf[tab] },
       name, data, xKey: null, yChannel: col, quiet: true,
+      // The rows the tool read under its range, not the whole analysis view.
+      ...(inputs.ok && item ? { views: [inputs.data] } : {}),
     });
     if (outcome.kind === "refused") setError(outcome.reason);
     else setDone(outcome.kind === "existing" ? `"${name}" is already added; nothing was duplicated.` : `Added "${name}".`);

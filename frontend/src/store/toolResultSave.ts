@@ -23,7 +23,7 @@ export function publishTimeSeriesResult(source: Dataset, recipe: TimeSeriesRecip
   return publishSnapshotResult({
     producerId: TIME_SERIES_RESULT, noun: "time-series result", source, question: timeSeriesQuestion(recipe),
     changedMessage: "the time-series source changed or its full worksheet is not loaded; run again before saving",
-    build: (id, live) => timeSeriesAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => timeSeriesAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }
 
