@@ -28,6 +28,10 @@ export const DEFAULT_INSET_AT: InsetView["at"] = [0.58, 0.48, 0.36, 0.34];
 /** A saved placement clamped into the frame (the eager `.dwk` sanitizer only
  *  checks it is finite with a positive size): each side in [0, 1], at least
  *  5% wide and tall. The screen and the export both place by this. */
+/** Who owns a saved inset window: the Stat kind it was zoomed on (`InsetView.stat`), or null for the flat plot.
+ *  The one ownership rule: `statInset.ownWindow` (a Stat kind) and the flat magnifier (`InsetPlot`) both read it. */
+export const insetOwner = (saved: InsetView | null | undefined): string | null => saved?.stat ?? null;
+
 export function clampAt(at: InsetView["at"] | null | undefined): InsetView["at"] {
   if (!at) return [...DEFAULT_INSET_AT];
   const [l, t, w, h] = at.map((n) => Math.min(1, Math.max(0, n)));

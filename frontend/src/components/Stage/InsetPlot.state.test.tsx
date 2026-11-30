@@ -102,6 +102,12 @@ describe("the magnifier inset's view state", () => {
     expect(useApp.getState().inset).toMatchObject({ yZoom: false, at: [...DEFAULT_INSET_AT], lines: true });
   });
 
+  it("does not inherit a window a Stat kind zoomed (the flat plot seeds instead)", () => {
+    useApp.setState({ inset: { ...saved, stat: "histogram" } });
+    render(<InsetPlot payload={payload} />);
+    expect(plots[0].setCalls).toEqual([["x", 20.5, 29.5]]); // not 15..25, and no stat-plot y zoom
+  });
+
   it("reopens on the saved region, including a zoomed y", () => {
     useApp.setState({ inset: saved });
     render(<InsetPlot payload={payload} />);
