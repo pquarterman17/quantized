@@ -76,6 +76,8 @@ export interface OriginFigure {
   y2_title?: string;
   /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
   plot_title?: string;
+  /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */
+  show_legend?: boolean;
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
    *  a `\l(n)` swatch marker) — resolved to the bound curve's display name by
