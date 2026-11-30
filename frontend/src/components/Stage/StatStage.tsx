@@ -69,6 +69,8 @@ const BAR_STACK_OPTIONS: { value: "grouped" | "stacked" | "percent"; label: stri
   { value: "percent", label: "100 %" },
 ];
 
+const EXPORT_FORMATS = ["pdf", "svg", "png"].map((f) => ({ value: f, label: f.toUpperCase() }));
+
 export default function StatStage() {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
@@ -125,11 +127,12 @@ export default function StatStage() {
   const dockOpen = categorical && showSummary;
   const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
   const [exporting, setExporting] = useState(false);
+  const [exportFmt, setExportFmt] = useState("pdf"); // the format the ⤓ Export button sends (vector PDF stays the default)
 
   async function onExport() {
     setExporting(true);
     try {
-      const done = await st.exportFigure("pdf");
+      const done = await st.exportFigure(exportFmt);
       useApp.getState().setStatus(done ? "exported statistical-plot figure" : "export cancelled");
     } catch (e) {
       useApp.getState().setStatus(e instanceof Error ? e.message : "export failed");
@@ -310,14 +313,21 @@ export default function StatStage() {
         <StatParetoControls st={st} />
 
         <span className="qzk-tool-sep" />
+        <Select
+          aria-label="export format"
+          options={EXPORT_FORMATS}
+          value={exportFmt}
+          onChange={(e) => setExportFmt(e.target.value)}
+          title="PDF and SVG are vector; PNG is a raster image"
+        />
         <Button
           size="sm"
           disabled={(!st.draw && !st.drawFacets) || exporting}
           onClick={() => void onExport()}
           title={
             st.drawFacets
-              ? "Render this facet grid server-side and download it (PDF)"
-              : "Render this plot server-side and download it (PDF)"
+              ? `Render this facet grid server-side and download it (${exportFmt.toUpperCase()})`
+              : `Render this plot server-side and download it (${exportFmt.toUpperCase()})`
           }
         >
           ⤓ Export
