@@ -15,6 +15,7 @@
 import type { FlatLibraryNode, LibraryNode } from "../../lib/libraryHierarchy";
 import { figureLayerFamily } from "../../lib/originFigures";
 import { useApp } from "../../store/useApp";
+import { arrangementsNow } from "../../store/windowArrangementsLazy";
 import { focusedWindowGuardsAgainst } from "../../store/windowOpenGuard";
 
 /** Figures audit B1: how a Library OPEN applies an Origin graph. Applying
@@ -31,6 +32,15 @@ export function originFigureOpenOpts(entryId: string): { newWindow: true } | und
   const overlays = s.datasets.filter((d) => family.has(String((d.data.metadata ?? {}).origin_overlay_source ?? "")));
   const ids = [entry.datasetId ?? "", ...entry.siblingIds, ...overlays.map((d) => d.id)];
   return focusedWindowGuardsAgainst(s, ids) ? { newWindow: true } : undefined;
+}
+
+/** A Library OPEN of an Origin graph. A graph window already open on its own spatial page is brought forward (a minimized
+ *  one restored) instead of opening a second copy; otherwise the apply and its new-window rule above. A page is found by
+ *  the graph window it was applied from, so a window rebound to other data no longer counts. */
+export function openOriginFigure(entryId: string): void {
+  const s = useApp.getState();
+  // `arrangementsNow` is null until a page has ever been made: then no window shows one.
+  if (!arrangementsNow()?.focusOpenPage(s, entryId)) s.applyOriginFigure(entryId, originFigureOpenOpts(entryId));
 }
 
 /** Record L0.6's remembered child for `workbookId` — a no-op when the node
@@ -136,7 +146,7 @@ export function openLibraryNode(node: LibraryNode): void {
       s.openFromLibrary(node.entityId); // re-audit #11: an Origin sheet's open plots it too
       break;
     case "origin-figure":
-      s.applyOriginFigure(node.entityId, originFigureOpenOpts(node.entityId));
+      openOriginFigure(node.entityId);
       break;
     case "editable-figure":
       s.openEditableFigure(node.entityId);

@@ -24,6 +24,7 @@
 import { useState } from "react";
 import { plural } from "../../lib/plural";
 
+import FigureHint from "./FigureHint";
 import { WORKBOOK_DND } from "./dnd";
 import { openLibraryNode } from "./libraryOpen";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
@@ -172,6 +173,7 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
           Origin book
         </span>
       )}
+      <FigureHint node={node} expanded={expanded} treeItem={treeItem} />
       <span
         className="qzk-group-count"
         title={`${worksheetCount} worksheet${plural(worksheetCount)}`}

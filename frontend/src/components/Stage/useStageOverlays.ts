@@ -3,7 +3,7 @@
 // cohesive group when the colour gradient added a line there (gap audit 4),
 // plus the Curve Fit's initial-guess preview, folded onto the drawn payload.
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { previewShifted, withFitPreview } from "../../lib/fitPreviewCurve";
 import { useFitPreviewCurve } from "../../lib/fitPreviewSlot";
@@ -41,4 +41,11 @@ export function useDrawnRefLines<T extends { id: string }>(own: T[], datasetId: 
     return e && e.datasetId === datasetId ? e.lines : null;
   });
   return useMemo(() => (edges?.length ? [...own, ...(edges as unknown as T[])] : own), [own, edges]);
+}
+
+/** A reference line's drag commit: a range edge goes to the range section's own handler (store/rangeEdges.moveEdge),
+ *  every other line to the document's `updateRefLine` (one undo entry). */
+export function useRefLineMove(): (id: string, value: number) => void {
+  const update = useApp((s) => s.updateRefLine);
+  return useCallback((id, value) => { if (!useRangeEdges.getState().moveEdge?.(id, value)) update(id, value); }, [update]);
 }

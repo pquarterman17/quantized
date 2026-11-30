@@ -15,7 +15,7 @@ import type { Dataset } from "../../lib/types";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { useStageSeriesCycle } from "./useStageSeriesCycle";
 import { useFocusedRampedStyles } from "./useSeriesRamp";
-import { useDrawnRefLines, useFitPreviewPayload, useStageOverlays } from "./useStageOverlays";
+import { useDrawnRefLines, useFitPreviewPayload, useRefLineMove, useStageOverlays } from "./useStageOverlays";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useFocusedWindowChrome } from "./useFocusedWindowChrome";
 import { usePointLabelLayout } from "./usePointLabelLayout";
@@ -80,7 +80,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
   const wheelZoom = useApp((s) => s.wheelZoom);
   const refLines = useDrawnRefLines(useApp((s) => s.refLines), active?.id);
-  const updateRefLine = useApp((s) => s.updateRefLine);
+  const moveRefLine = useRefLineMove();
   const annotations = useApp((s) => s.annotations);
   const shapes = useApp((s) => s.shapes);
   const regionShades = useApp((s) => s.regionShades);
@@ -310,7 +310,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         yAxisLabel={yAxisLabel}
         y2AxisLabel={y2AxisLabel}
         refLines={refLines}
-        onRefLineMove={updateRefLine}
+        onRefLineMove={moveRefLine}
         annotations={annotations}
         annotationEdit={annotationEdit}
         axisLabelEdit={axisLabelEdit}

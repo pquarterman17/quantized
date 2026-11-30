@@ -7,6 +7,6 @@ export function publishDistributionResult(source: Dataset, recipe: DistributionR
   return publishSnapshotResult({
     producerId: "distribution-analysis", noun: "Distribution result", source, question: distributionQuestion(recipe),
     changedMessage: "the Distribution source changed or its full worksheet is not loaded; wait for the current analysis before saving",
-    build: (id, live) => distributionAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => distributionAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }

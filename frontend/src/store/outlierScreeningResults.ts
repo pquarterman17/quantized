@@ -11,6 +11,6 @@ export function publishOutlierScreeningResult(
   return publishSnapshotResult({
     producerId: "outlier-screening", noun: "outlier-screening result", source, question: outlierQuestion(recipe),
     changedMessage: "the outlier-screening source changed or its full worksheet is not loaded; run the current screen before saving",
-    build: (id, live) => outlierScreeningAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => outlierScreeningAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }

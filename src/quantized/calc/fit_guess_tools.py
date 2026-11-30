@@ -104,6 +104,38 @@ def _initial_simplex(theta: FloatArray, points: FloatArray) -> FloatArray:
     return np.asarray(simplex, dtype=float)
 
 
+# A Nelder-Mead run whose best residual improved by less than this (relative) over ``stall``
+# iterations in a row has converged for the purpose of choosing a start.
+STALL_TOL = 1e-9
+
+
+def _stall_guard(
+    score: Callable[[FloatArray], tuple[FloatArray | None, float]], stall: int
+) -> tuple[Callable[[FloatArray], float], Callable[[FloatArray], None] | None]:
+    """The Nelder-Mead objective and, when ``stall`` > 0, a callback that stops a stalled run."""
+    best = [math.inf]  # lowest residual seen
+    mark = [math.inf]  # lowest residual at the last iteration that counted as an improvement
+    idle = [0]
+
+    def objective(t: FloatArray) -> float:
+        ssr = score(np.asarray(t, dtype=float))[1]
+        best[0] = min(best[0], ssr)
+        return ssr
+
+    if stall <= 0:
+        return objective, None
+
+    def callback(_xk: FloatArray) -> None:
+        if best[0] < mark[0] * (1.0 - STALL_TOL):
+            mark[0], idle[0] = best[0], 0
+            return
+        idle[0] += 1
+        if idle[0] >= stall:
+            raise StopIteration
+
+    return objective, callback
+
+
 def varpro(
     design: Design,
     y: FloatArray,
@@ -116,6 +148,7 @@ def varpro(
     starts: int = 1,
     distinct: Callable[[FloatArray], bool] | None = None,
     good_enough: float | None = None,
+    stall: int = 0,
 ) -> tuple[FloatArray, FloatArray] | None:
     """Best ``(theta, linear_coefs)`` over ``grid``, optionally NM-polished.
 
@@ -136,6 +169,10 @@ def varpro(
     ``good_enough`` is a residual (sum of squares) at the data's own noise floor: once a polished
     start reaches it, the remaining starts are skipped (the first start is always polished), as
     no other basin can fit meaningfully better. None polishes every start.
+    ``stall`` > 0 ends a Nelder-Mead run once that many iterations in a row improved its best
+    residual by less than ``STALL_TOL`` (relative): a run on a flat valley otherwise spends all
+    ``max_iter`` iterations moving the residual by one part in 1e12. 0 runs to the usual
+    tolerances.
     """
 
     def score(theta: FloatArray) -> tuple[FloatArray | None, float]:
@@ -165,9 +202,10 @@ def varpro(
         for k in picks:
             theta = points[k]
             for _pass in range(2 if starts > 1 else 1):
+                objective, callback = _stall_guard(score, stall)
                 res = minimize(
-                    lambda t: score(np.asarray(t, dtype=float))[1],
-                    theta, method="Nelder-Mead",
+                    objective,
+                    theta, method="Nelder-Mead", callback=callback,
                     options={"maxiter": max_iter, "xatol": 1e-10,
                              "fatol": 1e-14 * max(best, _EPS),
                              "initial_simplex": _initial_simplex(theta, points)},

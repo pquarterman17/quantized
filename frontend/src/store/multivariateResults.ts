@@ -20,6 +20,6 @@ export function publishMultivariateResult(
         ? "the multivariate outputs do not match the current columns and settings; wait for the current analysis before saving"
         : null;
     },
-    build: (id, live) => multivariateAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => multivariateAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }

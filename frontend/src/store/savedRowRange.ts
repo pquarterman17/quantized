@@ -23,6 +23,7 @@ import type { AnalysisSelection } from "../lib/analysisSelection";
 import { readRecordedRowRange, recordRowRange, rowRangeRecordRefusal, type RecordedRowRange, type SourceRowRange } from "../lib/inputRowRange";
 import { FIT_MODEL_PRODUCER } from "../lib/fitModelRecipe";
 import type { RowRange } from "../lib/rowRange";
+import { recordXRange, type RecordedXRange } from "../lib/savedXRange";
 import { CLUSTER_RESULT, TIME_SERIES_RESULT } from "../lib/toolResultKinds";
 import type { Dataset } from "../lib/types";
 import { rowRangeOn, toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
@@ -63,14 +64,16 @@ const selectionOfProducer = (producerId: string): AnalysisSelection | null | und
  *  never saved: it would reopen on every row. Set on a source's item, in the tool's own slot. */
 export const SELECTED_ROWS_REFUSAL = "These results read selected rows, which a saved result cannot record. Use a Rows range instead, or Whole data.";
 
-/** An X range is no window a saved result can record (the record holds worksheet rows): Time series, the one tool with
- *  both kinds, refuses the save under one. Set on a source's item, in the tool's own slot. */
+/** An X range is no window an output worksheet can record (its record holds worksheet rows). Time series, the one tool
+ *  with both kinds, records the window of a SNAPSHOT result in `parameters.xRange` (lib/savedXRange.ts), but its
+ *  "Add as worksheet" output refuses the save under one. Set on a source's item, in the tool's own slot. */
 export const X_RANGE_REFUSAL = "This result read an X range, which a saved result cannot record. Use a Rows range instead, or Whole data.";
 
 /** Why a result read under the producer's own slot cannot be saved at all (rows it cannot record), or null. */
 export const unrecordableRange = (producerId: string, sourceId: string): string | null => {
   const item = selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === sourceId);
-  return item?.rowIds ? SELECTED_ROWS_REFUSAL : item?.range ? X_RANGE_REFUSAL : null;
+  if (item?.rowIds) return SELECTED_ROWS_REFUSAL;
+  return item?.range && producerId !== TIME_SERIES_RESULT ? X_RANGE_REFUSAL : null;
 };
 
 export interface SavedRange {
@@ -98,10 +101,21 @@ function rangesFor(producers: ReadonlySet<string>, producerId: string, sources: 
   return { ranges, refusal: null };
 }
 
+/** The X window a Time series snapshot of `source` is saved under (its own slot), or null. Only that producer records one. */
+export function snapshotSaveXRange(producerId: string, source: Dataset): RecordedXRange | null {
+  if (producerId !== TIME_SERIES_RESULT) return null;
+  const item = selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === source.id);
+  return item?.range ? recordXRange(item.range, source.data.metadata?.["x_column_name"]) : null;
+}
+
 /** The range a snapshot result of `producerId` on `source` is saved under. */
-export function snapshotSaveRange(producerId: string, source: Dataset, what: string): { range: RecordedRowRange | null; refusal: string | null } {
+export function snapshotSaveRange(producerId: string, source: Dataset, what: string): { range: RecordedRowRange | null; xRange: RecordedXRange | null; refusal: string | null } {
   const { ranges, refusal } = rangesFor(RANGED_SNAPSHOT_PRODUCERS, producerId, [source], what);
-  return { range: ranges[0] ?? null, refusal };
+  const xRange = refusal ? null : snapshotSaveXRange(producerId, source);
+  // The two windows are exclusive in the tool (setting one clears the other); a slot holding both is not a window to record.
+  const shape = xRange && !(xRange.lo <= xRange.hi) ? `${what} cannot be saved: the X range runs From above To. Nothing was saved.`
+    : xRange && ranges[0] ? `${what} cannot be saved: it read both an X range and a row range. Use one, or Whole data.` : null;
+  return { range: ranges[0] ?? null, xRange: shape ? null : xRange, refusal: refusal ?? shape };
 }
 
 /** The ranges a committed output of `producerId` is saved under, one per source. */

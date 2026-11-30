@@ -312,6 +312,15 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       rect: { space: "map", axes: ["Field", "Temp"], x0: 1, x1: 4, y0: 2, y1: 5 },
     }];
   },
+  // A Time series result that read an X window records `parameters.xRange` (lib/savedXRange.ts). rc2 keeps the key and ignores it, so
+  // its "Edit / rerun" would reopen on every point: the file is v10, which rc2 refuses.
+  "AnalysisResult.parameters.xRange": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-x", name: "Time series", producer: { id: "time-series-analysis", label: "Time series", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-11-30T00:00:00.000Z",
+      parameters: { xRange: { lo: 2, hi: 8, xName: "t" } },
+    }];
+  },
   "Dataset.linkedCurves": (ws) => {
     ws.datasets.push({ ...dataset(ws, "a"), id: "g", name: "graph", linkedCurves: [{ datasetId: "c", xKey: null, yKey: 0, label: "R1" }] });
   },
@@ -496,7 +505,7 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
-    expect([...NEW_SINCE_V046].sort()).toEqual(["RoiDef.rect.space=map", "fitRange.rowIds"]);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -657,6 +666,18 @@ describe("forward compatibility with v0.34.0", () => {
     expect(kept.settings.fitRange.rowIds).toEqual([1, 5, 8]); // this build keeps the picks through a save and reopen
   });
 
+  it("AnalysisResult.parameters.xRange: a saved X window gates the file at v10, and this build keeps it through a save and reopen", () => {
+    const ws = load();
+    FEATURES["AnalysisResult.parameters.xRange"]!(ws);
+    const text = serializeWorkspace(ws);
+    expect(version(text)).toBe(10);
+    expect(featuresV046WouldDrop(JSON.parse(text))).toEqual(["AnalysisResult.parameters.xRange"]);
+    const back = parseWorkspace(text, VIEWPORT);
+    expect((back.analysisResults!.find((r) => r.id === "ar-x")!.parameters as { xRange: unknown }).xRange).toEqual({ lo: 2, hi: 8, xName: "t" });
+    const none = load();
+    expect(featuresV046WouldDrop(JSON.parse(serializeWorkspace(none)))).toEqual([]);
+  });
+
   it("the new per-series style keys stay v4: v0.34.0 carries them through unchanged", () => {
     const kept = Object.keys(SERIES_STYLE).filter((k) => SERIES_STYLE[k as keyof typeof SERIES_STYLE] === "kept-by-034");
     expect(kept.length).toBeGreaterThan(0);
@@ -734,7 +755,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt"]);
+    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -866,7 +887,7 @@ function populate(ws: LoadedWorkspace): void {
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true };
-  const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true };
+  const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
   const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } } };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];

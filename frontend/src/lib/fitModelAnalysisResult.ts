@@ -11,7 +11,7 @@ import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { FIT_MODEL_PRODUCER, type FitModelRecipe } from "./fitModelRecipe";
 import { fmtNum } from "./format";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import { boundedTables } from "./variabilityAnalysisResult";
 
 export { FIT_MODEL_PRODUCER, fitModelRecipe } from "./fitModelRecipe";
@@ -76,6 +76,8 @@ export function fitModelAnalysisResult(
   recipe: FitModelRecipe,
   snapshot: FitModelSnapshot,
   createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const { fit } = snapshot;
   const bounded = boundedTables(fitModelResultTables(snapshot));
@@ -109,7 +111,7 @@ export function fitModelAnalysisResult(
         ...(recipe.textDigest ? { textDigest: recipe.textDigest } : {}),
       },
       model: fit.model as unknown as AnalysisResultValue,
-      [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined }),
+      [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined, ...(view ? { views: [view] } : {}) }),
     },
     tables: bounded.tables, warnings, createdAt,
   };

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 
 import { clampAt, insetIndicator, movedAt, resizedAt, type PxRect } from "../../lib/inset";
 import type { InsetView } from "../../lib/plotview";
-import { resolveWindow, sourceFractions, zoomedWindow } from "../../lib/statInset";
+import { ownWindow, resolveWindow, sourceFractions, zoomedWindow } from "../../lib/statInset";
 import type { AxisLabelStyle } from "../../lib/types";
 import { type Accent, type Theme, useApp } from "../../store/useApp";
 import { insetDraw, statInsetDomain, statInsetMode } from "./statInsetDomain";
@@ -74,9 +74,10 @@ export default function StatInsetBox({ draw, theme, accent, legendFont }: Props)
 
   /** Write the shown window and placement over the saved inset (the flat inset's model). */
   const commit = (patch: Partial<InsetView>, label: string) => {
-    if (!win) return;
+    if (!win || !mode) return;
     const cur = saved;
-    const next: InsetView = { x: win.x, y: win.y, yZoom: false, at, lines, ...cur, ...patch };
+    // Only this kind's own window carries (`ownWindow`): another kind's x and y never ride along under this tag.
+    const next: InsetView = { yZoom: false, ...ownWindow(cur, mode), at: cur?.at ?? at, lines: cur?.lines ?? lines, x: win.x, y: win.y, stat: mode, ...patch };
     if (JSON.stringify(next) === JSON.stringify(cur)) return;
     recordHistory(label);
     useApp.setState({ inset: next });

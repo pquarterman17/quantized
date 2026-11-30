@@ -1,0 +1,138 @@
+// The Origin graph-window wire types (POST /api/import's `figures[]`): one recovered graph window and its decoded
+// curve->column bindings. Moved verbatim out of lib/types.ts for its size pin and re-exported from there, so no
+// importer changed.
+
+import type {
+  OriginCurveSheetNote,
+  OriginCurveSheetOmission,
+  OriginFigureFidelity,
+  OriginSavedPreview,
+} from "./originFidelityTypes";
+
+/** One graph window recovered from an Origin project — a plot-state snapshot:
+ *  axis ranges + log-scale heuristic, a loose source reference (Origin's graph
+ *  windows don't carry an exact curve->column selector, see
+ *  `docs/origin_re/opj_figures.md`), a curve count, and surviving annotation
+ *  text (titles, peak labels). Matched to an imported dataset client-side
+ *  (`lib/originFigures.resolveFigureDataset`). */
+/** One decoded curve->column binding of an Origin graph (`.opju` only —
+ *  opju_curves; 100% oracle-precision, partial recall, so a figure may carry
+ *  fewer curves than it really plots, or none). Letters are Origin column
+ *  short names ("A", "B", ...). */
+export interface OriginCurve {
+  book: string;
+  x: string;
+  y: string;
+  /** Plot style decoded from the curve's style record: "line" (Origin
+   *  plot:=200), "scatter" (plot:=201), or "line_symbol" (plot:=202).
+   *  Absent when the importer cannot recover it from the record — the default
+   *  trace then stands for any unrecognized plot type. */
+  style?: "line" | "scatter" | "line_symbol";
+  /** Origin's plot color as "#RRGGBB", decoded from the curve style record
+   *  (io/origin_project/curve_style_color.py: direct-RGB and classic-palette
+   *  ocolors). Absent for "auto/increment" colors and anything undecodable —
+   *  the palette default then stands, never a guessed color. */
+  color?: string;
+  /** Origin's symbol shape (gallery kinds 1-8 mapped to MarkerShape names:
+   *  square/circle/triangle/...). Absent when the plot has no symbols or the
+   *  kind is unmapped. */
+  symbol?: string;
+  /** Oracle-verified point sizes from the shared curve record's 1/500-pt
+   *  fields (92/92 exact across both containers). */
+  lineWidth?: number;
+  symbolSize?: number;
+  /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
+   *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
+   *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
+   *  no X column, `x` = "": opju_stat_plots.py). Absent for line/scatter and undecoded types. */
+  plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "marginal" | "pie";
+  rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
+}
+
+export interface OriginFigure {
+  name: string;
+  x_from: number;
+  x_to: number;
+  x_log: boolean;
+  y_from: number;
+  y_to: number;
+  y_log: boolean;
+  source_hint?: string;
+  n_curves: number;
+  coordinates?: "polar"; map?: import("./originMapSpec").OriginMapSpec; ternary?: import("./originMapSpec").OriginTernarySpec; bar_layout?: "grouped" | "stacked" | "percent"; pie?: import("./originMapSpec").OriginPieSpec; // bar_layout: Origin's several column series side by side / stacked (to 100 %) per X, the Stat Stage bar chart (opju_bar_kinds.py)
+  annotations: string[];
+  /** Positioned floating text (Origin Text objects) at DATA coordinates —
+   *  the text box's top-left corner, multi-line text "\n"-joined. Only
+   *  objects whose position decoded are listed (never guessed); the same
+   *  text also appears (per line) in `annotations`. Applied to the store's
+   *  plot `annotations` by applyOriginFigure. */
+  annotation_marks?: { text: string; x: number; y: number }[];
+  /** Origin's real axis titles, decoded from the graph's title text objects
+   *  (io/origin_project/figures.py). "" / absent = none decoded (the plot then
+   *  falls back to the data-derived label). Applied by applyOriginFigure. */
+  x_title?: string;
+  y_title?: string;
+  /** Secondary-Y axis title (double-Y graphs); decoded but not yet wired. */
+  y2_title?: string;
+  /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
+  plot_title?: string;
+  /** Per-curve legend labels (1-based curve order): either hand-edited
+   *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
+   *  a `\l(n)` swatch marker) — resolved to the bound curve's display name by
+   *  `resolveLegendTemplate` before it reaches `seriesLabels`, in
+   *  `figureChannelSelection` (curve-binding order, count-compatible prefix
+   *  only — see its doc) and the cross-book overlay (`buildOverlayDataset`/
+   *  `overlayCurveLabels`). */
+  legend_labels?: string[];
+  /** The Legend object's own TITLE — its non-swatch header line(s) (decode
+   *  #52; `io/origin_project/figure_text._parse_legend_title`). "" / absent =
+   *  the legend carries no title line. Strictly the Legend object's OWN text,
+   *  never a nearby floating `Text` annotation (those stay in
+   *  `annotation_marks` at their own decoded position). `applyOriginFigure`
+   *  threads it to `PlotView.legendTitle`; the static legend draws it as a
+   *  bold header. */
+  legend_title?: string;
+  /** Origin's decoded major-tick increment for this axis
+   *  (`io/origin_project/figures.py`/`figures_opju.py`, oracle-verified). On a
+   *  LOG axis this is a LINEAR value step, not a log10/decade multiplier
+   *  (verified against PNR.opj Graph50: y in [0.7139, 1.2732], y_step 0.1 ->
+   *  ticks 0.8/0.9/1.0/1.1/1.2). null/absent = undecoded; `fixedLogAxisSplits`
+   *  then falls back to a "nice number" linear step. */
+  x_step?: number | null;
+  y_step?: number | null;
+  /** The Origin legend box's top-left corner at DATA coordinates (same
+   *  position model as annotation_marks; log axes decoded in log10 space).
+   *  null/absent = no legend or position not decoded (never guessed).
+   *  applyOriginFigure maps it to the nearest legend corner preset. */
+  legend_pos?: { x: number; y: number } | null;
+  /** Decoded curve bindings, when the importer recovered any. */
+  curves?: OriginCurve[];
+  /** 1-based layer index within the graph window (multi-layer .opj windows
+   *  emit one figure per layer; absent/1 = single-layer or unknown). */
+  layer?: number;
+  /** This layer's frame rect on the page, in Origin page units
+   *  (`figure_geometry.opj_layer_frame`/`opju_layer_frame`). null/absent =
+   *  undecoded (older/composite/embedded layer variants) — never guessed.
+   *  Drives the spatial multi-panel apply (`lib/originPanels.ts`). */
+  frame?: { left: number; top: number; right: number; bottom: number } | null;
+  /** The graph page's (width, height) in the SAME page units as `frame`
+   *  (`figure_geometry.opj_page_size`/`opju_page_size`). null/absent = not
+   *  decoded/implausible — never guessed. Shared by every layer of one page. */
+  page?: { width: number; height: number } | null;
+  /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
+   *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
+   *  (undecoded: skipped by `originRegionShades`, never guessed). */
+  region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
+  data_marks?: { kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number }[];
+  /** Conservative decoder coverage assessment. `exact` is reserved for a
+   *  future saved-preview/oracle comparison gate; current imports normally
+   *  report `best_effort` with explicit omissions. */
+  fidelity?: OriginFigureFidelity;
+  /** Original CRC-validated PNG bytes saved inside this exact Origin graph
+   *  page. Shared by every layer of the page; never recompressed. */
+  saved_preview?: OriginSavedPreview;
+  /** `.opj` only, present only when non-empty: see `OriginCurveSheetNote`. */
+  curve_sheet_notes?: OriginCurveSheetNote[];
+  /** `.opju` only, present only when non-empty: see `OriginCurveSheetOmission`. */
+  curve_sheet_omitted?: OriginCurveSheetOmission[];
+}

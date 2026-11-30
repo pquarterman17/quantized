@@ -49,6 +49,7 @@ import { useState } from "react";
 
 import { plural } from "../../lib/plural";
 import { FOLDER_DND, WORKBOOK_DND } from "./dnd";
+import FigureHint from "./FigureHint";
 import { buildFolderRowMenu } from "./folderRowMenu";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
 import ContextMenu from "../overlays/ContextMenu";
@@ -60,6 +61,7 @@ import {
   resolveDropBeforeId,
   type DropZone3,
 } from "../../lib/foldertree";
+import type { LibraryNode } from "../../lib/libraryHierarchy";
 import type { FolderNode } from "../../lib/types";
 import { ACCENT_SWATCHES } from "../../store/accentSwatches";
 import { useApp } from "../../store/useApp";
@@ -77,12 +79,14 @@ interface Props {
   depth: number;
   count: number;
   expanded: boolean;
+  /** The tree node of this folder: its subtree is where a collapsed row counts its graph pages (FigureHint). */
+  hintNode?: LibraryNode;
   onFocus?: () => void;
   /** Set inside LibraryTree: treeitem semantics + the roving tab stop (U5). */
   treeItem?: TreeItemProps;
 }
 
-export default function FolderRow({ folder, depth, count, expanded, onFocus, treeItem }: Props) {
+export default function FolderRow({ folder, depth, count, expanded, hintNode, onFocus, treeItem }: Props) {
   const toggle = useApp((s) => s.toggleFolderExpanded);
   const selection = useLibraryStore((s) => s.librarySelection);
   const renameFolder = useApp((s) => s.renameFolder);
@@ -338,6 +342,7 @@ export default function FolderRow({ folder, depth, count, expanded, onFocus, tre
           {folder.name}
         </span>
       )}
+      {hintNode && <FigureHint node={hintNode} expanded={expanded} treeItem={treeItem} />}
       {/* UX-001 tree-wide icon/badge audit: matches WorkbookRow's own
        *  worksheet-count chip, which already carried a title explaining what
        *  the bare number means — this one didn't. */}

@@ -136,6 +136,22 @@ describe("Peaks over a chosen range", () => {
     expect(prov.rowIds).toEqual(T.filter((x) => x >= 20 && x <= 38));
   });
 
+  it("a fit is kept without a Save button: the Library result is made by the fit and records the rows it read", async () => {
+    await shown();
+    open();
+    type("X from", "20");
+    type("X to", "38");
+    await waitFor(() => expect(found().x.length).toBe(19));
+    await screen.findByRole("table", { name: "detected peaks" });
+    expect(screen.queryByRole("button", { name: "Save result" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    await screen.findByRole("table", { name: "fitted peaks" });
+    const kept = useApp.getState().analysisResults.filter((r) => r.settingsRef?.field === "peakTable");
+    expect(kept).toHaveLength(1);
+    const inputs = kept[0]!.parameters?.inputs as { items: { includedRows: number }[] };
+    expect(inputs.items[0]!.includedRows).toBe(T.filter((x) => x >= 20 && x <= 38).length);
+  });
+
   it("draws the range's edge lines for this window while it is open, and removes them on close", async () => {
     const view = render(<PeaksPanel />);
     await screen.findByTestId("peaks-range");

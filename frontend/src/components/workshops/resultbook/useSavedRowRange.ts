@@ -6,9 +6,10 @@
 // refuses it): its key is a window no saved result can hold, so it never reads as the unranged result being "Saved".
 
 import type { RowRange } from "../../../lib/rowRange";
+import type { RecordedXRange } from "../../../lib/savedXRange";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { SELECTED_ROWS_REFUSAL, snapshotSaveRange, X_RANGE_REFUSAL } from "../../../store/savedRowRange";
+import { SELECTED_ROWS_REFUSAL, snapshotSaveRange, snapshotSaveXRange, X_RANGE_REFUSAL } from "../../../store/savedRowRange";
 
 const UNSAVABLE: RowRange = { from: -1, to: -1 };
 
@@ -25,4 +26,15 @@ export function useSavedRowRange(producerId: string, active: Dataset | null): Ro
     return r ? `${r.from}:${r.to}` : "";
   });
   return savedRangeOf(producerId, active);
+}
+
+/** The X window a Time series result would be saved under (null for every other producer, and when none is set), reactive;
+ *  the bridge keys its live result with it beside the rows (`rangedSnapshotKey`'s last argument). */
+export function useSavedXRange(producerId: string, active: Dataset | null): RecordedXRange | null {
+  const read = (): RecordedXRange | null => (!active || active.pending ? null : snapshotSaveXRange(producerId, active));
+  useAnalysisSelection(() => {
+    const x = read();
+    return x ? `${x.lo}:${x.hi}` : "";
+  });
+  return read();
 }

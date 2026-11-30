@@ -91,8 +91,10 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title">,
 ): {
+  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
+  plotTitle?: string;
   legendPos?: "ne" | "nw" | "se" | "sw";
   legendTitle: string | null;
   legendFrameXY: [number, number] | null;
@@ -100,6 +102,7 @@ export function originLegendState(
 } {
   const pos = originLegendPos(fig);
   return {
+    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,
     legendFrameXY: originLegendFrameXY(fig),
@@ -161,7 +164,7 @@ export function figureStatState(
     return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? "")) : {};
   }
   const stat = mode === "half_violin" ? "sideviolin" : mode; // Origin's half violin = the stage's half side violin
-  if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired") return {};
+  if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired" && stat !== "ridgeline") return {};
   const y = curves[0].y;
   const value = y === String(meta.x_column_name ?? "") ? -1 : letters.indexOf(y);
   if (value === -1 && y !== String(meta.x_column_name ?? "")) return {};
@@ -171,7 +174,7 @@ export function figureStatState(
   const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : {};
+  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott" } : {};
   return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
 }
 

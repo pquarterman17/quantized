@@ -18,7 +18,9 @@ import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import type { CommitSettings } from "../lib/committedOutput";
 import { ROW_RANGE_PARAM } from "../lib/inputRowRange";
 import { rangedSnapshotKey, savedSnapshotKey } from "../lib/snapshotResultKey";
-import type { Dataset } from "../lib/types";
+import { readRowsView } from "../lib/readRowsView";
+import { X_RANGE_PARAM } from "../lib/savedXRange";
+import type { DataStruct, Dataset } from "../lib/types";
 import { nextAnalysisResultId } from "./idSeq";
 import { snapshotSaveRange } from "./savedRowRange";
 import { asOneEditStep } from "./undoStep";
@@ -34,7 +36,9 @@ export interface SnapshotResultSave {
   changedMessage: string;
   /** Extra fail-closed check on the live source; returns a status line to refuse. */
   precheck?: (live: Dataset) => string | null;
-  build: (id: string, live: Dataset) => AnalysisResult;
+  /** `view`: the rows the tool READ under its range (lib/readRowsView), undefined when it read every row of the
+   *  analysis view. A builder that records its inputs passes it as `views`, so "rows included" counts these rows. */
+  build: (id: string, live: Dataset, view?: DataStruct) => AnalysisResult;
   /** The source fingerprint the key and the freshness use (default: the
    *  analysis view; a saved design hashes its design columns only). */
   fingerprint?: (dataset: Dataset) => string;
@@ -60,20 +64,23 @@ export function publishSnapshotResult(request: SnapshotResultSave): string | nul
     state.setStatus(refusal);
     return null;
   }
-  const { range, refusal: ranged } = snapshotSaveRange(request.producerId, live, `this ${request.noun}`);
+  const { range, xRange, refusal: ranged } = snapshotSaveRange(request.producerId, live, `this ${request.noun}`);
   if (ranged) {
     state.setStatus(ranged);
     return null;
   }
-  const key = rangedSnapshotKey(request.producerId, live.id, fingerprint(live), request.question, range);
+  const key = rangedSnapshotKey(request.producerId, live.id, fingerprint(live), request.question, range, xRange);
   if (findSavedSnapshotResult(state.analysisResults, key)) {
     state.setStatus(`this ${request.noun} is already saved`);
     return null;
   }
-  const built = request.build(nextAnalysisResultId(), live);
-  // OG20: the window the tool read, in source rows (lib/inputRowRange.ts); absent when no range was set.
-  const result: AnalysisResult = range
-    ? { ...built, parameters: { ...built.parameters, [ROW_RANGE_PARAM]: { ...range } } }
+  // The rows the tool read under its window (not the whole analysis view); none = it read every row.
+  const view = range || xRange ? readRowsView(live, { rows: range, x: xRange }) : undefined;
+  const built = request.build(nextAnalysisResultId(), live, view);
+  // OG20: the window the tool read, in source rows (lib/inputRowRange.ts), and Time series' X window
+  // (lib/savedXRange.ts); each absent when none was set.
+  const result: AnalysisResult = range || xRange
+    ? { ...built, parameters: { ...built.parameters, ...(range ? { [ROW_RANGE_PARAM]: { ...range } } : {}), ...(xRange ? { [X_RANGE_PARAM]: { ...xRange } } : {}) } }
     : built;
   asOneEditStep(get, `save ${request.noun}`, () => {
     get().recordHistory(`save ${request.noun}`);

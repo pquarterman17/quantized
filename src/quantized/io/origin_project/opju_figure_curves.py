@@ -425,7 +425,7 @@ def extract_curves_by_id(
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
-        if not reason and (cid in newly or partner in newly):  # placed by opju_sheet_signals
+        if not reason and stat != "ridgeline" and (cid in newly or partner in newly):
             if token_starts is None:  # the token's record runs to the next token
                 token_starts = [t.start() for t in tokens] + [end]
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])

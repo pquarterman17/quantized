@@ -14,7 +14,7 @@ import { TIME_SERIES_RESULT, timeSeriesQuestion, type TimeSeriesRecipe } from ".
 import type { Dataset } from "../../../lib/types";
 import { useToolResultRequest } from "../../../store/toolResultRequest";
 import { publishTimeSeriesResult } from "../../../store/toolResultSave";
-import { useSavedRowRange } from "../resultbook/useSavedRowRange";
+import { useSavedRowRange, useSavedXRange } from "../resultbook/useSavedRowRange";
 import { useLiveTables, useToolResultBook, type ToolResultBook } from "../resultbook/useToolResultBook";
 import { DEFAULT_TS_OPTIONS, type TsOptions, type TsTab } from "./timeSeriesRun";
 
@@ -62,7 +62,8 @@ export function useTimeSeriesResultBridge(args: {
   }), [col, opts, tab]);
   const fingerprint = useMemo(() => (active && !active.pending ? analysisDataFingerprint(active) : null), [active]);
   const liveRange = useSavedRowRange(TIME_SERIES_RESULT, active);
-  const savedKey = active && fingerprint && snapshot ? rangedSnapshotKey(TIME_SERIES_RESULT, active.id, fingerprint, timeSeriesQuestion(recipe), liveRange) : null;
+  const liveX = useSavedXRange(TIME_SERIES_RESULT, active);
+  const savedKey = active && fingerprint && snapshot ? rangedSnapshotKey(TIME_SERIES_RESULT, active.id, fingerprint, timeSeriesQuestion(recipe), liveRange, liveX) : null;
   const liveTables = useLiveTables(snapshot, timeSeriesResultTables);
   const book = useToolResultBook({ savedKey, liveTables });
   const saved = book.saved !== null;

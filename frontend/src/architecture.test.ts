@@ -939,7 +939,11 @@ const TS_MODULE_PINS: Record<string, number> = {
   // unchanged. (The reader branch's own 934 -> 901 move is subsumed.)
   // Lane P3 (2026-11-21): OriginFigure.pie's spec type lives in
   // lib/originMapSpec.ts beside the map / ternary specs; the pin is unchanged.
-  "/lib/types.ts": 694,
+  // 694 -> 566 (2026-11-30, wave 27 Origin ridgeline / CDF titles): the Origin
+  // graph-window types (OriginCurve/OriginFigure) moved verbatim to
+  // lib/originFigureTypes.ts (re-exported, no importer changed), funding
+  // `OriginFigure.plot_title`; ratchets down by the balance.
+  "/lib/types.ts": 566,
   // 893 -> 863 (P1.4 Graph Builder encodings): the error-well helpers
   // (specErrorBindings/prefillErrorZones) moved verbatim to lib/plotspecErrors.ts
   // (re-exported, no importer moved), funding the three optional encoding zones;
@@ -2199,6 +2203,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   // These are the raw discovered fields that don't belong in HistorySnapshot.
 
   // graphBuilder slice: UI state (open/closed), not persisted data
+  windowArrangements: "each window's own spatial page, kept across focus switches (lib/windowArrangement.ts); runtime only, like `composition` it is never saved and the history snapshot carries the live page",
   graphBuilderOpen: "Graph Builder workshop visibility; UI state, transient",
   graphBuilderSeed: "seeded spec from another workflow; consumed on use, not persistent",
   quickFigureBuilderDatasetId: "Quick Figure Builder source target; transient UI state cleared on cancel",

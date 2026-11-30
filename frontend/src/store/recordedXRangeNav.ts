@@ -1,0 +1,85 @@
+// Reopen in tool for a saved Time series result that read an X window (the pure half: lib/recordedXRangeReplay.ts).
+// Lazy: reached from the result panel only. Wraps `reopenOnRecordedRows` (the row window) so one call covers both kinds.
+//
+// The tool's own slot takes the window, driven by state and never a timer (the same rule as recordedRangeNav's own-slot
+// path): a tool that is open has its slot now; one that is opening seeds a `result-rerun` handoff first, so it never
+// computes on other points; if the mount's seed replaces the slot, the window goes back once.
+
+import type { AnalysisResult } from "../lib/analysisResult";
+import { planRecordedXRange, type RecordedXPlan } from "../lib/recordedXRangeReplay";
+import { recordedRowsCurrent } from "../lib/recordedRangeNav";
+import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
+import { reopenOnRecordedRows } from "./recordedRangeNav";
+import { rangeToolOfProducer } from "./savedRowRange";
+import { useApp } from "./useApp";
+
+type Okay = Extract<RecordedXPlan, { ok: true }>;
+
+/** The reopen still waiting on its tool's slot (a newer one, or the slot arriving, ends it). */
+let pending: (() => void) | null = null;
+
+function applyXToSlot(plan: Okay, toolId: string, opening: boolean): void {
+  pending?.();
+  const read = () => toolSelectionOf(useAnalysisSelection.getState(), toolId);
+  const ready = (selection: ReturnType<typeof read>) => !!selection && selection.items.some((item) => item.datasetId === plan.datasetId);
+  const has = (selection: ReturnType<typeof read>) => !!selection?.items.find((item) => item.datasetId === plan.datasetId)?.range;
+  let applied: ReturnType<typeof read> = null;
+  let busy = false; // updateItem notifies the subscriber below
+  let handoff = false; // a handoff slot carries the plot's own range and picked rows: the window replaces them
+  const put = (): void => {
+    busy = true;
+    try {
+      const window = { range: { lo: plan.range.lo, hi: plan.range.hi, source: "typed" as const }, rowRange: null };
+      useAnalysisSelection.getState().updateItem(plan.datasetId, handoff ? { ...window, rowIds: null } : window, toolId);
+    } finally {
+      busy = false;
+    }
+    applied = read();
+    useApp.getState().setStatus(`reopened on the recorded ${plan.label} of “${plan.sourceName}” (when saved), not the live X range`);
+  };
+  let unsubscribe = (): void => undefined;
+  const stop = (): void => {
+    unsubscribe();
+    if (pending === stop) pending = null;
+  };
+  if (!ready(read()) && opening) {
+    busy = true;
+    try {
+      seedAnalysisSelection(toolId, "result-rerun");
+    } finally {
+      busy = false;
+    }
+    handoff = ready(read());
+  }
+  if (ready(read())) put();
+  unsubscribe = useAnalysisSelection.subscribe(() => {
+    const now = read();
+    if (busy || now === applied) return;
+    if (applied === null) {
+      if (ready(now)) put(); // the tool just mounted and seeded: this is the slot to fill
+      return;
+    }
+    // The slot was replaced after we filled it: a fresh seed carries no window, an edit does.
+    if (ready(now) && !has(now)) put();
+    stop();
+  });
+  pending = stop;
+}
+
+/** `reopenOnRecordedRows`, and the recorded X window put back in the tool. Nothing is opened, and the status says why,
+ *  when the window cannot be honoured. A result with no recorded X window behaves exactly as before. */
+export function reopenOnRecordedWindow(
+  result: AnalysisResult, open: () => boolean | void, isOpen?: () => boolean,
+): boolean {
+  const s = useApp.getState();
+  const plan = planRecordedXRange(result, s.datasets, recordedRowsCurrent(result, s.datasets));
+  if (plan && !plan.ok) {
+    s.setStatus(`Reopen in tool: ${plan.reason}`, "danger");
+    return false;
+  }
+  const opening = isOpen?.() === false; // read BEFORE the opener runs: a tool that was closed mounts on this open
+  const opened = reopenOnRecordedRows(result, undefined, open, isOpen);
+  const tool = rangeToolOfProducer(result.producer.id);
+  if (opened && plan && tool) applyXToSlot(plan, tool, opening);
+  return opened;
+}
