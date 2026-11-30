@@ -57,11 +57,11 @@ beforeEach(() => {
       entry("half", rowless("half_violin", "B", "C")),
       entry("pair", rowless("paired", "B", "C")),
       entry("ridge", rowless("ridgeline", "B", "C", "D")),
-      entry("marg", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]),
-      entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal" }]),
-      entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal" }]),
-      withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
-      withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]), { bin_x: { width: 0.5, start: -2.5 } }),
+      entry("marg", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]),
+      entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal", xRecorded: true }]),
+      entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal", xRecorded: true }]),
+      withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
+      withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 } }),
     ],
   });
 });

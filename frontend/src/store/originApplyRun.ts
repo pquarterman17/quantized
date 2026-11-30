@@ -186,9 +186,12 @@ export function runOriginFigureApply(
   // and every other layer dropped.
   const bookDs = get().datasets.find((d) => d.id === entry.datasetId);
   const bookSel = bookDs ? libs.figureChannelSelection(fig, bookDs) : null;
+  // A figure a Stat fold tagged with a `plotType` (Pareto, box, ...) opens its own Stat view, which reads the
+  // text X itself: the recorded-X overlay and its omissions do not apply to it (pass 26 B1).
+  const statFold = !!bookDs && !!libs.figureStatState(fig, bookDs).statMode;
   const ownX = (layerFamily.length < 2 || !!y2Pair || !!topPair)
-    && !!bookDs && recordedXConflicts(fig, bookDs, bookSel);
-  const leftOut = recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
+    && !!bookDs && !statFold && recordedXConflicts(fig, bookDs, bookSel);
+  const leftOut = statFold ? [] : recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
   if (leftOut.length) toast(`${fig.name}: left out — ${leftOut.join("; ")}`, "info");
   const overlay = buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top));
   if (overlay) {

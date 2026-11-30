@@ -75,8 +75,16 @@ function channelHasFiniteData(ds: Dataset, channel: number): boolean {
   return channel < 0 ? ds.data.time.some(Number.isFinite) : ds.data.values.some((row) => Number.isFinite(row[channel]));
 }
 
+/** A curve a Stat fold tagged with a `plotType` (Pareto, box, ...) whose X is one of the book's TEXT columns:
+ *  the fold maps that column itself (category, group), so the X needs no value channel and is not "not decoded".
+ *  Any other curve keeps owner decision B-03: a recorded X that did not import is a refusal. */
+export function statTextX(ds: Dataset, curve: OriginCurve): boolean {
+  const text = ((ds.data.metadata ?? {}) as Record<string, unknown>).origin_text_columns;
+  return !!curve.plotType && !!curve.x && !!text && typeof text === "object" && Object.prototype.hasOwnProperty.call(text, curve.x);
+}
+
 function curveProblem(ds: Dataset, curve: OriginCurve): UnresolvedOriginBinding["reason"] | null {
-  const x = channelOf(ds, curve.x);
+  const x = statTextX(ds, curve) ? -1 : channelOf(ds, curve.x);
   const y = channelOf(ds, curve.y);
   if (x === null) return "x_column_not_decoded";
   if (y === null || y < 0) return "y_column_not_decoded";
@@ -233,16 +241,17 @@ export function resolveOriginFigureSources(
         unresolved.push({ ...curveRef(curve), reason: problem });
         continue;
       }
-      const x = channelOf(ds, curve.x)!;
+      const textX = statTextX(ds, curve); // a Stat fold's own category column: no value channel to list
+      const x = textX ? -1 : channelOf(ds, curve.x)!;
       const y = channelOf(ds, curve.y)!;
       let source = sources.find((item) => item.datasetId === ds.id);
       if (!source) {
         source = { datasetId: ds.id, book: curve.book, xColumns: [], yColumns: [], errorColumns: [], columns: [] };
         sources.push(source);
       }
-      pushUnique(source.xColumns, x);
+      if (!textX) pushUnique(source.xColumns, x);
       pushUnique(source.yColumns, y);
-      pushUnique(source.columns, x);
+      if (!textX) pushUnique(source.columns, x);
       pushUnique(source.columns, y);
       const err = originErrKeys(ds.data)[y];
       if (err !== undefined) {
