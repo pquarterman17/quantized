@@ -83,6 +83,17 @@ describe("queueFigureTernary", () => {
     expect(takeTernaryPicks(ds.id)).toBeNull();
   });
 
+  it("queues a ternary contour's value column for a filled contour", () => {
+    const ds = xyz(["B", "C", "D"]);
+    const t = { book: "XYZ", a: "A", b: "B", c: "C", z: "D" };
+    expect(queueFigureTernary(figure({ ternary: t }), ds)).toBe(true);
+    expect(takeTernaryPicks(ds.id)).toEqual({ datasetId: ds.id, a: -1, b: 0, c: 1, z: 2 });
+    expect(queueFigureTernary(figure({ ternary: t }), xyz())).toBe(false); // no column D
+    expect(takeTernaryPicks("w-XYZ")).toBeNull();
+    expect(queueFigureTernary(figure({ ternary: { ...t, z: "B" } }), ds)).toBe(false); // value = a composition column
+    expect(takeTernaryPicks(ds.id)).toBeNull();
+  });
+
   it("refuses a column the dataset does not hold", () => {
     expect(queueFigureTernary(figure({ ternary: { book: "XYZ", a: "A", b: "B", c: "D" } }), xyz())).toBe(false);
     expect(takeTernaryPicks("w-XYZ")).toBeNull();
