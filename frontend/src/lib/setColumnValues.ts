@@ -22,7 +22,8 @@
 import { STAT_ENTRIES } from "./formulaStatHelp";
 import { isCategoricalChannel } from "./categorical";
 import { parseExpr, printExpr, type Node } from "./derivedExprAst";
-import { FIT_CALL_RE, resolveFits } from "./derivedFitRefs";
+import { resolveFits } from "./derivedFitRefs";
+import { FIT_CALL_RE } from "./fitCallPattern";
 import { applyFormulasWithErrors, channelLetter } from "./formula";
 import { COMPLEX_ENTRIES } from "./formulaComplexHelp";
 import { DIST_ENTRIES } from "./formulaDistHelp";

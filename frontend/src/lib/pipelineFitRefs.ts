@@ -8,6 +8,7 @@
 // and the script writes the evaluation out (lib/pipelineFitval.ts). Anything not resolvable (no snapshot, a missing fit, an unknown
 // parameter, a non-finite number) is refused too: fail closed.
 
+import { FIT_CALL_RE } from "./fitCallPattern";
 import type { FitRefSnapshot } from "./formulaTypes";
 import { expandFitval } from "./pipelineFitval";
 import type { PipelineStep } from "./pipelineStep";
@@ -16,7 +17,7 @@ import type { Dataset } from "./types";
 /** The part of a snapshot the script needs (what the recorded step keeps). */
 export type KeptFit = Pick<FitRefSnapshot, "model" | "paramNames" | "params" | "expr">;
 
-export const FIT_REF = /\bfit(val)?\s*\(/;
+export const FIT_REF = FIT_CALL_RE;
 
 /** `fit("M", "p")` and `fit("M").p`; a model or parameter name with a quote or backslash is left for the refusal below. */
 const FIT_CALL = /\bfit\s*\(\s*"([^"\\]*)"\s*(?:,\s*"([^"\\]*)"\s*\)|\)\s*\.\s*([A-Za-z_][A-Za-z0-9_]*))/g;
