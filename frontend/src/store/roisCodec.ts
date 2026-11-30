@@ -26,11 +26,16 @@ function isCutSpace(v: unknown): v is CutSpace {
   return v === "angular" || v === "q";
 }
 
+/** A box or polygon's space: an RSM pair, or a plain map (`"map"`), which must name the two channels it was drawn on. */
+function spaceOk(o: Record<string, unknown>): boolean {
+  return isCutSpace(o.space) || (o.space === "map" && Array.isArray(o.axes) && o.axes.length === 2 && o.axes.every((a) => typeof a === "string" && a !== ""));
+}
+
 function isRoiRectShape(v: unknown): v is RoiRect {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
   return (
-    isCutSpace(o.space) &&
+    spaceOk(o) &&
     isFiniteNumber(o.x0) &&
     isFiniteNumber(o.x1) &&
     isFiniteNumber(o.y0) &&
@@ -51,14 +56,12 @@ function isRoiRulerShape(v: unknown): v is RoiRuler {
   );
 }
 
-/** A polygon on an RSM pair (`angular` / `q`) or on a plain map (`"map"`, which must name the two channels it
- *  was drawn on, as a box does), with at least three finite vertices. */
+/** A polygon on an RSM pair or a plain map (`spaceOk`), with at least three finite vertices. */
 function isRoiPolygonShape(v: unknown): v is RoiPolygon {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
-  const axesOk = o.space === "map" && Array.isArray(o.axes) && o.axes.length === 2 && o.axes.every((a) => typeof a === "string" && a !== "");
   return (
-    (isCutSpace(o.space) || axesOk) &&
+    spaceOk(o) &&
     Array.isArray(o.points) &&
     o.points.length >= 3 &&
     o.points.every((p) => Array.isArray(p) && p.length === 2 && isFiniteNumber(p[0]) && isFiniteNumber(p[1]))

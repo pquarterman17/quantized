@@ -49,9 +49,7 @@ describe("a saved polygon", () => {
     expect(useApp.getState().savedRois).toHaveLength(0);
   });
 
-  it("a box on a plain map is still not saved, but a polygon on one is, with its two channel names", () => {
-    useApp.getState().setMapRoi({ space: "map", axes: ["A", "B"], x0: 0, x1: 1, y0: 0, y1: 1 });
-    expect(useApp.getState().saveRoi("box")).toBeNull();
+  it("a polygon on a plain map is saved with its two channel names", () => {
     const mapPoly: RoiPolygon = { space: "map", axes: ["Field", "Temp"], points: [[1.25, 2.5], [8.75, 3.125], [5.5, 9.0625]] };
     useApp.getState().setMapPolygon(mapPoly);
     const id = useApp.getState().saveRoi("domain")!;
