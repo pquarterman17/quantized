@@ -68,10 +68,14 @@ def cell_text(x: float) -> str:
     return "0" if s in ("", "-0") else s
 
 
-def pareto_geometry(result: dict[str, Any], table: bool = False) -> dict[str, Any]:
+def pareto_geometry(
+    result: dict[str, Any], table: bool = False, value_label: str | None = None
+) -> dict[str, Any]:
     """The vertices each renderer draws, from a :func:`pareto_series` result (or its JSON): the
     ``bars`` (``[x0, x1, 0, value]``), the cumulative ``line`` (percent), both domains and, with
-    ``table``, the ``table`` (``rows`` names, ``columns`` = the categories, ``cells``)."""
+    ``table``, the ``table`` (``rows`` names, ``columns`` = the categories, ``cells``). A summed
+    table names its first row after ``value_label`` (the value column, so Origin's "Count" column
+    stays "Count"), "Sum" when none is given; a counted one is always "Count"."""
     n = len(result["values"])
     half = BAR_WIDTH / 2
     geo: dict[str, Any] = {
@@ -82,7 +86,7 @@ def pareto_geometry(result: dict[str, Any], table: bool = False) -> dict[str, An
         "line": [[-0.5, 0.0], *[[k + 0.5, c] for k, c in enumerate(result["cumulative"])]],
     }
     if table:
-        first = "Count" if result["kind"] == "count" else "Sum"
+        first = "Count" if result["kind"] == "count" else (value_label or "Sum")
         geo["table"] = {
             "rows": [first, "Percent", "Cum %"],
             "columns": list(result["labels"]),

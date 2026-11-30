@@ -52,7 +52,7 @@ function exportHex(i: number): string {
 export function paretoExportSpec(d: ParetoDraw, fmt: string): StatplotFigureSpec {
   return {
     kind: "pareto", data: d.rows.values ?? [], labels: d.rows.labels, fmt, x_label: d.groupLabel, y_label: d.valueLabel,
-    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, bar_color: exportHex(0), line_color: exportHex(1) },
+    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), bar_color: exportHex(0), line_color: exportHex(1) },
     filename: `pareto_${d.groupLabel}`,
   };
 }

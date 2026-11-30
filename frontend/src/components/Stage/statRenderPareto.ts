@@ -55,7 +55,7 @@ function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, m
 }
 
 export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoDraw, ink: string, muted: string) {
-  const geo = paretoGeometry(d.series, d.table);
+  const geo = paretoGeometry(d.series, d.table, d.valueLabel);
   const sx = (v: number) => rect.x + ((v - geo.x_domain[0]) / (geo.x_domain[1] - geo.x_domain[0])) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - geo.y_domain[0]) / (geo.y_domain[1] - geo.y_domain[0])) * rect.h;
   const sy2 = (v: number) => rect.y + rect.h - (v / 100) * rect.h;

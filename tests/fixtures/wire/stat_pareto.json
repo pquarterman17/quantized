@@ -37,6 +37,7 @@
      "type": "pareto",
      "count": false,
      "table": true,
+     "value_label": "value",
      "bar_color": "#4e79a7",
      "line_color": "#f28e2b"
     },
@@ -153,7 +154,7 @@
     ],
     "table": {
      "rows": [
-      "Sum",
+      "value",
       "Percent",
       "Cum %"
      ],

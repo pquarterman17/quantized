@@ -29,7 +29,7 @@ vi.mock("../../lib/api/figures", async (importOriginal) => ({
 }));
 
 const here = dirname(fileURLToPath(import.meta.url));
-type Case = { request: Record<string, unknown> & { data: number[]; labels: string[]; dist3: { table: boolean } }; response: ParetoSeries; geometry: ParetoGeometry };
+type Case = { request: Record<string, unknown> & { data: number[]; labels: string[]; dist3: { table: boolean; value_label?: string } }; response: ParetoSeries; geometry: ParetoGeometry };
 const FIX = JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/stat_pareto.json"), "utf-8")).cases as Record<"sum" | "count", Case>;
 
 const withoutColors = (r: unknown) => {
@@ -100,7 +100,7 @@ describe("pareto: the TS math equals the Python one", () => {
     const c = FIX[name];
     const s = paretoSeries(c.request.labels, name === "sum" ? c.request.data : null);
     closeTo(s, c.response);
-    closeTo(paretoGeometry(s, c.request.dist3.table), c.geometry);
+    closeTo(paretoGeometry(s, c.request.dist3.table, c.request.dist3.value_label), c.geometry);
   });
 
   it("the Origin specimen's table, worked by hand (42/27/15/9/4 of 97)", () => {
@@ -112,6 +112,13 @@ describe("pareto: the TS math equals the Python one", () => {
       ["43.3", "71.13", "86.6", "95.88", "100"],
     ]);
     expect(geo.y_domain).toEqual([0, 97]);
+  });
+
+  it("the table's first row names the summed column; a count says Count, no name says Sum (C1)", () => {
+    const summed = paretoSeries(["a", "a", "b"], [2, 3, 1]);
+    expect(paretoGeometry(summed, true, "Score").table!.rows).toEqual(["Score", "Percent", "Cum %"]);
+    expect(paretoGeometry(summed, true).table!.rows[0]).toBe("Sum");
+    expect(paretoGeometry(paretoSeries(["a"], null), true, "Score").table!.rows[0]).toBe("Count");
   });
 
   it("cells drop trailing zeros; refusals name the reason", () => {
