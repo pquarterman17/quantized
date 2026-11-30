@@ -18,6 +18,7 @@ newer one stored. Version 6 (``WORKSPACE_VERSION_NEW_FEATURES``, see
 drop (version 7, ``WORKSPACE_VERSION_POST_038``, those v0.35-v0.38 would;
 version 8, ``WORKSPACE_VERSION_POST_041``, the window layout and row styles
 v0.39-v0.41 would; version 9, ``WORKSPACE_VERSION_POST_045``, those v0.42-v0.45
+would; version 10, ``WORKSPACE_VERSION_POST_046``, those v0.46.0-rc2 and earlier
 would);
 the dataset records this reader returns are the same in every version.
 Unknown top-level and per-dataset fields are ignored, as the app ignores them.

@@ -27,6 +27,16 @@ export function checkResultRange(result: unknown, found: Set<string>): void {
   if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.rowRange)) found.add(RESULT_ROW_RANGE);
 }
 
+/** A recorded subset range that carries PICKED ROWS: `<anything>.fitRange.rowIds` (a saved result's settings, a peak table's
+ *  provenance, a fit spec, a pipeline step). MEASURED by reading v0.46.0-rc2's `analysisRangeRule` / `analysisRangeReplay`: its
+ *  record is `{ x?, rows? }` and `recordedRange` reads only those, so a picks-only `{ rowIds }` opened there reads as "no range"
+ *  and the replay WIDENS to the whole data (owner decision 6 forbids it); a record with an X span replays the span, not the
+ *  picks. A file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which rc2 and earlier refuse. It also fires for
+ *  a signal transform's own `fitRange.rowIds`, which rc2 already read: over-gating, never under. */
+export const FIT_RANGE_ROW_IDS = "fitRange.rowIds";
+
+export const fitRangePicksOn = (o: Obj): boolean => Array.isArray(o.rowIds) && o.rowIds.length > 0;
+
 /** A saved fit template that carries a ROW range (`analysisTemplates[].steps[].params.fitTemplate.rowRange`, version 2).
  *  MEASURED by reading v0.45.0's `sanitizeFitTemplate`: it accepts only `version: 1` and builds its result key by key,
  *  so it refuses a version-2 template (the Pipeline step then falls back to a plain {model} fit of the WHOLE data). A

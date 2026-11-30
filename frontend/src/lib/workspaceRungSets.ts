@@ -1,9 +1,9 @@
 // Which gated field belongs to which rung of the `.dwk` version ladder (see the ladder rule in
 // `workspaceForwardCompat.ts`, which classifies the fields and reads these sets). Split out of that module
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
-// (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V045, the top rung.
+// (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V046, the top rung.
 
-import { FIT_TEMPLATE_ROW_RANGE } from "./workspaceValueGates";
+import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -40,8 +40,8 @@ export const NEW_SINCE_V041: ReadonlySet<string> = new Set([
  *  alone does not protect these (measured: v0.45.0's own parseWorkspace +
  *  serializeWorkspace dropped each one from a v8 file on open + save). A file
  *  holding one is written as v9 (`WORKSPACE_VERSION_POST_045`), which 0.34-0.45
- *  all refuse. This is the CURRENT top rung. EXTENDING: a field gated now goes
- *  here. THE RULE: once a release that reads the top rung ships, a new gated
+ *  all refuse. FROZEN: v0.46.0-rc2 is released and reads v9, so a field gated
+ *  since goes in NEW_SINCE_V046, never here. THE RULE: once a release that reads the top rung ships, a new gated
  *  field needs a NEW rung: freeze this set, add `WORKSPACE_VERSION_POST_0NN`,
  *  `NEW_SINCE_V0NN` and `featuresV0NNWouldDrop`, and extend the backend's
  *  `WORKSPACE_VERSIONS`. (v8 was forgotten for four releases: fields gated
@@ -81,4 +81,16 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
   ...GATED_METADATA_FEATURES,
+])
+
+/** Gated fields added AFTER v0.46.0-rc2. rc2 (and every release below) accepts a version-9 file at most, so v9 alone does
+ *  not protect these: a file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which they all refuse. This is
+ *  the CURRENT top rung. EXTENDING: a field gated now goes here (add its FEATURES case in `workspaceForwardCompat.test.ts`;
+ *  its feature name must be unique). THE RULE: once a release that reads v10 ships, freeze this set and add the next rung
+ *  (`WORKSPACE_VERSION_POST_0NN`, `NEW_SINCE_V0NN`, `featuresV0NNWouldDrop`, the serializer line, the backend's
+ *  `WORKSPACE_VERSIONS`). */
+export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
+  // Bug hunt 26 (B3): a recorded subset range keeps the picked rows (`fitRange.rowIds`); rc2 reads only `{ x?, rows? }`, so a
+  // picks-only record opened there replays on the WHOLE data (see FIT_RANGE_ROW_IDS in workspaceValueGates).
+  FIT_RANGE_ROW_IDS,
 ])

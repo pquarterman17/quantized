@@ -151,7 +151,13 @@ def test_backend_accepts_the_frontends_current_workspace_format_and_version() ->
     assert int(post_045.group(1)) in WORKSPACE_VERSIONS, (
         "the frontend's WORKSPACE_VERSION_POST_045 is not in backend WORKSPACE_VERSIONS"
     )
-    top = int(post_045.group(1))
+    # v0.46.0-rc2 reads v9 (frozen), so a field gated since needs the next rung.
+    post_046 = re.search(r"WORKSPACE_VERSION_POST_046\s*=\s*(\d+)", src)
+    assert post_046 is not None, "WORKSPACE_VERSION_POST_046 missing"
+    assert int(post_046.group(1)) in WORKSPACE_VERSIONS, (
+        "the frontend's WORKSPACE_VERSION_POST_046 is not in backend WORKSPACE_VERSIONS"
+    )
+    top = int(post_046.group(1))
     assert max(WORKSPACE_VERSIONS) == top, "the backend ceiling is the top frontend rung"
 
     # The end-to-end proof, not just the two constants in isolation: a
@@ -164,11 +170,12 @@ def test_backend_accepts_the_frontends_current_workspace_format_and_version() ->
         int(post_038.group(1)),
         int(post_041.group(1)),
         int(post_045.group(1)),
+        top,
     ):
         payload = f'{{"format": "{frontend_format}", "version": {version}, "datasets": []}}'
         assert validate_workspace_payload(payload) is None, version
     # ... and the next version up is still refused (the gate is not "anything").
-    too_new = int(post_045.group(1)) + 1
+    too_new = top + 1
     payload = f'{{"format": "{frontend_format}", "version": {too_new}, "datasets": []}}'
     assert validate_workspace_payload(payload) is not None
 
