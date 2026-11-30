@@ -19,7 +19,7 @@
 //     them. Appended AFTER the real channels, so no real channel index moves.
 
 import { isCategoricalChannel } from "./categorical";
-import { textColumnEntries } from "./originTextColumnCells";
+import { textCellsLineUp, textColumnEntries } from "./originTextColumnCells";
 import type { Dataset, DataStruct } from "./types";
 
 export interface TextGroupColumn {
@@ -29,12 +29,15 @@ export interface TextGroupColumn {
   cells: readonly unknown[];
 }
 
-/** The sidecar text columns that can hold group names: one cell per sheet row, at
- *  least one level, and not already a categorical channel of the same name. */
+/** The sidecar text columns that can hold group names: at least one level, not already
+ *  a categorical channel of the same name, and lining up with the rows
+ *  (`textCellsLineUp`: a column that stops before the sheet's last row is fine, and a
+ *  blank cell, trailing or not, is a missing category: that row joins no group, like a
+ *  NaN value). */
 export function textGroupColumns(d: DataStruct): TextGroupColumn[] {
   const taken = new Set(d.labels.filter((_, i) => isCategoricalChannel(d, i)));
   return textColumnEntries(d).flatMap(([label, cells], entry) => {
-    if (cells.length !== d.values.length || taken.has(label)) return [];
+    if (!textCellsLineUp(d, cells) || taken.has(label)) return [];
     return cells.some((c) => cellText(c) !== "") ? [{ entry, label, cells }] : [];
   });
 }
@@ -65,8 +68,8 @@ export function withTextGroupData(d: DataStruct): DataStruct {
   const levels: string[][] = [];
   const codes = extra.map((col) => {
     const seen = new Map<string, number>();
-    const out = col.cells.map((raw) => {
-      const text = cellText(raw);
+    const out = d.values.map((_, i) => {
+      const text = cellText(col.cells[i]); // past the column's end: blank
       if (text === "") return Number.NaN;
       let code = seen.get(text);
       if (code === undefined) {

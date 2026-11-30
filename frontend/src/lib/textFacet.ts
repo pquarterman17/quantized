@@ -8,7 +8,7 @@
 // by the same rule (trimmed text, blank or "nan" = no level, levels in order of first appearance) (the sheet's groupable
 // text columns), pinned against pandas groupby in `Stage/MultiPanelStage.textFacet.test.tsx`.
 
-import { textColumnEntries } from "./originTextColumnCells";
+import { textCellsLineUp, textColumnEntries } from "./originTextColumnCells";
 import type { DataStruct } from "./types";
 
 export const TEXT_FACET_BASE = 1_000_000;
@@ -17,9 +17,9 @@ export const TEXT_FACET_BASE = 1_000_000;
  *  no such text column (fail closed: no panels, never another column's). */
 export function textFacetRows(d: DataStruct, key: number): (string | null)[] {
   const cells = textColumnEntries(d)[key - TEXT_FACET_BASE]?.[1];
-  if (cells?.length !== d.values.length) return [];
-  return cells.map((c) => {
-    const t = String(c ?? "").trim();
+  if (!cells || !textCellsLineUp(d, cells)) return [];
+  return d.values.map((_, i) => {
+    const t = String(cells[i] ?? "").trim(); // past the column's end: no level
     return /^(nan)?$/i.test(t) ? null : t;
   });
 }

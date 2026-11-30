@@ -29,9 +29,15 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   const rows = paretoRows(data, o.catCol, o.sum ? o.valueCol : null);
   const series = paretoSeries(rows.labels, rows.values);
   return {
-    mode: "pareto", series, rows, table: o.table,
+    mode: "pareto", series, rows, leftOut: data.time.length - rows.labels.length, table: o.table,
     valueLabel: o.sum ? o.valueLabel : "Count", groupLabel: o.groupLabel,
   };
+}
+
+/** The status line's count of rows the category column left out (a blank cell, or a column that stops before the
+ *  sheet's last row, is a missing category: the row is in no bar), or null when every row has one. */
+export function paretoLeftOutNote(d: ParetoDraw): string | null {
+  return d.leftOut > 0 ? `${d.leftOut} row${d.leftOut === 1 ? "" : "s"} with no category left out` : null;
 }
 
 /** Series colour `i` as the `#rrggbb` matplotlib reads: `seriesColor` is a CSS token (`oklch(...)` under the theme),
