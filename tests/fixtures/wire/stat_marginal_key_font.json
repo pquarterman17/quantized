@@ -1,0 +1,8 @@
+{
+  "_comment": "The marginal plot's corner key under a legend font (#1310 leftovers). Each case is a `PlotView.legendFont`; `colorbar_text_px` is the size, in the font's own unit (px on the canvas, pt in the export), that the colour bar's two tick labels and its title are drawn at. `row` and `offset_scale` are the canvas key's row pitch and the factor its fixed pixel offsets grow by (Stage/statLegendFont.keyCtxFont). Read by tests/test_stat_marginal_key_font.py and Stage/statMarginalKeyFont.test.ts.",
+  "cases": [
+    { "name": "default 9", "legend": { "size": 9 }, "colorbar_text_px": 9, "bold": false, "italic": false, "row": 11, "offset_scale": 1 },
+    { "name": "large 20 bold", "legend": { "size": 20, "bold": true }, "colorbar_text_px": 20, "bold": true, "italic": false, "row": 25, "offset_scale": 2.2727272727272727 },
+    { "name": "very large 40 italic", "legend": { "size": 40, "italic": true }, "colorbar_text_px": 40, "bold": false, "italic": true, "row": 50, "offset_scale": 4.545454545454546 }
+  ]
+}

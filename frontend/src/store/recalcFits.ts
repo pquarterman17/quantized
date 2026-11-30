@@ -47,12 +47,14 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet): Promise<
       // refits from the registry defaults — a recipe that documents a fit it
       // does not reproduce is worse than one admitting it has no opinion.
       const spec = d.fitSpec;
+      // The same automatic starts a Recalculate of the saved result guesses again (lib/fitAutoStart.ts).
+      const starts = spec.p0 && spec.autoStart?.length ? await (await import("../lib/fitAutoStart")).replayStarts(spec, pairs.x, pairs.y) : spec.p0;
       const r = await fitModel({
         model: spec.model,
         x: pairs.x,
         y: pairs.y,
         ...(dy ? weightRequestFields(spec.weight, dy) : {}),
-        ...(spec.p0 ? { p0: spec.p0 } : {}),
+        ...(starts ? { p0: starts } : {}),
         ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
         ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
         ...(spec.fixed ? { fixed: spec.fixed } : {}),
@@ -65,7 +67,7 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet): Promise<
       const { commitRecomputedFit } = await import("../lib/fitRecompute");
       // #30: stamp the re-run so the workspace distinguishes a HISTORICAL
       // result from one the recalc graph regenerated over changed data.
-      commitRecomputedFit(set, get, d, spec, pairs, { yKey: sel.yKey, xKey: sel.xKey }, r, sel.sourceRows, dy);
+      commitRecomputedFit(set, get, d, spec, pairs, { yKey: sel.yKey, xKey: sel.xKey }, r, sel.sourceRows, dy, starts);
       refreshFitRefsLater(id, get); // P2.5: fit() columns follow the refit
     } catch (e) {
       get().setStatus(

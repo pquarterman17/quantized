@@ -37,6 +37,7 @@ import { runCancellable } from "../../store/pendingOpActions";
 import { askParams } from "../overlays/ParamDialog";
 import { choose3d, FLAT_CHOICE, MAP3D_LABELS, MAP3D_MAX_POINTS, rawSource, sampleEvenly, view3dOptions, WATERFALL_MAX_LINES, type MapSource } from "./map3dRequest";
 import { sameMap3d } from "../../lib/mapView3d";
+import { canvasWithOutline } from "./mapPngOutline";
 import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
@@ -262,7 +263,7 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
     },
     { key: "elev", label: "Elevation (°)", type: "number", default: v3?.elev ?? 30, hint: "3-D views: -90 to 90" },
     { key: "azim", label: "Azimuth (°)", type: "number", default: v3?.azim ?? -60, hint: "3-D views: -360 to 360" },
-    ...(view.polygon && !v3 ? [{ key: "polygon", label: "Polygon outline", type: "select" as const, default: "No", options: ["No", "Yes"], hint: "Draw the polygon ROI over the map (PDF / SVG; a PNG is the canvas grab)" }] : []),
+    ...(view.polygon && !v3 ? [{ key: "polygon", label: "Polygon outline", type: "select" as const, default: "No", options: ["No", "Yes"], hint: "Draw the polygon ROI over the map (PDF / SVG in data coordinates; a PNG strokes it on the canvas grab)" }] : []),
     { key: "style", label: "Style", type: "select", default: v3?.style ?? "default", options: FIGURE_STYLES, optionLabels: presetLabels(FIGURE_STYLES) },
     { key: "title", label: "Title", type: "text", default: v3?.title ?? "" },
   ], { confirmLabel: "Export" });
@@ -285,7 +286,16 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
     if (!sameMap3d(v3, next3d)) setView3d?.(next3d);
   };
   if (fmt === "png" && !next3d) {
-    if (canvas) exportCanvasPng(canvas, `${filename}.png`);
+    if (canvas && params.polygon === "Yes" && view.polygon) {
+      // The canvas was painted for its host's CSS size (mapRender.paint).
+      const host = { w: canvas.parentElement?.clientWidth || 600, h: canvas.parentElement?.clientHeight || 400 };
+      const drawn = payload ? canvasWithOutline(canvas, payload, view.polygon, host) : { problem: "nothing is mapped yet" };
+      if ("problem" in drawn) {
+        setStatus(`map export refused — ${drawn.problem}`, "danger");
+        return;
+      }
+      exportCanvasPng(drawn, `${filename}.png`);
+    } else if (canvas) exportCanvasPng(canvas, `${filename}.png`);
     keep();
     return;
   }

@@ -27,13 +27,13 @@ const KEY_ROW = 11;
 
 /** The marginal corner key's `ctx.font` and its row pitch: the painters' own 9 px mono with no legend font set, else
  *  the user's size / bold / italic in the same mono face, the rows spaced to the size so a large key does not overlap. */
-export function keyCtxFont(): { font: string; row: number } {
-  if (!current?.size && !current?.bold && !current?.italic) return { font: "9px 'JetBrains Mono', monospace", row: KEY_ROW };
+export function keyCtxFont(): { font: string; row: number; scale: number } {
+  if (!current?.size && !current?.bold && !current?.italic) return { font: "9px 'JetBrains Mono', monospace", row: KEY_ROW, scale: 1 };
   const size = current.size ?? 9;
-  return {
-    font: `${current.italic ? "italic " : ""}${current.bold ? "bold " : ""}${size}px 'JetBrains Mono', monospace`,
-    row: Math.max(KEY_ROW, Math.round(size * 1.25)),
-  };
+  const row = Math.max(KEY_ROW, Math.round(size * 1.25));
+  // `scale`: how much the key's fixed pixel offsets (the colour bar's height and label gaps, the size marks' baseline)
+  // grow with the rows, so a very large font keeps the room its rows were given.
+  return { font: `${current.italic ? "italic " : ""}${current.bold ? "bold " : ""}${size}px 'JetBrains Mono', monospace`, row, scale: row / KEY_ROW };
 }
 
 const KEY_ROW_PX = 16;

@@ -47,6 +47,12 @@
 // the subset itself stays in `rowIds` (+ fingerprints), which it keeps and replays, so only the range DISPLAY
 // ("Edit / rerun" reopening on X 2.5 - 7) is lost, never the rows fitted. Not gated.
 //
+// NESTED KEY `FitSpec.autoStart` (the `p0` indices the data chose; lib/fitTypes.ts): SAFE-DROP, classified by hand against
+// `git show v0.45.0:frontend/src/lib/fitSpecParse.ts`. Its parseFitSpec reads listed keys only and `autoStart` is not one,
+// so it drops the indices on open + save and keeps `p0`: a Recalculate there re-sends the recorded start, exactly what
+// every release did before the key existed, so only the "guess again on the new data" is lost, never the fit's numbers.
+// Not gated, so no new rung (a release that reads the key reads v9 or any older file alike).
+//
 // NESTED KEY `PeakTable.provenance.fitRange` (Peaks' chosen subset range; lib/peakTable.ts): SAFE-DROP, classified by
 // hand against `git show v0.45.0:frontend/src/lib/peakTable.ts`. Its sanitizePeakTable builds `provenance` key by key and
 // reads `rowIds` but not `fitRange`, so it drops the range on open + save and still keeps the exact rows fitted; only the

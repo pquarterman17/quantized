@@ -145,16 +145,16 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
         <>
           <DiscreteFields form={form} set={set} />
           <label>Threshold rule
-            <Select aria-label="Threshold rule" value={form.denoiseRule} options={[{ value: "universal", label: "Universal (VisuShrink)" }, { value: "sure", label: "SURE (SureShrink)" }, { value: "percent", label: "Percent of largest detail (Origin custom)" }]} onChange={(e) => set({ denoiseRule: e.target.value as SigopForm["denoiseRule"] })} />
+            <Select aria-label="Threshold rule" value={form.denoiseRule} options={[{ value: "universal", label: "Universal (VisuShrink)" }, { value: "sure", label: "SURE (SureShrink)" }, { value: "percent", label: "Percent of largest detail (Origin custom)" }, { value: "origin-sqtwolog", label: "sqtwolog (Origin's rule, needs origin-periodic)" }]} onChange={(e) => set({ denoiseRule: e.target.value as SigopForm["denoiseRule"] })} />
           </label>
           {form.denoiseRule === "percent" && <Field label="Threshold (% of largest detail)" min={0} step="any" value={form.denoisePercent} onChange={(denoisePercent) => set({ denoisePercent })} />}
-          {form.denoiseRule !== "percent" && <label>Thresholding
+          {form.denoiseRule !== "percent" && form.denoiseRule !== "origin-sqtwolog" && <label>Thresholding
             <Select aria-label="Thresholding" value={form.denoiseThreshold} options={[{ value: "soft", label: "Soft" }, { value: "hard", label: "Hard" }]} onChange={(e) => set({ denoiseThreshold: e.target.value as SigopForm["denoiseThreshold"] })} />
           </label>}
           <label>Noise estimate
             <Select aria-label="Noise estimate" value={form.denoiseScope} options={[{ value: "global", label: "One value, from the finest level" }, { value: "per-level", label: "Per level (coloured noise)" }]} onChange={(e) => set({ denoiseScope: e.target.value as SigopForm["denoiseScope"] })} />
           </label>
-          <p className="qz-muted">Noise σ = median |finest detail| / 0.6745. The estimated σ and thresholds are listed under the preview. The percent rule is OriginPro's custom threshold: one hard threshold for every level, no noise estimate (OriginPro's sqtwolog is not reproduced).</p>
+          <p className="qz-muted">Noise σ = median |finest detail| / 0.6745. The estimated σ and thresholds are listed under the preview. The percent rule is OriginPro's custom threshold: one hard threshold for every level, no noise estimate. The sqtwolog rule is OriginPro's too: one hard threshold, sqrt(2 log10 M) for M detail coefficients, that does not depend on the data; it needs the origin-periodic edge extension, as Origin's own transform uses.</p>
         </>
       );
   }

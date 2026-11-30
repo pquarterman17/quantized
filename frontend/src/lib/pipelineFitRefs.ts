@@ -47,7 +47,7 @@ export function dropStaleFitSteps(steps: PipelineStep[], datasets: readonly Data
 export function inlineFitConstants(expr: string, fits: unknown): { expr: string } | { problem: string } {
   if (!FIT_REF.test(expr)) return { expr };
   const list = Array.isArray(fits) ? (fits as KeptFit[]) : undefined;
-  if (!list) return { problem: "it reads a fitted value, fit(), and the step did not keep the fit's numbers (recorded before they were kept)" };
+  if (!list) return { problem: "it reads a fitted value, fit(), and the step did not keep the fit's numbers (it was recorded before they were kept); delete the column and add it again to export it" };
   const expanded = expandFitval(expr, list);
   if ("problem" in expanded) return expanded;
   let problem: string | null = null;

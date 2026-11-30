@@ -48,7 +48,7 @@ export interface SigopWaveletForm {
   smoothZero: string;
   /** Smooth: OriginPro's cutoff, a percentage of the detail coefficients to zero ("" = zero the ticked levels instead). */
   smoothCutoff: string;
-  denoiseRule: "universal" | "sure" | "percent";
+  denoiseRule: "universal" | "sure" | "percent" | "origin-sqtwolog";
   /** Rule "percent" (OriginPro's custom threshold): hard threshold at this percentage of the largest detail coefficient. */
   denoisePercent: string;
   denoiseThreshold: "soft" | "hard";
@@ -142,7 +142,10 @@ export function waveletArgsFromForm(
     args.zero = zero.join(",");
   } else if (method === "wavelet-denoise") {
     args.rule = f.denoiseRule;
-    args.threshold = f.denoiseRule === "percent" ? "hard" : f.denoiseThreshold;
+    const originRule = f.denoiseRule === "percent" || f.denoiseRule === "origin-sqtwolog"; // Origin's rules are hard
+    // The backend identifies Origin's sqtwolog only with Origin's own edge extension (calc/wavelets.py): say so here.
+    if (f.denoiseRule === "origin-sqtwolog" && f.dwtMode !== "origin-periodic") return "Origin's sqtwolog rule is only identified for the origin-periodic edge extension: pick it, or choose another threshold rule.";
+    args.threshold = originRule ? "hard" : f.denoiseThreshold;
     if (f.denoiseRule === "percent") {
       if (!(Number.isFinite(num(f.denoisePercent)) && num(f.denoisePercent) >= 0 && num(f.denoisePercent) <= 100)) return "The threshold must be a percentage from 0 to 100.";
       args.percent = num(f.denoisePercent);
