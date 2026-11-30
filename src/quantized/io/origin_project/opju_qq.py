@@ -26,8 +26,9 @@ reproduce from that column's own numbers (above) at the band level the columns' 
 Then the page is ONE figure whose curve is ``plotType`` ``"qq"`` on the SOURCE column (the sample
 the Stat Stage computes on), with ``qq`` = the Stat Stage options that draw Origin's page:
 ``orientation`` ``data`` (sample on X), ``line`` ``moment``, ``band`` ``wald`` at the file's
-level. Plot title (F-200): ``Normal Q-Q Plot of %(1X)`` expands to the source column's name only when the
-derived sheet's X long name proves it (``_plot_title``). Not carried: the Y axis is the standard normal quantile where Origin's is
+level. Plot title (F-200): ``Normal Q-Q Plot of %(1X)`` expands to the source column's name
+only when the derived sheet's X long name proves it (``_plot_title``). Not carried: the Y axis is
+the standard normal quantile where Origin's is
 ``mean + sd * z`` (another Y scale), Origin's colours and the legend names. The band is drawn as
 Origin's own curve, a VERTICAL interval about ``y = x`` at each sample value
 (``calc.statplots_qq``, ``axis="sample"``), not as the horizontal interval at a fixed quantile.
@@ -118,7 +119,12 @@ def _band_level(meta: dict[str, Any], lower: str, upper: str) -> float | None:
 
 
 def _plot_title(
-    raw: bytes | None, page: str, meta: dict[str, Any], x: str, source_meta: dict[str, Any], col: str
+    raw: bytes | None,
+    page: str,
+    meta: dict[str, Any],
+    x: str,
+    source_meta: dict[str, Any],
+    col: str,
 ) -> str:
     """The page's plot title with ``%(1X)`` expanded, or ``""`` when the file does not prove it.
 

@@ -23,9 +23,13 @@ from test_io_origin_opju_stat_plots import _figures, _specimen
 TITLE = "Normal Q-Q Plot of %(1X)"
 
 
-def _fold(monkeypatch: pytest.MonkeyPatch, text: str, long_name: str | None = "B") -> dict[str, Any]:
+def _fold(
+    monkeypatch: pytest.MonkeyPatch, text: str, long_name: str | None = "B"
+) -> dict[str, Any]:
     monkeypatch.setattr(opju_qq, "page_span", lambda b, name: (0, 1))
-    monkeypatch.setattr(opju_qq, "page_title_texts", lambda b, span: {"plot_title": text} if text else {})
+    monkeypatch.setattr(
+        opju_qq, "page_title_texts", lambda b, span: {"plot_title": text} if text else {}
+    )
     books = _books()
     if long_name is not None:
         books[1].metadata["x_column_long"] = long_name
@@ -33,7 +37,9 @@ def _fold(monkeypatch: pytest.MonkeyPatch, text: str, long_name: str | None = "B
     return fig
 
 
-def test_the_title_template_expands_to_the_source_columns_name(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_title_template_expands_to_the_source_columns_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert _fold(monkeypatch, TITLE)["plot_title"] == "Normal Q-Q Plot of B"
 
 
@@ -48,7 +54,9 @@ def test_the_title_template_expands_to_the_source_columns_name(monkeypatch: pyte
         (TITLE, None),  # the sheet records none
     ],
 )
-def test_an_unproven_title_is_not_mapped(monkeypatch: pytest.MonkeyPatch, text: str, long_name: str | None) -> None:
+def test_an_unproven_title_is_not_mapped(
+    monkeypatch: pytest.MonkeyPatch, text: str, long_name: str | None
+) -> None:
     fig = _fold(monkeypatch, text, long_name)
     assert "plot_title" not in fig and fig["curves"][0]["plotType"] == "qq"  # the page still folds
 
@@ -71,13 +79,15 @@ def test_realdata_the_specimen_title_frame_reads_and_the_page_opens_titled() -> 
 
 
 @pytest.mark.realdata
-@pytest.mark.parametrize("name", ["cdf", "marginal", "paired", "pareto", "ridgeline", "half_violin"])
+@pytest.mark.parametrize(
+    "name", ["cdf", "marginal", "paired", "pareto", "ridgeline", "half_violin"]
+)
 def test_realdata_the_wider_frame_reader_changes_no_other_specimens_title(name: str) -> None:
     """Every other specimen's title is the one the frame with flag ``06`` already gave."""
     raw = _specimen(name).read_bytes()
     from quantized.io.origin_project.opju_figure_curves import opju_pages
 
-    for off, page in opju_pages(raw):
+    for _, page in opju_pages(raw):
         span = page_span(raw, page)
         title = page_title_texts(raw, span).get("plot_title", "") if span else ""
         assert "Q-Q" not in title
