@@ -29,6 +29,7 @@ from quantized.calc.figure_group_notes import (
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_qq import draw_qq
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
@@ -45,7 +46,6 @@ from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import histogram as _histogram
-from quantized.calc.statplots import qq_plot as _qq_plot
 from quantized.calc.statplots_inset import inset_refusal
 
 __all__ = ["STATPLOT_KINDS", "render_statplot_figure"]
@@ -206,7 +206,7 @@ def render_statplot_figure(
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
         raise ValueError("rug marks apply to 'histogram' and 'cdf' plots only")
-    if dist2 is not None and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram"):
+    if dist2 is not None and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram", "qq", "probability"):
         raise ValueError(f"these options do not apply to kind {kind!r}")
     if kind in DIST3_KINDS:
         return render_dist3_figure(
@@ -464,12 +464,8 @@ def _draw_statplot(
     # the client sent its palette; matplotlib's own otherwise, as before.
     one: str | None = colors[0] if colors else None
     if kind in ("qq", "probability"):
-        q = _qq_plot(sample, dist=dist)
-        theo = np.asarray(q["theoretical_quantiles"])
-        obs = np.asarray(q["sample_quantiles"])
-        ax.scatter(theo, obs, s=12, color=one or (st.accent if hasattr(st, "accent") else None))
-        line = q["slope"] * theo + q["intercept"]
-        ax.plot(theo, line, color="0.4", linewidth=st.line_width)
+        draw_qq(ax, sample, dist, hist_opts, color=one or (st.accent if hasattr(st, "accent") else None),
+                line_width=st.line_width)
         ax.set_xlabel(ax.get_xlabel() or f"Theoretical quantiles ({dist})")
         ax.set_ylabel(ax.get_ylabel() or "Sample quantiles")
         return None

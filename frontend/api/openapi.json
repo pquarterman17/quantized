@@ -20642,8 +20642,77 @@
         "title": "PumpDownRequest",
         "type": "object"
       },
+      "QQOptions": {
+        "description": "``kind=\"qq\"``: which axis carries the sample, the reference line and the opt-in confidence\nband (``calc.statplots_qq``; the numbers come from the screen's own ``qq_plot``, so one\npredicate refuses a bad combination for both).",
+        "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "order",
+                  "wald"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "level": {
+            "default": 0.95,
+            "title": "Level",
+            "type": "number"
+          },
+          "line": {
+            "default": "ls",
+            "enum": [
+              "ls",
+              "quartile",
+              "moment"
+            ],
+            "title": "Line",
+            "type": "string"
+          },
+          "orientation": {
+            "default": "theory",
+            "enum": [
+              "theory",
+              "data"
+            ],
+            "title": "Orientation",
+            "type": "string"
+          },
+          "type": {
+            "const": "qq",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "QQOptions",
+        "type": "object"
+      },
       "QQRequest": {
         "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "order",
+                  "wald"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -20654,6 +20723,21 @@
           "dist": {
             "default": "norm",
             "title": "Dist",
+            "type": "string"
+          },
+          "level": {
+            "default": 0.95,
+            "title": "Level",
+            "type": "number"
+          },
+          "line": {
+            "default": "ls",
+            "enum": [
+              "ls",
+              "quartile",
+              "moment"
+            ],
+            "title": "Line",
             "type": "string"
           }
         },
@@ -26059,6 +26143,7 @@
                     "lollipop": "#/components/schemas/LollipopOptions",
                     "paired": "#/components/schemas/PairedOptions",
                     "pareto": "#/components/schemas/ParetoOptions",
+                    "qq": "#/components/schemas/QQOptions",
                     "ridgeline": "#/components/schemas/RidgePanelOptions",
                     "sideviolin": "#/components/schemas/SideViolinOptions",
                     "stack": "#/components/schemas/StackOptions"
@@ -26083,6 +26168,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/RidgePanelOptions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QQOptions"
                   }
                 ]
               },
@@ -26324,6 +26412,7 @@
                     "lollipop": "#/components/schemas/LollipopOptions",
                     "paired": "#/components/schemas/PairedOptions",
                     "pareto": "#/components/schemas/ParetoOptions",
+                    "qq": "#/components/schemas/QQOptions",
                     "ridgeline": "#/components/schemas/RidgePanelOptions",
                     "sideviolin": "#/components/schemas/SideViolinOptions",
                     "stack": "#/components/schemas/StackOptions"
@@ -26348,6 +26437,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/RidgePanelOptions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QQOptions"
                   }
                 ]
               },

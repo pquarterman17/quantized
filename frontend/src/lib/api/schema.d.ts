@@ -16247,8 +16247,42 @@ export interface components {
             /** V */
             v: number;
         };
+        /**
+         * QQOptions
+         * @description ``kind="qq"``: which axis carries the sample, the reference line and the opt-in confidence
+         *     band (``calc.statplots_qq``; the numbers come from the screen's own ``qq_plot``, so one
+         *     predicate refuses a bad combination for both).
+         */
+        QQOptions: {
+            /** Band */
+            band?: ("order" | "wald") | null;
+            /**
+             * Level
+             * @default 0.95
+             */
+            level?: number;
+            /**
+             * Line
+             * @default ls
+             * @enum {string}
+             */
+            line?: "ls" | "quartile" | "moment";
+            /**
+             * Orientation
+             * @default theory
+             * @enum {string}
+             */
+            orientation?: "theory" | "data";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qq";
+        };
         /** QQRequest */
         QQRequest: {
+            /** Band */
+            band?: ("order" | "wald") | null;
             /** Data */
             data: number[];
             /**
@@ -16256,6 +16290,17 @@ export interface components {
              * @default norm
              */
             dist?: string;
+            /**
+             * Level
+             * @default 0.95
+             */
+            level?: number;
+            /**
+             * Line
+             * @default ls
+             * @enum {string}
+             */
+            line?: "ls" | "quartile" | "moment";
         };
         /** QuantileFitRequest */
         QuantileFitRequest: {
@@ -18296,7 +18341,7 @@ export interface components {
             /** Data */
             data: number[][];
             /** Dist3 */
-            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
+            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"] | components["schemas"]["QQOptions"]) | null;
             /** Kind */
             kind?: string | null;
             /** Label */
@@ -18341,7 +18386,7 @@ export interface components {
              */
             dist?: string;
             /** Dist3 */
-            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
+            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"] | components["schemas"]["QQOptions"]) | null;
             /** Dpi */
             dpi?: number | null;
             /** Error Bars */

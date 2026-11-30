@@ -57,6 +57,7 @@ import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
 import { colorWire, levelsWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
+import { qqExportFields, type QQOpts } from "../../lib/statQQOpts";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
@@ -390,6 +391,8 @@ export interface StatStageExportInputs extends FacetedExportInputs {
   cdfY?: CdfY;
   cdfBand?: boolean;
   rug?: RugPick;
+  /** Q-Q only: the orientation, reference line and band (`lib/statQQOpts`). */
+  qq?: QQOpts;
   /** The CURRENT grouping's nest column label (null: not nested). The draw
    *  can lag a "then by" change (it is null while recomputing), so the
    *  nested-axis flag comes from here when given, never from a pending draw. */
@@ -465,6 +468,7 @@ export async function exportStatStage(
     m?.points === "all", pointRowIndices, m?.summary === "mean", m?.connectMeans ?? false, m,
   );
   if (!spec) return;
+  if (mode === "qq") Object.assign(spec, qqExportFields(o.qq, o.dist, o.valueLabel)); // the screen's own options and axis titles
   Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire(), inset); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
   if (mode === "box" || mode === "violin" || mode === "strip") {
     const slots = draw && (draw.mode === "box" || draw.mode === "violin" || draw.mode === "strip") ? draw.slots : null;

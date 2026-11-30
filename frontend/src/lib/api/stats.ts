@@ -21,6 +21,7 @@
 // statschooser "Test chooser" pair) joined this file in the same pass —
 // they used to live directly in lib/api.ts for the identical reason.
 
+import { qqRequestFields, type QQOpts } from "../statQQOpts";
 import { postJSON } from "./http";
 import type { CalcResult } from "../types";
 import type { Recommendation } from "../statschooser";
@@ -250,11 +251,15 @@ export interface QQResponse {
   r_squared: number;
   dist: string;
   n: number;
+  /** Present only when the request asked for a non-default reference line / a band (`calc/statplots_qq.py`). */
+  line?: string;
+  band?: { method: string; level: number; lower: number[]; upper: number[] };
 }
 
-/** Quantile-quantile / probability-plot coordinates against a distribution. */
-export function statsQQ(data: number[], dist = "norm"): Promise<QQResponse> {
-  return postJSON("/api/statplots/qq", { data, dist });
+/** Quantile-quantile / probability-plot coordinates against a distribution; `opts` adds the opt-in
+ *  reference line and confidence band (`lib/statQQOpts`). */
+export function statsQQ(data: number[], dist = "norm", opts?: QQOpts): Promise<QQResponse> {
+  return postJSON("/api/statplots/qq", { data, dist, ...qqRequestFields(opts) });
 }
 
 /** Standard OLS mean-response confidence band, or (`interval:"prediction"`)

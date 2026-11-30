@@ -6,6 +6,7 @@
 import { statsCdf, statsQQ } from "../../lib/api";
 import type { CdfY, RugPick } from "../../lib/statCdf";
 import { resolveRug } from "../../lib/statCdf";
+import type { QQOpts } from "../../lib/statQQOpts";
 import { finiteOf } from "../../lib/statstage";
 import type { DataStruct } from "../../lib/types";
 import type { StatDrawData } from "./statRender";
@@ -17,6 +18,8 @@ export interface SampleOpts {
   valueCol: number;
   histCols: readonly number[];
   dist: string;
+  /** Q-Q only: the orientation, reference line and band (`lib/statQQOpts`). */
+  qq?: QQOpts;
   bins: string;
   fit: string | null;
   valueLabel: string;
@@ -43,7 +46,7 @@ export async function computeSampleDraw(mode: "qq" | "histogram" | "cdf", data: 
   if (mode === "qq") {
     const finite = finiteOf(data, o.valueCol);
     if (finite.length < 3) throw new Error("need ≥ 3 finite values");
-    return qqDraw(await statsQQ(finite, o.dist), o.valueLabel);
+    return qqDraw(await statsQQ(finite, o.dist, o.qq), o.valueLabel, o.qq?.orientation);
   }
   if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel);
   const cols = histogramColumns(o.valueCol, o.histCols, data.labels.length);

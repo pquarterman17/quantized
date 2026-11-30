@@ -48,7 +48,7 @@ export interface FacetDraw {
 /** Q-Q mode's draw from a `/api/stats/qq` response. Moved here with
  *  `histogramDraw` (P2.6 box 2) from the hook's effect, which sits on a line
  *  pin: pure response -> draw mapping, no React. */
-export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: string): StatDrawData {
+export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: string, orientation?: "data"): StatDrawData {
   return {
     mode: "qq",
     theo: r.theoretical_quantiles,
@@ -57,6 +57,8 @@ export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: strin
     intercept: r.intercept,
     dist: r.dist,
     valueLabel,
+    ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper } } : {}),
+    ...(orientation ? { orientation } : {}),
   };
 }
 

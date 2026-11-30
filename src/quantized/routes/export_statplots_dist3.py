@@ -133,6 +133,18 @@ class ParetoOptions(BaseModel):
     right_label: str = Field(default="Cumulative %", max_length=80)
 
 
+class QQOptions(BaseModel):
+    """``kind="qq"``: which axis carries the sample, the reference line and the opt-in confidence
+    band (``calc.statplots_qq``; the numbers come from the screen's own ``qq_plot``, so one
+    predicate refuses a bad combination for both)."""
+
+    type: Literal["qq"]
+    orientation: Literal["theory", "data"] = "theory"  # "data": the sample on X
+    line: Literal["ls", "quartile", "moment"] = "ls"
+    band: Literal["order", "wald"] | None = None
+    level: float = Field(default=0.95, allow_inf_nan=False)
+
+
 class StackOptions(BaseModel):
     """``kind="histogram"`` of several columns: stack the series on the shared bins."""
 
@@ -175,16 +187,16 @@ class RidgePanelOptions(BaseModel):
 
 Dist3Options = Annotated[
     SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
-    | RidgePanelOptions,
+    | RidgePanelOptions | QQOptions,
     Field(discriminator="type"),
 ]
 
 Dist3Model = (
     SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
-    | RidgePanelOptions
+    | RidgePanelOptions | QQOptions
 )
 _KIND = {"sideviolin": "sideviolin", "paired": "paired", "lollipop": "lollipop", "pareto": "pareto",
-         "stack": "histogram", "ridgeline": "ridgeline"}
+         "stack": "histogram", "ridgeline": "ridgeline", "qq": "qq"}
 # Kinds whose ``data`` is a list of lists (one per group / column).
 LISTED_KINDS = ("box", "violin", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired",
                 "lollipop")

@@ -341,7 +341,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
         : mode === "marginal"
         ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
-        : computeSampleDraw(mode, data, { valueCol, histCols, dist, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
+        : computeSampleDraw(mode, data, { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
         .then((d) => { if (!cancelled) { setDrawData(d); if (d.mode === "cdf" && d.wire.local) setNote("backend unavailable — CDF computed locally (a fitted CDF needs the server)"); } }) // item 20: no server
         .catch(failed)
         .finally(() => !cancelled && setBusy(false));
@@ -435,7 +435,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const drawPending = facetOn ? !freshFacets : !freshDraw;
   const exportFigure = useStatStageExport(drawPending, data ? {
     data, mode, draw: shown.draw, drawFacets: shown.drawFacets, groups, indexedGroups, valueCol,
-    valueLabel, groupLabel, barValueLabel, barStack, dist, bins, fit, histCols, marks: rm, cdfY, cdfBand, rug,
+    valueLabel, groupLabel, barValueLabel, barStack, dist, qq: dist2.extra.qq, bins, fit, histCols, marks: rm, cdfY, cdfBand, rug,
     showN, caveat: levels.notice?.caveat ?? null, errorNote, nestLabel,
   } : null, marksMode || (facetOn && facetVar) ? error : null);
 
