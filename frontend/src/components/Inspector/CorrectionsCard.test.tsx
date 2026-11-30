@@ -257,3 +257,28 @@ describe("CorrectionsCard rescale relabel (MAIN #37)", () => {
     expect(useApp.getState().yAxisLabel).toBe("original");
   });
 });
+
+describe("CorrectionsCard smoothing half-window", () => {
+  it("names the field a half-window and shows the full window it implies", () => {
+    render(<CorrectionsCard active={d1} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Smooth" }));
+    expect(screen.getByText("Half-window")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Smoothing window")).toBeNull();
+    expect(screen.getByTestId("smooth-full-window")).toHaveTextContent("= 11 points"); // default 5
+    fireEvent.change(screen.getByLabelText("Smoothing half-window"), { target: { value: "29" } });
+    expect(screen.getByTestId("smooth-full-window")).toHaveTextContent("= 59 points");
+  });
+
+  it("shows the refusal in the card, and clears it when an entry changes", async () => {
+    vi.mocked(applyCorrectionsApi).mockRejectedValue(new Error("Savitzky-Golay window (31 points) is longer than the data (3 points)"));
+    render(<CorrectionsCard active={d1} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Smooth" }));
+    fireEvent.change(selectOwning("savitzky-golay"), { target: { value: "savitzky-golay" } });
+    fireEvent.change(screen.getByLabelText("Smoothing half-window"), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await applied();
+    expect(screen.getByTestId("corrections-refusal")).toHaveTextContent(/Savitzky-Golay window \(31 points\) is longer than the data/);
+    fireEvent.change(screen.getByLabelText("Smoothing half-window"), { target: { value: "1" } });
+    expect(screen.queryByTestId("corrections-refusal")).toBeNull();
+  });
+});

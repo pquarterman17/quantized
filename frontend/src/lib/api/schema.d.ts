@@ -14974,6 +14974,13 @@ export interface components {
              * @enum {string}
              */
             type: "pareto";
+            /**
+             * Value Categorical
+             * @default false
+             */
+            value_categorical?: boolean;
+            /** Value Label */
+            value_label?: string | null;
         };
         /** ParseRequest */
         ParseRequest: {

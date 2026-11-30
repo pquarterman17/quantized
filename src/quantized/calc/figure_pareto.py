@@ -12,8 +12,28 @@ from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
+from quantized.heavy_import import heavy_imports
 
-__all__ = ["draw_pareto"]
+__all__ = ["draw_pareto", "check_pareto_colors"]
+
+# The table under the axis is its header (the category names) plus the geometry's rows, each this
+# fraction of the axes height; the x title is pinned just below it (as the canvas draws it), so
+# the category names, the rows and the title never share a line.
+TABLE_ROW_FRACTION = 0.07
+TITLE_GAP = 0.02
+
+
+def check_pareto_colors(opts: Mapping[str, Any]) -> None:
+    """Refuse a colour matplotlib cannot read, naming the field (not matplotlib's own text)."""
+    with heavy_imports("matplotlib.colors"):
+        from matplotlib.colors import is_color_like
+    for field in ("bar_color", "line_color"):
+        value = opts.get(field)
+        if value and not is_color_like(value):
+            raise ValueError(
+                f"{field} must be a colour such as #rrggbb, got {value!r} "
+                "(a CSS function like oklch(...) cannot be read; send a hex colour)"
+            )
 
 
 def draw_pareto(
@@ -22,6 +42,13 @@ def draw_pareto(
     """Draw one Pareto panel on ``ax``: ``labels`` is one category per row and ``data`` one value
     per row (empty = count the rows, ``opts["count"]``). Returns the geometry drawn."""
     count = bool(opts.get("count", True))
+    check_pareto_colors(opts)
+    if not count and opts.get("value_categorical"):
+        name = opts.get("value_label") or "the value column"
+        raise ValueError(
+            f'"Sum of" needs a numeric column, and {name!r} holds text categories: '
+            "pick a numeric column or count the rows"
+        )
     if not labels:
         raise ValueError("a Pareto chart needs one category label per row")
     if not count and len(data) != len(labels):
@@ -45,10 +72,12 @@ def draw_pareto(
     tab = geo.get("table")
     if tab:
         ax.set_xticklabels([])
+        height = TABLE_ROW_FRACTION * (len(tab["rows"]) + 1)
         t = ax.table(
-            cellText=tab["cells"], rowLabels=tab["rows"], colLabels=names, loc="bottom",
-            cellLoc="right", edges="open",
+            cellText=tab["cells"], rowLabels=tab["rows"], colLabels=names,
+            bbox=[0.0, -height, 1.0, height], cellLoc="right", edges="open",
         )
+        ax.xaxis.set_label_coords(0.5, -height - TITLE_GAP)
         t.set_gid("pareto-table")
         t.auto_set_font_size(False)
         t.set_fontsize(8)
