@@ -88,6 +88,14 @@ describe("reopening a saved result on its recorded range", () => {
     expect(toolSelectionOf(useAnalysisSelection.getState(), "peaks")?.items[0]?.rowRange ?? null).toBeNull();
   });
 
+  it("replaces the open tool's X range and picked rows with the recorded rows (the tool reads exactly them)", async () => {
+    const saved = await savedRun();
+    useAnalysisSelection.getState().updateItem("d1", { rowRange: null, rowIds: [3, 4], range: { lo: 0, hi: 100, source: "typed" } }, "stats-tests");
+    expect(reopenOnRecordedRows(saved, undefined, () => true, () => true)).toBe(true);
+    const item = toolSelectionOf(useAnalysisSelection.getState(), "stats-tests")?.items[0];
+    expect(item).toMatchObject({ rowRange: { from: fixture.rangeFrom, to: fixture.rangeTo }, rowIds: null, range: null });
+  });
+
   it("refuses, with the reason, when the sheet changed since the save", async () => {
     const saved = await savedRun();
     useApp.setState({ datasets: [{ ...SHEET, data: { ...SHEET.data, time: SHEET.data.time.slice(0, 20), values: SHEET.data.values.slice(0, 20) } }] });

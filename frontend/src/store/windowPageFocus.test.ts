@@ -135,6 +135,16 @@ describe("re-opening an open figure from the Library (pass 23 W1)", () => {
     expect(spatialPanelsOf(app().composition)).toHaveLength(2);
   });
 
+  it("does not focus a window rebound to another sheet since its page was kept: the figure is applied", () => {
+    const { page, other } = seed();
+    app().focusWindow(other);
+    app().rebindWindow(page, "o2"); // the page window is in the background and now shows o2
+    openOriginFigure("fig-1");
+    const shown = app().plotWindows.find((w) => w.id === app().focusedWindowId)!;
+    expect(shown.datasetId).not.toBe("o2");
+    expect(spatialPanelsOf(app().composition)).toHaveLength(2);
+  });
+
   it("opens the figure normally when no window shows it", () => {
     seed();
     useApp.setState({ windowArrangements: {} });

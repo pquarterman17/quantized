@@ -25,12 +25,13 @@ function applyXToSlot(plan: Okay, toolId: string, opening: boolean): void {
   const has = (selection: ReturnType<typeof read>) => !!selection?.items.find((item) => item.datasetId === plan.datasetId)?.range;
   let applied: ReturnType<typeof read> = null;
   let busy = false; // updateItem notifies the subscriber below
-  let handoff = false; // a handoff slot carries the plot's own range and picked rows: the window replaces them
   const put = (): void => {
     busy = true;
     try {
-      const window = { range: { lo: plan.range.lo, hi: plan.range.hi, source: "typed" as const }, rowRange: null };
-      useAnalysisSelection.getState().updateItem(plan.datasetId, handoff ? { ...window, rowIds: null } : window, toolId);
+      // Whatever the slot's shape (a handoff, an open tool's own), the recorded window REPLACES its picked rows: the
+      // tool reads exactly this window, as the status below says (a saved snapshot never records picks).
+      const window = { range: { lo: plan.range.lo, hi: plan.range.hi, source: "typed" as const }, rowRange: null, rowIds: null };
+      useAnalysisSelection.getState().updateItem(plan.datasetId, window, toolId);
     } finally {
       busy = false;
     }
@@ -49,7 +50,6 @@ function applyXToSlot(plan: Okay, toolId: string, opening: boolean): void {
     } finally {
       busy = false;
     }
-    handoff = ready(read());
   }
   if (ready(read())) put();
   unsubscribe = useAnalysisSelection.subscribe(() => {
