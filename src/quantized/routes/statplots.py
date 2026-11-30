@@ -88,7 +88,8 @@ def qq_route(req: QQRequest) -> dict[str, Any]:
     """Quantile-quantile / probability-plot coordinates against a distribution."""
     try:
         return _wrap(qq_plot(
-            np.asarray(req.data, dtype=float), dist=req.dist, line=req.line, band=req.band, level=req.level,
+            np.asarray(req.data, dtype=float), dist=req.dist, line=req.line, band=req.band,
+            level=req.level,
         ))
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
