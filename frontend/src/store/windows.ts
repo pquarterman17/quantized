@@ -17,6 +17,8 @@
 // `addDataset` (./useApp) and `loadWorkspace`. Only TYPE imports cross back into
 // useApp (no runtime cycle).
 
+import { arrangementsNow } from "./windowArrangementsLazy";
+import { duplicateOf } from "./windowDuplicate";
 import { captureTechniqueView } from "../lib/techniqueViewMemory";
 import {
   defaultPlotView,
@@ -318,37 +320,12 @@ export function createWindowsSlice(set: SliceSet, get: SliceGet): WindowsSlice {
       // every window's current display — "Comparison" duplicated once becomes
       // "Comparison (2)", not an indistinguishable second "Comparison".
       const title = dedupeAgainstDisplayed(s, displayedWindowTitle(src, s.datasets));
-      const dup: PlotWindow = {
-        id: newId,
-        // Item 11: duplicating a snapshot window yields another snapshot
-        // (kind + frozen bundle carried over) — never a live plot window
-        // conjured from frozen data.
-        kind: src.kind,
-        title,
-        datasetId: plotWindowDatasetId(src),
-        geometry: newWindowGeometry(s),
-        z: maxZ(s.plotWindows) + 1,
-        winState: "normal",
-        view,
-        bg: src.bg,
-        // Item 13: a duplicate joins the source's link group (matching how it
-        // inherits `bg` — "clone this window" includes its comparison links).
-        linkGroup: src.linkGroup,
-        ...(src.linkYGroup != null ? { linkYGroup: src.linkYGroup } : {}),
-        // A duplicate starts UNPINNED (item 14): pin is per-window protection
-        // intent, not display config — inheriting it would silently grow an
-        // all-pinned set where every Library click spawns a new window.
-        pinned: false,
-        ...(src.snapshot ? { snapshot: src.snapshot } : src.panel ? { panel: src.panel } : {}),
-      };
-      if (dup.kind === "plot") {
-        const sourceDocument = src.document;
-        dup.document = createPlotWindowDocument(newId, title, plotWindowDatasetId(src), view, {
-          previous: sourceDocument,
-          freshIdentity: true, // else Save on the copy overwrites the ORIGINAL saved figure
-        });
-      }
-      set((state) => ({ plotWindows: appendWindow(state, dup) }));
+      const dup = duplicateOf(s, src, newId, view, title);
+      set((state) => ({
+        plotWindows: appendWindow(state, dup),
+        // A page window's copy shows the same page (lib/windowArrangement.ts).
+        windowArrangements: arrangementsNow()?.duplicatedArrangements(state.windowArrangements, id, newId, dup.datasetId, state.composition, state.focusedWindowId) ?? state.windowArrangements,
+      }));
       return newId;
     },
     setWindowGeometry: (id, geometry) => set((s) => ({

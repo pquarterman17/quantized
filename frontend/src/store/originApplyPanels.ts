@@ -14,7 +14,7 @@ import { originDividePatch } from "../lib/originTickDivide";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset } from "../lib/types";
 import { lit } from "../lib/macro";
-import { focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
+import { duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
@@ -22,7 +22,7 @@ import { toast } from "./toasts";
 import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
 
-registerArrangements({ focusOpenPage, handoffArrangements, windowShowingPage }); // focus switches keep each window's page from now on (store/windowArrangementsLazy.ts)
+registerArrangements({ duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage }); // focus switches keep each window's page from now on (store/windowArrangementsLazy.ts)
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;

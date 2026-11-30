@@ -524,6 +524,12 @@ const AUTOSAVE_EXCLUDED: Record<string, string> = {
     "localStorage only — durable on this machine, the only place an autosave " +
     "is restored — and an autosave never embeds the library " +
     "(lib/templatesProject.test.ts).",
+  // Each window's Origin page reference (lib/workspaceWindowPages.ts), derived at save time from the runtime
+  // `windowArrangements`. A page is made only by an Origin apply, which also rewrites the focused window's live view (tracked,
+  // LIVE_VIEW_KEYS), and moves between windows only with focus (focusedWindowId, tracked), so no standalone change exists.
+  // The open-time rebuild (store/windowPageRestore.ts) restores what the file already says: nothing new to save.
+  windowPages:
+    "derived from windowArrangements at save time; an apply or a focus switch always changes a tracked field with it.",
 };
 
 describe("AutosaveState completeness sweep (P2-1)", () => {

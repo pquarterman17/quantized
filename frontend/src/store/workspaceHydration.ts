@@ -76,7 +76,7 @@ type SliceGet = () => AppState;
  *  file — its fit models to merge into the library. That field is kept OUT of
  *  `WorkspaceState` so no save can ever serialize a parsed file's models
  *  (lib/fitModelsProject.ts). */
-export type WorkspaceToLoad = WorkspaceState & Pick<LoadedWorkspace, "projectFitModels" | "projectTemplates">;
+export type WorkspaceToLoad = WorkspaceState & Pick<LoadedWorkspace, "projectFitModels" | "projectTemplates" | "windowPages">;
 
 export interface WorkspaceHydrationSlice {
   // `skipLayout` (PR E2 "Open without layout…") ignores plotWindows/
@@ -274,6 +274,7 @@ export function createWorkspaceHydrationSlice(set: SliceSet, get: SliceGet): Wor
           techniqueViewMemory: sanitizeTechniqueViewMemory(ws.techniqueViewMemory),
           plotWindows,
           focusedWindowId,
+          windowArrangements: {}, // a replaced workspace has none of the old windows' pages (windowPages rebuilds this file's)
           // #10 item 3: viewport-clamped by parseWorkspace. skipLayout: OMIT
           // the key so `set()`'s merge leaves the layout untouched.
           ...(skipLayout ? {} : { toolWindowLayout: ws.toolWindowLayout ?? {} }),
@@ -298,7 +299,7 @@ export function createWorkspaceHydrationSlice(set: SliceSet, get: SliceGet): Wor
       // canvas, else its dataset's saved fit redrawn from its parameters (lazy).
       // Either chunk failing (the module, or the redraw it fetches) only
       // means no fit is put back: never an unhandled rejection.
-      void loadWindowOverlays().then((m) => m.restoreOverlays()).catch(() => undefined);
+      void loadWindowOverlays().then((m) => m.restoreOverlays(ws.windowPages)).catch(() => undefined);
       announceWorkspaceReplace();
     },
     appendWorkspace: (ws) => (relinkLoadedGraphs(ws.datasets), runAppendWorkspace(set, get, ws)),

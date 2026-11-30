@@ -90,3 +90,18 @@ export function focusOpenPage(s: PageOpenState, entryId: string): boolean {
   (open.winState === "minimized" ? s.restoreWindow : s.focusWindow)(open.id);
   return true;
 }
+
+/** The arrangements after window `srcId` is duplicated as `newId` (shown on `datasetId`): the copy shows the same page, so a
+ *  duplicated page window is not the stack of its sheet. The source's page is its entry, or for the focused window its live
+ *  page (`live`) while the entry is still that page. Nothing changes (the same map) when the source shows no page. */
+export function duplicatedArrangements(
+  kept: WindowArrangements,
+  srcId: string,
+  newId: string,
+  datasetId: string | null,
+  live: Composition | null,
+  focusedId: string | null,
+): WindowArrangements {
+  const a = kept[srcId];
+  return a && (srcId !== focusedId || a.composition === live) ? { ...kept, [newId]: { ...a, datasetId } } : kept;
+}
