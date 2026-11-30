@@ -78,9 +78,13 @@ function channelHasFiniteData(ds: Dataset, channel: number): boolean {
 /** A curve a Stat fold tagged with a `plotType` (Pareto, box, ...) whose X is one of the book's TEXT columns:
  *  the fold maps that column itself (category, group), so the X needs no value channel and is not "not decoded".
  *  Any other curve keeps owner decision B-03: a recorded X that did not import is a refusal. */
+/** The plot types a Stat fold tags (the Stat Stage modes an Origin page opens as). Bar, column, area, step, pie and
+ *  the rest are NOT Stat folds: their text X keeps B-03 (bug hunt 31). */
+const STAT_FOLD_TYPES: ReadonlySet<string> = new Set(["histogram", "box", "violin", "strip", "half_violin", "paired", "ridgeline", "marginal", "qq", "pareto"]);
+
 export function statTextX(ds: Dataset, curve: OriginCurve): boolean {
   const text = ((ds.data.metadata ?? {}) as Record<string, unknown>).origin_text_columns;
-  return !!curve.plotType && !!curve.x && !!text && typeof text === "object" && Object.prototype.hasOwnProperty.call(text, curve.x);
+  return !!curve.plotType && STAT_FOLD_TYPES.has(curve.plotType) && !!curve.x && !!text && typeof text === "object" && Object.prototype.hasOwnProperty.call(text, curve.x);
 }
 
 function curveProblem(ds: Dataset, curve: OriginCurve): UnresolvedOriginBinding["reason"] | null {

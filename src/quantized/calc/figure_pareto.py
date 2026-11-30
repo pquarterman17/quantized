@@ -63,9 +63,10 @@ def draw_pareto(
     if not count and len(data) != len(labels):
         raise ValueError("a Pareto chart of values needs one value per row")
     res = pareto_series(labels, None if count else data)
-    geo = pareto_geometry(
-        res, bool(opts.get("table", False)), None if count else opts.get("value_label")
-    )
+    # The table's first row names the summed column: plain text, like the category names.
+    value_label = opts.get("value_label")
+    row_name = None if count or not value_label else safe_mathtext_label(str(value_label))
+    geo = pareto_geometry(res, bool(opts.get("table", False)), row_name)
     bar_color = opts.get("bar_color") or "C0"
     line_color = opts.get("line_color") or "C3"
     for k, (x0, x1, y0, y1) in enumerate(geo["bars"]):

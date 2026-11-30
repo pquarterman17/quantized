@@ -17404,7 +17404,7 @@
           "value_label": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
