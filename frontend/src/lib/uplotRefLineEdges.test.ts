@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Curve Fit's fit-range edge lines are screen furniture: the reference-line plugin must never pick one up.
+// The range edge lines are screen furniture. An X range's two edges drag (the plugin hands the id on); the ends of a
+// ROW range have no X position, so the plugin never picks them.
 
 import { describe, expect, it } from "vitest";
 
@@ -22,8 +23,9 @@ describe("a mouse drag on a fit-range edge line", () => {
     return { moved, grabbed: down.defaultPrevented };
   }
 
-  it("moves nothing and grabs nothing (so no onMove, hence no undo entry); a user's own line still drags", () => {
-    expect(drag([{ id: "__fit-range-lo", axis: "x", value: 30 }], 30)).toEqual({ moved: [], grabbed: false });
+  it("an X edge drags, a row range's end moves nothing and grabs nothing; a user's own line still drags", () => {
+    expect(drag([{ id: "__fit-range-rows-lo", axis: "x", value: 30 }], 30)).toEqual({ moved: [], grabbed: false });
+    expect(drag([{ id: "__fit-range-lo", axis: "x", value: 30 }], 30)).toEqual({ moved: [["__fit-range-lo", 50]], grabbed: true });
     expect(drag([{ id: "mine", axis: "x", value: 30 }], 30)).toEqual({ moved: [["mine", 50]], grabbed: true });
   });
 });
