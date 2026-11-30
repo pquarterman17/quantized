@@ -169,3 +169,21 @@ describe("a page Origin draws no legend on (F-149)", () => {
     expect(useApp.getState().showLegend).toBe(true);
   });
 });
+
+describe("an applied CDF page keeps the titles the file holds (pass 25 C2)", () => {
+  // Pass 25 read "B" and "cumulative proportion" off the Stat Stage's CDF mode, drawn from the raw column
+  // (no Origin figure applied, so no titles to carry). The APPLIED page is a pre-step line plot and
+  // must carry the file's X / Percent axis titles and the plot title, with no legend.
+  const cdf = (extra: Record<string, unknown> = {}) =>
+    withFig(entry("cdf", [{ book: "Book1", x: "B", y: "C", plotType: "step_pre" }]), {
+      x_title: "X", y_title: "Percent", plot_title: "CDF Plot of B", show_legend: false, ...extra,
+    });
+
+  it("sets the axis titles, the plot title and the hidden legend", () => {
+    useApp.setState({ originFigures: [cdf()], showLegend: true, plotTitle: "", xAxisLabel: "", yAxisLabel: "", statMode: false });
+    useApp.getState().applyOriginFigure("cdf");
+    const s = useApp.getState();
+    expect([s.xAxisLabel, s.yAxisLabel, s.plotTitle, s.showLegend]).toEqual(["X", "Percent", "CDF Plot of B", false]);
+    expect(s.statMode).toBe(false); // a step line, not the Stat Stage's CDF (which would label itself from the column)
+  });
+});

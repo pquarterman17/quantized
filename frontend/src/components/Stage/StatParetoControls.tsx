@@ -1,7 +1,11 @@
 // The Stat Stage toolbar's Pareto controls: the category column (the "group by" pick), whether
 // the bars count the rows or sum a value column, and the Count / Percent / Cum % table.
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+
+import { withTextGroupChannels } from "../../lib/groupableColumns";
+import { paretoValueRefusal } from "../../lib/statPareto";
+import { useActiveDataset } from "../../store/useApp";
 
 import { Select } from "../primitives";
 import { Checkbox } from "../primitives/Checkbox";
@@ -20,8 +24,12 @@ function Picker({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function StatParetoControls({ st }: { st: StatStageState }) {
+  const active = useActiveDataset();
+  const data = useMemo(() => (active ? withTextGroupChannels(active).data : null), [active]);
   if (st.mode !== "pareto") return null;
   const d = st.dist2;
+  // Sum of: numeric columns only (`paretoValueRefusal`, the draw's own predicate, keeps a text column out).
+  const numeric = st.columns.filter((c) => !data || paretoValueRefusal(data, c.index, c.label) === null);
   const cats = st.categoricalCols.map((c) => ({ value: String(c.index), label: c.label }));
   return (
     <>
@@ -38,9 +46,9 @@ export default function StatParetoControls({ st }: { st: StatStageState }) {
       {d.paretoSum && (
         <Picker label="value">
           <Select
-            options={st.columns.map((c) => ({ value: String(c.index), label: c.label }))}
-            value={String(st.valueCol)}
-            onChange={(e) => st.setValueCol(Number(e.target.value))}
+            options={[...(numeric.some((c) => c.index === st.valueCol) ? [] : [{ value: "none", label: "(pick one)" }]), ...numeric.map((c) => ({ value: String(c.index), label: c.label }))]}
+            value={numeric.some((c) => c.index === st.valueCol) ? String(st.valueCol) : "none"}
+            onChange={(e) => e.target.value !== "none" && st.setValueCol(Number(e.target.value))}
           />
         </Picker>
       )}

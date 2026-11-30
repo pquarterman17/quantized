@@ -134,6 +134,12 @@ function buildParams(f: FormState): CorrectionParams {
   return p;
 }
 
+/** "11 points" for a half-window of 5 (blank until the entry is a whole number of at least 1). */
+function fullWindow(half: string): string {
+  const w = Number(half);
+  return half.trim() !== "" && Number.isInteger(w) && w >= 1 ? `${2 * w + 1} points` : "";
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="qz-meta-row">
@@ -149,9 +155,13 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
   const datasets = useApp((s) => s.datasets);
   const [form, setForm] = useState<FormState>(() => initialForm(active));
   const [busy, setBusy] = useState(false);
+  // The reason the last Apply was refused, kept in the card (the status line is easy to miss).
+  const [refusal, setRefusal] = useState("");
 
-  const upd = <K extends keyof FormState>(k: K, v: FormState[K]) =>
+  const upd = <K extends keyof FormState>(k: K, v: FormState[K]) => {
+    setRefusal("");
     setForm((f) => ({ ...f, [k]: v }));
+  };
 
   // Other loaded datasets can serve as a reference background to subtract.
   const bgOptions = [
@@ -194,7 +204,11 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
       const ok = await applyCorrections(active.id, { ...buildParams(form), ...anchorFields }, bg);
       // A failed apply already put its reason on the status line; relabelling
       // now would make the axes claim a rescale that never happened.
-      if (!ok) return;
+      if (!ok) {
+        setRefusal(useApp.getState().status);
+        return;
+      }
+      setRefusal("");
       // MAIN #37: relabel in the SAME operation, so a rescaled axis never
       // keeps a unit string that no longer matches the numbers. Blank = leave
       // it alone. These are the same store overrides the axis-label menu and
@@ -312,12 +326,14 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
       </div>
       {form.smoothEnabled && (
         <>
-          <Field label="Window">
+          <Field label="Half-window">
             <NumberField
               value={form.smoothWindow}
-              aria-label="Smoothing window"
+              aria-label="Smoothing half-window"
+              title="Points on each side of a point: the window is 2 x this + 1 points"
               onChange={(v) => upd("smoothWindow", v)}
             />
+            <span className="qzk-helptext" data-testid="smooth-full-window"> = {fullWindow(form.smoothWindow)}</span>
           </Field>
           <Field label="Method">
             <Select
@@ -355,6 +371,11 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
           Reset
         </Button>
       </div>
+      {refusal && (
+        <div role="alert" data-testid="corrections-refusal" className="qzk-helptext" style={{ color: "var(--danger, #ef4444)", marginTop: 6 }}>
+          {refusal}
+        </div>
+      )}
     </Card>
   );
 }

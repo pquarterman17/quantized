@@ -107,6 +107,14 @@ def test_realdata_cdf_specimen_hides_its_legend_and_no_other_specimen_does() -> 
 
 
 @pytest.mark.realdata
+def test_realdata_cdf_specimen_carries_its_titles() -> None:
+    """The imported CDF page holds Origin's titles (pass 25 C2): the Stat Stage's own CDF mode,
+    drawn from the raw column, is a different path and labels itself from the column."""
+    (cdf,) = [f for f in _figures(_specimen("cdf")) if f.get("name") == "Graph1"]
+    assert (cdf["x_title"], cdf["y_title"], cdf["plot_title"]) == ("X", "Percent", "CDF Plot of B")
+
+
+@pytest.mark.realdata
 def test_realdata_ridgeline_title_stays_unread() -> None:
     """Origin's ridgeline picture shows no x title though layer 1 holds ``%(?X)``: none carried."""
     (fig,) = [f for f in _figures(_specimen("ridgeline")) if f.get("name") == "Graph1"]

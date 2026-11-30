@@ -17395,6 +17395,23 @@
             "const": "pareto",
             "title": "Type",
             "type": "string"
+          },
+          "value_categorical": {
+            "default": false,
+            "title": "Value Categorical",
+            "type": "boolean"
+          },
+          "value_label": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Label"
           }
         },
         "required": [
