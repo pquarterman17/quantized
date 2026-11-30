@@ -1,0 +1,41 @@
+// A Y key past the last channel (a stale saved view, a column deleted under a view) is not a curve: the
+// workspace plot renders, it does not crash on the missing label ("Cannot read properties of undefined
+// (reading 'includes')", pass 27). `effectiveChannels` is the one reader every stage shares.
+
+import { render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+  (globalThis as { matchMedia?: unknown }).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+});
+import { effectiveChannels } from "../../lib/plotdata";
+import type { DataStruct } from "../../lib/types";
+import { useApp } from "../../store/useApp";
+import PlotStage from "./PlotStage";
+
+class MockResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+const DATA: DataStruct = { time: [1, 2, 3], values: [[1], [2], [3]], labels: ["v"], units: [""], metadata: {} };
+
+beforeEach(() => vi.stubGlobal("ResizeObserver", MockResizeObserver));
+afterEach(() => vi.unstubAllGlobals());
+
+describe("an out-of-range Y key", () => {
+  it("is not a plotted channel", () => {
+    expect(effectiveChannels(DATA, [1], null)).toEqual([]);
+    expect(effectiveChannels(DATA, [0, 1, 7], null)).toEqual([0]);
+    expect(effectiveChannels(DATA, [1, 0], null, undefined, [1, 0])).toEqual([0]);
+  });
+
+  it("does not crash the workspace plot (setYKeys([1]) on a one-channel dataset)", async () => {
+    useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
+    useApp.getState().setYKeys([1]);
+    expect(useApp.getState().yKeys).toEqual([1]);
+    const { container } = render(<PlotStage />);
+    await new Promise((r) => setTimeout(r, 100)); // an uncaught render error fails the run
+    expect(container.firstChild).not.toBeNull();
+  });
+});

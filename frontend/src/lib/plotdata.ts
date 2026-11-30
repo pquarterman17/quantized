@@ -257,7 +257,8 @@ export function effectiveChannels(
   order?: number[] | null,
 ): number[] {
   const base = yKeys ?? defaultDenseChannels(ds, xKey);
-  const filtered = base.filter((c) => c !== xKey && !roles?.[c]);
+  // a key past the last channel (a stale saved view, a deleted column) is no curve: dropped, as every other reader of the view does
+  const filtered = base.filter((c) => c !== xKey && !roles?.[c] && c < ds.labels.length);
   if (!order || order.length === 0) return filtered;
   // Reorder by the user's draw order; channels absent from `order` keep their
   // natural position after the ordered ones (stable sort on the order index).
