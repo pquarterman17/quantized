@@ -56,7 +56,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .fit_guess_origin_peak import _dominant_period
-from .fit_guess_tools import geomspace_around, peak_estimate, varpro
+from .fit_guess_tools import geomspace_around, noise_floor_ssr, peak_estimate, varpro
 from .fit_models_origin_dsl import SPECS, Spec
 
 FloatArray = NDArray[np.float64]
@@ -300,12 +300,17 @@ def generic_guess(spec: Spec) -> Guess:
             pos = [_pole_position(spec.kinds[spec.params[ni[k]]], float(theta[k])) for k in poles]
             return all(abs(u - v) > 0.05 * span for u, v in itertools.combinations(pos, 2))
 
+        # A start function with a veto polishes 12 starts twice over: stop at the noise floor.
+        floor = noise_floor_ssr(x, y) if spec.start_ok is not None else None
+
         def solve() -> tuple[FloatArray, FloatArray] | None:
             best: tuple[FloatArray, FloatArray] | None = None
             for grid in grids:
+                if best is not None and floor is not None and ssr_of(best) <= floor:
+                    break
                 sol = varpro(design, y, grid, offset=offset, accept=accept, max_iter=600,
                              refine=spec.polish, starts=12 if spec.start_ok else 4,
-                             distinct=apart if len(poles) > 1 else None)
+                             distinct=apart if len(poles) > 1 else None, good_enough=floor)
                 if sol is not None and (best is None or ssr_of(sol) < ssr_of(best)):
                     best = sol
             return best
@@ -321,12 +326,14 @@ def generic_guess(spec: Spec) -> Guess:
             # Prefer a start the function is well defined at over the whole data (no pole
             # inside); take one that is not only when the data demand it, because data that
             # really run through a pole cannot be fitted by a start without one.
-            veto[0] = False
-            free = solve()
-            if free is not None and (
-                out is None or ssr_of(free) < _POLE_FREE_PREFERENCE * ssr_of(out)
-            ):
-                out = free
+            # A fit at the noise floor cannot be beaten 5x by one with a pole: skip the second pass.
+            if out is None or floor is None or ssr_of(out) > floor:
+                veto[0] = False
+                free = solve()
+                if free is not None and (
+                    out is None or ssr_of(free) < _POLE_FREE_PREFERENCE * ssr_of(out)
+                ):
+                    out = free
         if out is None:
             return None
         theta, coef = out

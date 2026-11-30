@@ -58,6 +58,7 @@ describe("the formula bar", () => {
     const add = screen.getByRole("button", { name: "Add column" });
     await waitFor(() => expect(add).toBeDisabled());
     expect(add).toHaveAttribute("title", why);
+    expect(screen.getByTestId("formula-refusal")).toHaveTextContent(why); // pass 22 U3: visible text too, as Set Column Values
     await user.click(add);
     expect(ds().formulas ?? []).toHaveLength(0);
     expect(ds().data.labels).toEqual(["A"]);
@@ -96,6 +97,7 @@ describe("the formula bar", () => {
     await user.type(box, "percfilt(A, 5, 50)");
     await waitFor(() => expect(add).toBeEnabled());
     expect(add).not.toHaveAttribute("title");
+    expect(screen.queryByTestId("formula-refusal")).toBeNull();
     await user.clear(box);
     await waitFor(() => expect(add).toBeDisabled());
     expect(add).not.toHaveAttribute("title");

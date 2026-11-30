@@ -400,6 +400,7 @@ def render_categorical_facets_figure(
     axis_style: dict[str, Any] | None = None,
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
+    show_legend: bool = True,  # the plot's own legend setting (PlotView.showLegend)
 ) -> bytes:
     """Faceted grouped/stacked bar export (GUI_INTERACTION #12 slice 4b,
     StatStage's bar-mode "facet by" grid). Each ``panels[i]`` is
@@ -479,7 +480,7 @@ def render_categorical_facets_figure(
             if st.grid_alpha > 0:
                 ax.grid(True, alpha=st.grid_alpha, axis="y")
         first_series = prepared[0][2]
-        if len(first_series) > 1:
+        if show_legend and len(first_series) > 1:
             axes[0].legend(
                 frameon=st.legend_box, fontsize=max(6.0, st.legend_font_size - 2),
                 loc=st.legend_location,

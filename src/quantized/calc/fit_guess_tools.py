@@ -115,6 +115,7 @@ def varpro(
     offset: Offset | None = None,
     starts: int = 1,
     distinct: Callable[[FloatArray], bool] | None = None,
+    good_enough: float | None = None,
 ) -> tuple[FloatArray, FloatArray] | None:
     """Best ``(theta, linear_coefs)`` over ``grid``, optionally NM-polished.
 
@@ -132,6 +133,9 @@ def varpro(
     solution (e.g. two poles kept apart); the best ``starts`` of those are
     polished too, because a near-tied pair of poles scores best on the grid
     yet is the wrong basin.
+    ``good_enough`` is a residual (sum of squares) at the data's own noise floor: once a polished
+    start reaches it, the remaining starts are skipped (the first start is always polished), as
+    no other basin can fit meaningfully better. None polishes every start.
     """
 
     def score(theta: FloatArray) -> tuple[FloatArray | None, float]:
@@ -172,7 +176,21 @@ def varpro(
             coef, ssr = score(theta)
             if coef is not None and ssr <= best:
                 best, best_theta, best_coef = ssr, theta, coef
+            if good_enough is not None and best <= good_enough:
+                break
     return best_theta, best_coef
+
+
+def noise_floor_ssr(x: FloatArray, y: FloatArray, slack: float = 1.15) -> float | None:
+    """The residual a fit of ``y`` against ``x`` cannot beat by much: ``slack * n * sigma^2``, with
+    sigma read from the second differences (robust: a smooth signal drops out of them, and the MAD
+    ignores a spike), None below 8 points. A p-parameter fit leaves about ``(n - p) sigma^2``."""
+    if x.size < 8:
+        return None
+    d2 = np.diff(y[np.argsort(x, kind="stable")], n=2)
+    mad = float(np.median(np.abs(d2 - np.median(d2))))
+    sigma = 1.4826 * mad / math.sqrt(6.0)  # var(second difference of white noise) = 6 sigma^2
+    return slack * x.size * sigma**2 if sigma > 0 else None
 
 
 def geomspace_around(centre: float, factor: float, num: int) -> FloatArray:

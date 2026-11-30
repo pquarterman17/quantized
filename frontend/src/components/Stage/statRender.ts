@@ -173,6 +173,8 @@ export type StatDrawData =
       /** Gates the per-bar `n=` captions (absent = shown). An empty category
        *  is a group whose every series has n=0 (`lib/groupAxis.padBarData`). */
       showN?: boolean;
+      /** Draw the series legend (several series only): the plot's `showLegend`, stamped by the stage; the export takes the same flag. */
+      showLegend?: boolean;
       /** The value axis's fixed range (an Origin layer's Y range), bars
        *  clipped to it; null/absent = autoscale (`statDrawMarks.barDomain`). */
       valueRange?: [number, number] | null;

@@ -545,6 +545,20 @@ describe("StatStage — the X break a statistics plot never draws (stat-plots3)"
     expect(screen.getByTestId("stat-x-break-note")).toHaveTextContent(FIX.byMode[mode]);
   });
 
+  it("says why when the line plot's X breaks come from Break x-axis at gaps (pass 22, U2)", () => {
+    const prior = { composition: useApp.getState().composition, plotWindows: useApp.getState().plotWindows, focusedWindowId: useApp.getState().focusedWindowId };
+    useApp.setState((s) => ({ xFmt: { ...s.xFmt, breaks: undefined }, composition: { kind: "break" } as never }));
+    stateRef.current = makeState({ mode: "box", draw: null });
+    const live = render(<StatStage />);
+    expect(screen.getByTestId("stat-x-break-note")).toHaveTextContent(FIX.byMode.box);
+    live.unmount();
+    // The gaps committed to the focused document's own axis breaks, with no live arrangement.
+    useApp.setState({ composition: null, plotWindows: [{ id: "wb", document: { plot: { axisBreaks: { x: [[1, 2]], y: [], y2: [] } } } }] as never, focusedWindowId: "wb" });
+    render(<StatStage />);
+    expect(screen.getByTestId("stat-x-break-note")).toHaveTextContent(FIX.byMode.box);
+    useApp.setState(prior);
+  });
+
   it("says nothing without a saved X break", () => {
     useApp.setState((s) => ({ xFmt: { ...s.xFmt, breaks: undefined } }));
     stateRef.current = makeState({ mode: "box" });

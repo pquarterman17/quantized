@@ -40,10 +40,17 @@ interface Props {
   legendFont?: AxisLabelStyle;
   /** Draw the magnifier inset over a flat plot (the stage has asked `statInsetRefusal`). */
   showInset?: boolean;
+  /** The plot's own legend setting (`PlotView.showLegend`): a multi-series bar draws its legend only while it is on (a facet grid: the first panel's, as the export). Default on. */
+  showLegend?: boolean;
+  /** The plot's title (`PlotView.plotTitle`) in its own font (`titleFont`), centred above a flat plot and a facet grid; "" or absent = none. The export carries the same text. */
+  title?: string;
 }
 
 /** Height of the footnote strip under the figure, px. */
 const NOTE_H = 18;
+
+/** Height of the plot title's strip above the figure, px. */
+const TITLE_H = 28;
 
 /** One strip line per `\n` (the error-bar note, then the significance note). */
 function ErrorNote({ text, right }: { text: string; right: number }) {
@@ -75,17 +82,21 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
 /** `css` without its unset (undefined) parts, so spreading it over defaults only overrides what the user set. */
 const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filter(([, v]) => v !== undefined));
 
+/** A bar draw told whether to paint its series legend (every other mode is returned as it is). */
+const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && d.mode === "bar" ? { ...d, showLegend } : d);
+
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "" }: Props) {
+  const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
-  const shown = useMemo(() => (decorate ? decorate(draw) : draw), [decorate, draw]);
+  const shown = useMemo(() => withLegend(decorate ? decorate(draw) : draw, showLegend), [decorate, draw, showLegend]);
   const shownFacets = useMemo(
-    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets),
-    [decorateFacets, drawFacets],
+    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && i === 0) })) ?? null,
+    [decorateFacets, drawFacets, showLegend],
   );
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
@@ -107,7 +118,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         // clears the old `inset` (and with it `top`) without reapplying an unchanged `top`, so the grid sat
         // under the tool bar until the next resize (acceptance 14, C1).
         left: 8,
-        top: Math.max(8, top),
+        top: Math.max(8, top + titleH),
         right: 8 + right,
         bottom: 8 + foot,
         display: "grid",
@@ -135,13 +146,24 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       ))}
     </div>
   ) : (
-    <div style={{ position: "absolute", left: 0, top, right, bottom: foot }}>
+    <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
       <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(shown)} />
       {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
     </div>
   );
   return (
     <>
+      {title && (
+        <div
+          data-testid="stat-plot-title"
+          style={{
+            position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: "none",
+            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)),
+          }}
+        >
+          {title}
+        </div>
+      )}
       {plot}
       {errorNote && <ErrorNote text={errorNote} right={right} />}
     </>

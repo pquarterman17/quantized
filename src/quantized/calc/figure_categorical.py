@@ -210,6 +210,7 @@ def render_categorical_figure(
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     y_domain: tuple[float, float] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
+    show_legend: bool = True,  # the plot's own legend setting (PlotView.showLegend)
     comparisons: dict[str, Any] | None = None,
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
@@ -301,7 +302,7 @@ def render_categorical_figure(
         if not st.box_on:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
-        if n_series > 1:
+        if n_series > 1 and show_legend:
             ax.legend(  # type: ignore[call-overload]
                 frameon=st.legend_box, fontsize=st.legend_font_size, loc=st.legend_location,
             )

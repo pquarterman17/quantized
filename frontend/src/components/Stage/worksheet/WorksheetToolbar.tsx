@@ -188,6 +188,7 @@ export default function WorksheetToolbar({
           <button className="qz-btn" disabled={!formula.trim() || addColumnPending || !!addRefusal} title={addRefusal ?? undefined} onClick={() => onAddColumn(propagate)}>
             Add column
           </button>
+          {addRefusal && <span role="alert" data-testid="formula-refusal" style={{ color: "var(--danger)", fontSize: 11 }}>{addRefusal}</span>}
         </>
       ),
       items: [], // never collapses in practice (always group 0) — nothing to offer

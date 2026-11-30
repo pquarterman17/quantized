@@ -36,6 +36,7 @@ import { useToolsClearance } from "./useToolsClearance";
 import { useStatStage } from "./useStatStage";
 import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
+import { focusedXBreaks } from "./useEffectiveComposition";
 import { statInsetRefusalOf } from "./statInsetDomain";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
@@ -69,6 +70,8 @@ export default function StatStage() {
   const accent = useApp((s) => s.accent);
   const titleFont = useApp((s) => s.titleFont); // a facet grid's panel titles and legends (#1276)
   const legendFont = useApp((s) => s.legendFont);
+  const showLegend = useApp((s) => s.showLegend);
+  const plotTitle = useApp((s) => s.plotTitle);
   const setStatMode = useApp((s) => s.setStatMode);
   const storeActive = useActiveDataset();
   const active = useMemo(() => (storeActive ? withTextGroupChannels(storeActive) : null), [storeActive]); // CSV text columns join the group / facet pickers
@@ -84,7 +87,8 @@ export default function StatStage() {
   const rowRange = useApp((s) => s.rowRange); // the plot's row window
   const marks = useApp((s) => s.statMarks); // P2.6 box 1, persisted likewise
   const picks = useApp((s) => s.statPicks); // plot type, columns, options — persisted likewise
-  const hasXBreaks = useApp((s) => !!s.xFmt.breaks?.length); // never drawn here: the controls say why (`xBreakRefusal`)
+  // Any X break the line plot holds: the Axis dialog's rows, or Break x-axis at gaps (the focused document's `axisBreaks.x`, or a live break arrangement). Never drawn here: the note says why (`xBreakRefusal`).
+  const hasXBreaks = useApp((s) => !!s.xFmt.breaks?.length || !!focusedXBreaks(s)?.length || s.composition?.kind === "break");
   const yBreaks = useApp((s) => s.yFmt.breaks); // the Y axis' elided stretches: drawn on the value axis of the item 20 variants
   const insetMode = useApp((s) => s.insetMode); // the magnifier: a few plot types take one (`statInsetRefusal`)
   const st = useStatStage({
@@ -166,6 +170,8 @@ export default function StatStage() {
         titleFont={titleFont}
         legendFont={legendFont}
         showInset={insetMode && !insetWhy}
+        showLegend={showLegend}
+        title={plotTitle}
       />
       {dockOpen && sel.summary && (
         <div

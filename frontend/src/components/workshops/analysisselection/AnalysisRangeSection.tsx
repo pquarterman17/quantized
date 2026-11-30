@@ -163,6 +163,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
               title={refused ? "Run on every row instead of the saved range that no longer fits" : undefined}
               onClick={() => { r.clear(); useRangeReplayBlock.getState().release(toolId); }}>Whole data</Button>
           </div>
+          {dragDisabled && <div role="note" data-testid={`${toolId}-range-why`} style={note}>{`Drag on plot and Use visible range are off: ${dragDisabled}.`}</div>}
           {r.offers.length > 0 && (
             <div style={box}>
               {r.offers.map((offer) => <Button key={offer.label} size="sm" variant="ghost" disabled={!!dragDisabled} title={dragDisabled} onClick={offer.apply}>{offer.label}</Button>)}

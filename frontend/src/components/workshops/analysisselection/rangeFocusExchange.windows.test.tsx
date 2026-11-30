@@ -119,6 +119,8 @@ describe("Exchange X-Y", () => {
     act(() => { useApp.setState({ exchangeXY: true }); });
     expect(drag()).toBeDisabled();
     expect(drag()).toHaveAttribute("title", expect.stringMatching(reason));
+    // Pass 22, U3: the reason is also visible text beside the disabled controls, not only a tooltip.
+    expect(screen.getByText(/Drag on plot and Use visible range are off:/)).toHaveTextContent(reason);
     expect(screen.getByRole("button", { name: "Use visible range" })).toBeDisabled();
     fireEvent.click(drag()); // a horizontal drag cannot even be armed
     expect(useApp.getState().plotTool).toBe("pointer");
@@ -128,6 +130,7 @@ describe("Exchange X-Y", () => {
     expect(Object.keys(useRangeEdges.getState().byTool)).toEqual([]);
     act(() => { useApp.setState({ exchangeXY: false }); });
     expect(drag()).toBeEnabled();
+    expect(screen.queryByText(/Drag on plot and Use visible range are off:/)).toBeNull();
     cleanup();
   }
 
