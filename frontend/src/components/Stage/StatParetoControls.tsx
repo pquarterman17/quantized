@@ -8,7 +8,8 @@ import { paretoValueRefusal } from "../../lib/statPareto";
 import { useActiveDataset } from "../../store/useApp";
 
 import { Select } from "../primitives";
-import BufferedNumberField from "../primitives/BufferedNumberField";
+import { paretoCutoffRefusal } from "../../lib/statOptionRules";
+import StatOptionField from "./StatOptionField";
 import { TitleField } from "./StatDist2ExtraControls";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
@@ -68,8 +69,8 @@ export default function StatParetoControls({ st }: { st: StatStageState }) {
       </Checkbox>
       {e.paretoCutoff !== undefined && (
         <Picker label="at %">
-          <BufferedNumberField
-            value={e.paretoCutoff} min={Number.MIN_VALUE} max={99.999999} required width={48} aria-label="reference percent"
+          <StatOptionField
+            value={e.paretoCutoff} required width={48} label="reference percent" refusal={paretoCutoffRefusal}
             onValue={(p) => p !== undefined && st.setDist2Extra({ paretoCutoff: p })}
           />
         </Picker>
