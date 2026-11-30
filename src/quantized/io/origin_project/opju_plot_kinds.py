@@ -107,7 +107,12 @@ LINE_PLOT = 0xC8  # Origin plot 200
 X_NOT_A_COLUMN = "x_not_a_column"  # opju_curve_token_x: the record X id is 0
 # Plot types Origin draws with no X column (box family 206, histogram 219):
 # kept from their Y alone, see ``opju_stat_plots``.
-_ROWLESS = {206: "box", 219: "histogram"}
+_ROWLESS = {206: "box", 219: "histogram", 121: "ridgeline"}
+# 121 (ridgeline, F-137) is read only where its page template names it
+# (``opju_stat_plots``); a 121 that is not row-less keeps drawing as before. The
+# ridgeline also skips the second sheet signal's plot-type gate (200-203 only) in
+# ``opju_figure_curves``, which would leave it out.
+_STAT_X_TYPES = frozenset({206, 219})
 COLUMN_PLOT = 203  # Origin's vertical column plot (plotType "column")
 _MAP_TYPES = frozenset({105, 220, 226, 243})  # heatmap, image, contour, XYZ contour
 # Plot types whose look depends on the layer (``opju_bar_kinds`` resolves each
@@ -257,7 +262,7 @@ def stat_x_reason(stat: str | None, record: bytes | None) -> str:
     draw Origin's grouped box / histogram from it, and drawing it as a line
     against that X is a curve Origin does not show. ``""`` otherwise."""
     if stat is None and record is not None and len(record) > PLOT_TYPE_OFF:
-        if record[PLOT_TYPE_OFF] in _ROWLESS:
+        if record[PLOT_TYPE_OFF] in _STAT_X_TYPES:
             return "stat_plot_x_not_decoded"
     if record is not None and len(record) > PLOT_TYPE_OFF and record[PLOT_TYPE_OFF] in _MAP_TYPES:
         # a heatmap / contour / image is never an XY line (opju_map_plots binds it)

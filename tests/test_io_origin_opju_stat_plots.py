@@ -199,7 +199,8 @@ def test_histogram_of_one_column_kept_of_several_on_a_plain_hist_page() -> None:
 @pytest.mark.parametrize("template", ["HistStack", "HISTPROB", "Line", "MergeGrap"])
 def test_several_column_histogram_stays_omitted_unless_the_template_is_plain(template: str) -> None:
     """A stacked histogram (or a page naming no histogram template) would be
-    overlaid by the stage: omitted, with the reason."""
+    overlaid by the stage: omitted, with the reason. ``HistStack`` stays out
+    because the template does not prove the layout (F-138)."""
     two = [{"name": "G1", "curves": [_box("B", "histogram"), _box("C", "histogram")]}]
     (out,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", template))
     assert out["curves"] == []
