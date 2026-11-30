@@ -67,7 +67,7 @@ that guards it.
   image, DIST corpus distribution, NEG negative control, 3P paired file.
 - Section 3 `B-nn`: behaviour rules and owner decisions.
 - Section 4 `R-nn`: regressions, what caught them, the guard now.
-- Section 5: change log per PR with its corpus delta. Section 6: open
+- Section 5: points to [ledger/changelog.md](ledger/changelog.md), the change log per PR with its corpus delta. Section 6: open
   questions.
 - **UNGUARDED** marks a fact with no test: not a contract. The count is at
   the top of section 2.
