@@ -10,6 +10,7 @@
 import { markNamedRangesRowsStale, shiftNamedRangesForDelete, shiftNamedRangesForInsert, type NamedRange } from "../lib/namedRanges";
 import { rowRangeLabel, shiftRangeForDelete, shiftRangeForInsert, type RowRange } from "../lib/rowRange";
 import { formulaExtension } from "../lib/formulaExt";
+import type { AnalysisSelection } from "../lib/analysisSelection";
 import { useAnalysisSelection } from "./analysisSelection";
 import { mapPanelRanges, panelRangeCount } from "./panelRowRangeShift";
 import { useApp } from "./useApp";
@@ -52,23 +53,26 @@ function plotRangeCount(datasetId: string): number {
   return others + (app.activeId === datasetId && app.rowRange && !app.rowRange.named ? 1 : 0);
 }
 
-function mapRanges(datasetId: string, shift: (range: NonNullable<ReturnType<typeof ranges>[number]["rowRange"]>) => ReturnType<typeof shiftRangeForInsert>): void {
-  const { selection, toolId, offeredRanges } = useAnalysisSelection.getState();
+function mapRanges(datasetId: string, shift: (range: RowRange) => ReturnType<typeof shiftRangeForInsert>): void {
+  const { selection, toolId, offeredRanges, parked } = useAnalysisSelection.getState();
   // A range offered back ("Use it") is by position too: it follows the edit, or is no longer offered.
   const offered = offeredRanges[datasetId];
   if (offered && !offered.named) useAnalysisSelection.setState({ offeredRanges: { ...offeredRanges, [datasetId]: shift(offered) } });
-  if (!selection || toolId === null || !ranges(datasetId).length) return;
-  useAnalysisSelection.setState({
-    selection: {
-      ...selection,
-      // A named link is not shifted here: it follows its named range, which the same edit shifted (store/rangeLinkSync).
-      items: selection.items.map((item) => item.datasetId === datasetId && item.rowRange && !item.rowRange.named ? { ...item, rowRange: shift(item.rowRange) } : item),
-    },
-  });
+  // A named link is not shifted here: it follows its named range, which the same edit shifted (store/rangeLinkSync).
+  const move = (held: AnalysisSelection): AnalysisSelection => held.items.some((item) => item.datasetId === datasetId && item.rowRange && !item.rowRange.named)
+    ? { ...held, items: held.items.map((item) => item.datasetId === datasetId && item.rowRange && !item.rowRange.named ? { ...item, rowRange: shift(item.rowRange) } : item) }
+    : held;
+  // Every slot follows the edit: the owner's AND each parked tool's own (each analysis keeps its own range).
+  const owner = selection && toolId !== null ? move(selection) : selection;
+  const slots = Object.fromEntries(Object.entries(parked).map(([id, held]) => [id, move(held)]));
+  if (owner === selection && Object.keys(slots).every((id) => slots[id] === parked[id])) return;
+  useAnalysisSelection.setState({ selection: owner, parked: slots });
 }
 
+/** Every analysis input that holds a worksheet-position range on `datasetId`: the owner's slot and each parked one. */
 function ranges(datasetId: string) {
-  return (useAnalysisSelection.getState().selection?.items ?? []).filter((item) => item.datasetId === datasetId && item.rowRange && !item.rowRange.named);
+  const { selection, parked } = useAnalysisSelection.getState();
+  return [selection, ...Object.values(parked)].flatMap((held) => held?.items ?? []).filter((item) => item.datasetId === datasetId && item.rowRange && !item.rowRange.named);
 }
 
 /** Named ranges (R4a) are positions too: they follow the edit inside the caller's own undo step (its snapshot holds
