@@ -32,4 +32,18 @@ describe("DatasetCompareResult", () => {
     );
     expect(screen.getByText(/One shared value of all parameters is adequate/)).toBeInTheDocument();
   });
+
+  it("withholds the verdict and the F-test when a fit was flagged as stalled (pass 24 U4)", () => {
+    const stalled: Comparison = {
+      ...BASE, sharedParams: ["m", "b"], conclusion: "shared", test: { F: 0, dfNum: 3, dfDen: 156, p: 1 },
+      warnings: ["shared fit: a parameter did not move from its start", "the F-test compares a fit that did not converge"],
+    };
+    render(<DatasetCompareResult comparison={stalled} />);
+    expect(screen.getByText(/shared fit: a parameter did not move/)).toBeInTheDocument();
+    expect(screen.getByText(/No verdict/)).toBeInTheDocument();
+    expect(screen.queryByText(/is adequate/)).toBeNull();
+    expect(screen.queryByText(/p = 1/)).toBeNull();
+    expect(screen.queryByText(/F\(3, 156\)/)).toBeNull();
+    expect(screen.getByText(/F-test withheld/)).toBeInTheDocument();
+  });
 });

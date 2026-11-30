@@ -49,6 +49,7 @@ from quantized.io.origin_project.opju_marginal import apply_marginal
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
+from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
 __all__ = ["origin_figures_and_fidelity"]
@@ -103,6 +104,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a scatter + two histogram strips page: one marginal plot (opju_marginal)
             raw_figs = apply_marginal(raw_figs)
+            # ... and its scatter's axis titles (opju_stat_titles)
+            raw_figs = apply_stat_titles(raw_figs, raw, books)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven

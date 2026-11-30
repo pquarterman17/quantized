@@ -39,6 +39,7 @@ from .fitting import (
     _free_to_bound,
     _numerical_hessian,
 )
+from .global_fit_diagnosis import unconverged_reasons
 
 __all__ = [
     "GlobalFitCancelled",
@@ -287,6 +288,7 @@ def global_curve_fit(
                 min(iteration[0] / max_iter, 1.0), f"Nelder-Mead iteration {iteration[0]}"
             )
 
+    stop_message = ""  # why the simplex stopped, when it did not converge
     if n_free > 0:
         transformed = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
         res = minimize(
@@ -297,6 +299,7 @@ def global_curve_fit(
         )
         pf_opt = np.asarray(res.x, dtype=float)
         exit_flag = 1 if res.success else 0
+        stop_message = "" if res.success else str(res.message)
     else:
         pf_opt = pf0
         exit_flag = 1
@@ -338,6 +341,9 @@ def global_curve_fit(
     warnings = [f"global parameter slot {s + 1} never moved from its start value "
                 f"{super_p0[s]:.6g} although the fit residual still falls along it; "
                 "the optimizer stalled -- try another start value" for s in stalled]
+    if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
+        warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
+                                         super_idx, len(sharing), slots), *warnings]
     if warnings:
         exit_flag = 0
 

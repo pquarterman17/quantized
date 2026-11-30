@@ -63,6 +63,7 @@ import {
 } from "./globalFitData";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { extendedOverlay, useExtendCurve } from "./useExtendFitCurve";
+import { collapsedRangeRefusal, holdWire } from "./globalHold";
 import { isMultiModel, memberSpec, modelOfMember, unionModel } from "./globalMemberModels";
 
 /** The model to fit: a registry model, or a saved equation (`equation` set). */
@@ -282,8 +283,9 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
       return;
     }
     const parsed = parseFitParams(rows, model as FitModel);
-    if (parsed.error) {
-      refuse(parsed.error);
+    const bad = parsed.error ?? collapsedRangeRefusal(rows);
+    if (bad) {
+      refuse(bad);
       return;
     }
     setBusy(true);
@@ -325,7 +327,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
           mode === "compare" && !shared.some(Boolean) ? model.paramNames.map(() => true) : shared,
           members.length,
         ),
-        ...(!multi && startsEdited ? { p0: parsed.p0 } : {}),
+        ...(multi ? {} : holdWire(rows, parsed, edited)),
         ...(multi ? {} : { lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper) }),
       };
       const { job_id } = await (mode === "compare" ? compareDatasetsJob(req) : globalFitJob(req));

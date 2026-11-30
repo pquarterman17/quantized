@@ -62,6 +62,13 @@ export function marginalXCol(histCols: readonly number[], width: number): number
 }
 
 export const columnOf = (d: DataStruct, i: number): number[] => (i < 0 ? d.time : d.values.map((r) => r[i]));
+/** The label under the dataset's own X: an Origin import names it (`x_column_long` / `x_column_name`, the
+ *  title Origin's `%(?X)` expands to, F-149); any other dataset keeps the generic "x". */
+function originXLabel(d: DataStruct): string {
+  const m = (d.metadata ?? {}) as Record<string, unknown>;
+  return m.origin_book ? String(m.x_column_long || m.x_column_name || "x") : "x";
+}
+
 export const labelOf = (d: DataStruct, i: number): string => (i < 0 ? "x" : (d.labels[i] ?? `column ${i}`));
 
 /** The picked group / colour / size columns that exist in `data` (else null). */
@@ -120,7 +127,7 @@ export async function computeMarginalDraw(data: DataStruct, o: MarginalPicks): P
   const y = ys.filter((_, i) => keep[i]);
   if (x.length < 2) throw new Error("need ≥ 2 rows with both x and y finite");
   const wire = await statsMarginal(x, y, o.kind, o.bins, enc);
-  return { mode: "marginal", wire, xLabel: labelOf(data, xCol), yLabel: labelOf(data, o.yCol), enc };
+  return { mode: "marginal", wire, xLabel: xCol < 0 ? originXLabel(data) : labelOf(data, xCol), yLabel: labelOf(data, o.yCol), enc };
 }
 
 /** The bandwidth the wire takes: a rule, or the numeric factor a pick spells. */

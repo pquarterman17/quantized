@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-__all__ = ["check_held_starts", "check_vector_lengths"]
+__all__ = ["check_collapsed_bounds", "check_held_starts", "check_vector_lengths"]
 
 
 def check_vector_lengths(
@@ -66,3 +66,31 @@ def check_held_starts(
             raise ValueError(
                 f'parameter "{name}" is held at {p0[k]:g}, outside its bounds'
             )
+
+
+def check_collapsed_bounds(
+    names: Sequence[str] | None,
+    lower: Sequence[float | None] | None,
+    upper: Sequence[float | None] | None,
+    fixed: Sequence[bool] | None = None,
+) -> None:
+    """Raise ValueError when a FREE parameter has min equal to max.
+
+    A zero-width box leaves the bounded solver nothing to move (its transform
+    divides by the width), so the fit used to end in a non-finite residual or an
+    unexplained non-convergence. Say what to do instead: tick Hold. A held
+    parameter is left alone (its start is checked by ``check_held_starts``).
+    The UI refuses the same row with the same words (``lib/paramRowCheck``).
+    """
+    if lower is None or upper is None:
+        return
+    for k, (lo, hi) in enumerate(zip(lower, upper, strict=False)):
+        if lo is None or hi is None or lo != hi or not math.isfinite(lo):
+            continue
+        if fixed is not None and k < len(fixed) and fixed[k]:
+            continue
+        name = names[k] if names is not None and k < len(names) else f"p{k}"
+        raise ValueError(
+            f"{name}: min equals max ({lo:g}), which leaves nothing to fit; "
+            "tick Hold to hold it at that value, or widen the range"
+        )
