@@ -239,6 +239,10 @@ describe("ridgeline colours, legend and x title", () => {
     const fixtureRows = FX.ridgeline.legend_rows as string[][];
     expect(rows.map((r) => r.label)).toEqual(fixtureRows.map((r) => r[0]));
     expect([rows[0].color, rows[2].color]).toEqual([fixtureRows[0][1], fixtureRows[2][1]]);
+    // an empty group name is "group k" on screen and in the export alike (the Python half pins the same rows)
+    const blank = FX.ridgeline.legend_rows_blank_label as { labels: string[]; colors: (string | null)[]; rows: string[][] };
+    const blankRows = ridgeLegendRows(blank.labels, (k) => blank.colors[k] ?? `C${k % 10}`);
+    expect(blankRows.map((r) => [r.label, r.color])).toEqual(blank.rows);
 
     const { ctx, fills, swatches, texts } = recorder();
     drawRidgeline(ctx, RECT, { ...draw, showLegend: true }, "#000", "#888");

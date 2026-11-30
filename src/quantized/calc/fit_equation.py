@@ -27,7 +27,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import erf, erfc, gamma, iv, jv, kv, voigt_profile, yv
 
 from .fit_equation_syntax import FUNCTION_ARITY, EquationSyntaxError, parse_tokens
-from .fit_holds import check_held_starts
+from .fit_holds import check_start_rows
 
 __all__ = [
     "EquationInfo",
@@ -245,7 +245,7 @@ def check_param_vectors(
     for k, name in enumerate(names):
         if lo[k] > hi[k]:
             raise ValueError(f'parameter "{name}": min is above max')
-    check_held_starts(names, p0, held, lo, hi)
+    check_start_rows(names, p0, held, lo, hi)
 
 
 def positive_even_params(

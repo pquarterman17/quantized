@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 from quantized.datastruct import DataStruct
 
 from .fit_autoguess import auto_guess
+from .fit_holds import check_collapsed_bounds
 from .fit_models import FIT_MODELS, with_domain_bounds
 from .fitting import curve_fit
 
@@ -116,6 +117,8 @@ def batch_fit(
     m = len(p0)
     if model_name:  # a model's domain bounds (a pseudo-Voigt eta) always apply
         lower, upper = with_domain_bounds(model_name, lower, upper)
+    names = list(FIT_MODELS[model_name]["paramNames"]) if model_name in FIT_MODELS else None
+    check_collapsed_bounds(names, lower, upper, fixed)  # the same predicate as every fit route
     nan = float("nan")
     params = np.full((n, m), nan)
     errors = np.full((n, m), nan)

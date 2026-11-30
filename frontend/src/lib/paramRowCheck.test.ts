@@ -51,3 +51,15 @@ describe("allHeld", () => {
     expect(ALL_HELD_ERROR).toBe("every parameter is held — nothing left to fit");
   });
 });
+
+describe("a FREE row with min = max", () => {
+  const opts = { startLabel: "start" };
+  const flat = { name: "m", start: "2", min: "2", max: "2", held: false };
+  it("is refused in the words the routes use, and a held row is exempt", () => {
+    expect(checkParamRow(flat, opts)).toEqual({
+      error: "m: min equals max (2), which leaves nothing to fit; tick Hold to hold it at that value, or widen the range",
+    });
+    expect(checkParamRow({ ...flat, held: true }, opts)).toEqual({ start: 2, lo: 2, hi: 2 });
+    expect(checkParamRow({ ...flat, max: "" }, opts)).toEqual({ start: 2, lo: 2, hi: null });
+  });
+});

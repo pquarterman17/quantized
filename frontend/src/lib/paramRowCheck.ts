@@ -24,8 +24,14 @@ export interface ParamRowNumbers {
 
 export const ALL_HELD_ERROR = "every parameter is held — nothing left to fit";
 
+/** The refusal for a FREE row whose min equals its max: the bounded solver divides by the width, so
+ *  such a row fits nothing. One wording for the single fit, the equation fit and the global panel,
+ *  and the one the routes give (calc.fit_holds.check_collapsed_bounds). */
+export const collapsedRowError = (name: string, value: number): string =>
+  `${name}: min equals max (${value}), which leaves nothing to fit; tick Hold to hold it at that value, or widen the range`;
+
 /** A row's numbers, or the first reason it cannot be run, in a fixed order:
- *  unreadable start/min/max, min above max, then a HELD start outside its
+ *  unreadable start/min/max, min above max, a FREE row with min = max, then a HELD start outside its
  *  bounds (the engine clips every start into its bounds, so a held value
  *  there would silently move). `blankStart` undefined = a blank start is an
  *  error. */
@@ -42,6 +48,7 @@ export function checkParamRow(
   const hi = read(row.max);
   if (hi === undefined) return { error: `${row.name}: max is not a number` };
   if (lo !== null && hi !== null && lo > hi) return { error: `${row.name}: min is above max` };
+  if (!row.held && lo !== null && lo === hi) return { error: collapsedRowError(row.name, lo) };
   if (row.held && ((lo !== null && start < lo) || (hi !== null && start > hi))) {
     return { error: `${row.name}: held at ${start}, outside its bounds` };
   }

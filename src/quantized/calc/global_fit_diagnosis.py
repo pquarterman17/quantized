@@ -19,8 +19,20 @@ __all__ = ["unconverged_reasons"]
 _ON_BOUND = 1e-6  # relative: the logit/log transform saturates a hair inside the bound
 
 
-def _on(value: float, bound: float) -> bool:
-    return math.isfinite(bound) and abs(value - bound) <= _ON_BOUND * max(1.0, abs(bound))
+def _on(value: float, bound: float, other: float, start: float) -> bool:
+    """``value`` sits on ``bound``, judged on the parameter's OWN scale.
+
+    The scale is the width of its box when both sides are finite, else the
+    larger of its start and the bound. A fixed absolute window (the old
+    ``max(1, |bound|)``) called a rate of 5e-7 "on its lower bound 0" although
+    the true value was 3e-8: a parameter of small natural scale is never
+    judged against 1.
+    """
+    if not math.isfinite(bound):
+        return False
+    width = abs(bound - other) if math.isfinite(other) else 0.0
+    scale = width if width > 0 else max(abs(bound), abs(start))
+    return abs(value - bound) <= _ON_BOUND * scale
 
 
 def unconverged_reasons(
@@ -32,23 +44,28 @@ def unconverged_reasons(
     super_idx: NDArray[np.int_],
     shared_slots: int,
     slots: Sequence[int],
+    start: NDArray[np.float64] | None = None,
 ) -> list[str]:
     """The optimizer's own message, then each free parameter that ended on a bound.
 
     ``sp_opt`` / ``lower`` / ``upper`` are per super-slot; the first ``shared_slots``
-    slots are shared groups. A parameter on a bound in every series it is fitted in
+    slots are shared groups. ``start`` (per super-slot) sets the scale of a half-open box.
+    A parameter on a bound in every series it is fitted in
     is reported once.
     """
     out = [f"optimizer stopped: {str(message).strip().rstrip('.')}"]
     free = set(slots)
     k, p = super_idx.shape
     for pi, name in enumerate(names):
-        for side, bound in (("lower", lower), ("upper", upper)):
+        for side, bound, opp in (("lower", lower, upper), ("upper", upper, lower)):
             hit: list[int] = []
             value = math.nan
             for ki in range(k):
                 s = int(super_idx[ki, pi])
-                if s in free and _on(float(sp_opt[s]), float(bound[s])):
+                if s in free and _on(
+                    float(sp_opt[s]), float(bound[s]), float(opp[s]),
+                    float(sp_opt[s] if start is None else start[s]),
+                ):
                     hit.append(ki)
                     value = float(bound[s])
             if not hit:

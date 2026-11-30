@@ -28,7 +28,7 @@ from quantized.calc.fit_equation import (
 )
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
-from quantized.calc.fit_holds import check_held_starts, check_vector_lengths
+from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
@@ -122,7 +122,7 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         lower, upper = with_domain_bounds(req.model, req.lower, req.upper)
         # curve_fit would clip a held start into its bounds and still call it
         # held; refuse instead (P2.7 review, shared with /equation/fit).
-        check_held_starts(FIT_MODELS[req.model]["paramNames"], p0, req.fixed, lower, upper)
+        check_start_rows(FIT_MODELS[req.model]["paramNames"], p0, req.fixed, lower, upper)
         weights = resolve_weights(req, len(x), dy_col, w_col)
 
         def run(start: Sequence[float]) -> dict[str, Any]:

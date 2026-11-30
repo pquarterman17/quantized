@@ -57,7 +57,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.fit_equation import positive_even_params
-from quantized.calc.fit_holds import check_held_starts
+from quantized.calc.fit_holds import check_start_rows
 from quantized.calc.fitting import curve_fit
 from quantized.calc.map_ops import MapGrid
 from quantized.calc.map_stack_model import resolve_stack_model
@@ -209,7 +209,7 @@ def fit_map_stack(
     given = _starts(model, names, p0, held)
     lo, hi = sm.lower, sm.upper
     catalogue = sm.catalogue
-    check_held_starts(names, _fill(given, catalogue), held, lo, hi)
+    check_start_rows(names, _fill(given, catalogue), held, lo, hi)
 
     g0 = grids[0]
     n_layers, ny, nx = stack.shape
