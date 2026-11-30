@@ -11,6 +11,8 @@ export interface PendingTernaryPicks {
   a: number;
   b: number;
   c: number;
+  /** A ternary CONTOUR's value (colour) column: open the workshop on a filled contour of it. */
+  z?: number;
 }
 
 let pending: PendingTernaryPicks | null = null;

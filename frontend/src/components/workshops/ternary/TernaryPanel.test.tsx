@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildAnalysisCommands } from "../../../commands/analysisCommands";
 import { exportTernaryFigure } from "../../../lib/api/figures";
 import { postBlob } from "../../../lib/api/http";
+import { requestTernaryPicks } from "../../../lib/ternaryPending";
 import { askExcludedRows } from "../../../lib/excludedRowsChoice";
 import type { Dataset } from "../../../lib/types";
 import { useToasts } from "../../../store/toasts";
@@ -105,6 +106,15 @@ describe("TernaryPanel", () => {
     fireEvent.change(screen.getByLabelText("Color by"), { target: { value: "3" } });
     await waitFor(() => expect(previewBodies().at(-1)?.values).toEqual([300, 310, 330]));
     expect(postBlobMock.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("opens an imported ternary contour on its value column as a filled contour", async () => {
+    requestTernaryPicks({ datasetId: "d1", a: 0, b: 1, c: 2, z: 3 });
+    render(<TernaryPanel />);
+    await screen.findByAltText("Ternary preview");
+    const last = previewBodies().at(-1) as Record<string, unknown>;
+    expect(last.values).toEqual([300, 310, 330]);
+    expect(JSON.stringify(last)).toContain('"contour"');
   });
 
   it("omits excluded rows from preview and export and asks with only the omit option", async () => {
