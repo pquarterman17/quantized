@@ -36,7 +36,13 @@ def _blom(n: int) -> np.ndarray:
 def test_default_is_unchanged() -> None:
     res = qq_plot(SAMPLE)
     assert set(res) == {
-        "theoretical_quantiles", "sample_quantiles", "slope", "intercept", "r_squared", "dist", "n",
+        "theoretical_quantiles",
+        "sample_quantiles",
+        "slope",
+        "intercept",
+        "r_squared",
+        "dist",
+        "n",
     }
     theo = sps.norm.ppf(_blom(SAMPLE.size))
     fit = sps.linregress(theo, np.sort(SAMPLE))
@@ -206,7 +212,9 @@ def test_export_draws_the_fixture_geometry(case: str) -> None:
     assert ("qq-band-lower" in svg) is has_band and ("qq-band-upper" in svg) is has_band
     assert "qq-line" in svg and "qq-points" in svg
     # the drawn vertices are the geometry's, up to one affine map per axis (the axes' own scale)
-    keys = [("line", "qq-line")] + ([("lower", "qq-band-lower"), ("upper", "qq-band-upper")] if has_band else [])
+    keys = [("line", "qq-line")] + (
+        [("lower", "qq-band-lower"), ("upper", "qq-band-upper")] if has_band else []
+    )
     for key, gid in keys:
         drawn = np.array(_gid_points(svg, gid))
         want = np.array(geo[key])
@@ -227,12 +235,32 @@ def test_export_and_route_refuse_with_the_same_predicate() -> None:
     for level in (0.0, 1.0):
         bad = {**base, "dist3": {**base["dist3"], "level": level}}
         assert client.post("/api/export/statplot-figure", json=bad).status_code == 422
-        assert client.post("/api/statplots/qq", json={**stats, "dist": "norm", "level": level}).status_code == 422
+        assert (
+            client.post(
+                "/api/statplots/qq", json={**stats, "dist": "norm", "level": level}
+            ).status_code
+            == 422
+        )
     # options that name another kind are refused
-    assert client.post("/api/export/statplot-figure", json={**base, "kind": "histogram"}).status_code == 422
+    assert (
+        client.post("/api/export/statplot-figure", json={**base, "kind": "histogram"}).status_code
+        == 422
+    )
 
 
 def test_route_default_response_has_no_new_keys() -> None:
     r = client.post("/api/statplots/qq", json={"data": [float(v) for v in SAMPLE]})
     assert r.status_code == 200
     assert "band" not in r.json() and "line" not in r.json()
+
+
+def test_another_plots_options_never_reach_a_qq() -> None:
+    from quantized.calc.figure_statplots import render_statplot_figure
+
+    with pytest.raises(ValueError, match="do not apply"):
+        render_statplot_figure("qq", [1, 2, 3, 4], dist2={"ci": True})
+    with pytest.raises(ValueError, match="do not apply"):
+        render_statplot_figure("qq", [1, 2, 3, 4], dist2={"type": "paired"})
+    base = FIX["default"]["export_request"]
+    paired = {**base, "dist3": {"type": "paired", "ci": False}}
+    assert client.post("/api/export/statplot-figure", json=paired).status_code == 422

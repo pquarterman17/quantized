@@ -29,7 +29,7 @@ from quantized.calc.figure_group_notes import (
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_qq import draw_qq
+from quantized.calc.figure_qq import draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
@@ -206,7 +206,10 @@ def render_statplot_figure(
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
         raise ValueError("rug marks apply to 'histogram' and 'cdf' plots only")
-    if dist2 is not None and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram", "qq", "probability"):
+    is_qq = kind in ("qq", "probability")
+    if dist2 is not None and is_qq and not qq_options_apply(dist2):
+        raise ValueError(f"these options do not apply to kind {kind!r}")
+    if dist2 is not None and not is_qq and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram"):
         raise ValueError(f"these options do not apply to kind {kind!r}")
     if kind in DIST3_KINDS:
         return render_dist3_figure(
@@ -464,8 +467,8 @@ def _draw_statplot(
     # the client sent its palette; matplotlib's own otherwise, as before.
     one: str | None = colors[0] if colors else None
     if kind in ("qq", "probability"):
-        draw_qq(ax, sample, dist, hist_opts, color=one or (st.accent if hasattr(st, "accent") else None),
-                line_width=st.line_width)
+        glyph = one or (st.accent if hasattr(st, "accent") else None)
+        draw_qq(ax, sample, dist, hist_opts, color=glyph, line_width=st.line_width)
         ax.set_xlabel(ax.get_xlabel() or f"Theoretical quantiles ({dist})")
         ax.set_ylabel(ax.get_ylabel() or "Sample quantiles")
         return None

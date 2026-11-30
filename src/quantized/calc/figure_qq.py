@@ -20,9 +20,15 @@ import numpy as np
 
 from quantized.calc.statplots import qq_plot
 
-__all__ = ["QQ_ORIENTATIONS", "draw_qq", "qq_geometry"]
+__all__ = ["QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
 
 QQ_ORIENTATIONS = ("theory", "data")
+_QQ_KEYS = {"type", "orientation", "line", "band", "level"}
+
+
+def qq_options_apply(opts: dict[str, Any]) -> bool:
+    """``True`` when ``opts`` holds only Q-Q options (another plot's options never reach a Q-Q)."""
+    return opts.get("type", "qq") == "qq" and set(opts) <= _QQ_KEYS
 
 
 def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, list[list[float]]]:
@@ -69,4 +75,5 @@ def draw_qq(
     for key in ("lower", "upper"):
         if key in geo:
             ex, ey = zip(*geo[key], strict=True)
-            ax.plot(ex, ey, color="0.4", linewidth=line_width * 0.75, linestyle=":", gid=f"qq-band-{key}")
+            ax.plot(ex, ey, color="0.4", linewidth=line_width * 0.75, linestyle=":",
+                    gid=f"qq-band-{key}")

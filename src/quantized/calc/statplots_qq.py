@@ -61,7 +61,9 @@ def check_qq_options(dist: str, line: str, band: str | None, level: float) -> No
     if band is not None and not (isinstance(level, int | float) and 0.0 < level < 1.0):
         raise ValueError("band level must be strictly between 0 and 1")
     if band == "wald" and dist != "norm":
-        raise ValueError("the normal-theory (Wald) band is defined for the normal distribution only")
+        raise ValueError(
+            "the normal-theory (Wald) band is defined for the normal distribution only"
+        )
 
 
 def reference_line(
