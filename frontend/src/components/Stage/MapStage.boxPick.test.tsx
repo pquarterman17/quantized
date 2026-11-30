@@ -138,14 +138,17 @@ describe("Box tool on a plain map", () => {
     expect(await screen.findByLabelText("Remove this box")).toBeInTheDocument();
   });
 
-  it("is not saved as a named ROI (the project file only knows the RSM spaces)", async () => {
+  it("is saved as a named ROI in the map's own space (gated in the v10 rung, #1340)", async () => {
     const view = render(<MapStage />);
     await mapReady();
     fireEvent.click(screen.getByRole("button", { name: "Integration box" }));
     drag(view.container.querySelector("canvas")!, [200, 120], [350, 250]);
     const before = useApp.getState().savedRois.length;
-    expect(useApp.getState().saveRoi("plain box")).toBeNull();
-    expect(useApp.getState().savedRois).toHaveLength(before);
+    const id = useApp.getState().saveRoi("plain box");
+    expect(id).not.toBeNull();
+    expect(useApp.getState().savedRois).toHaveLength(before + 1);
+    const saved = useApp.getState().savedRois.find((roi) => roi.id === id);
+    expect(saved?.rect?.space).toBe("map");
   });
 });
 
