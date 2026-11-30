@@ -75,7 +75,7 @@ describe("GlobalFitSection freshness", () => {
 });
 
 describe("GlobalFitSection dataset comparison", () => {
-  it("Compare datasets shows the comparison's warnings above the F-test verdict", async () => {
+  it("Compare datasets shows the warnings and withholds the verdict and F-test of a flagged fit (pass 24 U4)", async () => {
     const note = "the separate fit stalled: do not read the F-test";
     const cmp: DatasetCompareResult = {
       test: { F: 12.5, dfNum: 2, dfDen: 10, p: 0.002 },
@@ -90,8 +90,11 @@ describe("GlobalFitSection dataset comparison", () => {
     const group = await screen.findByRole("group", { name: "Dataset comparison" });
     const warning = within(group).getByRole("alert");
     expect(warning).toHaveTextContent(note);
-    const verdict = within(group).getByText(/Reject one shared value/);
+    const verdict = within(group).getByText(/No verdict/);
     expect(warning.compareDocumentPosition(verdict) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(group).queryByText(/Reject one shared value/)).toBeNull();
+    expect(within(group).queryByText(/F\(2, 10\)/)).toBeNull();
+    expect(within(group).getByText(/F-test withheld/)).toBeInTheDocument();
   });
 
   it("shows no warning block when the comparison has none", async () => {

@@ -10,6 +10,8 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
   const { test, shared, separate } = comparison;
   const separateWins = comparison.conclusion === "separate";
   // The subject is what THIS run tested, read from the result itself.
+  // A warned (stalled) fit makes the F-test a number about a failed fit, not a result: the verdict and the test are withheld.
+  const withheld = !!comparison.warnings?.length;
   const what = comparison.sharedParams.length === comparison.paramNames.length ? "all parameters" : comparison.sharedParams.join(", ");
   return (
     <div style={{ marginTop: 10 }} role="group" aria-label="Dataset comparison">
@@ -21,9 +23,11 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
         </div>
       ) : null}
       <div className="qzk-ds-meta" style={{ fontWeight: 600 }}>
-        {separateWins
-          ? `Reject one shared value of ${what} — the series differ (p = ${fmt(test.p)})`
-          : `One shared value of ${what} is adequate (p = ${fmt(test.p)})`}
+        {withheld
+          ? `No verdict: a fit above did not converge, so the test of one shared value of ${what} is not a result. Refit from a sound start.`
+          : separateWins
+            ? `Reject one shared value of ${what} — the series differ (p = ${fmt(test.p)})`
+            : `One shared value of ${what} is adequate (p = ${fmt(test.p)})`}
       </div>
       <table className="qz-table" aria-label="Dataset comparison table" style={{ marginTop: 4 }}>
         <thead>
@@ -54,7 +58,7 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
         </tbody>
       </table>
       <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-        F({test.dfNum}, {test.dfDen}) = {fmt(test.F)} · extra-sum-of-squares, 5 % level
+        {withheld ? "F-test withheld (a fit did not converge)" : `F(${test.dfNum}, ${test.dfDen}) = ${fmt(test.F)} · extra-sum-of-squares, 5 % level`}
       </div>
     </div>
   );
