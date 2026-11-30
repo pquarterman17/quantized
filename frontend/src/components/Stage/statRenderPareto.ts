@@ -13,6 +13,8 @@ export interface ParetoDraw {
   series: ParetoSeries;
   /** What the export re-derives the series from: one category per row, and one value per row (null: count the rows). */
   rows: { labels: string[]; values: number[] | null };
+  /** Rows of the view with no category (in no bar); the status line counts them (`paretoLeftOutNote`). */
+  leftOut: number;
   /** The Count / Percent / Cum % table under the axis. */
   table: boolean;
   valueLabel: string;

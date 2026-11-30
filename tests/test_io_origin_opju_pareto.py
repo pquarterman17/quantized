@@ -74,24 +74,21 @@ def test_the_pictures_table_cells_are_the_modes() -> None:
 
 
 @pytest.mark.realdata
-def test_why_the_page_stays_left_out() -> None:
-    """The blocks, each measured on the specimen (F-167, F-168):
-
-    * layer 2 (the 202 line of D) decodes to no curve at all, so nothing in the file names D as the
-      page's cumulative line except the numbers above;
-    * layer 1's curve is B against the TEXT column A, omitted ``x_not_imported`` (the text-X rule of
-      ``opju_curve_sheets``, admitted for pie pages only);
-    * A holds 5 cells on a sheet of 6 rows, and the Stat Stage's text group rule
-      (``textGroupColumns``: one cell per row) refuses such a column, so even an admitted X
-      could not be the mode's category."""
+def test_the_page_is_now_the_pareto_mode() -> None:
+    """F-181 (it stayed left out through F-168): layer 2 still decodes to no curve (F-167), but
+    the derived sheet proves the page by its numbers (``opju_pareto``), so the page is ONE figure
+    whose curve is the Pareto-tagged B against the text column A, with the table object proven
+    equal to the mode's cells (``pareto_table``). Its category column has 5 cells on a 6-row
+    sheet, which the Stat Stage now accepts as a category (F-180)."""
     raw, primary, books = _load()
     layers = [f for f in extract_figures_opju(raw) if f.get("name") == "Graph1"]
-    assert [len(f["curves"]) for f in layers] == [1, 0]
-    assert layers[0]["curves"][0]["plotType"] == "column" and layers[0]["curves"][0]["x"] == "A"
+    assert [len(f["curves"]) for f in layers] == [1, 0]  # the decoder still sees no layer-2 curve
     figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
     (fig,) = [f for f in figs if f.get("name") == "Graph1"]
-    assert fig["curves"] == []
-    assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["x_not_imported"]
+    got = [(c["book"], c["x"], c["y"], c["plotType"]) for c in fig["curves"]]
+    assert got == [("Specimen@2", "A", "B", "pareto")]
+    assert not fig.get("curve_sheet_omitted")
+    assert fig["pareto_table"] is True
     d = _derived(books)
     cells = d.metadata["origin_text_columns"]["A"]
     assert (len(cells), d.values.shape[0]) == (5, 6)

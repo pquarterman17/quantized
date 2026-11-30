@@ -1,0 +1,9 @@
+{
+  "note": "A text category column that stops before the sheet's last row (7 cells on a 9-row sheet, one blank cell inside). Rows with a missing category join no group. counts = pandas value_counts(dropna=True) of the padded column; codes = first-appearance codes, null = no category. Asserted by tests/test_text_group_short.py (pandas) and lib/textGroupShort.test.ts (the app's rule).",
+  "rows": 9,
+  "cells": ["bolt", "nut", "", "bolt", "  ", "nut", "bolt"],
+  "counts": {"bolt": 3, "nut": 2},
+  "left_out": 4,
+  "levels": ["bolt", "nut"],
+  "codes": [0, 1, null, 0, null, 1, 0, null, null]
+}

@@ -9,7 +9,7 @@
 
 import { categoryLevels, isCategoricalChannel } from "./categorical";
 import { resolveCategoryLabels } from "./barlayout";
-import { textColumnEntries } from "./originTextColumnCells";
+import { textCellsLineUp, textColumnEntries } from "./originTextColumnCells";
 import { textGroupColumns } from "./groupableColumns";
 import type { DataStruct } from "./types";
 
@@ -39,7 +39,7 @@ export function groupReader(
   const entry = textColumnEntries(all)[textIndex(key)];
   if (!entry) return { error: "a group column no longer exists; pick the columns again" };
   const [label, cells] = entry;
-  if (cells.length !== all.values.length) return { error: `text column "${label}" does not line up with the sheet's rows` };
+  if (!textCellsLineUp(all, cells)) return { error: `text column "${label}" does not line up with the sheet's rows` };
   return {
     label,
     at: (i) => {

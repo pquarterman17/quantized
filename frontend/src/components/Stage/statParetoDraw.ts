@@ -26,12 +26,19 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   if (o.catCol == null) throw new Error('a Pareto chart needs a category: pick a "group by" column');
   const refusal = o.sum ? paretoValueRefusal(data, o.valueCol, o.valueLabel) : null;
   if (refusal) throw new Error(refusal);
-  const rows = paretoRows(data, o.catCol, o.sum ? o.valueCol : null);
+  const { leftOut, ...rows } = paretoRows(data, o.catCol, o.sum ? o.valueCol : null);
   const series = paretoSeries(rows.labels, rows.values);
   return {
-    mode: "pareto", series, rows, table: o.table,
+    mode: "pareto", series, rows, leftOut, table: o.table,
     valueLabel: o.sum ? o.valueLabel : "Count", groupLabel: o.groupLabel,
   };
+}
+
+/** The status line's count of rows the category column left out (a blank cell, or a column that stops before the
+ *  sheet's last row, is a missing category: the row is in no bar), or null when every row has one (a row with
+ *  no category and no value to sum is not counted: nothing is lost). */
+export function paretoLeftOutNote(d: ParetoDraw): string | null {
+  return d.leftOut > 0 ? `${d.leftOut} row${d.leftOut === 1 ? "" : "s"} with no category left out` : null;
 }
 
 /** Series colour `i` as the `#rrggbb` matplotlib reads: `seriesColor` is a CSS token (`oklch(...)` under the theme),
