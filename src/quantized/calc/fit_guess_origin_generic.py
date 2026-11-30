@@ -227,6 +227,8 @@ def _well_conditioned(a: FloatArray) -> bool:
 # A pole-free start is kept unless a start with a pole inside the data fits this many times
 # better (a data set that really runs through a pole fits orders of magnitude better).
 _POLE_FREE_PREFERENCE = 0.2
+_POLE_SKIP = 2.0
+_STALL = 40  # Nelder-Mead iterations without progress that end a start's polish
 _POLE_KINDS = ("wpole", "shpole", "kpole")
 
 
@@ -310,7 +312,8 @@ def generic_guess(spec: Spec) -> Guess:
                     break
                 sol = varpro(design, y, grid, offset=offset, accept=accept, max_iter=600,
                              refine=spec.polish, starts=12 if spec.start_ok else 4,
-                             distinct=apart if len(poles) > 1 else None, good_enough=floor)
+                             distinct=apart if len(poles) > 1 else None, good_enough=floor,
+                             stall=_STALL if spec.start_ok else 0)
                 if sol is not None and (best is None or ssr_of(sol) < ssr_of(best)):
                     best = sol
             return best
@@ -326,8 +329,10 @@ def generic_guess(spec: Spec) -> Guess:
             # Prefer a start the function is well defined at over the whole data (no pole
             # inside); take one that is not only when the data demand it, because data that
             # really run through a pole cannot be fitted by a start without one.
-            # A fit at the noise floor cannot be beaten 5x by one with a pole: skip the second pass.
-            if out is None or floor is None or ssr_of(out) > floor:
+            # A fit within _POLE_SKIP of the noise floor cannot be beaten 5x by one with a pole
+            # (that is below the noise): skip the second pass. The floor reads low on some noise
+            # draws, so "at the floor" alone left the pass running for 20 s or more.
+            if out is None or floor is None or ssr_of(out) > _POLE_SKIP * floor:
                 veto[0] = False
                 free = solve()
                 if free is not None and (
