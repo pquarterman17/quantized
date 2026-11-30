@@ -14,6 +14,7 @@ vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }))
 
 beforeAll(async () => {
   await loadOriginApplyLibs();
+  await import("./windowPageRestore"); // the lazy restore chunk: cold, its transform alone outlasts a 1 s wait on a loaded machine
 });
 
 const VIEWPORT = { width: 1280, height: 800 };
@@ -83,7 +84,7 @@ describe("a saved workspace reopens with each window's Origin page", () => {
   it("two windows come back with their own page, the focused one live, and the window's view untouched", async () => {
     const { a, b } = seed();
     reopen();
-    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined());
+    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined(), { timeout: 15_000 });
     expect(app().focusedWindowId).toBe(b);
     expect(spatialPanelsOf(app().composition)).toHaveLength(2); // B, focused: its page is the live one
     expect(app().windowArrangements[b]?.composition).toBe(app().composition);
@@ -100,7 +101,7 @@ describe("a saved workspace reopens with each window's Origin page", () => {
     reopen((doc) => {
       doc.originFigures = (doc.originFigures as { id: string }[]).filter((f) => f.id !== "fig-3" && f.id !== "fig-4");
     });
-    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined());
+    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined(), { timeout: 15_000 });
     expect(app().windowArrangements[b]).toBeUndefined();
     expect(app().composition).toBeNull(); // B is focused and has no page
     expect(app().status).toContain("opened without its Origin page");
@@ -111,7 +112,7 @@ describe("a saved workspace reopens with each window's Origin page", () => {
     reopen(undefined, (ws) => {
       ws.datasets = ws.datasets.filter((d) => d.id !== "p4");
     });
-    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined());
+    await vi.waitFor(() => expect(app().windowArrangements[a]).toBeDefined(), { timeout: 15_000 });
     expect(app().windowArrangements[b]).toBeUndefined();
     expect(app().status).toContain("opened without its Origin page");
   });
