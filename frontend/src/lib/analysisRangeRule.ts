@@ -26,6 +26,8 @@ export interface XFitRange {
 export interface FitRangeInput {
   range?: XFitRange | null;
   rowRange?: RowRange | null;
+  /** Picked worksheet rows (0-based source rows). Not a window: `fitRangeSet` ignores them, `fitRangeRecord` keeps them. */
+  rowIds?: readonly number[] | null;
 }
 
 /** Is any range set (the whole data otherwise)? */
@@ -92,10 +94,13 @@ export function fitRangeText(r: FitRangeInput | null | undefined): string | null
 
 export { rowRangeLabel };
 
-/** What a saved fit records of the range the user chose (`FitSpec.fitRange`), or undefined for the whole data. */
-export function fitRangeRecord(r: FitRangeInput | null | undefined): { x?: [number, number]; rows?: [number, number] } | undefined {
-  if (!fitRangeSet(r)) return undefined;
+/** What a saved result records of the subset the user chose, or undefined for the whole data: the X span, the row window and
+ *  the picked rows (a replay reads exactly those rows). */
+export function fitRangeRecord(r: FitRangeInput | null | undefined): { x?: [number, number]; rows?: [number, number]; rowIds?: number[] } | undefined {
+  const picked = r?.rowIds && r.rowIds.length > 0 ? [...r.rowIds].sort((a, b) => a - b) : null;
+  if (!fitRangeSet(r) && !picked) return undefined; // a picks-only run is a subset, never "whole data"
   return {
+    ...(picked ? { rowIds: picked } : {}),
     ...(r!.range ? { x: [r!.range.lo, r!.range.hi] as [number, number] } : {}),
     ...(r!.rowRange && r!.rowRange.was === undefined ? { rows: [r!.rowRange.from, r!.rowRange.to] as [number, number] } : {}),
   };
