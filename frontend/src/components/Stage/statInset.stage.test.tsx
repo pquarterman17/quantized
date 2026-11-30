@@ -151,7 +151,7 @@ describe("the export request", () => {
     return vi.mocked(exportStatplotFigure).mock.calls.at(-1)![0];
   }
   it("carries the window the screen shows, the plot's domain and the placement", async () => {
-    useApp.setState({ inset: { x: [0.5, 2.5], y: [2, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.3], lines: false } } as never);
+    useApp.setState({ inset: { x: [0.5, 2.5], y: [2, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.3], lines: false, stat: "box" } } as never);
     const spec = await exported("box");
     expect(spec.inset).toMatchObject({ x: [0.5, 2.5], y: [2, 4], at: [0.1, 0.2, 0.3, 0.3], lines: false });
     expect(spec.inset?.domain.x).toEqual([0.5, 2.5]);
@@ -196,7 +196,7 @@ describe("a category inset windows categories", () => {
   });
 
   it("exports the saved run with the plot's domain, as the route's predicate accepts it", async () => {
-    useApp.setState({ inset: { x: [1.5, 3.5], y: [2, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.3], lines: true } } as never);
+    useApp.setState({ inset: { x: [1.5, 3.5], y: [2, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.3], lines: true, stat: "box" } } as never);
     const hook = renderHook(() => useWired());
     act(() => { hook.result.current.setMode("box"); hook.result.current.setValueCol(1); hook.result.current.setGroupCol(0); });
     await waitFor(() => expect(hook.result.current.draw?.mode).toBe("box"));

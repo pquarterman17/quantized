@@ -235,3 +235,32 @@ def test_the_renderers_refuse_what_the_route_refuses():
 
     with pytest.raises(ValueError, match="whole categories"):
         render_categorical_figure(["a", "b"], ["s"], [[1.0], [2.0]], inset={**bad, "domain": {"x": [-0.5, 1.5], "y": [0, 3]}})
+
+
+CARRIED = [c for c in FX["carried_windows"] if c["kind"] != "histogram"]  # a histogram window is the route test's
+
+
+@pytest.mark.parametrize("case", CARRIED, ids=lambda c: f"{c['kind']}-from-{c['saved'].get('stat', 'untagged')}")
+def test_the_export_inset_shows_the_fixture_window_never_a_carried_one(case):
+    """C2: the screen resolves a saved window to the fixture's `window`; the export draws exactly that, so the
+    inset's axes are it (a Histogram's 4-16 count window never reaches a Bar whose domain ends at 10)."""
+    fig, ax = plt.subplots()
+    n = round(case["domain"]["x"][1] - case["domain"]["x"][0])
+    names = [f"g{i}" for i in range(n)]
+    if case["kind"] == "bar":
+        vals = np.array([[1.0 + i] for i in range(n)])
+
+        def draw(a: Any) -> Any:
+            return _draw_categorical_bars(a, names, ["s"], vals, None, False)
+    elif case["kind"] == "box":
+        data = [np.random.default_rng(i).normal(i, 1, 30) for i in range(n)]
+
+        def draw(a: Any) -> Any:
+            return _draw_statplot(a, "box", data, names, "norm", "fd", None, figure_style("default"))
+    draw(ax)
+    win = case["window"]
+    spec = {"x": win["x"], "y": win["y"], "domain": case["domain"], "at": AT, "lines": True}
+    ins = draw_stat_inset(ax, spec, draw)
+    np.testing.assert_allclose(ins.get_ylim(), win["y"], rtol=1e-9)
+    np.testing.assert_allclose(ins.get_xlim(), win["x"], rtol=1e-9)
+    plt.close(fig)

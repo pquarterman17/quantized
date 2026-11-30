@@ -7,12 +7,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { InsetView } from "./plotview";
-import { resolveWindow, seedWindow, sourceFractions, statInsetRefusal, statInsetWire, zoomedWindow } from "./statInset";
+import { resolveWindow, seedWindow, type StatInsetMode, sourceFractions, statInsetRefusal, statInsetWire, zoomedWindow } from "./statInset";
 import { categoryRun, snapToCategories } from "./statInsetCategories";
 
 interface Fix {
   refusals: { kind: string; faceted?: boolean; nested?: boolean; broken?: boolean; message: string | null }[];
   category_windows: { kind: string; domain: { x: [number, number] }; x: [number, number]; message: string | null; run: [number, number] | null }[];
+  carried_windows: { kind: string; domain: { x: [number, number]; y: [number, number] }; saved: { stat?: string; x: [number, number]; y: [number, number] }; window: { x: [number, number]; y: [number, number] } }[];
   windows: { kind: string; domain: { x: [number, number]; y: [number, number] }; window: { x: [number, number]; y: [number, number] }; fractions: number[] }[];
 }
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +44,22 @@ describe("a window over a plot's domain", () => {
   });
 });
 
+describe("a saved window belongs to one Stat kind", () => {
+  it.each(FIX.carried_windows)("resolves to the fixture's window for $kind given $saved", (c) => {
+    const w = resolveWindow(saved(c.saved), c.kind as StatInsetMode, c.domain);
+    expect(w.x[0]).toBeCloseTo(c.window.x[0]);
+    expect(w.x[1]).toBeCloseTo(c.window.x[1]);
+    expect(w.y[0]).toBeCloseTo(c.window.y[0]);
+    expect(w.y[1]).toBeCloseTo(c.window.y[1]);
+  });
+  it("exports the seed, not the window another kind left behind (the wire the route reads)", () => {
+    const hist = saved({ stat: "histogram", x: [2, 4], y: [4, 16] });
+    const wire = statInsetWire("bar", {}, hist, { x: [-0.5, 3.5], y: [0, 10] });
+    expect(wire?.y[0]).toBeCloseTo(3.5);
+    expect(wire?.y[1]).toBeCloseTo(6.5);
+  });
+});
+
 describe("the opening window", () => {
   const d = { x: [0, 10] as [number, number], y: [0, 40] as [number, number] };
   it("magnifies a histogram's X (central 30 %) and keeps its whole count axis", () => {
@@ -58,18 +75,18 @@ describe("the opening window", () => {
     expect(s.y[1]).toBeCloseTo(6.5);
   });
   it("keeps a saved window that still lands on the plot, and re-seeds one that does not", () => {
-    expect(resolveWindow(saved({ x: [2, 3], y: [5, 9] }), "histogram", d)).toEqual({ x: [2, 3], y: [5, 9] });
-    const stale = resolveWindow(saved({ x: [50, 60], y: [500, 900] }), "histogram", d);
+    expect(resolveWindow(saved({ stat: "histogram", x: [2, 3], y: [5, 9] }), "histogram", d)).toEqual({ x: [2, 3], y: [5, 9] });
+    const stale = resolveWindow(saved({ stat: "histogram", x: [50, 60], y: [500, 900] }), "histogram", d);
     expect(stale).toEqual(seedWindow("histogram", d));
   });
   it("never lets an x that is no run of whole categories narrow a category plot", () => {
     const cat = { x: [0.5, 3.5] as [number, number], y: [0, 10] as [number, number] };
-    expect(resolveWindow(saved({ x: [1, 2], y: [2, 4] }), "bar", cat)).toEqual({ x: [0.5, 3.5], y: [2, 4] });
+    expect(resolveWindow(saved({ stat: "bar", x: [1, 2], y: [2, 4] }), "bar", cat)).toEqual({ x: [0.5, 3.5], y: [2, 4] });
   });
   it("keeps a saved run of whole categories on a category plot", () => {
     const cat = { x: [0.5, 4.5] as [number, number], y: [0, 10] as [number, number] };
-    expect(resolveWindow(saved({ x: [1.5, 3.5], y: [2, 4] }), "box", cat)).toEqual({ x: [1.5, 3.5], y: [2, 4] });
-    expect(resolveWindow(saved({ x: [0.5, 4.5], y: [2, 4] }), "violin", cat).x).toEqual([0.5, 4.5]);
+    expect(resolveWindow(saved({ stat: "box", x: [1.5, 3.5], y: [2, 4] }), "box", cat)).toEqual({ x: [1.5, 3.5], y: [2, 4] });
+    expect(resolveWindow(saved({ stat: "violin", x: [0.5, 4.5], y: [2, 4] }), "violin", cat).x).toEqual([0.5, 4.5]);
   });
 });
 
@@ -101,13 +118,13 @@ describe("a drag on the inset", () => {
 describe("the export wire", () => {
   const d = { x: [0.5, 3.5] as [number, number], y: [0, 10] as [number, number] };
   it("names the window, the domain and the flat inset's placement", () => {
-    const w = statInsetWire("box", {}, saved({ y: [2, 4], at: [0.1, 0.2, 0.3, 0.3], lines: false }), d);
+    const w = statInsetWire("box", {}, saved({ stat: "box", y: [2, 4], at: [0.1, 0.2, 0.3, 0.3], lines: false }), d);
     expect(w).toEqual({ x: [0.5, 3.5], y: [2, 4], domain: d, at: [0.1, 0.2, 0.3, 0.3], lines: false });
   });
   it("names a run of categories when the saved window is one, and the whole axis when it is not", () => {
     const four = { x: [0.5, 4.5] as [number, number], y: [0, 10] as [number, number] };
-    expect(statInsetWire("box", {}, saved({ x: [1.5, 3.5], y: [2, 4] }), four)?.x).toEqual([1.5, 3.5]);
-    expect(statInsetWire("box", {}, saved({ x: [1.7, 3.3], y: [2, 4] }), four)?.x).toEqual([0.5, 4.5]);
+    expect(statInsetWire("box", {}, saved({ stat: "box", x: [1.5, 3.5], y: [2, 4] }), four)?.x).toEqual([1.5, 3.5]);
+    expect(statInsetWire("box", {}, saved({ stat: "box", x: [1.7, 3.3], y: [2, 4] }), four)?.x).toEqual([0.5, 4.5]);
   });
   it("is null where the predicate refuses", () => {
     expect(statInsetWire("box", { faceted: true }, null, d)).toBeNull();
