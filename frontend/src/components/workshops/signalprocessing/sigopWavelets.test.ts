@@ -44,6 +44,12 @@ describe("wavelets: form -> params", () => {
     expect(sigopParamsFromForm("wavelet-denoise", { ...f, denoiseRule: "percent", denoisePercent: "-1" }, [0])).toMatch(/0 to 100/);
   });
 
+  it("Origin's sqtwolog rule is hard and needs the origin-periodic edge extension", () => {
+    expect(sigopParamsFromForm("wavelet-denoise", { ...f, denoiseRule: "origin-sqtwolog", dwtMode: "origin-periodic" }, [0]))
+      .toMatchObject({ args: { rule: "origin-sqtwolog", threshold: "hard", mode: "origin-periodic" } });
+    expect(sigopParamsFromForm("wavelet-denoise", { ...f, denoiseRule: "origin-sqtwolog", denoiseThreshold: "soft" }, [0])).toMatch(/origin-periodic edge extension/);
+  });
+
   it("says what is wrong instead of building params", () => {
     expect(sigopParamsFromForm("cwt", f, [0, 1])).toMatch(/exactly one/);
     expect(sigopParamsFromForm("cwt", { ...f, cwtCount: "1" }, [0])).toMatch(/2 to 512/);
