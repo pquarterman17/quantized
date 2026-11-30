@@ -32,6 +32,7 @@ from numpy.typing import NDArray
 __all__ = ["MAX_WIDTH_BINS", "BinSpec", "bin_spec", "strip_edges", "width_edges"]
 
 MAX_WIDTH_BINS = 10_000
+_HUGE_RATIO = 1e15  # past this a count is no longer an integer a message can state exactly
 
 BinSpec = tuple[float, float | None]  # (width, start); start None = the smallest value
 
@@ -64,7 +65,13 @@ def width_edges(
     hi = float(v.max())
     if lo > hi:
         raise ValueError("the bin start is above every value")
-    n = max(1, math.ceil(round((hi - lo) / width, 9)))
+    ratio = (hi - lo) / width
+    if not math.isfinite(ratio) or ratio > _HUGE_RATIO:  # too many to count: say so
+        raise ValueError(
+            f"a bin width of {width:g} makes more than {_HUGE_RATIO:g} bins; "
+            f"at most {MAX_WIDTH_BINS}"
+        )
+    n = max(1, math.ceil(round(ratio, 9)))
     if lo + n * width < hi:
         n += 1
     if n > MAX_WIDTH_BINS:

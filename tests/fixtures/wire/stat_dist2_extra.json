@@ -384,6 +384,26 @@
    "#f28e2b",
    "#0000ff"
   ],
+  "legend_rows_blank_label": {
+   "labels": [
+    "",
+    "b"
+   ],
+   "colors": [
+    "#ff0000",
+    null
+   ],
+   "rows": [
+    [
+     "group 1",
+     "#ff0000"
+    ],
+    [
+     "b",
+     "C1"
+    ]
+   ]
+  },
   "legend_rows": [
    [
     "A",

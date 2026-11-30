@@ -186,6 +186,23 @@ def test_legend_rows_follow_the_ridges() -> None:
     ]
 
 
+def test_an_empty_ridge_label_reads_group_k_like_the_screen() -> None:
+    fx = FX["ridgeline"]["legend_rows_blank_label"]
+    rows = ridge_legend_rows(fx["labels"], fx["colors"], 2)
+    assert [list(r) for r in rows] == fx["rows"]
+
+
+@pytest.mark.parametrize("width", [1e-300, 1e-320, 5e-324])
+def test_a_width_far_below_the_spread_is_refused_by_number_not_by_a_python_error(
+    width: float,
+) -> None:
+    with pytest.raises(ValueError, match=r"makes more than .* bins; at most 10000"):
+        width_edges(np.array([0.0, 1e300]), width)
+    with pytest.raises(ValueError, match="at most 10000") as exc:
+        width_edges(np.array([0.0, 1.0]), width, -1e300)
+    assert len(str(exc.value)) < 100  # no 300-digit bin count
+
+
 def _ridge_request(**ridge: Any) -> dict[str, Any]:
     req = FX["ridgeline"]["request"]
     return {**req, "ridgeline": {**req["ridgeline"], **ridge}}

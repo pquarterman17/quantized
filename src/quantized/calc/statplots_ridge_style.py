@@ -48,7 +48,8 @@ def ridge_legend_rows(
     """``(label, colour)`` per ridge, top ridge first (an unnamed ridge is ``group k``)."""
     rows: list[tuple[str, str]] = []
     for k in range(n):
-        name = str(labels[k]) if labels and k < len(labels) else f"group {k + 1}"
+        # An empty name is an unnamed ridge: ``group k``, as on screen (lib/statDist2Extra).
+        name = (str(labels[k]) if labels and k < len(labels) else "") or f"group {k + 1}"
         c = colors[k] if colors and k < len(colors) else None
         rows.append((name, c or f"C{k % 10}"))
     return rows
