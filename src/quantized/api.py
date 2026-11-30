@@ -107,7 +107,7 @@ from quantized.calc.figure_map import render_map_figure
 from quantized.calc.figure_statplots import render_statplot_figure
 
 # ── Curve & peak fitting ───────────────────────────────────────────────────
-from quantized.calc.fit_holds import check_held_starts
+from quantized.calc.fit_holds import check_start_rows
 from quantized.calc.fit_implicit import fit_ellipse
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
 from quantized.calc.fit_start_auto import start_with_auto
@@ -335,7 +335,7 @@ def fit_model(
             )
     lo, hi = with_domain_bounds(model, lower, upper)
     start = start_with_auto(model, p0, xs, ys, lo, hi)
-    check_held_starts(FIT_MODELS[model]["paramNames"], start, fixed, lo, hi)
+    check_start_rows(FIT_MODELS[model]["paramNames"], start, fixed, lo, hi)
     result = curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=fixed, weights=weights)
     result["paramNames"] = list(FIT_MODELS[model]["paramNames"])
     return result

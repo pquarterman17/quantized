@@ -10,7 +10,7 @@
 // non-finite residual (Compare datasets) or an unexplained "did not converge" (Fit globally).
 
 import type { FitParamRow, ParsedFitParams } from "../../../lib/fitParams";
-import { readParamNumber } from "../../../lib/paramRowCheck";
+import { collapsedRowError, readParamNumber } from "../../../lib/paramRowCheck";
 
 export interface HoldWire {
   p0?: (number | null)[];
@@ -29,7 +29,7 @@ export function collapsedRangeRefusal(rows: readonly FitParamRow[]): string | nu
     const lo = readParamNumber(r.min);
     const hi = readParamNumber(r.max);
     if (r.fixed || typeof lo !== "number" || lo !== hi) continue;
-    return `${r.name}: min equals max (${lo}), which leaves nothing to fit; tick Hold to hold it at that value, or widen the range`;
+    return collapsedRowError(r.name, lo);
   }
   return null;
 }

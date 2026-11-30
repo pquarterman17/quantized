@@ -15,7 +15,12 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-__all__ = ["check_collapsed_bounds", "check_held_starts", "check_vector_lengths"]
+__all__ = [
+    "check_collapsed_bounds",
+    "check_held_starts",
+    "check_start_rows",
+    "check_vector_lengths",
+]
 
 
 def check_vector_lengths(
@@ -94,3 +99,21 @@ def check_collapsed_bounds(
             f"{name}: min equals max ({lo:g}), which leaves nothing to fit; "
             "tick Hold to hold it at that value, or widen the range"
         )
+
+
+def check_start_rows(
+    names: Sequence[str] | None,
+    p0: Sequence[float],
+    fixed: Sequence[bool] | None,
+    lower: Sequence[float | None] | None,
+    upper: Sequence[float | None] | None,
+) -> None:
+    """The one pre-fit check of a single parameter row: collapsed range, then held start.
+
+    Every single-dataset fit entry point (``/fit``, ``/equation/fit``, the
+    batch and per-level fits, the map-stack fit) calls this instead of the two
+    predicates separately, so a free row with min equal to max is refused
+    everywhere the global panel refuses it, in the same words.
+    """
+    check_collapsed_bounds(names, lower, upper, fixed)
+    check_held_starts(names, p0, fixed, lower, upper)
