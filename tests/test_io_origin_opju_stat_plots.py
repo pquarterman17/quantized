@@ -354,7 +354,8 @@ def test_realdata_half_violin_and_paired_specimens(name: str, kind: str) -> None
     """``HalfVioli`` / ``BeforeAft`` pages read 206 over COM (``oracle.json``):
     both keep their two columns B, C against no X, tagged with their kind (F-130)."""
     (fig,) = [f for f in _figures(_specimen(name)) if f.get("name") == "Graph1"]
-    assert [(c["x"], c["y"], c["plotType"]) for c in fig["curves"]] == [("", "B", kind), ("", "C", kind)]
+    got = [(c["x"], c["y"], c["plotType"]) for c in fig["curves"]]
+    assert got == [("", "B", kind), ("", "C", kind)]
     assert not fig.get("curve_sheet_omitted")
 
 
