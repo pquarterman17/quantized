@@ -17368,6 +17368,19 @@
             "title": "Count",
             "type": "boolean"
           },
+          "cutoff": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff"
+          },
           "line_color": {
             "anyOf": [
               {

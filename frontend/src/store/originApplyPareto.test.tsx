@@ -55,7 +55,8 @@ beforeEach(() => {
   useApp.setState({
     datasets: [ds], activeId: null, history: [], future: [], macroSteps: [], statMode: false, statPicks: {},
     xKey: null, yKeys: null, hiddenChannels: [], errKeys: {}, plotWindows: [mainWindow(null, "w1")], focusedWindowId: "w1",
-    originFigures: [entry("par", [curve]), entry("parTable", [curve], { pareto_table: true }), entry("noText", [{ ...curve, x: "Z" }])],
+    originFigures: [entry("par", [curve]), entry("parTable", [curve], { pareto_table: true }), entry("noText", [{ ...curve, x: "Z" }]),
+      entry("titled", [curve], { plot_title: "A", pareto_right_title: "Cumulative Frequency" })],
   });
 });
 
@@ -87,5 +88,21 @@ describe("applyOriginFigure: a Pareto page", () => {
   it("is not opened when the named category is not a text column of the sheet", () => {
     useApp.getState().applyOriginFigure("noText");
     expect(useApp.getState().statPicks.mode).not.toBe("pareto");
+  });
+
+  it("carries the proven plot title and right axis title, and the reference stays off (F-195 to F-197)", async () => {
+    useApp.getState().applyOriginFigure("titled");
+    const s = useApp.getState();
+    expect(s.plotTitle).toBe("A");
+    expect(s.statPicks.dist2Extra).toEqual({ paretoRightTitle: "Cumulative Frequency" }); // no paretoCutoff: the file stores no level
+    render(<StatStage />);
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "right axis title" })).toHaveValue("Cumulative Frequency"));
+    expect(screen.getByRole("checkbox", { name: "reference" })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
+    const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
+    expect(spec.title).toBe("A");
+    expect(spec.dist3).toMatchObject({ right_label: "Cumulative Frequency" });
+    expect(spec.dist3).not.toHaveProperty("cutoff");
   });
 });

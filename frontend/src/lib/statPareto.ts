@@ -32,6 +32,33 @@ export interface ParetoGeometry {
   /** The cumulative percent: from (-0.5, 0), category k at its bar's right edge, x = k + 0.5. */
   line: [number, number][];
   table?: ParetoTable;
+  /** The opt-in cut-off reference (`cutoffCrossing`): both dashed segments, in (x, cumulative percent). */
+  cutoff?: ParetoCutoff;
+}
+export interface ParetoCutoff {
+  percent: number;
+  /** The first category whose cumulative percent reaches `percent`, and the x where the drawn line first does. */
+  k: number;
+  x: number;
+  /** From the crossing to the right axis, and from the crossing down to the category axis. */
+  horizontal: [[number, number], [number, number]];
+  vertical: [[number, number], [number, number]];
+}
+
+/** The cut-off as a percent strictly between 0 and 100, or undefined (what `calc.statplots_pareto.cutoff_crossing` accepts). */
+export const validCutoff = (p: unknown): p is number => typeof p === "number" && Number.isFinite(p) && p > 0 && p < 100;
+
+/** Origin's reference line (read off its Pareto picture): where the drawn cumulative line (from (-0.5, 0), category j at
+ *  x = j + 0.5) FIRST reaches `percent`: linear interpolation inside the segment that ends at the first category whose
+ *  cumulative percent is >= `percent`. Mirrors `cutoff_crossing`. */
+export function cutoffCrossing(cumulative: readonly number[], percent: number): { k: number; x: number } {
+  if (!validCutoff(percent)) throw new Error("the cut-off must be a percent above 0 and below 100");
+  const found = cumulative.findIndex((c) => c >= percent - 1e-9); // a running sum can land a hair under a printed value
+  const k = found < 0 ? cumulative.length - 1 : found;
+  const [x0, y0] = k === 0 ? [-0.5, 0] : [k - 0.5, cumulative[k - 1]];
+  const [x1, y1] = [k + 0.5, cumulative[k]];
+  const t = y1 <= y0 ? 1 : Math.min(1, Math.max(0, (percent - y0) / (y1 - y0)));
+  return { k, x: x0 + t * (x1 - x0) };
 }
 
 /** The sorted categories. `values` null counts the rows; otherwise each category's bar is the sum
@@ -73,7 +100,7 @@ export function cellText(x: number): string {
 }
 
 /** `valueLabel`: the summed column's name, the table's first row when summing (a count says "Count"; none says "Sum"). */
-export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: string): ParetoGeometry {
+export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: string, cutoff?: number): ParetoGeometry {
   const half = BAR_WIDTH / 2;
   const geo: ParetoGeometry = {
     x_domain: [-0.5, r.values.length - 0.5],
@@ -82,6 +109,10 @@ export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: stri
     bars: r.values.map((v, k) => [k - half, k + half, 0, v]),
     line: [[-0.5, 0], ...r.cumulative.map((c, k): [number, number] => [k + 0.5, c])],
   };
+  if (cutoff !== undefined) {
+    const { k, x } = cutoffCrossing(r.cumulative, cutoff);
+    geo.cutoff = { percent: cutoff, k, x, horizontal: [[x, cutoff], [r.values.length - 0.5, cutoff]], vertical: [[x, cutoff], [x, 0]] };
+  }
   if (table) {
     geo.table = {
       rows: [r.kind === "count" ? "Count" : valueLabel || "Sum", "Percent", "Cum %"],

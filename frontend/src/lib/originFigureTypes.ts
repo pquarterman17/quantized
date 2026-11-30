@@ -84,6 +84,8 @@ export interface OriginFigure {
   bin_x?: { width: number; start: number };
   /** A Pareto page whose own table object holds the Pareto mode's Count / Percent / Cum % cells (opju_pareto.py). */
   pareto_table?: boolean;
+  /** The Pareto page's right axis title: the long name of the column proven to be its cumulative line (opju_pareto.py, F-196). */
+  pareto_right_title?: string;
   bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by

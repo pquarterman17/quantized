@@ -336,7 +336,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // Q-Q / histogram / CDF: one backend call for the picked column(s).
       setBusy(true);
       (mode === "pareto"
-        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel }))
+        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra }))
         : mode === "paired"
         ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
         : mode === "marginal"

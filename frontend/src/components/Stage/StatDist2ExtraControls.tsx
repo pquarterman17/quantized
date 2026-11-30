@@ -65,14 +65,14 @@ function ridgeEntries(st: StatStageState): string[] {
   return Array.from({ length: names.length }, (_, i) => names[i] ?? `ridge ${i + 1}`);
 }
 
-/** The x axis title: a draft committed on Enter or blur (one undo step), blank = the default label. */
-function TitleField({ value, onCommit }: { value: string; onCommit: (t: string | undefined) => void }) {
+/** A title field (the x axis title by default): a draft committed on Enter or blur (one undo step), blank = the default label. */
+export function TitleField({ value, onCommit, label = "x axis title" }: { value: string; onCommit: (t: string | undefined) => void; label?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const commit = () => draft !== value && onCommit(draft.trim() ? draft : undefined);
   return (
     <input
-      type="text" value={draft} aria-label="x axis title" placeholder="(default)" maxLength={200} style={{ width: 96, fontSize: 11 }}
+      type="text" value={draft} aria-label={label} placeholder="(default)" maxLength={200} style={{ width: 96, fontSize: 11 }}
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()}
     />
   );

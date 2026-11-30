@@ -66,7 +66,7 @@ def draw_pareto(
     # The table's first row names the summed column: plain text, like the category names.
     value_label = opts.get("value_label")
     row_name = None if count or not value_label else safe_mathtext_label(str(value_label))
-    geo = pareto_geometry(res, bool(opts.get("table", False)), row_name)
+    geo = pareto_geometry(res, bool(opts.get("table", False)), row_name, opts.get("cutoff"))
     bar_color = opts.get("bar_color") or "C0"
     line_color = opts.get("line_color") or "C3"
     for k, (x0, x1, y0, y1) in enumerate(geo["bars"]):
@@ -78,6 +78,12 @@ def draw_pareto(
     xs, ys = zip(*geo["line"], strict=True)
     ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line")
     ax2.set_ylim(*geo["y2_domain"])
+    ref = geo.get("cutoff")
+    if ref:  # Origin's reference: dashed, right axis to the line, then down to the category axis
+        for name in ("horizontal", "vertical"):
+            rx, ry = zip(*ref[name], strict=True)
+            ax2.plot(rx, ry, color="0.35", linewidth=0.8, linestyle=(0, (3, 3)), zorder=2.5,
+                     gid=f"pareto-cutoff-{name}")
     ax2.set_ylabel(safe_mathtext_label(str(opts.get("right_label") or "Cumulative %")))
     ax.set_xticks(range(len(res["labels"])))
     names = [safe_mathtext_label(s) for s in res["labels"]]

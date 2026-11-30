@@ -129,4 +129,28 @@ describe("Pareto in the Statistics stage", () => {
     await waitFor(() => expect(screen.getByTestId("stat-stage-error")).toHaveTextContent(/"Sum of" needs a numeric column.*"kind"/));
     expect(vi.mocked(exportStatplotFigure)).not.toHaveBeenCalled();
   });
+
+  it("the reference, its percent and the right title are controls, off by default, and reach the export (F-195, F-197)", async () => {
+    render(<StatStage />);
+    await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
+    expect(screen.queryByRole("textbox", { name: "reference percent" })).toBeNull();
+    await userEvent.click(screen.getByRole("checkbox", { name: "reference" }));
+    const pct = screen.getByRole("textbox", { name: "reference percent" });
+    expect(pct).toHaveValue("80");
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "60{Enter}");
+    const title = screen.getByRole("textbox", { name: "right axis title" });
+    await userEvent.type(title, "Cumulative Frequency{Enter}");
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ paretoCutoff: 60, paretoRightTitle: "Cumulative Frequency" });
+    await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
+    expect(vi.mocked(exportStatplotFigure).mock.calls[0][0].dist3).toMatchObject({ type: "pareto", cutoff: 60, right_label: "Cumulative Frequency" });
+    // a percent outside 0..100 is refused by the field and keeps the last good value
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "100{Enter}");
+    expect(useApp.getState().statPicks.dist2Extra?.paretoCutoff).toBe(60);
+    await userEvent.click(screen.getByRole("checkbox", { name: "reference" }));
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ paretoRightTitle: "Cumulative Frequency" });
+  });
 });

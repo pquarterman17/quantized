@@ -19,6 +19,10 @@ export interface ParetoDraw {
   table: boolean;
   valueLabel: string;
   groupLabel: string;
+  /** Opt-in: the cumulative-percent reference (dashed, from the right axis to the line and down to the category axis). */
+  cutoff?: number;
+  /** Opt-in: the right axis title (default "Cumulative %"). */
+  rightTitle?: string;
 }
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title
@@ -29,7 +33,7 @@ export function paretoMargins(d: ParetoDraw, bottom: number): { right: number; b
   return { right: MARGIN_RIGHT, bottom: bottom + (d.table ? 3 * TABLE_ROW : 0) };
 }
 
-function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string) {
+function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
   ctx.font = "10px 'JetBrains Mono', monospace";
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
@@ -50,17 +54,17 @@ function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, m
   ctx.rotate(Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText("Cumulative %", 0, 0);
+  ctx.fillText(title, 0, 0);
   ctx.restore();
 }
 
 export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoDraw, ink: string, muted: string) {
-  const geo = paretoGeometry(d.series, d.table, d.valueLabel);
+  const geo = paretoGeometry(d.series, d.table, d.valueLabel, d.cutoff);
   const sx = (v: number) => rect.x + ((v - geo.x_domain[0]) / (geo.x_domain[1] - geo.x_domain[0])) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - geo.y_domain[0]) / (geo.y_domain[1] - geo.y_domain[0])) * rect.h;
   const sy2 = (v: number) => rect.y + rect.h - (v / 100) * rect.h;
   drawValueAxis(ctx, rect, geo.y_domain, d.valueLabel, ink, muted);
-  drawRightAxis(ctx, rect, ink, muted);
+  drawRightAxis(ctx, rect, ink, muted, d.rightTitle ?? "Cumulative %");
 
   ctx.fillStyle = seriesColor(0);
   for (const [x0, x1, y0, y1] of geo.bars) ctx.fillRect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1));
@@ -77,6 +81,17 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
     ctx.fill();
   }
   ctx.lineWidth = 1;
+  if (geo.cutoff) {
+    ctx.save();
+    ctx.strokeStyle = muted;
+    ctx.setLineDash([4, 4]);
+    for (const seg of [geo.cutoff.horizontal, geo.cutoff.vertical]) {
+      ctx.beginPath();
+      seg.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy2(y)) : ctx.moveTo(sx(x), sy2(y))));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // The category names under their bars (the table's header when it is on), then its rows.
   ctx.font = "10px 'JetBrains Mono', monospace";

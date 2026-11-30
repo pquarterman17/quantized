@@ -132,6 +132,9 @@ class ParetoOptions(BaseModel):
     bar_color: str | None = Field(default=None, max_length=32)  # the canvas' seriesColor(0)
     line_color: str | None = Field(default=None, max_length=32)  # seriesColor(1)
     right_label: str = Field(default="Cumulative %", max_length=80)
+    # Opt-in reference at this cumulative percent (`calc.statplots_pareto.cutoff_crossing`): dashed,
+    # right axis to the cumulative line and down to the category axis. Absent = none drawn.
+    cutoff: float | None = Field(default=None, gt=0.0, lt=100.0, allow_inf_nan=False)
     # The summed column is a text category (its values are level codes): refused with the reason,
     # the same one the screen gives (`lib/statPareto.paretoValueRefusal`). `value_label` names it.
     value_categorical: bool = False
