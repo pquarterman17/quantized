@@ -68,4 +68,5 @@ def test_without_a_legend_font_the_colour_bar_keeps_its_own_size(
     assert all(t.get_fontsize() == pytest.approx(7) for t in [*cax.get_xticklabels(), cax.title])
     # A title font alone does not reach the key's colour bar either.
     only_title = _figure(monkeypatch, {**MARGINAL, "text_fonts": {"title": {"size": 30}}})
-    assert all(t.get_fontsize() == pytest.approx(7) for t in _colorbar(only_title).get_xticklabels())
+    ticks = _colorbar(only_title).get_xticklabels()
+    assert all(t.get_fontsize() == pytest.approx(7) for t in ticks)

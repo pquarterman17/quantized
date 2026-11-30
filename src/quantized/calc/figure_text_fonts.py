@@ -63,7 +63,7 @@ def apply_text_fonts(ax: Any, spec: Any) -> None:
     for artist in ax.artists:  # a key built with ``add_artist`` (the marginal's corner key)
         if hasattr(artist, "get_texts") and artist is not ax.get_legend():
             style_legend(artist, spec)
-    for child in ax.child_axes:  # the marginal's colour bar: its two tick labels and its title are the key's text too
+    for child in ax.child_axes:  # the marginal key's colour bar: its labels and title
         if child.get_gid() == "marginal-key-colorbar":
             style_colorbar(child, spec)
 
