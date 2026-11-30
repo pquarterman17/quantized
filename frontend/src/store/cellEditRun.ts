@@ -53,7 +53,8 @@ import { lit } from "../lib/macro";
 import { dropRows, insertBlanks, padRows, patchCell, shiftForDelete, shiftForInsert } from "../lib/rowShift";
 import { computeFormulasIncremental } from "../lib/formulaIncremental";
 import { asAlreadyComputed } from "../lib/formulaInputs";
-import { clearOverlaysFor } from "./corrections";
+import { overlaysAfterRowEdit, rememberRowEditCurves } from "./rowEditOverlay";
+import { restampAfterRowEdit, restampBeforeRowEdit } from "./recordedRefRestamp";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import type { CellEdit } from "../lib/clipboardGrid";
@@ -160,6 +161,9 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       if (!ds || count <= 0 || refuseRederived(get, ds)) return;
       if (resolvePendingEdit(get, ds, "inserting rows", () => get().insertRows(id, at, count))) return;
       get().recordHistory("insert rows");
+      const wasCurve = get().fitOverlay;
+      const edit = { kind: "insert" as const, at, count };
+      const refs = restampBeforeRowEdit(ds, edit);
       set((s) => ({
         datasets: s.datasets.map((d) => {
           if (d.id !== id) return d;
@@ -218,9 +222,11 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         }),
         // Row COUNT changed, so any fit/peak/baseline/deriv curve for this
         // dataset is drawn against a grid that no longer exists.
-        ...clearOverlaysFor(s, id),
+        ...overlaysAfterRowEdit(s, ds, edit), // a drawn Curve Fit follows its rows (U1)
       }));
       shiftRowRangesForInsert(id, at, count);
+      restampAfterRowEdit(ds, refs);
+      rememberRowEditCurves(ds, wasCurve, get());
       get().recordMacro(`Insert ${count} row(s) in ${ds.name}`, `qz.insertRows(${lit(ds.name)}, ${at}, ${count})`);
       get().touchDataset(id);
     },
@@ -245,6 +251,9 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       const deleted = new Set(rows.filter((r) => r >= 0 && r < span));
       if (deleted.size === 0) return;
       get().recordHistory("delete rows");
+      const wasCurve = get().fitOverlay;
+      const edit = { kind: "delete" as const, deleted };
+      const refs = restampBeforeRowEdit(ds, edit);
       set((s) => ({
         datasets: s.datasets.map((d) => {
           if (d.id !== id) return d;
@@ -272,9 +281,11 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
             ...sliceRowStyle(d, kept, time.length, d.data.time.length), // G24
           });
         }),
-        ...clearOverlaysFor(s, id),
+        ...overlaysAfterRowEdit(s, ds, edit),
       }));
       shiftRowRangesForDelete(id, deleted);
+      restampAfterRowEdit(ds, refs);
+      rememberRowEditCurves(ds, wasCurve, get());
       get().recordMacro(`Delete ${deleted.size} row(s) from ${ds.name}`, `qz.deleteRows(${lit(ds.name)}, ${deleted.size})`);
       get().touchDataset(id);
     },
