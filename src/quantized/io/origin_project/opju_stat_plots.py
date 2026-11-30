@@ -60,7 +60,17 @@ each column's histogram on shared bins, ``histogram/clean`` preview), when the
 page template positively reads as a plain histogram (``Hist`` / ``HIST``). A
 stacked histogram (``HistStack``), a probability one (``HISTPROB``) or a page
 naming no template stays omitted (``histogram_of_several_columns``): the stage
-would overlay what Origin stacks.
+would overlay what Origin stacks. The specimen proves a ``HistStack`` page stacks, but
+SOP_meas Graph16 (same template, plot records equal to the stacked Graph21's) is drawn side
+by side in its saved preview: the layout is in neither the template nor the plot record, so
+no stacked layout is mapped (F-138).
+
+**Ridgeline (F-137).** A row-less plot 121 on a page whose template reads ``Ridgelin(e)``
+keeps ``plotType`` ``"ridgeline"``: the Stat Stage ridgeline, one ridge per column (Origin
+draws the density of each column's values). Any other template leaves it out
+(``box_kind_not_decoded``). Its curves are placed by the second sheet signal, whose
+plot-type gate (200-203) needs an X column a 121 never has, so ``opju_figure_curves``
+skips that newly-proven check for a ``"ridgeline"`` curve: the page template proved it.
 """
 
 from __future__ import annotations
@@ -104,7 +114,11 @@ _BOX_KINDS = (
     (re.compile(rb"(?i)box"), "box"),
 )
 _PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
-_STAT_KINDS = frozenset({"box", "violin", "strip", "histogram", "half_violin", "paired"})
+# a 121 plot (ridgeline, F-137) is told by its page template as well, never by the byte alone
+_RIDGELINE_PAGE = ((re.compile(rb"(?i)ridgelin"), "ridgeline"),)
+_STAT_KINDS = frozenset(
+    {"box", "violin", "strip", "histogram", "half_violin", "paired", "ridgeline"}
+)
 
 
 def _rowless(c: Any) -> bool:
@@ -150,6 +164,11 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
         elif kind == "paired" and len(curves) != 2:
             # a before-after plot is exactly one column pair (before, after)
             kind, reason = None, BOX_KIND_NOT_DECODED
+        elif kind == "ridgeline":
+            if pages is None:
+                pages = opju_pages(b)
+            if not _page_reads(b, pages, name, _RIDGELINE_PAGE):
+                kind, reason = None, BOX_KIND_NOT_DECODED
         elif kind == "histogram" and len(curves) > 1:
             if pages is None:
                 pages = opju_pages(b)
@@ -211,10 +230,19 @@ def _box_kind(b: bytes, pages: list[tuple[int, str]], name: str) -> str | None:
     return None
 
 
+def _page_reads(
+    b: bytes,
+    pages: list[tuple[int, str]],
+    name: str,
+    kinds: tuple[tuple[re.Pattern[bytes], str], ...],
+) -> bool:
+    """``True`` when the page ``name``'s template matches one of ``kinds``."""
+    return any(
+        page == name and page_layer_kind(b, off, name, kinds) is not None for off, page in pages
+    )
+
+
 def _plain_histogram_page(b: bytes, pages: list[tuple[int, str]], name: str) -> bool:
     """``True`` when the page template reads as a plain ``Hist`` / ``HIST``
     histogram (module docstring): the several columns overlay, not stack."""
-    return any(
-        page == name and page_layer_kind(b, off, name, _PLAIN_HIST) is not None
-        for off, page in pages
-    )
+    return _page_reads(b, pages, name, _PLAIN_HIST)

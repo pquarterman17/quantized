@@ -5,15 +5,17 @@
 import { RANGE_EDGE_PREFIX } from "../../../lib/uplotRegionShades";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useRangeEdges } from "../../../store/rangeEdges";
+import { moveRangeEdge } from "../../../store/rangeEdgeMove";
 
-/** Show `toolId`'s range ends (X values) on `datasetId`'s plot; null takes its lines off (the range was cleared). */
-export function setRangeEdges(toolId: string, datasetId: string, ends: readonly [number, number] | null): void {
+/** Show `toolId`'s range ends (X values) on `datasetId`'s plot; null takes its lines off (the range was cleared).
+ *  `fromRows`: the ends are the X span of a ROW range, drawn but not draggable (ids `rows-lo` / `rows-hi`).
+ *  A drag of an X range's edge ends in `moveRangeEdge`, installed here with the first lines. */
+export function setRangeEdges(toolId: string, datasetId: string, ends: readonly [number, number] | null, noun = "Range", fromRows = false): void {
   useRangeEdges.setState((state) => {
     const { [toolId]: _gone, ...rest } = state.byTool;
-    const byTool = ends
-      ? { ...rest, [toolId]: { datasetId, lines: ends.map((value, i) => ({ id: `${RANGE_EDGE_PREFIX}${i ? "hi" : "lo"}`, axis: "x" as const, value })) } }
-      : rest;
-    return { byTool, focused: state.focused ?? toolId };
+    const lines = ends?.map((value, i) => ({ id: `${RANGE_EDGE_PREFIX}${fromRows ? "rows-" : ""}${i ? "hi" : "lo"}`, axis: "x" as const, value }));
+    const byTool = lines ? { ...rest, [toolId]: { datasetId, noun, lines } } : rest;
+    return { byTool, focused: state.focused ?? toolId, moveEdge: moveRangeEdge };
   });
 }
 

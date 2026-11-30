@@ -13,7 +13,10 @@ export interface RangeEdges {
   /** The analysis window last clicked or typed in. */
   focused: string | null;
   /** Every open range tool's lines, by tool id. */
-  byTool: Record<string, { datasetId: string; lines: RefLine[] }>;
+  byTool: Record<string, { datasetId: string; noun: string; lines: RefLine[] }>;
+  /** A drag of an edge line ends here (the range section installs it, so the plot imports none of the range code);
+   *  true = the line was one of ours, whether or not the range moved. */
+  moveEdge: ((id: string, value: number) => boolean) | null;
 }
 
-export const useRangeEdges = create<RangeEdges>(() => ({ focused: null, byTool: {} }));
+export const useRangeEdges = create<RangeEdges>(() => ({ focused: null, byTool: {}, moveEdge: null }));

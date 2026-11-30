@@ -112,6 +112,12 @@ export function drawOffScaleRefLine(
 
 /** Id prefix of the screen-only range edge lines every range tool draws (store/rangeEdges): never picked for a drag. */
 export const RANGE_EDGE_PREFIX = "__fit-range-";
+/** The two edges of an X range are draggable (`lo` / `hi`); the ends of a ROW range (`rows-lo` / `rows-hi`) have no X
+ *  position of their own, so they are drawn but never picked, and hovering one says why. */
+export const RANGE_EDGE_LO = `${RANGE_EDGE_PREFIX}lo`;
+export const RANGE_EDGE_HI = `${RANGE_EDGE_PREFIX}hi`;
+export const ROW_EDGE_HINT = "These ends are rows, which have no X position of their own: they cannot be dragged. Type X values to drag the edges.";
+const draggable = (ln: RefLine): boolean => !ln.stick && (!ln.id.startsWith(RANGE_EDGE_PREFIX) || ln.id === RANGE_EDGE_LO || ln.id === RANGE_EDGE_HI);
 
 /** Draw dashed reference lines at fixed X/Y values, clipped to the plot area.
  *  When `opts.interactive` and `opts.onMove` are given, lines become draggable:
@@ -136,7 +142,7 @@ export function refLinePlugin(
               const onMove = opts.onMove!;
               // The line's pixel in *plot-area* space (canvasPixels=false), to
               // match pointer coords measured from over's top-left.
-              const hit = (clientX: number, clientY: number): RefLineHit | null => {
+              const pick = (clientX: number, clientY: number, keep: (ln: RefLine) => boolean): RefLineHit | null => {
                 const rect = over.getBoundingClientRect();
                 // A reference stick is only a short mark at the bottom of the
                 // plot, but pickRefLine's X-line contract intentionally spans
@@ -144,7 +150,7 @@ export function refLinePlugin(
                 // would therefore steal zoom/cursor gestures almost
                 // everywhere. Pattern positions stay fixed; group styling is
                 // edited in the Reference lines Inspector instead.
-                const cands = lines.filter((ln) => !ln.stick && !ln.id.startsWith(RANGE_EDGE_PREFIX)).map((ln) => ({
+                const cands = lines.filter(keep).map((ln) => ({
                   id: ln.id,
                   axis: ln.axis,
                   px: u.valToPos(ln.value, ln.axis === "x" ? "x" : "y"),
@@ -154,10 +160,14 @@ export function refLinePlugin(
                 return pickRefLine(cands, { x: pointerOff(u, rect, at, "x"), y: pointerOff(u, rect, at, "y") });
               };
 
+              const hit = (clientX: number, clientY: number) => pick(clientX, clientY, draggable);
               over.addEventListener(MOVE, (e: MouseEvent) => {
                 if (dragId) return; // cursor managed during drag
                 const h = hit(e.clientX, e.clientY);
                 over.style.cursor = h ? (scaleVertical(u, h.axis) ? "ns-resize" : "ew-resize") : "";
+                const rows = h ? null : pick(e.clientX, e.clientY, (ln) => ln.id.startsWith(RANGE_EDGE_PREFIX) && !draggable(ln));
+                const tip = rows ? ROW_EDGE_HINT : "";
+                if (over.title !== tip) over.title = tip;
               });
 
               over.addEventListener(
