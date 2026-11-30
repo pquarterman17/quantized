@@ -40,8 +40,9 @@ def draw_histogram_multi(
     opts: dict[str, Any] | None = None,
 ) -> None:
     """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags,
-    and ``breaks``: elided stretches of the count axis (more than one series), sized from the
-    plot's own final domain (``calc.statplots_hist_breaks``)."""
+    ``legend`` (False: no series legend, the plot's own legend setting) and ``breaks``: elided
+    stretches of the count axis (more than one series), sized from the plot's own final domain
+    (``calc.statplots_hist_breaks``)."""
     stack = stack or bool((opts or {}).get("stack"))
     percent = percent or bool((opts or {}).get("percent"))
     if percent and not stack:
@@ -62,7 +63,7 @@ def draw_histogram_multi(
         )
         for p in cont.patches:
             p.set_gid(f"hist-bar-{i}")
-    if len(h["series"]) > 1:
+    if len(h["series"]) > 1 and (opts or {}).get("legend", True):
         ax.legend()
     breaks = (opts or {}).get("breaks")
     if breaks:

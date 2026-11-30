@@ -10,11 +10,12 @@
 //
 // Coordinates are the export axes' own, so a number means the same on both sides: category `k`
 // (0-based) of a box or violin plot sits at x = k + 1 (domain [0.5, n + 0.5]), of a bar plot at
-// x = k ([-0.5, n - 0.5]); a histogram's X is the data's. A category plot magnifies VALUES only (its
-// window's x is always the whole axis); a histogram magnifies both.
+// x = k ([-0.5, n - 0.5]); a histogram's X is the data's. A histogram magnifies any window; a category
+// plot magnifies values and a contiguous run of WHOLE categories (`lib/statInsetCategories`).
 
 import type { InsetView } from "./plotview";
 import { clampAt, DEFAULT_INSET_AT, type UpRect } from "./inset";
+import { categoryRun, categoryWindowRefusal, isCategoryMode, snapToCategories } from "./statInsetCategories";
 
 export const STAT_INSET_MODES = ["box", "violin", "histogram", "bar"] as const;
 export type StatInsetMode = (typeof STAT_INSET_MODES)[number];
@@ -36,6 +37,8 @@ export interface StatInsetFacts {
   faceted?: boolean;
   nested?: boolean;
   broken?: boolean;
+  /** The window's x and the plot's x range: a category plot's window must be a run of whole categories. */
+  window?: { x: readonly number[]; domainX: readonly number[] };
 }
 
 /** WHY a Stat plot draws no inset (null: it does). Called by the controls' note, the canvas and the
@@ -47,10 +50,10 @@ export function statInsetRefusal(mode: string, f: StatInsetFacts = {}): string |
   if (f.faceted) return "An inset is not drawn on a facet grid: each panel draws alone, with no shared frame to magnify.";
   if (f.nested) return "An inset is not drawn on a nested (two-factor) category axis: its two-tier labels do not fit a magnifier.";
   if (f.broken) return "An inset is not drawn on a broken value axis: a cut axis has no single linear window to magnify.";
-  return null;
+  return f.window ? categoryWindowRefusal(mode, f.window.x, f.window.domainX) : null;
 }
 
-/** Category plots magnify values only; a histogram magnifies both axes. */
+/** A histogram's seed windows its X axis; a category plot's seed is the whole X axis (the whole run of categories). */
 export const windowsX = (mode: StatInsetMode): boolean => mode === "histogram";
 
 const ascending = (r: readonly number[] | null | undefined): r is [number, number] =>
@@ -73,7 +76,7 @@ export function seedWindow(mode: StatInsetMode, d: StatInsetDomain): { x: [numbe
 }
 
 /** The window the inset shows: the saved one while it still lands on this plot (an overlapping,
- *  ordered range), else the seed. A category plot's x is always the whole axis. */
+ *  ordered range), else the seed. A category plot's x is snapped outward to whole categories. */
 export function resolveWindow(
   saved: InsetView | null | undefined, mode: StatInsetMode, d: StatInsetDomain,
 ): { x: [number, number]; y: [number, number] } {
@@ -81,8 +84,10 @@ export function resolveWindow(
   const lands = (r: readonly number[] | null | undefined, dom: readonly number[]) =>
     ascending(r) && r[1] > dom[0] && r[0] < dom[1];
   const y = saved && lands(saved.y, d.y) ? (saved.y as [number, number]) : seed.y;
-  const x = windowsX(mode) && saved && lands(saved.x, d.x) ? saved.x : seed.x;
-  return { x: [...x], y: [...y] };
+  // A category plot honours a saved x only when it already is a run of whole categories: the x another plot type left
+  // behind (a histogram's data range) never narrows it.
+  const keep = isCategoryMode(mode) ? !!saved && categoryRun(saved.x, d.x) !== null : !!saved && lands(saved.x, d.x);
+  return { x: [...(keep ? saved!.x : seed.x)], y: [...y] };
 }
 
 /** The source region as y-UP fractions of the plot frame ([x0, y0, x1, y1], the connector rule's
@@ -94,17 +99,22 @@ export function sourceFractions(d: StatInsetDomain, win: { x: [number, number]; 
 }
 
 /** `win` re-ranged to the part of it the user dragged: `px` are fractions [x0, y0, x1, y1] of the
- *  inset's plot area (y-UP, any order). A category plot keeps its whole x. Null for a sliver. */
+ *  inset's plot area (y-UP, any order). A category plot widens the dragged x to whole categories
+ *  (given the plot's `domainX`; a drag that is mostly vertical keeps the whole window's x, a values-only zoom).
+ *  Null for a sliver. */
 export function zoomedWindow(
   mode: StatInsetMode, win: { x: [number, number]; y: [number, number] }, px: readonly [number, number, number, number],
+  domainX?: readonly number[],
 ): { x: [number, number]; y: [number, number] } | null {
   const [a, b] = [Math.min(px[0], px[2]), Math.max(px[0], px[2])];
   const [c, e] = [Math.min(px[1], px[3]), Math.max(px[1], px[3])];
   const pick = (lo: number, hi: number, f0: number, f1: number): [number, number] => [lo + f0 * (hi - lo), lo + f1 * (hi - lo)];
   const y = pick(win.y[0], win.y[1], c, e);
-  const x = windowsX(mode) ? pick(win.x[0], win.x[1], a, b) : win.x;
+  const across = (b - a) >= 0.02;
+  const raw = pick(win.x[0], win.x[1], a, b);
+  const x: [number, number] = windowsX(mode) ? raw : isCategoryMode(mode) && domainX && across ? snapToCategories(raw, domainX) : win.x;
   if (!(y[1] > y[0]) || !(x[1] > x[0])) return null;
-  if ((e - c) < 0.02 || (windowsX(mode) && (b - a) < 0.02)) return null; // a click, not a zoom
+  if ((e - c) < 0.02 || (windowsX(mode) && !across)) return null; // a click, not a zoom
   return { x: [...x], y: [...y] };
 }
 
@@ -124,5 +134,6 @@ export function statInsetWire(
 ): StatInsetWire | null {
   if (!d || statInsetRefusal(mode, f)) return null;
   const win = resolveWindow(saved, mode as StatInsetMode, d);
+  if (statInsetRefusal(mode, { ...f, window: { x: win.x, domainX: d.x } })) return null; // fail closed: never export a window the route refuses
   return { ...win, domain: { x: [...d.x], y: [...d.y] }, at: clampAt(saved?.at ?? DEFAULT_INSET_AT), lines: saved?.lines ?? true };
 }

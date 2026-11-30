@@ -6,6 +6,7 @@
 
 import { children, parseExpr, type Node } from "./derivedExprAst";
 import { fitModelExpr } from "./derivedFitModels";
+import { FIT_CALL_RE } from "./fitCallPattern";
 import { recomputeWithErrors } from "./formula";
 import { asAlreadyComputed } from "./formulaInputs";
 import type { FitRefSnapshot } from "./formulaTypes";
@@ -50,11 +51,6 @@ export function resolveFits(ds: Dataset, root: Node): { fits: FitRefSnapshot[] }
   });
   return error ? { error } : { fits };
 }
-
-/** A formula whose text plainly reads like a fit()/fitval() reference — the
- *  cheap eager check every lazy-import guard in this feature shares (review
- *  finding 8), before parsing or importing anything. */
-export const FIT_CALL_RE = /\bfit(val)?\(/;
 
 /** Re-resolve a snapshot against the dataset's CURRENT saved fit: its params
  *  when it is the same model, converged (`exitFlag` > 0 or absent) and

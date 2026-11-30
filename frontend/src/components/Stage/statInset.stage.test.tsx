@@ -164,3 +164,45 @@ describe("the export request", () => {
     expect((await exported("strip")).inset).toBeUndefined();
   });
 });
+
+// A category plot's inset windows a run of whole categories (stat-legends2): the drag on the real inset box, then the export.
+describe("a category inset windows categories", () => {
+  const rows4 = Array.from({ length: 24 }, (_, i) => [i % 4, 1 + i * 0.4 + (i % 3)]);
+  const DS4: Dataset = {
+    id: "s4", name: "four.csv",
+    data: { time: rows4.map((_, i) => i), values: rows4, labels: ["grp", "v"], units: ["", ""], metadata: {}, cat_levels: { 0: ["A", "B", "C", "D"] } } as DataStruct,
+  };
+  beforeEach(() => useApp.setState({ datasets: [DS4], activeId: "s4" } as never));
+
+  it("a drag across the middle categories saves a whole-category x, and the export names the same run", async () => {
+    await stageWith("Box");
+    const area = await screen.findByTestId("stat-inset-area");
+    const pr = plotRect(area.clientWidth - 16, area.clientHeight - 16);
+    fireEvent.pointerDown(area, { button: 0, clientX: 8 + pr.x + pr.w * 0.3, clientY: 8 + pr.y + pr.h * 0.2, pointerId: 3 });
+    fireEvent.pointerUp(area, { button: 0, clientX: 8 + pr.x + pr.w * 0.7, clientY: 8 + pr.y + pr.h * 0.6, pointerId: 3 });
+    expect(useApp.getState().inset?.x).toEqual([1.5, 3.5]); // categories B and C of [0.5, 4.5]
+    fireEvent.doubleClick(area);
+    expect(useApp.getState().inset?.x).toEqual([0.5, 4.5]); // reset: the whole run
+  });
+
+  it("a mostly vertical drag still zooms values only", async () => {
+    await stageWith("Box");
+    const area = await screen.findByTestId("stat-inset-area");
+    const pr = plotRect(area.clientWidth - 16, area.clientHeight - 16);
+    fireEvent.pointerDown(area, { button: 0, clientX: 8 + pr.x + pr.w * 0.4, clientY: 8 + pr.y + pr.h * 0.2, pointerId: 4 });
+    fireEvent.pointerUp(area, { button: 0, clientX: 8 + pr.x + pr.w * 0.41, clientY: 8 + pr.y + pr.h * 0.6, pointerId: 4 });
+    expect(useApp.getState().inset?.x).toEqual([0.5, 4.5]);
+    expect(useApp.getState().inset?.yZoom).toBe(true);
+  });
+
+  it("exports the saved run with the plot's domain, as the route's predicate accepts it", async () => {
+    useApp.setState({ inset: { x: [1.5, 3.5], y: [2, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.3], lines: true } } as never);
+    const hook = renderHook(() => useWired());
+    act(() => { hook.result.current.setMode("box"); hook.result.current.setValueCol(1); hook.result.current.setGroupCol(0); });
+    await waitFor(() => expect(hook.result.current.draw?.mode).toBe("box"));
+    await act(async () => { await hook.result.current.exportFigure("svg"); });
+    const spec = vi.mocked(exportStatplotFigure).mock.calls.at(-1)![0];
+    expect(spec.inset).toMatchObject({ x: [1.5, 3.5], y: [2, 4] });
+    expect(spec.inset?.domain.x).toEqual([0.5, 4.5]);
+  });
+});

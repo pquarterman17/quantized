@@ -8,9 +8,11 @@ import { describe, expect, it } from "vitest";
 
 import type { InsetView } from "./plotview";
 import { resolveWindow, seedWindow, sourceFractions, statInsetRefusal, statInsetWire, zoomedWindow } from "./statInset";
+import { categoryRun, snapToCategories } from "./statInsetCategories";
 
 interface Fix {
   refusals: { kind: string; faceted?: boolean; nested?: boolean; broken?: boolean; message: string | null }[];
+  category_windows: { kind: string; domain: { x: [number, number] }; x: [number, number]; message: string | null; run: [number, number] | null }[];
   windows: { kind: string; domain: { x: [number, number]; y: [number, number] }; window: { x: [number, number]; y: [number, number] }; fractions: number[] }[];
 }
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +22,18 @@ const saved = (p: Partial<InsetView>): InsetView => ({ x: [0, 1], y: null, yZoom
 describe("the refusal predicate", () => {
   it.each(FIX.refusals)("says the fixture's words for $kind", (c) => {
     expect(statInsetRefusal(c.kind, { faceted: c.faceted, nested: c.nested, broken: c.broken })).toBe(c.message);
+  });
+});
+
+describe("a category plot's x window is a run of whole categories", () => {
+  it.each(FIX.category_windows)("says the fixture's words for $kind $x", (c) => {
+    expect(statInsetRefusal(c.kind, { window: { x: c.x, domainX: c.domain.x } })).toBe(c.message);
+    if (c.kind !== "histogram") expect(categoryRun(c.x, c.domain.x)).toEqual(c.run);
+  });
+  it("widens a dragged range to the nearest category edges, never past the plot", () => {
+    expect(snapToCategories([1.7, 3.3], [0.5, 4.5])).toEqual([1.5, 3.5]);
+    expect(snapToCategories([2.0, 2.2], [0.5, 4.5])).toEqual([1.5, 2.5]); // inside one category: that category
+    expect(snapToCategories([-3, 99], [-0.5, 3.5])).toEqual([-0.5, 3.5]);
   });
 });
 
@@ -48,9 +62,14 @@ describe("the opening window", () => {
     const stale = resolveWindow(saved({ x: [50, 60], y: [500, 900] }), "histogram", d);
     expect(stale).toEqual(seedWindow("histogram", d));
   });
-  it("never lets a saved x narrow a category plot", () => {
+  it("never lets an x that is no run of whole categories narrow a category plot", () => {
     const cat = { x: [0.5, 3.5] as [number, number], y: [0, 10] as [number, number] };
     expect(resolveWindow(saved({ x: [1, 2], y: [2, 4] }), "bar", cat)).toEqual({ x: [0.5, 3.5], y: [2, 4] });
+  });
+  it("keeps a saved run of whole categories on a category plot", () => {
+    const cat = { x: [0.5, 4.5] as [number, number], y: [0, 10] as [number, number] };
+    expect(resolveWindow(saved({ x: [1.5, 3.5], y: [2, 4] }), "box", cat)).toEqual({ x: [1.5, 3.5], y: [2, 4] });
+    expect(resolveWindow(saved({ x: [0.5, 4.5], y: [2, 4] }), "violin", cat).x).toEqual([0.5, 4.5]);
   });
 });
 
@@ -62,8 +81,17 @@ describe("a drag on the inset", () => {
     expect(z?.y[0]).toBeCloseTo(10);
     expect(z?.y[1]).toBeCloseTo(50);
   });
-  it("narrows only the values of a category plot", () => {
+  it("narrows only the values of a category plot given no domain, and of a mostly vertical drag", () => {
     expect(zoomedWindow("box", win, [0.2, 0.5, 0.6, 0.1])?.x).toEqual([0, 10]);
+    const cat = { x: [0.5, 4.5] as [number, number], y: [0, 100] as [number, number] };
+    expect(zoomedWindow("box", cat, [0.3, 0.5, 0.31, 0.1], cat.x)?.x).toEqual([0.5, 4.5]);
+  });
+  it("widens a category plot's dragged x to whole categories", () => {
+    const cat = { x: [0.5, 4.5] as [number, number], y: [0, 100] as [number, number] };
+    const z = zoomedWindow("box", cat, [0.3, 0.5, 0.7, 0.1], cat.x);
+    expect(z?.x).toEqual([1.5, 3.5]);
+    expect(z?.y[1]).toBeCloseTo(50);
+    expect(zoomedWindow("bar", { x: [-0.5, 3.5], y: [0, 100] }, [0.3, 0.5, 0.7, 0.1], [-0.5, 3.5])?.x).toEqual([0.5, 2.5]);
   });
   it("ignores a click", () => {
     expect(zoomedWindow("histogram", win, [0.5, 0.5, 0.5, 0.5])).toBeNull();
@@ -75,6 +103,11 @@ describe("the export wire", () => {
   it("names the window, the domain and the flat inset's placement", () => {
     const w = statInsetWire("box", {}, saved({ y: [2, 4], at: [0.1, 0.2, 0.3, 0.3], lines: false }), d);
     expect(w).toEqual({ x: [0.5, 3.5], y: [2, 4], domain: d, at: [0.1, 0.2, 0.3, 0.3], lines: false });
+  });
+  it("names a run of categories when the saved window is one, and the whole axis when it is not", () => {
+    const four = { x: [0.5, 4.5] as [number, number], y: [0, 10] as [number, number] };
+    expect(statInsetWire("box", {}, saved({ x: [1.5, 3.5], y: [2, 4] }), four)?.x).toEqual([1.5, 3.5]);
+    expect(statInsetWire("box", {}, saved({ x: [1.7, 3.3], y: [2, 4] }), four)?.x).toEqual([0.5, 4.5]);
   });
   it("is null where the predicate refuses", () => {
     expect(statInsetWire("box", { faceted: true }, null, d)).toBeNull();

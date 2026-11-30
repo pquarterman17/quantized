@@ -13872,6 +13872,11 @@
             "title": "Horizontal",
             "type": "boolean"
           },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
           "sort": {
             "default": "none",
             "enum": [
@@ -17192,6 +17197,11 @@
             "maxItems": 3,
             "title": "Direction Colors",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
           },
           "tol": {
             "default": 0.0,
@@ -23462,6 +23472,11 @@
             "default": "scott",
             "title": "Bw"
           },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
           "levels": {
             "items": {
               "type": "string"
@@ -25491,6 +25506,11 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
           },
           "percent": {
             "default": false,

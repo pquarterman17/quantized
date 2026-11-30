@@ -155,6 +155,8 @@ export type StatDrawData =
       colorLevels?: number[];
       /** The Stat inset's window over the axes (`StatInsetBox`); absent = the whole plot. */
       view?: StatView | null;
+      /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no series legend; absent = drawn. */
+      showLegend?: boolean;
     }
   | CdfDraw
   | MarginalDraw

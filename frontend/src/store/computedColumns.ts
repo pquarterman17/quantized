@@ -16,6 +16,7 @@
 
 import { applyFormulasWithErrors, baseColumns, channelLetter, referencedColumns } from "../lib/formula";
 import { EXTENSION_PENDING, formulaExtension, loadFormulaExtension, onFormulaExtension } from "../lib/formulaExt";
+import { FIT_CALL_RE } from "../lib/fitCallPattern";
 import { lit } from "../lib/macro";
 import { recalcNodes, wouldCreateCycle } from "../lib/recalc";
 import type { DerivedSpec, SheetBinding } from "../lib/formulaTypes";
@@ -99,12 +100,6 @@ export function withRecomputedFormulasAnd(
   if (!Object.keys(forced).length) return recomputed;
   return { data: recomputed.data, formulaErrors: { ...(recomputed.formulaErrors ?? {}), ...forced } };
 }
-
-// Duplicated (not imported) so this EAGER module never pulls the lazy
-// derived-expression chunk across the boundary just to check a string —
-// review finding 8's eager guard, the same shape as lib/derivedColumn.ts's
-// documented `xUnitOf` duplication.
-const FIT_CALL_RE = /\bfit(val)?\(/;
 
 /** P2.5 fitted-value use: after `id`'s saved fit changed, OR an add/edit may
  *  have introduced a fit()/fitval() reference with no snapshot yet (finding
