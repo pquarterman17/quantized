@@ -8,6 +8,6 @@ export function publishFitModelResult(source: Dataset, recipe: FitModelRecipe, s
   return publishSnapshotResult({
     producerId: FIT_MODEL_PRODUCER, noun: "Fit Model result", source, question: fitModelQuestion(recipe),
     changedMessage: "the Fit Model source changed or its full worksheet is not loaded; run the model again before saving",
-    build: (id, live) => fitModelAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => fitModelAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }

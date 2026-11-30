@@ -23,8 +23,16 @@ export const groupShapesOn = (o: Obj): boolean => !!o.centroid || !!o.hull || (i
  *  this key, and under `INPUT_ROW_RANGE_KEY` (a gated metadata key), so no file a release below v9 reads can hold one. */
 export const RESULT_ROW_RANGE = "AnalysisResult.parameters.rowRange";
 
+/** A saved Time series result that records the X window its tool read (`lib/savedXRange.ts`):
+ *  `analysisResults[].parameters.xRange`. MEASURED by reading v0.46.0-rc2's `analysisResult.ts`: its `parameters`
+ *  sanitizer keeps any nested JSON, so rc2 keeps the key and ignores it, and "Edit / rerun" there reopens the tool on
+ *  EVERY point (owner decision 6 forbids a replay that widens). A file holding one is written as v10
+ *  (`WORKSPACE_VERSION_POST_046`), which rc2 and earlier refuse. */
+export const RESULT_X_RANGE = "AnalysisResult.parameters.xRange";
+
 export function checkResultRange(result: unknown, found: Set<string>): void {
   if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.rowRange)) found.add(RESULT_ROW_RANGE);
+  if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.xRange)) found.add(RESULT_X_RANGE);
 }
 
 /** A recorded subset range that carries PICKED ROWS: `<anything>.fitRange.rowIds` (a saved result's settings, a peak table's

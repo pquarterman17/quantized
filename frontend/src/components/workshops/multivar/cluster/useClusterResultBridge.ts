@@ -71,7 +71,7 @@ export function useClusterResultBridge(args: {
   const saveResult = (): string | null => (active && snapshot && canSaveResult ? publishSnapshotResult({
     producerId: CLUSTER_RESULT, noun: "clustering result", source: active, question: clusterQuestion(recipe),
     changedMessage: "the clustering source changed or its full worksheet is not loaded; run again before saving",
-    build: (id, live) => clusterAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => clusterAnalysisResult(id, live, recipe, snapshot, undefined, view),
   }) : null);
   return { book, canSaveResult, saveResultDisabledReason, saveResult };
 }

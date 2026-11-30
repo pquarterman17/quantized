@@ -2,7 +2,7 @@ import type { DistFamily } from "./distpdf";
 import type { CiResult } from "./api/statsCi";
 import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { ANALYSIS_RESULT_VERSION, type AnalysisResult, type AnalysisResultTable } from "./analysisResult";
-import type { CalcResult, Dataset } from "./types";
+import type { CalcResult, DataStruct, Dataset } from "./types";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 
 export type DistributionFitPick = DistFamily | "none";
@@ -194,6 +194,8 @@ export function distributionAnalysisResult(
   recipe: DistributionRecipe,
   snapshot: DistributionSnapshot,
   createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const savedLevels = snapshot.levels.slice(0, SAVED_LEVELS);
   const savedSnapshot = { ...snapshot, levels: savedLevels };
@@ -228,7 +230,7 @@ export function distributionAnalysisResult(
     parameters: { recipe: { col: recipe.col, byCol: recipe.byCol, fitDist: recipe.fitDist,
       compareOpen: recipe.compareOpen, percentileInput: recipe.percentileInput,
       ciPercent: recipe.ciPercent ?? DEFAULT_CI_PERCENT, ciBootstrap: recipe.ciBootstrap ?? false },
-      rankingMetric: snapshot.rankingMetric, [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined }) },
+      rankingMetric: snapshot.rankingMetric, [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined, ...(view ? { views: [view] } : {}) }) },
     tables: savedTables.tables,
     warnings: [
       ...(totalLevelCount > savedLevels.length ? [`Only ${savedLevels.length} of ${totalLevelCount} By levels were saved.`] : []),
