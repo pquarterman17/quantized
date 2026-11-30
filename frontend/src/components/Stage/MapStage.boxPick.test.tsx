@@ -148,7 +148,7 @@ describe("Box tool on a plain map", () => {
     expect(id).not.toBeNull();
     expect(useApp.getState().savedRois).toHaveLength(before + 1);
     const saved = useApp.getState().savedRois.find((roi) => roi.id === id);
-    expect(saved?.rect?.space).toBe("map");
+    expect(saved?.kind === "rect" ? saved.rect.space : null).toBe("map");
   });
 });
 
