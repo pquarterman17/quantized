@@ -18,8 +18,9 @@ plot's full ``x`` / ``y`` range as the screen draws it (the export sets its axes
 two frames agree), ``x`` / ``y`` the magnified window.
 
 A category plot (box, violin, bar) magnifies values and a contiguous run of WHOLE categories: its
-window's ``x`` must run from one category edge of ``domain.x`` to another (``category_window_refusal``,
-the same rule as ``frontend/src/lib/statInsetCategories.ts``); a histogram takes any window.
+window's ``x`` must run from one category edge of ``domain.x`` to another
+(``category_window_refusal``, the same rule as ``frontend/src/lib/statInsetCategories.ts``);
+a histogram takes any window.
 
 Pure: no matplotlib, no numpy (the export routes import this at startup).
 """
@@ -31,8 +32,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 __all__ = [
-    "CATEGORY_INSET_KINDS", "CATEGORY_WINDOW_REFUSAL", "STAT_INSET_KINDS", "category_window_refusal",
-    "inset_refusal", "validate_stat_inset",
+    "CATEGORY_INSET_KINDS", "CATEGORY_WINDOW_REFUSAL", "STAT_INSET_KINDS",
+    "category_window_refusal", "inset_refusal", "validate_stat_inset",
 ]
 
 STAT_INSET_KINDS = ("box", "violin", "histogram", "bar")
