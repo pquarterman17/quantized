@@ -197,7 +197,7 @@ def test_real_matrix_maps_equal_origins(
             assert got_y == (f["x_from"], f["x_to"], False, False)
 
 
-# -- ternary CONTOUR (plot 243 on a Ternary template; ledger F-130) -------------
+# -- ternary CONTOUR (plot 243 on a Ternary template; ledger F-135) -------------
 
 _Z2 = {"f37": 0x20, "f38": 0x61}
 TERN4 = XYZ + _column(4, 5, "D", assoc=2, **_Z2)  # X, Y, Z fraction, Z value
@@ -258,7 +258,7 @@ def test_realdata_ternary_map_specimen_names_its_composition_and_value() -> None
 def test_realdata_polar_map_specimen_stays_a_cartesian_heatmap_of_its_matrix() -> None:
     """Origin's polar heatmap has a LINEAR radius (specimen: 0..10); quantized's
     polar map is a pole figure (chi 0..90, equal-area), so the two are not the
-    same picture and no polar mapping is made (ledger F-131): it stays the
+    same picture and no polar mapping is made (ledger F-136): it stays the
     matrix heatmap, whose angle (X, 0..360) and radius (Y) values are exact."""
     _books, figs = _import_specimen("polar_map")
     assert figs[0]["map"] == {"book": "SpecimenM", "kind": "heatmap"}

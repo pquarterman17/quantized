@@ -27,8 +27,8 @@ corpus: see ``ORIGIN_PLOT_TYPE_PARITY_PLAN`` item 7.
 
 * **Ternary contour** -- plot 243 on a ``Ternary*`` page: the plotted Z column
   is the VALUE; X / Y come from its chain and the one other Z column on that
-  Y is the third composition (``ternary`` gets ``z``; ledger F-130). A polar
-  map (105 on a polar template) stays the matrix heatmap (F-131).
+  Y is the third composition (``ternary`` gets ``z``; ledger F-135). A polar
+  map (105 on a polar template) stays the matrix heatmap (F-136).
 
 The figure gets ``map`` (``{"book", "kind"[, "x", "y", "z"]}``) or
 ``ternary`` (``{"book", "a", "b", "c"}``) only when that plot is the layer's
