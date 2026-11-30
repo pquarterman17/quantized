@@ -44,11 +44,7 @@ from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
 from quantized.routes.export_statplots_cdf import CdfOptions, RugOptions
 from quantized.routes.export_statplots_cdf import dump as _dump
-from quantized.routes.export_statplots_dist2 import (
-    MarginalOptions,
-    RidgelineOptions,
-    ridge_palette_of,
-)
+from quantized.routes.export_statplots_dist2 import MarginalOptions, RidgelineOptions
 from quantized.routes.export_statplots_dist3 import (
     FACET_KINDS,
     LISTED_KINDS,
@@ -310,7 +306,8 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 marks=req.marks(), axis_style=_axis_style(req.axis_style), y_domain=req.y_domain,
                 # qq / histogram: one glyph colour, the canvas' seriesColor(0).
                 colors=position_colors(
-                    req.color_levels, ridge_palette_of(req.palette, req.ridgeline),
+                    req.color_levels,
+                    req.ridgeline.palette(req.palette) if req.ridgeline else req.palette,
                     # a split violin colours by side, so it always has two; a marginal's
                     # group split needs one colour per group
                     max(len(data), 2) if req.kind == "sideviolin"

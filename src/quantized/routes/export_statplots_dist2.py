@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from quantized.calc.statplots_ridge_style import ridge_palette
 
-__all__ = ["BinWidth", "MarginalOptions", "RidgelineOptions", "ridge_palette_of"]
+__all__ = ["BinWidth", "MarginalOptions", "RidgelineOptions"]
 
 
 RidgeColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
@@ -70,10 +70,7 @@ class RidgelineOptions(BaseModel):
     colors: list[RidgeColor | None] | None = Field(default=None, max_length=8)
     legend: bool = False
 
+    def palette(self, base: list[str] | None) -> list[str] | None:
+        """``base`` (the request's palette) with this ridgeline's per-ridge colours put in."""
+        return ridge_palette(base, self.colors)
 
-def ridge_palette_of(
-    palette: list[str] | None, ridgeline: RidgelineOptions | None
-) -> list[str] | None:
-    """The request's palette with the ridgeline's per-ridge colours put in (no ridgeline or no
-    colours: the palette as it came)."""
-    return ridge_palette(palette, ridgeline.colors if ridgeline else None)
