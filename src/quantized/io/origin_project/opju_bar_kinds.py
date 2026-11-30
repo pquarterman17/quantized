@@ -288,6 +288,11 @@ def _resolve_kinds(
     for i, c in enumerate(curves):
         by_kind.setdefault(str(c.get("plotType")), []).append(i)
     out = dict(fig)
+    if exchanged is True and curves and set(by_kind) == {"ridgeline"}:
+        # Origin's ridgeline layer is stored with its axes exchanged (value on X);
+        # the Stat Stage draws its own, so nothing here is sideways (F-137)
+        out["curves"] = curves
+        return out
     if exchanged is True and stacks_as_series(fig, curves, "stacked_bar", layers):
         out["curves"] = curves  # kept as drawn: bars on their side, stacked
         return out
