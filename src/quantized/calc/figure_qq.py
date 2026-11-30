@@ -1,0 +1,85 @@
+"""The Q-Q plot's drawing (matplotlib twin of ``Stage/statRenderQQ.ts``).
+
+``qq_geometry`` turns a ``calc.statplots.qq_plot`` result into the vertices both the canvas
+and this export draw, so the two agree (pinned by ``tests/fixtures/wire/stat_qq.json``, asserted
+by ``tests/test_stat_qq.py`` and ``statQQParity.test.ts``):
+
+- points ``(theo_i, sample_i)``;
+- the reference line between the smallest and the largest ``theo``;
+- with a band, the ``lower`` and ``upper`` polylines ``(theo_i, edge_i)``.
+
+``orientation="data"`` puts the sample on X and the theoretical quantiles on Y: every vertex
+``(x, y)`` becomes ``(y, x)``. The default has the theoretical quantiles on X.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from quantized.calc.statplots import qq_plot
+
+__all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
+
+QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its options
+
+QQ_ORIENTATIONS = ("theory", "data")
+_QQ_KEYS = {"type", "orientation", "line", "band", "level"}
+
+
+def qq_options_apply(opts: dict[str, Any]) -> bool:
+    """``True`` when ``opts`` holds only Q-Q options (another plot's options never reach a Q-Q)."""
+    return opts.get("type", "qq") == "qq" and set(opts) <= _QQ_KEYS
+
+
+def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, list[list[float]]]:
+    """Vertices of the points, the line and the band edges, in plot (x, y) order."""
+    if orientation not in QQ_ORIENTATIONS:
+        raise ValueError(f"orientation must be one of {QQ_ORIENTATIONS}")
+    theo = [float(t) for t in res["theoretical_quantiles"]]
+    obs = [float(o) for o in res["sample_quantiles"]]
+    t0, t1 = min(theo), max(theo)
+    slope, intercept = float(res["slope"]), float(res["intercept"])
+    geo: dict[str, list[list[float]]] = {
+        "points": [[t, o] for t, o in zip(theo, obs, strict=True)],
+        "line": [[t0, slope * t0 + intercept], [t1, slope * t1 + intercept]],
+    }
+    band = res.get("band")
+    if band:
+        if band.get("axis") == "sample":  # Origin's vertical interval, at the sample value
+            geo["lower"] = [[e, o] for e, o in zip(band["lower"], obs, strict=True)]
+            geo["upper"] = [[e, o] for e, o in zip(band["upper"], obs, strict=True)]
+        else:
+            geo["lower"] = [[t, e] for t, e in zip(theo, band["lower"], strict=True)]
+            geo["upper"] = [[t, e] for t, e in zip(theo, band["upper"], strict=True)]
+    if orientation == "data":
+        geo = {k: [[y, x] for x, y in v] for k, v in geo.items()}
+    return geo
+
+
+def draw_qq(
+    ax: Any, sample: Any, dist: str, opts: dict[str, Any] | None, *, color: str | None,
+    line_width: float,
+) -> None:
+    """Scatter the points, the reference line and (opt-in) the band on ``ax``.
+
+    ``opts`` is the request's ``{"type": "qq", "orientation", "line", "band", "level"}``
+    (absent: the default plot); the numbers come from ``qq_plot``, the screen route's own
+    function, so a refusal there is a refusal here.
+    """
+    o = opts or {}
+    res = qq_plot(
+        np.asarray(sample, dtype=float), dist=dist, line=o.get("line", "ls"),
+        band=o.get("band"), level=o.get("level", 0.95),
+    )
+    geo = qq_geometry(res, o.get("orientation", "theory"))
+    px, py = zip(*geo["points"], strict=True)
+    ax.scatter(px, py, s=12, color=color, gid="qq-points")
+    lx, ly = zip(*geo["line"], strict=True)
+    ax.plot(lx, ly, color="0.4", linewidth=line_width, gid="qq-line")
+    for key in ("lower", "upper"):
+        if key in geo:
+            ex, ey = zip(*geo[key], strict=True)
+            ax.plot(ex, ey, color="0.4", linewidth=line_width * 0.75, linestyle=":",
+                    gid=f"qq-band-{key}")

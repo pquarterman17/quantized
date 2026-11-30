@@ -9,6 +9,8 @@
 // startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
+import { cleanQQOpts, type QQOpts } from "./statQQOpts";
+
 export interface BinSpec {
   width: number;
   /** The left edge of the first bin; absent = the axis's smallest value. */
@@ -24,6 +26,8 @@ export interface Dist2Extra {
   /** Pareto: the opt-in cut-off reference at this cumulative percent (0 < p < 100), and the right axis title ("Cumulative %"). */
   paretoCutoff?: number;
   paretoRightTitle?: string;
+  /** The Q-Q plot's orientation, reference line and confidence band (`lib/statQQOpts`). */
+  qq?: QQOpts;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -52,6 +56,8 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
     if (colors.some(Boolean)) out.ridgeColors = colors;
   }
   if (o.ridgeLegend === true) out.ridgeLegend = true;
+  const qq = cleanQQOpts(o.qq);
+  if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
   if (typeof o.paretoCutoff === "number" && Number.isFinite(o.paretoCutoff) && o.paretoCutoff > 0 && o.paretoCutoff < 100) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;

@@ -130,6 +130,10 @@ export type StatDrawData =
       intercept: number;
       dist: string;
       valueLabel: string;
+      /** Opt-in (`lib/statQQOpts`): the confidence band's edges at each point's theoretical quantile. */
+      band?: { lower: number[]; upper: number[]; axis?: string };
+      /** "data": the sample on X and the theoretical quantiles on Y. */
+      orientation?: "data";
     }
   | {
       mode: "histogram";
