@@ -3,7 +3,7 @@
 // `calc/statplots_pareto.py` is the Python half (its docstring states every convention once);
 // both draw the geometry pinned by `tests/fixtures/wire/stat_pareto.json`.
 
-import { categoryLevels } from "./categorical";
+import { categoryLevels, isCategoricalChannel } from "./categorical";
 import { resolveCategoryLabels } from "./barlayout";
 import type { DataStruct } from "./types";
 
@@ -109,4 +109,12 @@ export function paretoRows(data: DataStruct, catCol: number, valueCol: number | 
     if (val) values.push(val[i]);
   });
   return { labels, values: val ? values : null };
+}
+
+/** Why `col` cannot be the value of a summed Pareto, or null. A text category is stored as level codes
+ *  (0, 1, 2 ...): summing them draws a plausible chart of numbers that mean nothing. The picker, the draw and
+ *  the export request (`value_categorical`, refused by the route with the same words) all call this. */
+export function paretoValueRefusal(data: DataStruct, col: number, label: string): string | null {
+  if (col < 0 || !isCategoricalChannel(data, col)) return null;
+  return `"Sum of" needs a numeric column, and "${label}" holds text categories: pick a numeric column or count the rows`;
 }

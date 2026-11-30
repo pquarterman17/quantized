@@ -3,7 +3,8 @@
 // (`lib/statPareto`); no backend call. Category = the "group by" column.
 
 import type { StatplotFigureSpec } from "../../lib/api/figures";
-import { paretoRows, paretoSeries } from "../../lib/statPareto";
+import { resolveToHex } from "../../lib/color";
+import { paretoRows, paretoSeries, paretoValueRefusal } from "../../lib/statPareto";
 import type { DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import type { ParetoDraw } from "./statRenderPareto";
@@ -23,6 +24,8 @@ export interface ParetoOpts {
 /** The Pareto draw; throws the reason it cannot draw. */
 export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   if (o.catCol == null) throw new Error('a Pareto chart needs a category: pick a "group by" column');
+  const refusal = o.sum ? paretoValueRefusal(data, o.valueCol, o.valueLabel) : null;
+  if (refusal) throw new Error(refusal);
   const rows = paretoRows(data, o.catCol, o.sum ? o.valueCol : null);
   const series = paretoSeries(rows.labels, rows.values);
   return {
@@ -31,11 +34,18 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   };
 }
 
+/** Series colour `i` as the `#rrggbb` matplotlib reads: `seriesColor` is a CSS token (`oklch(...)` under the theme),
+ *  which the server cannot parse. Falls back to the theme-less default when the browser cannot resolve it. */
+const FALLBACK = ["#8b5cf6", "#ef4444"];
+function exportHex(i: number): string {
+  return resolveToHex(seriesColor(i)) ?? FALLBACK[i] ?? FALLBACK[0];
+}
+
 /** The export request for a settled Pareto draw: the rows, from which the server re-derives the series. */
 export function paretoExportSpec(d: ParetoDraw, fmt: string): StatplotFigureSpec {
   return {
     kind: "pareto", data: d.rows.values ?? [], labels: d.rows.labels, fmt, x_label: d.groupLabel, y_label: d.valueLabel,
-    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, bar_color: seriesColor(0), line_color: seriesColor(1) },
+    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, bar_color: exportHex(0), line_color: exportHex(1) },
     filename: `pareto_${d.groupLabel}`,
   };
 }
