@@ -229,6 +229,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.histPercent": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histPercent: true }; }),
   "StatPicks.lollipopWhisker": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopWhisker: "ci" }; }),
   "StatPicks.lollipopCaps": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", ...v.statPicks, lollipopWhisker: "ci", lollipopCaps: true }; }),
+  // Pareto (rc2 drops the unknown mode and both keys, so the chart would reopen as a box plot).
+  // A COUNT Pareto carries only `paretoSum: false`, which the presence check does not see: the mode value is the gate.
+  "StatPicks.mode=pareto": (ws) => editView(ws, (v) => { v.statPicks = { ...v.statPicks, mode: "pareto", paretoSum: false }; }),
+  "StatPicks.paretoSum": (ws) => editView(ws, (v) => { v.statPicks = { mode: "pareto", ...v.statPicks, paretoSum: true }; }),
+  "StatPicks.paretoTable": (ws) => editView(ws, (v) => { v.statPicks = { mode: "pareto", ...v.statPicks, paretoTable: true }; }),
   "StatPicks.ridgeShared": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", ...v.statPicks, ridgeShared: true }; }),
   "StatPicks.dist2Extra": (ws) => editView(ws, (v) => { v.statPicks = { mode: "marginal", dist2Extra: { binX: { width: 0.5, start: -2.5 } } }; }),
   "StatMarks.comparisons": (ws) => editView(ws, (v) => { v.statMarks = { box: { comparisons: "brackets" } }; }),
@@ -506,7 +511,7 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
-    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "fitRange.rowIds"]);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "StatPicks.mode=pareto", "StatPicks.paretoSum", "StatPicks.paretoTable", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 

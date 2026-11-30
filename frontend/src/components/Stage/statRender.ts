@@ -23,12 +23,10 @@ import { niceTicks } from "../../lib/niceTicks";
 import { axisLabelsOf, axisStyleOf, drawMarks, violinValueDomain } from "./statDrawMarks";
 import { categoryAxisLayout, drawCategoryAxis } from "./statRenderAxes";
 import {
-  finiteDomain,
   violinOutline,
   type BoxStat,
   type IndexedGroupSpec,
 } from "../../lib/statstage";
-import { seriesColor } from "../../lib/uplotOpts";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawBar } from "./statRenderBar";
 import { drawBoxesWithMarks, drawJitteredPoints, drawStrip, drawSummaryMarker } from "./statRenderBox";
@@ -36,6 +34,8 @@ import { drawCdf, type CdfDraw, type RugDraw } from "./statRenderCdf";
 import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
+import { drawQQ } from "./statRenderQQ";
+import { drawPareto, paretoMargins, type ParetoDraw } from "./statRenderPareto";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
@@ -164,6 +164,7 @@ export type StatDrawData =
   | SideViolinDraw
   | PairedDraw
   | LollipopDraw
+  | ParetoDraw
   | {
       mode: "bar";
       data: BarChartData;
@@ -249,11 +250,12 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const maxBottom = Math.max(MARGIN.bottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, MARGIN.left)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, MARGIN.left) : MARGIN.left; // the row names need room
-  const rectW = Math.max(1, w - left - MARGIN.right);
+  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom) : MARGIN; // the right axis, the table
+  const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length).bottom
-    : MARGIN.bottom;
+    : pm.bottom;
   return {
     x: left,
     y: MARGIN.top,
@@ -309,6 +311,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   else if (data.mode === "sideviolin") drawSideViolin(ctx, rect, data, ink, muted);
   else if (data.mode === "paired") drawPaired(ctx, rect, data, ink, muted);
   else if (data.mode === "lollipop") drawLollipop(ctx, rect, data, ink, muted);
+  else if (data.mode === "pareto") drawPareto(ctx, rect, data, ink, muted);
   else drawHistogram(ctx, rect, data, ink, muted);
   if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
 }
@@ -451,46 +454,6 @@ function drawViolins(
   });
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
-}
-
-// ── Q-Q ──────────────────────────────────────────────────────────────────────
-
-function drawQQ(
-  ctx: CanvasRenderingContext2D,
-  rect: Rect,
-  d: Extract<StatDrawData, { mode: "qq" }>,
-  ink: string,
-  muted: string,
-) {
-  if (!d.theo.length) return;
-  const xDomain = finiteDomain([d.theo]);
-  const lineVals: [number, number] = [
-    d.slope * xDomain[0] + d.intercept,
-    d.slope * xDomain[1] + d.intercept,
-  ];
-  const yDomain = finiteDomain([d.obs, lineVals]);
-  drawNumericXAxis(ctx, rect, xDomain, `Theoretical quantiles (${d.dist})`, ink, muted);
-  drawValueAxis(ctx, rect, yDomain, `Sample quantiles (${d.valueLabel})`, ink, muted);
-
-  const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
-  const sy = (v: number) => rect.y + rect.h - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * rect.h;
-
-  ctx.strokeStyle = muted;
-  ctx.lineWidth = 1;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  ctx.moveTo(sx(xDomain[0]), sy(lineVals[0]));
-  ctx.lineTo(sx(xDomain[1]), sy(lineVals[1]));
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  const color = seriesColor(0);
-  ctx.fillStyle = color;
-  for (let i = 0; i < d.theo.length; i++) {
-    ctx.beginPath();
-    ctx.arc(sx(d.theo[i]), sy(d.obs[i]), 2.5, 0, 2 * Math.PI);
-    ctx.fill();
-  }
 }
 
 // Re-exported so `statRenderBox.ts` and the tests keep one import site.

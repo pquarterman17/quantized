@@ -16,8 +16,10 @@ import { lollipopSeries, pairedSeries } from "../../lib/statDist3";
 import { nestedTiers } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
 import type { DataStruct } from "../../lib/types";
+import { paretoExportSpec } from "./statParetoDraw";
 import { checkDensityGroups, columnOf, labelOf, ridgeBwOf, type MarginalPicks } from "./statDist2Draw";
 import { lollipopYLabel, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
+import type { ParetoDraw } from "./statRenderPareto";
 import type { Dist2Picks } from "./useStatStagePicks";
 
 type GroupedMode = "sideviolin" | "lollipop";
@@ -119,6 +121,7 @@ export function dist3ExportSpec(draw: { mode: string } | null, fmt: string): Sta
       dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels[0]}_${d.labels[1]}`,
     };
   }
+  if (draw?.mode === "pareto") return paretoExportSpec(draw as ParetoDraw, fmt);
   if (draw?.mode === "lollipop") {
     const d = draw as LollipopDraw;
     const { stat, sort } = d.series;

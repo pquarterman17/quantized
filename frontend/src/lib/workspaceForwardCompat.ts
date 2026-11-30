@@ -104,7 +104,7 @@ import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045
 export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON } from "./workspaceValueGates";
+import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -266,6 +266,8 @@ export const STAT_PICKS: Classify<StatPicks> = {
   lollipopCaps: G, ridgeShared: G,
   // Marginal bin width, ridgeline colours / legend / x title (one object): rc2's sanitizeStatPicks keeps only the keys it lists, so it drops it.
   dist2Extra: G,
+  // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.
+  paretoSum: G, paretoTable: G,
 };
 // A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
 export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };
@@ -396,7 +398,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
