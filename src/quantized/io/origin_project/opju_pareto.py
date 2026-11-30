@@ -21,8 +21,20 @@ Layer 1 is a column plot (203) of B against A; layer 2's 202 line decodes to no 
 The curve is then tagged ``plotType`` ``"pareto"`` (category ``x``, count ``y``): the frontend
 opens the Pareto mode summing ``y`` per category. The Count / Percent / Cum % table is switched
 on (``pareto_table``) only when a book named in the layer's text objects holds exactly the
-mode's table cells. Not copied (F-169): the 80 % reference lines, the right axis title, the
-plot title, Origin's colours.
+mode's table cells.
+
+Mapped from the file's text objects (F-195, F-196), each only on its own proof:
+
+* ``plot_title``: layer 1's text objects name the template ``%(1X,@LA)`` (the first X column's
+  long name); the category column's own long name (``A`` in the specimen) is then the title;
+* ``pareto_right_title`` (the Stat Stage's right axis title): the long name of the column the
+  numbers proved to be the cumulative line (``Cumulative Frequency``), which layer 2's ``%(?Y)``
+  title template shows.
+
+NOT mapped: the 80 % reference level and its dashed lines. The picture draws them but the file
+stores no reference level (no 80 or 0.8 double anywhere in the page; the template's own objects
+are not in the file), so the frontend's opt-in cut-off keeps its own 80 % default (F-197).
+Origin's colours are likewise unproven (F-169).
 """
 
 from __future__ import annotations
@@ -37,6 +49,8 @@ from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 __all__ = ["PARETO_TABLE", "apply_pareto"]
 
 PARETO_TABLE = "pareto_table"  # figure flag: Origin's table object holds the mode's cells
+PARETO_RIGHT_TITLE = "pareto_right_title"  # figure text: the proven cumulative column's long name
+TITLE_TEMPLATE = "%(1X,@LA)"  # layer 1's plot title: the first X column's long name
 
 
 def _book(books: Sequence[Any], key: str) -> Any | None:
@@ -51,8 +65,9 @@ def _text_cells(book: Any, column: str) -> list[str] | None:
     return [str(c).strip() for c in cells]
 
 
-def _proven(book: Any, x: str, y: str) -> tuple[list[str], np.ndarray] | None:
-    """``(labels, counts)`` when ``book`` is a Pareto sheet of category ``x``, count ``y``."""
+def _proven(book: Any, x: str, y: str) -> tuple[list[str], np.ndarray, str] | None:
+    """``(labels, counts, cumulative column)`` when ``book`` is a Pareto sheet of category ``x``,
+    count ``y``; the third is the name of the column proven equal to ``[0, cumulative %]``."""
     cells = _text_cells(book, x)
     names = [str(n) for n in book.metadata.get("origin_column_names") or []]
     if not cells or any(not c for c in cells) or y not in names or len(names) < 2:
@@ -75,10 +90,40 @@ def _proven(book: Any, x: str, y: str) -> tuple[list[str], np.ndarray] | None:
     if res["labels"] != cells or not np.allclose(res["values"], count[:n]):
         return None
     line = np.concatenate([[0.0], res["cumulative"]])
-    others = (vals[:, i] for i, c in enumerate(names) if c != y)
-    if not any(np.allclose(col, line, rtol=1e-9, atol=1e-9) for col in others):
+    cum = next(
+        (
+            c
+            for i, c in enumerate(names)
+            if c != y and np.allclose(vals[:, i], line, rtol=1e-9, atol=1e-9)
+        ),
+        None,
+    )
+    if cum is None:
         return None
-    return cells, count[:n]
+    return cells, count[:n], cum
+
+
+def _long_name(book: Any, column: str) -> str:
+    """The column's long name as the file stores it, ``""`` when it has none."""
+    names = [str(n) for n in book.metadata.get("origin_column_names") or []]
+    labels = book.metadata.get("origin_column_labels") or []
+    if column in names and len(labels) == len(names):
+        return str(labels[names.index(column)] or "").strip()
+    return ""
+
+
+def _texts(one: Mapping[str, Any], book: Any, x: str, cum: str) -> dict[str, Any]:
+    """The proven titles (module docstring); nothing for a title the file does not prove."""
+    out: dict[str, Any] = {}
+    cat = book.metadata.get("origin_text_column_labels")
+    cat = cat.get(x) if isinstance(cat, Mapping) else None
+    title = str(cat.get("long_name") or "").strip() if isinstance(cat, Mapping) else ""
+    if title and TITLE_TEMPLATE in (one.get("annotations") or []) and not one.get("plot_title"):
+        out["plot_title"] = title
+    right = _long_name(book, cum)
+    if right:
+        out[PARETO_RIGHT_TITLE] = right
+    return out
 
 
 def _table_book(
@@ -131,11 +176,12 @@ def _one_page(layers: list[dict[str, Any]], books: Sequence[Any]) -> dict[str, A
     proof = _proven(book, str(c["x"]), str(c["y"])) if book is not None else None
     if proof is None:
         return None
-    flag = {PARETO_TABLE: True} if _table_book(one, books, *proof) else {}
+    flag = {PARETO_TABLE: True} if _table_book(one, books, proof[0], proof[1]) else {}
     return {
         **one,
         "curves": [{**{k: v for k, v in c.items() if k != "style"}, "plotType": "pareto"}],
         **flag,
+        **_texts(one, book, str(c["x"]), proof[2]),
     }
 
 

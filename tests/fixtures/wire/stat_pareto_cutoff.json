@@ -1,0 +1,527 @@
+{
+ "_comment": "Pareto cut-off reference wire fixture. Python half: tests/test_stat_pareto_cutoff.py; frontend half: Stage/statParetoCutoff.test.ts.",
+ "cases": {
+  "specimen_80": {
+   "request": {
+    "kind": "pareto",
+    "data": [],
+    "labels": [
+     "beta",
+     "alpha",
+     "alpha",
+     "alpha",
+     "beta",
+     "delta",
+     "alpha",
+     "delta",
+     "alpha",
+     "alpha",
+     "beta",
+     "alpha",
+     "beta",
+     "gamma",
+     "alpha",
+     "gamma",
+     "beta",
+     "beta",
+     "beta",
+     "alpha",
+     "alpha",
+     "alpha",
+     "gamma",
+     "alpha",
+     "beta",
+     "alpha",
+     "beta",
+     "alpha",
+     "alpha",
+     "gamma",
+     "beta",
+     "alpha",
+     "alpha",
+     "beta",
+     "beta",
+     "alpha",
+     "beta",
+     "alpha",
+     "alpha",
+     "gamma",
+     "beta",
+     "eps",
+     "alpha",
+     "alpha",
+     "beta",
+     "alpha",
+     "alpha",
+     "alpha",
+     "beta",
+     "alpha",
+     "alpha",
+     "beta",
+     "gamma",
+     "alpha",
+     "alpha",
+     "eps",
+     "beta",
+     "delta",
+     "beta",
+     "beta",
+     "beta",
+     "beta",
+     "eps",
+     "alpha",
+     "alpha",
+     "alpha",
+     "alpha",
+     "alpha",
+     "delta",
+     "delta",
+     "beta",
+     "beta",
+     "delta",
+     "gamma",
+     "alpha",
+     "beta",
+     "gamma",
+     "gamma",
+     "eps",
+     "delta",
+     "alpha",
+     "alpha",
+     "gamma",
+     "alpha",
+     "delta",
+     "alpha",
+     "delta",
+     "alpha",
+     "gamma",
+     "gamma",
+     "beta",
+     "gamma",
+     "beta",
+     "alpha",
+     "gamma",
+     "gamma",
+     "alpha"
+    ],
+    "fmt": "svg",
+    "dist3": {
+     "type": "pareto",
+     "count": true,
+     "table": false,
+     "cutoff": 80.0,
+     "bar_color": "#4e79a7",
+     "line_color": "#f28e2b",
+     "right_label": "Cumulative Frequency"
+    },
+    "x_label": "A",
+    "y_label": "Count",
+    "title": "A",
+    "filename": "pareto_A"
+   },
+   "response": {
+    "kind": "count",
+    "labels": [
+     "alpha",
+     "beta",
+     "gamma",
+     "delta",
+     "eps"
+    ],
+    "values": [
+     42.0,
+     27.0,
+     15.0,
+     9.0,
+     4.0
+    ],
+    "percent": [
+     43.29896907216495,
+     27.835051546391753,
+     15.463917525773196,
+     9.278350515463918,
+     4.123711340206185
+    ],
+    "cumulative": [
+     43.29896907216495,
+     71.1340206185567,
+     86.5979381443299,
+     95.87628865979381,
+     100.0
+    ],
+    "total": 97.0
+   },
+   "geometry": {
+    "x_domain": [
+     -0.5,
+     4.5
+    ],
+    "y_domain": [
+     0.0,
+     97.0
+    ],
+    "y2_domain": [
+     0.0,
+     100.0
+    ],
+    "bars": [
+     [
+      -0.475,
+      0.475,
+      0.0,
+      42.0
+     ],
+     [
+      0.525,
+      1.475,
+      0.0,
+      27.0
+     ],
+     [
+      1.525,
+      2.475,
+      0.0,
+      15.0
+     ],
+     [
+      2.525,
+      3.475,
+      0.0,
+      9.0
+     ],
+     [
+      3.525,
+      4.475,
+      0.0,
+      4.0
+     ]
+    ],
+    "line": [
+     [
+      -0.5,
+      0.0
+     ],
+     [
+      0.5,
+      43.29896907216495
+     ],
+     [
+      1.5,
+      71.1340206185567
+     ],
+     [
+      2.5,
+      86.5979381443299
+     ],
+     [
+      3.5,
+      95.87628865979381
+     ],
+     [
+      4.5,
+      100.0
+     ]
+    ],
+    "cutoff": {
+     "percent": 80.0,
+     "k": 2,
+     "x": 2.0733333333333333,
+     "horizontal": [
+      [
+       2.0733333333333333,
+       80.0
+      ],
+      [
+       4.5,
+       80.0
+      ]
+     ],
+     "vertical": [
+      [
+       2.0733333333333333,
+       80.0
+      ],
+      [
+       2.0733333333333333,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  "at_a_vertex": {
+   "request": {
+    "kind": "pareto",
+    "data": [
+     5.0,
+     3.0,
+     2.0
+    ],
+    "labels": [
+     "a",
+     "b",
+     "c"
+    ],
+    "fmt": "svg",
+    "dist3": {
+     "type": "pareto",
+     "count": false,
+     "table": false,
+     "cutoff": 80.0,
+     "bar_color": "#4e79a7",
+     "line_color": "#f28e2b"
+    },
+    "x_label": "A",
+    "y_label": "Count",
+    "title": "A",
+    "filename": "pareto_A"
+   },
+   "response": {
+    "kind": "sum",
+    "labels": [
+     "a",
+     "b",
+     "c"
+    ],
+    "values": [
+     5.0,
+     3.0,
+     2.0
+    ],
+    "percent": [
+     50.0,
+     30.0,
+     20.0
+    ],
+    "cumulative": [
+     50.0,
+     80.0,
+     100.0
+    ],
+    "total": 10.0
+   },
+   "geometry": {
+    "x_domain": [
+     -0.5,
+     2.5
+    ],
+    "y_domain": [
+     0.0,
+     10.0
+    ],
+    "y2_domain": [
+     0.0,
+     100.0
+    ],
+    "bars": [
+     [
+      -0.475,
+      0.475,
+      0.0,
+      5.0
+     ],
+     [
+      0.525,
+      1.475,
+      0.0,
+      3.0
+     ],
+     [
+      1.525,
+      2.475,
+      0.0,
+      2.0
+     ]
+    ],
+    "line": [
+     [
+      -0.5,
+      0.0
+     ],
+     [
+      0.5,
+      50.0
+     ],
+     [
+      1.5,
+      80.0
+     ],
+     [
+      2.5,
+      100.0
+     ]
+    ],
+    "cutoff": {
+     "percent": 80.0,
+     "k": 1,
+     "x": 1.5,
+     "horizontal": [
+      [
+       1.5,
+       80.0
+      ],
+      [
+       2.5,
+       80.0
+      ]
+     ],
+     "vertical": [
+      [
+       1.5,
+       80.0
+      ],
+      [
+       1.5,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  "sum_first_segment": {
+   "request": {
+    "kind": "pareto",
+    "data": [
+     5.0,
+     3.0,
+     1.0,
+     1.0
+    ],
+    "labels": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "fmt": "svg",
+    "dist3": {
+     "type": "pareto",
+     "count": false,
+     "table": false,
+     "cutoff": 25.0,
+     "bar_color": "#4e79a7",
+     "line_color": "#f28e2b"
+    },
+    "x_label": "A",
+    "y_label": "Count",
+    "title": "A",
+    "filename": "pareto_A"
+   },
+   "response": {
+    "kind": "sum",
+    "labels": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "values": [
+     5.0,
+     3.0,
+     1.0,
+     1.0
+    ],
+    "percent": [
+     50.0,
+     30.0,
+     10.0,
+     10.0
+    ],
+    "cumulative": [
+     50.0,
+     80.0,
+     90.0,
+     100.0
+    ],
+    "total": 10.0
+   },
+   "geometry": {
+    "x_domain": [
+     -0.5,
+     3.5
+    ],
+    "y_domain": [
+     0.0,
+     10.0
+    ],
+    "y2_domain": [
+     0.0,
+     100.0
+    ],
+    "bars": [
+     [
+      -0.475,
+      0.475,
+      0.0,
+      5.0
+     ],
+     [
+      0.525,
+      1.475,
+      0.0,
+      3.0
+     ],
+     [
+      1.525,
+      2.475,
+      0.0,
+      1.0
+     ],
+     [
+      2.525,
+      3.475,
+      0.0,
+      1.0
+     ]
+    ],
+    "line": [
+     [
+      -0.5,
+      0.0
+     ],
+     [
+      0.5,
+      50.0
+     ],
+     [
+      1.5,
+      80.0
+     ],
+     [
+      2.5,
+      90.0
+     ],
+     [
+      3.5,
+      100.0
+     ]
+    ],
+    "cutoff": {
+     "percent": 25.0,
+     "k": 0,
+     "x": 0.0,
+     "horizontal": [
+      [
+       0.0,
+       25.0
+      ],
+      [
+       3.5,
+       25.0
+      ]
+     ],
+     "vertical": [
+      [
+       0.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

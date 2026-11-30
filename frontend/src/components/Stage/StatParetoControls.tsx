@@ -8,10 +8,13 @@ import { paretoValueRefusal } from "../../lib/statPareto";
 import { useActiveDataset } from "../../store/useApp";
 
 import { Select } from "../primitives";
+import BufferedNumberField from "../primitives/BufferedNumberField";
+import { TitleField } from "./StatDist2ExtraControls";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import type { StatStageState } from "./useStatStageTypes";
 
+const DEFAULT_CUTOFF = 80; // Origin's reference level (read off its Pareto picture, not stored in the file)
 const BARS = [{ value: "count", label: "Count" }, { value: "sum", label: "Sum of" }];
 
 function Picker({ label, children }: { label: string; children: ReactNode }) {
@@ -28,6 +31,7 @@ export default function StatParetoControls({ st }: { st: StatStageState }) {
   const data = useMemo(() => (active ? withTextGroupChannels(active).data : null), [active]);
   if (st.mode !== "pareto") return null;
   const d = st.dist2;
+  const e = d.extra;
   // Sum of: numeric columns only (`paretoValueRefusal`, the draw's own predicate, keeps a text column out).
   const numeric = st.columns.filter((c) => !data || paretoValueRefusal(data, c.index, c.label) === null);
   const cats = st.categoricalCols.map((c) => ({ value: String(c.index), label: c.label }));
@@ -55,6 +59,24 @@ export default function StatParetoControls({ st }: { st: StatStageState }) {
       <Checkbox checked={d.paretoTable} onChange={(v) => st.setDist2({ paretoTable: v })} title="Count, percent and cumulative percent of each category under the axis">
         table
       </Checkbox>
+      <Checkbox
+        checked={e.paretoCutoff !== undefined}
+        onChange={(v) => st.setDist2Extra({ paretoCutoff: v ? DEFAULT_CUTOFF : undefined })}
+        title="Dashed reference lines from the right axis to the cumulative line, then down to the category axis"
+      >
+        reference
+      </Checkbox>
+      {e.paretoCutoff !== undefined && (
+        <Picker label="at %">
+          <BufferedNumberField
+            value={e.paretoCutoff} min={Number.MIN_VALUE} max={99.999999} required width={48} aria-label="reference percent"
+            onValue={(p) => p !== undefined && st.setDist2Extra({ paretoCutoff: p })}
+          />
+        </Picker>
+      )}
+      <Picker label="right title">
+        <TitleField label="right axis title" value={e.paretoRightTitle ?? ""} onCommit={(paretoRightTitle) => st.setDist2Extra({ paretoRightTitle })} />
+      </Picker>
     </>
   );
 }

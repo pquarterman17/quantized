@@ -92,3 +92,21 @@ def test_the_page_is_now_the_pareto_mode() -> None:
     d = _derived(books)
     cells = d.metadata["origin_text_columns"]["A"]
     assert (len(cells), d.values.shape[0]) == (5, 6)
+
+
+@pytest.mark.realdata
+def test_the_specimens_titles_and_the_unproven_reference() -> None:
+    """F-195 to F-197 against the file: the plot title template and the cumulative column's long
+    name are in it and map; no reference level is (no 80 or 0.8 double in the whole file), so the
+    mapped figure carries no cut-off."""
+    import struct
+
+    raw, primary, books = _load()
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    (fig,) = [f for f in figs if f.get("name") == "Graph1"]
+    assert "%(1X,@LA)" in fig["annotations"]
+    assert fig["plot_title"] == "A"  # the category column's long name, which the template names
+    assert fig["pareto_right_title"] == "Cumulative Frequency"  # column D, picture's right title
+    for level in (80.0, 0.8):
+        assert struct.pack("<d", level) not in raw
+    assert not any("cutoff" in k or "reference" in k for k in fig)

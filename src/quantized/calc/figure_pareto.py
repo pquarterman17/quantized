@@ -64,7 +64,8 @@ def draw_pareto(
         raise ValueError("a Pareto chart of values needs one value per row")
     res = pareto_series(labels, None if count else data)
     geo = pareto_geometry(
-        res, bool(opts.get("table", False)), None if count else opts.get("value_label")
+        res, bool(opts.get("table", False)), None if count else opts.get("value_label"),
+        opts.get("cutoff"),
     )
     bar_color = opts.get("bar_color") or "C0"
     line_color = opts.get("line_color") or "C3"
@@ -77,6 +78,12 @@ def draw_pareto(
     xs, ys = zip(*geo["line"], strict=True)
     ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line")
     ax2.set_ylim(*geo["y2_domain"])
+    ref = geo.get("cutoff")
+    if ref:  # Origin's reference: dashed, right axis to the line, then down to the category axis
+        for name in ("horizontal", "vertical"):
+            rx, ry = zip(*ref[name], strict=True)
+            ax2.plot(rx, ry, color="0.35", linewidth=0.8, linestyle=(0, (3, 3)), zorder=2.5,
+                     gid=f"pareto-cutoff-{name}")
     ax2.set_ylabel(safe_mathtext_label(str(opts.get("right_label") or "Cumulative %")))
     ax.set_xticks(range(len(res["labels"])))
     names = [safe_mathtext_label(s) for s in res["labels"]]

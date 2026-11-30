@@ -4,6 +4,7 @@
 
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { resolveToHex } from "../../lib/color";
+import type { Dist2Extra } from "../../lib/statDist2Extra";
 import { paretoRows, paretoSeries, paretoValueRefusal } from "../../lib/statPareto";
 import type { DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
@@ -19,6 +20,8 @@ export interface ParetoOpts {
   table: boolean;
   valueLabel: string;
   groupLabel: string;
+  /** The opt-in cut-off reference and right axis title (`Dist2Extra.paretoCutoff` / `paretoRightTitle`). */
+  extra?: Dist2Extra;
 }
 
 /** The Pareto draw; throws the reason it cannot draw. */
@@ -31,6 +34,8 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   return {
     mode: "pareto", series, rows, leftOut, table: o.table,
     valueLabel: o.sum ? o.valueLabel : "Count", groupLabel: o.groupLabel,
+    ...(o.extra?.paretoCutoff !== undefined ? { cutoff: o.extra.paretoCutoff } : {}),
+    ...(o.extra?.paretoRightTitle ? { rightTitle: o.extra.paretoRightTitle } : {}),
   };
 }
 
@@ -52,7 +57,7 @@ function exportHex(i: number): string {
 export function paretoExportSpec(d: ParetoDraw, fmt: string): StatplotFigureSpec {
   return {
     kind: "pareto", data: d.rows.values ?? [], labels: d.rows.labels, fmt, x_label: d.groupLabel, y_label: d.valueLabel,
-    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), bar_color: exportHex(0), line_color: exportHex(1) },
+    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.cutoff !== undefined ? { cutoff: d.cutoff } : {}), ...(d.rightTitle ? { right_label: d.rightTitle } : {}), ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), bar_color: exportHex(0), line_color: exportHex(1) },
     filename: `pareto_${d.groupLabel}`,
   };
 }

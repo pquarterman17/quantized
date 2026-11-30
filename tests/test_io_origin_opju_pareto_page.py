@@ -154,3 +154,54 @@ def test_anything_unproven_stays_as_layers(case: str) -> None:
         sheet = _sheet(extra=1.0)  # a count in the sheet's extra row
     before = copy.deepcopy(figs)
     assert apply_pareto(figs, [sheet, _table()]) == before
+
+
+def _named(sheet: DataStruct, **meta: Any) -> DataStruct:
+    return DataStruct.create(
+        time=sheet.time,
+        values=sheet.values,
+        labels=list(sheet.labels),
+        units=list(sheet.units),
+        metadata={
+            **sheet.metadata,
+            "origin_column_labels": ["Count", "Cumulative Frequency"],
+            "origin_text_column_labels": {"A": {"long_name": "A", "unit": ""}},
+            **meta,
+        },
+    )
+
+
+def _templated() -> list[dict[str, Any]]:
+    page = _page()
+    page[0]["annotations"] = ["Table1", "%(1X,@LA)"]
+    return page
+
+
+def test_the_titles_the_file_proves_are_mapped() -> None:
+    """F-195, F-196: layer 1 names the title template ``%(1X,@LA)``, so the category column's long
+    name is the plot title; the right axis title is the long name of the column proven to be the
+    cumulative line."""
+    (fig,) = apply_pareto(_templated(), [_named(_sheet()), _table()])
+    assert fig["plot_title"] == "A"
+    assert fig["pareto_right_title"] == "Cumulative Frequency"
+
+
+def test_no_title_template_no_plot_title() -> None:
+    (fig,) = apply_pareto(_page(), [_named(_sheet()), _table()])  # no `%(1X,@LA)` object
+    assert "plot_title" not in fig
+    assert fig["pareto_right_title"] == "Cumulative Frequency"
+
+
+def test_a_plot_title_already_read_is_kept() -> None:
+    page = _templated()
+    page[0]["plot_title"] = "Defects"
+    (fig,) = apply_pareto(page, [_named(_sheet()), _table()])
+    assert fig["plot_title"] == "Defects"
+
+
+def test_a_missing_long_name_maps_no_title() -> None:
+    sheet = _named(_sheet(), origin_column_labels=["Count", ""], origin_text_column_labels={})
+    (fig,) = apply_pareto(_templated(), [sheet, _table()])
+    assert "plot_title" not in fig and "pareto_right_title" not in fig
+    (fig,) = apply_pareto(_templated(), [_sheet(), _table()])  # no label metadata at all
+    assert "plot_title" not in fig and "pareto_right_title" not in fig

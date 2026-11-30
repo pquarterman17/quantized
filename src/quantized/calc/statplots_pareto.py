@@ -18,6 +18,12 @@ Conventions, each stated once here:
   on the top of the plot (Origin's own layout); the RIGHT axis runs 0 to 100.
 - **Cumulative line.** It starts at (-0.5, 0) and puts the running percent of category k at
   the bar's RIGHT edge, x = k + 0.5 (Origin's layout: the line starts at 0, not at the first bar).
+- **Cut-off reference** (opt-in, ``cutoff`` percent, 0 < p < 100). Origin's own reference, read
+  off its Pareto picture: a dashed horizontal line at the cut-off from the RIGHT axis to the
+  cumulative line, and a dashed vertical line from that point down to the category axis. The point
+  is where the drawn line (the polyline above, from (-0.5, 0)) FIRST reaches ``p``: linear
+  interpolation inside the segment that ends at the first category whose cumulative percent is
+  >= ``p`` (:func:`cutoff_crossing`).
 - **Table.** Opt-in: Count (or Sum) / Percent / Cum % per category, each cell the value rounded
   to 2 decimals with trailing zeros dropped (:func:`cell_text`).
 """
@@ -32,7 +38,14 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.plots2_stats import pareto_table
 
-__all__ = ["BAR_WIDTH", "PARETO_MAX_CATEGORIES", "cell_text", "pareto_geometry", "pareto_series"]
+__all__ = [
+    "BAR_WIDTH",
+    "PARETO_MAX_CATEGORIES",
+    "cell_text",
+    "cutoff_crossing",
+    "pareto_geometry",
+    "pareto_series",
+]
 
 BAR_WIDTH = 0.95  # of a category spacing (Origin's small gap), both renderers
 PARETO_MAX_CATEGORIES = 100
@@ -68,14 +81,34 @@ def cell_text(x: float) -> str:
     return "0" if s in ("", "-0") else s
 
 
+def cutoff_crossing(cumulative: Sequence[float], percent: float) -> tuple[int, float]:
+    """``(k, x)``: the first category ``k`` whose cumulative percent reaches ``percent`` and the x
+    where the drawn line (from (-0.5, 0), category j at x = j + 0.5) first reaches it. Refuses a
+    cut-off outside the open interval (0, 100)."""
+    p = float(percent)
+    if not (np.isfinite(p) and 0.0 < p < 100.0):
+        raise ValueError("the cut-off must be a percent above 0 and below 100")
+    # a running sum can end a hair under 100 and land a hair under a printed value like 43.3
+    k = next((i for i, c in enumerate(cumulative) if c >= p - 1e-9), len(cumulative) - 1)
+    x0, y0 = (-0.5, 0.0) if k == 0 else (k - 0.5, float(cumulative[k - 1]))
+    x1, y1 = k + 0.5, float(cumulative[k])
+    t = 1.0 if y1 <= y0 else min(1.0, max(0.0, (p - y0) / (y1 - y0)))
+    return k, x0 + t * (x1 - x0)
+
+
 def pareto_geometry(
-    result: dict[str, Any], table: bool = False, value_label: str | None = None
+    result: dict[str, Any],
+    table: bool = False,
+    value_label: str | None = None,
+    cutoff: float | None = None,
 ) -> dict[str, Any]:
     """The vertices each renderer draws, from a :func:`pareto_series` result (or its JSON): the
     ``bars`` (``[x0, x1, 0, value]``), the cumulative ``line`` (percent), both domains and, with
     ``table``, the ``table`` (``rows`` names, ``columns`` = the categories, ``cells``). A summed
     table names its first row after ``value_label`` (the value column, so Origin's "Count" column
-    stays "Count"), "Sum" when none is given; a counted one is always "Count"."""
+    stays "Count"), "Sum" when none is given; a counted one is always "Count". With ``cutoff`` the
+    ``cutoff`` entry holds the percent, the crossing's category index ``k`` and x, and the two
+    dashed segments (``horizontal`` to the right axis, ``vertical`` down to the axis)."""
     n = len(result["values"])
     half = BAR_WIDTH / 2
     geo: dict[str, Any] = {
@@ -85,6 +118,13 @@ def pareto_geometry(
         "bars": [[k - half, k + half, 0.0, v] for k, v in enumerate(result["values"])],
         "line": [[-0.5, 0.0], *[[k + 0.5, c] for k, c in enumerate(result["cumulative"])]],
     }
+    if cutoff is not None:
+        k, x = cutoff_crossing(result["cumulative"], cutoff)
+        p = float(cutoff)
+        geo["cutoff"] = {
+            "percent": p, "k": k, "x": x,
+            "horizontal": [[x, p], [n - 0.5, p]], "vertical": [[x, p], [x, 0.0]],
+        }
     if table:
         first = "Count" if result["kind"] == "count" else (value_label or "Sum")
         geo["table"] = {

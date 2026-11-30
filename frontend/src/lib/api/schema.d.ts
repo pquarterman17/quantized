@@ -14957,6 +14957,8 @@ export interface components {
              * @default true
              */
             count?: boolean;
+            /** Cutoff */
+            cutoff?: number | null;
             /** Line Color */
             line_color?: string | null;
             /**

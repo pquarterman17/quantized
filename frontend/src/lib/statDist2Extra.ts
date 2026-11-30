@@ -21,6 +21,9 @@ export interface Dist2Extra {
   ridgeColors?: (string | null)[];
   ridgeLegend?: boolean;
   ridgeTitle?: string;
+  /** Pareto: the opt-in cut-off reference at this cumulative percent (0 < p < 100), and the right axis title ("Cumulative %"). */
+  paretoCutoff?: number;
+  paretoRightTitle?: string;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -50,6 +53,8 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   }
   if (o.ridgeLegend === true) out.ridgeLegend = true;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
+  if (typeof o.paretoCutoff === "number" && Number.isFinite(o.paretoCutoff) && o.paretoCutoff > 0 && o.paretoCutoff < 100) out.paretoCutoff = o.paretoCutoff;
+  if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   return out;
 }
 
