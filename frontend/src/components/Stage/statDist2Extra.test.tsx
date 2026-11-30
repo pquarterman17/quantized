@@ -236,8 +236,9 @@ describe("ridgeline colours, legend and x title", () => {
     const want = [FX.ridgeline.colors_final[0], seriesColor(1), FX.ridgeline.colors_final[2]];
     expect(draw.labels.map((_, k) => ridgeColorFor(draw, k))).toEqual(want);
     const rows = ridgeLegendRows(draw.labels, (k) => ridgeColorFor(draw, k));
-    expect(rows.map((r) => r.label)).toEqual(FX.ridgeline.legend_rows.map((r: string[]) => r[0]));
-    expect([rows[0].color, rows[2].color]).toEqual([FX.ridgeline.legend_rows[0][1], FX.ridgeline.legend_rows[2][1]]);
+    const fixtureRows = FX.ridgeline.legend_rows as string[][];
+    expect(rows.map((r) => r.label)).toEqual(fixtureRows.map((r) => r[0]));
+    expect([rows[0].color, rows[2].color]).toEqual([fixtureRows[0][1], fixtureRows[2][1]]);
 
     const { ctx, fills, swatches, texts } = recorder();
     drawRidgeline(ctx, RECT, { ...draw, showLegend: true }, "#000", "#888");
