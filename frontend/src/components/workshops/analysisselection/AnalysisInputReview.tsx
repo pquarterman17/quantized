@@ -57,7 +57,9 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
 
   if (!selection) return null;
   const applyPatch = (item: AnalysisSelectionItem, patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>, primary: boolean): void => {
-    updateItem(item.datasetId, patch);
+    // An X range is in the units of the X column it was set on: another X column drops it (rows survive).
+    const xChanged = "xKey" in patch && (patch.xKey ?? null) !== item.xKey && !!item.range;
+    updateItem(item.datasetId, xChanged ? { ...patch, range: null } : patch);
     // Keep the visible plot honest when its primary analysis roles change;
     // batch-only worksheet edits remain local to the selection contract.
     if (primary && item.datasetId === activeId) {
