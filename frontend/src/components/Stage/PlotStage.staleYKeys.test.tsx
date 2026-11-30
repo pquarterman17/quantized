@@ -30,6 +30,19 @@ describe("an out-of-range Y key", () => {
     expect(effectiveChannels(DATA, [1, 0], null, undefined, [1, 0])).toEqual([0]);
   });
 
+  it.each([[-1], [-2], [0.5]])("a negative or fractional key %s is not a plotted channel (bug hunt 32)", (key) => {
+    expect(effectiveChannels(DATA, [key], null)).toEqual([]);
+    expect(effectiveChannels(DATA, [key, 0], null)).toEqual([0]);
+  });
+
+  it.each([[-1], [0.5]])("does not crash the workspace plot on setYKeys([%s])", async (key) => {
+    useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
+    useApp.getState().setYKeys([key]);
+    const { container } = render(<PlotStage />);
+    await new Promise((r) => setTimeout(r, 100)); // an uncaught render error fails the run
+    expect(container.firstChild).not.toBeNull();
+  });
+
   it("does not crash the workspace plot (setYKeys([1]) on a one-channel dataset)", async () => {
     useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
     useApp.getState().setYKeys([1]);
