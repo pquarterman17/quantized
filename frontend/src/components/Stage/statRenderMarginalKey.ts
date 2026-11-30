@@ -23,7 +23,7 @@ export function drawMarginalKey(
   ctx.beginPath();
   ctx.rect(cell.x, cell.y, cell.w, cell.h);
   ctx.clip();
-  const { font, row: ROW } = keyCtxFont(); // the legend font (9 px mono, 11 px rows with none)
+  const { font, row: ROW, scale: K } = keyCtxFont(); // the legend font (9 px mono, 11 px rows with none); K scales the fixed offsets
   ctx.font = font;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -55,31 +55,32 @@ export function drawMarginalKey(
     const x0 = cell.x + pad;
     const w = cell.w - 2 * pad;
     const y0 = cell.y + cell.h * 0.3;
+    const bar = 7 * K;
     const steps = 32;
     for (let i = 0; i < steps; i++) {
       const [r, g, b] = colormap("viridis", i / (steps - 1));
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-      ctx.fillRect(x0 + (w * i) / steps, y0, w / steps + 0.5, 7);
+      ctx.fillRect(x0 + (w * i) / steps, y0, w / steps + 0.5, bar);
     }
     ctx.fillStyle = muted;
     ctx.textAlign = "left";
-    ctx.fillText(num(c.lo), x0, y0 + 13);
+    ctx.fillText(num(c.lo), x0, y0 + bar + 6 * K);
     ctx.textAlign = "right";
-    ctx.fillText(num(c.hi), x0 + w, y0 + 13);
+    ctx.fillText(num(c.hi), x0 + w, y0 + bar + 6 * K);
     ctx.textAlign = "center";
     if (c.label) {
       ctx.fillStyle = ink;
-      ctx.fillText(c.label, x0 + w / 2, y0 - 5);
+      ctx.fillText(c.label, x0 + w / 2, y0 - 5 * K);
     }
   }
   if (key.size) {
     const s = key.size;
     ctx.textAlign = "left";
     let x = cell.x + pad;
-    const y = cell.y + cell.h - 9;
+    const y = cell.y + cell.h - 9 * K;
     if (s.label) {
       ctx.fillStyle = ink;
-      ctx.fillText(s.label, x, y - 14);
+      ctx.fillText(s.label, x, y - 14 * K);
     }
     if (s.labels) {
       // categorical: one named row per level, dot = that level's size. The dots share one column wide enough for the
@@ -87,7 +88,7 @@ export function drawMarginalKey(
       const col = Math.max(...s.marks.map(([, d]) => d)) / 2;
       const pitch = Math.max(ROW, 2 * col + 1); // and the rows are far enough apart that neighbouring dots do not touch
       s.marks.forEach(([, d], i) => {
-        const ry = cell.y + cell.h - pitch * (s.marks.length - i + (s.more ? 1 : 0)) - (s.label ? 12 : 0);
+        const ry = cell.y + cell.h - pitch * (s.marks.length - i + (s.more ? 1 : 0)) - (s.label ? 12 * K : 0);
         ctx.fillStyle = muted;
         ctx.beginPath();
         ctx.arc(x + col, ry, d / 2, 0, 2 * Math.PI);
