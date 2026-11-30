@@ -91,10 +91,11 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend">,
 ): {
   /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
   plotTitle?: string;
+  showLegend: boolean;
   legendPos?: "ne" | "nw" | "se" | "sw";
   legendTitle: string | null;
   legendFrameXY: [number, number] | null;
@@ -103,6 +104,7 @@ export function originLegendState(
   const pos = originLegendPos(fig);
   return {
     ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
+    showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,
     legendFrameXY: originLegendFrameXY(fig),

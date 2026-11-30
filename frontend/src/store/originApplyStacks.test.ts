@@ -135,3 +135,19 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(useApp.getState().statPicks.mode).not.toBe("marginal");
   });
 });
+
+describe("a page Origin draws no legend on (F-149)", () => {
+  it("hides the legend, and the next figure shows it again", () => {
+    useApp.setState({
+      originFigures: [
+        { ...entry("nolegend", hist("B")), figure: { ...entry("nolegend", hist("B")).figure, show_legend: false } },
+        entry("plain", hist("B")),
+      ],
+      showLegend: true,
+    });
+    useApp.getState().applyOriginFigure("nolegend");
+    expect(useApp.getState().showLegend).toBe(false);
+    useApp.getState().applyOriginFigure("plain");
+    expect(useApp.getState().showLegend).toBe(true);
+  });
+});
