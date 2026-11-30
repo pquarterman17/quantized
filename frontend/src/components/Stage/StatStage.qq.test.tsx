@@ -61,7 +61,7 @@ describe("Q-Q options in the Statistics stage", () => {
     expect(useApp.getState().statPicks.dist2Extra).toEqual({ qq: { orientation: "data", line: "quartile", band: { method: "order", level: 0.95 } } });
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ line: "quartile", band: "order", level: 0.95 }));
 
-    const level = screen.getByRole("spinbutton", { name: "band level percent" });
+    const level = screen.getByRole("textbox", { name: "band level percent" });
     await userEvent.clear(level);
     await userEvent.type(level, "90");
     await userEvent.tab();

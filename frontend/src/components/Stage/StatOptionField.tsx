@@ -1,0 +1,52 @@
+// A numeric Stat option field that says WHY it refused a value. The text is a draft committed once on
+// Enter or blur (`useCommitDraft`); a value the option's rule refuses (`lib/statOptionRules`) leaves the
+// stored option untouched, snaps the field back to it and shows the reason beside the field, so the field
+// and the figure never disagree. The reason clears on the next keystroke or accepted commit.
+
+import { useState } from "react";
+
+import { NumberField } from "../primitives/NumberField";
+import { useCommitDraft } from "../primitives/useCommitDraft";
+
+export default function StatOptionField({
+  value, onValue, refusal, label, width = 56, disabled, required = false,
+}: {
+  value: number | undefined;
+  /** `undefined`: the field was cleared (never sent when `required`). */
+  onValue: (v: number | undefined) => void;
+  /** The reason a number is refused, or null (one of `lib/statOptionRules`). */
+  refusal: (n: number) => string | null;
+  label: string;
+  width?: number;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  const [reason, setReason] = useState<string | null>(null);
+  const reject = (why: string) => (setReason(why), null);
+  const commit = (text: string): string | null => {
+    if (text.trim() === "") {
+      if (required) return reject("enter a number");
+      setReason(null);
+      if (value !== undefined) onValue(undefined);
+      return "";
+    }
+    const n = Number(text);
+    if (!Number.isFinite(n)) return reject(`"${text.trim()}" is not a number`);
+    const why = refusal(n);
+    if (why) return reject(`${text.trim()}: ${why}`);
+    setReason(null);
+    if (n !== value) onValue(n);
+    return String(n);
+  };
+  const { text, inputProps } = useCommitDraft(value === undefined ? "" : String(value), commit);
+  return (
+    <>
+      <NumberField
+        value={text} width={width} aria-label={label} disabled={disabled} step="any" aria-invalid={reason ? true : undefined}
+        onFocus={inputProps.onFocus} onBlur={inputProps.onBlur} onKeyDown={inputProps.onKeyDown}
+        onChange={(t) => (setReason(null), inputProps.onChange(t))}
+      />
+      {reason && <span role="alert" style={{ color: "var(--danger, #d33)", fontSize: 10 }}>{reason}</span>}
+    </>
+  );
+}

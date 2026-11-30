@@ -7,6 +7,8 @@ import {
   DEFAULT_QQ_LEVEL, QQ_BAND_LABELS, QQ_LINE_LABELS, cleanQQOpts,
   type QQBandMethod, type QQLine, type QQOpts,
 } from "../../lib/statQQOpts";
+import { qqLevelRefusal } from "../../lib/statOptionRules";
+import StatOptionField from "./StatOptionField";
 import type { StatStageState } from "./useStatStageTypes";
 
 const entries = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
@@ -52,13 +54,10 @@ export default function StatQQControls({ st }: { st: StatStageState }) {
       {qq.band && (
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
           level %
-          <input
-            type="number" aria-label="band level percent" min={1} max={99.9} step="any" style={{ width: 56 }}
-            defaultValue={Math.round(qq.band.level * 1e6) / 1e4} key={qq.band.level}
-            onBlur={(e) => {
-              const p = Number(e.target.value);
-              if (qq.band && Number.isFinite(p) && p > 0 && p < 100) set({ ...qq, band: { ...qq.band, level: p / 100 } });
-            }}
+          <StatOptionField
+            label="band level percent" required value={Math.round(qq.band.level * 1e6) / 1e4}
+            refusal={(p) => qqLevelRefusal(p / 100)}
+            onValue={(p) => p !== undefined && qq.band && set({ ...qq, band: { ...qq.band, level: p / 100 } })}
           />
         </label>
       )}

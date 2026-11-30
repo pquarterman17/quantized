@@ -115,7 +115,7 @@ def origin_figures_and_fidelity(
             # ... and its strips' decoded bin width (opju_marginal_bins)
             raw_figs = apply_marginal_bins(raw_figs, raw, books)
             # a normal Q-Q page: one qq plot with Origin's line, band and axes (opju_qq)
-            raw_figs = apply_qq(raw_figs, books)
+            raw_figs = apply_qq(raw_figs, books, raw)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven

@@ -6,7 +6,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
-import BufferedNumberField from "../primitives/BufferedNumberField";
+import { binStartRefusal, binWidthRefusal } from "../../lib/statOptionRules";
+import StatOptionField from "./StatOptionField";
 import { Checkbox } from "../primitives/Checkbox";
 import { paletteWire } from "./statExportWire";
 import type { StatStageState } from "./useStatStageTypes";
@@ -25,14 +26,14 @@ function AxisBins({ axis, spec, onChange }: { axis: "x" | "y"; spec: BinSpec | u
   return (
     <>
       <Picker label={`${axis} bin width`} title={`Bins of one fixed width on ${axis}, instead of the bin rule (blank: the rule)`}>
-        <BufferedNumberField
-          value={spec?.width} min={Number.MIN_VALUE} width={56} aria-label={`${axis} bin width`}
+        <StatOptionField
+          value={spec?.width} refusal={binWidthRefusal} label={`${axis} bin width`}
           onValue={(w) => onChange(w == null ? undefined : { ...spec, width: w })}
         />
       </Picker>
       <Picker label={`${axis} start`} title={`The left edge of the first ${axis} bin (blank: the smallest value)`}>
-        <BufferedNumberField
-          value={spec?.start} width={56} disabled={!spec} aria-label={`${axis} bin start`}
+        <StatOptionField
+          value={spec?.start} refusal={binStartRefusal} disabled={!spec} label={`${axis} bin start`}
           onValue={(s) => spec && onChange({ width: spec.width, ...(s != null ? { start: s } : {}) })}
         />
       </Picker>

@@ -9,6 +9,7 @@
 // startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
+import { binStartRefusal, binWidthRefusal, paretoCutoffRefusal } from "./statOptionRules";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 export interface BinSpec {
@@ -38,8 +39,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const cleanBin = (v: unknown): BinSpec | undefined => {
   if (typeof v !== "object" || v === null) return undefined;
   const { width, start } = v as Record<string, unknown>;
-  if (typeof width !== "number" || !Number.isFinite(width) || width <= 0) return undefined;
-  return typeof start === "number" && Number.isFinite(start) ? { width, start } : { width };
+  if (typeof width !== "number" || binWidthRefusal(width) !== null) return undefined;
+  return typeof start === "number" && binStartRefusal(start) === null ? { width, start } : { width };
 };
 
 /** A saved `dist2Extra`, each field kept only when well formed; `{}` for anything else. Never throws. */
@@ -59,7 +60,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   const qq = cleanQQOpts(o.qq);
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
-  if (typeof o.paretoCutoff === "number" && Number.isFinite(o.paretoCutoff) && o.paretoCutoff > 0 && o.paretoCutoff < 100) out.paretoCutoff = o.paretoCutoff;
+  if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   return out;
 }

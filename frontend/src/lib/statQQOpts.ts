@@ -6,6 +6,8 @@
 // screen route and the export send, and lays the vertices out (`qqGeometry`, the twin of
 // `calc/figure_qq.qq_geometry`, pinned by `tests/fixtures/wire/stat_qq.json`).
 
+import { qqLevelRefusal } from "./statOptionRules";
+
 export type QQLine = "ls" | "quartile" | "moment";
 export type QQBandMethod = "order" | "wald";
 export interface QQOpts {
@@ -28,7 +30,7 @@ export function cleanQQOpts(v: unknown): QQOpts | undefined {
   if (o.orientation === "data") out.orientation = "data";
   if (o.line === "quartile" || o.line === "moment") out.line = o.line;
   const b = o.band as Record<string, unknown> | null | undefined;
-  if (b && (b.method === "order" || b.method === "wald") && typeof b.level === "number" && b.level > 0 && b.level < 1) {
+  if (b && (b.method === "order" || b.method === "wald") && typeof b.level === "number" && qqLevelRefusal(b.level) === null) {
     out.band = { method: b.method, level: b.level };
   }
   return Object.keys(out).length ? out : undefined;
