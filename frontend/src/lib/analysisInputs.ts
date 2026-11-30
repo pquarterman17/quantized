@@ -67,6 +67,9 @@ export const ROW_POLICY = {
   /** A statistics tool with its own subset range (no X role): the analysis view, then the tool's row range and the
    *  selected rows it was offered. */
   analysisSubset: { exclusions: "drop", selectedRows: "narrow", range: "ignore", rowRange: "narrow", offered: true },
+  /** The same for a statistics tool with an X range on ONE column of its own choosing (Fit model's continuous
+   *  predictor): the X window narrows too, read on the request's `xKey`. */
+  analysisSubsetX: { exclusions: "drop", selectedRows: "narrow", range: "narrow", rowRange: "narrow", offered: true },
 } as const satisfies Record<string, AnalysisRowPolicy>;
 
 export interface AnalysisInputRequest {
@@ -81,6 +84,9 @@ export interface AnalysisInputRequest {
   rowRange?: RowRange | null;
   /** The same for the tool's selected rows, under a `selectedRows: "narrow"` policy. */
   rowIds?: readonly number[] | null;
+  /** The X window of a tool that consumes no selection item (the statistics tools with an X range on a chosen
+   *  column), read on `xKey`, under a `range: "narrow"` policy. The selection item's own range wins. */
+  range?: AnalysisRangeSelection | null;
   /** True when `selection` is the live plot capture ("tool-default"): a
    *  missing worksheet then means "re-seeding", so the active one is used. */
   followActive?: boolean;
@@ -231,7 +237,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   if (pickedRows !== null && pickedRows.length === 0) {
     return refuse("no-rows", "The row selection is empty, so there is nothing to analyse.", dataset);
   }
-  const range = policy.range === "narrow" ? selection?.range ?? null : null;
+  const range = policy.range === "narrow" ? selection?.range ?? request.range ?? null : null;
   let data = baseData;
   let rowIds = baseRows;
   if (pickedRows !== null || range !== null) {

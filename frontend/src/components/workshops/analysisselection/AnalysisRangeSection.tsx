@@ -109,6 +109,11 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     if (r.range && !r.rowRange && !rowsOnly) setMode("x");
   }, [r.range?.lo, r.range?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A tool that gains an X role after it opened (Fit model once it has a continuous predictor) starts on X values.
+  useEffect(() => {
+    if (!rowsOnly && !r.rowRange) setMode("x");
+  }, [rowsOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!active || !r.item) return null;
   const sheetRows = active.data.time.length;
   const typedX = (lo: string, hi: string) => {

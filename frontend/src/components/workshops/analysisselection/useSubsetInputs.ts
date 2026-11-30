@@ -13,3 +13,12 @@ export function useSubsetInputs(toolId: string, rule: SubsetRule, options: Input
   useToolAnalysisSelection(toolId);
   return useAnalysisInputs({ noX: true, ...options, policy: ROW_POLICY.analysisSubset, subset: { toolId, ...rule } });
 }
+
+/** `useSubsetInputs` for a tool whose X range is on ONE column of its own choosing (Fit model's continuous
+ *  predictor): `options.xKey` names that column (-1 = the worksheet X), the tool's X window narrows the rows on it, and
+ *  the same `rule` refuses a window that leaves too few. `xKey` undefined with a window set is refused, never read on
+ *  another column. */
+export function useSubsetXInputs(toolId: string, rule: SubsetRule, options: InputOptions): AnalysisInputs {
+  useToolAnalysisSelection(toolId);
+  return useAnalysisInputs({ noX: true, ...options, policy: ROW_POLICY.analysisSubsetX, subset: { toolId, ...rule, x: true } });
+}
