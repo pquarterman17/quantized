@@ -33,6 +33,7 @@ from quantized.io.origin_project.graph_preview import (
 from quantized.io.origin_project.integrity import apply_container_integrity
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
 from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
+from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
@@ -97,6 +98,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_bar_kinds(raw_figs, raw, books)
             # box / violin / strip / histogram curves: drawn from Y, or omitted
             raw_figs = apply_stat_kinds(raw_figs, raw)
+            # a CDF page's axis titles and plot title (F-141)
+            raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven

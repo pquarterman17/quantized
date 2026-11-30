@@ -35,7 +35,7 @@ const stack = (plotType: "stacked_area" | "stacked_bar"): OriginCurve[] =>
   ["B", "C", "D"].map((y) => ({ book: "Book1", x: "A", y, plotType, color: "#336699" }));
 const hist = (...ys: string[]): OriginCurve[] => ys.map((y) => ({ book: "Book1", x: "", y, plotType: "histogram" }));
 
-const rowless = (plotType: "half_violin" | "paired", ...ys: string[]): OriginCurve[] =>
+const rowless = (plotType: "half_violin" | "paired" | "ridgeline", ...ys: string[]): OriginCurve[] =>
   ys.map((y) => ({ book: "Book1", x: "", y, plotType }));
 
 const entry = (id: string, curves: OriginCurve[]) => ({
@@ -54,6 +54,7 @@ beforeEach(() => {
       entry("hist", hist("B", "C", "D")),
       entry("half", rowless("half_violin", "B", "C")),
       entry("pair", rowless("paired", "B", "C")),
+      entry("ridge", rowless("ridgeline", "B", "C", "D")),
     ],
   });
 });
@@ -100,5 +101,14 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(s.statMode).toBe(true);
     expect(s.statPicks).toMatchObject({ mode: "paired", pairedCi: false, histCols: [1] });
     expect(s.statPicks.cols?.value).toEqual([0, "B"]);
+  });
+
+  it("a ridgeline page opens the Stat Stage ridgeline, one ridge per plotted column", () => {
+    useApp.getState().applyOriginFigure("ridge");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks).toMatchObject({ mode: "ridgeline", ridgeOverlap: 1, ridgeBw: "scott" });
+    expect(s.statPicks.cols?.group).toBeNull();
+    expect(s.yKeys).toEqual([0, 1, 2]);
   });
 });

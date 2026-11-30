@@ -189,7 +189,7 @@ export interface OriginCurve {
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
    *  no X column, `x` = "": opju_stat_plots.py). Absent for line/scatter and undecoded types. */
-  plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "pie";
+  plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "pie";
   rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
 }
 
@@ -218,6 +218,8 @@ export interface OriginFigure {
   y_title?: string;
   /** Secondary-Y axis title (double-Y graphs); decoded but not yet wired. */
   y2_title?: string;
+  /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
+  plot_title?: string;
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
    *  a `\l(n)` swatch marker) — resolved to the bound curve's display name by
