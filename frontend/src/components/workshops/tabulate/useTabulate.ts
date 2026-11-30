@@ -249,6 +249,7 @@ export function useTabulate(): TabulateState {
     settings: { groupCols, valueCols, groupLabels, valueLabels, statKeys, grandTotal, rows: dataRows.length },
     status: `tabulated ${valueLabels.join(", ")} by ${groupLabels.join(" × ")} (${dataRows.length} rows)`,
     output: () => tabulateOutput(dataRows, groupCols, valueCols, statKeys, groupLabels, labelOf),
+    ...(data ? { views: [data] } : {}), // the rows read under Tabulate's own range, not the whole view
   } : null);
 
   function exportDataset(): void {

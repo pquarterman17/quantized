@@ -14,7 +14,7 @@ import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { fmtNum } from "./format";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 import { CLUSTER_RESULT, type ClusterRecipe } from "./toolResultKinds";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import { boundedTables } from "./variabilityAnalysisResult";
 
 export type ClusterRun =
@@ -126,6 +126,8 @@ function interpretation(run: ClusterRun): string {
 
 export function clusterAnalysisResult(
   id: string, source: Dataset, recipe: ClusterRecipe, snapshot: ClusterSnapshot, createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const { run } = snapshot;
   const bounded = boundedTables(clusterResultTables(snapshot));
@@ -154,7 +156,7 @@ export function clusterAnalysisResult(
     parameters: {
       recipe: { tool: recipe.tool, columns: [...recipe.columns], options: recipe.options },
       algorithm: { id: `cluster-${recipe.tool}`, version: CLUSTER_ALGORITHM_VERSION },
-      [INPUTS_PARAM]: recordedInputs([source], { xKey: null }),
+      [INPUTS_PARAM]: recordedInputs([source], { xKey: null, ...(view ? { views: [view] } : {}) }),
     },
     tables: bounded.tables, warnings, createdAt,
   };

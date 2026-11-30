@@ -7,6 +7,6 @@ export function publishFitYByXResult(source: Dataset, recipe: FitYByXRecipe, sna
   return publishSnapshotResult({
     producerId: "fit-y-by-x", noun: "Fit Y by X result", source, question: fitYByXQuestion(recipe, snapshot.mode),
     changedMessage: "the Fit Y by X source changed or its full worksheet is not loaded; wait for the current analysis before saving",
-    build: (id, live) => fitYByXAnalysisResult(id, live, recipe, snapshot),
+    build: (id, live, view) => fitYByXAnalysisResult(id, live, recipe, snapshot, undefined, view),
   });
 }

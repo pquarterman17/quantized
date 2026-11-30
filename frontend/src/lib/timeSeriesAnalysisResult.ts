@@ -12,7 +12,7 @@ import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { fmtNum } from "./format";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 import { TIME_SERIES_RESULT, type TimeSeriesRecipe, type TimeSeriesTool } from "./toolResultKinds";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import { boundedTables } from "./variabilityAnalysisResult";
 
 /** One tool's response (the workshop's TsResult has this shape). */
@@ -123,6 +123,8 @@ function interpretation(run: TimeSeriesRun): string {
 
 export function timeSeriesAnalysisResult(
   id: string, source: Dataset, recipe: TimeSeriesRecipe, snapshot: TimeSeriesSnapshot, createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const { run } = snapshot;
   const bounded = boundedTables(timeSeriesResultTables(snapshot));
@@ -145,7 +147,7 @@ export function timeSeriesAnalysisResult(
     parameters: {
       recipe: { tool: recipe.tool, col: recipe.col, allowIrregular: recipe.allowIrregular, options: recipe.options },
       algorithm: { id: `time-series-${recipe.tool}`, version: TS_ALGORITHM_VERSION },
-      [INPUTS_PARAM]: recordedInputs([source], { xKey: null, yChannel: recipe.col }),
+      [INPUTS_PARAM]: recordedInputs([source], { xKey: null, yChannel: recipe.col, ...(view ? { views: [view] } : {}) }),
     },
     tables: bounded.tables, warnings, createdAt,
   };

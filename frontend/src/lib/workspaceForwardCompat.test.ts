@@ -305,6 +305,15 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       parameters: { settings: { method: "als", fitRange: { rowIds: [1, 5, 8] } } },
     }];
   },
+  // A Time series result that read an X window records `parameters.xRange` (lib/savedXRange.ts). rc2 keeps the key and ignores it, so
+  // its "Edit / rerun" would reopen on every point: the file is v10, which rc2 refuses.
+  "AnalysisResult.parameters.xRange": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-x", name: "Time series", producer: { id: "time-series-analysis", label: "Time series", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-11-30T00:00:00.000Z",
+      parameters: { xRange: { lo: 2, hi: 8, xName: "t" } },
+    }];
+  },
   "Dataset.linkedCurves": (ws) => {
     ws.datasets.push({ ...dataset(ws, "a"), id: "g", name: "graph", linkedCurves: [{ datasetId: "c", xKey: null, yKey: 0, label: "R1" }] });
   },
@@ -489,7 +498,7 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
-    expect([...NEW_SINCE_V046].sort()).toEqual(["fitRange.rowIds"]);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -648,6 +657,18 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV045WouldDrop(JSON.parse(again))).toContain("Workspace.ternaryFigures");
     const kept = back.analysisResults!.find((r) => r.id === "ar-picks")!.parameters as { settings: { fitRange: { rowIds: number[] } } };
     expect(kept.settings.fitRange.rowIds).toEqual([1, 5, 8]); // this build keeps the picks through a save and reopen
+  });
+
+  it("AnalysisResult.parameters.xRange: a saved X window gates the file at v10, and this build keeps it through a save and reopen", () => {
+    const ws = load();
+    FEATURES["AnalysisResult.parameters.xRange"]!(ws);
+    const text = serializeWorkspace(ws);
+    expect(version(text)).toBe(10);
+    expect(featuresV046WouldDrop(JSON.parse(text))).toEqual(["AnalysisResult.parameters.xRange"]);
+    const back = parseWorkspace(text, VIEWPORT);
+    expect((back.analysisResults!.find((r) => r.id === "ar-x")!.parameters as { xRange: unknown }).xRange).toEqual({ lo: 2, hi: 8, xName: "t" });
+    const none = load();
+    expect(featuresV046WouldDrop(JSON.parse(serializeWorkspace(none)))).toEqual([]);
   });
 
   it("the new per-series style keys stay v4: v0.34.0 carries them through unchanged", () => {

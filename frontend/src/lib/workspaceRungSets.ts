@@ -3,7 +3,7 @@
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
 // (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V046, the top rung.
 
-import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE } from "./workspaceValueGates";
+import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -93,4 +93,6 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // Bug hunt 26 (B3): a recorded subset range keeps the picked rows (`fitRange.rowIds`); rc2 reads only `{ x?, rows? }`, so a
   // picks-only record opened there replays on the WHOLE data (see FIT_RANGE_ROW_IDS in workspaceValueGates).
   FIT_RANGE_ROW_IDS,
+  // A saved Time series result that read an X window records `parameters.xRange`; rc2 ignores it and would reopen on every point.
+  RESULT_X_RANGE,
 ])

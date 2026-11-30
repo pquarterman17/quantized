@@ -2,7 +2,7 @@ import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { ANALYSIS_RESULT_VERSION, INLINE_TABLE_LIMITS, type AnalysisResult, type AnalysisResultTable } from "./analysisResult";
 import { BY_MAX_LEVELS } from "./byPartition";
 import type { Recommendation } from "./statschooser";
-import type { CalcResult, Dataset } from "./types";
+import type { CalcResult, DataStruct, Dataset } from "./types";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 
 export type FitYByXMode = "oneway" | "bivariate" | "contingency";
@@ -336,6 +336,8 @@ export function fitYByXAnalysisResult(
   recipe: FitYByXRecipe,
   snapshot: FitYByXSnapshot,
   createdAt = new Date().toISOString(),
+  /** The rows the tool read under its range (store/snapshotResultSave); omitted = the whole analysis view. */
+  view?: DataStruct,
 ): AnalysisResult {
   const { savedSnapshot, legs } = savedLegs(snapshot);
   const channel = (index: number, fallback: string) => index >= 0 ? {
@@ -361,7 +363,7 @@ export function fitYByXAnalysisResult(
     parameters: { recipe: {
       xCol: recipe.xCol, yCol: recipe.yCol, byCol: recipe.byCol, order: recipe.order,
       bandInterval: recipe.bandInterval,
-    }, mode: snapshot.mode, [INPUTS_PARAM]: recordedInputs([source], { xKey: recipe.xCol < 0 ? null : recipe.xCol }) },
+    }, mode: snapshot.mode, [INPUTS_PARAM]: recordedInputs([source], { xKey: recipe.xCol < 0 ? null : recipe.xCol, ...(view ? { views: [view] } : {}) }) },
     tables: bounded.tables,
     warnings: [...warnings(savedSnapshot, legs), ...extras.warnings, ...bounded.warnings],
     createdAt,
