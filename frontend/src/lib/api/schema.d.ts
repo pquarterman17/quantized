@@ -10841,7 +10841,7 @@ export interface components {
             /** Model */
             model?: string | null;
             /** P0 */
-            p0?: number[] | null;
+            p0?: (number | null)[] | null;
             /** Upper */
             upper?: (number | null)[] | null;
         };
@@ -12651,7 +12651,7 @@ export interface components {
             /** Model */
             model?: string | null;
             /** P0 */
-            p0?: number[][] | number[] | null;
+            p0?: (number | null)[][] | (number | null)[] | null;
             /** Upper */
             upper?: (number | null)[] | null;
         };

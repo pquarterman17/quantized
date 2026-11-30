@@ -93,6 +93,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
         <span style={{ width: 64 }}>start</span>
         <span style={{ width: 64 }}>min</span>
         <span style={{ width: 64 }}>max</span>
+        <span style={{ width: 36 }} title="Tick to hold a parameter at its start value (the model default when blank) instead of fitting it">hold</span>
       </div>
       {s.rows.map((row, i) => (
         <div key={row.name} style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 2 }}>
@@ -110,12 +111,20 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
           <NumberField
             value={row.start}
             width={64}
-            placeholder="auto"
-            title="Starting value for every series; leave unchanged to guess per series"
+            placeholder={row.fixed ? "default" : "auto"}
+            title="Starting value for every series; leave unchanged to guess per series (a held parameter takes the model default)"
             onChange={(v) => s.setRow(i, { start: v })}
           />
           <NumberField value={row.min} width={64} placeholder="−∞" title="Lower bound; blank is unbounded" onChange={(v) => s.setRow(i, { min: v })} />
           <NumberField value={row.max} width={64} placeholder="∞" title="Upper bound; blank is unbounded" onChange={(v) => s.setRow(i, { max: v })} />
+          <input
+            type="checkbox"
+            style={{ width: 36 }}
+            checked={row.fixed}
+            aria-label={`Hold ${row.name} fixed`}
+            title="Hold this parameter at its start value instead of fitting it"
+            onChange={(e) => s.setRow(i, { fixed: e.target.checked })}
+          />
         </div>
       ))}
 

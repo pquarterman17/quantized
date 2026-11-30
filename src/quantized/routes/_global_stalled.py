@@ -22,6 +22,7 @@ from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.global_curve_fit import global_curve_fit
 from quantized.calc.global_multi_model import MemberModel, global_fit_models, union_names
 from quantized.calc.global_stalled import flag_stalled_global, held_mask
+from quantized.routes._global_starts import spec_typed
 
 Progress = Callable[[float, str], None] | None
 Abort = Callable[[], bool] | None
@@ -68,7 +69,7 @@ def flag_members(
 ) -> dict[str, Any]:
     """One model per dataset, when at least one dataset's start was typed."""
     members: list[MemberModel] = prob.members
-    if not any(s.p0 is not None for s in prob.specs):
+    if not any(spec_typed(s) for s in prob.specs):
         return result
     union = union_names(members)
     k, p = len(members), len(union)
