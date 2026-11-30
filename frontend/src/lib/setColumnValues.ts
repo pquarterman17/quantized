@@ -22,6 +22,7 @@
 import { STAT_ENTRIES } from "./formulaStatHelp";
 import { isCategoricalChannel } from "./categorical";
 import { parseExpr, printExpr, type Node } from "./derivedExprAst";
+import { FIT_CALL_RE, resolveFits } from "./derivedFitRefs";
 import { applyFormulasWithErrors, channelLetter } from "./formula";
 import { COMPLEX_ENTRIES } from "./formulaComplexHelp";
 import { DIST_ENTRIES } from "./formulaDistHelp";
@@ -166,6 +167,19 @@ export function sameFormula(a: string, b: string): boolean {
 /** `blank`: the rows that failed per cell (values hold NaN there); see lib/evaluationProblem.ts. */
 export type Evaluation = { values: number[]; error?: undefined; argument?: undefined; blank?: BlankRows } | { values?: undefined; error: string; argument?: boolean; blank?: undefined };
 
+/** Why a fit()/fitval() call in `expr` cannot be resolved against `ds`'s saved fit, or null. A static read of EVERY call
+ *  in the text, taken branch or not (an `if` branch the data never takes is still a call the script would write), the
+ *  same resolution the formula bar's analysis runs (lib/derivedColumn.ts). It does not depend on the data, so it refuses. */
+function fitReferenceProblem(ds: Dataset, expr: string): string | null {
+  if (!FIT_CALL_RE.test(expr)) return null;
+  try {
+    const r = resolveFits(ds, parseExpr(expr));
+    return "error" in r ? r.error : null;
+  } catch {
+    return null; // an unparsable text keeps its own compile error
+  }
+}
+
 /** `expr` evaluated over every row of `ds`, as a column appended after all of
  *  its columns — exactly what the apply writes. Fail closed: an unknown or
  *  ambiguous column, a broken sheet() link, or any row that fails to evaluate
@@ -181,6 +195,8 @@ export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr:
   }
   const linked = linkSheets(resolved, datasets, ds.id);
   if ("error" in linked) return { error: linked.error };
+  const fitProblem = fitReferenceProblem(ds, resolved);
+  if (fitProblem) return { error: fitProblem, argument: true };
   const { data, errors, argumentErrors, failedRows } = applyFormulasWithErrors(ds.data, [{ name: "(preview)", expr: resolved, sheets: linked.sheets, ranges: linked.ranges }]);
   const error = errors["(preview)"];
   const values = data.values.map((row) => row[row.length - 1]);
