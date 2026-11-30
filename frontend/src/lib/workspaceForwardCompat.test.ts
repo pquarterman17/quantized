@@ -34,17 +34,19 @@ import {
   WORKSPACE_VERSION_POST_038,
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
+  WORKSPACE_VERSION_POST_046,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type LoadedWorkspace,
   type WorkspaceState,
 } from "./workspace";
 import {
-  CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045,
+  CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
+  NEW_SINCE_V045, NEW_SINCE_V046,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
 import { GATED_METADATA_KEYS } from "./workspaceMetadataGate";
 
+const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
 const load = (): LoadedWorkspace => {
   vi.unstubAllGlobals(); // a template case stubs browser storage for the save that follows its edit, not for the next workspace
@@ -294,6 +296,15 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       polygon: { space: "angular", points: [[0, 0], [4, 0], [2, 3]] },
     }];
   },
+  // Bug hunt 26 (B3): a saved result's recorded subset keeps the picked rows. rc2 reads only { x?, rows? }, so a picks-only record
+  // replays on the whole data there: the file is v10, which rc2 refuses.
+  "fitRange.rowIds": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-picks", name: "Baseline", producer: { id: "baseline-subtract", label: "Baseline", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-11-30T00:00:00.000Z",
+      parameters: { settings: { method: "als", fitRange: { rowIds: [1, 5, 8] } } },
+    }];
+  },
   "Dataset.linkedCurves": (ws) => {
     ws.datasets.push({ ...dataset(ws, "a"), id: "g", name: "graph", linkedCurves: [{ datasetId: "c", xKey: null, yKey: 0, label: "R1" }] });
   },
@@ -448,7 +459,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -457,9 +468,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -475,6 +486,11 @@ describe("forward compatibility with v0.34.0", () => {
       "StatMarks.comparisons", "StatPicks.barPercent", "StatPicks.histCols", "StatPicks.valueRange",
     ]);
     for (const f of NEW_SINCE_V045) expect(NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
+    // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
+    // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
+    expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["fitRange.rowIds"]);
+    for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
   it("v8 is the version above everything v0.39-v0.41 accept (1-7), v9 above everything v0.42-v0.45 accept (1-8)", () => {
@@ -482,7 +498,9 @@ describe("forward compatibility with v0.34.0", () => {
     expect(WORKSPACE_VERSION_POST_045).toBe(9);
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 8 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 9 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 10 }), VIEWPORT)).toThrow("unsupported workspace version: 10");
+    expect(WORKSPACE_VERSION_POST_046).toBe(10); // above everything v0.46.0-rc2 accepts (1-9)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 10 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT)).toThrow("unsupported workspace version: 11");
   });
 
   it("a workspace with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
@@ -498,7 +516,7 @@ describe("forward compatibility with v0.34.0", () => {
   for (const [name, edit] of Object.entries(FEATURES)) {
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -507,6 +525,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV038WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 7);
       expect(featuresV041WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 8);
       expect(featuresV045WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 9);
+      expect(featuresV046WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 10);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -589,6 +608,46 @@ describe("forward compatibility with v0.34.0", () => {
     const v8 = load();
     FEATURES["Dataset.rowStyle"]!(v8);
     expect(READER_V045_ACCEPTS(serializeWorkspace(v8))).toBe(true); // v0.45.0 keeps row styles (measured by #1092)
+  });
+
+  it("a v10 file is refused by the v0.46.0-rc2 reader (versions 1-9); a v9-only or plain file still opens there", () => {
+    // rc2's own gate (`git show v0.46.0-rc2:frontend/src/lib/workspace.ts`): `version` must be one of 1..9.
+    const READER_RC2_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(version(text));
+    for (const name of [...NEW_SINCE_V046]) {
+      const ws = load();
+      FEATURES[name]!(ws);
+      expect(READER_RC2_ACCEPTS(serializeWorkspace(ws))).toBe(false);
+    }
+    const v9 = load();
+    FEATURES["Workspace.ternaryFigures"]!(v9);
+    expect(version(serializeWorkspace(v9))).toBe(9);
+    expect(READER_RC2_ACCEPTS(serializeWorkspace(v9))).toBe(true);
+    expect(READER_RC2_ACCEPTS(serializeWorkspace(load()))).toBe(true);
+  });
+
+  it("fitRange.rowIds: a picks-only record gates the file wherever it is stored; an empty or absent list does not; a v9 field next to it stays the higher rung", () => {
+    const gated = (fitRange: unknown): string[] => {
+      const ws = load();
+      FEATURES["fitRange.rowIds"]!(ws);
+      (ws.analysisResults![0]!.parameters as { settings: { fitRange: unknown } }).settings.fitRange = fitRange;
+      return featuresV046WouldDrop(JSON.parse(serializeWorkspace(ws)));
+    };
+    expect(gated({ rowIds: [1, 5, 8] })).toEqual(["fitRange.rowIds"]);
+    expect(gated({ x: [2, 9], rowIds: [1, 5, 8] })).toEqual(["fitRange.rowIds"]); // rc2 would replay the X span, not the picks
+    expect(gated({ x: [2, 9] })).toEqual([]);
+    expect(gated({ rowIds: [] })).toEqual([]);
+    const both = load();
+    FEATURES["fitRange.rowIds"]!(both);
+    FEATURES["Workspace.ternaryFigures"]!(both);
+    const text = serializeWorkspace(both);
+    expect(version(text)).toBe(10);
+    const back = parseWorkspace(text, VIEWPORT);
+    const again = serializeWorkspace({ ...back, layoutMode: (both as WorkspaceState).layoutMode });
+    expect(version(again)).toBe(10);
+    expect(featuresV046WouldDrop(JSON.parse(again))).toEqual(["fitRange.rowIds"]);
+    expect(featuresV045WouldDrop(JSON.parse(again))).toContain("Workspace.ternaryFigures");
+    const kept = back.analysisResults!.find((r) => r.id === "ar-picks")!.parameters as { settings: { fitRange: { rowIds: number[] } } };
+    expect(kept.settings.fitRange.rowIds).toEqual([1, 5, 8]); // this build keeps the picks through a save and reopen
   });
 
   it("the new per-series style keys stay v4: v0.34.0 carries them through unchanged", () => {
@@ -861,7 +920,7 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     if (old034.has(p) || p in KNOWN_034_PATHS || /^\$\.mapViews(\.[^.[\]]+)?$/.test(p) || /^\$\.figureDocs\[\]\.publication(\.overrides)?$/.test(p)) continue; // publication: v0.34 FigureDoc v2
     // A saved result is v0.34 structure (the frozen file holds none, so its paths look new); only the recorded
     // row range inside its free-form `parameters` is new, and it is gated by name (OG20, workspaceValueGates).
-    if (p.startsWith("$.analysisResults[]")) { if (/\.parameters\.rowRange(\.|$)/.test(p)) classified.push("AnalysisResult.parameters.rowRange=gated"); continue; }
+    if (p.startsWith("$.analysisResults[]")) { if (/\.parameters\.rowRange(\.|$)/.test(p)) classified.push("AnalysisResult.parameters.rowRange=gated"); if (/\.fitRange\.rowIds(\.|$)/.test(p)) classified.push("fitRange.rowIds=gated"); continue; }
     // A pipeline step's params are free-form transform params (v0.34 structure); only a sigop / spectrogram / resample
     // step's recorded subset range is new, gated by name (lane range-signal).
     if (p.startsWith("$.pipeline[]") && /\.params\./.test(p)) { if (/\.params\.fitRange(\.|$)/.test(p)) classified.push("RangedStep.fitRange=gated"); continue; }

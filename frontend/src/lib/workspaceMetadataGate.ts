@@ -10,7 +10,7 @@
  *  `__quantized_source_rows` (slice R3, an Extract's link back to its source rows): the contract's review
  *  amendment classifies it as a field older releases may drop, because they lose only the link, never data,
  *  and gating it would refuse every project holding an Extract. Gate it by adding it here. Each entry
- *  becomes the feature `Dataset.metadata.<key>` in NEW_SINCE_V045 (the top rung; see the ladder rule below). */
+ *  becomes the feature `Dataset.metadata.<key>` in NEW_SINCE_V045 (v9; frozen, rc2 reads it; see the ladder rule below). */
 export const GATED_METADATA_KEYS: readonly string[] = ["__quantized_cell_notes", "__quantized_input_row_range"];
 export const metadataFeature = (k: string): string => `Dataset.metadata.${k}`;
 

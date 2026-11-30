@@ -8,7 +8,14 @@ import { fitRangeShapeRefusal, tooFewPoints } from "./analysisRangeRule";
 import { analysisSubsetRows } from "./rangeColumnWrite";
 import type { Dataset } from "./types";
 
-export type RecordedRange = { x?: [number, number]; rows?: [number, number] };
+export type RecordedRange = {
+  x?: [number, number];
+  rows?: [number, number];
+  /** Picked worksheet rows (0-based source rows): a replay reads exactly these. */
+  rowIds?: number[];
+  /** The record held picked rows that could not be read: the replay refuses rather than widen. */
+  unreadable?: true;
+};
 
 export type RangeReplay =
   | { ok: true; patch: Pick<AnalysisSelectionItem, "range" | "rowRange" | "rowIds"> }
@@ -25,9 +32,13 @@ export function recordedRange(value: unknown): RecordedRange | null {
   if (!value || typeof value !== "object") return null;
   const pair = (v: unknown): [number, number] | undefined =>
     Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && Number.isFinite(n)) ? [v[0], v[1]] : undefined;
-  const { x, rows } = value as { x?: unknown; rows?: unknown };
-  const out: RecordedRange = { ...(pair(x) ? { x: pair(x) } : {}), ...(pair(rows) ? { rows: pair(rows) } : {}) };
-  return out.x || out.rows ? out : null;
+  const { x, rows, rowIds } = value as { x?: unknown; rows?: unknown; rowIds?: unknown };
+  const ids = Array.isArray(rowIds) && rowIds.length > 0 && rowIds.every((n) => Number.isInteger(n) && n >= 0) ? [...(rowIds as number[])].sort((a, b) => a - b) : undefined;
+  const out: RecordedRange = {
+    ...(pair(x) ? { x: pair(x) } : {}), ...(pair(rows) ? { rows: pair(rows) } : {}), ...(ids ? { rowIds: ids } : {}),
+    ...(rowIds !== undefined && !ids ? { unreadable: true as const } : {}),
+  };
+  return out.x || out.rows || out.rowIds || out.unreadable ? out : null;
 }
 
 /** The range to reopen a tool on for `recorded` over `ds`, or why it cannot be replayed.
@@ -36,9 +47,13 @@ export function analysisRangeReplay(ds: Dataset, recorded: RecordedRange, xKey: 
   const range = recorded.x ? { lo: recorded.x[0], hi: recorded.x[1], source: "typed" as const } : null;
   const rowRange = recorded.rows ? { from: recorded.rows[0], to: recorded.rows[1] } : null;
   const no = (why: string): RangeReplay => ({ ok: false, reason: `The saved ${words.noun} cannot be replayed: ${why}` });
+  if (recorded.unreadable) return no("its picked rows could not be read.");
   const shape = fitRangeShapeRefusal({ range, rowRange }, ds.data.time.length, words.noun);
   if (shape) return no(shape);
-  const points = analysisSubsetRows(ds, { rowIds: null, range, rowRange, xKey }).length;
+  const rowIds = recorded.rowIds ?? null;
+  const offSheet = rowIds?.find((row) => row >= ds.data.time.length);
+  if (offSheet !== undefined) return no(`the picked row ${offSheet + 1} is not on the worksheet (${ds.data.time.length.toLocaleString()} rows).`);
+  const points = analysisSubsetRows(ds, { rowIds, range, rowRange, xKey }).length;
   const few = tooFewPoints(points, words.min, words.noun, "points");
-  return few ? no(few) : { ok: true, patch: { range, rowRange, rowIds: null } };
+  return few ? no(few) : { ok: true, patch: { range, rowRange, rowIds } };
 }

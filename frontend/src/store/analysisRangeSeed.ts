@@ -29,12 +29,19 @@ export const RANGE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /** Drop the pre-picked range and rows from a fresh capture, then carry the user's
- *  own range over from the selection it replaces. */
-export function applyRangePolicy(fresh: AnalysisSelection, held: AnalysisSelection | null): void {
+ *  own range over from the selection it replaces. An X range is in the units of the
+ *  X column it was set against: when the plot's X column changed it is dropped (never
+ *  read against another column) and the worksheet's name is returned so the caller
+ *  can say so. A row range and picked rows are rows, so they survive. */
+export function applyRangePolicy(fresh: AnalysisSelection, held: AnalysisSelection | null): string[] {
+  const dropped: string[] = [];
   for (const item of fresh.items) {
     const before = held?.items.find((entry) => entry.datasetId === item.datasetId);
-    item.range = before?.range ?? null;
+    const xChanged = !!before?.range && before.xKey !== item.xKey;
+    item.range = xChanged ? null : before?.range ?? null;
+    if (xChanged) dropped.push(item.datasetId);
     item.rowIds = before?.rowIds ?? null;
     if (before?.rowRange) item.rowRange = before.rowRange; // absent stays absent (a palette-opened tool offers the worksheet's range)
   }
+  return dropped;
 }

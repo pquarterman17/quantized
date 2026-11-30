@@ -339,6 +339,13 @@ def apply_corrections(
         # using the canonical processing-layer spelling internally.
         if method == "savgol":
             method = "savitzky-golay"
+        # A Savitzky-Golay window longer than the data was silently clamped (the values came
+        # back unsmoothed and the run read "completed"); refuse it with the reason instead.
+        if method == "savitzky-golay" and 2 * win + 1 > values.shape[0]:
+            raise ValueError(
+                f"Savitzky-Golay window ({2 * win + 1} points) is longer than the data "
+                f"({values.shape[0]} points): use a smaller smoothing window"
+            )
         poly_order = params.get("smoothPolyOrder", 2)
         if isinstance(poly_order, bool) or not isinstance(poly_order, int):
             raise ValueError("smoothPolyOrder must be a non-negative integer")

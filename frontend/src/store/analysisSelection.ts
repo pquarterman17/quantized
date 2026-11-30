@@ -131,7 +131,10 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
   // its own items (same identity), so an effect keyed on the selected item does not re-run.
   const held = useAnalysisSelection.getState();
   const mine = toolSelectionOf(held, toolId);
-  if (RANGE_TOOLS.has(toolId) && source === "tool-default") applyRangePolicy(selection, mine);
+  if (RANGE_TOOLS.has(toolId) && source === "tool-default") {
+    const dropped = applyRangePolicy(selection, mine);
+    if (dropped.length) state.setStatus("The X range was cleared: the plot's X column changed, so it no longer means the same values. Set it again on the new X.");
+  }
   // A re-seed the plot drives (source "tool-default") must not silently drop a
   // row range the user set on this tool: carry it onto the same worksheet.
   // Explicit re-seeds (Refresh, Analysis Center, a worksheet handoff) start clean.
