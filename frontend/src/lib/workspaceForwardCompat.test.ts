@@ -748,7 +748,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt"]);
+    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -880,7 +880,7 @@ function populate(ws: LoadedWorkspace): void {
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true };
-  const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true };
+  const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
   const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } } };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];
