@@ -92,8 +92,9 @@ export function paretoGeometry(r: ParetoSeries, table = false): ParetoGeometry {
 }
 
 /** One category label per row of `data` (the category column's text, as every other Stat plot
- *  labels a level) and, for a sum, the value column's number; rows with no category drop out. */
-export function paretoRows(data: DataStruct, catCol: number, valueCol: number | null): { labels: string[]; values: number[] | null } {
+ *  labels a level) and, for a sum, the value column's number; rows with no category drop out.
+ *  `leftOut` counts those rows, except a row that has no value either (a sum's blank cell: nothing is lost). */
+export function paretoRows(data: DataStruct, catCol: number, valueCol: number | null): { labels: string[]; values: number[] | null; leftOut: number } {
   const col = (c: number) => (c < 0 ? data.time : data.values.map((r) => r[c]));
   const by = col(catCol);
   const levels = categoryLevels(data, catCol);
@@ -102,13 +103,17 @@ export function paretoRows(data: DataStruct, catCol: number, valueCol: number | 
   const val = valueCol == null ? null : col(valueCol);
   const labels: string[] = [];
   const values: number[] = [];
+  let leftOut = 0;
   by.forEach((code, i) => {
     const name = names.get(code);
-    if (name === undefined) return;
+    if (name === undefined) {
+      if (!val || Number.isFinite(val[i])) leftOut += 1;
+      return;
+    }
     labels.push(name);
     if (val) values.push(val[i]);
   });
-  return { labels, values: val ? values : null };
+  return { labels, values: val ? values : null, leftOut };
 }
 
 /** Why `col` cannot be the value of a summed Pareto, or null. A text category is stored as level codes

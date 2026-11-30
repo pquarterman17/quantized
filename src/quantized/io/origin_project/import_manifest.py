@@ -49,6 +49,7 @@ from quantized.io.origin_project.opju_marginal import apply_marginal
 from quantized.io.origin_project.opju_marginal_bins import apply_marginal_bins
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
+from quantized.io.origin_project.opju_pareto import apply_pareto
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
@@ -90,6 +91,9 @@ def origin_figures_and_fidelity(
             raw_figs = omit_unsaved_curves(
                 extract_figures_opju(raw), books, _connector_books(primary)
             )
+            # a proven Origin Pareto page (two layers over a derived sheet) is
+            # one Pareto-tagged figure, before its text-X curve is dropped below
+            raw_figs = apply_pareto(raw_figs, books)
             # curves re-bound to a sheet the import did not produce are
             # omitted + diagnosed, not left for the frontend to skip silently
             raw_figs = unbound_rebinds(raw_figs, books)

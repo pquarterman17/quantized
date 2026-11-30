@@ -17,12 +17,17 @@ import pandas as pd
 from quantized.calc.encoding_text import append_text_factors
 from quantized.datastruct import DataStruct
 
-FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "wire" / "text_group_short.json").read_text("utf-8"))
+FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "wire" / "text_group_short.json").read_text("utf-8")
+)
 
 
 def _padded() -> pd.Series:
     cells = [*FIXTURE["cells"], *([None] * (FIXTURE["rows"] - len(FIXTURE["cells"])))]
-    clean = [None if c is None or str(c).strip().lower() in ("", "nan") else str(c).strip() for c in cells]
+    clean = [
+        None if c is None or str(c).strip().lower() in ("", "nan") else str(c).strip()
+        for c in cells
+    ]
     return pd.Series(clean, dtype=object)
 
 
