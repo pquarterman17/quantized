@@ -43,7 +43,7 @@ const ds: Dataset = {
     },
   },
 };
-const curve: OriginCurve = { book: "Specimen@2", x: "A", y: "B", plotType: "pareto" };
+const curve: OriginCurve = { book: "Specimen@2", x: "A", y: "B", plotType: "pareto", xRecorded: true };
 const entry = (id: string, curves: OriginCurve[], extra: Record<string, unknown> = {}) => ({
   id, stem: "P", datasetId: "d2", siblingIds: ["d2"],
   figure: { name: id, x_from: 0.5, x_to: 5.5, x_log: false, y_from: 0, y_to: 97, y_log: false, n_curves: curves.length, annotations: [] as string[], curves, ...extra },

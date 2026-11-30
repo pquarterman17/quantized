@@ -97,6 +97,25 @@ describe("Pareto in the Statistics stage", () => {
     }
   });
 
+  it("Export sends the format chosen beside it (PDF by default), and a summed table's request names its column (U1, C1)", async () => {
+    render(<StatStage />);
+    await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
+    const format = screen.getByRole("combobox", { name: "export format" });
+    expect([...format.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["PDF", "SVG", "PNG"]);
+    expect(format).toHaveValue("pdf");
+    for (const fmt of ["svg", "png"]) {
+      await userEvent.selectOptions(format, fmt);
+      await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+      await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(fmt === "svg" ? 1 : 2));
+      expect(vi.mocked(exportStatplotFigure).mock.calls.at(-1)?.[0].fmt).toBe(fmt);
+    }
+    await userEvent.click(screen.getByRole("radio", { name: "Sum of" }));
+    await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(3));
+    expect(vi.mocked(exportStatplotFigure).mock.calls[2][0].dist3).toMatchObject({ count: false, value_label: "cost" });
+  });
+
   it("offers only numeric columns to Sum of, and refuses a text column on screen", async () => {
     // "kind" is a text category stored as level codes: the value list leaves it out.
     render(<StatStage />);

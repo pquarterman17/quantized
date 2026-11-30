@@ -72,7 +72,8 @@ export function cellText(x: number): string {
   return s === "" || s === "-0" ? "0" : s;
 }
 
-export function paretoGeometry(r: ParetoSeries, table = false): ParetoGeometry {
+/** `valueLabel`: the summed column's name, the table's first row when summing (a count says "Count"; none says "Sum"). */
+export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: string): ParetoGeometry {
   const half = BAR_WIDTH / 2;
   const geo: ParetoGeometry = {
     x_domain: [-0.5, r.values.length - 0.5],
@@ -83,7 +84,7 @@ export function paretoGeometry(r: ParetoSeries, table = false): ParetoGeometry {
   };
   if (table) {
     geo.table = {
-      rows: [r.kind === "count" ? "Count" : "Sum", "Percent", "Cum %"],
+      rows: [r.kind === "count" ? "Count" : valueLabel || "Sum", "Percent", "Cum %"],
       columns: r.labels,
       cells: [r.values, r.percent, r.cumulative].map((col) => col.map(cellText)),
     };

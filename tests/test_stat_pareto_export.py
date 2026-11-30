@@ -70,3 +70,16 @@ def test_the_table_is_under_the_axis_and_the_x_title_under_the_table() -> None:
     assert box.y1 <= axes_bottom + 1  # the table starts at the axis: its header row is the names
     assert title.y1 <= box.y0 + 1  # and the x title is clear of every table row
     assert title.y0 > 0  # inside the figure
+
+
+@pytest.mark.parametrize("name", ["Cost $x^$ now", "Cost $m$ and $n$", "n" * 400])
+def test_the_table_row_name_is_plain_text_at_any_length(name: str) -> None:
+    """Bug hunt 31: the table's first row (the summed column's name) is sanitised like the
+    categories, so a ``$`` never reaches mathtext; and a name past 120 characters still exports."""
+    r = _post(_req(table=True, value_label=name))
+    assert r.status_code == 200, r.text[:200]
+
+
+def test_the_value_label_is_still_bounded() -> None:
+    """The cases above go through the validated field: a name past the bound is refused."""
+    assert _post(_req(table=True, value_label="n" * 1001)).status_code == 422

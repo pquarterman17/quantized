@@ -80,6 +80,25 @@ def test_the_origin_specimen_numbers() -> None:
     assert geo["y_domain"] == [0.0, 97.0]  # the left axis ends at the total, as Origin's 0..97
 
 
+def test_table_first_row_names_the_summed_column() -> None:
+    """C1: a summed table's first row is the value column's name (Origin's "Count" column stays
+    "Count" when summed); a counted one says "Count"; no name says "Sum"."""
+    res = pareto_series(["a", "a", "b"], [2.0, 3.0, 1.0])
+    rows = lambda **kw: pareto_geometry(res, True, **kw)["table"]["rows"]  # noqa: E731
+    assert rows(value_label="Score") == ["Score", "Percent", "Cum %"]
+    assert rows() == ["Sum", "Percent", "Cum %"]
+    assert pareto_geometry(pareto_series(["a"]), True, "Score")["table"]["rows"][0] == "Count"
+
+
+def test_export_table_row_carries_the_value_column_name() -> None:
+    req = FIX["sum"]["request"]
+    r = client.post("/api/export/statplot-figure", json=req)
+    assert r.status_code == 200, r.text
+    texts = [t.text for t in ET.fromstring(r.text).iter() if t.text]
+    # the Y axis title and the table's first row, as the screen draws it
+    assert texts.count("value") == 2 and "Sum" not in texts
+
+
 def test_geometry_layout() -> None:
     geo = pareto_geometry(pareto_series(["a", "a", "b"]))
     assert geo["x_domain"] == [-0.5, 1.5]
@@ -114,7 +133,10 @@ def test_fixture_response_and_geometry(case: str) -> None:
     req = FIX[case]["request"]
     res = pareto_series(req["labels"], req["data"] or None)
     _close(res, FIX[case]["response"])
-    _close(pareto_geometry(res, req["dist3"]["table"]), FIX[case]["geometry"])
+    _close(
+        pareto_geometry(res, req["dist3"]["table"], req["dist3"].get("value_label")),
+        FIX[case]["geometry"],
+    )
 
 
 def _ids(text: str) -> set[str]:
@@ -141,3 +163,20 @@ def test_export_refusals() -> None:
     assert post({**req, "labels": None}) == 422
     neg = [-1.0, *req["data"][1:]]
     assert post({**req, "data": neg}) == 422
+
+
+def _refusal(colour: str) -> str:
+    req = FIX["sum"]["request"]
+    body = {**req, "dist3": {**req["dist3"], "bar_color": colour}}
+    r = client.post("/api/export/statplot-figure", json=body)
+    assert r.status_code == 422, r.text
+    return r.text
+
+
+def test_colour_refusal_says_what_the_value_is() -> None:
+    """C2: a string that is not a colour says so; the oklch note is only for a CSS function."""
+    plain = _refusal("red-ish")
+    assert "bar_color" in plain and "is not a colour" in plain and "oklch" not in plain
+    css = _refusal("oklch(0.7 0.1 200)")
+    assert "bar_color" in css and "CSS function like oklch(...)" in css
+    assert "is not a colour" not in css

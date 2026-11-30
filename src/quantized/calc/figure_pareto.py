@@ -7,6 +7,7 @@ Artists carry gids (``pareto-bar-<k>``, ``pareto-line``, ``pareto-table``) for t
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -23,6 +24,9 @@ TABLE_ROW_FRACTION = 0.07
 TITLE_GAP = 0.02
 
 
+_CSS_FUNCTION = re.compile(r"^\s*[A-Za-z][\w-]*\(.*\)\s*$")
+
+
 def check_pareto_colors(opts: Mapping[str, Any]) -> None:
     """Refuse a colour matplotlib cannot read, naming the field (not matplotlib's own text)."""
     with heavy_imports("matplotlib.colors"):
@@ -30,10 +34,15 @@ def check_pareto_colors(opts: Mapping[str, Any]) -> None:
     for field in ("bar_color", "line_color"):
         value = opts.get(field)
         if value and not is_color_like(value):
-            raise ValueError(
-                f"{field} must be a colour such as #rrggbb, got {value!r} "
-                "(a CSS function like oklch(...) cannot be read; send a hex colour)"
+            # only an actual CSS function (oklch(...), color-mix(...)) gets the CSS note: any other
+            # string (a typo, "red-ish") is simply not a colour
+            css = isinstance(value, str) and _CSS_FUNCTION.match(value) is not None
+            note = (
+                "a CSS function like oklch(...) cannot be read; send a hex colour"
+                if css
+                else f"{value!r} is not a colour"
             )
+            raise ValueError(f"{field} must be a colour such as #rrggbb ({note})")
 
 
 def draw_pareto(
@@ -54,7 +63,10 @@ def draw_pareto(
     if not count and len(data) != len(labels):
         raise ValueError("a Pareto chart of values needs one value per row")
     res = pareto_series(labels, None if count else data)
-    geo = pareto_geometry(res, bool(opts.get("table", False)))
+    # The table's first row names the summed column: plain text, like the category names.
+    value_label = opts.get("value_label")
+    row_name = None if count or not value_label else safe_mathtext_label(str(value_label))
+    geo = pareto_geometry(res, bool(opts.get("table", False)), row_name)
     bar_color = opts.get("bar_color") or "C0"
     line_color = opts.get("line_color") or "C3"
     for k, (x0, x1, y0, y1) in enumerate(geo["bars"]):

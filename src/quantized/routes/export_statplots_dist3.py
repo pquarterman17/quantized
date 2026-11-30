@@ -135,7 +135,8 @@ class ParetoOptions(BaseModel):
     # The summed column is a text category (its values are level codes): refused with the reason,
     # the same one the screen gives (`lib/statPareto.paretoValueRefusal`). `value_label` names it.
     value_categorical: bool = False
-    value_label: str | None = Field(default=None, max_length=120)
+    # A column name: the screen draws any length.
+    value_label: str | None = Field(default=None, max_length=1000)
 
 
 class QQOptions(BaseModel):
