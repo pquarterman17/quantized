@@ -35,6 +35,9 @@ const stack = (plotType: "stacked_area" | "stacked_bar"): OriginCurve[] =>
   ["B", "C", "D"].map((y) => ({ book: "Book1", x: "A", y, plotType, color: "#336699" }));
 const hist = (...ys: string[]): OriginCurve[] => ys.map((y) => ({ book: "Book1", x: "", y, plotType: "histogram" }));
 
+const rowless = (plotType: "half_violin" | "paired", ...ys: string[]): OriginCurve[] =>
+  ys.map((y) => ({ book: "Book1", x: "", y, plotType }));
+
 const entry = (id: string, curves: OriginCurve[]) => ({
   id, stem: "P", datasetId: "d1", siblingIds: ["d1"],
   figure: { name: id, x_from: 0, x_to: 4, x_log: false, y_from: 0, y_to: 60, y_log: false, n_curves: curves.length, annotations: [] as string[], curves },
@@ -49,6 +52,8 @@ beforeEach(() => {
       entry("area", stack("stacked_area")),
       entry("bar", stack("stacked_bar")),
       entry("hist", hist("B", "C", "D")),
+      entry("half", rowless("half_violin", "B", "C")),
+      entry("pair", rowless("paired", "B", "C")),
     ],
   });
 });
@@ -77,5 +82,23 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(s.statPicks.mode).toBe("histogram");
     expect(s.statPicks.cols?.value).toEqual([0, "B"]);
     expect(s.statPicks.histCols).toEqual([1, 2]);
+  });
+
+  it("a half violin page opens the Stat Stage half violin, one half per column", () => {
+    useApp.getState().applyOriginFigure("half");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks).toMatchObject({ mode: "sideviolin", violinSide: "half" });
+    expect(s.statPicks.cols?.value).toEqual([0, "B"]);
+    expect(s.statPicks.cols?.group).toBeNull();
+    expect(s.yKeys).toEqual([0, 1]); // the two plotted columns are the two halves
+  });
+
+  it("a before-after page opens the Stat Stage paired plot, B before C", () => {
+    useApp.getState().applyOriginFigure("pair");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks).toMatchObject({ mode: "paired", pairedCi: false, histCols: [1] });
+    expect(s.statPicks.cols?.value).toEqual([0, "B"]);
   });
 });
