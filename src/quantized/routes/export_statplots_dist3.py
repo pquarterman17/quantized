@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
+from quantized.calc.figure_qq import QQ_KINDS
 from quantized.calc.statplots_breaks import breaks_apply, x_break_refusal
 from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.heavy_import import heavy_imports
@@ -137,6 +138,18 @@ class ParetoOptions(BaseModel):
     value_label: str | None = Field(default=None, max_length=120)
 
 
+class QQOptions(BaseModel):
+    """``kind="qq"``: which axis carries the sample, the reference line and the opt-in confidence
+    band (``calc.statplots_qq``; the numbers come from the screen's own ``qq_plot``, so one
+    predicate refuses a bad combination for both)."""
+
+    type: Literal["qq"]
+    orientation: Literal["theory", "data"] = "theory"  # "data": the sample on X
+    line: Literal["ls", "quartile", "moment"] = "ls"
+    band: Literal["order", "wald"] | None = None
+    level: float = Field(default=0.95, allow_inf_nan=False)
+
+
 class StackOptions(BaseModel):
     """``kind="histogram"`` of several columns: stack the series on the shared bins."""
 
@@ -179,19 +192,25 @@ class RidgePanelOptions(BaseModel):
 
 Dist3Options = Annotated[
     SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
-    | RidgePanelOptions,
+    | RidgePanelOptions | QQOptions,
     Field(discriminator="type"),
 ]
 
 Dist3Model = (
     SideViolinOptions | PairedOptions | LollipopOptions | ParetoOptions | StackOptions
-    | RidgePanelOptions
+    | RidgePanelOptions | QQOptions
 )
 _KIND = {"sideviolin": "sideviolin", "paired": "paired", "lollipop": "lollipop", "pareto": "pareto",
-         "stack": "histogram", "ridgeline": "ridgeline"}
+         "stack": "histogram", "ridgeline": "ridgeline", "qq": "qq"}
 # Kinds whose ``data`` is a list of lists (one per group / column).
 LISTED_KINDS = ("box", "violin", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired",
                 "lollipop")
+
+
+def _kind_fits(option_type: str, kind: str) -> bool:
+    """One predicate: the options of ``option_type`` belong to ``kind`` (a Q-Q's also to the
+    ``probability`` kind, as ``calc.figure_statplots`` accepts them there)."""
+    return kind in QQ_KINDS if option_type == "qq" else _KIND[option_type] == kind
 
 
 def check_dist_options(
@@ -212,14 +231,14 @@ def check_dist_options(
         return "the options of a faceted plot ride on each panel"
     if (marginal and kind != "marginal") or (ridgeline and kind != "ridgeline"):
         return "options do not match the plot kind"
-    if dist3 is not None and _KIND[dist3.type] != kind:
+    if dist3 is not None and not _kind_fits(dist3.type, kind):
         return "options do not match the plot kind"
     for f in facets or ():
         if kind == "marginal" and f.marginal is None:
             return f"panel {f.label!r} needs its marginal options"
         if kind != "marginal" and f.marginal is not None:
             return f"the options of panel {f.label!r} do not match the plot kind"
-        if f.dist3 is not None and _KIND[f.dist3.type] != kind:
+        if f.dist3 is not None and not _kind_fits(f.dist3.type, kind):
             return f"the options of panel {f.label!r} do not match the plot kind"
     return None
 

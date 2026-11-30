@@ -21,6 +21,7 @@ export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigu
 import type { StatPicks } from "./plotviewSanitize";
 import { figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
+import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { statColRefs, type StatCols } from "./statPicks";
 import type {
@@ -166,6 +167,7 @@ export function figureStatState(
   if (mode === "marginal") {
     return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure) : {};
   }
+  if (mode === "qq") return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? qqStatState(curves[0], ds, letters, figure) : {};
   if (mode === "pareto") return curves.length === 1 ? paretoStatState(curves[0], ds, letters, figure) : {};
   const stat = mode === "half_violin" ? "sideviolin" : mode; // Origin's half violin = the stage's half side violin
   if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired" && stat !== "ridgeline") return {};

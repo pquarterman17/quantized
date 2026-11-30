@@ -11,6 +11,7 @@ import { Select } from "../primitives";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import HistColumnsPicker from "./HistColumnsPicker";
+import StatQQControls from "./StatQQControls";
 import { BIN_RULES, DISTRIBUTIONS } from "./useStatStage";
 import type { StatStageState } from "./useStatStageTypes";
 
@@ -69,13 +70,16 @@ export default function StatDistControls({ st }: { st: StatStageState }) {
         <Select options={columnOptions} value={String(st.valueCol)} onChange={(e) => st.setValueCol(Number(e.target.value))} />
       </Picker>
       {mode === "qq" && (
-        <Picker label="dist">
-          <Select
-            options={DISTRIBUTIONS.map((d) => ({ value: d, label: d }))}
-            value={st.dist}
-            onChange={(e) => st.setDist(e.target.value)}
-          />
-        </Picker>
+        <>
+          <Picker label="dist">
+            <Select
+              options={DISTRIBUTIONS.map((d) => ({ value: d, label: d }))}
+              value={st.dist}
+              onChange={(e) => st.setDist(e.target.value)}
+            />
+          </Picker>
+          <StatQQControls st={st} />
+        </>
       )}
       {mode === "histogram" && (
         <>

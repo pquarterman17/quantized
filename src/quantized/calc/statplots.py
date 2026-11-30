@@ -26,6 +26,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc.statplots_qq import band_edges, check_qq_options, reference_line
+
 __all__ = [
     "ERROR_BAR_KINDS",
     "box_stats",
@@ -237,6 +239,9 @@ def qq_plot(
     data: NDArray[np.float64] | list[float],
     *,
     dist: str = "norm",
+    line: str = "ls",
+    band: str | None = None,
+    level: float = 0.95,
 ) -> dict[str, Any]:
     """Quantile-quantile / probability-plot coordinates against ``dist``.
 
@@ -245,7 +250,13 @@ def qq_plot(
     positions. Fits a reference line by least squares; for a perfect fit the
     points fall on it. ``dist`` is any location-scale ``scipy.stats``
     continuous distribution name (``norm``, ``logistic``, ``laplace``, ...).
+
+    Opt-in (``calc.statplots_qq``): ``line`` picks the reference line (``ls`` as
+    above, ``quartile`` or ``moment``) and ``band`` adds a pointwise confidence
+    band at ``level`` (``order`` statistics, or Origin's normal-theory ``wald``);
+    the response then carries ``line`` and ``band`` (absent by default).
     """
+    check_qq_options(dist, line, band, level)
     v = _finite(data)
     if v.size < 3:
         raise ValueError("qq_plot needs at least 3 finite values")
@@ -257,7 +268,7 @@ def qq_plot(
     ordered = np.sort(v)
     theo = np.asarray(rv.ppf(_blom_positions(v.size)), dtype=float)
     slope, intercept, r, _, _ = sps.linregress(theo, ordered)
-    return {
+    out: dict[str, Any] = {
         "theoretical_quantiles": [float(x) for x in theo],
         "sample_quantiles": [float(x) for x in ordered],
         "slope": float(slope),
@@ -266,6 +277,17 @@ def qq_plot(
         "dist": dist,
         "n": int(v.size),
     }
+    if line != "ls":
+        out["slope"], out["intercept"] = reference_line(theo, ordered, rv, line)
+        out["line"] = line
+    if band is not None:
+        lower, upper, axis = band_edges(
+            theo, ordered, rv, out["slope"], out["intercept"], band, level
+        )
+        out["band"] = {
+            "method": band, "level": float(level), "lower": lower, "upper": upper, "axis": axis,
+        }
+    return out
 
 
 # An explicit histogram bin count above this is a typo (or a 8 GB allocation).

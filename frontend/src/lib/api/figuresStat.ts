@@ -153,6 +153,7 @@ export interface StatplotFigureSpec {
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string }
     | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | { type: "qq"; orientation: "theory" | "data"; line: "ls" | "quartile" | "moment"; band?: "order" | "wald"; level?: number }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean }
     | null;
 }

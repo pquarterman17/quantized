@@ -1,7 +1,9 @@
-// The Stat Stage's Q-Q canvas: the sample quantiles against the theoretical ones, with the fitted
-// reference line. Split out of `statRender.ts` (its ceiling).
+// The Stat Stage's Q-Q canvas: the sample quantiles against the theoretical ones, with the reference
+// line and (opt-in) the confidence band, either way round. Split out of `statRender.ts` (its ceiling).
+// The vertices come from `qqGeometry` (`lib/statQQOpts`), the twin of the export's `calc/figure_qq.py`.
 
 import { finiteDomain } from "../../lib/statstage";
+import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 
@@ -13,32 +15,40 @@ export function drawQQ(
   muted: string,
 ) {
   if (!d.theo.length) return;
-  const xDomain = finiteDomain([d.theo]);
-  const lineVals: [number, number] = [
-    d.slope * xDomain[0] + d.intercept,
-    d.slope * xDomain[1] + d.intercept,
-  ];
-  const yDomain = finiteDomain([d.obs, lineVals]);
-  drawNumericXAxis(ctx, rect, xDomain, `Theoretical quantiles (${d.dist})`, ink, muted);
-  drawValueAxis(ctx, rect, yDomain, `Sample quantiles (${d.valueLabel})`, ink, muted);
+  // the line runs the whole padded theoretical axis, as it always has on screen
+  const g = qqGeometry({ ...d, span: finiteDomain([d.theo]) });
+  const all = [g.points, g.line, ...(g.lower && g.upper ? [g.lower, g.upper] : [])].flat();
+  const xDomain = finiteDomain([all.map((v) => v[0])]);
+  const yDomain = finiteDomain([all.map((v) => v[1])]);
+  const theory = `Theoretical quantiles (${d.dist})`;
+  const sample = `Sample quantiles (${d.valueLabel})`;
+  const onX = d.orientation === "data";
+  drawNumericXAxis(ctx, rect, xDomain, onX ? sample : theory, ink, muted);
+  drawValueAxis(ctx, rect, yDomain, onX ? theory : sample, ink, muted);
 
   const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * rect.h;
+  const stroke = (vs: Vertex[], dash: number[]) => {
+    ctx.strokeStyle = muted;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    vs.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
 
-  ctx.strokeStyle = muted;
-  ctx.lineWidth = 1;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  ctx.moveTo(sx(xDomain[0]), sy(lineVals[0]));
-  ctx.lineTo(sx(xDomain[1]), sy(lineVals[1]));
-  ctx.stroke();
-  ctx.setLineDash([]);
+  stroke(g.line, [5, 4]);
+  if (g.lower && g.upper) {
+    stroke(g.lower, [2, 3]);
+    stroke(g.upper, [2, 3]);
+  }
 
   const color = seriesColor(0);
   ctx.fillStyle = color;
-  for (let i = 0; i < d.theo.length; i++) {
+  for (const [x, y] of g.points) {
     ctx.beginPath();
-    ctx.arc(sx(d.theo[i]), sy(d.obs[i]), 2.5, 0, 2 * Math.PI);
+    ctx.arc(sx(x), sy(y), 2.5, 0, 2 * Math.PI);
     ctx.fill();
   }
 }
