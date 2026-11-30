@@ -242,21 +242,6 @@ export function statsViolin(
   return postJSON("/api/statplots/violin", { data, bw_method: bwMethod, n_points: nPoints, cut });
 }
 
-export interface QQResponse {
-  theoretical_quantiles: number[];
-  sample_quantiles: number[];
-  slope: number;
-  intercept: number;
-  r_squared: number;
-  dist: string;
-  n: number;
-}
-
-/** Quantile-quantile / probability-plot coordinates against a distribution. */
-export function statsQQ(data: number[], dist = "norm"): Promise<QQResponse> {
-  return postJSON("/api/statplots/qq", { data, dist });
-}
-
 /** Standard OLS mean-response confidence band, or (`interval:"prediction"`)
  *  a new-observation prediction band (JMP_GAP J3 residual) — one
  *  `calc.stats_band.polynomial_confidence_band` call, present on

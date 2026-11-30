@@ -7,7 +7,7 @@ matplotlib export path.
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -76,13 +76,21 @@ def violin_route(req: ViolinRequest) -> dict[str, Any]:
 class QQRequest(BaseModel):
     data: list[float]
     dist: str = "norm"
+    # Opt-in (calc.statplots_qq): the reference line and a confidence band; the defaults
+    # are the least-squares line and no band. A bad combination is a 422 from the calc.
+    line: Literal["ls", "quartile", "moment"] = "ls"
+    band: Literal["order", "wald"] | None = None
+    level: float = Field(default=0.95, allow_inf_nan=False)
 
 
 @router.post("/qq")
 def qq_route(req: QQRequest) -> dict[str, Any]:
     """Quantile-quantile / probability-plot coordinates against a distribution."""
     try:
-        return _wrap(qq_plot(np.asarray(req.data, dtype=float), dist=req.dist))
+        return _wrap(qq_plot(
+            np.asarray(req.data, dtype=float), dist=req.dist, line=req.line, band=req.band,
+            level=req.level,
+        ))
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

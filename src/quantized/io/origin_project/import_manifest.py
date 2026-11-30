@@ -50,6 +50,7 @@ from quantized.io.origin_project.opju_marginal_bins import apply_marginal_bins
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
 from quantized.io.origin_project.opju_pareto import apply_pareto
+from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
@@ -113,6 +114,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_titles(raw_figs, raw, books)
             # ... and its strips' decoded bin width (opju_marginal_bins)
             raw_figs = apply_marginal_bins(raw_figs, raw, books)
+            # a normal Q-Q page: one qq plot with Origin's line, band and axes (opju_qq)
+            raw_figs = apply_qq(raw_figs, books)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven

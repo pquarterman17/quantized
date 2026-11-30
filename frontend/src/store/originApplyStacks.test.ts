@@ -62,6 +62,9 @@ beforeEach(() => {
       entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal", xRecorded: true }]),
       withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
       withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 } }),
+      withFig(entry("qq", [{ book: "Book1", x: "", y: "C", plotType: "qq" }]), { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } }),
+      entry("qqBare", [{ book: "Book1", x: "", y: "D", plotType: "qq" }]),
+      entry("qqNoCol", [{ book: "Book1", x: "", y: "Z", plotType: "qq" }]),
     ],
   });
 });
@@ -151,6 +154,25 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     useApp.setState({ statMode: false, statPicks: {} });
     useApp.getState().applyOriginFigure("marg3");
     expect(useApp.getState().statPicks.mode).not.toBe("marginal");
+  });
+});
+
+describe("a normal Q-Q page (F-170)", () => {
+  it("opens the Stat Stage Q-Q of its column with Origin's axis, line and band", () => {
+    useApp.getState().applyOriginFigure("qq");
+    const s = useApp.getState();
+    expect(s.statMode).toBe(true);
+    expect(s.statPicks).toMatchObject({ mode: "qq", dist: "norm", dist2Extra: { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } } });
+    expect(s.statPicks.cols?.value).toEqual([1, "C"]);
+  });
+
+  it("a page without the options opens the plain Q-Q; a column the book lacks is not opened", () => {
+    useApp.getState().applyOriginFigure("qqBare");
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "qq" });
+    expect(useApp.getState().statPicks.dist2Extra).toBeUndefined();
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("qqNoCol");
+    expect(useApp.getState().statPicks.mode).not.toBe("qq");
   });
 });
 

@@ -115,16 +115,8 @@ def test_realdata_marginal_specimen_is_one_marginal_plot() -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_qq_reference_and_bands_stay_lines() -> None:
-    """Q-Q (F-148): quantized's Q-Q draws a least-squares line and has no
-    confidence band, while Origin's reference line and Lower / Upper Percentiles
-    are separate curves (oracle: plot 200) in z units against data-unit points.
-    Nothing is mapped: the four curves import as before."""
+def test_realdata_qq_page_is_no_longer_four_lines() -> None:
+    """Q-Q (F-148, mapped in F-170 by ``opju_qq``): the page is ONE qq figure now; its anchors are
+    in ``test_io_origin_opju_qq.py``."""
     (fig,) = [f for f in _figures(_specimen("qq")) if f.get("name") == "Graph1"]
-    assert [(c["x"], c["y"], c.get("style")) for c in fig["curves"]] == [
-        ("A", "B", "scatter"),
-        ("C", "D", "line"),
-        ("G", "H", "line"),
-        ("G", "I", "line"),
-    ]
-    assert all("plotType" not in c for c in fig["curves"])
+    assert [c["plotType"] for c in fig["curves"]] == ["qq"]

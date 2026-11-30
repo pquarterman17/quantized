@@ -17,7 +17,8 @@
 // with the analysis view's `rowIds` by `lib/facet.facetSliceRowIds`, the one
 // recipe — so a panel's jitter is the flat plot's, on screen and in export.
 
-import { statsBox, statsHistogram, statsQQ, statsViolin } from "../../lib/api";
+import { statsBox, statsHistogram, statsViolin } from "../../lib/api";
+import type { statsQQ } from "../../lib/api/statsQQ";
 import type { BoxStatWire } from "../../lib/api/stats";
 import type { BarChartData } from "../../lib/barlayout";
 import { buildBarMatrix, seriesStat, withColumnErrors } from "../../lib/barMatrix";
@@ -48,7 +49,7 @@ export interface FacetDraw {
 /** Q-Q mode's draw from a `/api/stats/qq` response. Moved here with
  *  `histogramDraw` (P2.6 box 2) from the hook's effect, which sits on a line
  *  pin: pure response -> draw mapping, no React. */
-export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: string): StatDrawData {
+export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: string, orientation?: "data"): StatDrawData {
   return {
     mode: "qq",
     theo: r.theoretical_quantiles,
@@ -57,6 +58,8 @@ export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: strin
     intercept: r.intercept,
     dist: r.dist,
     valueLabel,
+    ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper, axis: r.band.axis } } : {}),
+    ...(orientation ? { orientation } : {}),
   };
 }
 
