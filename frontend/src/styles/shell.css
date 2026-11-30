@@ -1750,3 +1750,6 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-head-role .role { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-grid-headcell .qzk-col-type { flex: 0 0 auto; margin-right: 4px; width: 4.4em; padding: 0 3px; appearance: none; text-align: right; font-size: var(--type-nano); line-height: 1.3; height: auto; }
 .qzk-sheet-tabs .qz-select.qzk-book-switcher { height: 20px; }
+/* "figures: N" on a collapsed folder/workbook row holding graph pages (components/Library/FigureHint.tsx) */
+.qzk-figure-hint { flex-shrink: 0; background: none; border: 0; padding: 0 4px; color: var(--accent); font-size: 11px; text-decoration: underline dotted; }
+.qzk-figure-hint:hover, .qzk-figure-hint:focus-visible { text-decoration: underline; }

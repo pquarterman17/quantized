@@ -25,7 +25,7 @@ export default function LibraryTreeRow({ row, treeItem, selected, activeId, fold
   const { node, expanded, hasChildren } = row;
   switch (node.kind) {
     case "folder":
-      return <FolderRow folder={node.entity} depth={node.depth} count={folderCounts.get(node.entityId) ?? 0} expanded={expanded} treeItem={treeItem} onFocus={onFocusContainer ? () => onFocusContainer(node) : undefined} />;
+      return <FolderRow folder={node.entity} depth={node.depth} count={folderCounts.get(node.entityId) ?? 0} expanded={expanded} hintNode={node} treeItem={treeItem} onFocus={onFocusContainer ? () => onFocusContainer(node) : undefined} />;
     case "workbook":
       return <WorkbookRow node={node} depth={node.depth} expanded={expanded} hasChildren={hasChildren} treeItem={treeItem} onFocus={onFocusContainer ? () => onFocusContainer(node) : undefined} />;
     case "worksheet":
