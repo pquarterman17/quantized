@@ -153,3 +153,85 @@ def test_route_refuses_nested_axis_facets_and_malformed():
 def test_renderer_refuses_what_the_predicate_refuses():
     with pytest.raises(ValueError, match="available"):
         render_statplot_figure("strip", [[1.0, 2.0], [2.0, 3.0]], inset=INSET)
+
+
+# -- a category plot windows a contiguous run of categories (stat-legends2) ----------------------
+
+CATS = FX["category_windows"]
+
+
+@pytest.mark.parametrize("case", CATS, ids=lambda c: f"{c['kind']}-{c['x']}")
+def test_category_window_rule_matches_the_fixture(case):
+    got = inset_refusal(case["kind"], x=case["x"], domain_x=case["domain"]["x"])
+    assert got == case["message"]
+
+
+def _cat_window(case: dict[str, Any]) -> dict[str, Any]:
+    return {"x": case["x"], "y": [1.0, 3.0], "domain": {"x": case["domain"]["x"], "y": [0.0, 10.0]}, "at": AT, "lines": True}
+
+
+def _cat_request(case: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    n = round(case["domain"]["x"][1] - case["domain"]["x"][0])
+    if case["kind"] == "bar":
+        return "/api/export/categorical-figure", {
+            "groups": [f"g{i}" for i in range(n)], "series": ["s"], "values": [[1.0 + i] for i in range(n)], "fmt": "png",
+            "inset": _cat_window(case),
+        }
+    return URL, {
+        "kind": case["kind"], "data": [[1.0 + i, 2.0 + i, 3.5 + i, 5.0 + i] for i in range(n)],
+        "labels": [f"g{i}" for i in range(n)], "fmt": "png", "inset": _cat_window(case),
+    }
+
+
+@pytest.mark.parametrize("case", [c for c in CATS if c["kind"] != "histogram"], ids=lambda c: f"{c['kind']}-{c['x']}")
+def test_route_draws_or_refuses_a_category_window_with_the_screens_words(case):
+    url, body = _cat_request(case)
+    r = client.post(url, json=body)
+    if case["message"] is None:
+        assert r.status_code == 200, r.text
+    else:
+        assert r.status_code == 422 and r.json()["detail"] == case["message"]
+
+
+def test_a_category_window_is_a_different_picture_than_the_whole_axis():
+    whole = next(c for c in CATS if c["kind"] == "box" and c["run"] == [0, 4])
+    part = next(c for c in CATS if c["kind"] == "box" and c["run"] == [1, 3])
+    a = client.post(URL, json=_cat_request(whole)[1]).content
+    b = client.post(URL, json=_cat_request(part)[1]).content
+    assert a != b
+
+
+@pytest.mark.parametrize("case", [c for c in CATS if c["run"] and c["kind"] in ("box", "bar")], ids=lambda c: f"{c['kind']}-{c['run']}")
+def test_the_inset_shows_exactly_the_windowed_categories(case):
+    """The magnifier's axes run over the window: the tick marks inside it are the run's categories."""
+    n = round(case["domain"]["x"][1] - case["domain"]["x"][0])
+    first = 1 if case["kind"] == "box" else 0  # category k sits at k + 1 (box, violin) or k (bar)
+    names = [f"g{i}" for i in range(n)]
+    fig, ax = plt.subplots()
+    if case["kind"] == "bar":
+        vals = np.array([[1.0 + i] for i in range(n)])
+
+        def draw(a: Any) -> Any:
+            return _draw_categorical_bars(a, names, ["s"], vals, None, False)
+    else:
+        data = [np.random.default_rng(i).normal(i, 1, 30) for i in range(n)]
+
+        def draw(a: Any) -> Any:
+            return _draw_statplot(a, "box", data, names, "norm", "fd", None, figure_style("default"))
+    draw(ax)
+    spec = {"x": case["x"], "y": [0, 5], "domain": {"x": case["domain"]["x"], "y": [0, 10]}, "at": AT, "lines": True}
+    ins = draw_stat_inset(ax, spec, draw)
+    lo, hi = case["x"]
+    shown = [int(t) for t in ins.get_xticks() if lo <= t <= hi]
+    assert shown == [first + k for k in range(case["run"][0], case["run"][1])]
+    plt.close(fig)
+
+
+def test_the_renderers_refuse_what_the_route_refuses():
+    bad = {**INSET, "x": [1.0, 2.0], "domain": {"x": [0.5, 2.5], "y": [0, 10]}}
+    with pytest.raises(ValueError, match="whole categories"):
+        render_statplot_figure("box", [[1.0, 2.0], [2.0, 3.0]], inset=bad)
+    from quantized.calc.figure_categorical import render_categorical_figure
+
+    with pytest.raises(ValueError, match="whole categories"):
+        render_categorical_figure(["a", "b"], ["s"], [[1.0], [2.0]], inset={**bad, "domain": {"x": [-0.5, 1.5], "y": [0, 3]}})

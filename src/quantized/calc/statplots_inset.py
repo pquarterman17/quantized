@@ -17,24 +17,56 @@ a bar plot at ``x = k`` (``[-0.5, n - 0.5]``), a histogram's X is the data's. ``
 plot's full ``x`` / ``y`` range as the screen draws it (the export sets its axes to it, so the
 two frames agree), ``x`` / ``y`` the magnified window.
 
+A category plot (box, violin, bar) magnifies values and a contiguous run of WHOLE categories: its
+window's ``x`` must run from one category edge of ``domain.x`` to another (``category_window_refusal``,
+the same rule as ``frontend/src/lib/statInsetCategories.ts``); a histogram takes any window.
+
 Pure: no matplotlib, no numpy (the export routes import this at startup).
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-__all__ = ["STAT_INSET_KINDS", "inset_refusal", "validate_stat_inset"]
+__all__ = [
+    "CATEGORY_INSET_KINDS", "CATEGORY_WINDOW_REFUSAL", "STAT_INSET_KINDS", "category_window_refusal",
+    "inset_refusal", "validate_stat_inset",
+]
 
 STAT_INSET_KINDS = ("box", "violin", "histogram", "bar")
+CATEGORY_INSET_KINDS = ("box", "violin", "bar")
+CATEGORY_WINDOW_REFUSAL = (
+    "An inset on a category plot windows whole categories: its x range must run from one "
+    "category's edge to another's, inside the plot."
+)
+_EDGE = 1e-6  # an edge is an integer step from the domain's start, to float noise
+
+
+def category_window_refusal(
+    kind: str, x: Sequence[float] | None, domain_x: Sequence[float] | None
+) -> str | None:
+    """WHY ``x`` is no contiguous run of whole categories of a category plot whose axis spans
+    ``domain_x`` (None: it is one, or ``kind`` takes any window)."""
+    if kind not in CATEGORY_INSET_KINDS or x is None or domain_x is None:
+        return None
+    try:
+        n = float(domain_x[1]) - float(domain_x[0])
+        lo, hi = float(x[0]) - float(domain_x[0]), float(x[1]) - float(domain_x[0])
+    except (TypeError, ValueError, IndexError):
+        return CATEGORY_WINDOW_REFUSAL
+    if not all(math.isfinite(v) and abs(v - round(v)) <= _EDGE for v in (n, lo, hi)):
+        return CATEGORY_WINDOW_REFUSAL
+    return None if n >= 1 and 0 <= round(lo) < round(hi) <= round(n) else CATEGORY_WINDOW_REFUSAL
 
 
 def inset_refusal(
-    kind: str, *, faceted: bool = False, nested: bool = False, broken: bool = False
+    kind: str, *, faceted: bool = False, nested: bool = False, broken: bool = False,
+    x: Sequence[float] | None = None, domain_x: Sequence[float] | None = None,
 ) -> str | None:
-    """WHY a statistics plot draws no inset (None: it does). Checked in this order."""
+    """WHY a statistics plot draws no inset (None: it does). Checked in this order; ``x`` and
+    ``domain_x`` (the window's and the plot's x range) are checked last, for a category plot."""
     if kind not in STAT_INSET_KINDS:
         return (
             "An inset is available on box, violin, histogram and bar plots; "
@@ -55,7 +87,7 @@ def inset_refusal(
             "An inset is not drawn on a broken value axis: "
             "a cut axis has no single linear window to magnify."
         )
-    return None
+    return category_window_refusal(kind, x, domain_x)
 
 
 def _num(n: Any) -> bool:

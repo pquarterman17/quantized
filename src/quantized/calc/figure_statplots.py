@@ -198,6 +198,7 @@ def render_statplot_figure(
         why = inset_refusal(
             kind, nested=bool((axis_style or {}).get("tiered")),
             broken=bool((dist2 or {}).get("breaks")),
+            x=inset.get("x"), domain_x=(inset.get("domain") or {}).get("x"),
         )
         if why:
             raise ValueError(why)

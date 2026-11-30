@@ -45,6 +45,7 @@ class StatInsetFields(StatXBreakFields):
         broken = bool(getattr(getattr(self, "dist3", None), "breaks", None))
         return inset_refusal(
             kind, faceted=bool(getattr(self, "facets", None)), nested=nested, broken=broken,
+            x=self.inset.x, domain_x=self.inset.domain.x,
         ) or validate_stat_inset(self.inset_wire())
 
     def inset_wire(self) -> dict[str, Any] | None:
