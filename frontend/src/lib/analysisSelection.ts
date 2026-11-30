@@ -6,6 +6,7 @@ import { sliceDataStruct } from "./datasetsplit";
 import { columnMetaList } from "./columnmeta";
 import { channelModelingType, isCategorical } from "./modeling";
 import type { RoiRect, RoiRuler, RoiSector } from "./roi";
+import type { RoiPolygon } from "./roiPolygon";
 import type { Dataset, DataStruct } from "./types";
 import { rowRangeRefusal, type RowRange } from "./rowRange";
 import { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
@@ -29,7 +30,9 @@ export interface AnalysisRangeSelection {
 export type AnalysisRoiSelection =
   | { kind: "rect"; value: RoiRect }
   | { kind: "ruler"; value: RoiRuler }
-  | { kind: "sector"; value: RoiSector };
+  | { kind: "sector"; value: RoiSector }
+  /** The outline itself (never its bounding box): a result's recorded selection keeps every vertex. */
+  | { kind: "polygon"; value: RoiPolygon };
 
 /** One dataset's exact analysis roles. Column -1 is represented as xKey=null;
  * every other column is a zero-based value-channel index. Row ids always
@@ -73,6 +76,7 @@ export interface AnalysisSelectionCapture {
   mapRoi?: RoiRect | null;
   mapRuler?: RoiRuler | null;
   mapSector?: RoiSector | null;
+  mapPolygon?: RoiPolygon | null;
 }
 
 export interface AnalysisSelectionIssue {
@@ -163,14 +167,19 @@ function itemFor(dataset: Dataset, capture: AnalysisSelectionCapture, primary: b
       .map(([target, error]) => [Number(target), error] as const)
       .filter(([target, error]) => yKeys.includes(target) && liveColumn(error, width)),
   );
+  // The drawn working shapes (box, ruler, polygon: mutually exclusive in the store) outrank the sector, which is a
+  // per-map scratch default that exists once ROI cuts has been opened, so it must not hide a polygon the user drew.
+  const polygon = capture.mapPolygon;
   const roi = primary
     ? capture.mapRoi
       ? { kind: "rect" as const, value: { ...capture.mapRoi } }
       : capture.mapRuler
         ? { kind: "ruler" as const, value: { ...capture.mapRuler } }
-        : capture.mapSector
-          ? { kind: "sector" as const, value: { ...capture.mapSector } }
-          : null
+        : polygon
+          ? { kind: "polygon" as const, value: { ...polygon, points: polygon.points.map((v) => [...v] as typeof v) } }
+          : capture.mapSector
+            ? { kind: "sector" as const, value: { ...capture.mapSector } }
+            : null
     : null;
   const errorBindings = (dataset.errorRoles ?? []).filter((binding) =>
     liveColumn(binding.channel, width) &&
