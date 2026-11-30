@@ -9,7 +9,7 @@ const win = (id: string): PlotWindow => ({
   view: defaultPlotView(), bg: "theme", linkGroup: null, pinned: false,
 });
 const page = (): SpatialComposition => ({ kind: "spatial", panels: [] });
-const windows = [win("a"), win("b")];
+const windows = [{ ...win("a"), datasetId: "d1" }, { ...win("b"), datasetId: "d2" }];
 
 describe("handoffArrangements", () => {
   it("keeps the outgoing window's live page and hands the incoming window its own", () => {
@@ -58,5 +58,10 @@ describe("windowShowingPage", () => {
     expect(windowShowingPage(arrangements, windows, "a", live, "fig")?.id).toBe("a");
     expect(windowShowingPage(arrangements, windows, "a", page(), "fig")).toBeUndefined();
     expect(windowShowingPage(arrangements, windows, "a", null, "fig")).toBeUndefined();
+  });
+  it("does not report a window rebound to another sheet since its page was kept", () => {
+    const rebound = [{ ...windows[0], datasetId: "o2" }, windows[1]];
+    expect(windowShowingPage(arrangements, rebound, "b", null, "fig")).toBeUndefined();
+    expect(windowShowingPage(arrangements, rebound, "a", live, "fig")).toBeUndefined();
   });
 });

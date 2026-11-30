@@ -18,7 +18,7 @@ import { useFitModelStore } from "../../../store/fitModel";
 import { commitFitModelColumns } from "../../../store/fitModelColumns";
 import { publishFitModelResult } from "../../../store/fitModelResults";
 import { useApp } from "../../../store/useApp";
-import { useSavedRowRange } from "../resultbook/useSavedRowRange";
+import { useSavedRowRange, useSavedXRange } from "../resultbook/useSavedRowRange";
 import { useLiveTables, useToolResultBook, type ToolResultBook } from "../resultbook/useToolResultBook";
 
 interface BridgeArgs {
@@ -59,8 +59,9 @@ export function useFitModelResultBridge(args: BridgeArgs): {
   const { active, recipe, fit, responseLabel, termLabels, rowIds } = args;
   const fingerprint = useMemo(() => (active && !active.pending ? analysisDataFingerprint(active) : null), [active]);
   const liveRange = useSavedRowRange(FIT_MODEL_PRODUCER, active);
+  const liveX = useSavedXRange(FIT_MODEL_PRODUCER, active);
   const savedKey = active && fingerprint
-    ? rangedSnapshotKey(FIT_MODEL_PRODUCER, active.id, fingerprint, fitModelQuestion(recipe), liveRange) : null;
+    ? rangedSnapshotKey(FIT_MODEL_PRODUCER, active.id, fingerprint, fitModelQuestion(recipe), liveRange, liveX) : null;
   const snapshot = useMemo<FitModelSnapshot | null>(
     () => (fit ? { responseLabel, termLabels, rowIds, fit } : null),
     [fit, responseLabel, rowIds, termLabels],

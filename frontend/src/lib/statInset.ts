@@ -14,7 +14,7 @@
 // plot magnifies values and a contiguous run of WHOLE categories (`lib/statInsetCategories`).
 
 import type { InsetView } from "./plotview";
-import { clampAt, DEFAULT_INSET_AT, type UpRect } from "./inset";
+import { clampAt, DEFAULT_INSET_AT, insetOwner, type UpRect } from "./inset";
 import { categoryRun, categoryWindowRefusal, isCategoryMode, snapToCategories } from "./statInsetCategories";
 
 export const STAT_INSET_MODES = ["box", "violin", "histogram", "bar"] as const;
@@ -76,7 +76,7 @@ export function seedWindow(mode: StatInsetMode, d: StatInsetDomain): { x: [numbe
 }
 
 /** The saved inset when it is this kind's own window, else null. */
-export const ownWindow = (saved: InsetView | null | undefined, mode: StatInsetMode): InsetView | null => (saved?.stat === mode ? saved : null);
+export const ownWindow = (saved: InsetView | null | undefined, mode: StatInsetMode): InsetView | null => (saved && insetOwner(saved) === mode ? saved : null);
 
 /** The window the inset shows: the saved one while it was zoomed on THIS kind (`InsetView.stat`) and still lands on
  *  this plot (an overlapping, ordered range), else the seed. A window from another kind, from the flat plot or from a

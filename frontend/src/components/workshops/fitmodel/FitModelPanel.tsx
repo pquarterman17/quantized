@@ -11,6 +11,7 @@ import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedRe
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { useFitModelStore } from "../../../store/fitModel";
 import FitModelResultBook from "./FitModelResultBook";
+import FitModelRangeColumn from "./FitModelRangeColumn";
 import ModelBuilder from "./ModelBuilder";
 import { useFitModel } from "./useFitModel";
 
@@ -33,7 +34,8 @@ export default function FitModelPanel() {
             { label: "Effects", value: m.termLabels.length ? m.termLabels.join(", ") : "none yet" },
             { label: "Center polynomials", value: m.center ? "yes" : "no" },
           ]} />
-          <AnalysisRangeSection toolId="fit-model" active={active} noun="Fit model range" rowsOnly />
+          <AnalysisRangeSection toolId="fit-model" active={active} noun="Fit model range" rowsOnly={m.range.rowsOnly}
+            xName={m.range.xName} dragDisabled={m.range.dragDisabled} extras={<FitModelRangeColumn range={m.range} />} />
           <ModelBuilder m={m} />
           {m.problem && note(m.problem)}
           {!m.problem && m.busy && note("fitting…")}

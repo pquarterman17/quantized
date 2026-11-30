@@ -54,8 +54,8 @@ export function handoffArrangements(
   return { windowArrangements: same ? kept : next, composition: mine && mine.datasetId === to.datasetId ? mine.composition : null };
 }
 
-/** The window whose own page was applied from `figureId`, if one is open. The focused window's entry is trusted only
- *  while its live page is still that page. */
+/** The window whose own page was applied from `figureId`, if one is open. A window rebound to another sheet since the page
+ *  was kept (`datasetId` differs) no longer shows it. The focused window's entry is trusted only while its live page is still that page. */
 export function windowShowingPage(
   arrangements: WindowArrangements,
   windows: readonly PlotWindow[],
@@ -65,7 +65,7 @@ export function windowShowingPage(
 ): PlotWindow | undefined {
   return windows.find((w) => {
     const a = arrangements[w.id];
-    return w.kind === "plot" && a?.figureId === figureId && (w.id !== focusedId || a.composition === live);
+    return w.kind === "plot" && a?.figureId === figureId && w.datasetId === a.datasetId && (w.id !== focusedId || a.composition === live);
   });
 }
 
@@ -89,4 +89,19 @@ export function focusOpenPage(s: PageOpenState, entryId: string): boolean {
   if (!open || open.id === s.focusedWindowId) return false;
   (open.winState === "minimized" ? s.restoreWindow : s.focusWindow)(open.id);
   return true;
+}
+
+/** The arrangements after window `srcId` is duplicated as `newId` (shown on `datasetId`): the copy shows the same page, so a
+ *  duplicated page window is not the stack of its sheet. The source's page is its entry, or for the focused window its live
+ *  page (`live`) while the entry is still that page. Nothing changes (the same map) when the source shows no page. */
+export function duplicatedArrangements(
+  kept: WindowArrangements,
+  srcId: string,
+  newId: string,
+  datasetId: string | null,
+  live: Composition | null,
+  focusedId: string | null,
+): WindowArrangements {
+  const a = kept[srcId];
+  return a && (srcId !== focusedId || a.composition === live) ? { ...kept, [newId]: { ...a, datasetId } } : kept;
 }

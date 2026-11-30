@@ -80,14 +80,14 @@ function applyToOwnSlot(plans: readonly Okay[], toolId: string, opening: boolean
   const ready = (selection: ReturnType<typeof read>) => !!selection && plans.every((p) => selection.items.some((item) => item.datasetId === p.datasetId));
   let applied: ReturnType<typeof read> = null;
   let busy = false; // updateItem notifies the subscriber below
-  // A handoff slot carries the plot's own range and selected rows: the recorded window replaces them.
-  let handoff = false;
   const put = (): void => {
     busy = true;
     try {
       for (const p of plans) {
-        const window = { rowRange: p.link ?? { from: p.range.from, to: p.range.to } };
-        useAnalysisSelection.getState().updateItem(p.datasetId, handoff ? { ...window, range: null, rowIds: null } : window, toolId);
+        // Whatever the slot's shape (a handoff carrying the plot's own range and picks, or an open tool's own), the recorded
+        // rows REPLACE its X range and picked rows: the tool reads exactly the recorded window.
+        const window = { rowRange: p.link ?? { from: p.range.from, to: p.range.to }, range: null, rowIds: null };
+        useAnalysisSelection.getState().updateItem(p.datasetId, window, toolId);
       }
     } finally {
       busy = false;
@@ -109,7 +109,6 @@ function applyToOwnSlot(plans: readonly Okay[], toolId: string, opening: boolean
     } finally {
       busy = false;
     }
-    handoff = ready(read());
   }
   if (ready(read())) put();
   unsubscribe = useAnalysisSelection.subscribe(() => {

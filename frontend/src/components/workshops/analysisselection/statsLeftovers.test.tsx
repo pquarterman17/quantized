@@ -191,6 +191,11 @@ describe("a Time series result read over X values", () => {
     expect(slotRange()).toMatchObject({ lo: fixture.xLo, hi: fixture.xHi });
     expect(useApp.getState().status).toContain("recorded X 7 to 18");
 
+    // An open tool's picked rows do not survive: the tool reads exactly the recorded window, as the status says.
+    useAnalysisSelection.getState().updateItem("d1", { rowIds: [8, 9, 10], range: { lo: 0, hi: 100, source: "typed" } }, "time-series");
+    expect(reopenOnRecordedWindow(result, open, () => true)).toBe(true);
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "time-series")?.items[0]).toMatchObject({ range: { lo: fixture.xLo, hi: fixture.xHi }, rowIds: null });
+
     // Another X column on the worksheet: nothing opens, and the window is not touched.
     useAnalysisSelection.getState().updateItem("d1", { range: { lo: 0, hi: 100, source: "typed" } }, "time-series");
     useApp.setState({ datasets: [{ ...SHEET, data: { ...SHEET.data, metadata: { ...SHEET.data.metadata, x_column_name: "time" } } }] });

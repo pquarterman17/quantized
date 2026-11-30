@@ -193,7 +193,11 @@ export function refLinePlugin(
                     document.removeEventListener(UP, up);
                     dragId = null;
                     over.style.cursor = "";
-                    onMove(h.id, v); // commit once
+                    // A click that released where it pressed is no drag: it moves nothing.
+                    if (ev.clientX !== e.clientX || ev.clientY !== e.clientY) onMove(h.id, v); // commit once
+                    // The commit may change nothing (a refused or unchanged edge): draw the line at its stored value
+                    // again, or it would stay where it was dropped. A change rebuilds the plot, which redraws anyway.
+                    u.redraw();
                   };
                   document.addEventListener(MOVE, move);
                   document.addEventListener(UP, up);

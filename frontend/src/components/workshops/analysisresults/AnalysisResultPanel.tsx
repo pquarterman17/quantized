@@ -33,7 +33,7 @@ import { mappingForResult } from "./analysisResultFigureMapping";
 import { recordsFor } from "../reflectivity/reflFitRecord";
 import { FIT_SOURCE_MISSING, formatDate, formatValue, NOT_RECOMPUTABLE, PEAK_SOURCE_MISSING, REFL_RECORD_TRIMMED, SOURCE_MISSING } from "./analysisResultPanelText";
 import { useAnalysisResultInlineTableActions, type AnalysisResultBusy } from "./useAnalysisResultInlineTableActions";
-import { reopenOnRecordedWindow } from "../../../store/recordedXRangeNav";
+import { reopenSnapshotOnWindow } from "../../../store/recordedFitModelRange";
 import { openAnalysisSourceRows } from "../../../store/analysisResultRowNavigation";
 import { openWorksheet } from "../../../store/worksheetOpen";
 import { seedPeaksRerun } from "../../../store/peakRerun";
@@ -145,7 +145,7 @@ export default function AnalysisResultPanel() {
     if (snapshotState === "source-missing" || !reopenTool) return;
     if (!result) return;
     // A ranged result reopens on its RECORDED rows, or is refused when its source changed since the save.
-    const opened = reopenOnRecordedWindow(result, () => { if (source) setActive(source.id); reopenTool(); return true; }, snapshotToolOpen(result));
+    const opened = reopenSnapshotOnWindow(result, () => { if (source) setActive(source.id); reopenTool(); return true; }, snapshotToolOpen(result));
     if (opened) close();
   };
   const recalculate = async (updateStatistics = false) => {

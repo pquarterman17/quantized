@@ -24,7 +24,7 @@ import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import "uplot/dist/uPlot.min.css";
 
 import {
-  ascending, centralRange, clampAt, insetBoxRect, insetIndicator, movedAt, resizedAt, type Gutters, type PxRect,
+  ascending, centralRange, clampAt, insetBoxRect, insetOwner, insetIndicator, movedAt, resizedAt, type Gutters, type PxRect,
 } from "../../lib/inset";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { InsetView, PlotView } from "../../lib/plotview";
@@ -63,12 +63,12 @@ const CORNER_STYLE = "right:14px;bottom:14px;width:280px;height:168px;left:auto;
 
 const finiteXs = (p: PlotPayload) => (p.data[0] as (number | null)[]).filter((v): v is number => v != null && Number.isFinite(v));
 
-/** The saved source x if it still lands on the data, else the seeded central third. */
+/** The saved source x if it is the flat plot's own window (`insetOwner`) and still lands on the data, else the seeded central third. */
 function seedX(saved: InsetView | null, xs: number[]): [number, number] | null {
   if (!xs.length) return null;
   const lo = minOf(xs);
   const hi = maxOf(xs);
-  if (saved && ascending(saved.x) && saved.x[1] > lo && saved.x[0] < hi) return saved.x;
+  if (saved && insetOwner(saved) === null && ascending(saved.x) && saved.x[1] > lo && saved.x[0] < hi) return saved.x;
   const r = centralRange(lo, hi, 0.3);
   return r[1] > r[0] ? r : null;
 }
@@ -190,7 +190,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
     const s = savedRef.current;
     const x = seedX(s, finiteXs(payload));
     if (x) u.setScale("x", { min: x[0], max: x[1] });
-    const keepY = !!(s?.yZoom && ascending(s.y) && (yScale === "linear" || s.y[0] > 0));
+    const keepY = !!(s?.yZoom && insetOwner(s) === null && ascending(s.y) && (yScale === "linear" || s.y[0] > 0));
     if (keepY && s?.y) u.setScale("y", { min: s.y[0], max: s.y[1] });
     // A box zoom re-ranges y2 with y, so a zoomed inset reopens on both.
     if (keepY && u.scales.y2 && ascending(s?.y2) && ((y2Scale ?? yScale) === "linear" || s.y2[0] > 0)) {

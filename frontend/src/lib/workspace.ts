@@ -17,14 +17,15 @@ import type { PlotRecipe } from "./plotRecipe";
 import { sanitizeRecipes } from "./plotRecipeIO";
 import { pruneDanglingWorkbookScopeTemplates, type QuickPlotTemplate } from "./quickPlotTemplates";
 import { sanitizeQuickPlotTemplates } from "./quickPlotTemplatesSanitize";
-import { withValidFigureLayers, withValidLayers } from "./graphLayersSanitize";
+import { withValidFigureLayers } from "./graphLayersSanitize";
 import type { PlotWindow } from "./plotview";
 import type { RoiDef } from "./roi";
 import type { LibrarySelection } from "../store/libraryPanel";
 import { deserializeRois } from "../store/roisCodec";
 import { sanitizeMapViews, type MapViewMap } from "./mapView";
 import { cleanScaleBars } from "./mapScaleBarOptions";
-import { sanitizeDocumentBackedPlotWindows } from "./windowDocumentPersistence";
+import { noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
+import type { WindowPageRefs, WindowPagesSource } from "./workspaceWindowPages";
 import { librarySelectionLiveIds, parseLibrarySelection, parseWorkbookLastChild } from "./workspaceLibraryPanel";
 import { sanitizeTechniqueViewMemory, type TechniqueViewMemoryMap } from "./techniqueViewMemory";
 import type { RecalcMode } from "./recalc";
@@ -103,7 +104,7 @@ export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and ea
  *  live view frozen into its record (the store's `windowsForSave()` getter does
  *  this — never pass `state.plotWindows` raw, or the focused window's on-screen
  *  changes are lost). */
-export interface WorkspaceState {
+export interface WorkspaceState extends WindowPagesSource {
   datasets: Dataset[];
   folders?: FolderNode[];
   /** LIBRARY_WORKBOOK_UX_PLAN L0.1's middle hierarchy layer (folder ->
@@ -276,6 +277,7 @@ export interface LoadedWorkspace {
   /** The file's named ranges, adopted into the store on load (store/namedRanges.ts); always populated by `parseWorkspace`. */
   namedRanges?: NamedRange[];
   windowLayout?: WindowLayoutV1 | null; // WORKSPACE_LAYOUT_PLAN; parseWorkspace always populates (null = none saved)
+  windowPages?: WindowPageRefs; // each window's Origin page reference, rebuilt on open (store/windowPageRestore.ts)
 }
 
 
@@ -383,21 +385,11 @@ export function parseWorkspace(
   // Graph layers are validated in full here (origin gap audit 3 #15).
   const parsedFigures = parseEditableFigures(o.editableFigures, dsIds, migrationWarnings);
   const editableFigures = parsedFigures.map(withValidFigureLayers);
-  const noExchange = (name: string) => `${name}: Exchange X–Y axes was turned off (it cannot be combined with this graph's inset, breaks, top axis, extra Y axes or layout)`;
   for (const [i, f] of editableFigures.entries()) {
     if (parsedFigures[i].plot.view.exchangeXY && !f.plot.view.exchangeXY) migrationWarnings.push(noExchange(`figure "${f.name}"`));
   }
   const pages = sanitizePageDocuments(o.pages);
-  const parsedWindows = sanitizeDocumentBackedPlotWindows(o.plotWindows, dsIds, migrationWarnings, viewport);
-  const plotWindows = parsedWindows.map(withValidLayers);
-  for (const [i, w] of plotWindows.entries()) {
-    if (parsedWindows[i].view.exchangeXY && !w.view.exchangeXY) migrationWarnings.push(noExchange(`graph "${w.title || `Graph ${i + 1}`}"`));
-  }
-  const focusedWindowId =
-    typeof o.focusedWindowId === "string" &&
-    plotWindows.some((w) => w.id === o.focusedWindowId && w.kind === "plot")
-      ? o.focusedWindowId
-      : null;
+  const { plotWindows, focusedWindowId, windowPages } = parseWorkspaceWindows(o, dsIds, originFigures, migrationWarnings, viewport);
   const toolWindowLayout = sanitizeToolWindowLayout(o.toolWindowLayout, viewport);
   const savedPlotSpecs = sanitizeSavedPlotSpecs(o.savedPlotSpecs);
   const workbookIds = new Set(workbooks.map((w) => w.id)); // PR E2 — hoisted for the H-review dangling-scope prune below
@@ -457,6 +449,7 @@ export function parseWorkspace(
     migrationWarnings,
     plotWindows,
     focusedWindowId,
+    windowPages,
     toolWindowLayout,
     savedPlotSpecs,
     techniqueViewMemory,
