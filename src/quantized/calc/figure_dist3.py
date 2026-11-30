@@ -19,6 +19,7 @@ from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -34,7 +35,7 @@ __all__ = [
     "render_dist3_figure",
 ]
 
-DIST3_KINDS = ("sideviolin", "paired", "lollipop")
+DIST3_KINDS = ("sideviolin", "paired", "lollipop", "pareto")
 SIDE_ALPHA = 0.7
 LINE_ALPHA = 0.5
 LINE_GREY = "0.45"
@@ -229,6 +230,9 @@ def draw_dist3_panel(
     stretches of the value (Y) axis, sized from the panel's own final domain
     (``calc.statplots_breaks``). Returns the note naming the plotted values that fall inside an
     elided stretch (``calc.axis_break_cut``), or None."""
+    if kind == "pareto":  # no value-axis breaks: its left axis is the total
+        draw_pareto(ax, data, labels, opts)
+        return None
     if kind == "sideviolin":
         geo = draw_sideviolin(ax, data, opts, colors=colors, line_width=line_width)
     elif kind == "paired":

@@ -433,7 +433,7 @@ export async function exportStatStage(
     } }, signal, out);
     return;
   }
-  if (mode === "cdf" || mode === "marginal" || mode === "ridgeline" || mode === "sideviolin" || mode === "paired" || mode === "lollipop") {
+  if (mode === "cdf" || mode === "marginal" || mode === "ridgeline" || mode === "sideviolin" || mode === "paired" || mode === "lollipop" || mode === "pareto") {
     const s = mode === "cdf" ? cdfExportSpec(draw, o, fmt) : dist2ExportSpec(draw, o.bins, fmt) ?? dist3ExportSpec(draw, fmt);
     if (s) await deliver({ route: "statplot", spec: { ...s, ...paletteWire() } }, signal, out);
     return;

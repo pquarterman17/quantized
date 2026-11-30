@@ -225,17 +225,20 @@ export interface StatPicks {
   /** Opt-in: a bar across each lollipop whisker end; one density scale across the panels of a faceted ridgeline. */
   lollipopCaps?: boolean;
   ridgeShared?: boolean;
+  /** Pareto: bars sum a value column (else count the rows), and the Count / Percent / Cum % table under the axis. */
+  paretoSum?: boolean;
+  paretoTable?: boolean;
 }
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
-  mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop"], dist: DISTRIBUTIONS, bins: BIN_RULES,
+  mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto"], dist: DISTRIBUTIONS, bins: BIN_RULES,
   fit: [null, ...DISTRIBUTIONS], barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],
   violinMarks: VIOLIN_MARKS, pairedDirection: [true, false], lollipopHoriz: [true, false], histSplit: [true, false],
   violinMean: [true, false], violinRain: [true, false], histPercent: [true, false], lollipopWhisker: LOLLIPOP_WHISKERS,
-  lollipopCaps: [true, false], ridgeShared: [true, false],
+  lollipopCaps: [true, false], ridgeShared: [true, false], paretoSum: [true, false], paretoTable: [true, false],
 };
 const isColRef = (r: unknown): r is StatColRef =>
   Array.isArray(r) && r.length === 2 && Number.isInteger(r[0]) && typeof r[1] === "string";

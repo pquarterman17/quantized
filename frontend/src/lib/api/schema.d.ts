@@ -14929,6 +14929,37 @@ export interface components {
             /** Y */
             y?: number[] | null;
         };
+        /**
+         * ParetoOptions
+         * @description ``kind="pareto"``: ``labels`` is one category per row, ``data`` one value per row (empty
+         *     when ``count``: the rows are counted); the table under the axis is opt-in.
+         */
+        ParetoOptions: {
+            /** Bar Color */
+            bar_color?: string | null;
+            /**
+             * Count
+             * @default true
+             */
+            count?: boolean;
+            /** Line Color */
+            line_color?: string | null;
+            /**
+             * Right Label
+             * @default Cumulative %
+             */
+            right_label?: string;
+            /**
+             * Table
+             * @default false
+             */
+            table?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pareto";
+        };
         /** ParseRequest */
         ParseRequest: {
             /** Settings */
@@ -18236,7 +18267,7 @@ export interface components {
             /** Data */
             data: number[][];
             /** Dist3 */
-            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
+            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
             /** Kind */
             kind?: string | null;
             /** Label */
@@ -18281,7 +18312,7 @@ export interface components {
              */
             dist?: string;
             /** Dist3 */
-            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
+            dist3?: (components["schemas"]["SideViolinOptions"] | components["schemas"]["PairedOptions"] | components["schemas"]["LollipopOptions"] | components["schemas"]["ParetoOptions"] | components["schemas"]["StackOptions"] | components["schemas"]["RidgePanelOptions"]) | null;
             /** Dpi */
             dpi?: number | null;
             /** Error Bars */

@@ -24,6 +24,7 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button, Select } from "../primitives";
 import StatDist2Controls from "./StatDist2Controls";
 import StatDist3Controls from "./StatDist3Controls";
+import StatParetoControls from "./StatParetoControls";
 import StatFacetPicker from "./StatFacetPicker";
 import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
@@ -55,6 +56,7 @@ const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "sideviolin", label: "Half / split violin" },
   { value: "paired", label: "Paired" },
   { value: "lollipop", label: "Lollipop" },
+  { value: "pareto", label: "Pareto" },
   { value: "bar", label: "Bar" },
 ];
 
@@ -305,6 +307,7 @@ export default function StatStage() {
         <StatDistControls st={st} />
         <StatDist2Controls st={st} />
         <StatDist3Controls st={st} />
+        <StatParetoControls st={st} />
 
         <span className="qzk-tool-sep" />
         <Button

@@ -69,6 +69,12 @@ export const SAVED_ROI_POLYGON = "RoiDef.kind=polygon";
  *  with a warning and the next save drops the box. Gated at v10 (NEW_SINCE_V046). */
 export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
 
+/** A Stat Stage view in the Pareto mode (`statPicks.mode === "pareto"`). MEASURED by reading v0.46.0-rc2's
+ *  `lib/plotviewSanitize.ts`: `sanitizeStatPicks` drops a mode it does not know, so the view would reopen as the default
+ *  plot. A count Pareto carries only `paretoSum: false`, which the presence check does not see, so the mode VALUE is the
+ *  gate. Gated at v10 (NEW_SINCE_V046). */
+export const STAT_MODE_PARETO = "StatPicks.mode=pareto";
+
 export function checkSavedRois(list: unknown, found: Set<string>): void {
   for (const r of Array.isArray(list) ? list : []) {
     if (!isObj(r)) continue;
@@ -87,6 +93,7 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
     if (o.view3d.kind === "bars3d" || o.view3d.kind === "vectors3d") found.add("Map3dView.kind=bars_vectors");
   }
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
+  if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.
   if ((type === "Shape" || type === "OverrideShape") && typeof o.kind === "string" && isMeasureKind(o.kind)) found.add(`${type}.kind=measure`);
 }

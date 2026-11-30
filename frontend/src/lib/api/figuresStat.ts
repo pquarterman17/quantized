@@ -57,7 +57,7 @@ export interface StatplotFigureSpec {
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
   text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
-  kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop";
+  kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" | "pareto";
   data: number[][] | number[];
   labels?: string[] | null;
   fmt?: string;
@@ -147,6 +147,7 @@ export interface StatplotFigureSpec {
     | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; legend?: boolean; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string }
     | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean }
     | null;
