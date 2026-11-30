@@ -26,6 +26,7 @@ import { rowRangeOn, toolSelectionOf, useAnalysisSelection, worksheetSelection }
 import { useApp } from "../../../store/useApp";
 import { finiteExtent, zoomedRange } from "../curvefit/fitRange";
 import { focusRangeTool, releaseRangeTool, setRangeEdges } from "./rangeEdgeLines";
+import { writeRangeX } from "../../../store/rangeXWrite";
 
 const SOURCE_LABEL: Record<AnalysisRangeSelection["source"], string> = {
   manual: "template",
@@ -83,7 +84,7 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
     if (!armed) return;
     if (regionPicked && id && regionPickOwner() === toolId) {
       const [a, b] = regionPicked.x;
-      set({ range: { lo: Math.min(a, b), hi: Math.max(a, b), source: "dragged" }, rowRange: null });
+      writeRangeX(toolId, id, Math.min(a, b), Math.max(a, b), "dragged");
       releaseRegionPick(toolId, regionPicked);
       setRegionPicked(null);
       setArmed(null);
@@ -128,18 +129,20 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
   }, [active, item, range?.lo, range?.hi, rowRange?.from, rowRange?.to, sheetRows, activeId, xKey, qfitRoi, qfitRoiFor, integral, picked, rowsOnly]);
 
   // The edge lines: the range's ends in X (a row range: the X span of its rows).
-  const ends = useMemo<[number, number] | null>(() => {
+  // An X range's edges drag; a row range's span (`fromRows`) has no X position of its own and does not.
+  const ends = useMemo<{ at: [number, number]; fromRows: boolean } | null>(() => {
     if (!active || !item || rowsOnly || edgesOff) return null;
-    if (range && range.lo < range.hi) return [range.lo, range.hi];
+    if (range && range.lo < range.hi) return { at: [range.lo, range.hi], fromRows: false };
     if (rowRange && rowRange.was === undefined && rowRange.refused === undefined && rowRange.from <= rowRange.to) {
       const x = fullPlottedX(active.data, item.xKey ?? xKey).slice(rowRange.from, rowRange.to + 1);
-      return finiteExtent(x);
+      const span = finiteExtent(x);
+      return span && { at: span, fromRows: true };
     }
     return null;
   }, [active, item, range, rowRange, xKey, rowsOnly, edgesOff]);
   useEffect(() => {
-    setRangeEdges(toolId, id ?? "", id ? ends : null);
-  }, [toolId, id, ends?.[0], ends?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+    setRangeEdges(toolId, id ?? "", id && ends ? ends.at : null, noun, !!ends?.fromRows);
+  }, [toolId, id, ends?.at[0], ends?.at[1], ends?.fromRows, noun]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => releaseRangeTool(toolId), [toolId]);
 
   const text = fitRangeText(item);
@@ -153,7 +156,7 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
     /** Edit the tool's own selection item (the Curve Fit wrapper restores a saved fit's range through it). */
     patch: set,
     focus: () => focusRangeTool(toolId),
-    setX: (lo: number, hi: number, source: AnalysisRangeSelection["source"] = "typed") => set({ range: { lo, hi, source }, rowRange: null }),
+    setX: (lo: number, hi: number, source: AnalysisRangeSelection["source"] = "typed") => { if (id) writeRangeX(toolId, id, lo, hi, source); },
     setRows: (from: number, to: number) => set({ rowRange: { from, to }, range: null }),
     clearX: () => set({ range: null }),
     clearRows: () => set({ rowRange: null }),

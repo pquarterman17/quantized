@@ -14,6 +14,7 @@ import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
 import { useRangeReplayBlock } from "../../../store/rangeReplayBlock";
 import { useApp } from "../../../store/useApp";
+import { lastEdgeMove, undoRangeEdgeMove, useRangeEdgeUndo } from "../../../store/rangeEdgeMove";
 import { columnName } from "./plotXGuard";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
 
@@ -80,6 +81,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
   const focus = r.focus;
+  const moved = useRangeEdgeUndo(() => lastEdgeMove(toolId, r.range) !== null);
   // The window last clicked or typed in is the focused range tool (a new window is the newest). Listening on
   // the document survives the window being re-parented (docking, a portal) after this section mounts.
   useEffect(() => {
@@ -159,6 +161,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
             {!rowsOnly && <Button size="sm" disabled={!!dragDisabled} title={dragDisabled ?? "Drag across the data on the main plot; the X From / To boxes take the drag"} onClick={r.arm}>Drag on plot</Button>}
             {r.armed && <span role="status" style={note}>Drag across the data on the plot… <Button size="sm" variant="ghost" onClick={r.cancel}>Cancel</Button></span>}
             {!rowsOnly && <Button size="sm" variant="ghost" disabled={!r.visible || !!dragDisabled} title={dragDisabled ?? (r.visible ? "Use the X range the plot shows now" : "The plot shows all the data")} onClick={r.useVisible}>Use visible range</Button>}
+            {moved && <Button size="sm" variant="ghost" title="Put the range back where it was before the last drag of an edge line" onClick={() => undoRangeEdgeMove(toolId)}>Undo edge move</Button>}
             <Button size="sm" variant="ghost" disabled={!r.range && !r.rowRange && !r.item.rowIds && !refused}
               title={refused ? "Run on every row instead of the saved range that no longer fits" : undefined}
               onClick={() => { r.clear(); useRangeReplayBlock.getState().release(toolId); }}>Whole data</Button>
