@@ -33,6 +33,7 @@ from quantized.calc.statplots_marginal import (
     marginal_geometry,
     marginal_series,
 )
+from quantized.calc.statplots_ridge_style import ridge_legend_rows
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_geometry, ridgeline_series
 from quantized.heavy_import import heavy_imports
 
@@ -131,6 +132,8 @@ def draw_marginal(
     color_levels: Sequence[str] | None = None,
     size_levels: Sequence[str] | None = None,
     parent: Any = None,
+    bin_x: Mapping[str, Any] | None = None,
+    bin_y: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
     ``SubplotSpec``, when the marginal is one panel of a facet grid); returns the axes as
@@ -144,7 +147,7 @@ def draw_marginal(
         marginal_series(
             x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
             color_label=color_label, size=size_by, size_label=size_label,
-            color_levels=color_levels, size_levels=size_levels,
+            color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
         )
     )
     r, g = MARGINAL_RATIO, MARGINAL_GAP
@@ -211,8 +214,10 @@ def draw_ridgeline(
     line_width: float = 1.0,
     each: bool = False,
     d_max: float | None = None,
+    legend: bool = False,
 ) -> None:
-    """Draw one filled density ridge per group, first group on top."""
+    """Draw one filled density ridge per group, first group on top. ``legend`` (opt-in) adds a
+    legend naming every ridge in its colour (``calc.statplots_ridge_style.ridge_legend_rows``)."""
     series = ridgeline_series([list(c) for c in data], bw=bw, n_points=n_points)
     geo = ridgeline_geometry(series, overlap, each, d_max)
     for k, ridge in enumerate(geo["ridges"]):
@@ -228,6 +233,17 @@ def draw_ridgeline(
         [safe_mathtext_label(str(labels[k])) if labels and k < len(labels) else f"group {k + 1}"
          for k in range(len(geo["ridges"]))]
     )
+    if legend:
+        with heavy_imports("matplotlib.patches"):
+            from matplotlib.patches import Patch
+        rows = ridge_legend_rows(
+            labels, [_color(colors, k) for k in range(len(geo["ridges"]))], len(geo["ridges"])
+        )
+        leg = ax.legend(
+            handles=[Patch(facecolor=c, alpha=RIDGE_ALPHA, linewidth=0) for _, c in rows],
+            labels=[safe_mathtext_label(n) for n, _ in rows], loc="upper right", frameon=False,
+        )
+        leg.set_gid("ridge-legend")
 
 
 def render_dist2_figure(
@@ -271,6 +287,7 @@ def render_dist2_figure(
                 color_label=str(opts.get("color_label") or ""), size_by=opts.get("size"),
                 size_label=str(opts.get("size_label") or ""),
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
+                bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"),
             )
             if not st.box_on:
                 for a in axes.values():
@@ -281,7 +298,7 @@ def render_dist2_figure(
             draw_ridgeline(
                 ax, data, labels, overlap=float(opts.get("overlap", 1.0)),
                 bw=opts.get("bw", "scott"), colors=colors, line_width=st.line_width,
-                each=bool(opts.get("each", False)),
+                each=bool(opts.get("each", False)), legend=bool(opts.get("legend", False)),
             )
             if title:
                 ax.set_title(title)

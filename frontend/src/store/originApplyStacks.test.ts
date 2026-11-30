@@ -43,6 +43,8 @@ const entry = (id: string, curves: OriginCurve[]) => ({
   figure: { name: id, x_from: 0, x_to: 4, x_log: false, y_from: 0, y_to: 60, y_log: false, n_curves: curves.length, annotations: [] as string[], curves },
 });
 
+const withFig = (e: ReturnType<typeof entry>, extra: Record<string, unknown>) => ({ ...e, figure: { ...e.figure, ...extra } });
+
 beforeEach(() => {
   useApp.setState({
     datasets: [ds], activeId: null, history: [], future: [], macroSteps: [],
@@ -58,6 +60,8 @@ beforeEach(() => {
       entry("marg", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]),
       entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal" }]),
       entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal" }]),
+      withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
+      withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal" }]), { bin_x: { width: 0.5, start: -2.5 } }),
     ],
   });
 });
@@ -122,6 +126,20 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(s.statPicks).toMatchObject({ mode: "marginal", marginal: "histogram" });
     expect(s.statPicks.cols?.value).toEqual([0, "B"]); // Y is the value; X is the dataset's own X column
     expect(s.statPicks.histCols).toBeUndefined();
+  });
+
+  it("a marginal page whose file carries the strips' bins opens with that bin width on both axes (F-160)", () => {
+    useApp.getState().applyOriginFigure("margBins");
+    expect(useApp.getState().statPicks).toMatchObject({
+      mode: "marginal", dist2Extra: { binX: { width: 0.5, start: -2.5 }, binY: { width: 0.5, start: -3.5 } },
+    });
+    // a page without them (or with only one strip's) keeps the bin rule: never half Origin's bins
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("margHalf");
+    expect(useApp.getState().statPicks.dist2Extra).toBeUndefined();
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("marg");
+    expect(useApp.getState().statPicks.dist2Extra).toBeUndefined();
   });
 
   it("a marginal plot against another column keeps it as the strip's X; an unknown X is not opened", () => {

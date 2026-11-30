@@ -306,7 +306,8 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 marks=req.marks(), axis_style=_axis_style(req.axis_style), y_domain=req.y_domain,
                 # qq / histogram: one glyph colour, the canvas' seriesColor(0).
                 colors=position_colors(
-                    req.color_levels, req.palette,
+                    req.color_levels,
+                    req.ridgeline.palette(req.palette) if req.ridgeline else req.palette,
                     # a split violin colours by side, so it always has two; a marginal's
                     # group split needs one colour per group
                     max(len(data), 2) if req.kind == "sideviolin"

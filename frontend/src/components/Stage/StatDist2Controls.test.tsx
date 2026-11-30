@@ -11,7 +11,7 @@ function state(over: Partial<StatStageState>): StatStageState {
     mode: "marginal", categoricalCols: [], groupCol: null, setGroupCol: vi.fn(),
     columns: [{ index: 0, label: "field" }, { index: 1, label: "moment" }, { index: 2, label: "T" }],
     valueCol: 1, setValueCol: vi.fn(), histCols: [], setHistCols: vi.fn(), bins: "fd", setBins: vi.fn(),
-    dist2: { marginal: "histogram", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none" }, setDist2: vi.fn(),
+    dist2: { marginal: "histogram", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none", extra: {} }, setDist2: vi.fn(), setDist2Extra: vi.fn(),
     ...over,
   } as unknown as StatStageState;
 }
@@ -44,7 +44,7 @@ describe("StatDist2Controls", () => {
   });
 
   it("marginal: the bin rule only shows for histogram margins", () => {
-    render(<StatDist2Controls st={state({ dist2: { marginal: "rug", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none", lollipopCaps: false, ridgeShared: false, ridgeEach: false, marginalSplit: false, paretoSum: false, paretoTable: false } })} />);
+    render(<StatDist2Controls st={state({ dist2: { marginal: "rug", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none", lollipopCaps: false, ridgeShared: false, ridgeEach: false, marginalSplit: false, paretoSum: false, paretoTable: false, extra: {} } })} />);
     expect(screen.queryByLabelText("bins")).toBeNull();
   });
 

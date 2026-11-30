@@ -24,6 +24,7 @@ import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsMarginal, statsRidgeline } from "../../lib/api/statsDist2";
 import { resolveCategoryLabels } from "../../lib/barlayout";
 import { categoryLevels, isCategoricalChannel } from "../../lib/categorical";
+import { marginalBinFields, type Dist2Extra } from "../../lib/statDist2Extra";
 import type { MarginalEncodings, MarginalKind } from "../../lib/statMarginal";
 import type { RidgeBw } from "../../lib/statRidgeline";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -47,6 +48,8 @@ export interface MarginalPicks {
   parent?: DataStruct;
   /** Columns the user typed nominal / ordinal (`channelTypes`) that carry no level table: their distinct values are the levels. */
   categorical?: readonly number[];
+  /** The opt-in marginal bin width per axis (absent: the named rule `bins`). */
+  extra?: Pick<Dist2Extra, "binX" | "binY">;
 }
 
 /** The most levels a categorical colour / size column may have (one palette colour / size each). */
@@ -122,7 +125,8 @@ export async function computeMarginalDraw(data: DataStruct, o: MarginalPicks): P
   const xCol = marginalXCol(o.histCols, data.labels.length);
   const xs = columnOf(data, xCol);
   const ys = columnOf(data, o.yCol);
-  const { keep, enc } = marginalEncodings(data, o, xs, ys);
+  const { keep, enc: encs } = marginalEncodings(data, o, xs, ys);
+  const enc = { ...encs, ...marginalBinFields(o.extra) }; // the strips' own bins ride the wire and the export request
   const x = xs.filter((_, i) => keep[i]);
   const y = ys.filter((_, i) => keep[i]);
   if (x.length < 2) throw new Error("need ≥ 2 rows with both x and y finite");
@@ -153,6 +157,7 @@ export async function computeRidgelineDraw(
   bwPick: BwPick,
   each = false,
   universe?: readonly string[],
+  extra?: Dist2Extra,
 ): Promise<RidgelineDraw> {
   checkDensityGroups(groups);
   const bw = ridgeBwOf(bwPick);
@@ -160,7 +165,8 @@ export async function computeRidgelineDraw(
   const wire = await statsRidgeline(values, bw);
   const levels = universe ? groups.map((g) => universe.indexOf(g.label)) : null;
   return {
-    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel, ...(each ? { each } : {}),
+    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel: extra?.ridgeTitle ?? valueLabel, ...(each ? { each } : {}),
+    ...(extra?.ridgeColors ? { colors: extra.ridgeColors } : {}), ...(extra?.ridgeLegend ? { legend: true } : {}),
     ...(levels && levels.every((k) => k >= 0) ? { colorLevels: levels } : {}),
   };
 }
@@ -182,7 +188,7 @@ export function dist2ExportSpec(
   if (draw?.mode === "ridgeline") {
     const d = draw as RidgelineDraw;
     return {
-      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}) },
+      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.colors ? { colors: d.colors } : {}), ...(d.legend ? { legend: true } : {}), ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}) },
       x_label: d.valueLabel, filename: `ridgeline_${d.valueLabel}`,
     };
   }

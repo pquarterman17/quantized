@@ -78,6 +78,9 @@ export interface OriginFigure {
   plot_title?: string;
   /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */
   show_legend?: boolean;
+  /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
+  bin_x?: { width: number; start: number };
+  bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
    *  a `\l(n)` swatch marker) — resolved to the bound curve's display name by

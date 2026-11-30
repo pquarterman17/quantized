@@ -9,7 +9,7 @@ type Dist3 = NonNullable<StatplotFigureSpec["dist3"]>;
 
 /** The `dist3` of one plot with its legend switched off (null for a plot with no legend to switch). */
 function legendOffDist3(kind: string, data: unknown, dist3: StatplotFigureSpec["dist3"]): StatplotFigureSpec["dist3"] {
-  if (dist3 && dist3.type !== "ridgeline") return { ...dist3, legend: false } as Dist3;
+  if (dist3 && (dist3.type !== "ridgeline" || dist3.legend)) return { ...dist3, legend: false } as Dist3; // a ridgeline's legend is its own opt-in
   // an overlaid multi-column histogram carries no `dist3` until it has something to say: say it
   if (!dist3 && kind === "histogram" && Array.isArray(data) && Array.isArray(data[0])) return { type: "stack", stack: false, legend: false };
   return dist3 ?? null;
@@ -22,5 +22,6 @@ export function withLegendOff(spec: StatplotFigureSpec): StatplotFigureSpec {
     const d3 = legendOffDist3(f.kind ?? spec.kind, f.data, f.dist3);
     return d3 ? { ...f, dist3: d3 } : f;
   });
-  return { ...spec, ...(dist3 ? { dist3 } : {}), ...(facets ? { facets } : {}) };
+  const ridge = spec.ridgeline?.legend ? { ridgeline: { ...spec.ridgeline, legend: false } } : {};
+  return { ...spec, ...(dist3 ? { dist3 } : {}), ...ridge, ...(facets ? { facets } : {}) };
 }

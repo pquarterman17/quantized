@@ -14,6 +14,7 @@
 
 import type { PlotView } from "./plotview";
 import { sanitizeRugPick, type CdfY, type RugPick } from "./statCdf";
+import type { Dist2Extra } from "./statDist2Extra";
 import type { StatMode } from "./statstage";
 import type { RegionShade } from "./types";
 
@@ -225,6 +226,9 @@ export interface StatPicks {
   /** Opt-in: a bar across each lollipop whisker end; one density scale across the panels of a faceted ridgeline. */
   lollipopCaps?: boolean;
   ridgeShared?: boolean;
+  /** Opt-in marginal bin width per axis and ridgeline colours / legend / x title, ONE sparse object
+   *  (`lib/statDist2Extra`); the fields are validated where read, not here. */
+  dist2Extra?: Dist2Extra;
   /** Pareto: bars sum a value column (else count the rows), and the Count / Percent / Cum % table under the axis. */
   paretoSum?: boolean;
   paretoTable?: boolean;
@@ -262,6 +266,7 @@ export function sanitizeStatPicks(v: unknown): StatPicks {
   if (Array.isArray(o.histCols) && o.histCols.length <= 64 && o.histCols.every((i) => Number.isInteger(i) && i >= 0)) {
     out.histCols = [...new Set(o.histCols as number[])];
   }
+  if (typeof o.dist2Extra === "object" && o.dist2Extra && !Array.isArray(o.dist2Extra)) out.dist2Extra = o.dist2Extra;
   const rug = sanitizeRugPick(o.rug);
   if (rug) out.rug = rug;
   const c = o.cols as Record<string, unknown> | null;

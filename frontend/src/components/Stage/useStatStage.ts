@@ -129,7 +129,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     setFacetCol, colorCol, setColorCol,
     effectiveGroupCol, effectiveGroup2Col, effectiveFacetCol,
     dist, setDist, bins, setBins, fit, setFit, barStack, setBarStack, barPercent, setBarLayout, valueRange,
-    histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2,
+    histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2, setDist2Extra,
   } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange });
   // P2.6 box 1: the categorical marks (state: useStatMarksState.ts).
   const { marksMode, marks, patchMarks } = useStatMarksState(mode, params);
@@ -259,7 +259,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         valueLabel, groupLabel, points: wantPoints ? { rowIds } : null,
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
-          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach,
+          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra,
           marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols },
           side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, nestLabel,
           valueLabel: mode === "histogram" || effectiveGroupCol != null ? valueLabel : "value", // the flat draws' own label rule
@@ -306,7 +306,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       } else if (isDistGroupMode(mode)) {
         const ridgeLabel = effectiveGroupCol != null ? valueLabel : "value"; // per-channel groups share no one column
         void (mode === "ridgeline"
-          ? computeRidgelineDraw(finiteGroups, ridgeLabel, dist2.ridgeOverlap, dist2.ridgeBw, dist2.ridgeEach)
+          ? computeRidgelineDraw(finiteGroups, ridgeLabel, dist2.ridgeOverlap, dist2.ridgeBw, dist2.ridgeEach, undefined, dist2.extra)
           : computeGroupedDraw(mode, finiteGroups, { side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, valueLabel: ridgeLabel, nestLabel })
         )
           .then((draw) => !cancelled && setDrawData(draw))
@@ -340,7 +340,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         : mode === "paired"
         ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
         : mode === "marginal"
-        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols })
+        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
         : computeSampleDraw(mode, data, { valueCol, histCols, dist, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
         .then((d) => { if (!cancelled) { setDrawData(d); if (d.mode === "cdf" && d.wire.local) setNote("backend unavailable — CDF computed locally (a fitted CDF needs the server)"); } }) // item 20: no server
         .catch(failed)
@@ -367,6 +367,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.ridgeOverlap,
     dist2.ridgeBw,
     dist2.ridgeEach,
+    dist2.extra,
     dist2.marginalSize,
     dist2.marginalColor,
     levelCols,
@@ -470,6 +471,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     setRug,
     dist2,
     setDist2,
+    setDist2Extra,
     barStack,
     setBarStack,
     barPercent,

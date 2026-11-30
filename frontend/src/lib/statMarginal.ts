@@ -53,6 +53,9 @@ export interface MarginalEncodings {
   /** A text-coded colour / size column: `color` / `size` are level ids into these names. */
   color_levels?: string[];
   size_levels?: string[];
+  /** Opt-in explicit bin width per axis (`calc/statplots_binwidth`): the histogram strips use it instead of the named rule. */
+  bin_x?: { width: number; start?: number };
+  bin_y?: { width: number; start?: number };
 }
 interface NumericColumn {
   z: number[];

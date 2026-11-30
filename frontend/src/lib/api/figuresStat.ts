@@ -139,8 +139,12 @@ export interface StatplotFigureSpec {
     /** A text-coded colour / size column: `color` / `size` are level ids into these names. */
     color_levels?: string[];
     size_levels?: string[];
+    /** Opt-in explicit bin width per axis (`calc.statplots_binwidth`), histogram strips only. */
+    bin_x?: { width: number; start?: number };
+    bin_y?: { width: number; start?: number };
   } | null;
-  ridgeline?: { overlap: number; bw: "scott" | "silverman" | number; each?: boolean } | null;
+  /** Opt-in `colors` (palette entries replaced by index) and `legend` (`calc.statplots_ridge_style`). */
+  ridgeline?: { overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean } | null;
   /** Item 20: half / split violin (`data` = one list per group, placed by `slots` / `sides`), paired
    *  (`data` = `[before, after]`), lollipop (one list per group), or a stacked multi-column histogram. */
   dist3?:
@@ -149,7 +153,7 @@ export interface StatplotFigureSpec {
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string }
     | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
-    | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean }
+    | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean }
     | null;
 }
 

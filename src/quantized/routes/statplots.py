@@ -25,6 +25,7 @@ from quantized.calc.statplots_marginal import marginal_series
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_series
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._payload import to_jsonable
+from quantized.routes.export_statplots_dist2 import BinWidth
 
 router = APIRouter(prefix="/api/statplots", tags=["statplots"])
 
@@ -159,6 +160,9 @@ class MarginalRequest(BaseModel):
     # A text-coded colour / size column: its values are level ids into these names.
     color_levels: list[str] | None = Field(default=None, max_length=64)
     size_levels: list[str] | None = Field(default=None, max_length=64)
+    # Opt-in explicit bin width per axis (histogram strips); absent = the named rule `bins`.
+    bin_x: BinWidth | None = None
+    bin_y: BinWidth | None = None
 
 
 @router.post("/marginal")
@@ -172,6 +176,8 @@ def marginal_route(req: MarginalRequest) -> dict[str, Any]:
                 group_labels=req.group_labels, color=req.color, color_label=req.color_label,
                 size=req.size, size_label=req.size_label, color_levels=req.color_levels,
                 size_levels=req.size_levels,
+                bin_x=req.bin_x.model_dump() if req.bin_x else None,
+                bin_y=req.bin_y.model_dump() if req.bin_y else None,
             )
         )
     except CALC_ERRORS as exc:

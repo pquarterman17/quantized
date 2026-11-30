@@ -15,6 +15,7 @@ import BufferedNumberField from "../primitives/BufferedNumberField";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { marginalXCol } from "./statDist2Draw";
+import { MarginalBinControls, RidgeStyleControls } from "./StatDist2ExtraControls";
 import BandwidthPicker from "./StatBandwidth";
 import StatFacetPicker from "./StatFacetPicker";
 import { BIN_RULES } from "./useStatStage";
@@ -46,6 +47,7 @@ function RidgelineControls({ st }: { st: StatStageState }) {
       <Checkbox checked={d.ridgeEach} onChange={(v) => st.setDist2({ ridgeEach: v })} title="Scale every ridge to its own peak, instead of one density scale for all">
         each to its peak
       </Checkbox>
+      <RidgeStyleControls st={st} />
       <StatFacetPicker st={st} />
       <Checkbox
         checked={d.ridgeShared && !d.ridgeEach && st.facetCol != null}
@@ -94,6 +96,7 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
           <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} onChange={(e) => st.setBins(e.target.value)} />
         </Picker>
       )}
+      {d.marginal === "histogram" && <MarginalBinControls st={st} />}
       <Picker label="split by">
         <Select
           options={[NONE, ...st.categoricalCols.map((c) => ({ value: String(c.index), label: c.label }))]}

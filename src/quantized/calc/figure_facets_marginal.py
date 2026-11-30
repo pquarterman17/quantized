@@ -67,6 +67,7 @@ def render_marginal_facets_figure(
                 size_label=str(opts.get("size_label") or ""),
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
                 parent=outer[i // cols, i % cols],
+                bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"),
             )
             if not st.box_on:
                 for a in axes.values():

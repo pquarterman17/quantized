@@ -97,6 +97,9 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   SAVED_ROI_PLAIN_BOX,
   // A saved Time series result that read an X window records `parameters.xRange`; rc2 ignores it and would reopen on every point.
   RESULT_X_RANGE,
+  // The Stat marginal bin width and ridgeline colours / legend / x title (ONE object): rc2's sanitizeStatPicks keeps listed keys only
+  // (MEASURED: `git show v0.46.0-rc2:frontend/src/lib/plotviewSanitize.ts`), so it drops them and the plot reopens on the named rule.
+  "StatPicks.dist2Extra",
   // Pareto mode: v0.46.0-rc2's sanitizeStatPicks drops the unknown mode and both keys. The mode VALUE is gated (STAT_MODE_PARETO),
   // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
   STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
