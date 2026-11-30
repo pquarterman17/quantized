@@ -98,7 +98,7 @@ def draw_sideviolin(
     m = geo["slots"]
     _labels(ax, labels if len(labels) == m else [str(i + 1) for i in range(m)])
     levels = opts.get("levels")
-    if style == "split" and levels:
+    if style == "split" and levels and opts.get("legend", True):
         with heavy_imports("matplotlib.patches"):
             from matplotlib.patches import Patch
         ax.legend(handles=[
@@ -118,11 +118,13 @@ def draw_paired(
     direction: bool = False,
     direction_colors: Sequence[str] | None = None,
     tol: float = 0.0,
+    legend: bool = True,
 ) -> dict[str, Any]:
     """Draw a line per subject from the first column to the second; ``ci`` adds the
     mean and its 95 % CI on each side; ``direction`` colours each line by up / down /
     same (``direction_colors``, one per direction) with a legend row for each; ``tol`` is the
-    absolute "no change" tolerance (0 = exact equality)."""
+    absolute "no change" tolerance (0 = exact equality). ``legend=False`` keeps the lines'
+    colours and draws no legend (the plot's own legend setting)."""
     if len(data) != 2:
         raise ValueError("a paired plot needs two columns: before and after")
     geo = paired_geometry(paired_series(data[0], data[1]), ci, direction, tol)
@@ -150,7 +152,7 @@ def draw_paired(
     ax.set_xlim(*geo["x_domain"])
     ax.set_ylim(*geo["y_domain"])
     _labels(ax, list(labels or ["before", "after"]))
-    if direction:
+    if direction and legend:
         keys = [f"paired-lines-{k}" for k in DIRECTIONS]
         ax.legend(handles=[h for h in ax.collections if h.get_gid() in keys])
     return geo
@@ -167,10 +169,12 @@ def draw_lollipop(
     horizontal: bool = False,
     whisker: str = "none",
     caps: bool = False,
+    legend: bool = True,
 ) -> dict[str, Any]:
     """Draw one stem and dot per group (its mean or median), in the sorted order;
     ``horizontal`` puts the categories on Y (the first at the top); ``whisker`` (mean only)
-    adds the group's SD, SEM or 95 % CI, named in a legend; ``caps`` ends each with a bar."""
+    adds the group's SD, SEM or 95 % CI, named in a legend (``legend=False``: none); ``caps`` ends
+    each with a bar."""
     res = lollipop_series([list(g) for g in data], stat=stat, sort=sort, whisker=whisker)
     geo = lollipop_geometry(res, horizontal, caps)
     c = _color(colors, 0)
@@ -186,6 +190,7 @@ def draw_lollipop(
         if "caps" in geo:
             ax.add_collection(LineCollection(geo["caps"], colors=["black"], linewidths=1.2,
                                              zorder=2.5, gid="lolli-caps"), autolim=False)
+    if "whiskers" in geo and legend:
         with heavy_imports("matplotlib.lines"):
             from matplotlib.lines import Line2D
         # matplotlib's "best" placement counts lines, not collection segments: give it the
@@ -230,13 +235,14 @@ def draw_dist3_panel(
         geo = draw_paired(ax, data, labels, ci=bool(opts.get("ci", False)), colors=colors,
                     direction=bool(opts.get("direction", False)),
                     direction_colors=opts.get("direction_colors"),
-                    tol=float(opts.get("tol", 0.0)))
+                    tol=float(opts.get("tol", 0.0)), legend=bool(opts.get("legend", True)))
     else:
         geo = draw_lollipop(ax, data, labels, stat=str(opts.get("stat", "mean")),
                       sort=str(opts.get("sort", "none")), colors=colors,
                       horizontal=bool(opts.get("horizontal", False)),
                       whisker=str(opts.get("whisker", "none")),
-                      caps=bool(opts.get("caps", False)))
+                      caps=bool(opts.get("caps", False)),
+                      legend=bool(opts.get("legend", True)))
     if opts.get("breaks"):
         if not breaks_apply(kind, opts):
             raise ValueError("a break needs a numeric Y axis: not a horizontal lollipop")

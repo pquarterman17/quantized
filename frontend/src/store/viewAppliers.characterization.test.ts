@@ -1249,6 +1249,7 @@ describe("applyOriginFigure — spatial multi-panel branch", () => {
       "showAxisBox",
       "showGrid",
       "stackMode",
+      "windowArrangements", // the window keeps its page across focus switches (lib/windowArrangement.ts)
       "xAxisLabel",
       "xLim",
       "xScale", // a switch into a generic dataset resets to linear (round 2)

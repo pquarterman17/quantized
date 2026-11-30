@@ -13551,6 +13551,11 @@ export interface components {
              */
             horizontal?: boolean;
             /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
+            /**
              * Sort
              * @default none
              * @enum {string}
@@ -14891,6 +14896,11 @@ export interface components {
             direction?: boolean;
             /** Direction Colors */
             direction_colors?: string[];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
             /**
              * Tol
              * @default 0
@@ -17286,6 +17296,11 @@ export interface components {
              * @default scott
              */
             bw?: ("scott" | "silverman") | number;
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
             /** Levels */
             levels?: string[];
             /**
@@ -18060,6 +18075,11 @@ export interface components {
                 number,
                 number
             ][];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
             /**
              * Percent
              * @default false

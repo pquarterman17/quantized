@@ -54,7 +54,9 @@ export function parseFitRange(v: unknown): FitSpec["fitRange"] | undefined {
   const out: NonNullable<FitSpec["fitRange"]> = {};
   if (x?.length === 2) out.x = [x[0], x[1]];
   if (rows?.length === 2 && rows.every(Number.isInteger)) out.rows = [rows[0], rows[1]];
-  return out.x || out.rows ? out : undefined;
+  const ids = numbers((o as { rowIds?: unknown }).rowIds);
+  if (ids && ids.length > 0 && ids.length <= 1_000_000 && ids.every((r) => Number.isInteger(r) && r >= 0)) out.rowIds = [...new Set(ids)].sort((a, b) => a - b);
+  return out.x || out.rows || out.rowIds ? out : undefined;
 }
 
 /** Validate a persisted fit recipe; undefined when it names no model. */

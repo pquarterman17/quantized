@@ -39,6 +39,8 @@ export interface SideViolinDraw {
   slotLabels: string[];
   /** The left and right level of a split (its legend). */
   levels: string[];
+  /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no legend; absent = drawn. */
+  showLegend?: boolean;
   groups: number[][];
   /** The group names (`wire.groups` order), what the export labels the request with. */
   labels: string[];
@@ -60,6 +62,7 @@ export interface PairedDraw {
   ci: boolean;
   /** Colour each subject's line by up / down / same, with a legend (stamped on). */
   direction?: boolean;
+  showLegend?: boolean;
   /** The absolute "no change" tolerance of the direction (stamped on; 0 = exact equality). */
   tol?: number;
   labels: [string, string];
@@ -73,6 +76,7 @@ export interface LollipopDraw {
   labels: string[];
   /** Categories down the Y axis, a dot chart (stamped on). */
   horizontal?: boolean;
+  showLegend?: boolean;
   /** Opt-in bars across the whisker ends. */
   caps?: boolean;
   valueLabel: string;
@@ -186,7 +190,7 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
     }
   }
   ctx.restore();
-  if (d.style === "split" && d.levels.length) {
+  if (d.style === "split" && d.levels.length && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -249,7 +253,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fill();
   }
   ctx.restore();
-  if (dirs && geo.legend) {
+  if (dirs && geo.legend && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -335,7 +339,7 @@ export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: Lolli
     ctx.stroke();
   }
   ctx.restore();
-  if (geo.legend) {
+  if (geo.legend && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";

@@ -51,7 +51,7 @@ export interface PeakTableSource {
   /** Exact original rows consumed by an explicit row/range subset. */
   rowIds?: number[];
   /** The range the user chose (`PeakTableProvenance.fitRange`). */
-  fitRange?: { x?: [number, number]; rows?: [number, number] };
+  fitRange?: { x?: [number, number]; rows?: [number, number]; rowIds?: number[] };
   /** Injected so tests are deterministic; defaults to `new Date()`. */
   now?: Date;
 }

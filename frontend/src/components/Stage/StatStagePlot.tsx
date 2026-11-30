@@ -82,8 +82,10 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
 /** `css` without its unset (undefined) parts, so spreading it over defaults only overrides what the user set. */
 const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filter(([, v]) => v !== undefined));
 
-/** A bar draw told whether to paint its series legend (every other mode is returned as it is). */
-const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && d.mode === "bar" ? { ...d, showLegend } : d);
+/** A draw told whether to paint its legend: a bar's series (off unless told), and the split histogram's, split violin's,
+ *  paired and lollipop legends (on unless told off). Every other mode is returned as it is. */
+const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop"];
+const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && LEGEND_MODES.includes(d.mode) ? { ...d, showLegend } : d);
 
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
@@ -95,7 +97,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => withLegend(decorate ? decorate(draw) : draw, showLegend), [decorate, draw, showLegend]);
   const shownFacets = useMemo(
-    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && i === 0) })) ?? null,
+    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && (i === 0 || f.draw?.mode !== "bar")) })) ?? null,
     [decorateFacets, drawFacets, showLegend],
   );
 

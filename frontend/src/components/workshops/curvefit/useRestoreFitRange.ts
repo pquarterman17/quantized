@@ -6,6 +6,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { recordedRowsMoved } from "../../../lib/recordedRangeShift";
 import type { Dataset } from "../../../lib/types";
 import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 
@@ -20,7 +21,8 @@ export function useRestoreFitRange(active: Dataset | null): void {
   useEffect(() => {
     if (!id || !item || restored.current.has(id)) return;
     restored.current.add(id);
-    if (!saved || item.range || item.rowRange) return;
+    // A range whose rows were all deleted is never restored as a live range: its recalc refuses with the reason instead.
+    if (!saved || item.range || item.rowRange || recordedRowsMoved(saved)) return;
     if (saved.rows && items < 2) updateItem(id, { rowRange: { from: saved.rows[0], to: saved.rows[1] } }, "curvefit");
     else if (saved.x) updateItem(id, { range: { lo: saved.x[0], hi: saved.x[1], source: "typed" } }, "curvefit");
   });

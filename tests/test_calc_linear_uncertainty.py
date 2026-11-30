@@ -31,7 +31,7 @@ _SMOOTHERS = [
     ("gaussian", 4, 2),
     ("savitzky-golay", 5, 2),
     ("savitzky-golay", 3, 3),
-    ("savitzky-golay", 40, 2),  # half-window clamped to n-1: all edge fits
+    ("savitzky-golay", 20, 2),  # the widest window the data allows (41 points): all edge fits
 ]
 
 
@@ -182,3 +182,8 @@ def test_vectorised_smoothed_integral_handles_nan_like_the_loop_did() -> None:
     dense = trap @ (smooth.toarray() * live[:, None])
     want = np.sqrt((dense**2) @ _SIGMA**2)[live]
     np.testing.assert_allclose(got[live], want, rtol=1e-9, atol=1e-13)
+
+
+def test_savgol_operator_refuses_a_window_longer_than_the_data() -> None:
+    with pytest.raises(ValueError, match="longer than the data"):
+        smoothing_operator(_N, method="savitzky-golay", window=40)

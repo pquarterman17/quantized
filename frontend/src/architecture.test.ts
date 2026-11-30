@@ -2199,6 +2199,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   // These are the raw discovered fields that don't belong in HistorySnapshot.
 
   // graphBuilder slice: UI state (open/closed), not persisted data
+  windowArrangements: "each window's own spatial page, kept across focus switches (lib/windowArrangement.ts); runtime only, like `composition` it is never saved and the history snapshot carries the live page",
   graphBuilderOpen: "Graph Builder workshop visibility; UI state, transient",
   graphBuilderSeed: "seeded spec from another workflow; consumed on use, not persistent",
   quickFigureBuilderDatasetId: "Quick Figure Builder source target; transient UI state cleared on cancel",
