@@ -31,6 +31,7 @@ export function useToolAnalysisSelection(toolId: string): AnalysisSelection | nu
     integral: state.integral,
     mapRoi: state.mapRoi,
     mapRuler: state.mapRuler,
+    mapPolygon: state.mapPolygon,
     mapSector: state.mapSector,
     datasets: state.datasets.map((dataset) => ({
       id: dataset.id,
