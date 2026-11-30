@@ -7,6 +7,7 @@
 // by the ones that do not (`ignoreRowRange`).
 
 import { ROW_POLICY } from "../../../lib/analysisInputs";
+import type { SubsetRule } from "../../../lib/analysisSubset";
 import AnalysisInputSummary from "./AnalysisInputSummary";
 import { useAnalysisInputs } from "./useAnalysisInputs";
 
@@ -23,12 +24,15 @@ interface Props {
   /** The tool's own data path does not read a row range (Pie, Ternary): the line
    *  then says a range set on the worksheet is not applied. */
   ignoreRowRange?: boolean;
+  /** The tool has its own subset range (RANGE_TOOLS): the line states THAT tool's rows, not the worksheet's. */
+  subset?: SubsetRule & { toolId: string };
 }
 
-export default function ToolInputSummary({ xKey, columns, noX, load = true, ignoreRowRange = false }: Props) {
+export default function ToolInputSummary({ xKey, columns, noX, load = true, ignoreRowRange = false, subset }: Props) {
   const inputs = useAnalysisInputs({
     xKey, yKeys: [...new Set(columns)], noX, load,
-    policy: ignoreRowRange ? ROW_POLICY.analysisViewAllRows : ROW_POLICY.analysisView,
+    policy: subset ? ROW_POLICY.analysisSubset : ignoreRowRange ? ROW_POLICY.analysisViewAllRows : ROW_POLICY.analysisView,
+    ...(subset ? { subset } : {}),
   });
   return <AnalysisInputSummary inputs={inputs} />;
 }

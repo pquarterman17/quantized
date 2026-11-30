@@ -71,6 +71,9 @@ export interface AnalysisOutputCommit {
   xKey?: InputXSpec;
   /** The inclusive X window the tool read (an optional X range): recorded with the inputs. */
   xWindow?: XWindow;
+  /** The exact rows each source was computed on, in source order (`undefined` = its analysis view): a tool with a
+   *  subset range (a signal op, Resample) records the subset it read, not the whole view. */
+  views?: readonly (DataStruct | undefined)[];
   /** A signal column the tool needed finite (see RecordedInputsOptions.yChannel). */
   yChannel?: number;
 }
@@ -151,7 +154,7 @@ export function commitAnalysisOutput(request: AnalysisOutputCommit): AnalysisCom
   };
   const result = committedOutputResult({
     id: nextAnalysisResultId(), producer: request.producer, source, extraSources, output, key, settings: request.settings,
-    reopen: reopenRecord(request, output, output.name), xKey: request.xKey, ...(request.xWindow ? { xWindow: request.xWindow } : {}), ...(request.yChannel !== undefined ? { yChannel: request.yChannel } : {}),
+    reopen: reopenRecord(request, output, output.name), xKey: request.xKey, ...(request.views ? { views: request.views } : {}), ...(request.xWindow ? { xWindow: request.xWindow } : {}), ...(request.yChannel !== undefined ? { yChannel: request.yChannel } : {}),
   });
   asOneEditStep(get, `add ${request.producer.label} output`, () => {
     request.beforeWrite?.();

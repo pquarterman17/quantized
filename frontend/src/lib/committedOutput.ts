@@ -15,7 +15,7 @@ import { ANALYSIS_RESULT_VERSION } from "./analysisResult";
 import { COMMIT_KEY_PARAM, REOPEN_PARAM, isCommittedOutputResult } from "./committedOutputGraph";
 import { rawSourceFingerprint } from "./textFingerprint";
 import { INPUTS_PARAM, recordedInputs, type InputXSpec, type XWindow } from "./resultInputsRecord";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 
 export type CommitSettings = Record<string, unknown>;
 
@@ -80,6 +80,8 @@ export function committedOutputResult(args: {
   xKey?: InputXSpec;
   /** The inclusive X window the tool read (an optional X range); recorded with the inputs. */
   xWindow?: XWindow;
+  /** The exact rows each source was computed on (see RecordedInputsOptions.views). */
+  views?: readonly (DataStruct | undefined)[];
   /** See RecordedInputsOptions.yChannel. */
   yChannel?: number;
   createdAt?: string;
@@ -96,7 +98,7 @@ export function committedOutputResult(args: {
     parameters: {
       [COMMIT_KEY_PARAM]: key, settings: toResultValue(settings),
       // Criterion 9: the inputs as computed (channels + units, included rows, X range).
-      [INPUTS_PARAM]: recordedInputs([source, ...extras], { xKey: args.xKey, ...(args.xWindow ? { xWindow: args.xWindow } : {}), ...(args.yChannel !== undefined ? { yChannel: args.yChannel } : {}) }),
+      [INPUTS_PARAM]: recordedInputs([source, ...extras], { xKey: args.xKey, ...(args.views ? { views: args.views } : {}), ...(args.xWindow ? { xWindow: args.xWindow } : {}), ...(args.yChannel !== undefined ? { yChannel: args.yChannel } : {}) }),
       ...(args.reopen ? { [REOPEN_PARAM]: toResultValue(args.reopen) } : {}),
     },
     tableRefs: [{ datasetId: output.id, label: output.name }],

@@ -36,6 +36,8 @@ export function commitComputedOutput(args: {
   xKey?: InputXSpec;
   /** The inclusive X window the tool read (an optional X range); recorded with the inputs. */
   xWindow?: XWindow;
+  /** The exact rows each source was computed on (see RecordedInputsOptions.views); sources that de-duplicate keep their order. */
+  views?: readonly (DataStruct | undefined)[];
   /** A signal column the tool needed finite (see RecordedInputsOptions.yChannel). */
   yChannel?: number;
 }): AnalysisCommitOutcome {
@@ -68,6 +70,7 @@ export function commitComputedOutput(args: {
     ...(args.reopenExtra ? { reopenExtra: args.reopenExtra } : {}),
     ...(xKey !== undefined ? { xKey } : {}),
     ...(args.xWindow ? { xWindow: args.xWindow } : {}),
+    ...(args.views ? { views: args.views } : {}),
     ...(args.yChannel !== undefined ? { yChannel: args.yChannel } : {}),
   });
 }

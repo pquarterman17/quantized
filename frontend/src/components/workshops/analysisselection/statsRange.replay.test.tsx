@@ -15,10 +15,10 @@ import { useApp } from "../../../store/useApp";
 import fixture from "../../../../../tests/fixtures/wire/range_stats.json";
 import { openWorksheetRowRange } from "../../../store/worksheetAnalysisHandoff";
 import DistributionPanel from "../distribution/DistributionPanel";
-import FitYByXPanel from "../fityx/FitYByXPanel";
 import StatsTestsPanel from "../statstests/StatsTestsPanel";
 import { useStatsTests } from "../statstests/useStatsTests";
 import { typeRowRange } from "./rangeTestkit";
+import ToolInputSummary from "./ToolInputSummary";
 
 vi.mock("../../../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/api")>()),
@@ -124,10 +124,11 @@ describe("a tool that is still opening", () => {
 });
 
 describe("a worksheet row range does not depend on which range tool is focused", () => {
-  it("Fit Y by X keeps reading it, unchanged and without a rerun, while Distribution is focused with its own range", async () => {
+  it("a tool without a range of its own keeps reading it, unchanged and without a rerun, while Distribution is focused with its own range", async () => {
     openWorksheetRowRange("d1", Array.from({ length: 16 }, (_v, i) => 5 + i)); // rows 6-21, held by the Analysis Center
-    render(<><FitYByXPanel /><DistributionPanel /></>);
-    const fit = () => within(screen.getByLabelText("Fit Y by X")).getByLabelText("Analysis input").textContent;
+    // The plain input line (what Surface fit, Ellipse fit, Pie and Ternary state): no range of its own.
+    render(<><div data-testid="plain"><ToolInputSummary noX columns={[0]} /></div><DistributionPanel /></>);
+    const fit = () => within(screen.getByTestId("plain")).getByLabelText("Analysis input").textContent;
     await waitFor(() => expect(fit()).toContain("rows 6-21"));
     const before = fit();
     const sheetRange = () => rowRangeOn("d1");

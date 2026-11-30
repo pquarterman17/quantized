@@ -25,12 +25,12 @@ import { useEffect, useMemo, useState } from "react";
 import { reportEmit } from "../../../lib/api";
 import { fmtNum } from "../../../lib/format";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
-import { ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { type AnalysisInputs } from "../../../lib/analysisInputs";
 import { lazyLineage } from "../../../lib/bookData";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { toast } from "../../../store/toasts";
 import { useActiveDataset, useApp } from "../../../store/useApp";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import { colValues, fitYByXKind, groupsForOneway, InsufficientDataError, runLeg } from "./runLeg";
 import type { BivariateResult, ContingencyResult, FitYByXKind, OnewayResult } from "./runLeg";
 import { fitYByXLegRecords } from "./fitYByXReport";
@@ -159,7 +159,8 @@ export function useFitYByX(): FitYByXState {
   // analysis view; selected rows and the plot range are not read. A lazy
   // Origin preview is refused (nothing is computed on it); the hook requests
   // the full load and the leg runs once the real rows land.
-  const inputs = useAnalysisInputs({ xKey: xCol, yKeys: [yCol], policy: ROW_POLICY.analysisView, textGroups: true });
+  // The tool's own subset range (rows only: the factor is no numeric X), not another window's.
+  const inputs = useSubsetInputs("fit-y-by-x", { noun: "Fit Y by X range", min: 3 }, { xKey: xCol, yKeys: [yCol], textGroups: true, noX: false });
   const data = inputs.ok ? inputs.data : null;
 
   // JMP_GAP J7 — By-column partitioning. `data` is already the analysis

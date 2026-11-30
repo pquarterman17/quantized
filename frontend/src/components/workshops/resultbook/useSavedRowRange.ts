@@ -8,14 +8,14 @@
 import type { RowRange } from "../../../lib/rowRange";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import { SELECTED_ROWS_REFUSAL, snapshotSaveRange } from "../../../store/savedRowRange";
+import { SELECTED_ROWS_REFUSAL, snapshotSaveRange, X_RANGE_REFUSAL } from "../../../store/savedRowRange";
 
 const UNSAVABLE: RowRange = { from: -1, to: -1 };
 
 const savedRangeOf = (producerId: string, active: Dataset | null): RowRange | null => {
   if (!active || active.pending) return null;
   const { range, refusal } = snapshotSaveRange(producerId, active, "this result");
-  return refusal === SELECTED_ROWS_REFUSAL ? UNSAVABLE : range;
+  return refusal === SELECTED_ROWS_REFUSAL || refusal === X_RANGE_REFUSAL ? UNSAVABLE : range;
 };
 
 export function useSavedRowRange(producerId: string, active: Dataset | null): RowRange | null {
