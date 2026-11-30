@@ -4,7 +4,7 @@
 import type { AnalysisResult } from "../lib/analysisResult";
 import { planRecordedRanges, type RecordedRangePlan } from "../lib/recordedRangeNav";
 import { rowRangeLabel } from "../lib/rowRange";
-import { seedWorksheetAnalysisSelection, toolSelectionOf, useAnalysisSelection, worksheetOwner, worksheetSelection } from "./analysisSelection";
+import { seedAnalysisSelection, seedWorksheetAnalysisSelection, toolSelectionOf, useAnalysisSelection, worksheetOwner, worksheetSelection } from "./analysisSelection";
 import { rangeToolOfProducer } from "./savedRowRange";
 import { installRangeLinkSync } from "./rangeLinkSync";
 import { useApp } from "./useApp";
@@ -74,16 +74,21 @@ function applyToSharedSlot(plans: readonly Okay[], isOpen: (() => boolean) | und
  *  already open has its slot now, so the window lands at once; a tool that is opening seeds its slot when it mounts (which
  *  clears the one before), so the window lands the moment that slot appears. If the mount's seed replaces a slot we already
  *  filled, the next change puts the window back once (a user's own edit after that is left alone). */
-function applyToOwnSlot(plans: readonly Okay[], toolId: string, landed: () => void): void {
+function applyToOwnSlot(plans: readonly Okay[], toolId: string, opening: boolean, landed: () => void): void {
   pending?.();
   const read = () => toolSelectionOf(useAnalysisSelection.getState(), toolId);
   const ready = (selection: ReturnType<typeof read>) => !!selection && plans.every((p) => selection.items.some((item) => item.datasetId === p.datasetId));
   let applied: ReturnType<typeof read> = null;
   let busy = false; // updateItem notifies the subscriber below
+  // A handoff slot carries the plot's own range and selected rows: the recorded window replaces them.
+  let handoff = false;
   const put = (): void => {
     busy = true;
     try {
-      for (const p of plans) useAnalysisSelection.getState().updateItem(p.datasetId, { rowRange: p.link ?? { from: p.range.from, to: p.range.to } }, toolId);
+      for (const p of plans) {
+        const window = { rowRange: p.link ?? { from: p.range.from, to: p.range.to } };
+        useAnalysisSelection.getState().updateItem(p.datasetId, handoff ? { ...window, range: null, rowIds: null } : window, toolId);
+      }
     } finally {
       busy = false;
     }
@@ -95,6 +100,17 @@ function applyToOwnSlot(plans: readonly Okay[], toolId: string, landed: () => vo
     unsubscribe();
     if (pending === stop) pending = null;
   };
+  // A tool that is NOT open reads its slot the moment it mounts and may compute on it at once (Fit Y by X, Variability...):
+  // seed the slot as a handoff, which the mount keeps, so no request is ever made on rows the result never read.
+  if (!ready(read()) && opening) {
+    busy = true;
+    try {
+      seedAnalysisSelection(toolId, "result-rerun");
+    } finally {
+      busy = false;
+    }
+    handoff = ready(read());
+  }
   if (ready(read())) put();
   unsubscribe = useAnalysisSelection.subscribe(() => {
     const now = read();
@@ -113,8 +129,8 @@ function applyToOwnSlot(plans: readonly Okay[], toolId: string, landed: () => vo
 /** Put the recorded windows where the reopened tool reads them: its own slot (a range tool), else the worksheet selection.
  *  `isOpen`: whether the tool is open (unknown: omitted). `landed` runs once the window is written, so the status never
  *  claims rows the tool is not reading. */
-function applyWhenSeeded(plans: readonly Okay[], toolId: string | undefined, isOpen: (() => boolean) | undefined, landed: () => void): void {
-  if (toolId) applyToOwnSlot(plans, toolId, landed);
+function applyWhenSeeded(plans: readonly Okay[], toolId: string | undefined, isOpen: (() => boolean) | undefined, opening: boolean, landed: () => void): void {
+  if (toolId) applyToOwnSlot(plans, toolId, opening, landed);
   else applyToSharedSlot(plans, isOpen, landed);
 }
 
@@ -133,6 +149,7 @@ export function reopenOnRecordedRows(
     s.setStatus(`Reopen in tool: ${refused.reason}`, "danger");
     return false;
   }
+  const opening = isOpen?.() === false; // read BEFORE the opener runs: a tool that was closed mounts on this open
   if (open() === false) return false;
   const oks = plans.filter((p): p is Okay => p.ok);
   if (oks.length) {
@@ -143,7 +160,7 @@ export function reopenOnRecordedRows(
       ...(linked.length ? [`reopened on named range ${linked.map((p) => `${p.range.name ?? ""} (${rowRangeLabel(p.range)} of “${p.sourceName}”)`).join("; ")}, its current rows: it changed since this result was saved, and the tool follows it`] : []),
       ...(recorded.length ? [`reopened on the recorded ${recorded.map((p) => `${rowRangeLabel(p.range)} of “${p.sourceName}”`).join("; ")} (when saved), not the live row range`] : []),
     ].join("; "));
-    applyWhenSeeded(oks, rangeToolOfProducer(result.producer.id), isOpen, say);
+    applyWhenSeeded(oks, rangeToolOfProducer(result.producer.id), isOpen, opening, say);
     if (linked.length) installRangeLinkSync();
   }
   return true;

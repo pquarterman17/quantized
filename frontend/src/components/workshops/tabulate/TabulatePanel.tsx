@@ -8,7 +8,7 @@
 
 import { copyText } from "../../../lib/clipboard";
 import { toast } from "../../../store/toasts";
-import { useApp } from "../../../store/useApp";
+import { useActiveDataset, useApp } from "../../../store/useApp";
 import ZoneWell from "../graphbuilder/ZoneWell";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
@@ -16,6 +16,7 @@ import { useReopenScope } from "../resultcommit/useReopenSession";
 import { Switch } from "../../primitives/Switch";
 import { Button } from "../../primitives";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import TabulateStatPicker from "./TabulateStatPicker";
 import TabulateTable from "./TabulateTable";
@@ -30,6 +31,7 @@ function TabulatePanelBody() {
   const setOpen = useApp((s) => s.setTabulateOpen);
   const setStatus = useApp((s) => s.setStatus);
   const t = useTabulate();
+  const active = useActiveDataset();
 
   async function copy(): Promise<void> {
     const payload = await t.copyTSV();
@@ -48,7 +50,8 @@ function TabulatePanelBody() {
       ) : (
         <>
           <TabulatePresetBar t={t} />
-          <ToolInputSummary noX load={false} columns={[...t.groupCols, ...t.valueCols]} />
+          <ToolInputSummary noX load={false} columns={[...t.groupCols, ...t.valueCols]} subset={{ toolId: "tabulate", noun: "Tabulate range", min: 1 }} />
+          <AnalysisRangeSection toolId="tabulate" active={active} noun="Tabulate range" rowsOnly />
           <div className="qzk-zone-wells">
             <ZoneWell
               title="Group by"

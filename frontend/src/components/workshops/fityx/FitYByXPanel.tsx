@@ -7,6 +7,8 @@
 import ToolWindow from "../../overlays/ToolWindow";
 import { Select } from "../../primitives";
 import { useFitYByXStore } from "../../../store/fitYByX";
+import { useActiveDataset } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { fitYByXRows } from "../analysisselection/statsInputReviewRows";
@@ -24,6 +26,7 @@ const KIND_LABEL: Record<string, string> = {
 export default function FitYByXPanel() {
   const setOpen = useFitYByXStore((s) => s.setOpen);
   const f = useFitYByX();
+  const active = useActiveDataset();
   const colOptions = f.columns.map((c) => ({ value: String(c.index), label: c.label }));
   const byActive = f.byLevels.length > 0;
 
@@ -36,6 +39,7 @@ export default function FitYByXPanel() {
       ) : (
         <>
           <StatsInputReview inputs={f.inputs} rows={fitYByXRows(f.inputs, { xCol: f.xCol, yCol: f.yCol, kind: f.kind, order: f.order, band: f.bandInterval, byCol: f.byCol })} />
+          <AnalysisRangeSection toolId="fit-y-by-x" active={active} noun="Fit Y by X range" rowsOnly />
           <div style={{ display: "flex", gap: 10 }}>
             <div style={{ flex: 1 }}>
               <label className="qzk-field-lbl">X (factor)</label>

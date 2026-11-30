@@ -9,6 +9,8 @@ import { useState } from "react";
 
 import ToolWindow from "../../overlays/ToolWindow";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { useActiveDataset } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { variabilityRows } from "../analysisselection/statsInputReviewRows";
@@ -23,6 +25,7 @@ const VariabilityPresetBar = lazyRegion(() => import("./VariabilityPresetBar"), 
 export default function VariabilityChartPanel() {
   const setOpen = useVariabilityStore((s) => s.setOpen);
   const v = useVariability();
+  const active = useActiveDataset();
   // Opened from a saved result (a pending request): its picks outrank a preset or last used.
   const [fromResult] = useState(() => useVariabilityStore.getState().request !== null);
   const colOptions = v.columns.map((c) => ({ value: String(c.index), label: c.label }));
@@ -36,6 +39,7 @@ export default function VariabilityChartPanel() {
       ) : (
         <>
           <StatsInputReview inputs={v.inputs} rows={variabilityRows(v.inputs, { response: v.responseCol, a: v.factorACol, b: v.factorBCol })} />
+          <AnalysisRangeSection toolId="variability" active={active} noun="Variability range" rowsOnly />
           <VariabilityPresetBar v={v} fromResult={fromResult} />
           <div style={{ display: "flex", gap: 10 }}>
             <div style={{ flex: 1 }}>

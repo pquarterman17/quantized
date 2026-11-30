@@ -26,6 +26,11 @@ export const RANGE_TOOLS: ReadonlySet<string> = new Set([
   "peakwizard",
   "signal-processing",
   "resample",
+  "fit-y-by-x",
+  "fit-model",
+  "variability",
+  "tabulate",
+  "time-series",
 ]);
 
 /** Drop the pre-picked range and rows from a fresh capture, then carry the user's

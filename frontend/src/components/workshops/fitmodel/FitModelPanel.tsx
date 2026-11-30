@@ -5,6 +5,8 @@
 // contract are useFitModel, the numbers are calc/stats_linear_model.py.
 
 import ToolWindow from "../../overlays/ToolWindow";
+import { useActiveDataset } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
 import StatsInputReview from "../analysisselection/StatsInputReview";
 import { useFitModelStore } from "../../../store/fitModel";
@@ -15,6 +17,7 @@ import { useFitModel } from "./useFitModel";
 export default function FitModelPanel() {
   const setOpen = useFitModelStore((s) => s.setOpen);
   const m = useFitModel();
+  const active = useActiveDataset();
   const note = (text: string, warn = false) => (
     <div className="qzk-ds-meta" role={warn ? "alert" : undefined}
       style={{ marginTop: 10, color: warn ? "var(--warn, var(--text-faint))" : "var(--text-faint)" }}>
@@ -30,6 +33,7 @@ export default function FitModelPanel() {
             { label: "Effects", value: m.termLabels.length ? m.termLabels.join(", ") : "none yet" },
             { label: "Center polynomials", value: m.center ? "yes" : "no" },
           ]} />
+          <AnalysisRangeSection toolId="fit-model" active={active} noun="Fit model range" rowsOnly />
           <ModelBuilder m={m} />
           {m.problem && note(m.problem)}
           {!m.problem && m.busy && note("fitting…")}

@@ -82,9 +82,19 @@ How the replay paths behave:
   Save records the window (picked rows are refused: a recipe cannot carry them). Applying puts it back through the shared
   predicate and is refused whole, with the reason, when it no longer fits. A recipe from before has none. An older release
   reads the recipe and ignores the field (recipes are local storage, not the `.dwk`).
-- **Reopen into a tool without its own range** (Tabulate, Fit Y by X...) is driven by state: a tool already open takes the
+- **Reopen into a tool without its own range** (Surface fit, Ellipse fit) is driven by state: a tool already open takes the
   window at once, one that is opening takes it the moment it seeds its slot (however long its chunk takes), one that closes
-  first gives up and says so. No timer (`store/recordedRangeNav.ts`).
+  first gives up and says so. No timer (`store/recordedRangeNav.ts`). A range tool that is CLOSED when its result is
+  reopened gets its slot seeded as a `result-rerun` handoff first (the recorded window in it, the plot's own range and
+  picked rows cleared), so a tool that computes on mount (Fit Y by X, Variability) never sends a request on other rows.
+- **Fit Y by X, Fit Model, Variability, Tabulate and Time series each have their own range** (ids `fit-y-by-x`,
+  `fit-model`, `variability`, `tabulate`, `time-series`). The first four read worksheet rows only: the factor of Fit Y
+  by X, the several predictors of Fit Model, the factors of Variability and the groups of Tabulate are no single numeric
+  X. Time series reads X values (its worksheet X column) or rows. A Time series result read over an X range is never
+  saved or added as a worksheet (`X_RANGE_REFUSAL`): the record holds worksheet rows only, so it would reopen on the
+  whole data. Use a Rows range, or Whole data.
+- **A signal op or Resample under a range records the rows it read** in its inputs (`includedRows`, `xRange`), not the
+  whole analysis view (`store/commitTransformOutput.ts` passes the subset as the record's `views`).
 - **A refused reopen is answered by the user**: another range, or "Whole data", which is enabled while a refusal stands
   (`store/rangeReplayBlock.ts`).
 - **Closing a range tool by any path clears its slot** (the last mounted user of the tool unmounting; one microtask later,

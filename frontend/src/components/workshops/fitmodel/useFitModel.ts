@@ -14,13 +14,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { statsFitModel, type FitModelResponse } from "../../../lib/api/statsModel";
 import type { AnalysisInputs } from "../../../lib/analysisInputs";
-import { ROW_POLICY } from "../../../lib/analysisInputs";
 import type { SaveColumnOptions } from "../../../lib/fitModelColumns";
 import { buildFitModelBody, modelColumns, modelProblem, termLabel, type FitModelRecipe } from "../../../lib/fitModel";
 import { fitModelTextColumns, isTextKey, textDigest, textFactorValues } from "../../../lib/fitModelText";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { useActiveDataset } from "../../../store/useApp";
-import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { useSubsetInputs } from "../analysisselection/useSubsetInputs";
 import type { ToolResultBook } from "../resultbook/useToolResultBook";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useFitModelResultBridge } from "./useFitModelResultBridge";
@@ -126,7 +125,7 @@ export function useFitModel(): FitModelState {
   const termLabels = useMemo(() => terms.map((t) => termLabel(t, labelOf)), [labelOf, terms]);
 
   const used = modelColumns(terms);
-  const inputs = useAnalysisInputs({ noX: true, yKeys: [responseCol, ...used].filter((c) => !isTextKey(c)), policy: ROW_POLICY.analysisView });
+  const inputs = useSubsetInputs("fit-model", { noun: "Fit model range", min: 3 }, { yKeys: [responseCol, ...used].filter((c) => !isTextKey(c)) });
   const data = inputs.ok ? inputs.data : null;
   const rowIds = useMemo(() => (inputs.ok ? [...inputs.rowIds] : []), [inputs]);
   const problem = active ? modelProblem(recipe, active.data.labels.length, textCols.length) : null;

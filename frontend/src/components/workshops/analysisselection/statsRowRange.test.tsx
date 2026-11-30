@@ -118,8 +118,8 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Fit Y by X: x and y are those 21 rows", async () => {
-    setRange();
     const { result } = renderHook(() => useFitYByX());
+    setOwn("fit-y-by-x");
     act(() => { result.current.setXCol(0); result.current.setYCol(1); });
     await waitFor(() => expect(result.current.bivariate).not.toBeNull());
     const body = lastArg<{ x: number[]; y: number[] }>(statsRegression);
@@ -165,8 +165,8 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Tabulate: the summary counts the 21 rows", () => {
-    setRange();
     const { result } = renderHook(() => useTabulate());
+    setOwn("tabulate");
     act(() => { result.current.setGrandTotal(true); });
     // The grand total is over every row the table was built from.
     const total = result.current.rows.find((row) => row.isTotal)!;
@@ -176,8 +176,8 @@ describe("a row range narrows the statistics tools (real store)", () => {
   });
 
   it("Time series: the series is the 21 rows", () => {
-    setRange();
     const { result } = renderHook(() => useTimeSeries());
+    setOwn("time-series");
     act(() => result.current.setCol(0));
     expect(result.current.inputs).toMatchObject({ ok: true, rowCount: 21, rowRange: RANGE });
   });

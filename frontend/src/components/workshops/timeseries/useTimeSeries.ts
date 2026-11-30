@@ -12,12 +12,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { analysisSeries, ROW_POLICY, type AnalysisInputs } from "../../../lib/analysisInputs";
+import { resolvedSubsetKey, withSubsetRefusal } from "../../../lib/analysisSubset";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
-import { rowRangeKey } from "../../../lib/rangedView";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import type { TimeSeriesRecipe } from "../../../lib/toolResultKinds";
 import { tsFigures, tsOutput, type TsFigure } from "./timeSeriesOutputs";
@@ -85,12 +86,17 @@ export function useTimeSeries(): TimeSeriesState {
     if (next !== col) setCol(next ?? firstContinuous(active));
   });
 
-  const inputs = useAnalysisInputs({ xKey: null, yKeys: col >= 0 ? [col] : [], policy: ROW_POLICY.analysisView });
+  // The range is this tool's own (its slot in the shared analysis selection), X values or worksheet rows, not another
+  // window's; one that leaves too few points is refused with the reason, never widened to the whole data.
+  const slot = useToolAnalysisSelection("time-series");
+  const item = slot?.items.find((entry) => entry.datasetId === active?.id) ?? null;
+  const resolved = useAnalysisInputs({ selection: item, xKey: null, yKeys: col >= 0 ? [col] : [], policy: item ? ROW_POLICY.selection : ROW_POLICY.analysisView });
+  const inputs = useMemo(() => withSubsetRefusal(resolved, item, { noun: "Time series range", min: 2 }), [resolved, item]);
   const series = useMemo(() => (inputs.ok && col >= 0 ? analysisSeries(inputs) : null), [inputs, col]);
-  // (The row range is part of the run key: a result computed on other rows is not this one.)
-  const fingerprint = `${active && !active.pending ? analysisDataFingerprint(active) : "pending"}:${rowRangeKey(inputs.ok ? inputs.rowRange : null)}`;
+  // (The subset is part of the run key: a result computed on other rows is not this one.)
+  const fingerprint = `${active && !active.pending ? analysisDataFingerprint(active) : "pending"}:${resolvedSubsetKey(inputs)}`;
   const key = tsRunKey(tab, fingerprint, col, opts);
-  const problem = !series ? "Select a dataset and a channel." : tsProblem(tab, series.y, opts);
+  const problem = !series ? (!inputs.ok && inputs.code === "no-rows" ? inputs.reason : "Select a dataset and a channel.") : tsProblem(tab, series.y, opts);
   const yLabel = columns.find((c) => c.index === col)?.label ?? `column ${col}`;
   const xName = String(active?.data.metadata?.["x_column_name"] ?? "x");
 
