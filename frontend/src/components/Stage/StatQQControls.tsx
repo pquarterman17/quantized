@@ -44,7 +44,8 @@ export default function StatQQControls({ st }: { st: StatStageState }) {
           value={qq.band?.method ?? "none"}
           onChange={(e) => {
             const v = e.target.value as QQBandMethod | "none";
-            set({ ...qq, band: v === "none" ? undefined : { method: v, level: qq.band?.level ?? DEFAULT_QQ_LEVEL } });
+            // the normal-theory band is derived for the mean-and-SD line: choosing it picks that line (visible in "line")
+            set({ ...qq, ...(v === "wald" ? { line: "moment" as const } : {}), band: v === "none" ? undefined : { method: v, level: qq.band?.level ?? DEFAULT_QQ_LEVEL } });
           }}
         />
       </label>

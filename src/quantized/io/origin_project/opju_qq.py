@@ -27,7 +27,9 @@ Then the page is ONE figure whose curve is ``plotType`` ``"qq"`` on the SOURCE c
 the Stat Stage computes on), with ``qq`` = the Stat Stage options that draw Origin's page:
 ``orientation`` ``data`` (sample on X), ``line`` ``moment``, ``band`` ``wald`` at the file's
 level. Not carried: the Y axis is the standard normal quantile where Origin's is
-``mean + sd * z`` (the same picture, another Y scale), Origin's colours and the legend names.
+``mean + sd * z`` (another Y scale), Origin's colours and the legend names. The band is drawn as
+Origin's own curve, a VERTICAL interval about ``y = x`` at each sample value
+(``calc.statplots_qq``, ``axis="sample"``), not as the horizontal interval at a fixed quantile.
 """
 
 from __future__ import annotations

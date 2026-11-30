@@ -21,10 +21,15 @@ Confidence band, pointwise at each point's own ``theo`` (level in (0, 1), defaul
     ``(1 -/+ level) / 2`` quantiles ``u`` are mapped through the reference
     distribution and the line, ``edge_i = intercept + slope * ppf(u)``
     (``scipy.stats.beta`` and the distribution's ``ppf``);
-  - ``wald`` (normal only): Origin's band, ``line_i +/- z * s * sqrt(1/n + t_i**2 /
-    (2 n - 3))`` with ``z`` the normal ``(1 + level) / 2`` quantile, ``s`` the sample
-    standard deviation and ``t_i`` the point's theoretical quantile. Decoded from
-    Origin 2026b (specimen ``qq``): the file's 51 band rows reproduce to 1e-9.
+  - ``wald`` (normal only, and only with the ``moment`` line it is derived for): Origin's band.
+    Origin draws it as a VERTICAL interval about ``y = x`` at each sample value ``t``
+    (sample on X, expected value ``mean + sd * z`` on Y): ``y = t -/+ s * Z * sqrt(1/n + u**2 /
+    (2 n - 3))``, ``u = (t - mean) / s``, ``Z`` the normal ``(1 + level) / 2`` quantile, ``s``
+    the (n - 1) standard deviation. Decoded from Origin 2026b (specimen ``qq``): the file's 51
+    band rows reproduce to 1e-9. Here it is the same curve, at each sorted sample value, in the
+    plot's own units: ``z = u -/+ Z * sqrt(1/n + u**2 / (2 n - 3))``, returned with
+    ``axis="sample"`` (the edge is on the theoretical axis, at the sample value): never the
+    horizontal interval at a fixed quantile, which is a different curve (up to 0.14 s apart).
 
 Every refusal is one predicate, :func:`check_qq_options`, which the screen's route and the
 export route both call.
@@ -60,6 +65,10 @@ def check_qq_options(dist: str, line: str, band: str | None, level: float) -> No
         raise ValueError(f"band must be one of {QQ_BANDS}")
     if band is not None and not (isinstance(level, int | float) and 0.0 < level < 1.0):
         raise ValueError("band level must be strictly between 0 and 1")
+    if band == "wald" and line != "moment":
+        raise ValueError(
+            "the normal-theory (Wald) band is derived for the mean-and-SD line: pick that line"
+        )
     if band == "wald" and dist != "norm":
         raise ValueError(
             "the normal-theory (Wald) band is defined for the normal distribution only"
@@ -102,13 +111,20 @@ def band_edges(
     intercept: float,
     method: str,
     level: float,
-) -> tuple[list[float], list[float]]:
-    """``(lower, upper)`` sample-quantile edges at each point's ``theo``."""
+) -> tuple[list[float], list[float], str]:
+    """``(lower, upper, axis)``: ``axis="theory"``, sample-quantile edges at each point's ``theo``
+    (``order``); ``axis="sample"``, theoretical-axis edges at each sorted sample value
+    (``wald``)."""
     n = int(theo.size)
-    centre = intercept + slope * theo
+    axis = "theory"
     if method == "wald":
-        half = wald_half_width(theo, n, float(np.std(ordered, ddof=1)), level)
-        lower, upper = centre - half, centre + half
+        axis = "sample"
+        u = (ordered - intercept) / slope
+        half = np.asarray(
+            sps.norm.ppf(0.5 + level / 2.0) * np.sqrt(1.0 / n + np.square(u) / (2.0 * n - 3.0)),
+            dtype=float,
+        )
+        lower, upper = u - half, u + half
     else:
         i = np.arange(1, n + 1, dtype=float)
         tail = (1.0 - level) / 2.0
@@ -117,4 +133,4 @@ def band_edges(
         lower, upper = intercept + slope * lo, intercept + slope * hi
     if not (np.all(np.isfinite(lower)) and np.all(np.isfinite(upper))):
         raise ValueError("the confidence band is not finite for this distribution")
-    return [float(v) for v in lower], [float(v) for v in upper]
+    return [float(v) for v in lower], [float(v) for v in upper], axis

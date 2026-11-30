@@ -58,7 +58,7 @@ export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: strin
     intercept: r.intercept,
     dist: r.dist,
     valueLabel,
-    ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper } } : {}),
+    ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper, axis: r.band.axis } } : {}),
     ...(orientation ? { orientation } : {}),
   };
 }

@@ -281,8 +281,12 @@ def qq_plot(
         out["slope"], out["intercept"] = reference_line(theo, ordered, rv, line)
         out["line"] = line
     if band is not None:
-        lower, upper = band_edges(theo, ordered, rv, out["slope"], out["intercept"], band, level)
-        out["band"] = {"method": band, "level": float(level), "lower": lower, "upper": upper}
+        lower, upper, axis = band_edges(
+            theo, ordered, rv, out["slope"], out["intercept"], band, level
+        )
+        out["band"] = {
+            "method": band, "level": float(level), "lower": lower, "upper": upper, "axis": axis,
+        }
     return out
 
 

@@ -117,18 +117,45 @@ def test_order_band_is_pointwise_95_percent_by_simulation() -> None:
     np.testing.assert_allclose(inside, 0.95, atol=0.01)
 
 
-def test_wald_band_formula() -> None:
-    res = qq_plot(SAMPLE, line="moment", band="wald", level=0.95)
-    n, sd, mean = SAMPLE.size, SAMPLE.std(ddof=1), SAMPLE.mean()
+def _origin_vertical_band(t: np.ndarray, n: int, mean: float, sd: float, level: float):
+    """Origin's band written out independently: y = t -/+ s * Z * sqrt(1/n + u**2 / (2n - 3)),
+    a VERTICAL interval about y = x at the sample value t (sample on X)."""
+    crit = sps.norm.ppf(0.5 + level / 2)
+    u = (t - mean) / sd
+    h = crit * sd * np.sqrt(1 / n + u**2 / (2 * n - 3))
+    return t - h, t + h
+
+
+def test_wald_band_is_origins_vertical_interval_at_each_sample_value() -> None:
+    """The DRAWN curves (``qq_geometry``, data on X) equal Origin's band at the sample values, in
+    the plot's own units. A horizontal interval at a fixed quantile is a different curve."""
+    rng = np.random.default_rng(3)
+    x = rng.normal(10.0, 3.0, 30)
+    n, mean, sd = x.size, x.mean(), x.std(ddof=1)
+    res = qq_plot(x, line="moment", band="wald", level=0.95)
+    assert res["band"]["axis"] == "sample"
+    geo = qq_geometry(res, "data")  # sample on X, z on Y
+    t = np.array([v[0] for v in geo["lower"]])
+    np.testing.assert_allclose(t, np.sort(x))  # one vertex per sample value
+    lo, hi = _origin_vertical_band(t, n, mean, sd, 0.95)
+    # the z axis is (expected value - mean) / sd
+    np.testing.assert_allclose([v[1] for v in geo["lower"]], (lo - mean) / sd, rtol=1e-12)
+    np.testing.assert_allclose([v[1] for v in geo["upper"]], (hi - mean) / sd, rtol=1e-12)
+    # theory on X: the same curve, every vertex swapped
+    swapped = qq_geometry(res, "theory")
+    np.testing.assert_allclose(np.array(swapped["lower"]), np.array(geo["lower"])[:, ::-1])
+    # and it is NOT the horizontal interval about the line at a fixed quantile
+    z = sps.norm.ppf(_blom(n))
+    horizontal_lo = mean + sd * z - wald_half_width(z, n, sd, 0.95)
+    drawn_lo_at_z = np.interp(z, (lo - mean) / sd, t)  # where the drawn lower curve crosses z_i
+    assert np.max(np.abs(drawn_lo_at_z - horizontal_lo)) > 0.05 * sd
+
+
+def test_wald_half_width_formula() -> None:
+    n, sd = SAMPLE.size, SAMPLE.std(ddof=1)
     z = sps.norm.ppf(_blom(n))
     half = 1.959963984540054 * sd * np.sqrt(1 / n + z**2 / (2 * n - 3))
-    np.testing.assert_allclose(res["band"]["lower"], mean + sd * z - half)
-    np.testing.assert_allclose(res["band"]["upper"], mean + sd * z + half)
     np.testing.assert_allclose(wald_half_width(z, n, sd, 0.95), half)
-    # it is centred on the chosen line, whichever it is
-    q = qq_plot(SAMPLE, line="quartile", band="wald", level=0.8)
-    mid = (np.array(q["band"]["lower"]) + np.array(q["band"]["upper"])) / 2
-    np.testing.assert_allclose(mid, q["intercept"] + q["slope"] * z)
 
 
 @pytest.mark.parametrize(
@@ -138,7 +165,9 @@ def test_wald_band_formula() -> None:
         {"band": "order", "level": 1.0},
         {"band": "order", "level": 1.5},
         {"band": "order", "level": float("nan")},
-        {"band": "wald", "dist": "logistic"},
+        {"band": "wald", "dist": "logistic", "line": "moment"},
+        {"band": "wald"},  # the default (least-squares) line
+        {"band": "wald", "line": "quartile"},
         {"line": "median"},
         {"band": "bootstrap"},
     ],
@@ -226,7 +255,12 @@ def test_export_draws_the_fixture_geometry(case: str) -> None:
 
 
 def test_export_and_route_refuse_with_the_same_predicate() -> None:
-    stats = {"data": [float(v) for v in SAMPLE], "dist": "logistic", "band": "wald"}
+    stats = {
+        "data": [float(v) for v in SAMPLE],
+        "dist": "logistic",
+        "band": "wald",
+        "line": "moment",
+    }
     base = FIX["moment_wald_theory_x"]["export_request"]
     a = client.post("/api/statplots/qq", json=stats)
     b = client.post("/api/export/statplot-figure", json={**base, "dist": "logistic"})
@@ -264,3 +298,29 @@ def test_another_plots_options_never_reach_a_qq() -> None:
     base = FIX["default"]["export_request"]
     paired = {**base, "dist3": {"type": "paired", "ci": False}}
     assert client.post("/api/export/statplot-figure", json=paired).status_code == 422
+
+
+def test_wald_needs_the_mean_and_sd_line_on_both_routes() -> None:
+    """The half width is derived for the mean-and-SD line: one predicate refuses any other."""
+    data = [float(v) for v in SAMPLE]
+    base = FIX["moment_wald_theory_x"]["export_request"]
+    for line in ("ls", "quartile"):
+        a = client.post("/api/statplots/qq", json={"data": data, "band": "wald", "line": line})
+        b = client.post(
+            "/api/export/statplot-figure", json={**base, "dist3": {**base["dist3"], "line": line}}
+        )
+        assert a.status_code == b.status_code == 422
+        assert "mean-and-SD" in a.json()["detail"] and "mean-and-SD" in b.json()["detail"]
+    ok = client.post("/api/statplots/qq", json={"data": data, "band": "wald", "line": "moment"})
+    assert ok.status_code == 200
+
+
+def test_probability_kind_takes_qq_options_on_both_routes() -> None:
+    """``calc`` accepts Q-Q options for the ``probability`` kind; the export route used to 422."""
+    from quantized.calc.figure_statplots import render_statplot_figure
+
+    base = FIX["quartile_order_data_x"]["export_request"]
+    r = client.post("/api/export/statplot-figure", json={**base, "kind": "probability"})
+    assert r.status_code == 200, r.text
+    png = render_statplot_figure("probability", base["data"], fmt="png", dist2=base["dist3"])
+    assert png[1:4] == b"PNG"

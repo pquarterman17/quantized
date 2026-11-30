@@ -20,7 +20,9 @@ import numpy as np
 
 from quantized.calc.statplots import qq_plot
 
-__all__ = ["QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
+__all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
+
+QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its options
 
 QQ_ORIENTATIONS = ("theory", "data")
 _QQ_KEYS = {"type", "orientation", "line", "band", "level"}
@@ -45,8 +47,12 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
     }
     band = res.get("band")
     if band:
-        geo["lower"] = [[t, e] for t, e in zip(theo, band["lower"], strict=True)]
-        geo["upper"] = [[t, e] for t, e in zip(theo, band["upper"], strict=True)]
+        if band.get("axis") == "sample":  # Origin's vertical interval, at the sample value
+            geo["lower"] = [[e, o] for e, o in zip(band["lower"], obs, strict=True)]
+            geo["upper"] = [[e, o] for e, o in zip(band["upper"], obs, strict=True)]
+        else:
+            geo["lower"] = [[t, e] for t, e in zip(theo, band["lower"], strict=True)]
+            geo["upper"] = [[t, e] for t, e in zip(theo, band["upper"], strict=True)]
     if orientation == "data":
         geo = {k: [[y, x] for x, y in v] for k, v in geo.items()}
     return geo

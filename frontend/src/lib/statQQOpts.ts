@@ -44,7 +44,8 @@ export interface QQGeometryInput {
   obs: number[];
   slope: number;
   intercept: number;
-  band?: { lower: number[]; upper: number[] } | null;
+  /** `axis: "sample"` (Origin's vertical interval): the edges are on the theoretical axis, at each sample value. */
+  band?: { lower: number[]; upper: number[]; axis?: string } | null;
   orientation?: "data";
   /** The theoretical-quantile extent of the reference line; absent = the points' own (the export's). */
   span?: [number, number];
@@ -68,8 +69,10 @@ export function qqGeometry(d: QQGeometryInput): QQGeometry {
     line: [v(t0, d.slope * t0 + d.intercept), v(t1, d.slope * t1 + d.intercept)],
   };
   if (d.band) {
-    g.lower = d.theo.map((t, i) => v(t, d.band!.lower[i]));
-    g.upper = d.theo.map((t, i) => v(t, d.band!.upper[i]));
+    const b = d.band;
+    const edge = (e: number[]): Vertex[] => (b.axis === "sample" ? e.map((z, i) => v(z, d.obs[i])) : d.theo.map((t, i) => v(t, e[i])));
+    g.lower = edge(b.lower);
+    g.upper = edge(b.upper);
   }
   return g;
 }

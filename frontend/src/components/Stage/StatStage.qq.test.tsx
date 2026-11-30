@@ -73,6 +73,12 @@ describe("Q-Q options in the Statistics stage", () => {
     expect(spec).toMatchObject({ kind: "qq", x_label: "Sample quantiles (v)", y_label: "Theoretical quantiles (norm)" });
     expect(spec.dist3).toEqual({ type: "qq", orientation: "data", line: "quartile", band: "order", level: 0.9 });
 
+    // the normal-theory band is derived for the mean-and-SD line: choosing it switches the line, visibly
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "line" }), "ls");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "band" }), "wald");
+    expect(useApp.getState().statPicks.dist2Extra?.qq).toMatchObject({ line: "moment", band: { method: "wald" } });
+    expect(screen.getByRole("combobox", { name: "line" })).toHaveValue("moment");
+
     // back to every default: the saved object disappears (sparse)
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "X axis" }), "theory");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "line" }), "ls");

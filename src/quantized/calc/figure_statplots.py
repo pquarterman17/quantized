@@ -29,7 +29,7 @@ from quantized.calc.figure_group_notes import (
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_qq import draw_qq, qq_options_apply
+from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
@@ -206,7 +206,7 @@ def render_statplot_figure(
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
         raise ValueError("rug marks apply to 'histogram' and 'cdf' plots only")
-    is_qq = kind in ("qq", "probability")
+    is_qq = kind in QQ_KINDS
     if dist2 is not None and is_qq and not qq_options_apply(dist2):
         raise ValueError(f"these options do not apply to kind {kind!r}")
     if dist2 is not None and not is_qq and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram"):

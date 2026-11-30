@@ -13,7 +13,7 @@ export interface QQResponse {
   n: number;
   /** Present only when the request asked for a non-default reference line / a band (`calc/statplots_qq.py`). */
   line?: string;
-  band?: { method: string; level: number; lower: number[]; upper: number[] };
+  band?: { method: string; level: number; lower: number[]; upper: number[]; axis?: string };
 }
 
 /** Quantile-quantile / probability-plot coordinates against a distribution; `opts` adds the opt-in

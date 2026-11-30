@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 from scipy import stats as sps
 
+from quantized.calc.figure_qq import qq_geometry
 from quantized.calc.statplots import qq_plot
 from quantized.calc.statplots_qq import wald_half_width
 from quantized.io.origin_project import read_origin_project_all
@@ -202,12 +203,16 @@ def test_realdata_origins_columns_are_quantizeds_moment_line_and_wald_band() -> 
     half = wald_half_width((t - mean) / sd, n, sd, 0.95)
     np.testing.assert_allclose(lo, t - half, rtol=1e-9)
     np.testing.assert_allclose(hi, t + half, rtol=1e-9)
-    # and the same function at the points' own theo is what the Stat Stage draws
-    z = np.array(res["theoretical_quantiles"])
+    # what the Stat Stage DRAWS (data on X) is that same function, at each sample value: a vertical
+    # interval about y = x in Origin's units, converted to the plot's z axis
+    geo = qq_geometry(res, "data")
+    t_i = np.array([v[0] for v in geo["lower"]])
+    h = wald_half_width((t_i - mean) / sd, n, sd, 0.95)
     np.testing.assert_allclose(
-        np.array(res["band"]["upper"]) - np.array(res["band"]["lower"]),
-        2 * wald_half_width(z, n, sd, 0.95),
-        rtol=1e-12,
+        mean + sd * np.array([v[1] for v in geo["lower"]]), t_i - h, rtol=1e-9
+    )
+    np.testing.assert_allclose(
+        mean + sd * np.array([v[1] for v in geo["upper"]]), t_i + h, rtol=1e-9
     )
 
 
