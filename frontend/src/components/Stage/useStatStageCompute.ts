@@ -17,7 +17,8 @@
 // with the analysis view's `rowIds` by `lib/facet.facetSliceRowIds`, the one
 // recipe — so a panel's jitter is the flat plot's, on screen and in export.
 
-import { statsBox, statsHistogram, statsQQ, statsViolin } from "../../lib/api";
+import { statsBox, statsHistogram, statsViolin } from "../../lib/api";
+import type { statsQQ } from "../../lib/api/statsQQ";
 import type { BoxStatWire } from "../../lib/api/stats";
 import type { BarChartData } from "../../lib/barlayout";
 import { buildBarMatrix, seriesStat, withColumnErrors } from "../../lib/barMatrix";

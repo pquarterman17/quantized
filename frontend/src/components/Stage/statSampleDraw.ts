@@ -3,7 +3,8 @@
 // Moved out of `useStatStage.ts` (its 500-line ceiling) when the CDF plot joined
 // them; behaviour of Q-Q and histogram is unchanged.
 
-import { statsCdf, statsQQ } from "../../lib/api";
+import { statsCdf } from "../../lib/api";
+import { statsQQ } from "../../lib/api/statsQQ";
 import type { CdfY, RugPick } from "../../lib/statCdf";
 import { resolveRug } from "../../lib/statCdf";
 import type { QQOpts } from "../../lib/statQQOpts";
