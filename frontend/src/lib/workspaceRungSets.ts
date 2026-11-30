@@ -97,4 +97,7 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   SAVED_ROI_PLAIN_BOX,
   // A saved Time series result that read an X window records `parameters.xRange`; rc2 ignores it and would reopen on every point.
   RESULT_X_RANGE,
+  // The Stat marginal bin width and ridgeline colours / legend / x title (ONE object): rc2's sanitizeStatPicks keeps listed keys only
+  // (MEASURED: `git show v0.46.0-rc2:frontend/src/lib/plotviewSanitize.ts`), so it drops them and the plot reopens on the named rule.
+  "StatPicks.dist2Extra",
 ])

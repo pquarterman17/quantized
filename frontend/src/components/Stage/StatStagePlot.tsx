@@ -83,8 +83,8 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
 const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filter(([, v]) => v !== undefined));
 
 /** A draw told whether to paint its legend: a bar's series (off unless told), and the split histogram's, split violin's,
- *  paired and lollipop legends (on unless told off). Every other mode is returned as it is. */
-const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop"];
+ *  paired, lollipop and ridgeline legends (on unless told off; the ridgeline draws one only when its own option is on). Every other mode is returned as it is. */
+const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop", "ridgeline"];
 const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && LEGEND_MODES.includes(d.mode) ? { ...d, showLegend } : d);
 
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {

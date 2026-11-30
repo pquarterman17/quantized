@@ -8,6 +8,7 @@ import type { GroupNotice } from "../../lib/groupAxis";
 import type { RowRange } from "../../lib/rowRange";
 import type { StatMarksByMode, StatMarksMode, StatPicks } from "../../lib/plotviewSanitize";
 import type { CdfY, RugPick } from "../../lib/statCdf";
+import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { ResolvedStatMarks, StatMarks } from "../../lib/statMarks";
 import type { StatStageExporter } from "../../lib/statStageBridge";
 import type { StatMode } from "../../lib/statstage";
@@ -105,6 +106,7 @@ export interface StatStageState {
   /** Marginal plot / ridgeline options (item 20; see `useStatStagePicks`). */
   dist2: Dist2Picks;
   setDist2: (patch: Partial<Dist2Picks>) => void;
+  setDist2Extra: (patch: Partial<Dist2Extra>) => void;
   /** Bar mode only (gap #20): grouped (false, clustered side-by-side) vs
    *  stacked (true, one bar per category). */
   barStack: boolean;

@@ -1,0 +1,118 @@
+// The opt-in controls of the Stat Stage's marginal and ridgeline plots (`lib/statDist2Extra`): the marginal
+// histogram strips' bin width (and start) per axis, and the ridgeline's per-ridge colours, legend and x axis
+// title. Each is off until set, and the draw, the export and the saved file carry nothing for a default.
+// Split out of `StatDist2Controls.tsx` so that file stays small.
+
+import { useEffect, useState, type ReactNode } from "react";
+
+import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
+import BufferedNumberField from "../primitives/BufferedNumberField";
+import { Checkbox } from "../primitives/Checkbox";
+import { paletteWire } from "./statExportWire";
+import type { StatStageState } from "./useStatStageTypes";
+
+function Picker({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
+  return (
+    <label title={title} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
+      {label}
+      {children}
+    </label>
+  );
+}
+
+/** One axis's bin width and start: a start without a width is not a bin spec, so it is disabled until a width is set. */
+function AxisBins({ axis, spec, onChange }: { axis: "x" | "y"; spec: BinSpec | undefined; onChange: (s: BinSpec | undefined) => void }) {
+  return (
+    <>
+      <Picker label={`${axis} bin width`} title={`Bins of one fixed width on ${axis}, instead of the bin rule (blank: the rule)`}>
+        <BufferedNumberField
+          value={spec?.width} min={Number.MIN_VALUE} width={56} aria-label={`${axis} bin width`}
+          onValue={(w) => onChange(w == null ? undefined : { ...spec, width: w })}
+        />
+      </Picker>
+      <Picker label={`${axis} start`} title={`The left edge of the first ${axis} bin (blank: the smallest value)`}>
+        <BufferedNumberField
+          value={spec?.start} width={56} disabled={!spec} aria-label={`${axis} bin start`}
+          onValue={(s) => spec && onChange({ width: spec.width, ...(s != null ? { start: s } : {}) })}
+        />
+      </Picker>
+    </>
+  );
+}
+
+/** The marginal plot's bin width per axis (histogram strips only; the bin rule stays the default). */
+export function MarginalBinControls({ st }: { st: StatStageState }) {
+  const e = st.dist2.extra;
+  return (
+    <>
+      <AxisBins axis="x" spec={e.binX} onChange={(binX) => st.setDist2Extra({ binX })} />
+      <AxisBins axis="y" spec={e.binY} onChange={(binY) => st.setDist2Extra({ binY })} />
+    </>
+  );
+}
+
+/** The palette entries the current ridgeline draw uses (one per level), named by a ridge that paints with it. */
+function ridgeEntries(st: StatStageState): string[] {
+  const draws = st.draw?.mode === "ridgeline" ? [st.draw] : (st.drawFacets ?? []).map((f) => f.draw);
+  const names: string[] = [];
+  for (const d of draws) {
+    if (d?.mode !== "ridgeline") continue;
+    d.labels.forEach((label, k) => {
+      const i = d.colorLevels?.[k] ?? k;
+      if (i < MAX_RIDGE_COLORS && names[i] === undefined) names[i] = label;
+    });
+  }
+  return Array.from({ length: names.length }, (_, i) => names[i] ?? `ridge ${i + 1}`);
+}
+
+/** The x axis title: a draft committed on Enter or blur (one undo step), blank = the default label. */
+function TitleField({ value, onCommit }: { value: string; onCommit: (t: string | undefined) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => draft !== value && onCommit(draft.trim() ? draft : undefined);
+  return (
+    <input
+      type="text" value={draft} aria-label="x axis title" placeholder="(default)" maxLength={200} style={{ width: 96, fontSize: 11 }}
+      onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()}
+    />
+  );
+}
+
+/** The ridgeline's per-ridge colours, legend and x axis title (all opt-in; the palette and "value" stay the defaults). */
+export function RidgeStyleControls({ st }: { st: StatStageState }) {
+  const e = st.dist2.extra;
+  const entries = ridgeEntries(st);
+  const palette = paletteWire().palette;
+  const setColor = (i: number, hex: string | null) => {
+    const next = Array.from({ length: Math.max(e.ridgeColors?.length ?? 0, i + 1) }, (_, k) => e.ridgeColors?.[k] ?? null);
+    next[i] = hex;
+    st.setDist2Extra({ ridgeColors: next.some(Boolean) ? next : undefined });
+  };
+  return (
+    <>
+      <Picker label="x title" title="The ridgeline's x axis title (blank: the value column's name)">
+        <TitleField value={e.ridgeTitle ?? ""} onCommit={(ridgeTitle) => st.setDist2Extra({ ridgeTitle })} />
+      </Picker>
+      <Checkbox checked={!!e.ridgeLegend} onChange={(v) => st.setDist2Extra({ ridgeLegend: v || undefined })} title="A legend of the ridges, shown while the plot's legend setting is on">
+        legend
+      </Checkbox>
+      {entries.map((name, i) => {
+        const custom = e.ridgeColors?.[i] ?? null;
+        return (
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 11 }}>
+            <input
+              type="color" aria-label={`${name} colour`} title={`${name}${custom ? "" : " (palette colour)"}`}
+              value={ridgeColorOf(e.ridgeColors, i, (k) => palette?.[k] ?? "#8b5cf6")}
+              onChange={(ev) => setColor(i, ev.target.value)}
+            />
+            {custom && (
+              <button type="button" aria-label={`${name} colour: back to the palette`} title="Back to the palette colour" onClick={() => setColor(i, null)} style={{ fontSize: 10 }}>
+                ×
+              </button>
+            )}
+          </span>
+        );
+      })}
+    </>
+  );
+}

@@ -230,6 +230,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.lollipopWhisker": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopWhisker: "ci" }; }),
   "StatPicks.lollipopCaps": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", ...v.statPicks, lollipopWhisker: "ci", lollipopCaps: true }; }),
   "StatPicks.ridgeShared": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", ...v.statPicks, ridgeShared: true }; }),
+  "StatPicks.dist2Extra": (ws) => editView(ws, (v) => { v.statPicks = { mode: "marginal", dist2Extra: { binX: { width: 0.5, start: -2.5 } } }; }),
   "StatMarks.comparisons": (ws) => editView(ws, (v) => { v.statMarks = { box: { comparisons: "brackets" } }; }),
   "StatMarks.compareMethod": (ws) => editView(ws, (v) => { v.statMarks = { box: { compareMethod: "dunnett" } }; }),
   "StatMarks.compareControl": (ws) => editView(ws, (v) => { v.statMarks = { box: { compareControl: "ctrl" } }; }),
@@ -505,7 +506,7 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
-    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "fitRange.rowIds"]);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 

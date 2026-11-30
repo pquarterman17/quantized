@@ -1,0 +1,78 @@
+// Opt-in Stat Stage options of the marginal and ridgeline plots, persisted as ONE sparse object on
+// `StatPicks.dist2Extra` (absent = every default, byte-identical to before):
+//   - `binX` / `binY`: the marginal histogram strips take bins of one fixed width (and an optional
+//     start) on that axis instead of the named bin rule (`calc/statplots_binwidth.py`);
+//   - `ridgeColors`: palette entries the ridgeline replaces BY INDEX (`calc/statplots_ridge_style.py`),
+//     `ridgeLegend`: a legend of the ridges, `ridgeTitle`: the ridgeline's x axis title.
+//
+// The eager sanitizer (`plotviewSanitize.sanitizeStatPicks`) only keeps a plain object here, to cost the
+// startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
+// lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
+
+export interface BinSpec {
+  width: number;
+  /** The left edge of the first bin; absent = the axis's smallest value. */
+  start?: number;
+}
+export interface Dist2Extra {
+  binX?: BinSpec;
+  binY?: BinSpec;
+  /** Palette entry `i` is replaced by `ridgeColors[i]` (`#rrggbb`); null keeps the palette's. */
+  ridgeColors?: (string | null)[];
+  ridgeLegend?: boolean;
+  ridgeTitle?: string;
+}
+
+/** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
+export const MAX_RIDGE_COLORS = 8;
+const MAX_TITLE = 200;
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const cleanBin = (v: unknown): BinSpec | undefined => {
+  if (typeof v !== "object" || v === null) return undefined;
+  const { width, start } = v as Record<string, unknown>;
+  if (typeof width !== "number" || !Number.isFinite(width) || width <= 0) return undefined;
+  return typeof start === "number" && Number.isFinite(start) ? { width, start } : { width };
+};
+
+/** A saved `dist2Extra`, each field kept only when well formed; `{}` for anything else. Never throws. */
+export function cleanDist2Extra(v: unknown): Dist2Extra {
+  const o = (typeof v === "object" && v !== null && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  const out: Dist2Extra = {};
+  const bx = cleanBin(o.binX);
+  const by = cleanBin(o.binY);
+  if (bx) out.binX = bx;
+  if (by) out.binY = by;
+  const rc = o.ridgeColors;
+  if (Array.isArray(rc) && rc.length <= MAX_RIDGE_COLORS) {
+    const colors = rc.map((c) => (typeof c === "string" && HEX.test(c) ? c : null));
+    if (colors.some(Boolean)) out.ridgeColors = colors;
+  }
+  if (o.ridgeLegend === true) out.ridgeLegend = true;
+  if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
+  return out;
+}
+
+/** `patch` merged into `cur` and cleaned; a key set to `undefined` is removed; undefined when nothing is left. */
+export function mergeDist2Extra(cur: unknown, patch: Partial<Dist2Extra>): Dist2Extra | undefined {
+  const merged = cleanDist2Extra({ ...cleanDist2Extra(cur), ...patch });
+  return Object.keys(merged).length ? merged : undefined;
+}
+
+/** A marginal axis's bin spec on the wire (`{width, start?}`); the request carries it only when set. */
+export const binWire = (b: BinSpec | undefined) => (b ? { width: b.width, ...(b.start != null ? { start: b.start } : {}) } : undefined);
+
+/** The marginal request's bin fields (`bin_x` / `bin_y`), only those set. */
+export function marginalBinFields(e: Pick<Dist2Extra, "binX" | "binY"> | undefined) {
+  const x = binWire(e?.binX);
+  const y = binWire(e?.binY);
+  return { ...(x ? { bin_x: x } : {}), ...(y ? { bin_y: y } : {}) };
+}
+
+/** The colour of palette level `level`: the replaced entry, else the palette's (`fallback`). */
+export const ridgeColorOf = (colors: readonly (string | null)[] | undefined, level: number, fallback: (i: number) => string): string =>
+  colors?.[level] ?? fallback(level);
+
+/** The legend of a ridgeline: one row per ridge, its group name in the ridge's colour (`ridge_legend_rows`'s twin). */
+export const ridgeLegendRows = (labels: readonly string[], colorOf: (k: number) => string) =>
+  labels.map((label, k) => ({ label: label || `group ${k + 1}`, color: colorOf(k) }));

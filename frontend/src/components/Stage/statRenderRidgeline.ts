@@ -7,7 +7,9 @@
 // bandwidth rules), so a ridge is a violin's half-outline.
 
 import { RIDGE_FILL_ALPHA, ridgelineGeometry, type RidgeBw, type RidgelineWire } from "../../lib/statRidgeline";
+import { ridgeColorOf, ridgeLegendRows } from "../../lib/statDist2Extra";
 import { seriesColor } from "../../lib/uplotOpts";
+import { drawLegendKey } from "./statLegendFont";
 import { drawNumericXAxis, type Rect } from "./statRender";
 
 export interface RidgelineDraw {
@@ -28,7 +30,15 @@ export interface RidgelineDraw {
   /** Facet grids: the tallest density over every panel (one shared scale), else this panel's own. */
   sharedMax?: number;
   valueLabel: string;
+  /** Opt-in (`lib/statDist2Extra`): palette entries replaced by index, and a legend of the ridges. */
+  colors?: (string | null)[];
+  legend?: boolean;
+  /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no legend even when `legend` is on. */
+  showLegend?: boolean;
 }
+
+/** The colour of ridge `k` (palette level `colorLevels[k] ?? k`, the replaced entry when set): the export paints the same. */
+export const ridgeColorFor = (d: Pick<RidgelineDraw, "colors" | "colorLevels">, k: number): string => ridgeColorOf(d.colors, d.colorLevels?.[k] ?? k, seriesColor);
 
 /** Glyph width (px) of the row names' 10px monospace font. */
 const NAME_PX = 6;
@@ -72,7 +82,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy(y)) : ctx.moveTo(sx(x), sy(y))));
   };
   geo.ridges.forEach((ridge, k) => {
-    const color = seriesColor(d.colorLevels?.[k] ?? k);
+    const color = ridgeColorFor(d, k);
     path(ridge.fill);
     ctx.closePath();
     ctx.globalAlpha = RIDGE_FILL_ALPHA;
@@ -85,4 +95,5 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     ctx.stroke();
   });
   ctx.restore();
+  if (d.legend && d.showLegend !== false) drawLegendKey(ctx, rect, ridgeLegendRows(d.labels, (k) => ridgeColorFor(d, k)), ink);
 }

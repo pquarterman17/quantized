@@ -264,6 +264,8 @@ export const STAT_PICKS: Classify<StatPicks> = {
   violinMean: G, violinRain: G, pairedTol: G, histPercent: G, lollipopWhisker: G,
   // Lollipop whisker caps and the ridgeline grid on one scale: v0.45.0 keeps only the keys it lists, so both are dropped.
   lollipopCaps: G, ridgeShared: G,
+  // Marginal bin width, ridgeline colours / legend / x title (one object): rc2's sanitizeStatPicks keeps only the keys it lists, so it drops it.
+  dist2Extra: G,
 };
 // A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
 export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };

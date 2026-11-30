@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MODE_SEED } from "../../lib/plotTypes";
 import type { StatPicks } from "../../lib/plotviewSanitize";
 import type { CdfY, RugPick } from "../../lib/statCdf";
+import { cleanDist2Extra, mergeDist2Extra, type Dist2Extra } from "../../lib/statDist2Extra";
 import { defaultStatCols, resolveStatCols, statColRef, statColRefs, type StatCols } from "../../lib/statPicks";
 import { maskStaleCategoricalPicks, type StatMode } from "../../lib/statstage";
 import type { Dataset } from "../../lib/types";
@@ -48,7 +49,10 @@ import type { StatStageSeed } from "../../store/useApp";
  *  violin, paired CI, lollipop, stacked histogram), with their defaults. */
 export type Dist2Picks = Required<
   Pick<StatPicks, "marginal" | "ridgeOverlap" | "ridgeBw" | "violinSide" | "pairedCi" | "lollipopStat" | "lollipopSort" | "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "histSplit" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared" | "ridgeEach" | "marginalSplit">
-> & Pick<StatPicks, "marginalSize" | "marginalColor">;
+> & Pick<StatPicks, "marginalSize" | "marginalColor"> & {
+  /** The opt-in marginal bin width and ridgeline colours / legend / x title, validated (`lib/statDist2Extra`); change it with `setDist2Extra`. */
+  extra: Dist2Extra;
+};
 
 export interface StatStagePicks {
   mode: StatMode;
@@ -99,6 +103,7 @@ export interface StatStagePicks {
   /** Marginal plot / ridgeline options (item 20). */
   dist2: Dist2Picks;
   setDist2: (patch: Partial<Dist2Picks>) => void;
+  setDist2Extra: (patch: Partial<Dist2Extra>) => void;
 }
 
 // A stable empty list: `histCols` is an effect dependency of the draw compute,
@@ -124,6 +129,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
 
   const [localPicks, setLocalPicks] = useState<StatPicks>({});
   const picks = params.picks ?? localPicks;
+  const extra = useMemo(() => cleanDist2Extra(picks.dist2Extra), [picks.dist2Extra]); // stable: a draw effect depends on it
   // A write that changes nothing hands back the SAME object, which both
   // writers treat as a no-op (no re-render, no undo entry): the seed effect
   // re-runs whenever its callback identity changes, and must settle.
@@ -246,7 +252,9 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
       violinMean: picks.violinMean ?? false, violinRain: picks.violinRain ?? false, pairedTol: picks.pairedTol ?? 0,
       histPercent: picks.histPercent ?? false, lollipopWhisker: picks.lollipopWhisker ?? "none", lollipopCaps: picks.lollipopCaps ?? false, ridgeShared: picks.ridgeShared ?? false,
       ridgeEach: picks.ridgeEach ?? false, marginalSplit: picks.marginalSplit ?? false, marginalSize: picks.marginalSize, marginalColor: picks.marginalColor,
+      extra,
     },
+    setDist2Extra: (patch) => write((p) => ({ ...p, dist2Extra: mergeDist2Extra(p.dist2Extra, patch) }), "change statistics plot"),
     setDist2: (patch) => write((p) => ({ ...p, ...patch }), "change statistics plot"),
     histCols: picks.histCols ?? NO_HIST_COLS,
     setHistCols: (c) =>

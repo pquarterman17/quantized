@@ -10,6 +10,7 @@
 import type { FacetSlice } from "../../lib/facet";
 import type { DataStruct } from "../../lib/types";
 import { finiteOf, resolveGroups, type StatMode } from "../../lib/statstage";
+import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { MarginalKind } from "../../lib/statMarginal";
 import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
 import { computeGroupedDraw, computePairedDraw, type GroupedOpts } from "./statDist3Draw";
@@ -39,6 +40,8 @@ export interface FacetVariantOpts extends GroupedOpts {
   /** The ridgeline's row overlap and per-ridge scale (its bandwidth is `bw`). */
   ridgeOverlap: number;
   ridgeEach: boolean;
+  /** The opt-in marginal bin width and ridgeline colours / legend / x title (every panel takes the same). */
+  extra?: Dist2Extra;
   /** Every panel's rows together (the analysis view): the plot-wide level universe for the panels'
    *  colours, so a level keeps one colour in every panel (flat plot: absent). */
   parent?: DataStruct;
@@ -50,7 +53,7 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
   if (v === "marginal") {
     const m = o.marginal;
     if (!m) throw new Error("no marginal options");
-    return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol, categorical: m.categorical, parent: o.parent });
+    return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol, categorical: m.categorical, parent: o.parent, extra: o.extra });
   }
   if (v === "paired") return computePairedDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, ci: o.pairedCi });
   if (v === "histogram" && !o.splitHist) {
@@ -61,7 +64,7 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
   }
   const groups = resolveGroups(s.data, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0);
   if (!groups.length) throw new Error("no finite values to group");
-  if (v === "ridgeline") return computeRidgelineDraw(groups, o.valueLabel, o.ridgeOverlap, o.bw, o.ridgeEach, universe);
+  if (v === "ridgeline") return computeRidgelineDraw(groups, o.valueLabel, o.ridgeOverlap, o.bw, o.ridgeEach, universe, o.extra);
   const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel) : computeGroupedDraw(v, groups, o));
   return universe ? withFacetLevels(draw, groups, universe) : draw;
 }
