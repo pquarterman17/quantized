@@ -7,6 +7,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openOriginFigure } from "../components/Library/libraryOpen";
 import { spatialPanelsOf } from "../lib/composition";
+import { multiPanelShowing } from "../components/Stage/useEffectiveComposition";
+import { plotWindowView } from "./windowDocuments";
 import type { Dataset, DataStruct } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
@@ -69,6 +71,19 @@ describe("a window keeps its own page (pass 23 W1)", () => {
     expect(app().composition).toBe(placed);
     expect(app().stackMode).toBe(true);
     expect(app().focusedWindowId).toBe(page);
+  });
+
+  it("the page window's saved view reads stackMode true after a focus switch: the flag its background draw needs (pass 24 C1)", () => {
+    const page = app().focusedWindowId!;
+    const other = app().createWindow("o1");
+    app().focusWindow(other);
+    const saved = (id: string) => plotWindowView(app().plotWindows.find((w) => w.id === id)!);
+    // `multiPanelShowing` (the one gate BackgroundPlotWindow and PlotStage share) mounts a page only with stackMode on, so
+    // the page window's own view keeps it true; clearing it would draw the per-channel stack of its first sheet instead.
+    expect(saved(page).stackMode).toBe(true);
+    expect(saved(other).stackMode).toBe(false);
+    expect(multiPanelShowing(app().windowArrangements[page]!.composition, saved(page).stackMode, 1)).toBe(true);
+    expect(multiPanelShowing(null, saved(other).stackMode, 3)).toBe(false);
   });
 
   it("a window in the background is not given the focused window's page, and the plain window never gains one", () => {

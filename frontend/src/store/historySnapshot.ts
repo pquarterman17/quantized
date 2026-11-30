@@ -14,6 +14,7 @@ import { hydrateView, navigationView, snapshotView, type NavigationView, type Pl
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow, windowsWithLiveFit } from "./windowDocuments";
 import { takesNav } from "./historyNav";
 import { focusTransientReset } from "./windows";
+import { restoredFitOverlay } from "./rowEditOverlayMemory";
 import { overlaysNow } from "./windowOverlaysLazy";
 import type { LibrarySelection } from "./libraryPanel";
 import type { AppState } from "./useApp";
@@ -227,7 +228,7 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
     ...focusTransientReset(),
     // Preserve scratch across unrelated edits, but clear it when restored
     // worksheet state may no longer match the rendered fit curve.
-    fitOverlay: survives ? s.fitOverlay : null,
+    fitOverlay: survives ? s.fitOverlay : restoredFitOverlay(snap.datasets), // else the curve a row edit kept for this sheet (U1)
     // Then the window-scoped fit (gap audit 5 lane C, review N3): a restore
     // that changes the focused window, or leaves its fit slot empty, hands
     // the slot to the restored window's own saved fit -- never another
