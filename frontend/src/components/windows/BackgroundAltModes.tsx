@@ -23,6 +23,7 @@
 // left on — minus a facet pick: it draws one flat panel, never a facet grid.
 
 import { useId, useMemo } from "react";
+import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
@@ -42,7 +43,10 @@ import { useGreyedFacets } from "../Stage/useGreyedFacets";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { stackDataset } from "../Stage/stackRows";
 import FacetRefusalNote, { facetGridRefusal, withNoteStrip } from "../Stage/FacetRefusalNote";
-import { facetPanelsOf } from "../../lib/composition";
+import { facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
+import { windowSpatialSheets } from "../../lib/panelRowRanges";
+import { resolvePlotBg } from "../../lib/uplotOpts";
+import SpatialPanelLegend from "../Stage/SpatialPanelLegend";
 import { droppedRows } from "../../lib/rowstate";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
 import { useMultiPanelStage } from "../Stage/useMultiPanelStage";
@@ -127,14 +131,12 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
   );
 }
 
-// Background windows never render the transient spatial/break arrangements
-// (focused-only singleton state, no durable binding to rebuild from) —
-// stable empty so the hook's spatial-lookup effects don't see a fresh
-// reference every render. FACET is different (L2): its composition is
-// derived from this window's OWN `view.facetKey` and passed in explicitly
-// below (`BackgroundPlotWindow.tsx`'s dispatcher), never spatial, so
-// `datasets` staying empty here is still correct — `useMultiPanelStage`
-// only consults it to resolve a SPATIAL panel's per-panel dataset ref.
+// A background window draws a SPATIAL page only from its own kept arrangement
+// (`lib/windowArrangement.ts`, passed in as `composition`); the sheets that page
+// reads are then the store's. FACET and x-break arrangements are derived from the
+// window's own bindings (`BackgroundPlotWindow.tsx`'s dispatcher) and never read
+// `datasets`. Stable empty otherwise, so the hook's spatial-lookup effects don't
+// see a fresh reference every render.
 const NO_DATASETS: Dataset[] = [];
 
 export interface BackgroundStackWindowProps extends BackgroundModeProps {
@@ -179,10 +181,23 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
   const rampedStyles = useRampedStyles(view, dataset, document); // G1: the gradient, as the flat plot
   const breakSeriesStyles = useBreakSeriesStyles(useWindowCycles(view, document), composition, rows, { ...view, seriesStyles: rampedStyles });
   const stackActive = useMemo(() => stackDataset(dataset, composition === null ? view.rowRange : null), [dataset, composition, view.rowRange]); // the rows the flat plot draws
-  const { hostRef, hostStyle } = useMultiPanelStage({
+  // A kept spatial page draws each panel over its own sheet, with the page's own row windows (the focused stage's
+  // `useSpatialPanelWindows`, from this window's view instead of the live fields).
+  const spatialPanels = spatialPanelsOf(composition);
+  const sheets = useApp((s) => (spatialPanels ? s.datasets : NO_DATASETS));
+  const autoSeriesStyles = useApp((s) => s.autoSeriesStyles);
+  const spatialWin = useMemo(
+    () => (spatialPanels ? windowSpatialSheets(composition, spatialPanels, sheets, { rowRange: view.rowRange, panelRowRanges: view.panelRowRanges, activeId: dataset.id }) : null),
+    [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, dataset.id],
+  );
+  const { hostRef, hostStyle, spatialLegends } = useMultiPanelStage({
     active: stackActive,
-    datasets: NO_DATASETS,
-    composition: shown,
+    datasets: spatialWin?.sheets ?? NO_DATASETS,
+    composition: spatialWin?.composition ?? shown,
+    panelFit: view.panelFit,
+    pageSetup: view.pageSetup,
+    autoSeriesStyles,
+    excludedDisplay,
     yScale: view.yScale,
     xScale: view.xScale,
     xLim: view.xLim,
@@ -216,10 +231,20 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     bg,
     ensureBookData,
   });
+  const { inkColor, isDark } = resolvePlotBg(bg);
   return (
     <>
       <div ref={hostRef} style={withNoteStrip(hostStyle, note)} />
       <FacetRefusalNote note={note} />
+      {view.showLegend
+        ? spatialLegends.map((legend) =>
+            createPortal(
+              <SpatialPanelLegend entries={legend.entries} title={legend.title} frameXY={legend.frameXY} isDarkBg={isDark} inkColor={inkColor} />,
+              legend.target,
+              legend.key,
+            ),
+          )
+        : null}
     </>
   );
 }

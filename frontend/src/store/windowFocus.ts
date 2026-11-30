@@ -7,6 +7,7 @@ import { captureTechniqueView } from "../lib/techniqueViewMemory";
 import { dedupeWindowTitle, displayedWindowTitle, hydrateView, snapshotView, type PlotView, type PlotWindow, type WinState, type WindowGeometry } from "../lib/plotview";
 import { cascadeLayout, reboundWindowTitle, tileLayout, unmountedCanvasBounds } from "../lib/plotWindows";
 import { nextStageTab, plotIntentStageTab, type StageTab } from "../lib/stagetab";
+import { arrangementsNow } from "./windowArrangementsLazy";
 import { workbookDisclosurePatch } from "./libraryPanel";
 import { QFIT_RESULT_RESET } from "./qfitResultReset";
 import { toast } from "./toasts";
@@ -73,6 +74,11 @@ export function _focusHandoff(
   extra: Partial<AppState>, id: string, datasetId: string | null, view: PlotView, s: AppState,
   overlaySeed: Partial<AppState> = {}, // the target document's saved overlays (store/windowOverlays)
 ): Partial<AppState> {
+  // Each window keeps its own spatial page across the switch (lib/windowArrangement.ts).
+  const page = arrangementsNow()?.handoffArrangements(
+    s.windowArrangements, extra.plotWindows ?? s.plotWindows,
+    { id: s.focusedWindowId, datasetId: s.activeId, composition: s.composition }, { id, datasetId },
+  );
   return {
     ...extra,
     ...stageTabHandoff(s, id, datasetId, extra.plotWindows ?? s.plotWindows),
@@ -84,6 +90,7 @@ export function _focusHandoff(
     ...(datasetId ? { librarySelection: null } : {}),
     ...hydrateView(view),
     ...focusTransientReset(),
+    ...page,
     ...overlaySeed,
   };
 }
