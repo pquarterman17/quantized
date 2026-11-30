@@ -125,6 +125,7 @@ export function seedAnalysisSelection(toolId: string, source: AnalysisSelectionS
     range,
     mapRoi: state.mapRoi,
     mapRuler: state.mapRuler,
+    mapPolygon: state.mapPolygon,
     mapSector: currentSector(),
   }, source);
   // A re-seed that captured the SAME inputs only changes the source label: hand the tool back
