@@ -36,6 +36,12 @@ def held_mask(held: Any, k: int, p: int) -> np.ndarray:
     return np.array(np.broadcast_to(arr, (k, p)) if arr.ndim == 1 else arr, dtype=bool)
 
 
+def _held_builder(
+    build: Callable[[], Rows], keep_held: Callable[[Rows], Rows]
+) -> Callable[[], Rows]:
+    return lambda: keep_held(build())
+
+
 def flag_stalled_global(
     run: FitRun,
     result: dict[str, Any],
@@ -47,6 +53,7 @@ def flag_stalled_global(
     held: Any = None,
     user_rows: Rows | None = None,
     present: ArrayLike | None = None,
+    extra_starts: Sequence[tuple[str, Callable[[], Rows]]] = (),
 ) -> dict[str, Any]:
     """``result`` (from ``run(user rows)``) with ``exitFlag`` 0 if it stalled.
 
@@ -54,7 +61,8 @@ def flag_stalled_global(
     dataset, or None for a model with no catalogue start (a custom equation): the
     automatic start is then the only alternative. ``user_rows``
     (the caller's own start) is needed when ``held`` flags anything and as the
-    scale of the runaway test when there is no catalogue.
+    scale of the runaway test when there is no catalogue. ``extra_starts`` are further
+    ``(label, rows())`` alternatives, built only when the fit is poor (held values still kept).
     """
     k = len(series)
     scale_rows: Any = p0_catalogue if p0_catalogue is not None else user_rows
@@ -83,6 +91,7 @@ def flag_stalled_global(
     return flag_stalled_user_start(
         lambda start: run(keep_held(start)), result, lambda: keep_held(auto_start()),
         catalogue, empty, empty, weighted=weighted, use_catalogue=p0_catalogue is not None,
+        extra_starts=[(label, _held_builder(build, keep_held)) for label, build in extra_starts],
         is_poor=lambda r: pooled_fit_is_poor(
             r, scale_rows, series, weighted=weighted, present=present),
     )
