@@ -1549,6 +1549,32 @@
         "title": "BcsGapRequest",
         "type": "object"
       },
+      "BinWidth": {
+        "description": "One marginal strip's explicit bins (``calc.statplots_binwidth``): bins of ``width``\nfrom ``start`` (absent: the axis's smallest value).",
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width"
+        ],
+        "title": "BinWidth",
+        "type": "object"
+      },
       "BinomialRequest": {
         "properties": {
           "alpha": {
@@ -15575,6 +15601,26 @@
       "MarginalOptions": {
         "description": "``kind=\"marginal\"``: what is drawn on the top and right strips\n(``calc.statplots_marginal``). The bin rule rides the request's ``bins``.\n\nThe opt-in encodings are parallel to ``data[0]`` / ``data[1]`` (one value per\ncomplete row, as ``/api/statplots/marginal`` returned them): ``group`` ids (colour\n``g`` = palette entry ``g``) with ``group_labels``, a ``color`` column, a ``size``\ncolumn; ``color_label`` / ``size_label`` title their keys. A group split and a colour\ncolumn are mutually exclusive (refused by the calc).",
         "properties": {
+          "bin_x": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BinWidth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bin_y": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BinWidth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "color": {
             "anyOf": [
               {
@@ -15693,6 +15739,26 @@
       },
       "MarginalRequest": {
         "properties": {
+          "bin_x": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BinWidth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bin_y": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BinWidth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "bins": {
             "anyOf": [
               {
@@ -21921,6 +21987,29 @@
             "default": "scott",
             "title": "Bw"
           },
+          "colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colors"
+          },
           "d_max": {
             "anyOf": [
               {
@@ -21936,6 +22025,11 @@
           "each": {
             "default": false,
             "title": "Each",
+            "type": "boolean"
+          },
+          "legend": {
+            "default": false,
+            "title": "Legend",
             "type": "boolean"
           },
           "overlap": {
@@ -21974,9 +22068,37 @@
             "default": "scott",
             "title": "Bw"
           },
+          "colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colors"
+          },
           "each": {
             "default": false,
             "title": "Each",
+            "type": "boolean"
+          },
+          "legend": {
+            "default": false,
+            "title": "Legend",
             "type": "boolean"
           },
           "overlap": {

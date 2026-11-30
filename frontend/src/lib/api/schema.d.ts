@@ -9002,6 +9002,17 @@ export interface components {
             /** Tc */
             tc: number;
         };
+        /**
+         * BinWidth
+         * @description One marginal strip's explicit bins (``calc.statplots_binwidth``): bins of ``width``
+         *     from ``start`` (absent: the axis's smallest value).
+         */
+        BinWidth: {
+            /** Start */
+            start?: number | null;
+            /** Width */
+            width: number;
+        };
         /** BinomialRequest */
         BinomialRequest: {
             /**
@@ -14243,6 +14254,8 @@ export interface components {
          *     column are mutually exclusive (refused by the calc).
          */
         MarginalOptions: {
+            bin_x?: components["schemas"]["BinWidth"] | null;
+            bin_y?: components["schemas"]["BinWidth"] | null;
             /** Color */
             color?: number[] | null;
             /**
@@ -14274,6 +14287,8 @@ export interface components {
         };
         /** MarginalRequest */
         MarginalRequest: {
+            bin_x?: components["schemas"]["BinWidth"] | null;
+            bin_y?: components["schemas"]["BinWidth"] | null;
             /**
              * Bins
              * @default fd
@@ -16726,6 +16741,8 @@ export interface components {
              * @default scott
              */
             bw?: ("scott" | "silverman") | number;
+            /** Colors */
+            colors?: (string | null)[] | null;
             /** D Max */
             d_max?: number | null;
             /**
@@ -16733,6 +16750,11 @@ export interface components {
              * @default false
              */
             each?: boolean;
+            /**
+             * Legend
+             * @default false
+             */
+            legend?: boolean;
             /**
              * Overlap
              * @default 1
@@ -16755,11 +16777,18 @@ export interface components {
              * @default scott
              */
             bw?: ("scott" | "silverman") | number;
+            /** Colors */
+            colors?: (string | null)[] | null;
             /**
              * Each
              * @default false
              */
             each?: boolean;
+            /**
+             * Legend
+             * @default false
+             */
+            legend?: boolean;
             /**
              * Overlap
              * @default 1

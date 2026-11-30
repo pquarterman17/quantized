@@ -1,0 +1,402 @@
+{
+ "_comment": "Opt-in Stat Stage options (statplots_binwidth / statplots_ridge_style): a marginal plot with an explicit bin width per axis, and a ridgeline with per-ridge colours (palette entries replaced by index) and a legend. Python half: tests/test_stat_dist2_extra.py; frontend half: Stage/statDist2Extra.test.ts. The marginal response/geometry are from /api/statplots/marginal; the counts are re-derived with np.histogram in the Python test.",
+ "marginal": {
+  "request": {
+   "kind": "marginal",
+   "data": [
+    [
+     1.2,
+     2.1,
+     2.9,
+     3.4,
+     4.0,
+     4.4,
+     5.1,
+     5.5,
+     6.3,
+     7.0,
+     7.4,
+     12.0
+    ],
+    [
+     2.0,
+     2.8,
+     2.5,
+     3.9,
+     4.1,
+     5.2,
+     4.8,
+     6.1,
+     5.9,
+     7.5,
+     6.8,
+     -4.0
+    ]
+   ],
+   "labels": [
+    "field",
+    "moment"
+   ],
+   "bins": "sturges",
+   "fmt": "svg",
+   "marginal": {
+    "kind": "histogram",
+    "bin_x": {
+     "width": 1.0,
+     "start": 0.0
+    },
+    "bin_y": {
+     "width": 2.0
+    }
+   },
+   "x_label": "field",
+   "y_label": "moment",
+   "filename": "marginal_moment_vs_field",
+   "palette": [
+    "#4e79a7",
+    "#f28e2b",
+    "#e15759",
+    "#76b7b2"
+   ]
+  },
+  "response": {
+   "kind": "histogram",
+   "n": 12,
+   "x": [
+    1.2,
+    2.1,
+    2.9,
+    3.4,
+    4.0,
+    4.4,
+    5.1,
+    5.5,
+    6.3,
+    7.0,
+    7.4,
+    12.0
+   ],
+   "y": [
+    2.0,
+    2.8,
+    2.5,
+    3.9,
+    4.1,
+    5.2,
+    4.8,
+    6.1,
+    5.9,
+    7.5,
+    6.8,
+    -4.0
+   ],
+   "domain": {
+    "x": [
+     0.6599999999999999,
+     12.54
+    ],
+    "y": [
+     -4.575,
+     8.075
+    ]
+   },
+   "marginals": {
+    "x": {
+     "edges": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "counts": [
+      0.0,
+      1.0,
+      2.0,
+      1.0,
+      2.0,
+      2.0,
+      1.0,
+      2.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "y": {
+     "edges": [
+      -4.0,
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0
+     ],
+     "counts": [
+      1.0,
+      0.0,
+      0.0,
+      4.0,
+      4.0,
+      3.0
+     ]
+    }
+   }
+  },
+  "geometry": {
+   "domain": {
+    "x": [
+     0.6599999999999999,
+     12.54
+    ],
+    "y": [
+     -4.575,
+     8.075
+    ]
+   },
+   "points": [
+    [
+     1.2,
+     2.0
+    ],
+    [
+     2.1,
+     2.8
+    ],
+    [
+     2.9,
+     2.5
+    ],
+    [
+     3.4,
+     3.9
+    ],
+    [
+     4.0,
+     4.1
+    ],
+    [
+     4.4,
+     5.2
+    ],
+    [
+     5.1,
+     4.8
+    ],
+    [
+     5.5,
+     6.1
+    ],
+    [
+     6.3,
+     5.9
+    ],
+    [
+     7.0,
+     7.5
+    ],
+    [
+     7.4,
+     6.8
+    ],
+    [
+     12.0,
+     -4.0
+    ]
+   ],
+   "strips": {
+    "x": {
+     "kind": "histogram",
+     "bars": [
+      [
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       1.0,
+       2.0,
+       0.45
+      ],
+      [
+       2.0,
+       3.0,
+       0.9
+      ],
+      [
+       3.0,
+       4.0,
+       0.45
+      ],
+      [
+       4.0,
+       5.0,
+       0.9
+      ],
+      [
+       5.0,
+       6.0,
+       0.9
+      ],
+      [
+       6.0,
+       7.0,
+       0.45
+      ],
+      [
+       7.0,
+       8.0,
+       0.9
+      ],
+      [
+       8.0,
+       9.0,
+       0.0
+      ],
+      [
+       9.0,
+       10.0,
+       0.0
+      ],
+      [
+       10.0,
+       11.0,
+       0.0
+      ],
+      [
+       11.0,
+       12.0,
+       0.45
+      ]
+     ]
+    },
+    "y": {
+     "kind": "histogram",
+     "bars": [
+      [
+       -4.0,
+       -2.0,
+       0.225
+      ],
+      [
+       -2.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       2.0,
+       0.0
+      ],
+      [
+       2.0,
+       4.0,
+       0.9
+      ],
+      [
+       4.0,
+       6.0,
+       0.9
+      ],
+      [
+       6.0,
+       8.0,
+       0.675
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "ridgeline": {
+  "request": {
+   "kind": "ridgeline",
+   "data": [
+    [
+     1,
+     1.5,
+     2,
+     2.2,
+     2.5,
+     3,
+     3.1,
+     4
+    ],
+    [
+     2,
+     3,
+     3.5,
+     4,
+     4.2,
+     5,
+     5.5,
+     6,
+     6.5
+    ],
+    [
+     4,
+     5,
+     5.2,
+     6,
+     7,
+     7.5,
+     8.2,
+     9
+    ]
+   ],
+   "labels": [
+    "A",
+    "B",
+    "C"
+   ],
+   "fmt": "svg",
+   "ridgeline": {
+    "overlap": 1.5,
+    "bw": "scott",
+    "colors": [
+     "#515151",
+     null,
+     "#0000ff"
+    ],
+    "legend": true
+   },
+   "x_label": "value",
+   "filename": "ridgeline_value",
+   "palette": [
+    "#4e79a7",
+    "#f28e2b",
+    "#e15759",
+    "#76b7b2"
+   ]
+  },
+  "colors_final": [
+   "#515151",
+   "#f28e2b",
+   "#0000ff"
+  ],
+  "legend_rows": [
+   [
+    "A",
+    "#515151"
+   ],
+   [
+    "B",
+    "#f28e2b"
+   ],
+   [
+    "C",
+    "#0000ff"
+   ]
+  ]
+ }
+}

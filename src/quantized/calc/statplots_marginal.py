@@ -53,7 +53,7 @@ Without them the result and the geometry are exactly the ones above.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -62,6 +62,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.figure_colorscatter import GRADIENT_STOPS, gradient_colors
 from quantized.calc.figure_sizes import DEFAULT_SIZE_RANGE
 from quantized.calc.statplots import box_stats, histogram
+from quantized.calc.statplots_binwidth import BinSpec, bin_spec, strip_edges
 from quantized.calc.statplots_cdf import padded_domain, rug_ticks
 
 __all__ = [
@@ -96,8 +97,14 @@ def _pairs(
     return xs[keep], ys[keep]
 
 
-def _distribution(values: NDArray[np.float64], kind: str, bins: str | int) -> dict[str, Any]:
+def _distribution(
+    values: NDArray[np.float64], kind: str, bins: str | int, spec: BinSpec | None = None
+) -> dict[str, Any]:
     if kind == "histogram":
+        edges = strip_edges(values, spec)
+        if edges is not None:  # an explicit width: numpy's counts on exactly those edges
+            counts = np.histogram(values, bins=edges)[0]
+            return {"edges": [float(e) for e in edges], "counts": [float(c) for c in counts]}
         h = histogram(values, bins=bins)
         return {"edges": h["edges"], "counts": h["counts"]}
     if kind == "box":
@@ -161,6 +168,8 @@ def marginal_series(
     size_label: str = "",
     color_levels: Sequence[str] | None = None,
     size_levels: Sequence[str] | None = None,
+    bin_x: Mapping[str, Any] | BinSpec | None = None,
+    bin_y: Mapping[str, Any] | BinSpec | None = None,
 ) -> dict[str, Any]:
     """Everything a marginal plot of ``(x, y)`` draws: the complete finite
     pairs, each axis's padded domain and its marginal distribution (``edges`` /
@@ -172,7 +181,11 @@ def marginal_series(
     (+ ``n_groups``, ``group_labels`` and per-group ``marginals["groups"]``),
     ``color`` and ``size`` (each ``z`` / ``lo`` / ``hi`` / ``label``) for the kept rows. With
     ``color_levels`` / ``size_levels`` the column is categorical: its values are level ids and
-    its entry also carries ``levels``."""
+    its entry also carries ``levels``.
+
+    ``bin_x`` / ``bin_y`` (opt-in, histogram strips only; ``{"width", "start"}`` or a
+    ``(width, start)`` tuple) replace the named rule ``bins`` on that axis by bins of one fixed
+    width (``calc.statplots_binwidth``); other strip kinds ignore them."""
     if kind not in MARGINAL_KINDS:
         raise ValueError(f"marginal kind must be one of {MARGINAL_KINDS}")
     xa = np.asarray(x, dtype=float).ravel()
@@ -208,8 +221,8 @@ def marginal_series(
         "y": [float(v) for v in ys],
         "domain": {"x": list(padded_domain([xs])), "y": list(padded_domain([ys]))},
         "marginals": {
-            "x": _distribution(xs, kind, bins),
-            "y": _distribution(ys, kind, bins),
+            "x": _distribution(xs, kind, bins, bin_spec(bin_x)),
+            "y": _distribution(ys, kind, bins, bin_spec(bin_y)),
         },
     }
     if g is not None:

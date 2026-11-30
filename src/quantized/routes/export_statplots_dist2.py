@@ -4,11 +4,24 @@ sits near its 500-line ceiling)."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
-__all__ = ["MarginalOptions", "RidgelineOptions"]
+from quantized.calc.statplots_ridge_style import ridge_palette
+
+__all__ = ["BinWidth", "MarginalOptions", "RidgelineOptions", "ridge_palette_of"]
+
+
+RidgeColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class BinWidth(BaseModel):
+    """One marginal strip's explicit bins (``calc.statplots_binwidth``): bins of ``width``
+    from ``start`` (absent: the axis's smallest value)."""
+
+    width: float = Field(gt=0, allow_inf_nan=False)
+    start: float | None = Field(default=None, allow_inf_nan=False)
 
 
 class MarginalOptions(BaseModel):
@@ -32,6 +45,9 @@ class MarginalOptions(BaseModel):
     # (level ``i`` = palette entry ``i``; see ``calc.statplots_marginal``).
     color_levels: list[str] | None = Field(default=None, max_length=64)
     size_levels: list[str] | None = Field(default=None, max_length=64)
+    # Opt-in explicit bin width per axis (histogram strips); absent = the named rule ``bins``.
+    bin_x: BinWidth | None = None
+    bin_y: BinWidth | None = None
 
     def n_groups(self) -> int:
         """How many palette colours the group split needs (0: no split)."""
@@ -49,3 +65,15 @@ class RidgelineOptions(BaseModel):
     overlap: float = Field(default=1.0, allow_inf_nan=False)
     bw: Literal["scott", "silverman"] | float = "scott"
     each: bool = False  # scale every ridge to its own peak (default: one shared scale)
+    # Opt-in (``calc.statplots_ridge_style``): palette entries replaced by index, and a legend of
+    # the ridges (off unless asked; the plot's own legend setting then switches it off again).
+    colors: list[RidgeColor | None] | None = Field(default=None, max_length=8)
+    legend: bool = False
+
+
+def ridge_palette_of(
+    palette: list[str] | None, ridgeline: RidgelineOptions | None
+) -> list[str] | None:
+    """The request's palette with the ridgeline's per-ridge colours put in (no ridgeline or no
+    colours: the palette as it came)."""
+    return ridge_palette(palette, ridgeline.colors if ridgeline else None)

@@ -11,8 +11,10 @@ from pydantic import BaseModel, Field, model_validator
 
 from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
 from quantized.calc.statplots_breaks import breaks_apply, x_break_refusal
+from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_figures_axis_titles import TextFontFields
+from quantized.routes.export_statplots_dist2 import RidgeColor
 
 __all__ = [
     "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "StatXBreakFields", "check_dist_options",
@@ -148,6 +150,9 @@ class RidgePanelOptions(BaseModel):
     each: bool = False
     # The density scale shared by every panel of the grid: the tallest peak over all panels.
     d_max: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
+    # Opt-in, as RidgelineOptions: palette entries replaced by index; a legend of the ridges.
+    colors: list[RidgeColor | None] | None = Field(default=None, max_length=8)
+    legend: bool = False
 
     @model_validator(mode="after")
     def _shared_scale_vs_each(self) -> RidgePanelOptions:
@@ -245,6 +250,9 @@ def render_facets(
         from quantized.calc.figure_facets_dist3 import render_dist3_facets_figure
         from quantized.calc.figure_facets_marginal import render_marginal_facets_figure
         from quantized.calc.figure_stat_colors import position_colors
+
+    if kind == "ridgeline" and facets and facets[0].dist3 is not None:
+        palette = ridge_palette(palette, facets[0].dist3.colors)  # every panel shares the entries
 
     def count(f: Any) -> int:  # a split violin colours by side, so it always has two
         return max(len(f.data), 2) if kind == "sideviolin" else len(f.data)
