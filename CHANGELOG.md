@@ -6,6 +6,94 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.46.0-rc2] - 2026-11-30
+
+This release covers PRs #1160-#1321: a subset range for Curve Fit and every analysis family, per-panel row windows, preset bars on every tool, more Origin plot types and fit sessions read on import, categorical colour and levels and a magnifier inset on statistics plots, interactions on turned plots, and a desktop installer that now carries the analysis extras. It also fixes several wrong values found by acceptance passes 8-22.
+
+**Workspace files.** This build reads and writes `.dwk` version 9; v0.45.0 reads up to version 8. A workspace saved here with the new features (a subset range or recorded fit range, per-panel row windows, named ranges, the new statistical-plot options and similar fields) needs this version or later. v0.45.0 reports such a file as too new instead of silently dropping the fields.
+
+### Added
+
+**Subset range and row windows**
+
+- **A subset range for Curve Fit and every analysis family** (#1292, #1301-#1305, #1314)
+  - Curve Fit gets a collapsed "Fit range" section whose header always states the range ("Fit range: all data", "X 2.5 - 7 (dragged)", "rows 20 - 85"). Choose X values or source worksheet rows, drag on the plot, or press a button for the visible range, the live-fit band, the integration region or selected rows. Nothing is applied on its own.
+  - Every fit mode reads it: library, own equation, global (one shared range, with optional per-series ranges), batch and by-factor fits. "Extend the curve across all the data" draws the fitted curve beyond the range.
+  - The same shared section is in Peaks, the Peak analyzer, Baseline, Curve measurements, Hysteresis, optical gap, SIMS region, the signal transforms, Resample and the statistics tools. Each tool keeps its own range, starts on the whole data when opened, and shows its edge lines only while it has focus. New columns are filled on the range's rows and left blank elsewhere.
+  - Saved results record the range, and "Edit / Re-fit" reopens the tool on it.
+- **Per-panel row windows** (#1289, #1298, #1207, #1174, #1224, #1247)
+  - On a page of panels from different sheets, double-click a panel to give it its own row window; a chip on each windowed panel shows it. Screen and "Export page" use the same rows.
+  - Row windows also apply to polar, statistics, stack, overlay, facet, break, spatial, ternary and field plots. Rows can be selected on other sheets' panels, and a panel window can follow a named range.
+- **Named ranges** (#1164, #1172, #1175, #1195, #1222)
+  - A name box, a named-range manager, `rng()` references in formulas and a multi-line cell-note editor. Saved figures can follow a named range, results go out of date when it changes, and Restore re-reads it.
+- **Preset bars on every tool** (#1160, #1169, #1170, #1176, #1181, #1184, #1191)
+  - Peaks, baseline, multivariate, variability, tabulate, distribution, statistical tests, outliers, signal, time series, hysteresis, map operations, DOE, film thickness, simulations and the remaining tools get the same preset bar as Curve Fit. Presets can be exported, imported and found in the recipe library.
+
+**Origin import**
+
+- **More plot types and fit sessions** (#1285, #1318)
+  - Stacked area, horizontal stacked bar, multi-column histogram and the vertical step line now import as the matching gallery plots. Split and half violin pages are left out rather than imported as a plain violin.
+  - An imported `.opju` names the function of each fit saved in it, lists it on the Origin provenance card, and can reopen it in Curve Fit with its start values.
+
+**Statistics plots**
+
+- **Categorical colour and size, one colour per level** (#1290, #1297, #1266)
+  - A text column chosen for colour or size on a marginal, box, violin or other statistics plot is treated as categories. A level keeps the same colour in every facet panel, even where it is absent. Results name text-group levels, and facet or recipe by a text column works.
+- **Stat inset** (#1319): a magnifier inset on box, violin, histogram and bar plots. The toolbar's inset button turns it on; drag and resize it, and export matches the screen. Other plot types, facet grids and broken axes say why they are refused.
+- **More statistics plot options** (#1183, #1201, #1223, #1231, #1235, #1251, #1260, #1269, #1279, #1310)
+  - Violin mean and rain marks, paired direction and tolerance, dot chart, 100% and group-split stacks, significance marks from a post-hoc result or worksheet p-values, marginal plot per facet level, lollipop caps, ridgeline shared and per-ridge scale, y-axis breaks on violin, paired and lollipop plots, and fonts on flat statistics figures.
+
+**Installer**
+
+- **Analysis extras in the desktop installer** (#1309): the installer now includes the stats (GLM, survival, ARIMA/ADF), wavelets, bumps and office (Word and PowerPoint reports) extras, so none needs a pip command. The sidecar grows by about 27 MB, and a smoke test exercises each extra before release. If an extra is missing, the message now says "reinstall or update the desktop app" in the installed app.
+
+**Plots and figures**
+
+- **One popup edits each axis, curve and legend** (#1187-#1189, #1194, #1243)
+  - Double-click opens the popup with Apply, OK and Cancel and a single undo step. The axis popup gains a title, Y2 following Y and X date modes; plot details is the whole curve editor. An outside click asks before discarding edits.
+- **Turned plots** (#1225, #1262, #1265, #1278, #1286): box, lasso and pick, pan, measure, statistics, integrate, FWHM, live fit, wheel zoom, reference-line drag, fit markers, annotation drag, drawing, an object menu and page objects now work on turned plots.
+- **Axis breaks** (#1236, #1281, #1288): row styles, colour, size and grey rows, the x-break legend and title, and a cut note on more plots.
+- **Plot setup role grid and plot list** (#1182): designated-X plotting and a plot list.
+- **Maps** (#1177, #1197, #1215, #1270, #1277, #1296): scale bar and angle arc; draw, edit, move, save and export polygon ROIs; per-pixel fit through a map stack, with weighted fits, equation models, saved equations and paired error maps.
+- **Formats, fonts and gallery** (#1211, #1212, #1242, #1272, #1276): paste format by parts, themes by category, fonts on every layout, a freeze date, and the gallery grouped by family.
+- **Learning aids** (#1218): a hint log, a sample gallery and a tip of the day.
+
+**Fitting and analysis**
+
+- **Standard-curve fit** (#1180) and **a model per dataset in global fit** with shared parameters (#1208).
+- **Model ranking by category** with BIC, adjusted R-squared and convergence (#1193).
+- **Equation systems, constrained minimisation and correlation options** in Math extras (#1192).
+- **Seasonal Mann-Kendall, ANOVA effect sizes and binomial detectable effect** (#1161); **clustering** with given centres, two distances, variable clustering and a result book (#1200); **Origin's wavelet conventions** and 2-D map wavelets (#1199); **rise time on IEEE 181 state levels** (#1232).
+
+**Worksheet and formulas**
+
+- **Show formulas, column list, sheet protection, pivot and insert into similar sheets** (#1206, #1219).
+- **New functions:** `savgol` (boundary modes and fill), `movmax`, `movmin`, `cummax`, `cummin`, `cumprod`, `percfilt`, FFT filters and `lowess` (#1209, #1246, #1259). Exported scripts carry complex formulas, propagated sigma, `fit()` and `fitval()` columns (#1190, #1271, #1308), and Argand and Nyquist are commands (#1202).
+- **Writers:** SQLite, XML, NetCDF and worksheet PDF (#1180).
+
+### Changed
+
+- **Baseline always leaves excluded rows out** (#1305). Estimate reads only the chosen, non-excluded rows, and the baseline and the subtracted column are blank outside a chosen range.
+- **Zoom no longer sets Curve Fit's range** (#1292). A fresh Curve Fit starts on all the data, and the range is only what you choose.
+- **Kurtosis is now the bias-corrected excess kurtosis (G2) everywhere** (#1312, #1316). Descriptive statistics and the residual diagnostics of fits now agree with Excel `KURT`, Origin and `scipy.stats.kurtosis(bias=False)`, so reported values change (for example -0.28 becomes -0.18 on the acceptance sample).
+- **Text-cell edits mark results out of date** (#1238, #1249, #1257): fits and outputs that depend on a text column go stale on any edit of it.
+- **Statistics pickers offer CSV text columns** for group-by, split, tests and facet (#1237, #1248, #1263).
+- **Formula argument errors are refused the same way everywhere** (#1271, #1280, #1283): constant argument errors, text and date arguments, and a constant non-leap 29 February.
+- **Map tools act on the focused map window** in the window layout (#1253).
+
+### Fixed
+
+- **Excess kurtosis was wrong** (#1312, #1316): it used the sample standard deviation where the bias-corrected formula needs the population variance. See Changed.
+- **Dhyperbl and other fits** (#1275, #1284, #1313, #1294): both poles of Dhyperbl are now found, InvsPoly starts away from its pole (its automatic start dropped from 14 s to 0.3 s on the acceptance data, #1320), ExpAssoc2 keeps signed time constants, and a stalled typed start is flagged instead of reported as a good fit.
+- **Reopen on recorded rows** (#1320, #1165): "Edit / rerun" on a saved Fit Y by X, Variability, Fit Model or Time series result said it reopened on the recorded rows but used the live ones.
+- **The Bar legend was never drawn on screen** (#1320) although export always drew one. Both now show it with more than one series.
+- **Curve Fit reads the range it states** (#1300, #1287): untyped starts replay per sheet, a typed start is honoured, and compare warnings and the apply preflight are correct.
+- **Other wrong values and wording found by acceptance passes 8-22** (#1162, #1178, #1185, #1205, #1220, #1227, #1234, #1240, #1252, #1261, #1268, #1299): tail p-values, review rows, field and variability defaults, p-value text columns, named-range fit, legend corners and double-click, date ticks, rise time on noisy data and grouping by text columns.
+- **Maps:** natural neighbour interpolates linearly on hull edges (#1256), and ternary heatmap cells that straddle the hull edge are drawn (#1203).
+- **Formulas:** `beta` and `lbeta` for negative arguments (#1168), `scv` and the bar (#1283), and moved text columns on reopen (#1280).
+- **Imports:** CSV time-of-day columns, including AM/PM, read as a clock axis like the wizard does (#1214, #1250).
+- **Other:** protected sheets lock structure (#1219); legends follow the subgroup size and text symbols are no longer clipped (#1163); the save-template dialog confirms with Save (#1216); the column-list draft no longer resets while typing (#1228, #1229); axis breaks share one Y range on screen and in export (#1267); recorded text splits run (#1274).
+
 ## [0.46.0-rc1] - 2026-11-27
 
 This release covers PRs #1032–#1156: the window layout becomes the default and the app starts on the welcome screen; a large Origin-parity push (140 more built-in fit functions, clustering, wavelets, power analysis, new statistical plots, gridding methods, map and 3-D tools, many more worksheet formula functions); row ranges for plots and analysis; cell notes; named presets; and a long list of wrong-value and usability fixes. Several new fields are saved as workspace version 9, which v0.45.0 refuses to open rather than silently drop.
