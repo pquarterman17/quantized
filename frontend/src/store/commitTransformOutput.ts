@@ -26,6 +26,7 @@ import { repeatableTransform } from "../lib/repeatTransform";
 import type { MetaStepParams } from "../lib/metadataRun";
 import type { SignalTransformParams } from "../lib/signalTransform";
 import { computeTransform, recordedProvenance, refsOf, transformStepText, type ReviewFn, type TransformOutcome, type TransformParams } from "../lib/transformRun";
+import { rangedInput } from "../lib/signalRange";
 import { sigopXWindow } from "../lib/transformSigop";
 import { spectrogramXWindow } from "../lib/transformSpectrogram";
 import { transformProducer } from "../lib/transformProducer";
@@ -79,6 +80,8 @@ export async function commitTransformOutput(
   const { errorRoles, derivedFrom, ...patch } = c.datasetPatch ?? {};
   const warned = c.preview.warnings.length;
   const xWindow = p.op === "sigop" ? sigopXWindow(p) : p.op === "spectrogram" ? spectrogramXWindow(p) : undefined;
+  // A signal op or Resample under a subset range read that subset: record those rows, not the whole analysis view.
+  const subset = (p.op === "sigop" || p.op === "resample" || p.op === "spectrogram") && p.fitRange ? rangedInput(primary, p.fitRange, 0).input : undefined;
   const outcome = commitComputedOutput({
     producer: transformProducer(p.op),
     sources,
@@ -87,6 +90,7 @@ export async function commitTransformOutput(
     ...(TIME_AXIS_OPS.has(p.op) ? { xKey: null } : {}),
     // A signal filter's optional X range: record the range it actually read.
     ...(xWindow ? { xWindow } : {}),
+    ...(subset ? { views: [subset] } : {}),
     ...(p.op === "spectrogram" ? { yChannel: p.channel } : {}),
     name: c.name,
     data,
