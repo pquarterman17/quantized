@@ -240,7 +240,9 @@ def render_categorical_figure(
         raise ValueError(f"fmt must be one of {_FORMATS}")
     if not groups:
         raise ValueError("groups must be non-empty")
-    if inset is not None and (why := inset_refusal("bar")):
+    if inset is not None and (
+        why := inset_refusal("bar", x=inset.get("x"), domain_x=(inset.get("domain") or {}).get("x"))
+    ):
         raise ValueError(why)
     if not series:
         raise ValueError("series must be non-empty")

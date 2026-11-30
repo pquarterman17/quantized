@@ -1,0 +1,13 @@
+{
+  "_comment": "The Stat plots' series legends follow the plot's own legend setting (PlotView.showLegend), as the Bar's does (stat_bar_legend.json): each legend is drawn only while showLegend is on and the plot has something to name. Python half: tests/test_stat_legend_rule.py; TS half: components/Stage/statLegendRule.test.tsx. `names` are the texts the legend adds.",
+  "cases": [
+    {"name": "split violin, legend on", "kind": "sideviolin", "showLegend": true, "drawn": true, "names": ["lvl_low", "lvl_high"]},
+    {"name": "split violin, legend off", "kind": "sideviolin", "showLegend": false, "drawn": false, "names": ["lvl_low", "lvl_high"]},
+    {"name": "paired direction, legend on", "kind": "paired", "showLegend": true, "drawn": true, "names": ["increase", "decrease"]},
+    {"name": "paired direction, legend off", "kind": "paired", "showLegend": false, "drawn": false, "names": ["increase", "decrease"]},
+    {"name": "lollipop whisker, legend on", "kind": "lollipop", "showLegend": true, "drawn": true, "names": ["mean ± SD"]},
+    {"name": "lollipop whisker, legend off", "kind": "lollipop", "showLegend": false, "drawn": false, "names": ["mean ± SD"]},
+    {"name": "split histogram, legend on", "kind": "histogram", "showLegend": true, "drawn": true, "names": ["col_beta"]},
+    {"name": "split histogram, legend off", "kind": "histogram", "showLegend": false, "drawn": false, "names": ["col_beta"]}
+  ]
+}

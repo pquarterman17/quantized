@@ -57,6 +57,7 @@ class SideViolinOptions(BaseModel):
     bw: Literal["scott", "silverman"] | float = "scott"
     marks: Literal["none", "median", "quartiles", "both"] = "none"
     mean: bool = False  # a mean marker on each violin
+    legend: bool = True  # the split's level legend; off follows PlotView.showLegend
     rain: bool = False  # the raw points beside a half violin (a raincloud)
     # Elided stretches of the value (Y) axis (``calc.statplots_breaks``).
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
@@ -84,6 +85,7 @@ class PairedOptions(BaseModel):
     direction_colors: list[str] = Field(default_factory=list, max_length=3)
     # Absolute "no change" tolerance of the direction (0 = exact equality).
     tol: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
+    legend: bool = True  # the direction legend; off follows PlotView.showLegend
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")
@@ -102,6 +104,7 @@ class LollipopOptions(BaseModel):
     horizontal: bool = False
     whisker: Literal["none", "sd", "sem", "ci"] = "none"  # spread of the mean (mean only)
     caps: bool = False  # a bar across each whisker end (needs a whisker)
+    legend: bool = True  # the whisker's legend; off follows PlotView.showLegend
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")
@@ -122,6 +125,7 @@ class StackOptions(BaseModel):
     type: Literal["stack"]
     stack: bool = True
     percent: bool = False  # normalise each bin to 100 %
+    legend: bool = True  # the series legend; off follows PlotView.showLegend
     # Elided stretches of the count axis of a histogram of several columns, stacked or not
     # (``calc.statplots_hist_breaks``); ``stack=False`` with breaks is the overlaid histogram's.
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)

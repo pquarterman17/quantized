@@ -4,7 +4,7 @@
 //
 // It reuses the flat inset's saved model (`PlotView.inset`: x, y, at, lines), so it saves with the
 // window, moves and resizes like the flat one and exports as shown (`calc/figure_stat_inset.py`). A
-// drag on the inset zooms its window (a category plot magnifies values only; a histogram both axes), a
+// drag on the inset zooms its window (a category plot values and a run of whole categories; a histogram both axes), a
 // double-click or the reset button returns to the seeded window. Which plots take it is ONE predicate
 // (`lib/statInset.statInsetRefusal`), asked by the stage before it mounts this.
 
@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 
 import { clampAt, insetIndicator, movedAt, resizedAt, type PxRect } from "../../lib/inset";
 import type { InsetView } from "../../lib/plotview";
-import { resolveWindow, sourceFractions, windowsX, zoomedWindow } from "../../lib/statInset";
+import { resolveWindow, sourceFractions, zoomedWindow } from "../../lib/statInset";
 import type { AxisLabelStyle } from "../../lib/types";
 import { type Accent, type Theme, useApp } from "../../store/useApp";
 import { insetDraw, statInsetDomain, statInsetMode } from "./statInsetDomain";
@@ -69,7 +69,7 @@ export default function StatInsetBox({ draw, theme, accent, legendFont }: Props)
   const at = dragAt ?? clampAt(saved?.at);
   const lines = saved?.lines ?? true;
   const frame: PxRect = useMemo(() => mainFrame(size[0], size[1], draw), [size, draw]);
-  const idraw = useMemo(() => (win ? insetDraw(draw, win) : null), [draw, win]);
+  const idraw = useMemo(() => (win ? insetDraw(draw, win, domain?.x) : null), [draw, win, domain]);
   const box = idraw ? insetBox(idraw, frame, at) : null;
 
   /** Write the shown window and placement over the saved inset (the flat inset's model). */
@@ -131,7 +131,7 @@ export default function StatInsetBox({ draw, theme, accent, legendFont }: Props)
     const f = (px: number, py: number): [number, number] => [(px - pr.x) / pr.w, 1 - (py - pr.y) / pr.h];
     const [a, b] = [f(s[0], s[1]), f(x1, y1)];
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
-    const next = zoomedWindow(mode, win, [clamp(a[0]), clamp(a[1]), clamp(b[0]), clamp(b[1])]);
+    const next = zoomedWindow(mode, win, [clamp(a[0]), clamp(a[1]), clamp(b[0]), clamp(b[1])], domain.x);
     if (next) commit({ x: next.x, y: next.y, yZoom: true }, "zoom inset");
   };
   const reset = () => {
@@ -155,7 +155,7 @@ export default function StatInsetBox({ draw, theme, accent, legendFont }: Props)
       <div className="qzk-glass" data-testid="stat-inset-box" style={{ left: box.left, top: box.top, width: box.width, height: box.height, padding: BOX_PAD, pointerEvents: "auto" }}>
         <div {...dragProps("move")} title="Drag to move the inset."
           style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10, color: "var(--text-faint)", height: HEADER - BOX_PAD, marginBottom: 2 }}>
-          <span>{windowsX(mode) ? "inset · drag to zoom" : "inset · drag to zoom values"}</span>
+          <span>inset · drag to zoom</span>
           <span style={{ display: "flex", gap: 2 }}>
             <button aria-label="Connector lines" aria-pressed={lines} className="qzk-tool-btn" title="Show lines to the magnified region."
               onClick={() => commit({ lines: !lines }, "toggle inset lines")}>⤡</button>
