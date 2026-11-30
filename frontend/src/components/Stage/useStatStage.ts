@@ -70,6 +70,7 @@ import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
+import { computeParetoDraw } from "./statParetoDraw";
 import { computeSampleDraw } from "./statSampleDraw";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
@@ -334,7 +335,9 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     } else {
       // Q-Q / histogram / CDF: one backend call for the picked column(s).
       setBusy(true);
-      (mode === "paired"
+      (mode === "pareto"
+        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel }))
+        : mode === "paired"
         ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
         : mode === "marginal"
         ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols })
@@ -372,6 +375,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.lollipopStat,
     dist2.lollipopSort,
     dist2.pairedCi,
+    dist2.paretoSum,
+    dist2.paretoTable,
     splitHist,
     dist,
     bins,

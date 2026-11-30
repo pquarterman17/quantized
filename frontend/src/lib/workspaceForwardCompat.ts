@@ -264,6 +264,8 @@ export const STAT_PICKS: Classify<StatPicks> = {
   violinMean: G, violinRain: G, pairedTol: G, histPercent: G, lollipopWhisker: G,
   // Lollipop whisker caps and the ridgeline grid on one scale: v0.45.0 keeps only the keys it lists, so both are dropped.
   lollipopCaps: G, ridgeShared: G,
+  // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.
+  paretoSum: G, paretoTable: G,
 };
 // A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
 export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };

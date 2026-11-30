@@ -97,4 +97,6 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   SAVED_ROI_PLAIN_BOX,
   // A saved Time series result that read an X window records `parameters.xRange`; rc2 ignores it and would reopen on every point.
   RESULT_X_RANGE,
+  // Pareto mode (v0.46.0-rc2's sanitizeStatPicks drops the unknown mode and both keys; every pareto save carries paretoSum, `MODE_SEED`).
+  "StatPicks.paretoSum", "StatPicks.paretoTable",
 ])

@@ -17261,6 +17261,61 @@
         "title": "PairedOrOneSampleRequest",
         "type": "object"
       },
+      "ParetoOptions": {
+        "description": "``kind=\"pareto\"``: ``labels`` is one category per row, ``data`` one value per row (empty\nwhen ``count``: the rows are counted); the table under the axis is opt-in.",
+        "properties": {
+          "bar_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Color"
+          },
+          "count": {
+            "default": true,
+            "title": "Count",
+            "type": "boolean"
+          },
+          "line_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Color"
+          },
+          "right_label": {
+            "default": "Cumulative %",
+            "maxLength": 80,
+            "title": "Right Label",
+            "type": "string"
+          },
+          "table": {
+            "default": false,
+            "title": "Table",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "pareto",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ParetoOptions",
+        "type": "object"
+      },
       "ParseRequest": {
         "properties": {
           "settings": {
@@ -25860,6 +25915,7 @@
                   "mapping": {
                     "lollipop": "#/components/schemas/LollipopOptions",
                     "paired": "#/components/schemas/PairedOptions",
+                    "pareto": "#/components/schemas/ParetoOptions",
                     "ridgeline": "#/components/schemas/RidgePanelOptions",
                     "sideviolin": "#/components/schemas/SideViolinOptions",
                     "stack": "#/components/schemas/StackOptions"
@@ -25875,6 +25931,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/LollipopOptions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ParetoOptions"
                   },
                   {
                     "$ref": "#/components/schemas/StackOptions"
@@ -26121,6 +26180,7 @@
                   "mapping": {
                     "lollipop": "#/components/schemas/LollipopOptions",
                     "paired": "#/components/schemas/PairedOptions",
+                    "pareto": "#/components/schemas/ParetoOptions",
                     "ridgeline": "#/components/schemas/RidgePanelOptions",
                     "sideviolin": "#/components/schemas/SideViolinOptions",
                     "stack": "#/components/schemas/StackOptions"
@@ -26136,6 +26196,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/LollipopOptions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ParetoOptions"
                   },
                   {
                     "$ref": "#/components/schemas/StackOptions"
