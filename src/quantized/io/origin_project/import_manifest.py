@@ -49,8 +49,8 @@ from quantized.io.origin_project.opju_marginal import apply_marginal
 from quantized.io.origin_project.opju_marginal_bins import apply_marginal_bins
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
-from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_pareto import apply_pareto
+from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
