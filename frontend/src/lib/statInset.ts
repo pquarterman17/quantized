@@ -75,11 +75,16 @@ export function seedWindow(mode: StatInsetMode, d: StatInsetDomain): { x: [numbe
     : { x: [...d.x], y: central(d.y[0], d.y[1], 0.3) };
 }
 
-/** The window the inset shows: the saved one while it still lands on this plot (an overlapping,
- *  ordered range), else the seed. A category plot's x is snapped outward to whole categories. */
+/** The saved inset when it is this kind's own window, else null. */
+export const ownWindow = (saved: InsetView | null | undefined, mode: StatInsetMode): InsetView | null => (saved?.stat === mode ? saved : null);
+
+/** The window the inset shows: the saved one while it was zoomed on THIS kind (`InsetView.stat`) and still lands on
+ *  this plot (an overlapping, ordered range), else the seed. A window from another kind, from the flat plot or from a
+ *  save that never said (untagged) is not inherited: a Histogram's count window on a Bar read counts against means. A category plot's x is snapped outward to whole categories. */
 export function resolveWindow(
-  saved: InsetView | null | undefined, mode: StatInsetMode, d: StatInsetDomain,
+  carried: InsetView | null | undefined, mode: StatInsetMode, d: StatInsetDomain,
 ): { x: [number, number]; y: [number, number] } {
+  const saved = ownWindow(carried, mode);
   const seed = seedWindow(mode, d);
   const lands = (r: readonly number[] | null | undefined, dom: readonly number[]) =>
     ascending(r) && r[1] > dom[0] && r[0] < dom[1];

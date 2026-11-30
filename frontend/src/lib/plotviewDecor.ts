@@ -221,6 +221,10 @@ export interface InsetView {
   at: [number, number, number, number];
   /** Connector lines from the source outline to the inset. */
   lines: boolean;
+  /** The Stat plot kind this window was zoomed on (`lib/statInset.StatInsetMode`). A window belongs to ONE kind: another
+   *  kind's axes mean something else (counts against means), so it re-seeds rather than inherit it. Absent on the flat
+   *  plot's and on an older save's window. An older release drops it on open + save and shows the window as it did. */
+  stat?: string;
 }
 
 /** A persisted inset, or null (absent or malformed = no saved inset, so an
@@ -233,7 +237,7 @@ export function sanitizeInset(v: unknown): InsetView | null {
   const o = v as InsetView | null;
   const at = o?.at;
   return o && isRange(o.x) && Array.isArray(at) && at.length === 4 && at.every(Number.isFinite)
-    ? { x: o.x, y: isRange(o.y) ? o.y : null, ...(isRange(o.y2) && { y2: o.y2 }), yZoom: !!o.yZoom, at, lines: o.lines !== false }
+    ? { x: o.x, y: isRange(o.y) ? o.y : null, ...(isRange(o.y2) && { y2: o.y2 }), yZoom: !!o.yZoom, at, lines: o.lines !== false, ...(typeof o.stat === "string" && o.stat !== "" && { stat: o.stat }) }
     : null;
 }
 

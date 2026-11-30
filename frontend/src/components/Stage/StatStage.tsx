@@ -38,6 +38,8 @@ import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
 import { focusedXBreaks } from "./useEffectiveComposition";
 import { statInsetRefusalOf } from "./statInsetDomain";
+import { INSET_MODE } from "../../lib/plotToolbarDefs";
+import ToolbarIcon from "./ToolbarIcons";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "box", label: "Box" },
@@ -73,6 +75,7 @@ export default function StatStage() {
   const showLegend = useApp((s) => s.showLegend);
   const plotTitle = useApp((s) => s.plotTitle);
   const setStatMode = useApp((s) => s.setStatMode);
+  const setInsetMode = useApp((s) => s.setInsetMode);
   const storeActive = useActiveDataset();
   const active = useMemo(() => (storeActive ? withTextGroupChannels(storeActive) : null), [storeActive]); // CSV text columns join the group / facet pickers
   const yKeys = useApp((s) => s.yKeys);
@@ -195,6 +198,17 @@ export default function StatStage() {
           onClick={() => setStatMode(false)}
         >
           ▦
+        </button>
+        {/* The flat plot's own toolbar entry (`INSET_MODE`): the palette's "Magnifier inset" is the same switch. */}
+        <button
+          aria-label={INSET_MODE.name}
+          aria-pressed={insetMode}
+          className={`qzk-tool-btn${insetMode ? " active" : ""}`}
+          data-tip={INSET_MODE.name}
+          data-tip-desc={insetWhy ?? INSET_MODE.desc}
+          onClick={() => setInsetMode(!insetMode)}
+        >
+          <ToolbarIcon glyph={INSET_MODE.glyph} />
         </button>
         <span className="qzk-tool-sep" />
         <SegmentedControl options={MODE_OPTIONS} value={st.mode} onChange={st.setMode} />

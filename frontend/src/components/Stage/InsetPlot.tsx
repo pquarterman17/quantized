@@ -121,6 +121,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
     const x = patch.x ?? cur?.x;
     if (!x) return;
     const next: InsetView = { y: null, yZoom: false, at: atRef.current, lines: true, ...cur, ...patch, x };
+    delete next.stat; // a window the flat plot wrote is no Stat kind's window (`lib/statInset.ownWindow`)
     if (JSON.stringify(next) === JSON.stringify(cur)) return;
     savedRef.current = next;
     if (windowId) return void (patchBackgroundView(windowId, { inset: next }, history), focusSoon());
