@@ -56,8 +56,17 @@ export function checkTemplates(list: unknown, found: Set<string>): void {
  *  warning, so the next save would drop the polygon. Gated at v9 (NEW_SINCE_V045). */
 export const SAVED_ROI_POLYGON = "RoiDef.kind=polygon";
 
+/** A saved BOX drawn on a plain map (`savedRois[].rect.space === "map"`, with its two channel names). MEASURED by reading
+ *  v0.46.0-rc2's `store/roisCodec.ts`: its `isRoiRectShape` accepts only the RSM spaces, so `deserializeRois` skips the entry
+ *  with a warning and the next save drops the box. Gated at v10 (NEW_SINCE_V046). */
+export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
+
 export function checkSavedRois(list: unknown, found: Set<string>): void {
-  for (const r of Array.isArray(list) ? list : []) if (isObj(r) && r.kind === "polygon") found.add(SAVED_ROI_POLYGON);
+  for (const r of Array.isArray(list) ? list : []) {
+    if (!isObj(r)) continue;
+    if (r.kind === "polygon") found.add(SAVED_ROI_POLYGON);
+    if (r.kind === "rect" && isObj(r.rect) && r.rect.space === "map") found.add(SAVED_ROI_PLAIN_BOX);
+  }
 }
 
 /** Add to `found` the value-level gated features of `o`, an object of `type`. */

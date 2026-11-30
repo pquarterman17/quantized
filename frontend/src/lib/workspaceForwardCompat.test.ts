@@ -305,6 +305,13 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       parameters: { settings: { method: "als", fitRange: { rowIds: [1, 5, 8] } } },
     }];
   },
+  // A saved box drawn on a plain map: rc2's saved-ROI reader knows only the RSM spaces, so it skips the entry and the next save drops it.
+  "RoiDef.rect.space=map": (ws) => {
+    ws.savedRois = [...(ws.savedRois ?? []), {
+      id: "roi-mapbox", name: "Domain", kind: "rect",
+      rect: { space: "map", axes: ["Field", "Temp"], x0: 1, x1: 4, y0: 2, y1: 5 },
+    }];
+  },
   "Dataset.linkedCurves": (ws) => {
     ws.datasets.push({ ...dataset(ws, "a"), id: "g", name: "graph", linkedCurves: [{ datasetId: "c", xKey: null, yKey: 0, label: "R1" }] });
   },
@@ -489,7 +496,7 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
-    expect([...NEW_SINCE_V046].sort()).toEqual(["fitRange.rowIds"]);
+    expect([...NEW_SINCE_V046].sort()).toEqual(["RoiDef.rect.space=map", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
