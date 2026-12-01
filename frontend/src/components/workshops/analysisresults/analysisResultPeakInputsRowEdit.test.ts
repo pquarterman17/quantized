@@ -2,7 +2,7 @@
 // moved the rows, the record is restated in the same step so it stays true; a result whose table the edit made stale (or
 // that lost a row) keeps what its computation saw. Through the real store actions (deleteRows, insertRows, undo, redo).
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { peakAnalysisResult } from "../../../lib/peakAnalysisResult";
 import type { PeakTable } from "../../../lib/peakTable";
