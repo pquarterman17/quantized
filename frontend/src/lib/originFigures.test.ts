@@ -1562,6 +1562,9 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     expect(originCurveSeriesStyle(curve("step"))).toEqual({ color: "#ff0000", width: 1, step: "post" });
     expect(originCurveSeriesStyle({ plotType: "step" })).toEqual({ width: 1.5, step: "post" });
     expect(originCurveSeriesStyle(curve("step_pre"))).toEqual({ color: "#ff0000", width: 1, step: "pre" });
+    expect(originCurveSeriesStyle(curve("step_mid"))).toEqual({ color: "#ff0000", width: 1, step: "mid" });
+    // a centred step on a line+symbol plot keeps its symbols (ledger F-220); a plain one has none
+    expect(originCurveSeriesStyle({ ...curve("step_mid"), style: "line_symbol", symbol: "circle", symbolSize: 7 })).toEqual({ color: "#ff0000", width: 1, step: "mid", marker: true, markerShape: "circle", markerSize: 7 });
   });
 
   it("stacked area / stacked bar curves are the gallery's stacked series styles", () => {

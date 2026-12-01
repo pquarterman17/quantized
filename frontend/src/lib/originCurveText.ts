@@ -53,14 +53,15 @@ export function originCurveSeriesStyle(
     const bars = curve.plotType === "bar" ? "horizontal" : true;
     return { ...(out.color ? { color: out.color } : {}), bars };
   }
-  if (curve.plotType === "area" || curve.plotType === "step" || curve.plotType === "step_pre") {
+  if (curve.plotType === "area" || curve.plotType === "step" || curve.plotType === "step_pre" || curve.plotType === "step_mid") {
     // Origin area (plot 204): the line plus a fill down to Y = 0 (`fill:
     // "under"`). Origin step (line.connect 7, "step horizontal"): hold each Y
     // to the next X, then jump (`step: "post"`). Both are plain lines (plot
     // 204 / 200): the record's latent symbol is not drawn by Origin.
     // step_pre = Origin's "step vertical" (line.connect 8): the rise at each point's own X.
-    const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : ("post" as const) };
-    return { ...(out.color ? { color: out.color } : {}), width: out.width ?? 1.5, ...kind };
+    // step_mid = "step horizontal centre" (line.connect 9): the riser at the x-midpoint (steps-mid); on a line+symbol plot (style kept) its symbols too.
+    const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : curve.plotType === "step_mid" ? ("mid" as const) : ("post" as const) };
+    return { ...(curve.plotType === "step_mid" && curve.style === "line_symbol" ? out : {}), ...(out.color ? { color: out.color } : {}), width: out.width ?? 1.5, ...kind };
   }
   if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {
     // Several stacked plots of one layer (io/origin_project/opju_stack_series.py): each series sits
