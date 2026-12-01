@@ -206,6 +206,13 @@ def test_plot_type_prefix_reads_an_unwalkable_tail() -> None:
     assert rowless_kind("x_not_a_column", None, b, 0) == "ridgeline"
     assert rowless_kind("", None, b, 0) is None  # only a record with no X column
     assert plot_type_prefix(b"\x00\x00", 0) is None  # a stream broken before the type reads nothing
+    # NEG: 206 is shared by box, violin, half / split violin and paired, 219 by a histogram
+    # and a marginal strip; the type byte alone would guess the kind, so the prefix gives none
+    # (`soil deep` Graph1, a violin page, stays omitted rather than drawn as boxes)
+    for shared in (206, 219):
+        unwalkable = _stream(shared, b"\x00\x00")
+        assert plot_type_prefix(unwalkable, 0) is not None
+        assert rowless_kind("x_not_a_column", None, unwalkable, 0) is None
 
 
 @pytest.mark.realdata

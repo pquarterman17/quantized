@@ -109,6 +109,7 @@ X_NOT_A_COLUMN = "x_not_a_column"  # opju_curve_token_x: the record X id is 0
 # Plot types Origin draws with no X column (box family 206, histogram 219):
 # kept from their Y alone, see ``opju_stat_plots``.
 _ROWLESS = {206: "box", 219: "histogram", 121: "ridgeline"}
+_PREFIX_OK = frozenset({121})  # types an unwalkable record's prefix may give (F-248)
 # 121 (ridgeline, F-137) is read only where its page template names it
 # (``opju_stat_plots``); a 121 that is not row-less keeps drawing as before. The
 # ridgeline also skips the second sheet signal's plot-type gate (200-203 only) in
@@ -173,9 +174,14 @@ def rowless_kind(
     """``"box"`` / ``"histogram"`` / ``"ridgeline"`` when a curve whose X field reads
     ``x_reason`` is a 206 / 219 / 121 plot with no X column (``opju_stat_plots``),
     else ``None``: the curve is then drawn from its Y alone. An unwalkable record is
-    read as far as its plot-type byte when ``b`` and ``tag_pos`` are given (F-248)."""
+    read as far as its plot-type byte when ``b`` and ``tag_pos`` are given (F-248),
+    and only for a ridgeline (121): 206 is shared by box, violin, half violin, split
+    violin and paired, and 219 by a histogram and a marginal strip, so a prefix that
+    gives the type byte alone would draw a guessed kind (a violin page as boxes)."""
     if x_reason == X_NOT_A_COLUMN and record is None and b:
-        record = plot_type_prefix(b, tag_pos)
+        prefix = plot_type_prefix(b, tag_pos)
+        if prefix is not None and len(prefix) > PLOT_TYPE_OFF:
+            record = prefix if prefix[PLOT_TYPE_OFF] in _PREFIX_OK else None
     if x_reason != X_NOT_A_COLUMN or record is None or len(record) <= PLOT_TYPE_OFF:
         return None
     return _ROWLESS.get(record[PLOT_TYPE_OFF])
