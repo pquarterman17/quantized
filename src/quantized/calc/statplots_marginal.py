@@ -62,7 +62,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.figure_colorscatter import GRADIENT_STOPS, gradient_colors
 from quantized.calc.figure_sizes import DEFAULT_SIZE_RANGE
 from quantized.calc.statplots import box_stats, histogram
-from quantized.calc.statplots_binwidth import BinSpec, bin_spec, strip_edges
+from quantized.calc.statplots_binwidth import BinSpec, bin_spec, strip_edges, widen_to_edges
 from quantized.calc.statplots_cdf import padded_domain, rug_ticks
 
 __all__ = [
@@ -220,16 +220,21 @@ def marginal_series(
     xs, ys = xa[keep], ya[keep]
     if xs.size < 2:
         raise ValueError("a marginal plot needs at least 2 complete (x, y) points")
+    marginals = {
+        "x": _distribution(xs, kind, bins, bin_spec(bin_x)),
+        "y": _distribution(ys, kind, bins, bin_spec(bin_y)),
+    }
     out: dict[str, Any] = {
         "kind": kind,
         "n": int(xs.size),
         "x": [float(v) for v in xs],
         "y": [float(v) for v in ys],
-        "domain": {"x": list(padded_domain([xs])), "y": list(padded_domain([ys]))},
-        "marginals": {
-            "x": _distribution(xs, kind, bins, bin_spec(bin_x)),
-            "y": _distribution(ys, kind, bins, bin_spec(bin_y)),
+        # the strips share the scatter's axes: each reaches its first and last bin edge
+        "domain": {
+            ax: widen_to_edges(padded_domain([v]), marginals[ax].get("edges"))
+            for ax, v in (("x", xs), ("y", ys))
         },
+        "marginals": marginals,
     }
     if g is not None:
         ids = g[keep].astype(int)

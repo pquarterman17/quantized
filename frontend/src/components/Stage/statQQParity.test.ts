@@ -208,11 +208,9 @@ describe("q-q: the canvas draws the fixture vertices", () => {
     edges.forEach((vs, k) => {
       expect(mine[k].length).toBe(vs.length);
       vs.forEach(([x, y], i) => {
-        // the reference line is drawn the whole padded theoretical axis: only its slope is pinned
-        if (k > 0) {
-          expect(mine[k][i][0]).toBeCloseTo(mx(x), 6);
-          expect(mine[k][i][1]).toBeCloseTo(my(y), 6);
-        }
+        // the reference line too (wave 34 C3): it stops at the data's theoretical range, as the export's does
+        expect(mine[k][i][0]).toBeCloseTo(mx(x), 6);
+        expect(mine[k][i][1]).toBeCloseTo(my(y), 6);
       });
     });
     const swapped = FIX[name].export_request.dist3.orientation === "data";

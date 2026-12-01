@@ -18,6 +18,8 @@ Conventions, each stated once here:
   under the maximum). The last bin is closed on the right, as in numpy.
 - **Cap.** More than ``MAX_WIDTH_BINS`` bins is refused by number: a width far below the
   spread would otherwise allocate without bound.
+- **Domain.** A strip shares its axis with the scatter, so the axis reaches the first and last
+  bin edge (:func:`widen_to_edges`): the last bin is drawn whole, on screen and in the export.
 - **Per axis.** The two strips have their own units, so each axis takes its own spec;
   the screen and the export both go through :func:`strip_edges`.
 """
@@ -31,7 +33,16 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["MAX_WIDTH_BINS", "BinSpec", "bin_spec", "strip_edges", "width_edges"]
+__all__ = [
+    "MAX_WIDTH_BINS",
+    "BinSpec",
+    "bin_spec",
+    "below_start_note",
+    "below_start_text",
+    "strip_edges",
+    "width_edges",
+    "widen_to_edges",
+]
 
 MAX_WIDTH_BINS = 10_000
 _HUGE_RATIO = 1e15  # past this a count is no longer an integer a message can state exactly
@@ -84,3 +95,33 @@ def width_edges(
 def strip_edges(values: NDArray[np.float64], spec: BinSpec | None) -> NDArray[np.float64] | None:
     """The explicit edges of one axis's strip, or ``None`` (no spec: the named rule)."""
     return None if spec is None else width_edges(values, spec[0], spec[1])
+
+
+def widen_to_edges(
+    domain: tuple[float, float] | list[float], edges: list[float] | None
+) -> list[float]:
+    """``domain`` stretched to hold every bin edge (unchanged when they already fit, as the named
+    rules' edges always do), so the first and last bin are drawn whole."""
+    lo, hi = float(domain[0]), float(domain[1])
+    if edges:
+        lo, hi = min(lo, float(edges[0])), max(hi, float(edges[-1]))
+    return [lo, hi]
+
+
+def below_start_text(axis: str, n: int) -> str:
+    """The one sentence about ``n`` values below ``axis``'s bin start (twin:
+    ``lib/statMarginalBelow.belowStartText``, pinned by ``wire/stat_marginal_below.json``)."""
+    one = n == 1
+    noun, verb = ("point", "is") if one else ("points", "are")
+    return f"{n} {noun} below the {axis} bin start {verb} not shown"
+
+
+def below_start_note(marginals: Mapping[str, Any]) -> str | None:
+    """The note of a marginal result's ``marginals`` (x then y), or ``None`` when every point is
+    binned. The screen's status line and the export's footnote both say exactly this."""
+    parts = [
+        below_start_text(a, int(marginals[a]["below_start"]))
+        for a in ("x", "y")
+        if int(marginals[a].get("below_start") or 0) > 0
+    ]
+    return "; ".join(parts) or None
