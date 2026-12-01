@@ -8,6 +8,9 @@
 //   * the fit recorded its rows (`fitSpec.rowIds`) and none of them was deleted (otherwise the fit is not replayed on
 //     other rows, so no curve is drawn for it);
 //   * the curve is a plain row-indexed one (a display curve, `full`, indexes the fit's own rows: cleared as before).
+// A curve that cannot be kept because a fitted row was deleted is not replayed on other rows, and it no longer vanishes
+// silently: `droppedCurveNote` is the reason shown in the status line, and the curve is remembered for the sheet BEFORE
+// the edit, so undo (which puts the fitted rows back) draws it again.
 // Undo and redo bring the curve of the sheet they restore back (store/rowEditOverlayMemory). Nothing here is persisted.
 
 import type { FitOverlay } from "../lib/fitTypes";
@@ -34,6 +37,13 @@ function followedCurve(o: FitOverlay | null, before: Dataset, edit: RowEdit): Fi
   return next;
 }
 
+/** Why a drawn Curve Fit was dropped by `edit`, or null when it was kept or none was drawn for this sheet. */
+export function droppedCurveNote(was: FitOverlay | null, before: Dataset, edit: RowEdit): string | null {
+  const ids = before.fitSpec?.rowIds;
+  if (!was || was.datasetId !== before.id || was.full || edit.kind !== "delete" || !ids || !ids.some((row) => edit.deleted.has(row))) return null;
+  return `Curve Fit curve on "${before.name}" cleared: rows it fitted were deleted; fit again to redraw it (undo brings the rows and the curve back)`;
+}
+
 /** `clearOverlaysFor`, except that the Curve Fit's curve follows its rows. `before`: the worksheet as it was. */
 export function overlaysAfterRowEdit(s: AppState, before: Dataset, edit: RowEdit): Partial<AppState> {
   const patch = clearOverlaysFor(s, before.id);
@@ -46,7 +56,7 @@ export function overlaysAfterRowEdit(s: AppState, before: Dataset, edit: RowEdit
 /** After the edit has been applied: pair the worksheet before and after with the curve each one drew. */
 export function rememberRowEditCurves(before: Dataset, was: FitOverlay | null, after: AppState): void {
   const now = after.datasets.find((d) => d.id === before.id);
-  if (!was || !after.fitOverlay || !now || now.data === before.data || after.fitOverlay === was) return;
-  drawnWith.set(before.data, was);
-  drawnWith.set(now.data, after.fitOverlay);
+  if (!was || !now || now.data === before.data || was.datasetId !== before.id || was.full) return;
+  drawnWith.set(before.data, was); // also when the edit dropped it: undo restores the rows it fitted
+  if (after.fitOverlay && after.fitOverlay !== was) drawnWith.set(now.data, after.fitOverlay);
 }

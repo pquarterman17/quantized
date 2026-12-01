@@ -46,4 +46,35 @@ describe("DatasetCompareResult", () => {
     expect(screen.queryByText(/F\(3, 156\)/)).toBeNull();
     expect(screen.getByText(/F-test withheld/)).toBeInTheDocument();
   });
+
+  it("shows each fit's own warnings under that fit's row and withholds the verdict (fit that stopped short)", () => {
+    const stop = "optimizer stopped: Maximum number of iterations has been exceeded";
+    const stalled: Comparison = {
+      ...BASE, sharedFit: { exitFlag: 1, warnings: [] }, separateFit: { exitFlag: 0, warnings: [stop] },
+    };
+    render(<DatasetCompareResult comparison={stalled} />);
+    const warn = screen.getByRole("alert", { name: "separate fit warnings" });
+    expect(warn).toHaveTextContent(stop);
+    expect(screen.queryByRole("alert", { name: "shared fit warnings" })).toBeNull();
+    const rows = screen.getAllByRole("row").map((r) => r.textContent ?? "");
+    expect(rows.findIndex((t) => t.includes(stop))).toBe(rows.findIndex((t) => t.startsWith("separate")) + 1);
+    expect(screen.getByText(/No verdict/)).toBeInTheDocument();
+    expect(screen.queryByText(/F\(2, 10\)/)).toBeNull();
+  });
+
+  it("does not repeat a warning the headline already states with its fit tag", () => {
+    const w = "global parameter slot 1 never moved";
+    render(
+      <DatasetCompareResult
+        comparison={{ ...BASE, warnings: [`shared fit: ${w}`], sharedFit: { exitFlag: 0, warnings: [w] } }}
+      />,
+    );
+    expect(screen.getAllByText(new RegExp(w))).toHaveLength(1);
+  });
+
+  it("a converged fit with no warnings keeps its verdict", () => {
+    render(<DatasetCompareResult comparison={{ ...BASE, sharedFit: { exitFlag: 1, warnings: [] }, separateFit: { exitFlag: 1, warnings: [] } }} />);
+    expect(screen.getByText(/Reject one shared value of m/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

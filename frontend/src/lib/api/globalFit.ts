@@ -74,6 +74,13 @@ export interface CompareFitStats {
   bic: Num;
 }
 
+/** The part of one of the two fits behind a comparison that the panel reads:
+ *  1 = converged, 0 = it did not; `warnings` say why (calc.global_curve_fit). */
+export interface CompareFitPart {
+  exitFlag?: number;
+  warnings?: string[];
+}
+
 /** POST /api/fitting/compare-datasets result (calc.dataset_compare): the
  *  extra-sum-of-squares F-test of "these parameters share one value across
  *  every dataset" (shared) against "each dataset has its own" (separate). */
@@ -86,6 +93,9 @@ export interface DatasetCompareResult {
   paramNames: string[];
   /** A stalled shared or separate fit, and a note not to read the F-test. */
   warnings?: string[];
+  /** Each fit's own exit flag and warnings (the route returns both). */
+  sharedFit?: CompareFitPart;
+  separateFit?: CompareFitPart;
 }
 
 /** Queue a dataset comparison (same request as the global fit; the
