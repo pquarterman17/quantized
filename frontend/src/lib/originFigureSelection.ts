@@ -21,6 +21,7 @@ export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigu
 import type { StatPicks } from "./plotviewSanitize";
 import { figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
+import { ridgeStyle } from "./originRidgeState";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { statColRefs, type StatCols } from "./statPicks";
@@ -180,7 +181,7 @@ export function figureStatState(
   const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott" } : {};
+  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
 }
 

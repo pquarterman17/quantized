@@ -8,6 +8,7 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 
 | PR | Date | Summary | Corpus delta |
 |---|---|---|---|
+| Lane stat-styling | 2026-12-01 | Stat pages: legend visibility flag (F-240), ridgeline fills, overlap and shown x title (F-241 to F-243); range, shown legends, stats box, Pareto colours, marks recorded open (F-244 to F-247) | see PR body |
 | Lane fix27 | 2026-11-30 | The normal Q-Q page maps its plot title `Normal Q-Q Plot of %(1X)` (title frame flag byte `26` now read, F-200); legend, stats box and Origin's Y scale stay unmapped (F-201, F-202) | see the PR body for the `gate.py --origin` result |
 | Lane pareto-extras | 2026-11-30 | Stat Pareto opt-in cut-off reference and right axis title (F-198); the `Pareto` page now maps its plot title (template `%(1X,@LA)`, F-195) and right axis title (the cumulative column's long name, F-196); the 80 % level is NOT in the file and stays unmapped (F-197); colours and dash style not copied (F-199) | see the PR body for the `gate.py --origin` result |
 | Lane qq-options | 2026-11-30 | Normal Q-Q pages map onto the Stat Q-Q with Origin's axes, mean-and-SD line and normal-theory band (F-148, F-170, F-171) | 0 unexplained changes (`gate.py --origin`): no corpus page holds a Q-Q derived sheet, so no figure changes; no allow-file; plot-type ratchet (`test_plot_corpus_import_floor.py`) passes with 0 wrong, 0 phantom |

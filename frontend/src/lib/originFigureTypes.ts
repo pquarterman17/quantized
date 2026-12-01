@@ -82,6 +82,8 @@ export interface OriginFigure {
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
   qq?: { orientation?: string; line?: string; band?: { method: string; level: number } };
   bin_x?: { width: number; start: number };
+  /** A ridgeline page's decoded styling (opju_ridgeline_style.py, F-241 to F-243): legend drawn, ridge fills, overlap in row spacings, a shown x title. */
+  ridge?: { legend?: boolean; colors?: string[]; overlap?: number; title?: string };
   /** A Pareto page whose own table object holds the Pareto mode's Count / Percent / Cum % cells (opju_pareto.py). */
   pareto_table?: boolean;
   /** The Pareto page's right axis title: the long name of the column proven to be its cumulative line (opju_pareto.py, F-196). */
