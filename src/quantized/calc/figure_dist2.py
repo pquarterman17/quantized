@@ -27,6 +27,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
+from quantized.calc.statplots_binwidth import below_start_note
 from quantized.calc.statplots_marginal import (
     BOX_BAND,
     MARGINAL_GAP,
@@ -34,7 +35,6 @@ from quantized.calc.statplots_marginal import (
     marginal_geometry,
     marginal_series,
 )
-from quantized.calc.statplots_binwidth import below_start_note
 from quantized.calc.statplots_ridge_style import ridge_legend_rows
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_geometry, ridgeline_series
 from quantized.heavy_import import heavy_imports
@@ -145,8 +145,8 @@ def draw_marginal(
     the opt-in encodings of ``calc.statplots_marginal``; group ``g`` is colour
     ``group_colors[g]``. ``color_levels`` / ``size_levels`` make ``color_by`` / ``size_by`` level
     ids of a text-coded column: level ``i`` is ``group_colors[i]`` (colour) and its own marker
-    size. ``notes`` (out) receives the figure's footnote, if it has one: the values below an explicit
-    bin start that the strip leaves out (``statplots_binwidth.below_start_note``)."""
+    size. ``notes`` (out) receives the figure's footnote, if it has one: the values below an
+    explicit bin start that the strip leaves out (``statplots_binwidth.below_start_note``)."""
     series = marginal_series(
         x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
         color_label=color_label, size=size_by, size_label=size_label,

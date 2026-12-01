@@ -112,7 +112,8 @@ def below_start_text(axis: str, n: int) -> str:
     """The one sentence about ``n`` values below ``axis``'s bin start (twin:
     ``lib/statMarginalBelow.belowStartText``, pinned by ``wire/stat_marginal_below.json``)."""
     one = n == 1
-    return f"{n} point{'' if one else 's'} below the {axis} bin start {'is' if one else 'are'} not shown"
+    noun, verb = ("point", "is") if one else ("points", "are")
+    return f"{n} {noun} below the {axis} bin start {verb} not shown"
 
 
 def below_start_note(marginals: Mapping[str, Any]) -> str | None:

@@ -7,10 +7,9 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from test_stat_pareto_cutoff import FIX, client
-
 from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope
+from test_stat_pareto_cutoff import FIX, client
 
 LABELS = ["weld"] * 10 + ["gap"] * 6 + ["paint"] * 5 + ["chip"] * 4 + ["rust"] * 4 + ["dent"]
 

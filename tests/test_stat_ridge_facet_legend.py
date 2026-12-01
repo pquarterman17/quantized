@@ -1,6 +1,7 @@
-"""A faceted ridgeline's export draws the legend on the panels that ask for it (wave 34 stat-look34, C5):
-the Stat Stage asks for it on the first panel only (``statFacetRidge.ts``), so the figure names its groups
-once. Read back from the REAL export route's SVG."""
+"""A faceted ridgeline's export draws the legend on the panels that ask for it (wave 34 C5).
+
+The Stat Stage asks for it on the first panel only (``statFacetRidge.ts``), so the figure names its
+groups once. Read back from the REAL export route's SVG."""
 
 from __future__ import annotations
 
