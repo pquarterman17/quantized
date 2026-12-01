@@ -49,6 +49,7 @@ __all__ = [
     "QQ_LINES",
     "band_edges",
     "check_qq_options",
+    "line_r_squared",
     "reference_line",
     "wald_half_width",
 ]
@@ -95,6 +96,20 @@ def reference_line(
         raise ValueError("the mean / SD line needs a distribution with a finite variance")
     slope = float(np.std(ordered, ddof=1)) / spread
     return slope, float(np.mean(ordered)) - slope * float(rv.mean())
+
+
+def line_r_squared(
+    theo: NDArray[np.float64], ordered: NDArray[np.float64], slope: float, intercept: float
+) -> float:
+    """R^2 of the DRAWN line: ``1 - SSR / SST`` of the sample about ``intercept + slope * theo``.
+    For the least-squares line this is ``linregress``'s ``r**2``; for the quartile and mean-and-SD
+    lines it is lower (and can be negative), never the least-squares value. A sample with no
+    spread has none: 0.0."""
+    sst = float(np.sum(np.square(ordered - np.mean(ordered))))
+    if not sst > 0.0:
+        return 0.0
+    ssr = float(np.sum(np.square(ordered - (intercept + slope * theo))))
+    return 1.0 - ssr / sst
 
 
 def wald_half_width(z: NDArray[np.float64], n: int, sd: float, level: float) -> NDArray[np.float64]:

@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 
+import { plainNumber } from "../../lib/statOptionRules";
 import { NumberField } from "../primitives/NumberField";
 import { useCommitDraft } from "../primitives/useCommitDraft";
 
@@ -30,7 +31,7 @@ export default function StatOptionField({
       if (value !== undefined) onValue(undefined);
       return "";
     }
-    const n = Number(text);
+    const n = plainNumber(text);
     if (!Number.isFinite(n)) return reject(`"${text.trim()}" is not a number`);
     const why = refusal(n);
     if (why) return reject(`${text.trim()}: ${why}`);

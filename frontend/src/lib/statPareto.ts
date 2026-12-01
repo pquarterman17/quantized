@@ -10,6 +10,9 @@ import type { DataStruct } from "./types";
 export const PARETO_MAX_CATEGORIES = 100;
 export const BAR_WIDTH = 0.95; // of a category spacing (Origin's small gap), both renderers
 
+/** The reason a total beyond the float limit is refused (the same words as `calc.plots2_stats.OVERFLOW_REASON`). */
+export const PARETO_OVERFLOW_REASON = "the values sum to more than the largest number that can be stored: scale the column down";
+
 export interface ParetoSeries {
   kind: "count" | "sum";
   labels: string[];
@@ -81,14 +84,15 @@ export function paretoSeries(labels: readonly string[], values: readonly number[
   }
   const vals = entries.map((e) => e[1]);
   const total = vals.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(total)) throw new Error(PARETO_OVERFLOW_REASON);
   if (!(total > 0)) throw new Error("the values sum to zero");
   let run = 0;
   return {
     kind: values ? "sum" : "count",
     labels: entries.map((e) => e[0]),
     values: vals,
-    percent: vals.map((v) => (100 * v) / total),
-    cumulative: vals.map((v) => (100 * (run += v)) / total),
+    percent: vals.map((v) => (v / total) * 100),
+    cumulative: vals.map((v) => ((run += v) / total) * 100),
     total,
   };
 }

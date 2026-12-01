@@ -136,10 +136,15 @@ class ParetoTable:
     total: float
 
 
+OVERFLOW_REASON = (
+    "the values sum to more than the largest number that can be stored: scale the column down"
+)
+
+
 def pareto_table(labels: list[str], values: ArrayLike) -> ParetoTable:
     """Sum ``values`` per label, sort descending (ties keep first-seen order),
     and cumulate to 100 %. ``ValueError`` on a negative value (a Pareto chart
-    is of counts / costs), a zero total, or no usable row."""
+    is of counts / costs), a zero total, a total too large to store, or no usable row."""
     v = np.asarray(values, dtype=float)
     if v.ndim != 1 or len(labels) != v.size:
         raise ValueError("labels and values must have the same length")
@@ -153,11 +158,13 @@ def pareto_table(labels: list[str], values: ArrayLike) -> ParetoTable:
     if not sums:
         raise ValueError("no category has a finite value")
     total = float(sum(sums.values()))
+    if not np.isfinite(total):
+        raise ValueError(OVERFLOW_REASON)
     if not total > 0:
         raise ValueError("the values sum to zero")
     order = sorted(sums, key=lambda c: -sums[c])  # stable: ties keep first-seen order
     vals = np.array([sums[c] for c in order], dtype=float)
-    return ParetoTable(order, vals, 100.0 * np.cumsum(vals) / total, total)
+    return ParetoTable(order, vals, np.cumsum(vals) / total * 100.0, total)
 
 
 def kde2d_grid(

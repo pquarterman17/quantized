@@ -12,7 +12,8 @@ Conventions, each stated once here:
   row counts 1; with values the bar is the SUM of a category's finite values (a negative value
   is refused: a Pareto chart is of counts and costs). A row whose value is not finite is skipped.
 - **Order.** Descending by bar; ties keep the order the categories first appear in the rows.
-- **Percent.** ``100 * value / total``; the cumulative percent is the running sum, ending at 100.
+- **Percent.** ``value / total * 100`` (divided first: ``100 * value`` overflows near the
+  float limit); the cumulative percent is the running sum, ending at 100.
 - **Axes.** The categories sit at x = 0..n-1 (bars ``BAR_WIDTH`` wide), the x domain is
   ``[-0.5, n - 0.5]``. The LEFT axis runs 0 to the total, so the last cumulative point lands
   on the top of the plot (Origin's own layout); the RIGHT axis runs 0 to 100.
@@ -69,7 +70,7 @@ def pareto_series(labels: Sequence[str], values: ArrayLike | None = None) -> dic
         "kind": "count" if count else "sum",
         "labels": list(table.labels),
         "values": vals,
-        "percent": [100.0 * x / table.total for x in vals],
+        "percent": [x / table.total * 100.0 for x in vals],
         "cumulative": [float(x) for x in table.cumulative_pct],
         "total": float(table.total),
     }

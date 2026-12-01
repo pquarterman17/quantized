@@ -19,7 +19,7 @@
 //     them. Appended AFTER the real channels, so no real channel index moves.
 
 import { isCategoricalChannel } from "./categorical";
-import { textCellsLineUp, textColumnEntries } from "./originTextColumnCells";
+import { textColumnEntries, textColumnOffered } from "./originTextColumnCells";
 import type { Dataset, DataStruct } from "./types";
 
 export interface TextGroupColumn {
@@ -37,7 +37,7 @@ export interface TextGroupColumn {
 export function textGroupColumns(d: DataStruct): TextGroupColumn[] {
   const taken = new Set(d.labels.filter((_, i) => isCategoricalChannel(d, i)));
   return textColumnEntries(d).flatMap(([label, cells], entry) => {
-    if (!textCellsLineUp(d, cells) || taken.has(label)) return [];
+    if (!textColumnOffered(d, cells) || taken.has(label)) return [];
     return cells.some((c) => cellText(c) !== "") ? [{ entry, label, cells }] : [];
   });
 }
