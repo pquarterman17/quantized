@@ -22,6 +22,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_dist2_key import draw_corner_key
 from quantized.calc.figure_fonts import font_family_rc
+from quantized.calc.figure_group_notes import add_caveat
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
@@ -33,6 +34,7 @@ from quantized.calc.statplots_marginal import (
     marginal_geometry,
     marginal_series,
 )
+from quantized.calc.statplots_binwidth import below_start_note
 from quantized.calc.statplots_ridge_style import ridge_legend_rows
 from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_geometry, ridgeline_series
 from quantized.heavy_import import heavy_imports
@@ -134,6 +136,7 @@ def draw_marginal(
     parent: Any = None,
     bin_x: Mapping[str, Any] | None = None,
     bin_y: Mapping[str, Any] | None = None,
+    notes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
     ``SubplotSpec``, when the marginal is one panel of a facet grid); returns the axes as
@@ -142,14 +145,17 @@ def draw_marginal(
     the opt-in encodings of ``calc.statplots_marginal``; group ``g`` is colour
     ``group_colors[g]``. ``color_levels`` / ``size_levels`` make ``color_by`` / ``size_by`` level
     ids of a text-coded column: level ``i`` is ``group_colors[i]`` (colour) and its own marker
-    size."""
-    geo = marginal_geometry(
-        marginal_series(
-            x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
-            color_label=color_label, size=size_by, size_label=size_label,
-            color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
-        )
+    size. ``notes`` (out) receives the figure's footnote, if it has one: the values below an explicit
+    bin start that the strip leaves out (``statplots_binwidth.below_start_note``)."""
+    series = marginal_series(
+        x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
+        color_label=color_label, size=size_by, size_label=size_label,
+        color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
     )
+    note = below_start_note(series["marginals"])
+    if note and notes is not None:
+        notes.append(note)
+    geo = marginal_geometry(series)
     r, g = MARGINAL_RATIO, MARGINAL_GAP
     grid: dict[str, Any] = {
         "width_ratios": [1 - r - g, g, r], "height_ratios": [r, g, 1 - r - g],
@@ -276,7 +282,9 @@ def render_dist2_figure(
     with render_scope(rc):
         fig = new_figure(figsize=(width_in or st.fig_width_in, height_in or st.fig_height_in))
         title, x_label, y_label = (safe_mathtext_label(t) for t in (title, x_label, y_label))
+        layout_rect = None
         if kind == "marginal":
+            notes: list[str] = []
             if len(data) != 2:
                 raise ValueError("a marginal plot needs two columns: x and y")
             axes = draw_marginal(
@@ -288,7 +296,9 @@ def render_dist2_figure(
                 size_label=str(opts.get("size_label") or ""),
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
                 bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"),
+                notes=notes,
             )
+            layout_rect = add_caveat(fig, "\n".join(notes))  # a partial histogram says so
             if not st.box_on:
                 for a in axes.values():
                     a.spines["top"].set_visible(False)
@@ -310,7 +320,7 @@ def render_dist2_figure(
                 ax.spines["top"].set_visible(False)
                 ax.spines["right"].set_visible(False)
         style_figure(fig, text_fonts)  # every axes' title and legend, the corner key's too
-        fig.tight_layout()
+        fig.tight_layout(rect=layout_rect)
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             svg_text_as_paths=svg_text_as_paths,

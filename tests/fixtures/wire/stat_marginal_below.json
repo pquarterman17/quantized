@@ -1,0 +1,132 @@
+{
+ "_comment": "Marginal 'below the bin start' note and the strip's full domain (wave 34 stat-look34 U1, C4): the export request, the /api/statplots/marginal response for it, the one sentence the status line and the export footnote both say, and the domain each axis must reach (its last bin edge). Python half: tests/test_marginal_below_note.py. Frontend half: frontend/src/lib/statMarginalBelow.test.ts.",
+ "request": {
+  "kind": "marginal",
+  "data": [
+   [
+    1.0,
+    2.0,
+    3.5,
+    4.0,
+    5.5,
+    6.0,
+    7.5,
+    8.0,
+    9.5,
+    10.0,
+    10.5,
+    11.0,
+    3.0
+   ],
+   [
+    0.3,
+    0.9,
+    1.4,
+    2.2,
+    2.6,
+    3.1,
+    3.7,
+    4.4,
+    0.2,
+    5.0,
+    5.2,
+    5.9,
+    2.5
+   ]
+  ],
+  "options": {
+   "kind": "histogram",
+   "bin_x": {
+    "width": 2,
+    "start": 4
+   },
+   "bin_y": {
+    "width": 1,
+    "start": 0.5
+   }
+  }
+ },
+ "response": {
+  "kind": "histogram",
+  "n": 13,
+  "x": [
+   1.0,
+   2.0,
+   3.5,
+   4.0,
+   5.5,
+   6.0,
+   7.5,
+   8.0,
+   9.5,
+   10.0,
+   10.5,
+   11.0,
+   3.0
+  ],
+  "y": [
+   0.3,
+   0.9,
+   1.4,
+   2.2,
+   2.6,
+   3.1,
+   3.7,
+   4.4,
+   0.2,
+   5.0,
+   5.2,
+   5.9,
+   2.5
+  ],
+  "domain": {
+   "x": [
+    0.5,
+    12.0
+   ],
+   "y": [
+    -0.08500000000000002,
+    6.5
+   ]
+  },
+  "marginals": {
+   "x": {
+    "edges": [
+     4.0,
+     6.0,
+     8.0,
+     10.0,
+     12.0
+    ],
+    "counts": [
+     2.0,
+     2.0,
+     2.0,
+     3.0
+    ],
+    "below_start": 4
+   },
+   "y": {
+    "edges": [
+     0.5,
+     1.5,
+     2.5,
+     3.5,
+     4.5,
+     5.5,
+     6.5
+    ],
+    "counts": [
+     2.0,
+     1.0,
+     3.0,
+     2.0,
+     2.0,
+     1.0
+    ],
+    "below_start": 2
+   }
+  }
+ },
+ "note": "4 points below the x bin start are not shown; 2 points below the y bin start are not shown"
+}
