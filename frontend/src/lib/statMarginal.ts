@@ -41,6 +41,8 @@ export interface MarginalDistribution {
   whislo?: number;
   whishi?: number;
   fliers?: number[];
+  /** A histogram on an explicit bin start inside the data: how many values lie below the first edge and are not binned. */
+  below_start?: number;
 }
 /** The opt-in encodings the route takes, one value per (x, y) row. */
 export interface MarginalEncodings {

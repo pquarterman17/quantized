@@ -70,7 +70,8 @@ import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
-import { computeParetoDraw, paretoLeftOutNote } from "./statParetoDraw";
+import { computeParetoDraw } from "./statParetoDraw";
+import { drawNote } from "./statDrawNote";
 import { computeSampleDraw } from "./statSampleDraw";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
@@ -342,7 +343,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         : mode === "marginal"
         ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
         : computeSampleDraw(mode, data, { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
-        .then((d) => { if (!cancelled) { setDrawData(d); if (d.mode === "pareto") setNote(paretoLeftOutNote(d)); if (d.mode === "cdf" && d.wire.local) setNote("backend unavailable — CDF computed locally (a fitted CDF needs the server)"); } }) // item 20: no server
+        .then((d) => { if (!cancelled) { setDrawData(d); const n = drawNote(d); if (n) setNote(n); } }) // item 20: no server
         .catch(failed)
         .finally(() => !cancelled && setBusy(false));
     }
