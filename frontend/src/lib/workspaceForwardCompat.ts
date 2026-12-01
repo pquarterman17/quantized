@@ -315,7 +315,7 @@ export const DATASET: Classify<Dataset> = {
 // top-level key fails `tsc -b` until it is classified here (it used to list two
 // keys by hand, and `ternaryFigures` slipped past it: a v0.34-v0.41 open + save
 // silently dropped a project's ternary settings).
-// A new key's gated entry (`Workspace.<key>`) goes in NEW_SINCE_V046, the top rung.
+// A new key's gated entry (`Workspace.<key>`) goes in the top rung; NEW_SINCE_V046 is frozen since v0.46.0-rc3 (open v11).
 /** The top-level `WorkspaceDoc` keys v0.34.0 already had. MEASURED: the keys of
  *  `interface WorkspaceDoc` in `git show v0.34.0:frontend/src/lib/workspaceSerialize.ts`.
  *  Do not add to it for a new key; classify the key below instead. */
@@ -392,7 +392,7 @@ export function featuresV045WouldDrop(doc: unknown): string[] {
   return featuresV034WouldDrop(doc).filter((f) => NEW_SINCE_V045.has(f));
 }
 
-/** The gated features in `doc` that v0.46.0-rc2 and earlier would lose (see NEW_SINCE_V046, the top rung). */
+/** The gated features in `doc` that v0.46.0-rc2 and earlier would lose (see NEW_SINCE_V046, frozen since v0.46.0-rc3). */
 export function featuresV046WouldDrop(doc: unknown): string[] {
   return featuresV034WouldDrop(doc).filter((f) => NEW_SINCE_V046.has(f));
 }
