@@ -41,7 +41,7 @@ function validXKey(dataset: Dataset, table: PeakTable, xKey: number | null | und
  *  method "independent" table fits one window per seed and does not store those
  *  windows (`PeakTableProvenance` has none), so the rows each peak actually
  *  used are narrower than this record and are NOT restated here. */
-function peakResultInputs(dataset: Dataset, table: PeakTable, xKey: number | null | undefined): AnalysisResultValue | undefined {
+export function peakResultInputs(dataset: Dataset, table: PeakTable, xKey: number | null | undefined): AnalysisResultValue | undefined {
   if (dataset.pending || table.provenance.fingerprint === null || !peakTableMatchesData(table, dataset)) return undefined;
   const view = analysisView(dataset);
   if (!view.data) return undefined;
