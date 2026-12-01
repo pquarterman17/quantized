@@ -208,6 +208,9 @@ def _thin(lists: list[list[float]]) -> list[list[float]]:
     return lists
 
 
+_COND_MAX = 3e3
+
+
 def _well_conditioned(a: FloatArray) -> bool:
     """False when the linear columns are (nearly) collinear at this grid point.
 
@@ -221,7 +224,17 @@ def _well_conditioned(a: FloatArray) -> bool:
     norms = np.linalg.norm(a, axis=0)
     if not np.all(np.isfinite(norms)) or np.any(norms <= 0):
         return False
-    return bool(np.linalg.cond(a / norms) < 3e3)
+    if a.shape[1] == 2:
+        # Unit columns with cosine c have singular values sqrt(1 +- |c|): the condition number
+        # without an SVD (two linear coefficients is the common case, e.g. y0 + A f(x)).
+        # Near the threshold the Gram form's round-off could flip the verdict: ask the SVD.
+        c = abs(float(a[:, 0] @ a[:, 1])) / float(norms[0] * norms[1])
+        if c >= 1.0:
+            return False
+        est = math.sqrt((1.0 + c) / (1.0 - c))
+        if not 0.99 * _COND_MAX < est < 1.01 * _COND_MAX:
+            return est < _COND_MAX
+    return bool(np.linalg.cond(a / norms) < _COND_MAX)
 
 
 # A pole-free start is kept unless a start with a pole inside the data fits this many times
@@ -270,6 +283,9 @@ def generic_guess(spec: Spec) -> Guess:
             return p
 
         veto = [True]  # start_ok applies; the second pass of a start_ok function clears it
+        # ``design`` evaluates the model with every linear coefficient zero; ``offset`` is the
+        # same value at the same theta, so the last one is kept rather than recomputed.
+        last_base: list[tuple[FloatArray, FloatArray]] = []
 
         def design(theta: FloatArray) -> FloatArray | None:
             if np.any(theta < lb[ni]) or np.any(theta > ub[ni]):
@@ -277,18 +293,24 @@ def generic_guess(spec: Spec) -> Guess:
             p = pvec(theta)
             if veto[0] and spec.start_ok is not None and not spec.start_ok(x, p):
                 return None
-            base = spec.fn(x, *p)
-            cols = []
-            for i in li:
-                q = p.copy()
-                q[i] = 1.0
-                cols.append(spec.fn(x, *q) - base)
+            if spec.columns is not None:
+                base, cols = spec.columns(x, p)
+            else:
+                base = spec.fn(x, *p)
+                cols = []
+                for i in li:
+                    q = p.copy()
+                    q[i] = 1.0
+                    cols.append(spec.fn(x, *q) - base)
+            last_base[:] = [(theta.copy(), base)]
             if not cols:
                 return np.zeros((x.size, 0))
             a = np.column_stack(cols)
             return a if _well_conditioned(a) else None
 
         def offset(theta: FloatArray) -> FloatArray:
+            if last_base and np.array_equal(last_base[0][0], theta):
+                return np.asarray(last_base[0][1], dtype=float)
             return np.asarray(spec.fn(x, *pvec(theta)), dtype=float)
 
         def accept(coef: FloatArray) -> bool:
