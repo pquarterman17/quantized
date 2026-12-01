@@ -15,12 +15,8 @@ export interface ReadWindow {
   x?: { lo: number; hi: number; col?: number } | null;
 }
 
-/** The analysis view of `dataset` narrowed to `window`; the view itself when there is none. */
-export function readRowsView(dataset: Dataset, window: ReadWindow): DataStruct {
-  const view = analysisView(dataset);
-  const data = view.data ?? dataset.data;
-  if (!window.rows && !window.x) return data;
-  const sourceRows = view.rowIds;
+/** Indexes (into `data`) of the rows inside `window`; `sourceRows` maps an index to its source row when the view dropped some. */
+function keptIndices(data: DataStruct, sourceRows: readonly number[] | null | undefined, window: ReadWindow): number[] {
   const keep: number[] = [];
   for (let index = 0; index < data.time.length; index++) {
     const row = sourceRows ? sourceRows[index]! : index;
@@ -31,5 +27,20 @@ export function readRowsView(dataset: Dataset, window: ReadWindow): DataStruct {
     }
     keep.push(index);
   }
-  return sliceDataStruct(data, keep);
+  return keep;
+}
+
+/** The analysis view of `dataset` narrowed to `window`; the view itself when there is none. */
+export function readRowsView(dataset: Dataset, window: ReadWindow): DataStruct {
+  const view = analysisView(dataset);
+  const data = view.data ?? dataset.data;
+  if (!window.rows && !window.x) return data;
+  return sliceDataStruct(data, keptIndices(data, view.rowIds, window));
+}
+
+/** The SOURCE rows (worksheet rows, 0-based) `readRowsView` keeps, ascending: what "go to the rows this result read" selects. */
+export function readSourceRows(dataset: Dataset, window: ReadWindow): number[] {
+  const view = analysisView(dataset);
+  const data = view.data ?? dataset.data;
+  return keptIndices(data, view.rowIds, window).map((index) => (view.rowIds ? view.rowIds[index]! : index));
 }

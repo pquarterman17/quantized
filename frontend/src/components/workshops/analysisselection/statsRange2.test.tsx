@@ -17,7 +17,6 @@ import type { Dataset } from "../../../lib/types";
 import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useFitModelStore } from "../../../store/fitModel";
 import { useFitYByXStore } from "../../../store/fitYByX";
-import { X_RANGE_REFUSAL } from "../../../store/savedRowRange";
 import { useApp } from "../../../store/useApp";
 import { useVariabilityStore } from "../../../store/variability";
 import fixture from "../../../../../tests/fixtures/wire/range_stats2.json";
@@ -284,7 +283,7 @@ describe("Time series reads its own rows or X values", () => {
     expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
   });
 
-  it("a result read over X values is never saved or added as if it read every row", async () => {
+  it("a result read over X values is added as a worksheet with its window recorded (outputXRange.test.tsx pins the rest)", async () => {
     render(<TimeSeriesPanel />);
     fireEvent.click(await screen.findByTestId("time-series-range"));
     fireEvent.change(screen.getByLabelText("X from"), { target: { value: String(fixture.xLo) } });
@@ -293,8 +292,8 @@ describe("Time series reads its own rows or X values", () => {
     const add = await screen.findByRole("button", { name: "Add as worksheet" });
     await waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
-    expect(await screen.findByRole("alert")).toHaveTextContent(X_RANGE_REFUSAL);
-    expect(useApp.getState().analysisResults).toHaveLength(0);
+    await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
+    expect(useApp.getState().analysisResults[0]!.parameters?.["xRange"]).toMatchObject({ lo: fixture.xLo, hi: fixture.xHi });
   });
 
   it("a result read over rows records them", async () => {

@@ -156,3 +156,14 @@ def test_time_series_correlogram_is_statsmodels_acf_on_the_subset(rows: list[int
     # spacing" and then reads the subset as its own series, which is what statsmodels is given.
     ref = acf(y, nlags=5, fft=False)
     assert np.asarray(got["acf"]) == pytest.approx(ref, rel=1e-9, abs=1e-12)
+
+
+def test_time_series_x_window_acf_is_the_fixtures_statsmodels_column() -> None:
+    """The Time series X-window output carries this ACF column (vitest pins the worksheet to it)."""
+    got = _post(
+        "/api/timeseries/correlogram",
+        {"y": VAL[XROWS].tolist(), "x": T[XROWS].tolist(), "nlags": 5, "allow_irregular": True},
+    )
+    assert np.asarray(got["acf"]) == pytest.approx(FX["xAcf"], rel=1e-9, abs=1e-12)
+    whole = acf(VAL, nlags=5, fft=False)
+    assert not np.allclose(whole, FX["xAcf"], atol=1e-3)

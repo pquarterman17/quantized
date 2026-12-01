@@ -6,6 +6,7 @@
 // loading, or when the worksheet's X column is no longer the one it was read on. Nothing is ever read on another span.
 
 import type { AnalysisResult } from "./analysisResult";
+import { readSourceRows } from "./readRowsView";
 import { readRecordedXRange, recordedXRangeLabel, X_RANGE_PARAM, type RecordedXRange } from "./savedXRange";
 import type { Dataset } from "./types";
 
@@ -38,4 +39,21 @@ export function planRecordedXRange(result: AnalysisResult, datasets: readonly Da
   }
   if (!current) return no(`“${source.name}” has changed since this result was saved, so ${label} may now be other points. Run the analysis again.`);
   return { ok: true, datasetId: source.id, sourceName: source.name, range, label };
+}
+
+export type RecordedXRowsPlan =
+  | { ok: true; datasetId: string; sourceName: string; rows: number[]; label: string }
+  | { ok: false; reason: string };
+
+/** "Go to source rows" for a saved OUTPUT worksheet that read an X window: the source rows the tool read, or why not. The one
+ *  predicate above decides (same refusals as a snapshot's reopen: the source changed, its X column moved); the rows are then
+ *  the analysis view's rows inside the window, exactly `readRowsView`'s (excluded and filtered rows were never read). Null when
+ *  the result recorded no X window. */
+export function planRecordedXRows(result: AnalysisResult, datasets: readonly Dataset[], current: boolean): RecordedXRowsPlan | null {
+  const plan = planRecordedXRange(result, datasets, current);
+  if (!plan || !plan.ok) return plan;
+  const source = datasets.find((d) => d.id === plan.datasetId)!;
+  const rows = readSourceRows(source, { x: plan.range });
+  if (!rows.length) return { ok: false, reason: `No row of “${plan.sourceName}” lies in ${plan.label} now, so there is nothing to select.` };
+  return { ok: true, datasetId: plan.datasetId, sourceName: plan.sourceName, rows, label: plan.label };
 }

@@ -6,12 +6,13 @@
 // computes on other points; if the mount's seed replaces the slot, the window goes back once.
 
 import type { AnalysisResult } from "../lib/analysisResult";
-import { planRecordedXRange, type RecordedXPlan } from "../lib/recordedXRangeReplay";
+import { planRecordedXRange, type RecordedXPlan, type RecordedXRowsPlan } from "../lib/recordedXRangeReplay";
 import { recordedRowsCurrent } from "../lib/recordedRangeNav";
 import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "./analysisSelection";
 import { reopenOnRecordedRows } from "./recordedRangeNav";
 import { rangeToolOfProducer } from "./savedRowRange";
 import { useApp } from "./useApp";
+import { openWorksheet } from "./worksheetOpen";
 
 type Okay = Extract<RecordedXPlan, { ok: true }>;
 
@@ -82,4 +83,11 @@ export function reopenOnRecordedWindow(
   const tool = rangeToolOfProducer(result.producer.id);
   if (opened && plan && tool) applyXToSlot(plan, tool, opening);
   return opened;
+}
+
+/** Select the rows an OUTPUT worksheet read over its recorded X window in the source (the same open-with-rows path as Go to
+ *  source rows); the plan is `planRecordedXRows`. */
+export function goToRecordedXRows(plan: Extract<RecordedXRowsPlan, { ok: true }>): void {
+  openWorksheet({ datasetId: plan.datasetId, rowIds: plan.rows });
+  useApp.getState().setStatus(`selected the ${plan.rows.length.toLocaleString()} rows of “${plan.sourceName}” inside the recorded ${plan.label}, the rows this result read when it was saved`);
 }

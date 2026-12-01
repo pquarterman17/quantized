@@ -24,6 +24,7 @@ import ResultBook from "./resultbook/ResultBook";
 import { hasResultBook } from "../../../lib/resultBook";
 import { useResultBookTabRequest } from "../resultbook/useResultBookTabRequest";
 import RecordedRowsGoTo from "./RecordedRowsGoTo";
+import RecordedXRangeLine from "./RecordedXRangeLine";
 import { snapshotReopener, snapshotToolOpen } from "./useSnapshotReopen";
 import { isReflFitCatalogEntry } from "../../../lib/reflFitAnalysisResult";
 import { rangeChangeNotes } from "../../../lib/namedRangeResultFreshness";
@@ -315,6 +316,7 @@ export default function AnalysisResultPanel() {
               <div><dt>Selection</dt><dd>{channels?.map((channel) => channel.label).join(", ") || "Not recorded"}</dd></div>
               <div><dt>Range</dt><dd>{xRange?.map(formatValue).join(" to ") ?? "Full worksheet"}</dd></div>
               {inputRows && <div><dt>Input rows</dt><dd>{inputRows} <RecordedRowsGoTo result={result} outputMetadata={output?.data.metadata} onDone={close} /></dd></div>}
+              <RecordedXRangeLine result={result} onDone={close} />
               <div><dt>Created</dt><dd>{formatDate(result.createdAt)}</dd></div>
             </dl>}
             {isPeak

@@ -231,19 +231,6 @@ describe("a saved Fit model result records the predictor", () => {
     expect(useApp.getState().analysisResults).toHaveLength(2);
     expect(useApp.getState().analysisResults.map((r) => readRecordedXRange(r.parameters?.[X_RANGE_PARAM])?.col)).toEqual([1, 2]);
   });
-
-  it("Save as worksheet refuses under an X window (an output records rows only), and says why", async () => {
-    render(<FitModelPanel />);
-    buildModel();
-    await openRange();
-    typeX(fixture.aLo, fixture.aHi);
-    await fitted(A_ROWS);
-    await screen.findByText("Fit Model: standard least squares");
-    fireEvent.click(within(screen.getByRole("region", { name: "Save columns" })).getByRole("button", { expanded: false }));
-    fireEvent.click(screen.getByRole("button", { name: "Save as worksheet" }));
-    expect(useApp.getState().datasets).toHaveLength(1);
-    expect(status()).toMatch(/X range/);
-  });
 });
 
 describe("Edit / rerun puts the window back on the recorded predictor", () => {
