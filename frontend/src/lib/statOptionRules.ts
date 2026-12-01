@@ -19,3 +19,24 @@ export const binWidthRefusal = (w: number): string | null => (finite(w) && w > 0
 
 /** A marginal strip's first bin edge: any finite number. */
 export const binStartRefusal = (s: number): string | null => (finite(s) ? null : "the bin start must be a number");
+
+const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/** The number a field's text spells, or NaN: plain decimal or scientific notation only. `Number()` also reads "0x10",
+ *  "0b11", "Infinity" and "1_0"; no numeric option means those. */
+export const plainNumber = (text: string): number => {
+  const t = text.trim();
+  return PLAIN_NUMBER.test(t) ? Number(t) : Number.NaN;
+};
+
+/** The percent a Q-Q level FRACTION is shown as: the shortest number that, divided by 100, gives the level back to
+ *  within a few ULPs (`level * 100` itself carries float noise, "99.99999000000001"), so a valid 0.9999999 shows
+ *  99.99999 (never "100") and 1e-7 shows 0.00001 (never "0"), and retyping what the field shows is accepted. */
+export const levelPercent = (level: number): number => {
+  const exact = level * 100;
+  for (let digits = 1; digits <= 17; digits += 1) {
+    const p = Number(exact.toPrecision(digits));
+    if (Math.abs(p / 100 - level) <= level * 4 * Number.EPSILON) return p;
+  }
+  return exact;
+};
