@@ -7,6 +7,8 @@
 import { useMemo, useState } from "react";
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { mapAnalysisSeed, mapReopenExtra } from "../../../lib/mapAnalysisReopenSeed";
+import type { RoiPolygon } from "../../../lib/roiPolygon";
 import { mapPeaks, mapVolume } from "../../../lib/api/mapAnalysis";
 import type { DataStruct } from "../../../lib/types";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
@@ -14,9 +16,10 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { mapDefaults } from "../analysisextras/columnPicks";
 import { isAbortError } from "../workbench/useWorkbenchPreview";
 import { useWorkbenchCommit } from "../workbench/useWorkbenchCommit";
+import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { boundText, buildPeaksRequest, buildVolumeRequest, drawnBounds, drawnPolygon, emptyForm, summarize, type MapAnalysisForm } from "./mapAnalysisForm";
 
-export const MAP_ANALYSIS_PRODUCER = { id: "map-analysis", label: "Map analysis", version: 1 } as const;
+export const MAP_ANALYSIS_PRODUCER = { id: "map-analysis", label: "Map analysis", version: 2 } as const;
 
 export interface MapAnalysisState {
   isMap: boolean;
@@ -42,8 +45,13 @@ export function useMapAnalysis(): MapAnalysisState {
   const resolveDataset = useApp((s) => s.resolveDataset);
   const mapRoi = useApp((s) => s.mapRoi);
   const mapPolygon = useApp((s) => s.mapPolygon);
-  const [form, setFormState] = useState<MapAnalysisForm>(emptyForm);
-  const [userPicks, setUserPicks] = useState<[number, number, number] | null>(null);
+  // "Open in Map analysis": the recorded settings (and polygon) when the session's checks passed (store/toolReopenMap.ts).
+  const reopened = useReopenSeed("map-analysis", active?.id);
+  const seed = useState(() => mapAnalysisSeed(reopened?.settings ?? null, reopened?.extra ?? null))[0];
+  const [form, setFormState] = useState<MapAnalysisForm>(() => ({ ...emptyForm(), ...seed?.form }));
+  const [userPicks, setUserPicks] = useState<[number, number, number] | null>(seed?.cols ?? null);
+  // The polygon (space and axes included) the form's vertices were taken from; recorded so a reopen restores the same working shape.
+  const [shape, setShape] = useState<RoiPolygon | null>(seed?.polygon ?? null);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string[]>([]);
   const committing = useWorkbenchCommit();
@@ -71,6 +79,7 @@ export function useMapAnalysis(): MapAnalysisState {
     if (r.error !== undefined) { setError(r.error); return; }
     setError(null);
     setUserPicks(r.cols);
+    setShape(mapPolygon);
     setFormState((f) => ({ ...f, polygon: r.points }));
   };
 
@@ -98,6 +107,7 @@ export function useMapAnalysis(): MapAnalysisState {
           name,
           data: out,
           status: `created ${name}`,
+          reopenExtra: havePicks ? mapReopenExtra(a.data, picks, form.polygon && !peaks ? shape : null) : undefined,
           quiet: true, // keep the map active: the panel and a repeat run still see it
         });
         if (outcome.kind === "refused") setError(outcome.reason);
