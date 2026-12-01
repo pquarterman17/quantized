@@ -63,3 +63,21 @@ def test_route_without_lifespan_solves_on_a_persistent_thread(
     assert len(solver_threads) == 3
     assert len({id(t) for t in solver_threads}) == 1  # one thread, every request
     assert solver_threads[0].is_alive()
+
+
+def test_every_highs_caller_goes_through_the_persistent_thread() -> None:
+    """The class, not the instance: any module that reaches scipy's HiGHS (``linprog``,
+    ``milp``, ``method="highs"``) must route it through ``run_on_highs_thread``, or a
+    later caller on a short-lived thread brings the worker crash back."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "src" / "quantized"
+    needles = ("linprog", "milp", 'method="highs"', "method='highs'")
+    offenders = []
+    for path in sorted(src.rglob("*.py")):
+        if path.name == "highs_thread.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        if any(n in text for n in needles) and "run_on_highs_thread" not in text:
+            offenders.append(str(path.relative_to(src)))
+    assert not offenders, f"HiGHS called outside calc/highs_thread.py: {offenders}"
