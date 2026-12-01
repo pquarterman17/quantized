@@ -1,7 +1,8 @@
 // Which gated field belongs to which rung of the `.dwk` version ladder (see the ladder rule in
 // `workspaceForwardCompat.ts`, which classifies the fields and reads these sets). Split out of that module
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
-// (`workspaceForwardCompat.test.ts` pins it); a field gated now goes in NEW_SINCE_V046, the top rung.
+// (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
+// field needs a new rung (v11; see NEW_SINCE_V046's doc for the parts).
 
 import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
@@ -84,11 +85,10 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
 ])
 
 /** Gated fields added AFTER v0.46.0-rc2. rc2 (and every release below) accepts a version-9 file at most, so v9 alone does
- *  not protect these: a file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which they all refuse. This is
- *  the CURRENT top rung. EXTENDING: a field gated now goes here (add its FEATURES case in `workspaceForwardCompat.test.ts`;
- *  its feature name must be unique). THE RULE: once a release that reads v10 ships, freeze this set and add the next rung
- *  (`WORKSPACE_VERSION_POST_0NN`, `NEW_SINCE_V0NN`, `featuresV0NNWouldDrop`, the serializer line, the backend's
- *  `WORKSPACE_VERSIONS`). */
+ *  not protect these: a file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which they all refuse.
+ *  FROZEN: v0.46.0-rc3 is released (tagged a9e2ae0b7) and reads v10, so a field gated since must NOT go here. The next gated
+ *  field opens a new rung: `WORKSPACE_VERSION_POST_046RC3` (v11), its `NEW_SINCE_` set and `featuresWouldDrop` reader, the
+ *  serializer line, and the backend's `WORKSPACE_VERSIONS` (RELEASE.md, "close the .dwk version ladder"). */
 export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // Bug hunt 26 (B3): a recorded subset range keeps the picked rows (`fitRange.rowIds`); rc2 reads only `{ x?, rows? }`, so a
   // picks-only record opened there replays on the WHOLE data (see FIT_RANGE_ROW_IDS in workspaceValueGates).

@@ -510,6 +510,7 @@ describe("forward compatibility with v0.34.0", () => {
     for (const f of NEW_SINCE_V045) expect(NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
     // v0.46.0-rc2 reads v9 (tagged 6860d7a5e), so NEW_SINCE_V045 is FROZEN too: a field gated since goes in NEW_SINCE_V046.
     // (Pinned by size: it only ever moves down if a field is deleted from the product, never up.)
+    // v0.46.0-rc3 reads v10 (tagged a9e2ae0b7), so NEW_SINCE_V046 is FROZEN as listed below: a field gated since needs a v11 rung.
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
     expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "StatPicks.mode=pareto", "StatPicks.paretoSum", "StatPicks.paretoTable", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
