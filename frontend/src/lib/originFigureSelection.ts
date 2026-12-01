@@ -122,12 +122,13 @@ export function originLegendState(
  *  draws one empty curve or three). A layer with no curve evidence at all
  *  keeps the dataset-default view. */
 export function figureHasCurveEvidence(
-  figure: Pick<OriginFigure, "curves" | "curve_sheet_omitted" | "map" | "ternary">,
+  figure: Pick<OriginFigure, "curves" | "curve_sheet_omitted" | "map" | "ternary" | "data_marks">,
 ): boolean {
   // A heatmap / contour / ternary layer opens its own stage from its own
   // columns (figureMapState / queueFigureTernary): not an XY fallback case.
   if (figure.map || figure.ternary) return false;
-  return (figure.curves?.length ?? 0) > 0 || (figure.curve_sheet_omitted?.length ?? 0) > 0;
+  // data_marks: a page whose every plot became floating bars / arrows still draws no other channel
+  return !!(figure.curves?.length || figure.curve_sheet_omitted?.length || figure.data_marks?.length);
 }
 
 /** The channel-selection slice of a single-layer apply's plot state. When

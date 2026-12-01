@@ -98,14 +98,12 @@ def test_a_floating_pair_is_one_rectangle_per_row_with_the_width_column() -> Non
 
 @pytest.mark.parametrize(
     "case",
-    ["three", "one", "no_width", "two_pages", "no_group", "other_width", "bad_column"],
+    ["three", "one", "two_pages", "no_group", "other_width", "bad_column"],
 )
 def test_floating_fails_closed(case: str) -> None:
     curves = _float_curves(3 if case == "three" else 1 if case == "one" else 2)
     layers = 2 if case == "two_pages" else 1
-    if case == "no_width":
-        curves = _float_curves(2, width=None)
-    elif case == "no_group":
+    if case == "no_group":
         curves[1]["plotGroup"] = "standalone"
     elif case == "other_width":
         curves[1]["floatWidth"] = "B"
@@ -153,8 +151,10 @@ def test_the_layer_pass_draws_marks_and_leaves_the_rest_out() -> None:
     assert out["data_marks_not_decoded"] and out["legend_labels"] == ["one"]
     assert not out.get("curve_sheet_omitted")
     assert all("floatWidth" not in c and "plotGroup" not in c for c in out["curves"])
-    # no width column: left out, as before
-    (gone,) = apply_bar_kinds([_fig(_float_curves(2, width=None))], b"", [_BOOK])
+    # no width column but a modifier block (Graph26's shape): left out, as before
+    modded = _float_curves(2, width=None)
+    modded[0]["floatMods"] = True
+    (gone,) = apply_bar_kinds([_fig(modded)], b"", [_BOOK])
     assert gone["curves"] == [] and DATA_MARKS not in gone
     assert [o["reason"] for o in gone["curve_sheet_omitted"]] == [PLOT_TYPE_NOT_DRAWN] * 2
     # an unauthenticated layer record (orientation unknown) leaves them out too
@@ -218,3 +218,165 @@ def test_realdata_error_blocks_and_vector_fields(corpus_dir: Path) -> None:
         assert all(m["kind"] == "arrow" for m in fig[DATA_MARKS])
         # every arrow of this project is horizontal (end Y = start Y): the profile's shape
         assert all(m["y1"] == m["y2"] for m in fig[DATA_MARKS])
+
+
+# -- F-230: n floating plots, default width, painter order -------------------
+
+_FLOAT4 = _book(
+    "Fl",
+    [1, 2, 3],
+    {
+        "B": [2.352, 2.834, 4.74],
+        "C": [4.916, 2.432, 1.004],
+        "D": [4.418, 2.041, 4.862],
+        "E": [4.327, 2.888, 1.455],
+    },
+)
+
+
+def _plain_floats(cols: str, book: str = "Fl") -> list[dict[str, Any]]:
+    return [
+        {
+            "book": book,
+            "x": "A",
+            "y": c,
+            "plotType": "floating",
+            "plotGroup": "member" if i else "head",
+        }
+        for i, c in enumerate(cols)
+    ]
+
+
+def _bars(cols: str, book: Any = _FLOAT4) -> list[tuple[float, float, float, float]]:
+    marks, drawn, gone = resolve_marks(_plain_floats(cols), 1, [book])
+    assert gone == [] and drawn == list(range(len(cols)))
+    return [(m["x1"], m["y1"], m["x2"], m["y2"]) for m in marks]
+
+
+def test_two_plots_without_a_width_column_are_one_bar_per_row_at_80_percent() -> None:
+    got = _bars("BC")
+    assert got[0] == pytest.approx((0.6, 2.352, 1.4, 4.916))
+    assert got[1] == pytest.approx((1.6, 2.432, 2.4, 2.834))  # either order of the ends
+    assert got[2] == pytest.approx((2.6, 1.004, 3.4, 4.74))
+    assert len(got) == 3
+
+
+def test_a_later_floating_plot_covers_an_earlier_one_and_the_covered_part_is_not_emitted() -> None:
+    # col_4 row 1 of the Origin specimen: 2.352..4.327 / 4.327..4.418 / 4.418..4.916
+    row1 = np.array(sorted((y1, y2) for x1, y1, _, y2 in _bars("BCDE") if x1 < 1))
+    np.testing.assert_allclose(row1, [(2.352, 4.327), (4.327, 4.418), (4.418, 4.916)])
+    # row 3 of col_3 (B 4.74, C 1.004, D 4.862): D's bar covers C's, which covers B's
+    marks = np.array([(y1, y2) for x1, y1, _, y2 in _bars("BCD") if x1 > 2])
+    np.testing.assert_allclose(marks, [(1.004, 4.862)])
+
+
+def test_default_width_floating_fails_closed() -> None:
+    plots = _plain_floats("BCD")
+    jumpy = _book("Fl", [1, 2, 4], {c: [1, 2, 3] for c in "BCD"})
+    for curves, books in (
+        ([{**c, "floatMods": True} for c in plots], [_FLOAT4]),  # a modifier block
+        ([{**c, "floatWidth": "E"} for c in plots], [_FLOAT4]),
+        ([dict(c, plotGroup="standalone") for c in plots], [_FLOAT4]),
+        (plots, [jumpy]),  # a non-uniform X: the 0.8 is not proven there
+        (_plain_floats("B"), [_FLOAT4]),
+    ):
+        assert resolve_marks(curves, 1, books)[0] == []
+    assert resolve_marks(plots, 2, [_FLOAT4])[0] == []  # a multi-panel page
+
+
+def test_a_floating_page_in_the_layer_pass_draws_and_a_floatbar_page_stays_out() -> None:
+    (out,) = apply_bar_kinds([_fig(_plain_floats("BCD"))], b"", [_FLOAT4])
+    assert out[DATA_MARKS] and out["curves"] == []
+    assert all("floatMods" not in c for c in out["curves"])
+    (bar,) = apply_bar_kinds([_fig(_plain_floats("BCD"), axes_exchanged=True)], b"", [_FLOAT4])
+    assert bar["curves"] == [] and DATA_MARKS not in bar
+
+
+# -- F-231: the arrowhead ----------------------------------------------------
+
+
+def test_the_arrowhead_is_read_from_bytes_102_104_and_105() -> None:
+    from quantized.io.origin_project.opju_float_vector import vector_head
+
+    rec = bytearray(_record(218))
+    rec[102], rec[104], rec[105] = 90, 60, 63
+    assert vector_head(bytes(rec)) == {"length": 90.0, "angle": 60.0, "open": True}
+    rec[102], rec[104], rec[105] = 65, 30, 62  # the XYXY specimen: closed
+    assert vector_head(bytes(rec)) == {"length": 65.0, "angle": 30.0, "open": False}
+    rec[105] = 254  # the corpus vector plots: bit 0 clear, closed
+    assert vector_head(bytes(rec)) == {"length": 65.0, "angle": 30.0, "open": False}
+    assert vector_head(bytes(50)) is None and vector_head(None) is None
+
+
+def test_the_head_rides_on_each_arrow() -> None:
+    rec = bytearray(_record(218))
+    rec[102], rec[104], rec[105] = 45, 30, 62
+    c: dict[str, Any] = {"book": "Bk", "x": "A", "y": "B"}
+    apply_mark_modifiers(c, [(13, "Bk_D"), (14, "Bk_E")], bytes(rec))
+    c["plotType"] = "vector"
+    marks, _, _ = resolve_marks([c], 1, [_BOOK])
+    assert marks and all(m["head"] == {"length": 45.0, "angle": 30.0, "open": False} for m in marks)
+
+
+def _specimen(family: str, variant: str) -> Path:
+    import os
+
+    root = os.environ.get("QZ_ORIGIN_SPECIMENS_W35")
+    path = Path(root or "") / family / variant / "specimen.opju"
+    if not root or not path.is_file():
+        pytest.skip("QZ_ORIGIN_SPECIMENS_W35 (Origin-built variant specimens) not set")
+    return path
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize("variant", ["col_2", "col_3", "col_4"])
+def test_realdata_floating_specimens_cover_exactly_the_union_of_their_bars(variant: str) -> None:
+    """Origin-built floating columns: per row the marks do not overlap, cover
+    the union of the n - 1 consecutive-Y intervals, and are 0.8 of the X
+    spacing wide (expectation computed from the imported book)."""
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "plot_corpus"))
+    from score_import import import_specimen
+
+    books, figs, _ = import_specimen(_specimen("floating", variant))
+    (fig,) = figs
+    (bk,) = books
+    ys = np.asarray(bk.values, dtype=float)
+    xs = np.asarray(bk.time, dtype=float)
+    spacing = float(np.diff(xs)[0])
+    marks = fig[DATA_MARKS]
+    for i, x in enumerate(xs):
+        row = [m for m in marks if abs((m["x1"] + m["x2"]) / 2 - x) < 1e-9]
+        assert all(abs(m["x2"] - m["x1"] - 0.8 * spacing) < 1e-9 for m in row)
+        spans = sorted((m["y1"], m["y2"]) for m in row)
+        assert all(a[1] <= b[0] + 1e-12 for a, b in zip(spans, spans[1:], strict=False))
+        iv = sorted((min(a, b), max(a, b)) for a, b in zip(ys[i], ys[i][1:], strict=False))
+        union, end = 0.0, -np.inf
+        for lo, hi in iv:
+            union += max(0.0, hi - max(lo, end))
+            end = max(end, hi)
+        assert sum(q - p for p, q in spans) == pytest.approx(union)
+
+
+@pytest.mark.realdata
+def test_realdata_vector_specimens_arrows_and_head() -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "plot_corpus"))
+    from score_import import import_specimen
+
+    books, figs, _ = import_specimen(_specimen("vector", "xyxy"))
+    (fig,) = figs
+    (bk,) = books
+    names = list(bk.metadata["origin_column_names"])
+    vals = np.asarray(bk.values, dtype=float)
+    c, d = vals[:, names.index("C")], vals[:, names.index("D")]
+    marks = fig[DATA_MARKS]
+    assert len(marks) == vals.shape[0]
+    np.testing.assert_allclose([m["x2"] for m in marks], c)
+    np.testing.assert_allclose([m["y2"] for m in marks], d)
+    assert all(m["head"] == {"length": 65.0, "angle": 30.0, "open": False} for m in marks)
+    # XYAM (plot 208) is a length in points at an auto scale: left out
+    books2, figs2, _ = import_specimen(_specimen("vector", "xyam"))
+    assert DATA_MARKS not in figs2[0] and figs2[0]["curves"] == []
