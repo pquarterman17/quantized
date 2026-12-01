@@ -21,7 +21,7 @@ import { DOE_DESIGN_RESULT, PROFILER_RESULT, TOOL_RESULT_NOUN, TOOL_RESULT_PRODU
 import { rangeChangeNotes } from "./namedRangeResultFreshness";
 import { peakTableMatchesData } from "./peakTableFreshness";
 import { analysisData } from "./rowstate";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import { williamsonHallBatchPeakBindingsMatch } from "./williamsonHallBatchBinding";
 import { williamsonHallPeakBindingMatches } from "./williamsonHallRecipe";
 
@@ -33,6 +33,12 @@ export { dataFingerprint } from "./dataFingerprint";
  * Include exclusions and filters by hashing that exact derived view. */
 export function analysisDataFingerprint(dataset: Dataset): string {
   const view = analysisData(dataset) ?? dataset.data;
+  return `${dataFingerprint(view)}:${analysisSchemaHash(view, dataset)}${textFingerprint(view.metadata)}`;
+}
+
+/** The meaning of a view's columns (labels, units, categorical levels, X name, channel types) as 8 hex digits: part of the
+ *  whole view's fingerprint above and of a recorded window's (lib/recordedXWindowRows.ts). */
+export function analysisSchemaHash(view: DataStruct, dataset: Dataset): string {
   const semantics = JSON.stringify({
     labels: view.labels,
     units: view.units,
@@ -45,7 +51,7 @@ export function analysisDataFingerprint(dataset: Dataset): string {
   for (let index = 0; index < semantics.length; index++) {
     schema = Math.imul(schema ^ semantics.charCodeAt(index), 0x01000193);
   }
-  return `${dataFingerprint(view)}:${(schema >>> 0).toString(16).padStart(8, "0")}${textFingerprint(view.metadata)}`;
+  return (schema >>> 0).toString(16).padStart(8, "0");
 }
 /** True when a linked output's recipe reads the source's ANALYSIS VIEW
  *  (`inputRows: "analysis-view"`, Signal Processing's "Use excluded/filtered

@@ -27,6 +27,7 @@ import RecordedRowsGoTo from "./RecordedRowsGoTo";
 import RecordedXRangeLine from "./RecordedXRangeLine";
 import { snapshotReopener, snapshotToolOpen } from "./useSnapshotReopen";
 import { isReflFitCatalogEntry } from "../../../lib/reflFitAnalysisResult";
+import { committedOutputCurrent } from "../../../lib/committedOutputCurrent";
 import { rangeChangeNotes } from "../../../lib/namedRangeResultFreshness";
 import { referencedRecordState } from "../../../lib/resultInputsRecord";
 import { analysisResultDiagnostics } from "./analysisResultDiagnostics";
@@ -49,7 +50,7 @@ export default function AnalysisResultPanel() {
   const result = useApp((state) => state.analysisResults.find((item) => item.id === openId));
   const datasets = useApp((state) => state.datasets);
   const analysisResults = useApp((state) => state.analysisResults);
-  const staleDatasets = useApp((state) => state.staleDatasets);
+  const staleMarks = useApp((state) => state.staleDatasets);
   const namedRanges = useApp((state) => state.namedRanges); // a named range this result read may move (out of date)
   const staleFits = useApp((state) => state.staleFits);
   const setActive = useApp((state) => state.setActive);
@@ -67,6 +68,10 @@ export default function AnalysisResultPanel() {
   useEffect(() => setNotes(result?.notes ?? ""), [result?.id, result?.notes]);
 
   const source = datasets.find((dataset) => dataset.id === result?.sources[0]?.datasetId);
+  // One freshness state with the replay actions: a sticky stale mark on an output whose source is back as it was computed on is cleared (lib/committedOutputCurrent.ts).
+  const settled = useMemo(() => !!result && committedOutputCurrent(result, datasets), [result, datasets]);
+  const staleDatasets = useMemo(() => settled && result ? staleMarks.filter((id) => !result.outputs.some((ref) => ref.datasetId === id)) : staleMarks, [settled, result, staleMarks]);
+  const stale = !!result?.stale && !settled; // a persisted flag is read through the same state
   const output = datasets.find((dataset) => dataset.id === result?.outputs[0]?.datasetId);
   const isPeak = result?.settingsRef?.field === "peakTable";
   const isFit = result?.settingsRef?.field === "fitSpec";
@@ -93,9 +98,9 @@ export default function AnalysisResultPanel() {
   // One authority for status, gates, diagnostics, and report handoff.
   const snapshotState = result && isSnapshot ? snapshotResultState(result, datasets, analysisResults) : null;
   const diagnostics = useMemo(() => result ? analysisResultDiagnostics({
-    result, datasets, source, output, staleDatasets, staleFits, isPeak, isFit, isRefl,
+    result: settled && result?.stale ? { ...result, stale: undefined } : result, datasets, source, output, staleDatasets, staleFits, isPeak, isFit, isRefl,
     peakTable, fitSpec, fitFingerprintStale, reflFit, reflIssues, snapshotState, recordChanged, rangeNotes,
-  }) : [], [datasets, fitFingerprintStale, fitSpec, isFit, isPeak, isRefl, output, peakTable, recordChanged, reflFit, reflIssues, result, snapshotState, source, staleDatasets, staleFits, rangeNotes]);
+  }) : [], [datasets, fitFingerprintStale, fitSpec, isFit, isPeak, isRefl, output, peakTable, recordChanged, reflFit, reflIssues, result, settled, snapshotState, source, staleDatasets, staleFits, rangeNotes]);
   const close = () => useApp.setState({ openAnalysisResultId: null });
   const { copyInlineTables, exportInlineTables, createStatisticalFigure } = useAnalysisResultInlineTableActions(result, busy, setBusy, close);
 
@@ -262,14 +267,14 @@ export default function AnalysisResultPanel() {
   const status = recordChanged ? "Record changed" : isRefl
     ? (!reflFit && !reflRecordTrimmed) || reflIssues.missing.length ? "Source missing"
       : missingOutputs ? "Incomplete"
-      : reflIssues.changed.length || anyOutputStale || (result.outputs.length > 0 && result.stale) ? "Out of date" : "Current"
+      : reflIssues.changed.length || anyOutputStale || (result.outputs.length > 0 && stale) ? "Out of date" : "Current"
     : isSnapshot
     ? SNAPSHOT_RESULT_STATUS[snapshotState ?? "source-missing"]
     : isFit
     ? !source ? "Source missing" : !fitSpec ? "Incomplete" : fitStale ? "Out of date" : "Current"
     : isPeak
     ? !source ? "Source missing" : !peakTable ? "Incomplete" : peakStale ? "Out of date" : "Current"
-    : sourceMissing ? "Source missing" : !source || !output || missingOutputs ? "Incomplete" : anyOutputStale || (result.stale && !output.derivedFrom) ? "Out of date" : "Current";
+    : sourceMissing ? "Source missing" : !source || !output || missingOutputs ? "Incomplete" : anyOutputStale || (stale && !output.derivedFrom) ? "Out of date" : "Current";
   const figureDisabledReason = busy !== null
     ? "Finish the current result action before creating an editable figure."
     : snapshotState === "out-of-date"

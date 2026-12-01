@@ -13,6 +13,7 @@
 import type { AnalysisResult, AnalysisResultProducer, AnalysisResultValue } from "./analysisResult";
 import { ANALYSIS_RESULT_VERSION } from "./analysisResult";
 import { COMMIT_KEY_PARAM, REOPEN_PARAM, isCommittedOutputResult } from "./committedOutputGraph";
+import { X_RANGE_ROWS_PARAM, xWindowRowsFingerprint } from "./recordedXWindowRows";
 import { X_RANGE_PARAM, type RecordedXRange } from "./savedXRange";
 import { rawSourceFingerprint } from "./textFingerprint";
 import { INPUTS_PARAM, recordedInputs, type InputXSpec, type XWindow } from "./resultInputsRecord";
@@ -104,7 +105,7 @@ export function committedOutputResult(args: {
       // Criterion 9: the inputs as computed (channels + units, included rows, X range).
       [INPUTS_PARAM]: recordedInputs([source, ...extras], { xKey: args.xKey, ...(args.views ? { views: args.views } : {}), ...(args.xWindow ? { xWindow: args.xWindow } : {}), ...(args.yChannel !== undefined ? { yChannel: args.yChannel } : {}) }),
       ...(args.reopen ? { [REOPEN_PARAM]: toResultValue(args.reopen) } : {}),
-      ...(args.recordedXRange ? { [X_RANGE_PARAM]: { ...args.recordedXRange } } : {}),
+      ...(args.recordedXRange ? { [X_RANGE_PARAM]: { ...args.recordedXRange }, [X_RANGE_ROWS_PARAM]: xWindowRowsFingerprint(source, args.recordedXRange) } : {}),
     },
     tableRefs: [{ datasetId: output.id, label: output.name }],
     plotBindings: [{ datasetId: output.id, channels: output.data.labels.map((_, index) => index) }],

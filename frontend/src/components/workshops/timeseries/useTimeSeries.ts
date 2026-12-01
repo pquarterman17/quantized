@@ -48,6 +48,8 @@ export interface TimeSeriesState extends TimeSeriesBridge {
   figures: TsFigure[];
   run: () => Promise<void>;
   canCommit: boolean;
+  /** Why "Add as worksheet" is disabled (null while it is enabled): shown beside the button, never a silent grey. */
+  commitReason: string | null;
   commit: () => void;
   done: string | null;
   /** The shown result's channel and X labels (the book's header). */
@@ -126,6 +128,12 @@ export function useTimeSeries(): TimeSeriesState {
   const current = ran && ran.key === key ? ran : null;
   const figures = useMemo(() => (current ? tsFigures(current.result, current.x, current.y, current.yLabel, current.xName) : []), [current]);
   const canCommit = !!current && !!active && !active.pending && !busy;
+  const commitReason = canCommit ? null
+    : busy ? "Running: add the result when it finishes."
+    : !active || active.pending ? "Load the full worksheet before adding a result."
+    : ran ? "The series or settings changed since the last run: run again, then add it."
+    : error ? "The last run was refused (see the message above), so there is no result to add. Fix what it names (for example tick “allow uneven spacing”) and run again."
+    : "Run first: there is no result to add yet.";
   const restore = useCallback((r: TimeSeriesRecipe) => {
     seq.current++;
     setCol(r.col); setTab(r.tool); setOpts(restoredOptions(r));
@@ -152,7 +160,7 @@ export function useTimeSeries(): TimeSeriesState {
 
   return {
     hasData: !!active, inputs, columns, col, setCol, tab, setTab: (t) => { setTab(t); setError(null); setDone(null); }, opts, patch, problem, busy, error,
-    result: current?.result ?? null, stale: !!ran && !current, figures, run, canCommit, commit, done,
+    result: current?.result ?? null, stale: !!ran && !current, figures, run, canCommit, commitReason, commit, done,
     yLabel: current?.yLabel ?? yLabel, xName: current?.xName ?? xName, ...bridge,
   };
 }

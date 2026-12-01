@@ -55,8 +55,9 @@ export default function TimeSeriesPanel() {
           <TsForms t={t} />
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
             <Button size="sm" disabled={!!t.problem || t.busy} title={t.problem ?? undefined} onClick={() => void t.run()}>{t.busy ? "Running…" : "Run"}</Button>
-            <Button size="sm" disabled={!t.canCommit} title="Add the result as a linked worksheet (one undo step; a repeat adds nothing)" onClick={t.commit}>Add as worksheet</Button>
+            <Button size="sm" disabled={!t.canCommit} title={t.commitReason ?? "Add the result as a linked worksheet (one undo step; a repeat adds nothing)"} onClick={t.commit}>Add as worksheet</Button>
           </div>
+          {t.commitReason && !t.busy && !t.stale && <div className="qzk-ds-meta" data-testid="add-disabled-reason" style={{ marginTop: 6, color: "var(--text-faint)" }}>{t.commitReason}</div>}
           {t.problem && <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>{t.problem}</div>}
           {t.error && <div className="qzk-ds-meta" role="alert" style={{ marginTop: 6, color: "var(--warn, var(--text-faint))" }}>{t.error}</div>}
           {t.done && <div className="qzk-ds-meta" style={{ marginTop: 6 }}>{t.done}</div>}

@@ -19,6 +19,7 @@ import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useFitModelStore } from "../../../store/fitModel";
 import { useToolReopen } from "../../../store/toolReopen";
+import { openCommittedResultInTool } from "../../../store/toolReopenOpen";
 import { useApp } from "../../../store/useApp";
 import ts from "../../../../../tests/fixtures/wire/range_stats2.json";
 import fm from "../../../../../tests/fixtures/wire/range_fit_model_x.json";
@@ -96,9 +97,19 @@ const openRange = async (testId: string) => {
   if (header.getAttribute("aria-expanded") !== "true") fireEvent.click(header);
 };
 const statusHas = (text: string) => expect(useApp.getState().status).toContain(text);
-const editSource = () => useApp.setState((s) => ({
-  datasets: s.datasets.map((d) => (d.id === "d1" ? { ...d, data: { ...d.data, values: d.data.values.map((r, i) => (i === 20 ? [r[0]! + 1, ...r.slice(1)] : r)) } } : d)),
+const editSource = (row = 20) => useApp.setState((s) => ({
+  datasets: s.datasets.map((d) => (d.id === "d1" ? { ...d, data: { ...d.data, values: d.data.values.map((r, i) => (i === row ? [r[0]! + 1, ...r.slice(1)] : r)) } } : d)),
 }));
+/** The result panel's button is DISABLED with the reason (pass 29 C1), and the store's own reopen, the backstop behind it,
+ *  refuses with the same reason: one predicate, nothing opened. */
+const expectOpenRefused = (result: AnalysisResult, label: string, reason: string) => {
+  const button = screen.getByRole("button", { name: label });
+  expect(button).toBeDisabled();
+  expect(button.getAttribute("title")).toContain(reason);
+  fireEvent.click(button);
+  expect(openCommittedResultInTool(result.id)).toBe(false);
+  statusHas(reason);
+};
 
 describe("Time series: Open in tool on the recorded X window", () => {
   const typeWindow = async () => {
@@ -176,8 +187,7 @@ describe("Time series: Open in tool on the recorded X window", () => {
     editSource();
     api.tsCorrelogram.mockClear();
     render(<Host result={result} tool="time-series" />);
-    fireEvent.click(screen.getByRole("button", { name: "Open in Time series" }));
-    statusHas("has changed since this result was saved");
+    expectOpenRefused(result, "Open in Time series", "are not the ones this result read");
     expect(useAnalysisExtras.getState().open).not.toContain("time-series");
     expect(screen.queryByTestId("time-series-range")).toBeNull();
     expect(useAnalysisSelection.getState().selection).toBeNull();
@@ -188,8 +198,7 @@ describe("Time series: Open in tool on the recorded X window", () => {
     const result = await saved();
     useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === "d1" ? { ...d, data: { ...d.data, metadata: { ...d.data.metadata, x_column_name: "time" } } } : d)) }));
     render(<Host result={result} tool="time-series" />);
-    fireEvent.click(screen.getByRole("button", { name: "Open in Time series" }));
-    statusHas("X column of “range2.csv” is now “time”");
+    expectOpenRefused(result, "Open in Time series", "X column of “range2.csv” is now “time”");
     expect(useAnalysisExtras.getState().open).not.toContain("time-series");
     expect(useToolReopen.getState().sessions).toEqual({});
   });
@@ -221,7 +230,7 @@ describe("an exclusion or filter change refuses the replay and the reopen (the w
   async function expectRefused(result: AnalysisResult) {
     const sheets = useApp.getState().datasets;
     const plan = planRecordedXRows(result, sheets, recordedRowsCurrent(result, sheets));
-    expect(plan).toMatchObject({ ok: false, reason: expect.stringContaining("exclusions, Data Filter") });
+    expect(plan).toMatchObject({ ok: false, reason: expect.stringContaining("are not the ones this result read") });
     const line = render(<RecordedXRangeLine result={result} />);
     const go = screen.getByRole("button", { name: "Go to source rows" });
     expect(go).toBeDisabled();
@@ -230,8 +239,7 @@ describe("an exclusion or filter change refuses the replay and the reopen (the w
     line.unmount();
     api.tsCorrelogram.mockClear();
     render(<Host result={result} tool="time-series" />);
-    fireEvent.click(screen.getByRole("button", { name: "Open in Time series" }));
-    statusHas("exclusions, Data Filter");
+    expectOpenRefused(result, "Open in Time series", "are not the ones this result read");
     expect(useAnalysisExtras.getState().open).not.toContain("time-series");
     expect(api.tsCorrelogram).not.toHaveBeenCalled();
   }
@@ -359,21 +367,20 @@ describe("Fit model: Open in tool on the recorded window and predictor", () => {
     useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === "d1" ? { ...d, data: { ...d.data, labels: ["y", "aa", "b"] } } : d)) }));
     vi.mocked(statsFitModel).mockClear();
     render(<Host result={result} tool="fit-model" />);
-    fireEvent.click(screen.getByRole("button", { name: "Open in Fit model" }));
-    statusHas("no longer column 2");
+    expectOpenRefused(result, "Open in Fit model", "no longer column 2");
     expect(useFitModelStore.getState().open).toBe(false);
     expect(useFitModelStore.getState().request).toBeNull();
     expect(useFitModelStore.getState().pendingRangeColumn).toBeNull();
     expect(statsFitModel).not.toHaveBeenCalled();
   });
 
-  it("a changed source refuses with the reason and opens nothing", async () => {
+  it("a changed row inside the window refuses with the reason and opens nothing", async () => {
     const result = await saved();
-    editSource();
+    expect(A_ROWS).toContain(21);
+    editSource(21);
     vi.mocked(statsFitModel).mockClear();
     render(<Host result={result} tool="fit-model" />);
-    fireEvent.click(screen.getByRole("button", { name: "Open in Fit model" }));
-    statusHas("has changed since this result was saved");
+    expectOpenRefused(result, "Open in Fit model", "are not the ones this result read");
     expect(useFitModelStore.getState().open).toBe(false);
     expect(statsFitModel).not.toHaveBeenCalled();
   });
