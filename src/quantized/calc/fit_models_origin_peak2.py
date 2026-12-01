@@ -126,13 +126,29 @@ def _invspoly_den_ok(x, p):  # type: ignore[no-untyped-def]
     return bool(np.all(den > 0) or np.all(den < 0))
 
 
+def _invspoly_den(
+    x: FloatArray, xc: float, w: float, a1: float, a2: float, a3: float
+) -> FloatArray:
+    u = 2 * (x - xc) / w
+    return np.asarray(1 + a1 * u**2 + a2 * u**4 + a3 * u**6, dtype=float)
+
+
+def _invspoly_columns(x: FloatArray, p: FloatArray) -> tuple[FloatArray, list[FloatArray]]:
+    """The start search's design for y0 + A / den: [1, 1/den] over a zero base, one evaluation.
+
+    Equal to evaluating the model with (y0, A) = (0, 0), (1, 0) and (0, 1): the same ``den``
+    expression, so the columns are the same floats.
+    """
+    with np.errstate(all="ignore"):
+        g = 1.0 / _invspoly_den(x, p[1], p[2], p[4], p[5], p[6])
+    return np.zeros(x.shape), [np.ones(x.shape), g]
+
+
 define("InvsPoly", PEAK, "y0,xc,w,A,A1,A2,A3",
-       lambda x, y0, xc, w, a, a1, a2, a3: y0 + a / (1 + a1 * (2 * (x - xc) / w) ** 2
-                                                    + a2 * (2 * (x - xc) / w) ** 4
-                                                    + a3 * (2 * (x - xc) / w) ** 6),
+       lambda x, y0, xc, w, a, a1, a2, a3: y0 + a / _invspoly_den(x, xc, w, a1, a2, a3),
        lin="y0,A", kinds=f"{_PK} A1=c3w A2=c3 A3=c3", lb=_W,
        alt_kinds="xc=x w=w A1=c3w A2=c3 A3=c3",
-       start_ok=_invspoly_den_ok)
+       start_ok=_invspoly_den_ok, columns=_invspoly_columns)
 
 
 def _beta(x, y0, xc, a, w1, w2, w3):  # type: ignore[no-untyped-def]
