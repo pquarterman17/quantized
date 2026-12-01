@@ -14,8 +14,8 @@ start beside another Origin, exact-PID kill, per-file deadline):
 
 * a COPY of each project is loaded from ``<out>/axis_title_oracle/_tmp`` and
   deleted afterwards, so the corpus file is never opened for writing; nothing is
-  ever saved (the brief's ``doc -s`` would SAVE the loaded project, so the next
-  file starts with ``NewProject`` instead);
+  ever saved, and no ``doc -s`` is sent (its effect on a loaded file was not
+  verified): the next file starts with ``NewProject`` instead;
 * a timeout or failed Load closes the session and the next file gets a fresh one;
 * the three huge projects go last.
 
