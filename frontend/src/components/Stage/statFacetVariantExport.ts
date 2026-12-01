@@ -5,6 +5,7 @@
 
 import type { StatplotFacetSpec, StatplotFigureSpec } from "../../lib/api/figures";
 import { dist2ExportSpec } from "./statDist2Draw";
+import { singleRidgeLegend } from "./statFacetRidge";
 import { dist3ExportSpec } from "./statDist3Draw";
 import { groupHistogramSpec, stackWire } from "./statHistMulti";
 import type { StatDrawData } from "./statRender";
@@ -29,7 +30,7 @@ function panelSpec(d: StatDrawData, bins: string, fmt: string): StatplotFigureSp
 
 /** The facet request for these panels (null when none is a variant draw). */
 export function variantFacetSpec(facets: readonly FacetDraw[], bins: string, fmt: string): StatplotFigureSpec | null {
-  const specs = facets.map((f) => ({ label: f.label, spec: panelSpec(f.draw, bins, fmt) }));
+  const specs = singleRidgeLegend(facets).map((f) => ({ label: f.label, spec: panelSpec(f.draw, bins, fmt) })); // a ridgeline grid names its groups once
   const panels: StatplotFacetSpec[] = [];
   for (const { label, spec } of specs) {
     if (!spec) continue;

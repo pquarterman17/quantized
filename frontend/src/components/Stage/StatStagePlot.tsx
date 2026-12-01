@@ -17,6 +17,7 @@ import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
+import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -96,10 +97,11 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => withLegend(decorate ? decorate(draw) : draw, showLegend), [decorate, draw, showLegend]);
-  const shownFacets = useMemo(
-    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && (i === 0 || f.draw?.mode !== "bar")) })) ?? null,
-    [decorateFacets, drawFacets, showLegend],
-  );
+  const shownFacets = useMemo(() => {
+    const panels = (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && (i === 0 || f.draw?.mode !== "bar")) }));
+    return panels && withoutRidgeXTitle(singleRidgeLegend(panels)); // a ridgeline grid: one legend, and one x title (below)
+  }, [decorateFacets, drawFacets, showLegend]);
+  const gridTitle = shownFacets && sharedRidgeXTitle(shownFacets);
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
@@ -112,6 +114,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   };
 
   const foot = errorNote ? NOTE_H * errorNote.split("\n").length : 0;
+  const titleFoot = gridTitle ? NOTE_H : 0; // the grid's one x title sits above the footnote strip
   const plot = shownFacets ? (
     <div
       style={{
@@ -122,7 +125,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         left: 8,
         top: Math.max(8, top + titleH),
         right: 8 + right,
-        bottom: 8 + foot,
+        bottom: 8 + foot + titleFoot,
         display: "grid",
         gap: 8,
         gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(shownFacets.length))}, 1fr)`,
@@ -167,6 +170,14 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         </div>
       )}
       {plot}
+      {gridTitle && (
+        <div
+          data-testid="stat-grid-x-title"
+          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text)" }}
+        >
+          {gridTitle}
+        </div>
+      )}
       {errorNote && <ErrorNote text={errorNote} right={right} />}
     </>
   );
