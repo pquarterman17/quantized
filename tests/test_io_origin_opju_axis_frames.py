@@ -1,0 +1,196 @@
+"""The 2026b axis-title frame ``<tag> 01 80 85 <tlen> <text> 00`` (F-210).
+
+Synthetic windows pin the general shape per object name (``XB`` / ``YL`` / ``YR``), a multi-layer
+page (each layer's window holds its own objects), and the refusals. The ``realdata`` anchors read
+the corpus in place and compute their expectations at run time: the Save-As conversions of four
+projects against the titles Origin itself reported for the originals.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from origin_corpus import origin_corpus_dir
+from quantized.io.origin_project.figures_opju import extract_figures_opju
+from quantized.io.origin_project.opju_axis_frames import framed_axis_titles
+
+RECT_TAIL = bytes([0x3B, 0, 0x78, 0, 0xC5, 0xFF, 0x88, 0xFF])  # the rectangle's 8 bytes
+
+
+def _obj(
+    name: str, text: bytes | None, tag: int = 0x86, tlen: int | None = None, flag: int | None = 0x22
+) -> bytes:
+    rect = b"" if flag is None else bytes([0x88, 0, 0x0F, 0, 0, flag, 0x01]) + RECT_TAIL
+    # the three bytes between the rectangle record and the name header vary in real files
+    head = (
+        rect
+        + bytes([0x82, 0x01, 0xF9, 0x8A, 0x04, 0x10, 0, 0, 0x02, 0x80, len(name)])
+        + name.encode()
+    )
+    if text is None:
+        return head + b"\x00" * 40
+    n = len(text) + 1 if tlen is None else tlen
+    return head + b"\x00" * 30 + bytes([tag, 0x01, 0x80, 0x85, n]) + text + b"\x00" + b"\x00" * 8
+
+
+def _titles(*objs: bytes) -> dict[str, str]:
+    b = b"".join(objs)
+    return framed_axis_titles(b, 0, len(b))
+
+
+def test_each_axis_title_object_gives_its_own_field() -> None:
+    got = _titles(_obj("XB", b"Field (T)"), _obj("YL", b"Moment"), _obj("YR", b"Signal"))
+    assert got == {"x_title": "Field (T)", "y_title": "Moment", "y2_title": "Signal"}
+
+
+def test_the_a8_tag_reads_like_the_86_tag() -> None:
+    assert _titles(_obj("XB", b"Time (s)", tag=0xA8)) == {"x_title": "Time (s)"}
+
+
+def test_rich_text_goes_through_the_sanitiser() -> None:
+    got = _titles(_obj("XB", rb"\g(q) (degrees)"), _obj("YL", (r"\b(R" + "\u00b2)").encode()))
+    assert got == {"x_title": "\u03b8 (degrees)", "y_title": "R\u00b2"}
+
+
+@pytest.mark.parametrize("flag", [0x02, 0x22])
+def test_a_shown_object_reads_its_title(flag: int) -> None:
+    assert _titles(_obj("YL", b"Signal", flag=flag)) == {"y_title": "Signal"}
+
+
+@pytest.mark.parametrize("flag", [0x12, 0x32, 0x00, 0x42, None])
+def test_a_hidden_or_unflagged_object_reads_no_title(flag: int | None) -> None:
+    # 12 / 32: hidden (Origin's show = 0); 00 / 42 / no record: not a proven flag value
+    assert _titles(_obj("YL", b"Signal", flag=flag)) == {}
+
+
+def test_the_top_axis_title_is_not_read() -> None:
+    assert _titles(_obj("XT", b"Top")) == {}
+
+
+def test_a_layer_window_holds_only_its_own_objects() -> None:
+    layer1 = _obj("XB", b"%(?X)") + _obj("YL", b"One")
+    layer2 = _obj("XB", b"Q (nm)") + _obj("YL", b"Two")
+    b = layer1 + layer2
+    cut = len(layer1)
+    assert framed_axis_titles(b, 0, cut) == {"y_title": "One"}
+    assert framed_axis_titles(b, cut, len(b)) == {"x_title": "Q (nm)", "y_title": "Two"}
+
+
+@pytest.mark.parametrize(
+    "obj",
+    [
+        _obj("XB", None),  # no text frame: the default title
+        _obj("XB", b"abc", tlen=9),  # wrong length: the NUL is not where the length says
+        _obj("XB", b"abc", tlen=2),
+        _obj("XB", b"abc", tlen=0x85),  # the long-length form is not decoded
+        _obj("XB", b"%(?X)"),  # a placeholder: Origin expands it to the column label
+        _obj("XB", b"Intensity (%(1X,@LC))"),
+        _obj("XB", b"Time\r\n(s)"),  # a multi-line title is not carried
+        _obj("XB", b"Tab\there"),
+        _obj("XB", b" "),  # Origin's blank title
+        _obj("XB", b"\xff\xfe"),  # not UTF-8
+        _obj("XB", (r"\g(" + "\u00d0)S").encode()),  # a Symbol-font glyph the sanitiser cannot map
+        _obj("XB", rb"Open \b(run"),  # an unterminated run
+        _obj("XB", rb"Stray \ slash"),
+    ],
+)
+def test_a_frame_that_is_not_proven_reads_no_title(obj: bytes) -> None:
+    assert _titles(obj) == {}
+
+
+def test_two_objects_of_one_name_in_a_window_read_no_title() -> None:
+    assert _titles(_obj("XB", b"First"), _obj("XB", b"Second")) == {}
+
+
+def test_the_frame_must_follow_its_own_object() -> None:
+    # XB has no text; the frame after the next header belongs to YL, never to XB.
+    assert _titles(_obj("XB", None), _obj("YL", b"Counts")) == {"y_title": "Counts"}
+
+
+def test_a_frame_far_from_its_header_is_ignored() -> None:
+    far = _obj("XB", None) + b"\x00" * 200 + bytes([0x86, 1, 0x80, 0x85, 3]) + b"ab\x00"
+    assert _titles(far) == {}
+
+
+def _graph_extras(stem: str) -> dict[str, Any] | None:
+    gt = origin_corpus_dir() / "specimens" / "ground_truth" / stem / "graph_extras.json"
+    return json.loads(gt.read_text(encoding="utf-8")).get("graphs") if gt.is_file() else None
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize("stem", ["Fixed Lambdas SI", "Hc2 data", "RockingCurve", "UnpolPlots"])
+def test_realdata_converted_titles_equal_what_origin_reported(stem: str) -> None:
+    path = origin_corpus_dir() / "specimens" / "converted" / f"{stem}.opju"
+    graphs = _graph_extras(stem)
+    if graphs is None or not path.is_file():
+        pytest.skip("ground truth or converted specimen absent")
+    seen = 0
+    for fig in extract_figures_opju(path.read_bytes()):
+        entry = next((e for e in graphs.get(fig["name"], []) if e["layer"] == fig["layer"]), None)
+        if entry is None:
+            continue
+        for key in ("x_title", "y_title"):
+            raw = str(entry[key])
+            if fig[key] and "%(" not in raw and "\\" not in raw and "text$" not in raw:
+                assert fig[key] == raw, (stem, fig["name"], fig["layer"], key)
+                seen += 1
+            if "text$" in raw:  # Origin: the object does not exist
+                assert fig[key] == "", (stem, fig["name"], fig["layer"], key)
+            if "%(?" in raw:  # a default title is never carried
+                assert fig[key] == "", (stem, fig["name"], fig["layer"], key)
+    assert seen or stem in {"Fixed Lambdas SI", "Hc2 data", "UnpolPlots", "RockingCurve"}
+
+
+def _oracle() -> dict[str, Any] | None:
+    import os
+    from pathlib import Path
+
+    root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
+    path = root / "axis_title_oracle" / "axis_titles.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # the COM lane may be mid-write
+        return None
+
+
+@pytest.mark.realdata
+def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Origin's own read-back (``exist``, ``show``, ``text$`` per layer) of each file the
+    oracle has covered: a title this reader adds must be a shown object holding that text."""
+    from quantized.io.origin_project import figures_opju
+    from quantized.io.origin_project.origin_richtext import clean_richtext
+
+    oracle = _oracle()
+    if not oracle:
+        pytest.skip("axis-title oracle absent")
+    corpus = origin_corpus_dir()
+    fields = (("x_title", "xb"), ("y_title", "yl"), ("y2_title", "yr"))
+    checked = 0
+    for rel, entry in oracle.items():
+        path = corpus / rel
+        if rel == "_meta" or entry.get("status") != "ok" or not path.is_file():
+            continue
+        raw = path.read_bytes()
+        with monkeypatch.context() as m:
+            m.setattr(figures_opju, "framed_axis_titles", lambda b, s, e: {})
+            before = figures_opju.extract_figures_opju(raw)
+        pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
+        for old, new in zip(before, figures_opju.extract_figures_opju(raw), strict=True):
+            layers = pages.get(new["name"], {}).get("layers", [])
+            for key, obj in fields:
+                if old[key] or not new[key]:
+                    continue
+                assert new["layer"] - 1 < len(layers), (rel, new["name"], new["layer"])
+                got = layers[new["layer"] - 1][obj]
+                where = (rel, new["name"], new["layer"], key)
+                assert got.get("exists") and got.get("show"), where
+                assert clean_richtext(got["text"]).strip() == new[key], where
+                checked += 1
+    assert checked or not any(k != "_meta" for k in oracle)

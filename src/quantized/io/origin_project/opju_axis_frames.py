@@ -1,0 +1,127 @@
+"""Axis titles of a ``.opju`` layer, read from the 2026b text frame (F-210).
+
+**The gap.** The routed text scan (``opju_figure_text``) reads a text object's
+text from ``<tag> 01 80 <tlen> <text> 00``. A file written by the newer Origin
+(2026b) puts one more byte in front of the length, ``<tag> 01 80 85 <tlen>
+<text> 00``, so the scan found no text in such a file and every layer of it
+imported with no axis titles (the plot then drew the column labels). The two
+forms never meet in one file: the census (F-210) found 172 files with only the
+``85`` form and 107 with only the direct one.
+
+**What is read.** In one layer's window, the objects named ``XB`` (bottom axis
+title), ``YL`` (left) and ``YR`` (right). The title is the first ``85`` frame
+after the object's name header and before the next header, within
+``_WINDOW`` bytes (the measured distance is 44 to 79). ``XT`` (top axis title)
+has no figure field and is not read. The tag byte is ``86`` or ``a8``.
+
+**Attribution.** A layer's window runs from its anchor to the next one, so each
+window holds that layer's own objects: a multi-layer page gives each layer its
+own title (``Q (nm...)`` on layer 2, ``%(?X)`` on layer 1, in specimen
+``Fixed Lambdas SI``). A window with two objects of one name is ambiguous and
+that name reads no title; none occurs in the corpus.
+
+**Visibility.** Origin keeps a title object whose text is set while its ``show``
+property is 0 (a layer whose axis is hidden). The object's rectangle record, the
+last ``88 00 <n> 00 00 <flag> 01`` within 26 bytes before its name header, holds
+the property in ``flag``: ``22`` / ``02`` shown, ``32`` / ``12`` hidden (bit
+``10`` = hidden). Origin's own read-back (``show``) of 2,271 title objects in
+147 files agreed with the flag on every one (1,174 shown, 1,097 hidden). A hidden
+object reads no title, and an object with no such record, or any other flag
+value, reads none either.
+
+**Fail closed.** No title is read, never a guess, for:
+
+- a length that is not ``02``-``7f``, a missing NUL, or text that is not strict
+  UTF-8 (the ``tlen >= 80`` form is not decoded);
+- any control character: a multi-line title (``\\r\\n``) is not carried, as the
+  figure's title is one line;
+- any ``%(`` or ``$(`` placeholder, the plain ``%(?X)`` / ``%(?Y)`` included:
+  Origin expands those to the column's label, which the plot draws from the data;
+- a backslash that does not open an escape the sanitiser knows (``\\mu``, ``\\log``,
+  a lone ``\\``);
+- a ``\\g(...)`` run holding a character outside printable ASCII (Origin maps it
+  through the Symbol font, which the sanitiser does not know), or a rendered
+  title with a backslash left in it, a control or an unassigned character.
+
+The text goes through ``clean_richtext``, the sanitiser every other title uses.
+A title that sanitises to nothing (the single space Origin keeps for a blank
+title) is no title.
+
+Pure library: bytes in, strings out.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from quantized.io.origin_project.opju_figure_text import _object_headers
+from quantized.io.origin_project.origin_richtext import clean_richtext
+
+__all__ = ["framed_axis_titles"]
+
+_BUCKET = {"XB": "x_title", "YL": "y_title", "YR": "y2_title"}
+_WINDOW = 128  # bytes after a header searched for its frame (measured 44-79)
+# <tag> 01 80 85 <tlen>: group 1 = tlen (02-7f, the text and its NUL)
+# the rectangle record before a name header: group 1 = its flag byte (module docstring)
+_RECT = re.compile(rb"\x88\x00.\x00\x00([\x02\x12\x22\x32])\x01", re.DOTALL)
+_PRE = 26  # bytes before a header searched for it
+_SHOWN = (0x02, 0x22)
+_FRAME = re.compile(rb"[\x86\xa8]\x01\x80\x85([\x02-\x7f])", re.DOTALL)
+_SYMBOL_RUN = re.compile(r"\\g\(([^)]*)\)")
+# every backslash must open an escape the sanitiser knows: \b( \i( \u( \g( \+( \-(
+# \f:Font( \c<n>( \p<n>( or \(
+_ESCAPE = re.compile(r"\\(?:[biug+\-]|f:[^()]*|c\d+|p\d+)?\(")
+
+
+def _is_shown(b: bytes, pos: int) -> bool:
+    """Whether the object whose name header is at ``pos`` is shown (module docstring)."""
+    found = list(_RECT.finditer(b, max(0, pos - _PRE), pos))
+    return bool(found) and found[-1].group(1)[0] in _SHOWN
+
+
+def _framed_text(b: bytes, start: int, stop: int) -> str:
+    """The strict raw text of the ``85`` frame in ``b[start:stop)``, ``""`` if none."""
+    m = _FRAME.search(b, start, min(stop, start + _WINDOW))
+    if m is None:
+        return ""
+    tlen = m.group(1)[0]
+    raw = b[m.end() : m.end() + tlen - 1]
+    if len(raw) != tlen - 1 or b[m.end() + tlen - 1 : m.end() + tlen] != b"\x00":
+        return ""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ""
+
+
+def _display(raw: str) -> str:
+    """The display title of a raw frame text, ``""`` when it must fail closed."""
+    if not raw.strip() or "%(" in raw or "$(" in raw:
+        return ""
+    if any(unicodedata.category(c).startswith("C") for c in raw):
+        return ""
+    if raw.count("\\") != len(_ESCAPE.findall(raw)):
+        return ""
+    if any(not c.isascii() for run in _SYMBOL_RUN.findall(raw) for c in run):
+        return ""
+    shown = clean_richtext(raw).strip()
+    if "\\" in shown or any(unicodedata.category(c).startswith("C") for c in shown):
+        return ""
+    return shown
+
+
+def framed_axis_titles(b: bytes, start: int, end: int) -> dict[str, str]:
+    """``x_title`` / ``y_title`` / ``y2_title`` of the layer window ``b[start:end)``.
+
+    Only the keys that read a title are present (module docstring).
+    """
+    headers = _object_headers(b, start, end)
+    objs: dict[str, list[str]] = {}
+    for i, (pos, name) in enumerate(headers):
+        if name not in _BUCKET:
+            continue
+        stop = headers[i + 1][0] if i + 1 < len(headers) else end
+        text = _display(_framed_text(b, pos, stop)) if _is_shown(b, pos) else ""
+        objs.setdefault(name, []).append(text)
+    return {_BUCKET[name]: texts[0] for name, texts in objs.items() if len(texts) == 1 and texts[0]}
