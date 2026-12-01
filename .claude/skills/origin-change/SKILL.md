@@ -65,7 +65,9 @@ uv run python tools/gate.py --origin --origin-allow docs/origin_re/regress_allow
 
 - Add a guarding test per fact or fix (synthetic + a `realdata` test that
   computes its expectation at run time via `tests/origin_corpus.py`).
-- Add one-line rows to `DECODE_LEDGER.md`: a fact (section 2), a rule or
+- Add one-line rows to `DECODE_LEDGER.md`: a fact (section 2; plot-kind and
+  Stat-page facts go in `docs/origin_re/ledger/plot_kind_rows.md`, and an ID
+  is the highest `F-` in either file plus one), a rule or
   owner decision (3), a regression (4), and a change-log line in
   `docs/origin_re/ledger/changelog.md` (section 5). Each row links
   its detail doc and names its guard; update the guard-status counts. Never
