@@ -265,7 +265,7 @@ describe("the saved output: Go to source rows and the .dwk round trip", () => {
     render(<RecordedXRangeLine result={useApp.getState().analysisResults[0]!} />);
     const stale = screen.getByRole("button", { name: "Go to source rows" });
     expect(stale).toBeDisabled();
-    expect(stale.getAttribute("title")).toContain("has changed since this result was saved");
+    expect(stale.getAttribute("title")).toContain("are not the ones this result read");
     fireEvent.click(stale);
     expect(useApp.getState().selection).toBeNull();
   });

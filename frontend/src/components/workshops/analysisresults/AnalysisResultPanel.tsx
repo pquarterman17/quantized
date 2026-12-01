@@ -27,6 +27,7 @@ import RecordedRowsGoTo from "./RecordedRowsGoTo";
 import RecordedXRangeLine from "./RecordedXRangeLine";
 import { snapshotReopener, snapshotToolOpen } from "./useSnapshotReopen";
 import { isReflFitCatalogEntry } from "../../../lib/reflFitAnalysisResult";
+import { committedOutputCurrent } from "../../../lib/committedOutputCurrent";
 import { rangeChangeNotes } from "../../../lib/namedRangeResultFreshness";
 import { referencedRecordState } from "../../../lib/resultInputsRecord";
 import { analysisResultDiagnostics } from "./analysisResultDiagnostics";
@@ -49,7 +50,7 @@ export default function AnalysisResultPanel() {
   const result = useApp((state) => state.analysisResults.find((item) => item.id === openId));
   const datasets = useApp((state) => state.datasets);
   const analysisResults = useApp((state) => state.analysisResults);
-  const staleDatasets = useApp((state) => state.staleDatasets);
+  const staleMarks = useApp((state) => state.staleDatasets);
   const namedRanges = useApp((state) => state.namedRanges); // a named range this result read may move (out of date)
   const staleFits = useApp((state) => state.staleFits);
   const setActive = useApp((state) => state.setActive);
@@ -67,6 +68,8 @@ export default function AnalysisResultPanel() {
   useEffect(() => setNotes(result?.notes ?? ""), [result?.id, result?.notes]);
 
   const source = datasets.find((dataset) => dataset.id === result?.sources[0]?.datasetId);
+  // One freshness state with the replay actions: a sticky stale mark on an output whose source is back as it was computed on is cleared (lib/committedOutputCurrent.ts).
+  const staleDatasets = useMemo(() => result && committedOutputCurrent(result, datasets) ? staleMarks.filter((id) => !result.outputs.some((ref) => ref.datasetId === id)) : staleMarks, [result, datasets, staleMarks]);
   const output = datasets.find((dataset) => dataset.id === result?.outputs[0]?.datasetId);
   const isPeak = result?.settingsRef?.field === "peakTable";
   const isFit = result?.settingsRef?.field === "fitSpec";
