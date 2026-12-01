@@ -29,10 +29,10 @@ function load() {
 const useWiredStage = () =>
   useStatStage({ active: useActiveDataset(), yKeys: null, xKey: null, seriesOrder: null, seed: null, onSeedConsumed: () => {}, picks: useApp((s) => s.statPicks), onPicksChange: setStatPicks });
 
-interface Painted { dashed: number[][][]; arcs: number[][]; texts: { t: string; x: number; y: number; rot: number }[]; }
+interface Painted { clips: number; dashed: number[][][]; arcs: number[][]; texts: { t: string; x: number; y: number; rot: number }[]; }
 
 function paint(d: Parameters<typeof draw>[2]): Painted {
-  const out: Painted = { dashed: [], arcs: [], texts: [] };
+  const out: Painted = { clips: 0, dashed: [], arcs: [], texts: [] };
   let cur: number[][] | null = null;
   let dash = false;
   let origin = [0, 0];
@@ -44,6 +44,7 @@ function paint(d: Parameters<typeof draw>[2]): Painted {
       if (k === "beginPath") return () => { cur = []; };
       if (k === "moveTo" || k === "lineTo") return (x: number, y: number) => cur?.push([x, y]);
       if (k === "stroke") return () => { if (dash && cur) out.dashed.push(cur); };
+      if (k === "clip") return () => { out.clips += 1; };
       if (k === "arc") return (...a: number[]) => out.arcs.push(a);
       if (k === "save") return () => stack.push({ origin, rot });
       if (k === "restore") return () => { ({ origin, rot } = stack.pop() ?? { origin: [0, 0], rot: 0 }); };
@@ -98,6 +99,14 @@ describe("Pareto on screen", () => {
     expect(vertical[1][0]).toBeCloseTo(px(xCross), 6);
     expect(vertical[0][1]).toBeCloseTo(py(p), 6);
     expect(vertical[1][1]).toBeCloseTo(py(0), 6); // down to the category axis
+  });
+
+  it("draws the cumulative line's end markers whole: nothing clips the corner points (wave 34 C2; the export is unclipped too)", async () => {
+    const painted = paint(await pareto({}));
+    expect(painted.clips).toBe(0); // the 0 % start and the 100 % end sit on the plot's corners
+    const [first, last] = [painted.arcs[0], painted.arcs[painted.arcs.length - 1]];
+    expect(first[2]).toBeGreaterThan(0); // a full circle each
+    expect(last[4] - last[3]).toBeCloseTo(2 * Math.PI, 9);
   });
 
   it("the right axis title is drawn rotated, right of the plot and centred on it", async () => {

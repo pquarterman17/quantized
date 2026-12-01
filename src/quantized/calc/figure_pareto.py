@@ -19,7 +19,8 @@ __all__ = ["draw_pareto", "check_pareto_colors"]
 
 # The table under the axis is its header (the category names) plus the geometry's rows, each this
 # fraction of the axes height; the x title is pinned just below it (as the canvas draws it), so
-# the category names, the rows and the title never share a line.
+# the category names, the rows and the title never share a line. The cells are centred under their
+# category (as the canvas draws them), so a value never sits to the right of its name.
 TABLE_ROW_FRACTION = 0.07
 TITLE_GAP = 0.02
 
@@ -76,7 +77,10 @@ def draw_pareto(
     ax.set_ylim(*geo["y_domain"])
     ax2 = ax.twinx()
     xs, ys = zip(*geo["line"], strict=True)
-    ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line")
+    # not clipped: the line starts on the axes' bottom-left corner and ends on the top-right one
+    # (100 %), and a clipped marker there would be drawn half (the canvas draws it whole)
+    ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line",
+             clip_on=False)
     ax2.set_ylim(*geo["y2_domain"])
     ref = geo.get("cutoff")
     if ref:  # Origin's reference: dashed, right axis to the line, then down to the category axis
@@ -93,7 +97,7 @@ def draw_pareto(
         height = TABLE_ROW_FRACTION * (len(tab["rows"]) + 1)
         t = ax.table(
             cellText=tab["cells"], rowLabels=tab["rows"], colLabels=names,
-            bbox=[0.0, -height, 1.0, height], cellLoc="right", edges="open",
+            bbox=[0.0, -height, 1.0, height], cellLoc="center", edges="open",
         )
         ax.xaxis.set_label_coords(0.5, -height - TITLE_GAP)
         t.set_gid("pareto-table")
