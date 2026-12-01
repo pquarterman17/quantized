@@ -13,7 +13,7 @@ import type { SaveColumnOptions } from "../../../lib/fitModelColumns";
 import { fitModelResultTables, type FitModelSnapshot } from "../../../lib/fitModelAnalysisResult";
 import { FIT_MODEL_PRODUCER, type FitModelRecipe } from "../../../lib/fitModelRecipe";
 import { fitModelQuestion, rangedSnapshotKey } from "../../../lib/snapshotResultKey";
-import type { Dataset } from "../../../lib/types";
+import type { DataStruct, Dataset } from "../../../lib/types";
 import { useFitModelStore } from "../../../store/fitModel";
 import { commitFitModelColumns } from "../../../store/fitModelColumns";
 import { publishFitModelResult } from "../../../store/fitModelResults";
@@ -31,6 +31,8 @@ interface BridgeArgs {
   responseLabel: string;
   termLabels: string[];
   rowIds: number[];
+  /** The rows the fit reads when an X window is set (recorded as the output's inputs); null without a window. */
+  rowsRead: DataStruct | null;
   fit: FitModelResponse | null;
   busy: boolean;
 }
@@ -92,7 +94,7 @@ export function useFitModelResultBridge(args: BridgeArgs): {
       return null;
     }
     const unit = recipe.responseCol >= 0 ? active.data.units[recipe.responseCol] : active.data.metadata?.["x_column_unit"];
-    return commitFitModelColumns(active, recipe, { fit, responseLabel, responseUnit: String(unit ?? ""), rowIds }, opts);
+    return commitFitModelColumns(active, recipe, { fit, responseLabel, responseUnit: String(unit ?? ""), rowIds }, opts, args.rowsRead ?? undefined);
   };
   return { canSaveResult, saveResultDisabledReason, saveResult, saveColumns, book };
 }

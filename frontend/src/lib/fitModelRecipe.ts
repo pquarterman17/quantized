@@ -8,6 +8,8 @@ import { textColumnEntries } from "./originTextColumnCells";
 import type { Dataset } from "./types";
 
 export const FIT_MODEL_PRODUCER = "fit-model";
+/** The producer of Fit model's Save columns output worksheet (store/fitModelColumns); its window is on the same predictor. */
+export const FIT_MODEL_COLUMNS_ID = "fit-model-columns";
 
 export interface FitModelRecipe {
   responseCol: number;
@@ -30,7 +32,12 @@ function record(value: unknown): Record<string, unknown> | null {
  *  parse (or names a column `source` no longer has). */
 export function fitModelRecipe(result: AnalysisResult, source?: Dataset): FitModelRecipe | null {
   if (result.producer.id !== FIT_MODEL_PRODUCER) return null;
-  const raw = record(record(result.parameters)?.recipe);
+  return parseFitModelRecipe(record(record(result.parameters)?.recipe), source);
+}
+
+/** A Fit Model recipe from its raw record (a snapshot's `parameters.recipe`, or rebuilt from an output worksheet's settings:
+ *  lib/outputReopenRecipes), or null when it does not parse or names a column `source` no longer has. */
+export function parseFitModelRecipe(raw: Record<string, unknown> | null, source?: Dataset): FitModelRecipe | null {
   if (!raw) return null;
   const { responseCol, terms, kinds, center, textDigest } = raw;
   // Keys <= -2 are text (sidecar) columns (lib/fitModelText): the k-th one is -2 - k.

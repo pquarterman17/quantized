@@ -71,6 +71,8 @@ function applyXToSlot(plan: Okay, toolId: string, opening: boolean): void {
  *  when the window cannot be honoured. A result with no recorded X window behaves exactly as before. */
 export function reopenOnRecordedWindow(
   result: AnalysisResult, open: () => boolean | void, isOpen?: () => boolean,
+  /** The committed output worksheet's metadata (its recorded row range); a snapshot result has none. */
+  outputMetadata?: Readonly<Record<string, unknown>>,
 ): boolean {
   const s = useApp.getState();
   const plan = planRecordedXRange(result, s.datasets, recordedRowsCurrent(result, s.datasets));
@@ -79,7 +81,7 @@ export function reopenOnRecordedWindow(
     return false;
   }
   const opening = isOpen?.() === false; // read BEFORE the opener runs: a tool that was closed mounts on this open
-  const opened = reopenOnRecordedRows(result, undefined, open, isOpen);
+  const opened = reopenOnRecordedRows(result, outputMetadata, open, isOpen);
   const tool = rangeToolOfProducer(result.producer.id);
   if (opened && plan && tool) applyXToSlot(plan, tool, opening);
   return opened;

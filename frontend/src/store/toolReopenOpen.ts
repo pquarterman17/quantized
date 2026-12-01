@@ -15,7 +15,8 @@ import { frequencyCountSeed } from "../lib/frequencyCountReopenSeed";
 import { DEFAULT_PARAMS } from "../lib/statsTests";
 import { kaplanMeierSeed } from "../lib/kaplanMeierReopenSeed";
 import { rowTParams, rowTSeed } from "../lib/rowTReopenSeed";
-import { reopenOnRecordedRows } from "./recordedRangeNav";
+import { reopenSnapshotOnWindow } from "./recordedFitModelRange";
+import { isXWindowOutputTool, reopenXWindowOutput, xWindowOutputToolOpen } from "./outputToolReopen";
 import { clearSelectionForTool } from "./analysisSelection";
 import { useAnalysisExtras, type AnalysisExtra } from "./analysisExtras";
 import { openResampleDialog, useResampleDialog } from "./resampleDialog";
@@ -49,20 +50,23 @@ const isToolOpen = (tool: string): boolean => {
     case "resample": return useResampleDialog.getState().seed !== null;
     case "average-curves": return app.datasetMathOpen && app.datasetMathMode === "average";
     case "km-curve": case "row-t-tests": return useStatsTestsStore.getState().open;
+    case "time-series": case "fit-model-columns": return xWindowOutputToolOpen(tool);
     default: return useAnalysisExtras.getState().open.includes(tool as AnalysisExtra);
   }
 };
 
 /** True when the tool opened (with or without the recorded settings). A result whose tool read a row range reopens on
  *  that RECORDED range, not the live one, and is refused with the reason when its source changed since the save
- *  (store/recordedRangeNav.ts). */
+ *  (store/recordedRangeNav.ts). One that read an X window (Time series, Fit model's Save columns) reopens on that
+ *  window, and Fit model on its recorded predictor, under the one predicate the snapshot results use
+ *  (store/recordedFitModelRange.ts); a result with no X window behaves exactly as before. */
 export function openCommittedResultInTool(resultId: string): boolean {
   const result = useApp.getState().analysisResults.find((item) => item.id === resultId);
   const output = result && useApp.getState().datasets.find((d) => d.id === result.outputs[0]?.datasetId);
   if (!result) return openPlannedResult(resultId);
   const planned = planReopen(result, useApp.getState().datasets);
   // The tool's open state lets a recorded window land the moment its slot exists, with no timer (store/recordedRangeNav).
-  return reopenOnRecordedRows(result, output?.data.metadata, () => openPlannedResult(resultId), planned.ok ? () => isToolOpen(planned.tool) : undefined);
+  return reopenSnapshotOnWindow(result, () => openPlannedResult(resultId), planned.ok ? () => isToolOpen(planned.tool) : undefined, output?.data.metadata);
 }
 
 function openPlannedResult(resultId: string): boolean {
@@ -86,6 +90,7 @@ function openPlannedResult(resultId: string): boolean {
   const fitBand = plan.tool === "fit-band" && plan.seed ? `Curve Fit opens with this band's level and prediction setting; fit “${String(plan.seed["model"])}” on this worksheet again. Replace is available only while the live fit matches the one this band was drawn from.` : null;
   const notice = [plan.notice, channels?.kind === "problem" ? channels.problem : null, fitBand].filter(Boolean).join(" ") || null;
   if (plan.tool === "gadget-fft") return reopenGadgetFft(plan, result.name, notice);
+  if (isXWindowOutputTool(plan.tool)) return reopenXWindowOutput(plan, result.name, notice);
   useToolReopen.getState().start(plan.tool, {
     resultId: result.id, resultName: result.name, sourceId: plan.sourceId, sourceIds: plan.sourceIds, outputId: plan.outputId,
     outputName: plan.outputName, seed: plan.seed, extra: plan.extra, notice, replaceBlocked: plan.replaceBlocked,
