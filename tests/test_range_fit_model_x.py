@@ -100,3 +100,21 @@ def test_fit_model_on_the_window_is_statsmodels_ols_on_exactly_those_rows(key: s
     whole = _ols(VIEW)
     assert abs(whole.params[1] - ref.params[1]) > 1e-3  # the window really changed the answer
     assert _fit(VIEW)["n"] == len(VIEW)
+
+
+def test_save_columns_values_are_statsmodels_fitted_and_residuals_on_the_window_rows() -> None:
+    """Save as worksheet under an X window writes the route's fit of the window's rows.
+
+    The fixture's `aColumns` (rows, fitted, residuals) come from statsmodels; the route's answer
+    for those rows must equal them, and the whole data's fit must differ (no vacuous window).
+    """
+    cols = FX["aColumns"]
+    rows = cols["rows"]
+    assert rows == _rows(A, FX["aLo"], FX["aHi"])
+    got = _fit(rows)
+    ref = _ols(rows)
+    np.testing.assert_allclose(got["predicted"], cols["predicted"], rtol=1e-9, atol=1e-9)
+    np.testing.assert_allclose(got["residual"], cols["residual"], rtol=1e-9, atol=1e-9)
+    np.testing.assert_allclose(cols["predicted"], ref.fittedvalues, rtol=1e-12, atol=1e-12)
+    whole = _fit(VIEW)
+    assert len(whole["predicted"]) != len(cols["predicted"])

@@ -1,5 +1,5 @@
 {
- "comment": "range-stats2: Fit Y by X, Variability, Fit model, Tabulate and Time series each read their OWN subset. Rows are 0-based; the subset is the analysis view (excludedRows dropped) inside rows rowFrom..rowTo, or inside X xLo..xHi for Time series. tests/test_range_stats2_scipy.py recomputes every subset and statistic with scipy / statsmodels / numpy; vitest statsRange2.test.tsx asserts what each tool window sends equals it.",
+ "comment": "range-stats2: Fit Y by X, Variability, Fit model, Tabulate and Time series each read their OWN subset. Rows are 0-based; the subset is the analysis view (excludedRows dropped) inside rows rowFrom..rowTo, or inside X xLo..xHi for Time series. tests/test_range_stats2_scipy.py recomputes every subset and statistic with scipy / statsmodels / numpy; vitest statsRange2.test.tsx asserts what each tool window sends equals it. xAcf: statsmodels acf(nlags=5) of val on xSubsetRows (the Time series X-window output's ACF column).",
  "t": [
   0.0,
   0.5,
@@ -326,5 +326,13 @@
    "max": 20.1522,
    "median": 16.5077
   }
- }
+ },
+ "xAcf": [
+  1.0,
+  0.7382250611794094,
+  0.5421084838497876,
+  0.29917166762256314,
+  0.08587146152675217,
+  -0.062492891740292766
+ ]
 }

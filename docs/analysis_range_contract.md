@@ -90,9 +90,7 @@ How the replay paths behave:
 - **Fit Y by X, Fit Model, Variability, Tabulate and Time series each have their own range** (ids `fit-y-by-x`,
   `fit-model`, `variability`, `tabulate`, `time-series`). The first four read worksheet rows only: the factor of Fit Y
   by X, the several predictors of Fit Model, the factors of Variability and the groups of Tabulate are no single numeric
-  X. Time series reads X values (its worksheet X column) or rows. A Time series result read over an X range is never
-  saved or added as a worksheet (`X_RANGE_REFUSAL`): the record holds worksheet rows only, so it would reopen on the
-  whole data. Use a Rows range, or Whole data.
+  X. Time series reads X values (its worksheet X column) or rows. A Time series or Fit Model result read over an X range records the window (`parameters.xRange`, plus the predictor's column for Fit Model) on the snapshot result AND on the "Add as worksheet" / "Save as worksheet" output's result (`store/savedRowRange.ts` `outputSaveXRange`, the one predicate with the snapshot save). An output cannot reopen in its tool; its replay is "Go to source rows" on the result panel, judged by `lib/recordedXRangeReplay.ts` (`planRecordedXRows`), refused with the reason when the source changed or its X column moved. A key without a recorded column is never read on another one. `X_RANGE_REFUSAL` still applies to every other producer.
 - **A signal op or Resample under a range records the rows it read** in its inputs (`includedRows`, `xRange`), not the
   whole analysis view (`store/commitTransformOutput.ts` passes the subset as the record's `views`).
 - **A refused reopen is answered by the user**: another range, or "Whole data", which is enabled while a refusal stands

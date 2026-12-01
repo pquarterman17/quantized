@@ -64,13 +64,18 @@ const selectionOfProducer = (producerId: string): AnalysisSelection | null | und
  *  never saved: it would reopen on every row. Set on a source's item, in the tool's own slot. */
 export const SELECTED_ROWS_REFUSAL = "These results read selected rows, which a saved result cannot record. Use a Rows range instead, or Whole data.";
 
-/** An X range is no window an output worksheet can record (its record holds worksheet rows). Time series, the one tool
- *  with both kinds, records the window of a SNAPSHOT result in `parameters.xRange` (lib/savedXRange.ts), but its
- *  "Add as worksheet" output refuses the save under one. Set on a source's item, in the tool's own slot. */
+/** An X range is no window most outputs can record (their record holds worksheet rows). Only the producers in `X_RECORDING`
+ *  record one, in `parameters.xRange` (lib/savedXRange.ts); every other producer's save refuses under one. Set on a source's
+ *  item, in the tool's own slot. */
 export const X_RANGE_REFUSAL = "This result read an X range, which a saved result cannot record. Use a Rows range instead, or Whole data.";
 
-/** The snapshot producers that record an X window: Time series (on the worksheet X) and Fit model (on its chosen predictor). */
-const X_RECORDING: ReadonlySet<string> = new Set([TIME_SERIES_RESULT, FIT_MODEL_PRODUCER]);
+/** Fit model's two producers: the snapshot result and its Save columns output worksheet. Their window is on a chosen predictor. */
+const FIT_MODEL_PRODUCERS: ReadonlySet<string> = new Set([FIT_MODEL_PRODUCER, "fit-model-columns"]);
+
+/** The producers that record an X window, snapshot results and their "Add as worksheet" outputs alike: Time series (on the
+ *  worksheet X) and Fit model (on its chosen predictor). The output records it in the result's `parameters.xRange`, the
+ *  same key and predicate (lib/recordedXRangeReplay.ts) the snapshot uses. */
+const X_RECORDING: ReadonlySet<string> = new Set([TIME_SERIES_RESULT, "time-series", ...FIT_MODEL_PRODUCERS]);
 
 /** Why a result read under the producer's own slot cannot be saved at all (rows it cannot record), or null. */
 export const unrecordableRange = (producerId: string, sourceId: string): string | null => {
@@ -110,24 +115,45 @@ export function snapshotSaveXRange(producerId: string, source: Dataset): Recorde
   if (!X_RECORDING.has(producerId)) return null;
   const item = selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === source.id);
   if (!item?.range) return null;
-  if (producerId !== FIT_MODEL_PRODUCER) return recordXRange(item.range, source.data.metadata?.["x_column_name"]);
+  if (!FIT_MODEL_PRODUCERS.has(producerId)) return recordXRange(item.range, source.data.metadata?.["x_column_name"]);
   const col = item.rangeCol;
   if (col === undefined || col === null) return null;
   return recordXRange(item.range, col < 0 ? source.data.metadata?.["x_column_name"] : source.data.labels[col], col);
 }
 
-/** The range a snapshot result of `producerId` on `source` is saved under. */
-export function snapshotSaveRange(producerId: string, source: Dataset, what: string): { range: RecordedRowRange | null; xRange: RecordedXRange | null; refusal: string | null } {
-  const { ranges, refusal } = rangesFor(RANGED_SNAPSHOT_PRODUCERS, producerId, [source], what);
-  const xRange = refusal ? null : snapshotSaveXRange(producerId, source);
-  // Fail closed: a Fit model window whose column is not known (or gone) would save as a result on every row.
-  const held = producerId === FIT_MODEL_PRODUCER ? selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === source.id) : undefined;
-  const orphan = !refusal && held?.range && (!xRange || (xRange.col !== undefined && xRange.col >= source.data.labels.length))
+/** The X window `producerId` saves `source` under, checked: the window, or why it cannot be saved. `rows` is the row window
+ *  read beside it (the tool keeps the two exclusive). Fail closed: a window whose column is not known (or gone) would save as
+ *  a result on every row. One predicate for the snapshot save and the output commit. */
+function checkedXWindow(producerId: string, source: Dataset, what: string, rows: RecordedRowRange | null): { xRange: RecordedXRange | null; refusal: string | null } {
+  const xRange = snapshotSaveXRange(producerId, source);
+  const held = FIT_MODEL_PRODUCERS.has(producerId) ? selectionOfProducer(producerId)?.items.find((entry) => entry.datasetId === source.id) : undefined;
+  const orphan = held?.range && (!xRange || (xRange.col !== undefined && xRange.col >= source.data.labels.length))
     ? `${what} cannot be saved: its X range is on a column the model no longer reads. Choose the column again, or Whole data.` : null;
   // The two windows are exclusive in the tool (setting one clears the other); a slot holding both is not a window to record.
   const shape = xRange && !(xRange.lo <= xRange.hi) ? `${what} cannot be saved: the X range runs From above To. Nothing was saved.`
-    : xRange && ranges[0] ? `${what} cannot be saved: it read both an X range and a row range. Use one, or Whole data.` : null;
-  return { range: ranges[0] ?? null, xRange: shape || orphan ? null : xRange, refusal: refusal ?? orphan ?? shape };
+    : xRange && rows ? `${what} cannot be saved: it read both an X range and a row range. Use one, or Whole data.` : null;
+  return { xRange: shape || orphan ? null : xRange, refusal: orphan ?? shape };
+}
+
+/** The range a snapshot result of `producerId` on `source` is saved under. */
+export function snapshotSaveRange(producerId: string, source: Dataset, what: string): { range: RecordedRowRange | null; xRange: RecordedXRange | null; refusal: string | null } {
+  const { ranges, refusal } = rangesFor(RANGED_SNAPSHOT_PRODUCERS, producerId, [source], what);
+  if (refusal) return { range: null, xRange: null, refusal };
+  return { range: ranges[0] ?? null, ...checkedXWindow(producerId, source, what, ranges[0] ?? null) };
+}
+
+/** The X window a committed output worksheet of `producerId` (Time series, Fit model's Save columns) is saved under, or the
+ *  reason it cannot be. `rows` is the row window `outputSaveRanges` found for the same source. */
+export function outputSaveXRange(producerId: string, source: Dataset, what: string, rows: RecordedRowRange | null): { xRange: RecordedXRange | null; refusal: string | null } {
+  return RANGED_OUTPUT_PRODUCERS.has(producerId) && X_RECORDING.has(producerId) ? checkedXWindow(producerId, source, what, rows) : { xRange: null, refusal: null };
+}
+
+/** The X window a commit of `producerId` on `sourceId` would read, for its key (unvalidated, like `liveOutputRanges`). */
+export function liveOutputXRange(producerId: string, sourceId: string, passed?: AnalysisSelection | null): RecordedXRange | null {
+  if (!RANGED_OUTPUT_PRODUCERS.has(producerId) || !X_RECORDING.has(producerId)) return null;
+  const selection = selectionOfProducer(producerId) ?? passed;
+  const item = selection?.items.find((entry) => entry.datasetId === sourceId);
+  return item?.range ? { lo: item.range.lo, hi: item.range.hi, ...(FIT_MODEL_PRODUCERS.has(producerId) && typeof item.rangeCol === "number" ? { col: item.rangeCol } : {}) } : null;
 }
 
 /** The ranges a committed output of `producerId` is saved under, one per source. */

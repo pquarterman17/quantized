@@ -22,7 +22,8 @@ import { stampInputRowRanges } from "../lib/inputRowRange";
 import type { InputXSpec, XWindow } from "../lib/resultInputsRecord";
 import type { Dataset, DataStruct } from "../lib/types";
 import { nextAnalysisResultId, nextDatasetId } from "./idSeq";
-import { liveOutputRanges, outputSaveRanges, sourceRowRanges } from "./savedRowRange";
+import { withXRange } from "../lib/savedXRange";
+import { liveOutputRanges, liveOutputXRange, outputSaveRanges, outputSaveXRange, sourceRowRanges } from "./savedRowRange";
 import { reopenRecord, replaceCommittedOutput } from "./analysisOutputReplace";
 import { addWorksheetQuietly } from "./addWorksheetQuietly";
 import { asOneEditStep } from "./undoStep";
@@ -96,7 +97,8 @@ export function commitKeyFor(request: Pick<AnalysisOutputCommit, "producer" | "s
   const settings = request.alsoFrom?.length || ranged
     ? { ...request.settings, ...(request.alsoFrom?.length ? { alsoFrom: request.alsoFrom } : {}), ...(ranged ? { rowRanges: ranges } : {}) }
     : request.settings;
-  return committedOutputKey(request.producer.id, request.sourceId, request.computedOn, settings);
+  // An X window (Time series, Fit model's columns) joins the key the same way, with its column when it has one.
+  return committedOutputKey(request.producer.id, request.sourceId, request.computedOn, withXRange(settings, liveOutputXRange(request.producer.id, request.sourceId)));
 }
 
 export function commitAnalysisOutput(request: AnalysisOutputCommit): AnalysisCommitOutcome {
@@ -126,6 +128,9 @@ export function commitAnalysisOutput(request: AnalysisOutputCommit): AnalysisCom
   const sources = [source, ...extraSources];
   const saved = outputSaveRanges(request.producer.id, sources, `${request.producer.label}'s result`);
   if (saved.refusal) return refuse(saved.refusal);
+  // An X window is recorded on the result (`parameters.xRange`), checked by the one predicate the snapshot save uses.
+  const xSaved = outputSaveXRange(request.producer.id, source, `${request.producer.label}'s result`, saved.ranges[0] ?? null);
+  if (xSaved.refusal) return refuse(xSaved.refusal);
   const inputRanges = sourceRowRanges(sources, saved.ranges);
   const key = commitKeyFor(request);
   const existingId = findCommittedResultId(state.analysisResults, state.datasets, state.staleDatasets, key);
@@ -155,6 +160,7 @@ export function commitAnalysisOutput(request: AnalysisOutputCommit): AnalysisCom
   const result = committedOutputResult({
     id: nextAnalysisResultId(), producer: request.producer, source, extraSources, output, key, settings: request.settings,
     reopen: reopenRecord(request, output, output.name), xKey: request.xKey, ...(request.views ? { views: request.views } : {}), ...(request.xWindow ? { xWindow: request.xWindow } : {}), ...(request.yChannel !== undefined ? { yChannel: request.yChannel } : {}),
+    ...(xSaved.xRange ? { recordedXRange: xSaved.xRange } : {}),
   });
   asOneEditStep(get, `add ${request.producer.label} output`, () => {
     request.beforeWrite?.();
