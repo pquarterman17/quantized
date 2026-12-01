@@ -55,6 +55,11 @@ class Spec:
     # A second kinds map whose grid is also scanned (best residual wins): for a shape whose
     # data-derived estimates (a peak's centre) can be misled, e.g. by a pole.
     alt_kinds: dict[str, str] | None = None
+    # (x, p) -> (the model with every linear coefficient zero, one column per linear parameter
+    # in ``lin`` order, each the model's response to that coefficient set to 1). Optional: it
+    # must equal what the start search otherwise builds by evaluating ``fn`` once per column,
+    # so a model that is cheap to factor (y0 + A f(x)) pays for one evaluation, not three.
+    columns: Callable[[FloatArray, FloatArray], tuple[FloatArray, list[FloatArray]]] | None = None
 
 
 SPECS: dict[str, Spec] = {}
@@ -89,6 +94,7 @@ def define(
     guess: Callable[[FloatArray, FloatArray], list[float] | None] | None = None,
     start_ok: Callable[[FloatArray, FloatArray], bool] | None = None,
     alt_kinds: str = "",
+    columns: Callable[[FloatArray, FloatArray], tuple[FloatArray, list[FloatArray]]] | None = None,
 ) -> None:
     """Declare and register one Origin function.
 
@@ -105,6 +111,8 @@ def define(
     ``start_ok``  ``(x, p) -> bool`` vetoing grid points the automatic start may not use
                 (a pole inside the data). It shapes the start only, never the fit.
     ``alt_kinds``  a second ``kinds`` string, scanned as well; the better start wins.
+    ``columns``  ``(x, p) -> (base, columns)``: the start search's linear design built without
+                one model evaluation per column (see ``Spec.columns``); never changes a result.
     ``polish``  False keeps the best grid point as the guess (many-parameter
                 two-step shapes where a Nelder-Mead polish from a coarse grid
                 wanders into a one-step local minimum).
@@ -135,5 +143,6 @@ def define(
         f" {note}" if note else "")
     _PENDING.append((name, category, fcn, list(names), start, list(lo), list(hi)))
     SPECS[name] = Spec(name, category, names, fn, lin_names, kind_map, lo, hi, positive_x,
-                       polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None)
+                       polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None,
+                       columns)
     NEW_ORIGIN_MODELS.append(name)
