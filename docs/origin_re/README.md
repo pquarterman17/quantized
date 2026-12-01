@@ -65,6 +65,9 @@ that guards it.
 - Section 2 `F-nnn`: proven facts (field, meaning, evidence, guard).
   Evidence codes: SPEC specimen, COM Origin COM/LabTalk, PREV Origin's own
   image, DIST corpus distribution, NEG negative control, 3P paired file.
+  Section 2.10's rows (plot kinds and Stat pages) live in
+  [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); IDs are unique
+  across the index and `ledger/`.
 - Section 3 `B-nn`: behaviour rules and owner decisions.
 - Section 4 `R-nn`: regressions, what caught them, the guard now.
 - Section 5: points to [ledger/changelog.md](ledger/changelog.md), the change log per PR with its corpus delta. Section 6: open

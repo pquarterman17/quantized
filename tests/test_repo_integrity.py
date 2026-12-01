@@ -721,14 +721,27 @@ def _duplicate_ledger_ids(text: str) -> dict[str, list[int]]:
     return {row_id: lines for row_id, lines in seen.items() if len(lines) > 1}
 
 
+def _all_ledger_text() -> str:
+    """The ledger plus its split-out sections (`docs/origin_re/ledger/*.md`): one ID space."""
+    parts = [LEDGER, *sorted((LEDGER.parent / "ledger").glob("*.md"))]
+    return "\n".join(p.read_text(encoding="utf-8") for p in parts)
+
+
 def test_every_decode_ledger_row_id_appears_once() -> None:
     """A new row takes the table's highest ID plus one. #1285 numbered its row after the table's
-    LAST row and reused F-119, so two different findings shared one ID that other docs cite."""
-    dupes = _duplicate_ledger_ids(LEDGER.read_text(encoding="utf-8"))
+    LAST row and reused F-119, so two different findings shared one ID that other docs cite. The
+    check reads the ledger AND its split-out sections, so a split never hides a reused ID."""
+    dupes = _duplicate_ledger_ids(_all_ledger_text())
     assert not dupes, (
-        "DECODE_LEDGER.md row IDs used more than once (grep the whole ledger for the highest "
-        f"F-/B-/R- number before adding a row): {dupes}"
+        "decode ledger row IDs (DECODE_LEDGER.md and docs/origin_re/ledger/*.md) used more than "
+        f"once (grep both for the highest F-/B-/R- number before adding a row): {dupes}"
     )
+
+
+def test_the_split_ledger_sections_are_read() -> None:
+    """The split-out plot-kind rows are part of the ID check, so a split never hides rows."""
+    assert "| F-115 |" in _all_ledger_text()
+    assert "| F-115 |" not in LEDGER.read_text(encoding="utf-8")
 
 
 def test_the_ledger_id_check_sees_a_reused_id() -> None:
