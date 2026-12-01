@@ -7,7 +7,7 @@ import {
   DEFAULT_QQ_LEVEL, QQ_BAND_LABELS, QQ_LINE_LABELS, cleanQQOpts,
   type QQBandMethod, type QQLine, type QQOpts,
 } from "../../lib/statQQOpts";
-import { levelPercent, qqLevelRefusal } from "../../lib/statOptionRules";
+import { levelFraction, levelPercent, qqLevelRefusal } from "../../lib/statOptionRules";
 import StatOptionField from "./StatOptionField";
 import type { StatStageState } from "./useStatStageTypes";
 
@@ -56,8 +56,8 @@ export default function StatQQControls({ st }: { st: StatStageState }) {
           level %
           <StatOptionField
             label="band level percent" required value={levelPercent(qq.band.level)}
-            refusal={(p) => qqLevelRefusal(p / 100)}
-            onValue={(p) => p !== undefined && qq.band && set({ ...qq, band: { ...qq.band, level: p / 100 } })}
+            refusal={(p) => qqLevelRefusal(levelFraction(p))}
+            onValue={(p) => p !== undefined && qq.band && set({ ...qq, band: { ...qq.band, level: levelFraction(p) } })}
           />
         </label>
       )}

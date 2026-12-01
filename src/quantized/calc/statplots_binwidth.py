@@ -10,7 +10,9 @@ Conventions, each stated once here:
 
 - **Start.** ``start`` is the left edge of the first bin. Absent, it is the smallest
   finite value of THAT axis. A start above the smallest value leaves the values below it
-  out of the strip (numpy's behaviour); a start above the largest value is refused.
+  out of the strip (numpy's behaviour, Origin's too) and the strip says how many
+  (``marginal_series``' ``below_start``, shown as a note on screen); a start above the
+  largest value is refused.
 - **End.** Bins run until an edge reaches the largest finite value: ``n = ceil((max -
   start) / width)`` (at least 1, one more when float rounding left the last edge just
   under the maximum). The last bin is closed on the right, as in numpy.

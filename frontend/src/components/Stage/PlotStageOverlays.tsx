@@ -14,6 +14,7 @@
 import type { RefObject } from "react";
 import type uPlot from "uplot";
 
+import { allYKeysStale } from "../../lib/channelIndex";
 import type { ColorScatterSpec } from "../../lib/colorscatter";
 import { lazyRegion, useRegionLoaded } from "../../lib/lazyRegion";
 import { emptyGraphReason, NO_RESOLVED_CURVES_REASON } from "../../lib/linkedCurvesLite";
@@ -94,6 +95,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   const hasLayers = useApp((s) => s.layers.length > 0);
   // An explicit empty selection is the fail-closed Origin apply (A3), never a user pick.
   const noCurves = useApp((s) => s.yKeys?.length === 0);
+  const staleY = useApp((s) => allYKeysStale(s.yKeys, p.active?.data.labels.length ?? 0)); // the same predicate effectiveChannels drops them by
   const pointRow = usePointLabelReadout(p.active, p.displayPayload, p.readout?.idx);
   const setStatus = useApp((s) => s.setStatus);
   const readoutsReady = useRegionLoaded(PlotReadouts, true, () => {
@@ -131,8 +133,8 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
         </div>
       )}
 
-      {p.active && (emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
-        <EmptyGraphNotice reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
+      {p.active && (emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || (staleY && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
+        <EmptyGraphNotice staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
       )}
 
       {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} />}
