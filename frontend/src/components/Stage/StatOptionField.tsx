@@ -1,9 +1,10 @@
 // A numeric Stat option field that says WHY it refused a value. The text is a draft committed once on
 // Enter or blur (`useCommitDraft`); a value the option's rule refuses (`lib/statOptionRules`) leaves the
 // stored option untouched, snaps the field back to it and shows the reason beside the field, so the field
-// and the figure never disagree. The reason clears on the next keystroke or accepted commit.
+// and the figure never disagree. The reason clears on the next keystroke or accepted commit, and when focus
+// moves into ANOTHER option field: only the field being edited keeps a message (pass 28 C1).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { plainNumber } from "../../lib/statOptionRules";
 import { NumberField } from "../primitives/NumberField";
@@ -24,6 +25,15 @@ export default function StatOptionField({
 }) {
   const [reason, setReason] = useState<string | null>(null);
   const reject = (why: string) => (setReason(why), null);
+  useEffect(() => {
+    if (!reason) return;
+    const away = (e: FocusEvent) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && t.dataset.statOption && t.getAttribute("aria-label") !== label) setReason(null);
+    };
+    document.addEventListener("focusin", away);
+    return () => document.removeEventListener("focusin", away);
+  }, [reason, label]);
   const commit = (text: string): string | null => {
     if (text.trim() === "") {
       if (required) return reject("enter a number");
@@ -43,7 +53,7 @@ export default function StatOptionField({
   return (
     <>
       <NumberField
-        value={text} width={width} aria-label={label} disabled={disabled} step="any" aria-invalid={reason ? true : undefined}
+        value={text} width={width} aria-label={label} data-stat-option="1" disabled={disabled} step="any" aria-invalid={reason ? true : undefined}
         onFocus={inputProps.onFocus} onBlur={inputProps.onBlur} onKeyDown={inputProps.onKeyDown}
         onChange={(t) => (setReason(null), inputProps.onChange(t))}
       />

@@ -40,3 +40,7 @@ export const levelPercent = (level: number): number => {
   }
   return exact;
 };
+
+/** The Q-Q level FRACTION a typed percent means: `99.99 / 100` is 0.9998999999999999, so the quotient is rounded to
+ *  15 significant digits, which keeps a decimal the user typed (0.9999) the closest double to what they meant. */
+export const levelFraction = (percent: number): number => Number((percent / 100).toPrecision(15));

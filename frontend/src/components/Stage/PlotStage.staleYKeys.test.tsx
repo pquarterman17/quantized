@@ -2,7 +2,7 @@
 // workspace plot renders, it does not crash on the missing label ("Cannot read properties of undefined
 // (reading 'includes')", pass 27). `effectiveChannels` is the one reader every stage shares.
 
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -10,6 +10,9 @@ vi.hoisted(() => {
 });
 import { effectiveChannels } from "../../lib/plotdata";
 import type { DataStruct } from "../../lib/types";
+import { allYKeysStale } from "../../lib/channelIndex";
+import { parseWorkspace } from "../../lib/workspace";
+import { serializeWorkspace } from "../../lib/workspaceSerialize";
 import { useApp } from "../../store/useApp";
 import PlotStage from "./PlotStage";
 
@@ -50,5 +53,34 @@ describe("an out-of-range Y key", () => {
     const { container } = render(<PlotStage />);
     await new Promise((r) => setTimeout(r, 100)); // an uncaught render error fails the run
     expect(container.firstChild).not.toBeNull();
+  });
+});
+
+describe("a saved view whose only Y keys are gone (pass 28 U2)", () => {
+  const WHY = "The saved view's Y column no longer exists: pick a Y column to plot";
+
+  it("one predicate: effectiveChannels drops what allYKeysStale calls stale", () => {
+    for (const keys of [[1], [-1], [0.5], [1e9], [1, -1]]) {
+      expect(effectiveChannels(DATA, keys, null)).toEqual([]);
+      expect(allYKeysStale(keys, DATA.labels.length)).toBe(true);
+    }
+    for (const keys of [[0], [0, 7], [], null]) expect(allYKeysStale(keys, DATA.labels.length)).toBe(false);
+  });
+
+  it("opens from a .dwk with a message, and a valid key beside a bad one draws without it", async () => {
+    useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
+    useApp.getState().setYKeys([5]);
+    const st = useApp.getState();
+    const text = serializeWorkspace({ ...st, plotWindows: st.windowsForSave() });
+    useApp.setState(useApp.getInitialState(), true);
+    useApp.getState().loadWorkspace(parseWorkspace(text));
+    expect(useApp.getState().yKeys).toEqual([5]);
+    const { unmount } = render(<PlotStage />);
+    expect(await screen.findByText(WHY)).toBeInTheDocument();
+    unmount();
+    useApp.getState().setYKeys([5, 0]);
+    render(<PlotStage />);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByText(WHY)).toBeNull();
   });
 });

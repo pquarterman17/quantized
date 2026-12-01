@@ -104,7 +104,13 @@ def _distribution(
         edges = strip_edges(values, spec)
         if edges is not None:  # an explicit width: numpy's counts on exactly those edges
             counts = np.histogram(values, bins=edges)[0]
-            return {"edges": [float(e) for e in edges], "counts": [float(c) for c in counts]}
+            dist: dict[str, Any] = {
+                "edges": [float(e) for e in edges], "counts": [float(c) for c in counts]
+            }
+            below = int(np.count_nonzero(values < edges[0]))  # a start inside the data
+            if below:  # said, never silent: the screen's note reads it
+                dist["below_start"] = below
+            return dist
         h = histogram(values, bins=bins)
         return {"edges": h["edges"], "counts": h["counts"]}
     if kind == "box":
