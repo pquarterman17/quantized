@@ -134,7 +134,11 @@ export interface OriginFigure {
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
-  data_marks?: { kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number }[];
+  /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
+  data_marks?: {
+    kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;
+    head?: { length: number; angle: number; open: boolean };
+  }[];
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
    *  report `best_effort` with explicit omissions. */

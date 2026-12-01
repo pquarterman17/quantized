@@ -207,6 +207,16 @@
       "drawn": []
     },
     {
+      "name": "every plot became floating bars (data_marks): an empty plot under them, never the default view",
+      "dataset": "clean",
+      "figure": {"source_hint": "Clean", "curves": [], "data_marks": [{"kind": "rect", "x1": 0.6, "y1": 1, "x2": 1.4, "y2": 2}]},
+      "selection": null,
+      "stat": false,
+      "kind": "none",
+      "via": "empty",
+      "drawn": []
+    },
+    {
       "name": "a grouped bar_layout opens the Stat Stage bar chart: upright side-by-side columns",
       "dataset": "clean",
       "figure": {"source_hint": "Clean", "bar_layout": "grouped", "curves": [{"book": "Clean", "x": "A", "y": "B", "plotType": "column"}, {"book": "Clean", "x": "A", "y": "C", "plotType": "column"}]},
