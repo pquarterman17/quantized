@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
+import { belowStart, belowStartText } from "../../lib/statMarginalBelow";
 import { binStartRefusal, binWidthRefusal } from "../../lib/statOptionRules";
 import StatOptionField from "./StatOptionField";
 import { Checkbox } from "../primitives/Checkbox";
@@ -22,7 +23,7 @@ function Picker({ label, children, title }: { label: string; children: ReactNode
 }
 
 /** One axis's bin width and start: a start without a width is not a bin spec, so it is disabled until a width is set. */
-function AxisBins({ axis, spec, onChange }: { axis: "x" | "y"; spec: BinSpec | undefined; onChange: (s: BinSpec | undefined) => void }) {
+function AxisBins({ axis, spec, below, onChange }: { axis: "x" | "y"; spec: BinSpec | undefined; below: number; onChange: (s: BinSpec | undefined) => void }) {
   return (
     <>
       <Picker label={`${axis} bin width`} title={`Bins of one fixed width on ${axis}, instead of the bin rule (blank: the rule)`}>
@@ -37,6 +38,7 @@ function AxisBins({ axis, spec, onChange }: { axis: "x" | "y"; spec: BinSpec | u
           onValue={(s) => spec && onChange({ width: spec.width, ...(s != null ? { start: s } : {}) })}
         />
       </Picker>
+      {below > 0 && <span role="note" data-testid={`${axis}-below-start`} style={{ fontSize: 10 }}>{belowStartText(axis, below)}</span>}
     </>
   );
 }
@@ -44,10 +46,11 @@ function AxisBins({ axis, spec, onChange }: { axis: "x" | "y"; spec: BinSpec | u
 /** The marginal plot's bin width per axis (histogram strips only; the bin rule stays the default). */
 export function MarginalBinControls({ st }: { st: StatStageState }) {
   const e = st.dist2.extra;
+  const wire = st.draw?.mode === "marginal" ? st.draw.wire : null; // the settled draw's own count, the status line's too
   return (
     <>
-      <AxisBins axis="x" spec={e.binX} onChange={(binX) => st.setDist2Extra({ binX })} />
-      <AxisBins axis="y" spec={e.binY} onChange={(binY) => st.setDist2Extra({ binY })} />
+      <AxisBins axis="x" spec={e.binX} below={wire && e.binX ? belowStart(wire, "x") : 0} onChange={(binX) => st.setDist2Extra({ binX })} />
+      <AxisBins axis="y" spec={e.binY} below={wire && e.binY ? belowStart(wire, "y") : 0} onChange={(binY) => st.setDist2Extra({ binY })} />
     </>
   );
 }
