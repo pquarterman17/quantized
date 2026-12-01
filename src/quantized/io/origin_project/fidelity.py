@@ -119,7 +119,8 @@ def _source_resolves(fig: dict[str, Any], sources: tuple[str, ...]) -> bool:
 
 
 def _filter_reason(fig: dict[str, Any], sources: tuple[str, ...]) -> str | None:
-    if fig.get("curves") or fig.get("map") or fig.get("ternary") or fig.get("curve_sheet_omitted"):
+    drawn = fig.get("curves") or fig.get("map") or fig.get("ternary") or fig.get("data_marks")
+    if drawn or fig.get("curve_sheet_omitted"):  # data_marks: floating bars / arrows (F-233)
         return None
     if _source_resolves(fig, sources):
         # A layer whose curves were all left out is a real user
