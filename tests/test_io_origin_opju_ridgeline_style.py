@@ -206,13 +206,41 @@ def test_plot_type_prefix_reads_an_unwalkable_tail() -> None:
     assert rowless_kind("x_not_a_column", None, b, 0) == "ridgeline"
     assert rowless_kind("", None, b, 0) is None  # only a record with no X column
     assert plot_type_prefix(b"\x00\x00", 0) is None  # a stream broken before the type reads nothing
-    # NEG: 206 is shared by box, violin, half / split violin and paired, 219 by a histogram
-    # and a marginal strip; the type byte alone would guess the kind, so the prefix gives none
-    # (`soil deep` Graph1, a violin page, stays omitted rather than drawn as boxes)
-    for shared in (206, 219):
-        unwalkable = _stream(shared, b"\x00\x00")
-        assert plot_type_prefix(unwalkable, 0) is not None
-        assert rowless_kind("x_not_a_column", None, unwalkable, 0) is None
+    # 206 gives the row-less kind; its box / violin / strip is the page template's next
+    # (opju_stat_plots fails closed to box_kind_not_decoded when the template names none)
+    assert rowless_kind("x_not_a_column", None, _stream(206, b"\x00\x00"), 0) == "box"
+    # NEG: 219 is shared by a histogram and a marginal strip and no evidence covers a
+    # prefix-read 219, so its prefix gives nothing
+    unwalkable_219 = _stream(219, b"\x00\x00")
+    assert plot_type_prefix(unwalkable_219, 0) is not None
+    assert rowless_kind("x_not_a_column", None, unwalkable_219, 0) is None
+
+
+@pytest.mark.realdata
+def test_realdata_an_unwalkable_violin_page_draws_violins() -> None:
+    """``soil deep`` Graph1 (public corpus): its first plot's record is unwalkable, so main
+    omitted all three plots (``x_not_a_column``). Through the FULL import (template step
+    included) they now draw as violins A, B, C, which is what Origin's saved preview draws;
+    read through ``tools/plot_corpus/score_import.import_specimen``, the real import path."""
+    import sys
+
+    from origin_corpus import origin_corpus_dir
+
+    root = origin_corpus_dir()
+    hits = sorted(root.rglob("soil deep.opju")) if root is not None else []
+    if not hits:
+        pytest.skip("soil deep.opju not present")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "plot_corpus"))
+    from score_import import import_specimen
+
+    _books, figs, _fid = import_specimen(hits[0])
+    (g1,) = [f for f in figs if f.get("name") == "Graph1"]
+    assert [(c["y"], c["plotType"]) for c in g1["curves"]] == [
+        ("A", "violin"),
+        ("B", "violin"),
+        ("C", "violin"),
+    ]
+    assert not g1.get("curve_sheet_omitted")
 
 
 @pytest.mark.realdata
