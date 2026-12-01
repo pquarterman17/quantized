@@ -26,7 +26,12 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
-from quantized.calc.statplots_qq import band_edges, check_qq_options, reference_line
+from quantized.calc.statplots_qq import (
+    band_edges,
+    check_qq_options,
+    line_r_squared,
+    reference_line,
+)
 
 __all__ = [
     "ERROR_BAR_KINDS",
@@ -254,7 +259,8 @@ def qq_plot(
     Opt-in (``calc.statplots_qq``): ``line`` picks the reference line (``ls`` as
     above, ``quartile`` or ``moment``) and ``band`` adds a pointwise confidence
     band at ``level`` (``order`` statistics, or Origin's normal-theory ``wald``);
-    the response then carries ``line`` and ``band`` (absent by default).
+    the response then carries ``line`` and ``band`` (absent by default). ``r_squared`` is
+    always that of the line the response carries (``slope`` / ``intercept``).
     """
     check_qq_options(dist, line, band, level)
     v = _finite(data)
@@ -265,6 +271,8 @@ def qq_plot(
         # A name like 'kstest' resolves to a plain function, not a distribution;
         # it would otherwise blow up on rv.ppf(...) with AttributeError -> 500.
         raise ValueError(f"unknown distribution '{dist}'")
+    if band is not None and float(np.ptp(v)) == 0.0:
+        raise ValueError(f"the sample has no spread (every value is {float(v[0]):g})")
     ordered = np.sort(v)
     theo = np.asarray(rv.ppf(_blom_positions(v.size)), dtype=float)
     slope, intercept, r, _, _ = sps.linregress(theo, ordered)
@@ -280,6 +288,7 @@ def qq_plot(
     if line != "ls":
         out["slope"], out["intercept"] = reference_line(theo, ordered, rv, line)
         out["line"] = line
+        out["r_squared"] = line_r_squared(theo, ordered, out["slope"], out["intercept"])
     if band is not None:
         lower, upper, axis = band_edges(
             theo, ordered, rv, out["slope"], out["intercept"], band, level
