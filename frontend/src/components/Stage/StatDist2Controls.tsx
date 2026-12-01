@@ -14,6 +14,7 @@ import { Select } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
+import { binRuleScope } from "./statBinRule";
 import { marginalXCol } from "./statDist2Draw";
 import { MarginalBinControls, RidgeStyleControls } from "./StatDist2ExtraControls";
 import BandwidthPicker from "./StatBandwidth";
@@ -21,9 +22,9 @@ import StatFacetPicker from "./StatFacetPicker";
 import { BIN_RULES } from "./useStatStage";
 import type { StatStageState } from "./useStatStageTypes";
 
-function Picker({ label, children }: { label: string; children: ReactNode }) {
+function Picker({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
+    <label title={title} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
       {label}
       {children}
     </label>
@@ -71,6 +72,7 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
   const channels = st.columns.map((c) => ({ value: String(c.index), label: c.label }));
   const xCol = marginalXCol(st.histCols, st.columns.length);
   const d = st.dist2;
+  const rule = binRuleScope(d.extra);
   const split = d.marginalSplit && st.groupCol != null;
   // a column read as levels (one colour / size each) is marked; the rest are a magnitude on a gradient
   const numeric = [NONE, ...channels.map((c) => (st.levelCols?.includes(Number(c.value)) ? { ...c, label: `${c.label} ${statLevelColumn}` } : c))];
@@ -92,8 +94,8 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
         <SegmentedControl options={KINDS} value={d.marginal} onChange={(k) => st.setDist2({ marginal: k })} />
       </Picker>
       {d.marginal === "histogram" && (
-        <Picker label="bins">
-          <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} onChange={(e) => st.setBins(e.target.value)} />
+        <Picker label={rule.label} title={rule.title}>
+          <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} disabled={rule.disabled} onChange={(e) => st.setBins(e.target.value)} />
         </Picker>
       )}
       {d.marginal === "histogram" && <MarginalBinControls st={st} />}

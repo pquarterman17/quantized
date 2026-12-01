@@ -30,6 +30,8 @@ export interface RidgelineDraw {
   /** Facet grids: the tallest density over every panel (one shared scale), else this panel's own. */
   sharedMax?: number;
   valueLabel: string;
+  /** False: draw no x title (a facet grid draws one for all its panels, `statFacetRidge`). */
+  xTitle?: boolean;
   /** Opt-in (`lib/statDist2Extra`): palette entries replaced by index, and a legend of the ridges. */
   colors?: (string | null)[];
   legend?: boolean;
@@ -65,7 +67,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
   const [y0, y1] = geo.y_domain;
   const sx = (v: number) => rect.x + ((v - x0) / (x1 - x0)) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - y0) / (y1 - y0)) * rect.h;
-  drawNumericXAxis(ctx, rect, geo.domain, d.valueLabel, ink, muted);
+  drawNumericXAxis(ctx, rect, geo.domain, d.xTitle === false ? "" : d.valueLabel, ink, muted);
 
   ctx.font = "10px 'JetBrains Mono', monospace";
   ctx.fillStyle = muted;

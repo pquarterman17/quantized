@@ -156,3 +156,50 @@ describe("marginal bin width and start fields", () => {
     expect(screen.queryByText('"x1" is not a number')).toBeNull(); // the start field's own reason clears on its accepted commit
   });
 });
+
+describe("a refusal's reason goes when the field holds its valid value again (wave 34 C6)", () => {
+  it("an Enter refusal's reason clears when focus leaves the field, switching Count to Sum of included", async () => {
+    load(PARETO, { mode: "pareto", dist2Extra: { paretoCutoff: 50 } });
+    render(<StatStage />);
+    const pct = await screen.findByRole("textbox", { name: "reference percent" });
+    await enter(pct, "150");
+    expect(screen.getByRole("alert")).toHaveTextContent("150: the reference must be strictly between 0 and 100 %");
+    expect(pct).toHaveValue("50"); // snapped back, still focused: #1364's rule keeps the reason for now
+    await userEvent.click(screen.getByText("Sum of"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(useApp.getState().statPicks.dist2Extra?.paretoCutoff).toBe(50);
+  });
+  it("a refusal made by the blur itself keeps its reason (nothing has shown it yet)", async () => {
+    load(PARETO, { mode: "pareto", dist2Extra: { paretoCutoff: 50 } });
+    render(<StatStage />);
+    const pct = await screen.findByRole("textbox", { name: "reference percent" });
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "150");
+    await userEvent.tab();
+    expect(await screen.findByRole("alert")).toHaveTextContent("150:");
+  });
+});
+
+describe("marginal bins rule follows the widths set through the real fields (wave 34 U2)", () => {
+  function Toolbar() {
+    const st = useStatStage({
+      active: useActiveDataset(), yKeys: null, xKey: null, seriesOrder: null, seed: null,
+      onSeedConsumed: () => {}, picks: useApp((s) => s.statPicks), onPicksChange: setStatPicks,
+    });
+    return <StatDist2Controls st={st} />;
+  }
+  it("x width: the rule is y's; both widths: disabled; clearing one: back to one axis", async () => {
+    load(MARG, { mode: "marginal", marginal: "histogram", histCols: [0], bins: "sturges" });
+    render(<Toolbar />);
+    expect(screen.getByLabelText("bins")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("x bin width"), { target: { value: "2" } });
+    fireEvent.blur(screen.getByLabelText("x bin width"));
+    expect(await screen.findByLabelText("bins (y only)")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("y bin width"), { target: { value: "1" } });
+    fireEvent.blur(screen.getByLabelText("y bin width"));
+    await waitFor(() => expect(screen.getByLabelText("bins")).toBeDisabled());
+    fireEvent.change(screen.getByLabelText("x bin width"), { target: { value: "" } });
+    fireEvent.blur(screen.getByLabelText("x bin width"));
+    expect(await screen.findByLabelText("bins (x only)")).toBeEnabled();
+  });
+});

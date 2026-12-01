@@ -15,8 +15,8 @@ export function drawQQ(
   muted: string,
 ) {
   if (!d.theo.length) return;
-  // the line runs the whole padded theoretical axis, as it always has on screen
-  const g = qqGeometry({ ...d, span: finiteDomain([d.theo]) });
+  // the line runs the data's theoretical range (the first to the last quantile), as the export's does
+  const g = qqGeometry(d);
   const all = [g.points, g.line, ...(g.lower && g.upper ? [g.lower, g.upper] : [])].flat();
   const xDomain = finiteDomain([all.map((v) => v[0])]);
   const yDomain = finiteDomain([all.map((v) => v[1])]);
