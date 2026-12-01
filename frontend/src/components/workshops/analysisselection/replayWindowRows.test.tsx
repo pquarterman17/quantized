@@ -217,11 +217,40 @@ describe("one freshness state in the result dialog (pass 29 C2)", () => {
     expect(openButton()).toBeEnabled();
   });
 
+  it("a change OUTSIDE the window reads Current (the output reads only its window), INSIDE reads Out of date, like the replay", async () => {
+    const result = await saved();
+    const mark = { staleDatasets: [result.outputs[0]!.datasetId] }; // the recalc engine's mark for any source change
+    useApp.setState({ openAnalysisResultId: result.id });
+    render(<AnalysisResultPanel />);
+    for (const outside of [() => useApp.getState().toggleRowExcluded("d1", 2), () => rowsFilter(5), () => editRow(2)]) {
+      useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === "d1" ? SHEET : d)), ...mark }));
+      outside();
+      useApp.setState(mark);
+      await waitFor(() => expect(status()).toBe("Current"));
+      expect(tabs()).not.toContain("Diagnostics (");
+      expect(goButton()).toBeEnabled();
+      expect(openButton()).toBeEnabled();
+    }
+    // A saved file reopened with the persisted stale flag reads the same way.
+    useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === "d1" ? SHEET : d)), ...mark, analysisResults: [{ ...result, stale: true }] }));
+    editRow(2);
+    await waitFor(() => expect(status()).toBe("Current"));
+    for (const inside of [() => useApp.getState().toggleRowExcluded("d1", 15), () => rowsFilter(12), () => editRow(20)]) {
+      useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === "d1" ? SHEET : d)), analysisResults: [result], ...mark }));
+      inside();
+      useApp.setState(mark);
+      await waitFor(() => expect(status()).toBe("Out of date"));
+      expect(tabs()).toContain("Diagnostics (1)");
+      expect(goButton()).toBeDisabled();
+      expect(openButton()).toBeDisabled();
+    }
+  });
+
   it("a source that really changed stays Out of date", async () => {
     const result = await saved();
     useApp.setState({ openAnalysisResultId: result.id });
     render(<AnalysisResultPanel />);
-    editRow(2);
+    editRow(20); // inside the window
     useApp.setState({ staleDatasets: [result.outputs[0]!.datasetId] }); // the recalc engine's mark for an edited source
     await waitFor(() => expect(status()).toBe("Out of date"));
     expect(tabs()).toContain("Diagnostics (1)");
