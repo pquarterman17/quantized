@@ -1,7 +1,7 @@
 {
   "name": "quantized-frontend",
   "private": true,
-  "version": "0.46.0-rc2",
+  "version": "0.46.0-rc3",
   "type": "module",
   "scripts": {
     "dev": "vite",

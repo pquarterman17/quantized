@@ -2409,7 +2409,7 @@ dependencies = [
 
 [[package]]
 name = "quantized-shell"
-version = "0.46.0-rc2"
+version = "0.46.0-rc3"
 dependencies = [
  "getrandom 0.4.3",
  "serde",

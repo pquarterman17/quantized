@@ -6,6 +6,73 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.46.0-rc3] - 2026-12-01
+
+This release covers PRs #1323-#1367: more Origin pages read on import (half violin, paired, ternary contour, marginal histogram, ridgeline, Q-Q and Pareto), new Pareto, Q-Q, marginal and ridgeline options on the Stat plots, ranges that follow row edits and can be dragged on the plot, an X window for Time series and Fit model results, each window's Origin page saved with the workspace, and hold control for global fits. It also fixes a run of wrong values and stale results found by acceptance passes 23-28.
+
+**Workspace files.** v0.46.0-rc2 reads and writes `.dwk` version 9. This build writes version 10, but only when the workspace uses a feature that needs it: picked rows in a recorded range, a saved box on a plain map, a Time series or Fit model result that read an X window, the marginal bin width, the ridgeline colours, legend and x title, the Q-Q options, or the Pareto mode and its options. Any other workspace is still written as version 9. rc2 refuses a version 10 file as too new rather than silently losing those features. Each window's saved Origin page layout is the one exception: rc2 opens such a file and drops the saved page layouts, so those windows reopen on the per-channel stack of their first sheet.
+
+### Added
+
+**Origin import**
+
+- **More Stat plots read from `.opju` files** (#1323, #1332, #1334, #1347, #1350, #1353, #1354, #1357, #1361)
+  - Half violin and paired (before and after) pages open as the matching Stat plot. A paired page needs exactly two columns.
+  - Scatter with marginal histograms opens as a marginal plot, with Origin's bin widths and axis titles when the file proves them.
+  - Ridgeline pages open as a ridgeline, one ridge per plotted column. CDF pages carry their plot and axis titles, and a CDF page with its legend hidden stays hidden.
+  - Normal Q-Q pages open as a Q-Q plot with Origin's reference line, confidence band, level and plot title.
+  - Pareto pages open as a Pareto chart, with the plot title, the right axis title and the table when the file proves them.
+- **Ternary contour maps** (#1324): a ternary map (contour) opens the Ternary workshop on the three composition columns, coloured by the value column and drawn as filled contour. Any other shape stays left out.
+- **Left out on purpose** (#1323, #1324, #1334, #1354): the lollipop and the stacked histogram, because the file does not prove the figure and a mapping would draw a picture Origin does not; the split violin, which Origin draws as a full violin per column so no split is recorded; and the polar map, which keeps importing as an exact matrix heatmap because its radius is not a pole figure.
+
+**Stat plots**
+
+- **Pareto mode** (#1349, #1352, #1356, #1357): pick a category column and count its rows or sum a value column. Bars are sorted descending with a cumulative-percent line on a right axis and an optional Count / Percent / Cum % table. An opt-in cut-off reference (default 80 %) and a right axis title are available. Export to PDF, SVG and PNG draws the same chart, and the Stat Export button has a format choice.
+- **Q-Q options** (#1353, #1361, #1363): put the theoretical quantiles or the sample on X; draw the least-squares, quartile or mean-and-SD line; add a confidence band at a chosen level, by order statistics or by normal theory.
+- **Marginal bin width and ridgeline styling** (#1350, #1364): a fixed bin width and start for each marginal strip (points below a start are counted and reported), and per-ridge colours, a legend and an x title on ridgelines. Option fields refuse out-of-range values and say why.
+- **Text category columns may have blanks** (#1354, #1363): a text column shorter than the sheet is offered as a category, facet or significance group; rows with no category are left out and counted.
+- **Category insets** (#1326, #1338): box, violin and bar insets can window a run of whole categories, and the Stat toolbar has an inset button.
+
+**Ranges**
+
+- **Drag a range's edge on the plot** (#1341, #1342): the focused tool's X range lines can be grabbed and moved, with the same checks as typing, a status line saying what moved and an "Undo edge move" button.
+- **Subset range in more tools** (#1329, #1343): Fit Y by X, Fit model, Variability, Tabulate and Time series get the shared range section. Fit model can take an X range on one chosen continuous predictor.
+- **Saved results record the rows they read** (#1328, #1337, #1343): picked rows are kept, a Time series or Fit model result read over an X window can be saved and reopened, and Curve Fit reopens on its saved picked rows.
+- **X-window outputs as worksheets** (#1366, #1367): Time series "Add as worksheet" and Fit model "Save as worksheet" now work under an X window, and "Open in Time series" and "Open in Fit model" reopen the tool on the recorded window.
+
+**Windows and workspaces**
+
+- **Each window's Origin page is kept and saved** (#1336, #1344): a window showing a multi-layer Origin graph keeps its page across focus switches and across save and open. A page that cannot come back leaves the window on its stack and says why.
+- **Plain-map box and polygon** (#1340): a box drawn on a plain map can be saved under ROI cuts > Saved ROIs, and a drawn polygon is recorded in a captured selection with every vertex.
+- **Library figure counts** (#1339): a collapsed folder or workbook row holding Origin graph pages shows a "figures: N" button that opens the rows down to the pages.
+
+**Fitting and analysis**
+
+- **Hold control in global fits** (#1346, #1351): a Hold column in the shared parameter table, a refusal when a free parameter has min equal to max, and a "did not converge" message that gives the optimizer's reason and the parameters that ended on a bound.
+- **Wavelet denoise** (#1327): the threshold rule list offers `sqtwolog` (Origin's rule, needs the origin-periodic edge extension).
+
+### Changed
+
+- **Legends follow the legend setting** (#1326): the split histogram, split violin, paired and lollipop legends draw only while the plot's legend is on, on screen and in export.
+- **Row edits keep ranges and saved fits in step** (#1328, #1331, #1348): inserting or deleting rows shifts every tool's range, including parked tools, saved fits and saved results. Undo and redo restore the ranges, and a drawn Curve Fit curve stays drawn across a row edit.
+- **Savitzky-Golay windows longer than the data are refused** (#1333), in smoothing, macros, SIMS and hysteresis pre-smoothing.
+- **Corrections half-window** (#1352): the field is labelled "Half-window" and shows its full window beside it.
+- **Development tools updated** (#1358-#1360): the CodeQL action, frontend npm minor and patch updates, httpx 0.29 and platformdirs.
+
+### Fixed
+
+- **Wrong or stale results**
+  - A saved Peaks result stays fresh across a row edit outside its rows (#1348).
+  - Compare datasets withholds its verdict when a fit did not converge, instead of reporting p = 1 (#1348).
+  - A held shared parameter whose typed starts differ between datasets is refused instead of holding their mean (#1351).
+  - "Ended on a bound" is judged on the parameter's own scale (#1351).
+  - Q-Q R-squared is that of the line drawn, a Q-Q band on a constant sample is refused, and a Pareto total past the float limit is refused (#1363).
+- **Fits:** the InvsPoly start search is faster with identical fits, for example 24.6 s to 5.0 s on one smooth shape (#1335) and about 1.8 times faster again per start (#1365). A global fit mixing registry and equation models also tries the catalogue start (#1325).
+- **Formulas:** a space before the bracket in `fit (...)` no longer skips the fit-reference refusal (#1333), and a `fit()` call in an untaken branch is refused (#1327).
+- **Windows:** an Origin graph window lost its panels when another window took focus, and opening it again made a second window (#1336, #1342).
+- **Stat:** the Pareto export no longer fails under the theme's colours, and "Sum of" no longer lists text columns (#1352); an inset window stays with its Stat kind (#1338, #1342); a saved view whose Y column no longer exists says so instead of drawing nothing, and a stale Y key no longer crashes the plot (#1361, #1364).
+- **Origin import:** a Pareto page opens from the Library instead of doing nothing on double-click (#1356), and a ridgeline page no longer imports with every curve left out (#1334).
+
 ## [0.46.0-rc2] - 2026-11-30
 
 This release covers PRs #1160-#1321: a subset range for Curve Fit and every analysis family, per-panel row windows, preset bars on every tool, more Origin plot types and fit sessions read on import, categorical colour and levels and a magnifier inset on statistics plots, interactions on turned plots, and a desktop installer that now carries the analysis extras. It also fixes several wrong values found by acceptance passes 8-22.
