@@ -49,8 +49,6 @@ export interface QQGeometryInput {
   /** `axis: "sample"` (Origin's vertical interval): the edges are on the theoretical axis, at each sample value. */
   band?: { lower: number[]; upper: number[]; axis?: string } | null;
   orientation?: "data";
-  /** The theoretical-quantile extent of the reference line; absent = the points' own (the export's). */
-  span?: [number, number];
 }
 export type Vertex = [number, number];
 export interface QQGeometry {
@@ -63,7 +61,7 @@ export interface QQGeometry {
 /** Vertices of the points, the reference line (smallest to largest theoretical quantile) and the band
  *  edges, in plot (x, y) order; `orientation: "data"` swaps every vertex. */
 export function qqGeometry(d: QQGeometryInput): QQGeometry {
-  const [t0, t1] = d.span ?? [Math.min(...d.theo), Math.max(...d.theo)];
+  const [t0, t1] = [Math.min(...d.theo), Math.max(...d.theo)]; // the line spans the data's theoretical range, as the export's
   const swap = d.orientation === "data";
   const v = (x: number, y: number): Vertex => (swap ? [y, x] : [x, y]);
   const g: QQGeometry = {
