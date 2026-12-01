@@ -2,8 +2,16 @@
 // "Compare Datasets"): the extra-sum-of-squares F-test of a shared-parameter
 // model against separate per-series fits, with each model's RSS / dof / AICc.
 
+import { Fragment } from "react";
+
 import { fmtNum as fmt } from "../../../lib/format";
 import type { DatasetCompareResult as Comparison } from "../../../lib/api/globalFit";
+
+/** One fit's own warnings, minus the ones the headline already repeats as "<tag> fit: <text>". */
+function fitWarnings(c: Comparison, tag: "shared" | "separate"): string[] {
+  const top = c.warnings ?? [];
+  return (c[tag === "shared" ? "sharedFit" : "separateFit"]?.warnings ?? []).filter((w) => !top.includes(`${tag} fit: ${w}`));
+}
 
 export default function DatasetCompareResult({ comparison }: { comparison: Comparison | null }) {
   if (!comparison) return null;
@@ -11,7 +19,8 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
   const separateWins = comparison.conclusion === "separate";
   // The subject is what THIS run tested, read from the result itself.
   // A warned (stalled) fit makes the F-test a number about a failed fit, not a result: the verdict and the test are withheld.
-  const withheld = !!comparison.warnings?.length;
+  // A fit that stopped short (exit flag 0) is just as much a failed fit as a stalled one.
+  const withheld = !!comparison.warnings?.length || comparison.sharedFit?.exitFlag === 0 || comparison.separateFit?.exitFlag === 0;
   const what = comparison.sharedParams.length === comparison.paramNames.length ? "all parameters" : comparison.sharedParams.join(", ");
   return (
     <div style={{ marginTop: 10 }} role="group" aria-label="Dataset comparison">
@@ -45,14 +54,26 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
             ["separate", separate],
           ].map(([name, m]) => {
             const row = m as Comparison["shared"];
+            const own = fitWarnings(comparison, name as "shared" | "separate");
             return (
-              <tr key={name as string}>
-                <td>{name as string}</td>
-                <td>{fmt(row.rss)}</td>
-                <td>{row.df}</td>
-                <td>{row.nParams}</td>
-                <td>{fmt(row.aicc)}</td>
-              </tr>
+              <Fragment key={name as string}>
+                <tr>
+                  <td>{name as string}</td>
+                  <td>{fmt(row.rss)}</td>
+                  <td>{row.df}</td>
+                  <td>{row.nParams}</td>
+                  <td>{fmt(row.aicc)}</td>
+                </tr>
+                {own.length ? (
+                  <tr>
+                    <td colSpan={5} className="qzk-ds-meta qzk-msg" role="alert" aria-label={`${name as string} fit warnings`} style={{ color: "var(--danger)" }}>
+                      {own.map((w) => (
+                        <div key={w}>{w}</div>
+                      ))}
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
             );
           })}
         </tbody>

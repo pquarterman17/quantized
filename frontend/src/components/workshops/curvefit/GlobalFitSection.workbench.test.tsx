@@ -110,4 +110,26 @@ describe("GlobalFitSection dataset comparison", () => {
     const group = await screen.findByRole("group", { name: "Dataset comparison" });
     expect(within(group).queryByRole("alert")).toBeNull();
   });
+
+  it("a held comparison whose shared fit stopped short shows that fit's warning next to it (real panel, request carries the hold)", async () => {
+    const stop = "optimizer stopped: Maximum number of iterations has been exceeded";
+    const cmp: DatasetCompareResult = {
+      test: { F: 12.5, dfNum: 1, dfDen: 10, p: 0.002 },
+      shared: { rss: 30, n: 6, nParams: 1, df: 5, aic: 1, aicc: 2, bic: 3 },
+      separate: { rss: 10, n: 6, nParams: 2, df: 4, aic: 0, aicc: 1, bic: 2 },
+      sharedParams: ["m"], conclusion: "separate", paramNames: ["m", "b"],
+      sharedFit: { exitFlag: 0, warnings: [stop] }, separateFit: { exitFlag: 1, warnings: [] },
+    };
+    vi.mocked(compareDatasetsJob).mockResolvedValue({ job_id: "c3" });
+    vi.mocked(pollJob).mockResolvedValue(cmp);
+    render(<GlobalFitSection model={MODEL} />);
+    fireEvent.click(screen.getByLabelText("Hold b fixed"));
+    fireEvent.click(screen.getByRole("button", { name: "Compare datasets" }));
+    const group = await screen.findByRole("group", { name: "Dataset comparison" });
+    expect(vi.mocked(compareDatasetsJob).mock.calls[0][0].fixed).toEqual([false, true]);
+    expect(within(group).getByRole("alert", { name: "shared fit warnings" })).toHaveTextContent(stop);
+    expect(within(group).queryByRole("alert", { name: "separate fit warnings" })).toBeNull();
+    expect(within(group).getByText(/No verdict/)).toBeInTheDocument();
+    expect(within(group).queryByText(/Reject one shared value/)).toBeNull();
+  });
 });

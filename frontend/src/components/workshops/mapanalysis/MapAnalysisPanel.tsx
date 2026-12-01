@@ -8,6 +8,8 @@ import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
+import ReopenBanner from "../resultcommit/ReopenBanner";
+import { useReopenScope } from "../resultcommit/useReopenSession";
 import type { MapAnalysisMode } from "./mapAnalysisForm";
 import { useMapAnalysis, type MapAnalysisState } from "./useMapAnalysis";
 
@@ -106,6 +108,7 @@ function MapAnalysisBody() {
   const opts = m.columns.map((c) => ({ value: String(c.index), label: c.label }));
   return (
     <ToolWindow id="map-analysis" title="Map analysis" width={340} onClose={() => hide("map-analysis")}>
+      <ReopenBanner tool="map-analysis" />
       {!m.isMap ? (
         <>
           <div className="qzk-helptext">Select a 2-D map (an RSM, contour or image map) to find and fit its peaks or integrate a region.</div>
@@ -158,5 +161,5 @@ function MapAnalysisBody() {
 }
 
 export default function MapAnalysisPanel() {
-  return <MapAnalysisBody />;
+  return <MapAnalysisBody key={useReopenScope("map-analysis")} />;
 }

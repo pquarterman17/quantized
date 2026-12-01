@@ -25,10 +25,11 @@ import { useToolReopen } from "./toolReopen";
 import { guardRecordedChannels, planRecordedChannels, recordedChannels } from "./toolReopenChannels";
 import { guardRecordedTransform } from "./toolReopenTransform";
 import { guardRecordedPicks } from "./toolReopenPicks";
+import { guardRecordedMap, restoreRecordedPolygon } from "./toolReopenMap";
 import { endSessionWhenClosed } from "./toolReopenWatch";
 import { useApp } from "./useApp";
 
-const EXTRAS: readonly string[] = ["surface-fit", "optical-gap", "ellipse-fit", "curve-measure", "math-extras"] satisfies AnalysisExtra[];
+const EXTRAS: readonly string[] = ["surface-fit", "optical-gap", "ellipse-fit", "curve-measure", "math-extras", "map-analysis"] satisfies AnalysisExtra[];
 
 /** Tools that run on the ACTIVE dataset's plotted X/Y (the batch tools in every picked dataset; the Magnetometry tabs): reopening plots the recorded channels. */
 const CHANNEL_TOOLS: readonly string[] = ["peak-batch", "peak-batch-integrate", "peak-align", "mag-normalization", "mag-demag", "curie-weiss", "mag-background", "hysteresis-background"];
@@ -82,7 +83,7 @@ function openPlannedResult(resultId: string): boolean {
     return false;
   }
   const plannedSource = planned.sourceId ? app.datasets.find((dataset) => dataset.id === planned.sourceId) : undefined;
-  const plan = guardRecordedTransform(guardRecordedChannels(guardRecordedPicks(planned, plannedSource), plannedSource), app.datasets);
+  const plan = guardRecordedTransform(guardRecordedChannels(guardRecordedMap(guardRecordedPicks(planned, plannedSource), plannedSource), plannedSource), app.datasets);
   // A batch tool runs on the plotted channels: plot the recorded ones, or say they moved.
   const source = plan.sourceId ? app.datasets.find((dataset) => dataset.id === plan.sourceId) : undefined;
   const channels = CHANNEL_TOOLS.includes(plan.tool) && source && plan.seed
@@ -158,6 +159,8 @@ function openPlannedResult(resultId: string): boolean {
   } else if (plan.tool === "spin-asymmetry") {
     app.setReflectivityOpen(true);
   } else if (EXTRAS.includes(plan.tool)) {
+    // Map analysis: the recorded polygon becomes the working polygon (only when the map check passed).
+    if (restoreRecordedPolygon(plan)) useApp.getState().setStageTab("map");
     useAnalysisExtras.getState().show(plan.tool as AnalysisExtra);
   }
   endSessionWhenClosed(plan.tool, () => isToolOpen(plan.tool));

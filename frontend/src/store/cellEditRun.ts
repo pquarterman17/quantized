@@ -53,7 +53,7 @@ import { lit } from "../lib/macro";
 import { dropRows, insertBlanks, padRows, patchCell, shiftForDelete, shiftForInsert } from "../lib/rowShift";
 import { computeFormulasIncremental } from "../lib/formulaIncremental";
 import { asAlreadyComputed } from "../lib/formulaInputs";
-import { overlaysAfterRowEdit, rememberRowEditCurves } from "./rowEditOverlay";
+import { droppedCurveNote, overlaysAfterRowEdit, rememberRowEditCurves } from "./rowEditOverlay";
 import { restampAfterRowEdit, restampBeforeRowEdit } from "./recordedRefRestamp";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { noteCellEdit } from "../lib/api/datasetCache";
@@ -286,6 +286,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       shiftRowRangesForDelete(id, deleted);
       restampAfterRowEdit(ds, refs);
       rememberRowEditCurves(ds, wasCurve, get());
+      const dropped = droppedCurveNote(wasCurve, ds, edit);
+      if (dropped) get().setStatus(dropped, "warn");
       get().recordMacro(`Delete ${deleted.size} row(s) from ${ds.name}`, `qz.deleteRows(${lit(ds.name)}, ${deleted.size})`);
       get().touchDataset(id);
     },

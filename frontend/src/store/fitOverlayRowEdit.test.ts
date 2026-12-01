@@ -69,9 +69,28 @@ describe("a drawn Curve Fit stays drawn when rows above it are deleted (U1)", ()
     expect(shown()!.y).toHaveLength(63);
   });
 
-  it("a fitted row deleted inside the fit clears the curve (the fit is not replayed on other rows)", () => {
+  it("a fitted row deleted inside the fit clears the curve, says why, and undo draws it again (the fit is never replayed on other rows)", () => {
     useApp.getState().deleteRows("d", [20]);
     expect(shown()).toBeNull();
+    expect(useApp.getState().status).toBe(
+      'Curve Fit curve on "s.csv" cleared: rows it fitted were deleted; fit again to redraw it (undo brings the rows and the curve back)',
+    );
+    expect(useApp.getState().statusWarn).toBe(useApp.getState().status);
+    expect(useApp.getState().datasets[0].fitSpec!.rowIds).toEqual(fitted); // the record is untouched: no silent refit
+    useApp.getState().undo();
+    expect(useApp.getState().datasets[0].data.time).toHaveLength(N);
+    expect(drawnX()).toEqual(fitted);
+    useApp.getState().redo();
+    expect(shown()).toBeNull();
+  });
+
+  it("no reason is given when the curve is kept, when none was drawn, or for a delete outside the fitted rows", () => {
+    useApp.getState().deleteRows("d", [0]);
+    expect(shown()).not.toBeNull();
+    expect(useApp.getState().status).not.toMatch(/cleared/);
+    useApp.setState({ fitOverlay: null, status: "" });
+    useApp.getState().deleteRows("d", [10]);
+    expect(useApp.getState().status).not.toMatch(/Curve Fit curve/);
   });
 
   it("a curve of another worksheet is left alone, and a fit-less curve is cleared as before", () => {
