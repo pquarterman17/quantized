@@ -8,6 +8,7 @@ changed against the family's control.
 
 from __future__ import annotations
 
+import hashlib
 import shlex
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,25 @@ from typing import Any
 from origin_oracle import read_graph
 from variant_data import build_sheet
 from variant_types import Family, Read, Variant
+
+# Named controls that run through the same format-tree apply as the variants they
+# control (applying a tree restyles the object, so the plain control is not a fair diff).
+CONTROL_NAMES = frozenset({"default_applied", "xyam_applied"})
+
+
+def png_digest(path: Path) -> str:
+    """Hash of a PNG's header and image data only: Origin stamps other chunks (time, text)
+    that differ between byte-for-byte identical pictures."""
+    data = path.read_bytes()
+    h = hashlib.sha256()
+    pos = 8
+    while pos + 8 <= len(data):
+        n = int.from_bytes(data[pos : pos + 4], "big")
+        kind = data[pos + 4 : pos + 8]
+        if kind in (b"IHDR", b"IDAT"):
+            h.update(kind + data[pos + 8 : pos + 8 + n])
+        pos += 12 + n
+    return h.hexdigest()
 
 
 def tree_path(path: str) -> str:
@@ -156,8 +176,8 @@ def build_variant(
     trees = {"layer": dump_tree(session, page, "-1", dest / "tree_layer.txt")}
     trees["plot0"] = dump_tree(session, page, "0", dest / "tree_plot0.txt")
     key = f"{fam.name}:{spec.ny}"
-    if var is fam.variants[0] or var.name.endswith("_applied"):
-        base_tree[key] = trees  # an *_applied control (same apply path) supersedes the first
+    if var is fam.variants[0] or var.name in CONTROL_NAMES:
+        base_tree[key] = trees  # a named apply-path control supersedes the first
     ref = base_tree.get(key)
     if ref is not None and ref is not trees:
         row["tree_changes"] = {k: tree_changes(ref[k], trees[k]) for k in trees}
@@ -165,7 +185,18 @@ def build_variant(
     fwd = str(dest.resolve()).replace("\\", "/")
     session.lt(f'expGraph type:=png path:="{fwd}" filename:="specimen" overwrite:=replace;')
     row["saved"] = bool(session.app.Save(str((dest / "specimen.opju").resolve())))
-    row["png"] = (dest / "specimen.png").exists()
+    png = dest / "specimen.png"
+    row["png"] = png.exists()
+    if png.exists():
+        digest = png_digest(png)
+        if var is fam.variants[0] or var.name in CONTROL_NAMES:
+            base_tree[f"{key}:png"] = {"sha": digest}
+        ref_png = base_tree.get(f"{key}:png")
+        is_control = var is fam.variants[0] or var.name in CONTROL_NAMES
+        # None for a control or a family with no control at this column count
+        row["png_differs_from_control"] = (
+            None if ref_png is None or is_control else ref_png["sha"] != digest
+        )
     bad = [s for s in steps if not s["ok"]]
     row["status"] = "ok" if row["saved"] and not bad else "failed"
     if bad:

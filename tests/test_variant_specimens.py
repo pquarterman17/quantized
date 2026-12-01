@@ -399,3 +399,31 @@ def test_both_origin_c_helpers_are_loaded_and_exist() -> None:
         assert fn in c_text
         for src in (TOOLS / "variant_build.py",):
             assert fn in src.read_text(encoding="utf-8")
+
+
+def _png(path: Path, idat: bytes, extra: bytes = b"") -> None:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return len(body).to_bytes(4, "big") + kind + body + b"\0\0\0\0"
+
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", b"hdr")
+        + extra
+        + chunk(b"IDAT", idat)
+        + chunk(b"IEND", b"")
+    )
+
+
+def test_png_digest_ignores_stamped_chunks_but_not_pixels(tmp_path: Path) -> None:
+    a, b, c = tmp_path / "a.png", tmp_path / "b.png", tmp_path / "c.png"
+    _png(a, b"pixels")
+    _png(b, b"pixels", extra=len(b"2026").to_bytes(4, "big") + b"tIME" + b"2026" + b"\0\0\0\0")
+    _png(c, b"other!")
+    assert a.read_bytes() != b.read_bytes()
+    assert variant_build.png_digest(a) == variant_build.png_digest(b)
+    assert variant_build.png_digest(a) != variant_build.png_digest(c)
+
+
+def test_only_named_controls_supersede_the_first_variant() -> None:
+    names = {v.name for f in FAMILIES for v in f.variants}
+    assert variant_build.CONTROL_NAMES <= names

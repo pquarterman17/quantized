@@ -128,8 +128,23 @@ ONE_BAR_STACK = Family(
     "stacked bar / column with one Y column versus the multi-column controls",
 )
 
-_FILL = f"{GROUP}/Pattern/Fill/FillColor"
-FLOAT_READS = (Read("fill_color", "fmt", f"0|{_FILL}"),)
+# The fill colour is a PLOT property: the group's Pattern/Fill/FillColor tree node reads
+# back but draws nothing (measured: PNG identical), while layer.plotN.color recolours
+# plot N's fill and colour -4 removes it.
+FLOAT_READS = (
+    Read("plot1_color", "n", "layer.plot1.color"),
+    Read("plot2_color", "n", "layer.plot2.color"),
+)
+
+
+def _fill(name: str, value: str, asked: float | None, note: str) -> Variant:
+    return Variant(
+        name,
+        steps=("layer.plot = 1;", f"layer.plot1.color = {value};"),
+        asked={} if asked is None else {"plot1_color": asked},
+        note=note,
+    )
+
 
 FLOATING = Family(
     "floating",
@@ -137,33 +152,11 @@ FLOATING = Family(
     ("worksheet -p 207 FloatCol;",),
     (
         Variant("col_3", note="control: floating column, 3 Y columns, default fill"),
-        Variant(
-            "col_3_applied",
-            steps=(f"fmt 0 {_FILL} 26724605",),
-            asked={"fill_color": 26724605.0},
-            note="control THROUGH the format-tree apply (re-applies the default fill); the "
-            "apply also enables the custom line-style list, so diff the fill variants against this",
-        ),
         Variant("col_2", ny=2, note="floating column, 2 Y columns"),
         Variant("col_4", ny=4, note="floating column, 4 Y columns"),
-        Variant(
-            "fill_red",
-            steps=(f"fmt 0 {_FILL} rgb:220,30,30",),
-            asked={"fill_color": "rgb:220,30,30"},
-            note="fill colour A",
-        ),
-        Variant(
-            "fill_blue",
-            steps=(f"fmt 0 {_FILL} rgb:30,60,220",),
-            asked={"fill_color": "rgb:30,60,220"},
-            note="fill colour B",
-        ),
-        Variant(
-            "fill_none",
-            steps=(f"fmt 0 {_FILL} -4",),
-            asked={"fill_color": -4.0},
-            note="no fill: colour index -4 (Origin's 'none')",
-        ),
+        _fill("fill_red", "color(220,30,30)", None, "fill colour A on plot 1 (PNG-verified)"),
+        _fill("fill_blue", "color(30,60,220)", None, "fill colour B on plot 1"),
+        _fill("fill_none", "-4", -4.0, "no fill on plot 1: colour -4 (Origin's 'none')"),
         Variant("floatbar_3", base=("worksheet -p 207 FloatBar;",), note="the FloatBar template"),
     ),
     FLOAT_READS,

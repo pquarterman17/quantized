@@ -39,9 +39,8 @@ def _legend(name: str, show: int, note: str = "") -> Variant:
     )
 
 
-_ABOVE = f"{GROUP}/Patterns/Above/Fill"
-_BELOW = f"{GROUP}/Patterns/Below/Fill"
 _OVERLAP = f"{GROUP}/Spacing/Overlap"
+_GAP = f"{GROUP}/Spacing/Gap"
 _NO_BOX = (
     "no box / data-points / bandwidth property in the layer or plot format tree "
     "(FPB_ALL, FOB_ALL) or LabTalk; not guessed"
@@ -55,15 +54,19 @@ RIDGELINE = Family(
         Variant("default", note="control: the ridgeline template as plotted"),
         Variant(
             "default_applied",
-            steps=(f"fmt 0:0 {_OVERLAP} 0",),
-            asked={"overlap": 0.0},
+            steps=(f"fmt 0:0 {_GAP} 0",),
+            asked={"gap": 0.0},
             note="control THROUGH the format-tree apply; diff the fmt variants against this",
         ),
         Variant(
             "fill_single",
-            steps=(f"fmt 0:0 {_ABOVE}/FillColor {RED}", f"fmt 0:0 {_BELOW}/FillColor {RED}"),
-            asked={"fill_above": RED, "fill_below": RED},
-            note="one colour for the above- and below-baseline fills",
+            steps=tuple(
+                x
+                for i in (1, 2, 3)
+                for x in (f"layer.plot = {i};", f"layer.plot{i}.color = color(220,30,30);")
+            ),
+            note="one colour for every ridge fill (layer.plotN.color; the Patterns/Fill "
+            "tree node reads back but draws nothing)",
         ),
         Variant(
             "fill_colormap",
@@ -72,12 +75,19 @@ RIDGELINE = Family(
             "was found, and a gradient is not a colormap",
         ),
         _legend("legend_hidden", 0),
-        _legend("legend_shown_applied", 1, "control for legend_hidden through the same apply"),
+        _legend("legend_shown", 1, "legend_hidden's counterpart: shown, same apply path"),
         Variant(
             "x_title",
             steps=('xb.text$ = "Renamed X title";',),
             asked={"x_title": "Renamed X title"},
-            note="x axis title text changed (LabTalk)",
+            note="x title TEXT changed; the title is hidden on this template (xb.show 0), so "
+            "nothing is drawn",
+        ),
+        Variant(
+            "x_title_shown",
+            steps=("xb.show = 1;", 'xb.text$ = "Renamed X title";'),
+            asked={"x_title": "Renamed X title", "x_title_show": 1.0},
+            note="x title shown and renamed",
         ),
         Variant(
             "x_range",
@@ -86,18 +96,34 @@ RIDGELINE = Family(
             note="x range changed",
         ),
         Variant(
-            "overlap_50",
+            "overlap_more",
+            steps=(f"fmt 0:0 {_GAP} -50",),
+            asked={"gap": -50.0},
+            note="ridges overlap more: Spacing/Gap -50 (PNG-verified; a negative gap overlaps)",
+        ),
+        Variant(
+            "overlap_less",
+            steps=(f"fmt 0:0 {_GAP} 50",),
+            asked={"gap": 50.0},
+            note="ridges overlap less: Spacing/Gap 50",
+        ),
+        Variant(
+            "overlap_node_50",
             steps=(f"fmt 0:0 {_OVERLAP} 50",),
             asked={"overlap": 50.0},
-            note="ridge overlap changed",
+            note="the Spacing/Overlap node set to 50 reads back but draws nothing (PNG "
+            "identical): a negative control",
         ),
     ),
     (
         *LEGEND_READS,
-        Read("fill_above", "fmt", f"0:0|{_ABOVE}/FillColor"),
-        Read("fill_below", "fmt", f"0:0|{_BELOW}/FillColor"),
+        Read("plot1_color", "n", "layer.plot1.color"),
+        Read("plot2_color", "n", "layer.plot2.color"),
+        Read("plot3_color", "n", "layer.plot3.color"),
+        Read("gap", "fmt", f"0:0|{_GAP}"),
         Read("overlap", "fmt", f"0:0|{_OVERLAP}"),
         Read("x_title", "s", "xb.text$"),
+        Read("x_title_show", "n", "xb.show"),
         Read("x_from", "n", "layer.x.from"),
         Read("x_to", "n", "layer.x.to"),
     ),
@@ -111,7 +137,7 @@ MARGINAL = Family(
     (
         Variant("default", note="control: Marginal_Scatter as plotted"),
         _legend("legend_hidden", 0, "layer 0 (the scatter layer) legend hidden"),
-        _legend("legend_shown_applied", 1, "control for legend_hidden through the same apply"),
+        _legend("legend_shown", 1, "legend_hidden's counterpart: shown, same apply path"),
     ),
     LEGEND_READS,
     "marginal scatter: the legend shown and hidden",
@@ -165,7 +191,7 @@ QQ = Family(
     (
         Variant("default", note="control: Q-Q plot as plotted"),
         _legend("legend_hidden", 0),
-        _legend("legend_shown_applied", 1, "control for legend_hidden through the same apply"),
+        _legend("legend_shown", 1, "legend_hidden's counterpart: shown, same apply path"),
         Variant(
             "stats_hidden",
             steps=("ParamTable.show = 0;",),

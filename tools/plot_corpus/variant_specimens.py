@@ -100,6 +100,7 @@ def run_family(
                 "readback",
                 "asked",
                 "readback_matches_ask",
+                "png_differs_from_control",
                 "seconds",
             )
         }
