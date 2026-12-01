@@ -61,6 +61,9 @@ export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "average-curves": "Average curves",
   // The worksheet-making Math extras jobs (producer version 2 records the mode, its options and the picked columns).
   "math-extras": "Math extras",
+  // The X-window outputs (producer version 1 records the settings): reopened through the one X-window predicate, never on other points.
+  "time-series": "Time series",
+  "fit-model-columns": "Fit model",
 };
 
 /** Producers whose tool is another producer's tool: the editing session and

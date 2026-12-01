@@ -85,7 +85,12 @@ export interface TimeSeriesRecipe {
 }
 
 export function timeSeriesRecipe(result: AnalysisResult, source?: Dataset): TimeSeriesRecipe | null {
-  const raw = recipeOf(result, TIME_SERIES_RESULT);
+  return parseTimeSeriesRecipe(recipeOf(result, TIME_SERIES_RESULT), source);
+}
+
+/** A Time series recipe from its raw record (a snapshot's `parameters.recipe`, or an output worksheet's recorded settings,
+ *  which carry the same `tool`/`col`/`allowIrregular`/`options` under `tab`: see lib/outputReopenRecipes). Fails closed. */
+export function parseTimeSeriesRecipe(raw: Record<string, unknown> | null, source?: Dataset): TimeSeriesRecipe | null {
   const options = flat(raw?.options);
   if (!raw || !options || !TS_TOOLS.includes(raw.tool as TimeSeriesTool) || typeof raw.allowIrregular !== "boolean" ||
       !Number.isInteger(raw.col) || (raw.col as number) < 0 ||
