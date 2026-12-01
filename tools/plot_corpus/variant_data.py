@@ -1,0 +1,136 @@
+"""Planted, seeded data for the variant specimens (same bytes every run).
+
+A family builds ONE worksheet shape; every variant of the family starts from a
+fresh project holding exactly this data, so the saved projects differ only in
+the property the variant changes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+__all__ = ["DataSpec", "build_columns", "build_sheet", "DATA_KINDS"]
+
+ROWS = 12
+
+
+@dataclass(frozen=True)
+class DataSpec:
+    """``kind`` picks the value pattern; ``ny`` Y-like columns follow the X."""
+
+    kind: str
+    ny: int
+    # LabTalk ``wks.colN.type`` per column (1 Y, 4 X, 6 Z); default X then Y...
+    designations: tuple[int, ...] | None = None
+
+
+def _rng() -> np.random.Generator:
+    return np.random.default_rng(35)
+
+
+def _x(n: int = ROWS) -> list[Any]:
+    return [float(v) for v in np.arange(1.0, n + 1)]
+
+
+def _uniform(ny: int) -> list[list[Any]]:
+    r = _rng()
+    return [_x()] + [[round(float(v), 3) for v in r.uniform(1, 5, ROWS)] for _ in range(ny)]
+
+
+def _steps(ny: int) -> list[list[Any]]:
+    return [_x(), [2.0, 5.0, 3.0, 7.0, 4.0, 8.0, 3.0, 6.0, 9.0, 5.0, 7.0, 4.0][:ROWS]]
+
+
+def _vector(ny: int) -> list[list[Any]]:
+    """X, Y, then (angle deg, magnitude) for XYAM or (x2, y2) for XYXY."""
+    r = _rng()
+    x = np.tile(np.arange(1.0, 5.0), 3)
+    y = np.repeat(np.arange(1.0, 4.0), 4)
+    return [
+        [float(v) for v in x],
+        [float(v) for v in y],
+        [round(float(v), 2) for v in r.uniform(0, 180, ROWS)],
+        [round(float(v), 2) for v in r.uniform(0.3, 1.0, ROWS)],
+    ][: ny + 1]
+
+
+def _vector_xyxy(ny: int) -> list[list[Any]]:
+    cols = _vector(3)
+    x2 = [round(a + 0.5 * m, 3) for a, m in zip(cols[0], cols[3], strict=True)]
+    y2 = [round(a + 0.3 * m, 3) for a, m in zip(cols[1], cols[3], strict=True)]
+    return [cols[0], cols[1], x2, y2]
+
+
+def _ridge(ny: int) -> list[list[Any]]:
+    x = np.linspace(0.0, 10.0, 41)
+    cols: list[list[Any]] = [[float(v) for v in x]]
+    for mu in (3.0, 5.0, 7.0)[:ny]:
+        cols.append([round(float(v), 5) for v in np.exp(-0.5 * ((x - mu) / 1.2) ** 2)])
+    return cols
+
+
+def _dist(ny: int) -> list[list[Any]]:
+    r = _rng()
+    n = 40
+    cols: list[list[Any]] = [[float(v) for v in np.arange(1.0, n + 1)]]
+    for mu, sd in ((10, 2), (13, 3), (8, 1.5))[:ny]:
+        cols.append([round(float(v), 4) for v in r.normal(mu, sd, n)])
+    return cols
+
+
+def _xy(ny: int) -> list[list[Any]]:
+    r = _rng()
+    x = np.round(r.normal(0, 1, 60), 4)
+    return [[float(v) for v in x], [round(float(v), 4) for v in 0.6 * x + r.normal(0, 0.8, 60)]]
+
+
+def _labels(ny: int) -> list[list[Any]]:
+    """Raw category labels repeated by their count (Pareto of raw data)."""
+    labels = ["alpha"] * 42 + ["beta"] * 27 + ["gamma"] * 15 + ["delta"] * 9 + ["eps"] * 4
+    return [list(labels)]
+
+
+DATA_KINDS: dict[str, Any] = {
+    "uniform": _uniform,
+    "steps": _steps,
+    "vector": _vector,
+    "vector_xyxy": _vector_xyxy,
+    "ridge": _ridge,
+    "dist": _dist,
+    "xy": _xy,
+    "labels": _labels,
+}
+
+
+def build_columns(spec: DataSpec) -> list[list[Any]]:
+    return DATA_KINDS[spec.kind](spec.ny)  # type: ignore[no-any-return]
+
+
+def default_designations(spec: DataSpec, ncols: int) -> tuple[int, ...]:
+    if spec.designations is not None:
+        return spec.designations
+    if spec.kind == "labels":
+        return (1,)
+    return (4,) + (1,) * (ncols - 1)
+
+
+def build_sheet(session: Any, spec: DataSpec) -> str:
+    """Fresh book ``Specimen`` filled with ``spec``; returns its short name.
+    Leaves every Y-like column selected (the X column excluded for ridge/dist
+    shapes, whose recipes plot the selection)."""
+    cols = build_columns(spec)
+    desig = default_designations(spec, len(cols))
+    session.lt('newbook name:="Specimen" sheet:=1 option:=lsname;')
+    short = str(session.lts('"%H"'))
+    session.lt(f"wks.ncols = {len(cols)};")
+    for ci, (col, d) in enumerate(zip(cols, desig, strict=True), start=1):
+        if isinstance(col[0], str):
+            session.lt(f"wks.col{ci}.format = 2;")
+        session.lt(f"wks.col{ci}.type = {d};")
+        session.app.PutWorksheet(f"[{short}]1", [[v] for v in col], 0, ci - 1)
+    first = 2 if spec.kind in ("ridge", "dist") else 1
+    session.lt(f"win -a {short}; worksheet -s {first} 0 {len(cols)} 0;")
+    return short
