@@ -1,1 +1,24 @@
-{}
+{
+ "public:*soil deep.opju": [
+  {
+   "kind": "curve_gained",
+   "contains": "Graph1/L1",
+   "reason": "F-248: the record of the FIRST plot of soil deep Graph1 (a violin page) is not walkable to its end, so the page dropped its three plots (x_not_a_column) although the other pages' plots bind; the plot type byte is now read from the walkable prefix. Origin's saved page preview draws three violins (Range, 0-10 / 10-30 / >30 cm), the three columns A, B, C now drawn; no other project changes"
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "x_not_a_column",
+   "reason": "F-248: the record of the FIRST plot of soil deep Graph1 (a violin page) is not walkable to its end, so the page dropped its three plots (x_not_a_column) although the other pages' plots bind; the plot type byte is now read from the walkable prefix. Origin's saved page preview draws three violins (Range, 0-10 / 10-30 / >30 cm), the three columns A, B, C now drawn; no other project changes"
+  },
+  {
+   "kind": "fidelity_omissions_changed",
+   "contains": "Graph1/L1",
+   "reason": "F-248: the record of the FIRST plot of soil deep Graph1 (a violin page) is not walkable to its end, so the page dropped its three plots (x_not_a_column) although the other pages' plots bind; the plot type byte is now read from the walkable prefix. Origin's saved page preview draws three violins (Range, 0-10 / 10-30 / >30 cm), the three columns A, B, C now drawn; no other project changes"
+  },
+  {
+   "kind": "project_omissions_changed",
+   "contains": "omissions",
+   "reason": "F-248: the record of the FIRST plot of soil deep Graph1 (a violin page) is not walkable to its end, so the page dropped its three plots (x_not_a_column) although the other pages' plots bind; the plot type byte is now read from the walkable prefix. Origin's saved page preview draws three violins (Range, 0-10 / 10-30 / >30 cm), the three columns A, B, C now drawn; no other project changes"
+  }
+ ]
+}

@@ -420,7 +420,7 @@ def extract_curves_by_id(
         # id chunk's 0x80 tag sits 3 bytes into the regex match
         stat_record = opju_style_record(b, m.start() + 3)
         # a box / histogram plot has no X column: drawn from its Y alone
-        stat = rowless_kind(x_reason, stat_record)
+        stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         reason = reason or ("" if stat else x_reason) or stat_x_reason(stat, stat_record)
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)

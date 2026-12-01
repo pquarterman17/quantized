@@ -89,6 +89,7 @@ from quantized.io.origin_project.opju_plot_gates import (
     STEP_VERTICAL,
     withhold_step_style,
 )
+from quantized.io.origin_project.opju_style_prefix import plot_type_prefix
 
 __all__ = [
     "AREA_PLOT",
@@ -166,10 +167,15 @@ def apply_plot_kind(
         curve["plotType"] = "step_pre"  # vertical first, then hold: uPlot align -1
 
 
-def rowless_kind(x_reason: str, record: bytes | None) -> str | None:
-    """``"box"`` / ``"histogram"`` when a curve whose X field reads
-    ``x_reason`` is a 206 / 219 plot with no X column (``opju_stat_plots``),
-    else ``None``: the curve is then drawn from its Y alone."""
+def rowless_kind(
+    x_reason: str, record: bytes | None, b: bytes = b"", tag_pos: int = 0
+) -> str | None:
+    """``"box"`` / ``"histogram"`` / ``"ridgeline"`` when a curve whose X field reads
+    ``x_reason`` is a 206 / 219 / 121 plot with no X column (``opju_stat_plots``),
+    else ``None``: the curve is then drawn from its Y alone. An unwalkable record is
+    read as far as its plot-type byte when ``b`` and ``tag_pos`` are given (F-248)."""
+    if x_reason == X_NOT_A_COLUMN and record is None and b:
+        record = plot_type_prefix(b, tag_pos)
     if x_reason != X_NOT_A_COLUMN or record is None or len(record) <= PLOT_TYPE_OFF:
         return None
     return _ROWLESS.get(record[PLOT_TYPE_OFF])

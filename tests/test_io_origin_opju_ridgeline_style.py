@@ -176,3 +176,50 @@ def test_realdata_x_title_only_when_shown() -> None:
     assert (
         "title" not in _page("ridgeline", "default")[0]["ridge"]
     )  # the %(?X) template is never carried
+
+
+def test_a_page_that_lost_a_ridge_reads_no_colours(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Entries are by ridge position: with a ridge omitted they would colour the wrong ridges."""
+    monkeypatch.setattr(rs, "page_span", lambda b, n: (0, len(b)))
+    b = _legend(0x20) + b"\x30\x80\x31" + bytes.fromhex("dc1e1e01") * 3 + _TAIL
+    fig = {**_fig("ridgeline", "ridgeline"), "curve_sheet_omitted": [{"y": "B"}]}
+    (out,) = apply_ridgeline_style([fig], b)
+    assert "colors" not in out["ridge"]
+
+
+def _stream(plot_type: int, tail: bytes) -> bytes:
+    """A sparse curve stream whose plot type lands on record offset 76, then ``tail``."""
+    first = bytes([0xBF, 1, 0xAA])  # skip 66 zeros from offset 1, one literal: offset 68
+    second = bytes([0x85, 1, plot_type])  # skip 8 zeros: the literal sits at offset 76
+    return first + second + tail
+
+
+def test_plot_type_prefix_reads_an_unwalkable_tail() -> None:
+    from quantized.io.origin_project.curve_style_color import opju_style_record
+    from quantized.io.origin_project.opju_plot_kinds import rowless_kind
+    from quantized.io.origin_project.opju_style_prefix import plot_type_prefix
+
+    b = _stream(121, b"\x00\x00")  # a 00 where a chunk tag belongs
+    assert opju_style_record(b, 0) is None  # the full walk refuses it
+    rec = plot_type_prefix(b, 0)
+    assert rec is not None and rec[76] == 121
+    assert rowless_kind("x_not_a_column", None, b, 0) == "ridgeline"
+    assert rowless_kind("", None, b, 0) is None  # only a record with no X column
+    assert plot_type_prefix(b"\x00\x00", 0) is None  # a stream broken before the type reads nothing
+
+
+@pytest.mark.realdata
+def test_realdata_every_ridgeline_variant_binds_all_three_ridges() -> None:
+    """The applied-format variants lost ridge B (unwalkable first record) until F-248; the
+    fills must then follow the picture: B grey, C red, D blue (``fill_single``: all red)."""
+    root = _ROOT / "ridgeline"
+    seen = 0
+    for d in sorted(p for p in root.iterdir() if (p / "specimen.opju").is_file()):
+        (fig,) = [f for f in _figures(d / "specimen.opju") if f.get("curves")]
+        assert [c["y"] for c in fig["curves"]] == ["B", "C", "D"], d.name
+        assert not fig.get("curve_sheet_omitted"), d.name
+        want = ["#dc1e1e"] * 3 if d.name == "fill_single" else ["#515151", "#f14040", "#1a6fdf"]
+        assert fig["ridge"]["colors"] == want, d.name
+        seen += 1
+    if not seen:
+        pytest.skip("no ridgeline variants present")

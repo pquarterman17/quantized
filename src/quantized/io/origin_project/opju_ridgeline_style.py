@@ -117,7 +117,9 @@ def _style(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, An
     ridge: dict[str, Any] = {}
     if hidden is not None:
         ridge["legend"] = not hidden
-    colours = _colours(b, span, n)
+    # Colours are entries BY RIDGE POSITION: a page that lost a ridge (an omission note) would
+    # hand its first entries to the wrong ridges, so a partial binding reads no colours.
+    colours = None if fig.get("curve_sheet_omitted") else _colours(b, span, n)
     if colours:
         ridge["colors"] = colours
     overlap = _overlap(b, span)
