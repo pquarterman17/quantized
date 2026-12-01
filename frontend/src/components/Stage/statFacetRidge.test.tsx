@@ -29,6 +29,7 @@ function ridge(labels: string[], legend = true): StatDrawData {
 }
 const grid = (...sets: string[][]): FacetDraw[] => sets.map((l, i) => ({ label: `S${i + 1}`, draw: ridge(l) }));
 const ALL = ["ctl", "low", "high"];
+const BOX = { mode: "box", boxes: [], valueLabel: "v", groupLabel: "g" } as unknown as StatDrawData;
 
 beforeEach(() => {
   painted.length = 0;
@@ -54,7 +55,7 @@ describe("a faceted ridgeline grid on screen", () => {
   });
 
   it("draws no grid title for a grid of another kind", () => {
-    render(<StatStagePlot draw={null} drawFacets={[{ label: "A", draw: null }, { label: "B", draw: null }]} theme="dark" accent="violet" sel={null} right={0} />);
+    render(<StatStagePlot draw={null} drawFacets={[{ label: "A", draw: BOX }, { label: "B", draw: BOX }]} theme="dark" accent="violet" sel={null} right={0} />);
     expect(screen.queryByTestId("stat-grid-x-title")).toBeNull();
   });
 });
