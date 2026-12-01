@@ -6,8 +6,12 @@
 // loading, or when the worksheet's X column is no longer the one it was read on. Nothing is ever read on another span.
 
 import type { AnalysisResult } from "./analysisResult";
+import { analysisDataFingerprint } from "./analysisResultFreshness";
+import { isCommittedOutputResult } from "./committedOutputGraph";
+import { recordedComputedOn } from "./committedOutputReopen";
 import { readSourceRows } from "./readRowsView";
 import { readRecordedXRange, recordedXRangeLabel, X_RANGE_PARAM, type RecordedXRange } from "./savedXRange";
+import { sameFingerprint } from "./textFingerprint";
 import type { Dataset } from "./types";
 
 export type RecordedXPlan =
@@ -38,6 +42,12 @@ export function planRecordedXRange(result: AnalysisResult, datasets: readonly Da
     }
   }
   if (!current) return no(`“${source.name}” has changed since this result was saved, so ${label} may now be other points. Run the analysis again.`);
+  // An OUTPUT's own freshness (`current`) is the raw source fingerprint: it cannot see an exclusion or a Data Filter change, and a
+  // window is read on the analysis VIEW. So the view must be the one the output was computed on: an exclusion or un-exclusion, a
+  // filter change, anywhere in the sheet, refuses (a record of the window's own rows would let one outside it stay fresh).
+  if (isCommittedOutputResult(result) && !sameFingerprint(recordedComputedOn(result), analysisDataFingerprint(source))) {
+    return no(`The rows of “${source.name}” that count (exclusions, Data Filter) or its data changed since this result was saved, so ${label} would be other rows. Run the analysis again.`);
+  }
   return { ok: true, datasetId: source.id, sourceName: source.name, range, label };
 }
 

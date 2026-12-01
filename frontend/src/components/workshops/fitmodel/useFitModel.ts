@@ -161,7 +161,7 @@ export function useFitModel(): FitModelState {
 
   const bridge = useFitModelResultBridge({
     active, recipe, setResponseCol, setTerms, setCenter, setKindOverrides,
-    responseLabel: labelOf(responseCol), termLabels, rowIds: current?.rowIds ?? [], fit, busy: busy || (!!body && !current && !error),
+    responseLabel: labelOf(responseCol), termLabels, rowIds: current?.rowIds ?? [], rowsRead: range.xKey !== undefined ? data : null, fit, busy: busy || (!!body && !current && !error),
   });
 
   return {

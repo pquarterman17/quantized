@@ -10,6 +10,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AnalysisResult } from "../../../lib/analysisResult";
 import { statsFitModel, type FitModelResponse } from "../../../lib/api/statsModel";
+import { INPUTS_PARAM } from "../../../lib/resultInputsRecord";
+import { planRecordedXRows } from "../../../lib/recordedXRangeReplay";
+import { recordedRowsCurrent } from "../../../lib/recordedRangeNav";
 import { readRecordedXRange, X_RANGE_PARAM } from "../../../lib/savedXRange";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
@@ -19,6 +22,7 @@ import { useToolReopen } from "../../../store/toolReopen";
 import { useApp } from "../../../store/useApp";
 import ts from "../../../../../tests/fixtures/wire/range_stats2.json";
 import fm from "../../../../../tests/fixtures/wire/range_fit_model_x.json";
+import RecordedXRangeLine from "../analysisresults/RecordedXRangeLine";
 import ReopenInToolButton from "../analysisresults/ReopenInToolButton";
 import FitModelPanel from "../fitmodel/FitModelPanel";
 import TimeSeriesPanel from "../timeseries/TimeSeriesPanel";
@@ -191,6 +195,74 @@ describe("Time series: Open in tool on the recorded X window", () => {
   });
 });
 
+describe("an exclusion or filter change refuses the replay and the reopen (the window is read on the analysis view)", () => {
+  const inWindowRow = ts.t.findIndex((t) => t >= ts.xLo && t <= ts.xHi && !ts.excludedRows.includes(ts.t.indexOf(t)));
+  const excludedInWindow = ts.excludedRows.find((r) => ts.t[r]! >= ts.xLo && ts.t[r]! <= ts.xHi);
+  async function saved(): Promise<AnalysisResult> {
+    api.tsCorrelogram.mockImplementation(async (body: { y: number[] }) => correlogram(body.y.length, ts.xAcf));
+    const view = render(<TimeSeriesPanel />);
+    const header = await screen.findByTestId("time-series-range");
+    if (header.getAttribute("aria-expanded") !== "true") fireEvent.click(header);
+    fireEvent.change(screen.getByLabelText("X from"), { target: { value: String(ts.xLo) } });
+    fireEvent.change(screen.getByLabelText("X to"), { target: { value: String(ts.xHi) } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Run" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    await screen.findByText("lag 5");
+    const add = await screen.findByRole("button", { name: "Add as worksheet" });
+    await waitFor(() => expect(add).toBeEnabled());
+    fireEvent.click(add);
+    await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
+    view.unmount();
+    return useApp.getState().analysisResults[0]!;
+  }
+  beforeEach(() => fresh(TS_SHEET));
+
+  /** Go to source rows (the result panel's line) and Open in tool (its button) both refuse, with one reason, selecting and opening nothing. */
+  async function expectRefused(result: AnalysisResult) {
+    const sheets = useApp.getState().datasets;
+    const plan = planRecordedXRows(result, sheets, recordedRowsCurrent(result, sheets));
+    expect(plan).toMatchObject({ ok: false, reason: expect.stringContaining("exclusions, Data Filter") });
+    const line = render(<RecordedXRangeLine result={result} />);
+    const go = screen.getByRole("button", { name: "Go to source rows" });
+    expect(go).toBeDisabled();
+    fireEvent.click(go);
+    expect(useApp.getState().selection).toBeNull();
+    line.unmount();
+    api.tsCorrelogram.mockClear();
+    render(<Host result={result} tool="time-series" />);
+    fireEvent.click(screen.getByRole("button", { name: "Open in Time series" }));
+    statusHas("exclusions, Data Filter");
+    expect(useAnalysisExtras.getState().open).not.toContain("time-series");
+    expect(api.tsCorrelogram).not.toHaveBeenCalled();
+  }
+
+  it("fresh: the replay selects the window's rows before anything changes", async () => {
+    const result = await saved();
+    const sheets = useApp.getState().datasets;
+    expect(planRecordedXRows(result, sheets, recordedRowsCurrent(result, sheets))).toMatchObject({ ok: true, rows: X_ROWS });
+  });
+
+  it("excluding a row inside the window refuses", async () => {
+    const result = await saved();
+    expect(inWindowRow).toBeGreaterThanOrEqual(0);
+    useApp.getState().toggleRowExcluded("d1", inWindowRow);
+    await expectRefused(result);
+  });
+
+  it("un-excluding a row inside the window refuses", async () => {
+    expect(excludedInWindow).toBeDefined();
+    const result = await saved();
+    useApp.getState().toggleRowExcluded("d1", excludedInWindow!);
+    await expectRefused(result);
+  });
+
+  it("a Data Filter change refuses", async () => {
+    const result = await saved();
+    useApp.getState().setDatasetFilter("d1", [{ col: 0, kind: "range", min: [...ts.val].sort((a, b) => a - b)[Math.floor(ts.val.length / 3)]! }]);
+    await expectRefused(result);
+  });
+});
+
 function fitFor(rows: number): FitModelResponse {
   const own = rows === A_ROWS.length;
   return {
@@ -273,6 +345,13 @@ describe("Fit model: Open in tool on the recorded window and predictor", () => {
     expect(readRecordedXRange(again.parameters?.[X_RANGE_PARAM])).toEqual({ lo: fm.aLo, hi: fm.aHi, xName: "a", col: 1 });
     expect(outputOf(again).data.time).toEqual(A_ROWS.map((r) => r + 1));
     col(outputOf(again), "y predicted").forEach((v, i) => expect(v).toBeCloseTo(fm.aColumns.predicted[i]!, 12));
+  });
+
+  it("Save as worksheet under the window records the rows it read as its inputs", async () => {
+    const result = await saved();
+    const items = (result.parameters?.[INPUTS_PARAM] as { items: Record<string, unknown>[] }).items;
+    expect(outputOf(result).data.time).toHaveLength(A_ROWS.length);
+    expect(items[0]).toMatchObject({ includedRows: A_ROWS.length });
   });
 
   it("a renamed predictor column refuses with the reason, opens nothing and fits nothing", async () => {

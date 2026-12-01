@@ -9,7 +9,7 @@ import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { fitModelColumnsData, type FitModelColumnsInput, type SaveColumnOptions } from "../lib/fitModelColumns";
 import type { FitModelRecipe } from "../lib/fitModelRecipe";
 import { fitModelQuestion } from "../lib/snapshotResultKey";
-import type { Dataset } from "../lib/types";
+import type { DataStruct, Dataset } from "../lib/types";
 import { commitComputedOutput } from "./commitComputedOutput";
 
 export const FIT_MODEL_COLUMNS_PRODUCER = { id: "fit-model-columns", label: "Fit Model columns", version: 1 } as const;
@@ -20,6 +20,8 @@ export function commitFitModelColumns(
   recipe: FitModelRecipe,
   input: FitModelColumnsInput,
   opts: SaveColumnOptions,
+  /** The rows the fit actually read, when it read a window: the recorded inputs then describe those, not the whole view. */
+  rowsRead?: DataStruct,
 ): string | null {
   const outcome = commitComputedOutput({
     producer: FIT_MODEL_COLUMNS_PRODUCER,
@@ -29,6 +31,7 @@ export function commitFitModelColumns(
     data: fitModelColumnsData(input, opts),
     status: `saved ${input.responseLabel} fit model columns`,
     quiet: true,
+    ...(rowsRead ? { views: [rowsRead] } : {}),
   });
   return outcome.kind === "refused" ? null : outcome.outputId;
 }
