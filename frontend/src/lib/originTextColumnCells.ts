@@ -23,16 +23,24 @@ const blankCell = (c: unknown): boolean => {
 
 /** Do `cells` (one text column) stand row for row against `d`? A column may END before the sheet does: an Origin
  *  column of 5 cells on a 6-row sheet, or one whose blank tail a row edit trimmed (`sliceRowSidecars`); the rows past
- *  its end are blank, as the worksheet shows them. It may never be LONGER than the rows. A SHORT column is a usable
- *  group only when it is mostly filled: at least two non-blank cells (one level is no grouping) and at least half the
- *  rows, so a note in one cell of a long sheet is not offered in every group, facet and sig-mark picker. A column as
- *  long as the rows is always accepted, as before. A sampled preview numbers its rows differently from the source
- *  (`preview_source_rows`), so there the column must still match exactly. The ONE rule of every text group / facet /
- *  pair reader (`textGroupColumns`, `textFacetRows`, `groupReader`). */
+ *  its end are blank, as the worksheet shows them. It may never be LONGER than the rows. A sampled preview numbers its
+ *  rows differently from the source (`preview_source_rows`), so there the column must still match exactly. The ONE
+ *  alignment rule of every text group / facet / pair READER (`textFacetRows`, `groupReader`): a column chosen before
+ *  keeps reading, its blank rows a missing category. */
 export function textCellsLineUp(d: Pick<DataStruct, "values" | "metadata">, cells: readonly unknown[]): boolean {
   const rows = d.values.length;
   if (cells.length === rows) return true;
-  if (cells.length > rows || "preview_source_rows" in (d.metadata ?? {})) return false;
+  return cells.length < rows && !("preview_source_rows" in (d.metadata ?? {}));
+}
+
+/** Is this text column OFFERED in the group, facet and sig-mark pickers (`textGroupColumns`)? It must line up, and a
+ *  SHORT one must be mostly filled: at least two non-blank cells (one level is no grouping) and at least half the
+ *  rows, so a note in one cell of a long sheet is not offered everywhere. A column as long as the rows is always
+ *  offered, as before. Only the offer narrows: a reader still accepts a short column chosen before (polish32). */
+export function textColumnOffered(d: Pick<DataStruct, "values" | "metadata">, cells: readonly unknown[]): boolean {
+  if (!textCellsLineUp(d, cells)) return false;
+  const rows = d.values.length;
+  if (cells.length === rows) return true;
   const filled = cells.reduce<number>((n, c) => n + (blankCell(c) ? 0 : 1), 0);
   return filled >= 2 && filled * 2 >= rows;
 }

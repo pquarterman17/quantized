@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { textGroupColumns } from "../../lib/groupableColumns";
-import { textCellsLineUp } from "../../lib/originTextColumnCells";
+import { textCellsLineUp, textColumnOffered } from "../../lib/originTextColumnCells";
 import { levelPercent, plainNumber, qqLevelRefusal } from "../../lib/statOptionRules";
 import { PARETO_OVERFLOW_REASON, paretoSeries } from "../../lib/statPareto";
 import type { Dataset } from "../../lib/types";
@@ -123,7 +123,8 @@ describe("a mostly blank short text column", () => {
     expect(textGroupColumns(d(6, ["a", "", "nan", " ", "b"]))).toEqual([]); // 5 cells but only 2 filled
     expect(textGroupColumns(d(6, ["a", "", "b", "", "a"])).map((c) => c.label)).toEqual(["A"]); // 3 filled
     expect(textGroupColumns(d(6, ["a", "", "", "", "", ""])).map((c) => c.label)).toEqual(["A"]); // full length: as before
-    expect(textCellsLineUp(d(2, ["a"]), ["a"])).toBe(false);
+    expect(textColumnOffered(d(2, ["a"]), ["a"])).toBe(false); // not OFFERED: one level
+    expect(textCellsLineUp(d(2, ["a"]), ["a"])).toBe(true); // but a reader still reads a column chosen before
     expect(textCellsLineUp(d(6, []), ["a", "b", "c", "d", "e", "f", "g"])).toBe(false); // never longer
   });
 
