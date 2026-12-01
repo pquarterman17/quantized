@@ -38,3 +38,7 @@ export function rowsInXRange(xs: (number | null)[], x0: number, x1: number): num
   }
   return rows;
 }
+
+/** A whole channel index 0..last. A key past the last channel (a stale saved view, a deleted column), a negative one
+ *  (-1 is the X/time column, never a plotted Y here) or a fractional one is not a channel (bug hunt 32). */
+export const isChannelIndex = (c: number, channelCount: number): boolean => Number.isInteger(c) && c >= 0 && c < channelCount;
