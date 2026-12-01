@@ -306,7 +306,7 @@ def compare_styles(
 
 
 _DRAWN_TYPES = (
-    "column", "bar", "area", "step", "step_pre", "stacked_area", "stacked_bar",
+    "column", "bar", "area", "step", "step_pre", "step_mid", "stacked_area", "stacked_bar",
 )
 
 
@@ -335,7 +335,7 @@ def drawn_kind(curves: Sequence[Mapping[str, Any]]) -> str:
 # A stack of ONE series is the series itself (Origin stacks each plot on the
 # ones before it): its picture is the unstacked kind (DECODE_LEDGER F-101 area,
 # F-102 column, both PREV). Only for a layer with exactly one non-error plot.
-_STACK_OF_ONE = {"stacked_column": "column", "stacked_area": "area"}
+_STACK_OF_ONE = {"stacked_column": "column", "stacked_area": "area", "stacked_bar": "bar"}
 
 
 def score_plot_type(

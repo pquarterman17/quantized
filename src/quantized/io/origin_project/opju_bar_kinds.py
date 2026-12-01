@@ -42,8 +42,10 @@ depends on the layer's other plots:
 * **several stacked areas / stacked bars** (214 / 216) of a one-layer page on
   one X, 100 % flag read and off, keep their ``plotType`` and draw as the
   gallery's stacked series (``opju_stack_series``).
+* **a stack of one bar** (216) in an exchanged one-layer page with the 100 %
+  flag read and clear is the plain horizontal bar (``"bar"``, F-221).
 * **anything else** -- a grouped sideways layer, a stack whose 100 % flag is
-  unknown, a stacked layer of a multi-layer page, a stack of one bar, a
+  unknown, a stacked layer of a multi-layer page, a 100 % stack of one bar, a
   ``"not_drawn"`` kind -- is LEFT OUT (``plot_type_not_drawn``): drawn as
   lines these show values where Origin shows none (a bar-of-pie, the
   unstacked tops of a stack).
@@ -265,6 +267,19 @@ def _stack_percent(fig: dict[str, Any], template: str | None) -> bool | None:
     return {"percent": True, "stacked": False}.get(template or "")
 
 
+def _one_bar_stack(fig: dict[str, Any], curves: list[dict[str, Any]], layers: int) -> bool:
+    """A one-layer exchanged-axes page whose ONLY plot is a stacked bar (216)
+    with its 100 % flag read and clear: Origin stacks each plot on the ones
+    before it, so one plot is the plain horizontal bar (``one_bar_stack/bar_1``
+    PNG, ledger F-221). A 100 % flag unread or set leaves it out (a flat 100 %)."""
+    return (
+        layers == 1
+        and len(curves) == 1
+        and curves[0].get("plotType") == "stacked_bar"
+        and fig.get("stack_percent") is False
+    )
+
+
 def _resolve(
     fig: dict[str, Any], layers: int, template: str | None, books: Sequence[Any], plotted: int
 ) -> dict[str, Any]:
@@ -296,6 +311,9 @@ def _resolve_kinds(
     if exchanged is True and stacks_as_series(fig, curves, "stacked_bar", layers):
         out["curves"] = curves  # kept as drawn: bars on their side, stacked
         return out
+    if exchanged is True and _one_bar_stack(fig, curves, layers):
+        curves[0]["plotType"] = "bar"  # a stack of one bar is the bar itself (F-221)
+        by_kind = {"bar": [0]}
     if exchanged is True:
         turned = _turned(curves, by_kind, layers)
         out["curves"] = curves

@@ -18,6 +18,10 @@ to a series style (``lib/originCurveText.ts::originCurveSeriesStyle``).
   ``plotType`` ``"step_pre"`` -> quantized's ``step: "pre"``. Evidence: the
   ``cdf`` specimen (origin-specimens lane, 2026-11-29): COM ``line_connect``
   8.0, byte 17 = 12, and its PNG draws each rise at the point's own X.
+* **Step horizontal centre** -- byte 17 = 13 (``line.connect = 9``): the
+  riser sits at the x-midpoint between two points, ``plotType`` ``"step_mid"``
+  -> ``step: "mid"`` (F-220). Byte 17 = 14 (``line.connect = 10``, the run at
+  the y-midpoint) has no drawing here and stays a plain line.
 
 Evidence (Origin 2026b Student COM, ``tools/plot_corpus``, 2026-11-15): every
 area specimen's curve record (30 / 30) carries ``0xcc`` and every step
@@ -86,6 +90,7 @@ from quantized.io.origin_project.opju_plot_gates import (
     CONNECT_OFF,
     PLOT_TYPE_OFF,
     STEP_HORIZONTAL,
+    STEP_HORIZONTAL_CENTER,
     STEP_VERTICAL,
     withhold_step_style,
 )
@@ -105,6 +110,7 @@ __all__ = [
 
 AREA_PLOT = 0xCC  # Origin plot 204
 LINE_PLOT = 0xC8  # Origin plot 200
+LINE_SYMBOL_PLOT = 0xCA  # Origin plot 202 (line + symbol)
 X_NOT_A_COLUMN = "x_not_a_column"  # opju_curve_token_x: the record X id is 0
 # Plot types Origin draws with no X column (box family 206, histogram 219):
 # kept from their Y alone, see ``opju_stat_plots``.
@@ -166,6 +172,8 @@ def apply_plot_kind(
         curve["plotType"] = "step"
     elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_VERTICAL:
         curve["plotType"] = "step_pre"  # vertical first, then hold: uPlot align -1
+    elif kind in (LINE_PLOT, LINE_SYMBOL_PLOT) and record[CONNECT_OFF] == STEP_HORIZONTAL_CENTER:
+        curve["plotType"] = "step_mid"  # riser at the x-midpoint: matplotlib steps-mid
 
 
 def rowless_kind(

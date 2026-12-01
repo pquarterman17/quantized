@@ -23,6 +23,11 @@ Byte 17 = 12 is ``line.connect`` 8, step vertical (``cdf`` specimen: COM
 carrying 12 are all the cumulative-percent column of histogram + probability
 pages): handled the same way, as ``"step_pre"`` (ledger F-129).
 
+Byte 17 = 13 is ``line.connect`` 9, step horizontal CENTRE (the riser sits at
+the x-midpoint between two points): ``"step_mid"`` (ledger F-220). Byte 17 = 14
+is ``line.connect`` 10, step vertical centre (the run sits at the y-midpoint):
+no series style draws it, so it stays an unproven value and a plain line.
+
 **Error-bar plots are not curves.** Byte 76 is Origin's plot type
 (``0xc8`` = 200 line ...); ``0xe7`` = 231 and ``0xe9`` = 233 are the Y- and
 X-error-bar plots (OriginLab ``plotxy`` ids; ``tools/plot_corpus`` README).
@@ -54,6 +59,7 @@ __all__ = [
     "ERROR_BAR_PLOTS",
     "PLOT_TYPE_OFF",
     "STEP_HORIZONTAL",
+    "STEP_HORIZONTAL_CENTER",
     "STEP_VERTICAL",
     "error_bar_reason",
     "withhold_step_style",
@@ -62,17 +68,23 @@ __all__ = [
 CONNECT_OFF = 17
 STEP_HORIZONTAL = 11  # layer.plotN.line.connect 7
 STEP_VERTICAL = 12  # layer.plotN.line.connect 8 (CDF specimen, ledger F-129)
+STEP_HORIZONTAL_CENTER = 13  # layer.plotN.line.connect 9 (steps specimens, F-220)
 PLOT_TYPE_OFF = 76
+LINE_SYMBOL = 0xCA  # plot 202, line + symbol (opju_plot_kinds.LINE_SYMBOL_PLOT)
 ERROR_BAR_PLOTS = frozenset({0xE7, 0xE9})  # plot 231 Y-error bar, 233 X-error bar
 
 
 def withhold_step_style(curve: MutableMapping[str, str | float], record: bytes | None) -> None:
-    """Drop ``curve["style"]`` when ``record`` is a step-connected line."""
-    if (
-        record is not None
-        and len(record) > CONNECT_OFF
-        and record[CONNECT_OFF] in (STEP_HORIZONTAL, STEP_VERTICAL)
-    ):
+    """Drop ``curve["style"]`` when ``record`` is a step-connected line. A
+    centred step on a line+symbol plot (202) keeps it: Origin draws the symbols
+    on the steps (ledger F-220), and the frontend reads them from the style."""
+    if record is None or len(record) <= CONNECT_OFF:
+        return
+    connect = record[CONNECT_OFF]
+    is_line_symbol = len(record) > PLOT_TYPE_OFF and record[PLOT_TYPE_OFF] == LINE_SYMBOL
+    if connect == STEP_HORIZONTAL_CENTER and is_line_symbol:
+        return
+    if connect in (STEP_HORIZONTAL, STEP_VERTICAL, STEP_HORIZONTAL_CENTER):
         curve.pop("style", None)
 
 
