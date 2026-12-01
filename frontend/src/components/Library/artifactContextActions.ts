@@ -13,7 +13,8 @@ import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { pagesReferencingFigure } from "../../lib/pageDocumentActions";
 import { withAnalysisResultActions } from "../../store/analysisResultLazy";
 import { isCommittedOutputResult } from "../../lib/committedOutputGraph";
-import { planReopen, reopenLabel } from "../../lib/committedOutputReopen";
+import { reopenLabel } from "../../lib/committedOutputReopen";
+import { libraryReopenPlan } from "./useResultOutOfDate";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { duplicateBlockedReason } from "../../lib/analysisResultDuplicate";
 import { frozenRangeNote, relinkPlan } from "../../lib/figureRangeFrozen";
@@ -73,10 +74,10 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
     id: "artifact.reopenInTool",
     label: (target) => target.node.kind === "analysis-result" ? reopenLabel(target.node.entity) : "Open in tool",
     hidden: (target) => target.node.kind !== "analysis-result" || !isCommittedOutputResult(target.node.entity),
-    enabled: (target) => target.node.kind === "analysis-result" && planReopen(target.node.entity, useApp.getState().datasets).ok,
+    enabled: (target) => target.node.kind === "analysis-result" && libraryReopenPlan(target.node.entity, useApp.getState().datasets).ok,
     disabledReason: (target) => {
       if (target.node.kind !== "analysis-result") return "";
-      const plan = planReopen(target.node.entity, useApp.getState().datasets);
+      const plan = libraryReopenPlan(target.node.entity, useApp.getState().datasets);
       return plan.ok ? "" : plan.reason;
     },
     run: (target) => {
