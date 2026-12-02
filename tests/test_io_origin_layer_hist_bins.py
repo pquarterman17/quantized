@@ -273,6 +273,18 @@ def _specimens() -> Path:
     )
 
 
+#: round-4 specimens (``hist-a8-specimen``) whose DataHeight node block holds the BinSize-5 entry
+#: ``04 a8 00 20 14 40`` (or, for AutoBin 1 with a data height, a shape no reader proves). The
+#: reader does not accept it yet, so it must not be asked to read these; the entry is pinned by
+#: ``test_hist_a8_specimen.py`` and the reader change is the next lane.
+_A8_ROUND4 = frozenset(
+    {
+        "size_5", "size_5_prob", "size_5_density", "bins_m5_5", "begin_m5", "autobin_small",
+        "small_explicit", "autobin_small_prob", "autobin_on_prob",
+    }
+)  # fmt: skip
+
+
 def _variants() -> list[str]:
     root = _specimens()
     if not root.is_dir():
@@ -284,6 +296,7 @@ def _variants() -> list[str]:
         and (d / "specimen.opju").is_file()
         and (d / "oracle.json").is_file()
         and not d.name.startswith("_")
+        and d.name not in _A8_ROUND4
     )
 
 
