@@ -121,6 +121,7 @@ export function buildExportStyles(
     if (ebHex) spec.error_color = ebHex;
     if (eb?.band) spec.error_band = true; // gap audit 4 G8
     if (eb?.box) spec.error_box = true; // item 24
+    if (st?.hist) Object.assign(spec, { hist: st.hist }); // F-255: wire-only, binned by calc/figure_hist (not an ExportSeriesStyle key: it is never persisted)
     if (st?.rampRank != null) spec.ramp_rank = st.rampRank; // G1: greyscale greys in the gradient's order
     // Gap audit 4 G10: edge / fill colours resolved to hex like the error colour;
     // `marker_every` > 1 only (1 is every point, the default).

@@ -11,7 +11,11 @@ export { SPLINE_PATHS } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
-export { withMarkerTexts } from "./markerTextRows"; // plan item 24 (Stage/usePlotPayload)
+import { withMarkerTexts as markerTexts } from "./markerTextRows";
+import { histBars } from "./histSeries";
+export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)
+/** Plan item 24 (Stage/usePlotPayload); a histogram series' style also says `bars` (histSeries.histBars). */
+export const withMarkerTexts = (...a: Parameters<typeof markerTexts>): ReturnType<typeof markerTexts> => histBars(markerTexts(...a));
 export { facetTextRefusal, facetTextStyles } from "./facetMarkerTexts"; // ... and the facet grid
 export { withSpecTexts } from "./markerTextSpec"; // ... the finished export request (figureSpec)
 export { padMarkerTextWire } from "./markerTextWire"; // ... a grey-excluded export pads them (excludedRowsExport)

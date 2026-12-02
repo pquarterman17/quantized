@@ -33,6 +33,7 @@ from numpy.typing import NDArray
 from quantized.calc.figure_bars import draw_series, mark_isolated
 from quantized.calc.figure_bubble_pad import tag_bubbles
 from quantized.calc.figure_colorscatter import MARKER_CODES
+from quantized.calc.figure_hist import draw_hist
 from quantized.calc.figure_line_style import apply_line_style
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_row_states import draw_row_points, row_states
@@ -172,6 +173,8 @@ def _draw_marked(
     *,
     bars: bool,
 ) -> tuple[Any, Any]:
+    if spec and spec.get("hist") is not None:  # a histogram bins its own column (figure_hist)
+        return draw_hist(ax, label, kw, spec)
     if not spec or (bars and spec.get("bars")):
         return draw_series(ax, xv, yv, label, kw, spec) if bars else _plain(ax, xv, yv, label, kw)
     kw = dict(kw)

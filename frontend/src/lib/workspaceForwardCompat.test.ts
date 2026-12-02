@@ -693,6 +693,7 @@ describe("forward compatibility with v0.34.0", () => {
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       symbolGap: 3, lineFront: true, doubleLine: 2, markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
+      hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();

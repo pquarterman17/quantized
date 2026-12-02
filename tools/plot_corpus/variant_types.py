@@ -17,7 +17,8 @@ class Read(NamedTuple):
 
     ``kind``: ``n`` numeric LabTalk expression, ``s`` string LabTalk expression,
     ``get`` the ``get %C -<opt>`` dataset option, ``fmt`` a format-tree node
-    (``expr`` is ``<iplot>|<path>``; iplot -1 is the layer's tree).
+    (``expr`` is ``<iplot>|<path>``; iplot -1 is the layer's tree), ``freq``
+    Origin's own ``freqcounts`` of a hist_layer column (``expr`` is ``col,min,max,inc``).
     """
 
     key: str
@@ -53,3 +54,6 @@ class Family:
     variants: tuple[Variant, ...]  # the first is the control (nothing changed)
     reads: tuple[Read, ...] = ()  # read back for EVERY variant of the family
     note: str = ""
+    # extra trees dumped for every variant: "<layer>:<plot>" (plot -1 = the layer's tree)
+    # or "hist:<layer>" (the layer's Histogram node, ``qz_hist.c``)
+    extra_trees: tuple[str, ...] = ()

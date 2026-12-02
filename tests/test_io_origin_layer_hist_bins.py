@@ -1,0 +1,346 @@
+"""Histogram layers of a multi-layer ``.opju`` page, drawn from Origin's own bins
+(``io/origin_project/opju_layer_hist_bins.py``, ledger F-255..F-264).
+
+CI part: synthetic bytes and figures of the general shape, with a NEG for every refusal. Realdata
+part: the Origin 2026b ``hist_layer`` specimens (local, skipped when absent: DataHeight byte, bin
+counts against Origin's own ``freqcounts``) and ``SOP_meas`` (the drawn bars' edges against the
+axis oracle's x ranges), each expectation computed at run time.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import struct
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from origin_corpus import has_project, origin_corpus_dir
+from quantized.calc.hist_bins import hist_counts, hist_edges, hist_spec
+from quantized.io.origin_project import opju_layer_hist_bins as mod
+from quantized.io.origin_project.opju_layer_hist_bins import (
+    HISTOGRAM_AXIS_DIFFERS,
+    HISTOGRAM_HEIGHT_UNPROVEN,
+    HISTOGRAM_INSET_NOT_PLACED,
+    data_height,
+    hist_page_layers,
+    layer_hist_bins,
+    page_hist_plan,
+)
+
+HEAD = mod._HEAD
+COUNT = HEAD + mod._COUNT
+PROB = HEAD + mod._ENTRY + bytes.fromhex("2f0100010022241440")
+DENS = HEAD + mod._ENTRY + bytes.fromhex("2f0200010022241440")
+REC = mod._RECORD
+
+
+def _record(begin: float, end: float, width: float) -> bytes:
+    return REC + struct.pack("<3d", begin, end, width) + b"\x00" * 16
+
+
+# --- the DataHeight byte, by pattern -----------------------------------------------------------
+
+
+def test_data_height_reads_the_three_proven_shapes() -> None:
+    assert data_height(b"xx" + COUNT + b"yy", 2) == 0
+    assert data_height(PROB, 0) == 1
+    assert data_height(DENS, 0) == 2
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        HEAD + mod._ENTRY + bytes.fromhex("2f0300010022241440"),  # a value Origin never wrote
+        HEAD + mod._ENTRY + bytes.fromhex("2f0100010022"),  # truncated
+        HEAD + bytes.fromhex("2f010001002a2414ff"),  # the count shape with another tail
+        HEAD + bytes.fromhex("04a800") + COUNT,  # another entry (key 0xa8): not proven
+        b"",
+    ],
+)
+def test_data_height_is_unproven_for_any_other_bytes(block: bytes) -> None:
+    assert data_height(block, 0) is None
+
+
+# --- tying records to layers --------------------------------------------------------------------
+
+
+def _page(layers: list[tuple[int, int, bytes, tuple[float, float, float]]]) -> bytes:
+    """One head per layer then its records: ``(layer, count, block after the head, triple)``."""
+    out = b""
+    for _layer, count, block, triple in layers:
+        out += HEAD + block[len(HEAD) :] + b"\x00\x00" + _record(*triple) * count
+    return out
+
+
+@pytest.fixture
+def page_at_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mod, "page_span", lambda b, name: (0, len(b)))
+
+
+def test_the_plan_consumes_records_in_layer_order(page_at_zero: None) -> None:
+    b = _page([(2, 2, COUNT, (-30, 80, 20)), (4, 3, PROB, (0, 10, 5))])
+    plan = page_hist_plan(b, "G", [(2, 2), (4, 3)])
+    assert plan == {2: ((-30.0, 80.0, 20.0), 0), 4: ((0.0, 10.0, 5.0), 1)}
+
+
+def test_the_plan_refuses_what_it_cannot_tie(page_at_zero: None) -> None:
+    b = _page([(2, 2, COUNT, (-30, 80, 20)), (4, 3, COUNT, (0, 10, 5))])
+    assert page_hist_plan(b, "G", [(2, 2), (4, 2)]) is None  # a record count off by one (NEG)
+    assert (
+        page_hist_plan(b, "G", [(2, 3), (4, 2)]) is None
+    )  # counts swapped: layer 2 spans two heads
+    one_head = HEAD + b"\x00" + _record(0, 10, 5) * 3 + _record(0, 10, 5) * 2
+    assert page_hist_plan(one_head, "G", [(2, 3), (4, 2)]) is None  # two layers under ONE head
+    mixed = HEAD + b"\x00" + _record(0, 10, 5) + _record(0, 20, 5)
+    assert page_hist_plan(mixed, "G", [(2, 2)]) is None  # one layer, two triples
+    assert page_hist_plan(b"", "G", [(2, 1)]) is None
+
+
+# --- the layer rule -----------------------------------------------------------------------------
+
+BINS = (-30.0, 80.0, 20.0)
+
+
+def _fig(
+    layer: int = 2, x: tuple[float, float] = (-30.0, 90.0), frame: Any = None
+) -> dict[str, Any]:
+    return {
+        "name": "G",
+        "layer": layer,
+        "x_from": x[0],
+        "x_to": x[1],
+        "frame": frame or _FRAME_STRIP,
+    }
+
+
+_FRAME_SCATTER = {"left": 0, "top": 0, "right": 100, "bottom": 60}
+_FRAME_STRIP = {"left": 0, "top": 70, "right": 100, "bottom": 100}
+_FRAME_INSET = {"left": 40, "top": 10, "right": 90, "bottom": 50}
+
+
+class _Book:
+    def __init__(self, cols: dict[str, list[float]]) -> None:
+        names = list(cols)
+        self.metadata = {"origin_book": "Book1", "origin_column_names": names, "x_column_name": "A"}
+        self.time = np.arange(len(cols[names[0]]), dtype=float)
+        self.values = np.array([cols[n] for n in names], dtype=float).T
+
+
+def _run(
+    values: list[float],
+    *,
+    height: int | None = 0,
+    fig: dict[str, Any] | None = None,
+    page: list[dict[str, Any]] | None = None,
+    plan: Any = "ok",
+    triple: tuple[float, float, float] = BINS,
+) -> tuple[Any, str | None]:
+    fig = fig or _fig()
+    cache: dict[str, Any] = {"layers": {"G": [(2, 1)]}}
+    cache["G"] = {2: (triple, height)} if plan == "ok" else plan
+    page = page if page is not None else [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, fig]
+    curves = [{"book": "Book1", "x": "", "y": "B", "plotType": "histogram"}]
+    return layer_hist_bins(b"", "G", page, fig, curves, [_Book({"B": values})], cache)
+
+
+def test_a_proven_layer_gets_the_bins_the_specimens_prove() -> None:
+    bins, why = _run([-30, -10, 10, 30, 50, 80])
+    assert why is None
+    assert bins == {
+        "begin": -30.0,
+        "end": 80.0,
+        "width": 20.0,
+        "closed": "left",
+        "lastBin": "full",
+        "norm": "count",
+    }
+    assert _run([1.0], height=1)[0]["norm"] == "probability"  # type: ignore[index]
+    assert _run([1.0], height=2)[0]["norm"] == "density"  # type: ignore[index]
+
+
+def test_the_bins_are_what_the_export_draws() -> None:
+    bins, _ = _run([-30, -10, 10, 30, 50, 80])
+    spec = hist_spec(bins)
+    edges, heights = hist_counts(np.array([-30, -10, 10, 30, 50, 80.0]), spec)
+    np.testing.assert_allclose(edges, [-30, -10, 10, 30, 50, 70, 90])
+    np.testing.assert_allclose(heights, [1, 1, 1, 1, 1, 1])
+
+
+def test_an_unproven_height_keeps_the_layer_out() -> None:
+    assert _run([1.0], height=None) == (None, HISTOGRAM_HEIGHT_UNPROVEN)
+    assert _run([1.0], height=5) == (None, HISTOGRAM_HEIGHT_UNPROVEN)
+
+
+def test_an_axis_that_is_not_the_bins_keeps_the_layer_out() -> None:
+    assert _run([1.0], fig=_fig(x=(-30.0, 80.0))) == (None, HISTOGRAM_AXIS_DIFFERS)  # narrower
+    assert _run([1.0], fig=_fig(x=(-40.0, 90.0))) == (None, HISTOGRAM_AXIS_DIFFERS)
+    whole = _run(
+        [1.0], fig=_fig(x=(-30.0, 70.0)), triple=(-30.0, 70.0, 20.0)
+    )  # axis = edges: drawn
+    assert whole[1] is None and whole[0] is not None
+
+
+def test_a_layer_inside_another_frame_is_an_inset_and_is_never_drawn() -> None:
+    inset = _fig(frame=_FRAME_INSET)
+    page = [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, inset]
+    assert _run([1.0], fig=inset, page=page) == (None, HISTOGRAM_INSET_NOT_PLACED)
+    strip = _fig()  # a strip below the scatter is not inside it
+    assert _run([1.0], fig=strip)[1] is None
+    same = _fig(frame=_FRAME_SCATTER)  # an equal frame is a double-Y partner, not an inset
+    assert (
+        _run([1.0], fig=same, page=[{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, same])[1]
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        [],  # empty column
+        [float("nan")],  # no finite value
+        [-31.0, 0.0],  # below begin
+        [0.0, 91.0],  # beyond the last edge
+        [0.0, 90.0],  # exactly ON the final edge (closure there is untested)
+    ],
+)
+def test_a_column_the_bins_cannot_hold_keeps_the_layer_out(values: list[float]) -> None:
+    assert _run(values) == (None, None)
+
+
+def test_no_plan_or_another_layer_keeps_the_page_reason() -> None:
+    assert _run([1.0], plan=None) == (None, None)
+    assert _run([1.0], fig=_fig(layer=4))[0] is None  # the plan holds layer 2 only
+
+
+def test_the_page_cache_lists_only_all_histogram_layers() -> None:
+    hist = {"x": "", "plotType": "histogram"}
+    figs = [
+        {"name": "G", "layer": 1, "curves": [{"x": "A", "y": "B"}]},
+        {"name": "G", "layer": 2, "curves": [hist, hist]},
+        {"name": "G", "layer": 3, "curves": [hist, {"x": "A"}]},  # mixed with an XY curve
+        {"name": "Solo", "layer": 1, "curves": [hist]},  # a single-layer page is the Stat Stage's
+    ]
+    assert hist_page_layers(figs) == {"layers": {"G": [(2, 2)]}}
+
+
+# --- realdata: the hist_layer specimens (Origin 2026b, COM) --------------------------------------
+
+
+def _specimens() -> Path:
+    return (
+        Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
+        / "hist_layer"
+    )
+
+
+def _variants() -> list[str]:
+    root = _specimens()
+    if not root.is_dir():
+        return []
+    return sorted(
+        d.name
+        for d in root.iterdir()
+        if d.is_dir()
+        and (d / "specimen.opju").is_file()
+        and (d / "oracle.json").is_file()
+        and not d.name.startswith("_")
+    )
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize("variant", _variants() or ["<no specimens>"])
+def test_the_specimens_data_height_and_counts_are_origins(variant: str) -> None:
+    root = _specimens() / variant
+    if not (root / "specimen.opju").is_file():
+        pytest.skip("hist_layer specimens are local-only")
+    from quantized.io.origin_project import read_origin_project_all
+    from quantized.io.origin_project.opju_marginal_bins import _column, strip_bin_records
+
+    b = (root / "specimen.opju").read_bytes()
+    oracle = json.loads((root / "oracle.json").read_text("utf-8"))["readback"]
+    heads = mod._heads(b, (0, len(b)))
+    recs = strip_bin_records(b, (0, len(b)))
+    assert recs, "the plot records carry the bin triple"
+    first = b.find(mod._RECORD)
+    owner = [h for h in heads if h < first]
+    assert owner, "the histogram layer's node block opens before its first plot record"
+    height = data_height(b, owner[-1])  # the block that owns the records, not the scatter layer's
+    assert height is not None
+    if (
+        oracle.get("data_height") is not None
+    ):  # Origin's own read-back (SPEC); the count variants are the NEG
+        assert height == int(oracle["data_height"])
+    if "freq_B" not in oracle:
+        return
+    _, books = read_origin_project_all(root / "specimen.opju", raw=b)
+    for col, key in (("B", "freq_B"), ("C", "freq_C"), ("D", "freq_D")):
+        values = _column(books, "Book1", col) if _column(books, "Book1", col) is not None else None
+        if values is None or not oracle.get(key, {}).get("ok"):
+            continue
+        begin, end, width = recs[0]
+        spec = hist_spec(
+            {"begin": begin, "end": end, "width": width, "closed": "left", "lastBin": "full"}
+        )
+        edges, counts = hist_counts(values, spec)
+        want = [row[2] for row in oracle[key]["rows"]]
+        np.testing.assert_array_equal(counts, want)  # Origin's own freqcounts, bin for bin
+        np.testing.assert_allclose(edges[1:], [row[1] for row in oracle[key]["rows"]])
+
+
+# --- realdata: SOP_meas (the drawn bars' edges are the oracle's x ranges) ---------------------
+
+
+def _sop() -> Path:
+    return (
+        origin_corpus_dir()
+        / "public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    )
+
+
+@pytest.mark.realdata
+def test_sop_meas_drawn_histogram_layers_end_where_the_oracle_axis_ends() -> None:
+    path = _sop()
+    if not has_project(path):
+        pytest.skip("SOP_meas is local-only")
+    oracle_file = origin_corpus_dir() / "ground_truth_public" / "axis_ranges.json"
+    if not oracle_file.is_file():
+        pytest.skip("axis oracle is local-only")
+    from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+
+    key = "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    oracle = json.loads(oracle_file.read_text("utf-8"))["files"][key]
+    raw = path.read_bytes()
+    primary, all_books = read_origin_project_all(path, raw=raw)
+    books = drop_empty_library_books(all_books)
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    drawn = [f for f in figs if any(c.get("histBins") for c in f.get("curves") or [])]
+    assert drawn, "some SOP_meas histogram layers are proven"
+    for f in drawn:
+        layers = {int(layer["layer"]): layer for layer in oracle[f["name"]]["layers"]}
+        axis = layers[int(f["layer"])]
+        for c in f["curves"]:
+            edges = hist_edges(hist_spec(c["histBins"]))
+            assert edges[0] == pytest.approx(axis["x_from"])
+            assert edges[-1] == pytest.approx(axis["x_to"])
+        assert f["frame"]  # an inset is never among them
+    omitted = [
+        o["reason"]
+        for f in figs
+        for o in f.get("curve_sheet_omitted") or []
+        if o["reason"]
+        in (HISTOGRAM_INSET_NOT_PLACED, HISTOGRAM_AXIS_DIFFERS, HISTOGRAM_HEIGHT_UNPROVEN)
+    ]
+    assert HISTOGRAM_INSET_NOT_PLACED in omitted and HISTOGRAM_AXIS_DIFFERS in omitted
+
+
+def test_an_unnamed_page_and_a_page_without_histogram_layers_keep_the_page_reason() -> None:
+    cache = hist_page_layers([])  # nothing recorded: the plan is empty, never a KeyError
+    fig = _fig()
+    curves = [{"book": "Book1", "x": "", "y": "B", "plotType": "histogram"}]
+    page = [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, fig]
+    assert layer_hist_bins(b"", "G", page, fig, curves, [], cache) == (None, None)

@@ -106,7 +106,7 @@ def origin_figures_and_fidelity(
             # column / bar / stacked / pie plot types resolved per layer
             raw_figs = apply_bar_kinds(raw_figs, raw, books)
             # box / violin / strip / histogram curves: drawn from Y, or omitted
-            raw_figs = apply_stat_kinds(raw_figs, raw)
+            raw_figs = apply_stat_kinds(raw_figs, raw, books)
             # a CDF page's axis titles and plot title (F-141)
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a scatter + two histogram strips page: one marginal plot (opju_marginal)

@@ -123,7 +123,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
   width: "lines", line: "lines", step: "lines", connect: "lines", doubleLine: "lines", lineFront: "lines",
-  fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions",
+  fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
   explicit: "curveOptions", logOffset: "curveOptions", errorBar: "curveOptions", dropLines: "curveOptions", rug: "curveOptions",
   rugLength: "curveOptions", rugOpacity: "curveOptions", rowStates: "curveOptions",
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never",
