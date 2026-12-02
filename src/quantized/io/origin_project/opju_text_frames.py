@@ -1,0 +1,190 @@
+"""Legend and ``Text`` objects of a ``.opju`` layer whose text the routed scan misses (F-290).
+
+**The gap.** ``opju_figure_text.routed_figure_text`` reads a text object's text only
+from the direct frame ``<tag> 01 80 <tlen> <text> 00``. A file written by the newer
+Origin (2026b) frames the same text differently, so every ``Legend`` and ``Text``
+object of such a layer was invisible: the figure drew no legend labels and no
+annotations (``opju_axis_frames`` closed the same gap for axis titles, F-210).
+
+**The frame.** Whatever the lead bytes (F-290 lists them: ``86 01 80 85``, ``86 01 06 85``,
+``7c 00 7c 8f``, ``81 01 06 b1`` ...), the text is a length-prefixed, NUL-terminated string in
+the object's field run: ``<tlen> <text> 00`` with ``tlen`` one byte (``02``-``7f``, text and
+NUL) or two (``<lo|80> <hi>``, ``tlen = (lo & 7f) | hi << 7``). Of the strictly valid frames
+(UTF-8, no control character but CR LF TAB) that start within ``_WINDOW`` bytes of the name
+header and end before the next header, the LONGEST is the text (F-291): style bytes can pass
+for a short frame, but none can span a style byte.
+
+**What is read.** The object named ``Legend`` / ``legend`` and every ``Text`` /
+``Text<N>``. ``Line*`` objects are not read (the oracle's text for a line is its
+expression, not a caption). A window with two objects of one name reads none for it.
+
+**Visibility.** A rectangle record ``88 00 <n> 00 00 <flag> 01`` within 26 bytes before the
+header, when present, holds ``flag``; bit ``10`` means hidden (F-214: 1,097 hidden axis-title
+objects, no exception). The 2,577 Text and Legend objects with a unique header all read
+``show`` = 1 from Origin: 1,885 have no record, the rest carry flag ``01`` / ``02`` / ``20`` /
+``21`` / ``22``. A hidden object reads nothing.
+
+**Fail closed.** A legend reads no labels, and a text object no annotation, for:
+
+- a ``%(`` that is not the plain ``%(<n>)`` curve reference, any ``$(`` (Origin expands them
+  and the plot cannot);
+- a backslash that opens no escape the sanitiser knows, a ``\\g(`` run with a character
+  outside printable ASCII, or a rendered text with a backslash or control left;
+- a legend that has a title line, a dotted ``\\l(layer.plot)`` entry, an empty caption, a
+  repeated or non-consecutive curve number (a gap would draw the default caption where
+  Origin draws none).
+
+**Precedence.** What the routed scan decoded wins (per bucket); this fills only a bucket it
+left empty.
+
+**No position.** The fixed-distance position field (``annotation_marks.opju_text_fractions``)
+is proven for the direct frame only. Origin's own ``x`` / ``y`` of these objects are in other
+units, so no census could check the field on the 2026b objects: a framed text object gives no
+``annotation_marks`` entry and a framed legend no ``legend_pos`` (F-293).
+
+Pure library: bytes in, strings out.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Sequence
+
+from quantized.io.origin_project.annotation_marks import _AUTO_TITLE, _clean_annotations
+from quantized.io.origin_project.figure_text import (
+    _LEGEND_SEG_RE,
+    _iter_legend_entries,
+    _parse_legend_labels,
+)
+from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
+from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
+from quantized.io.origin_project.origin_richtext import clean_richtext
+
+__all__ = ["with_framed_text"]
+
+_WINDOW = 128  # bytes after a header searched for its text (measured 48-81)
+_TEXT_NAME = re.compile(r"Text\d*\Z")
+_CTRL_OK = "\r\n\t"
+_RECT = re.compile(rb"\x88\x00.\x00\x00(.)\x01", re.DOTALL)
+_HIDDEN = 0x10  # the flag bit of a hidden object (F-214)
+_PRE = 26  # bytes before a header searched for the rectangle record
+
+
+def _body(b: bytes, p: int, tlen: int, stop: int) -> str | None:
+    """The text of the ``tlen`` bytes at ``p`` (NUL last) when they are a strict string."""
+    q = p + tlen
+    if tlen < 2 or q > stop or b[q - 1] != 0:
+        return None
+    try:
+        text = b[p : q - 1].decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if any(unicodedata.category(c).startswith("C") and c not in _CTRL_OK for c in text):
+        return None
+    return text
+
+
+def _frame_text(b: bytes, start: int, stop: int, last: int) -> str | None:
+    """The longest strict length-prefixed string in the field run (module docstring).
+
+    A frame starts in ``b[start:last)`` and ends before ``stop``; the earliest wins a tie.
+    """
+    best: str | None = None
+    for i in range(start, min(last, stop - 2)):
+        n = b[i]
+        if n < 0x80:
+            text = _body(b, i + 1, n, stop)
+        else:
+            text = _body(b, i + 2, (n & 0x7F) | b[i + 1] << 7, stop)
+        if text is not None and (best is None or len(text) > len(best)):
+            best = text
+    return best
+
+
+def _visible(b: bytes, pos: int) -> bool:
+    """Whether the object whose name header is at ``pos`` is not hidden (module docstring)."""
+    found = list(_RECT.finditer(b, max(0, pos - _PRE), pos))
+    return not found or not found[-1].group(1)[0] & _HIDDEN
+
+
+def _plain(text: str) -> bool:
+    """Whether ``text`` is one the sanitiser renders as Origin does (module docstring)."""
+    stripped = re.sub(r"%\(\d+\)", "", text)
+    if "%(" in stripped or "$(" in stripped:
+        return False
+    if text.count("\\") != len(_ESCAPE.findall(text)):
+        return False
+    if any(not c.isascii() for run in _SYMBOL_RUN.findall(text) for c in run):
+        return False
+    shown = clean_richtext(text)
+    bad = "\\" in shown or any(unicodedata.category(c).startswith("C") for c in shown)
+    return not bad
+
+
+def _legend_labels(lines: list[str]) -> list[str]:
+    """The dense captions of one legend's lines, ``[]`` when any must fail closed."""
+    segs = [s for t in lines for s in _LEGEND_SEG_RE.split(t) if s.strip()]
+    entries = list(_iter_legend_entries(lines))
+    if not entries or len(entries) != len(segs) or any(e[0] is not None for e in entries):
+        return []
+    numbers = [n for _, n, _ in entries]
+    if sorted(numbers) != list(range(1, len(numbers) + 1)):
+        return []
+    if any(not raw.strip() or not _plain(raw) for _, _, raw in entries):
+        return []
+    labels = _parse_legend_labels(lines)
+    return labels if len(labels) == len(numbers) and all(labels) else []
+
+
+def _lines(raw: str) -> list[str]:
+    return [line for line in re.split(r"\r\n|[\r\n]", raw) if line.strip()]
+
+
+def _framed(b: bytes, start: int, end: int) -> FigureText | None:
+    headers = _object_headers(b, start, end)
+    names = [n for _, n in headers]
+    labels: list[str] = []
+    notes: list[str] = []
+    found = False
+    for i, (pos, name) in enumerate(headers):
+        legend = name.lower() == "legend"
+        if not (legend or _TEXT_NAME.match(name)) or names.count(name) != 1:
+            continue
+        stop = headers[i + 1][0] if i + 1 < len(headers) else end
+        first = pos + 2 + b[pos + 1] + 2 + len(name)  # past the name field
+        raw = _frame_text(b, first, stop, pos + _WINDOW)
+        if raw is None or not _visible(b, pos):
+            continue
+        found = True
+        lines = _lines(raw)
+        if legend:
+            labels = _legend_labels(lines)
+        elif lines and all(_plain(line) for line in lines):
+            notes += [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
+    if not found:
+        return None
+    notes = [clean_richtext(a) for a in _clean_annotations(notes)[:12]]
+    return FigureText("", "", "", labels, "", notes, [], None)
+
+
+def with_framed_text(
+    routed: FigureText | None, b: bytes, start: int, end: int, flat: Sequence[str] = ()
+) -> FigureText | None:
+    """``routed`` with framed Legend / Text text filling its empty buckets (module docstring).
+
+    ``flat`` is the layer's flat-scrape text. When nothing was routed, the page-template names in
+    it (``*.otpu``) stay in ``annotations`` after the read notes: ``opju_marginal`` and the other
+    Stat-page folds recognise a page by them (F-296).
+    """
+    framed = _framed(b, start, end)
+    if framed is None:
+        return routed
+    if routed is None:
+        templates = [t for t in flat if t.lower().endswith(".otpu")]
+        return framed._replace(annotations=[*framed.annotations, *templates])
+    return routed._replace(
+        legend_labels=routed.legend_labels or framed.legend_labels,
+        annotations=routed.annotations or framed.annotations,
+        annotation_marks=routed.annotation_marks if routed.annotations else [],
+    )

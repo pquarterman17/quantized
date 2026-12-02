@@ -163,6 +163,7 @@ from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
+from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 
 __all__ = ["extract_figures_opju"]
@@ -398,6 +399,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         )
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
+        # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
+        routed = with_framed_text(routed, b, anchor, text_end, titles)
         # the 2026b text frame the routed scan does not know (F-210): a routed title wins
         framed = framed_axis_titles(b, anchor, text_end)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
