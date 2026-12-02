@@ -18,6 +18,7 @@ import numpy as np
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
+from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_stat_colors import bar_colors, check_aligned
@@ -290,7 +291,7 @@ def render_categorical_figure(
         layout_rect = add_caveat(fig, caveat)
         if title:
             ax.set_title(title)
-        if x_label:
+        if x_label or label_hint(ax):
             # Review finding 5: `_draw_categorical_bars` returns the outer-tier
             # axis whenever `axis_style` draws one (bars are never nested
             # TODAY, but the helper is shared with a faceted panel and takes
@@ -298,7 +299,7 @@ def render_categorical_figure(
             # title belongs on IT, or it collides with the second tier
             # (`figure_statplots.render_statplot_figure` does the same
             # `(outer or ax).set_xlabel` already).
-            (outer or ax).set_xlabel(x_label)
+            (outer or ax).set_xlabel(hinted_label(ax, x_label))
         if y_label:
             ax.set_ylabel(y_label)
         if not st.box_on:

@@ -39,6 +39,7 @@
 // rotated label's depth is measured from the same text metrics, not
 // estimated from its character count.
 
+import { categoryLabelStep, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
 import {
   fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
@@ -92,6 +93,9 @@ export interface CategoryAxisLayout {
   rotation: 0 | 45 | 90;
   /** Whether the labels are wrapped — `style.wrap`, or `fit: "auto"`'s choice. */
   wrap: boolean;
+  /** Draw every `step`-th label only (1 = all): turned or wrapped labels in slots too narrow for them
+   *  (`lib/categoryLabelStep`); the caption then says so. Upright unwrapped labels are never thinned. */
+  step: number;
 }
 
 /** One geometry attempt at (`wrap`, `maxLines`, `rotation`) — the pure inner
@@ -104,7 +108,7 @@ function buildLayout(
   rot: 0 | 45 | 90,
   tiered: boolean,
   fit?: number,
-): Omit<CategoryAxisLayout, "tiers"> {
+): Omit<CategoryAxisLayout, "tiers" | "step"> {
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
   const lines = texts.map((t) => (wrap ? wrapLabel(t, LABEL_WRAP_WIDTH, maxLines) : one(t)));
   const nLines = Math.max(1, ...lines.map((l) => l.length));
@@ -165,7 +169,11 @@ function computeCategoryAxisLayout(
       };
     }
   }
-  return { ...built, tiers: tiered?.runs ?? null };
+  // Slots narrower than a turned (or wrapped) label needs: thin them rather than overlap (see `step`).
+  const turned = built.rotation !== 0 || built.wrap;
+  const widest = Math.max(0, ...built.lines.flat().map(labelWidth));
+  const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE) : 1;
+  return { ...built, tiers: tiered?.runs ?? null, step };
 }
 
 // Review finding 10: a size-1 memo keyed on the layout's own inputs. Every
@@ -237,6 +245,7 @@ export function drawCategoryAxis(
   ctx.font = LABEL_FONT;
   ctx.fillStyle = muted;
   slots.forEach((s, i) => {
+    if (!showsLabel(i, layout.step)) return;
     const sx = rect.x + s.cx * rect.w;
     const lines = layout.lines[i] ?? [""];
     if (rot === 0) {
@@ -259,7 +268,7 @@ export function drawCategoryAxis(
   ctx.font = "11px 'JetBrains Mono', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
+  ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
 }
 
 /** The nested axis's second tier: each outer level once, centred under its

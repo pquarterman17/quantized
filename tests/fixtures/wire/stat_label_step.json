@@ -1,0 +1,33 @@
+{
+  "_comment": "Which category tick labels show when slots are too narrow: the thinning rule shared by calc.figure_label_step and frontend lib/categoryLabelStep. Units are arbitrary but one per case (line_h is a line's height, widest/pitch the widest drawn line and the slot width). A rotated line is one line_h thick across the slot (line_h*sqrt2 at 45); upright (wrapped) labels need their widest line. Expected values are worked by hand: step = ceil(need / pitch). The plan is the Pareto's: upright when widest <= pitch, else 45 when pitch >= line_h*sqrt2, else 90.",
+  "line_h": 11,
+  "steps": [
+    { "rotation": 90, "widest": 40, "pitch": 20, "step": 1 },
+    { "rotation": 90, "widest": 40, "pitch": 11, "step": 1 },
+    { "rotation": 90, "widest": 40, "pitch": 10, "step": 2 },
+    { "rotation": 90, "widest": 40, "pitch": 5, "step": 3 },
+    { "rotation": 90, "widest": 40, "pitch": 3.6, "step": 4 },
+    { "rotation": 45, "widest": 40, "pitch": 15.6, "step": 1 },
+    { "rotation": 45, "widest": 40, "pitch": 15, "step": 2 },
+    { "rotation": 45, "widest": 40, "pitch": 7, "step": 3 },
+    { "rotation": 0, "widest": 30, "pitch": 12, "step": 3 },
+    { "rotation": 0, "widest": 12, "pitch": 12, "step": 1 },
+    { "rotation": 90, "widest": 40, "pitch": 0, "step": 1 }
+  ],
+  "plans": [
+    { "widest": 20, "pitch": 20, "rotation": 0, "step": 1 },
+    { "widest": 21, "pitch": 20, "rotation": 45, "step": 1 },
+    { "widest": 40, "pitch": 14, "rotation": 90, "step": 1 },
+    { "widest": 40, "pitch": 8, "rotation": 90, "step": 2 },
+    { "widest": 30, "pitch": 5.5, "rotation": 90, "step": 2 }
+  ],
+  "hints": [
+    { "caption": "cat", "step": 1, "text": "cat" },
+    { "caption": "cat", "step": 3, "text": "cat · 1 in 3 labels shown" },
+    { "caption": "", "step": 2, "text": "1 in 2 labels shown" }
+  ],
+  "shown": [
+    { "count": 7, "step": 3, "indices": [0, 3, 6] },
+    { "count": 4, "step": 1, "indices": [0, 1, 2, 3] }
+  ]
+}
