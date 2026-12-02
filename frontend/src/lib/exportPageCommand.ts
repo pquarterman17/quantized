@@ -72,7 +72,9 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
     const msg = opts.figure
       ? "export figure: the page's panels have no decoded frame positions"
-      : "export page: needs a decoded page and every panel's page position";
+      : canExportFramedPage(panels)
+        ? "export page: this page's size did not decode, so no panel has a page position (the frames did): use Export figure, which lays them out as the screen does"
+        : "export page: needs a decoded page and every panel's page position";
     st.setStatus(msg);
     toast(msg, "danger");
     return;

@@ -1,0 +1,42 @@
+{
+  "_doc": "Screen and export decide two things the same way. sharedX: which panels of a page hide their x numbers and title because the panel below shares the x axis (lib/panelLayout.ts suppressedXIndices; the export request carries it as hide_x). thin: how many ticks apart the kept tick labels sit when the labels would touch (lib/thinFixedStep.ts thinnedStep on the screen, calc/figure_page_polish.kept_every in the export). Read by tests/test_figure_page_polish.py and src/lib/spatialPageExport.polish.test.ts.",
+  "sharedX": [
+    {
+      "name": "falcon fig_data: a flush stack of two with one x range",
+      "panels": [
+        { "row": 0, "col": 0, "xLim": [0, 23], "inset": false },
+        { "row": 1, "col": 0, "xLim": [0, 23], "inset": false }
+      ],
+      "hide": [true, false]
+    },
+    {
+      "name": "two columns, only the left one stacked on an equal range",
+      "panels": [
+        { "row": 0, "col": 0, "xLim": [0, 10], "inset": false },
+        { "row": 0, "col": 1, "xLim": [0, 10], "inset": false },
+        { "row": 1, "col": 0, "xLim": [0, 10], "inset": false },
+        { "row": 1, "col": 1, "xLim": [0, 99], "inset": false }
+      ],
+      "hide": [true, false, false, false]
+    },
+    {
+      "name": "an inset never hides its parent's axis nor its own",
+      "panels": [
+        { "row": 0, "col": 0, "xLim": [0, 5], "inset": false },
+        { "row": 1, "col": 0, "xLim": [0, 5], "inset": true }
+      ],
+      "hide": [false, false]
+    },
+    {
+      "name": "a single panel keeps its axis",
+      "panels": [{ "row": 0, "col": 0, "xLim": [0, 5], "inset": false }],
+      "hide": [false]
+    }
+  ],
+  "thin": [
+    { "name": "labels clear each other", "spacingPx": 40, "labelPx": 30, "gapPx": 5, "every": 1 },
+    { "name": "30 px labels 20 px apart, 5 px kept free: 2 x 20 - 30 = 10 >= 5", "spacingPx": 20, "labelPx": 30, "gapPx": 5, "every": 2 },
+    { "name": "-20 and 0 touching at 12 px apart, 24 px labels, 6 px free: needs 30 px, so every 3rd", "spacingPx": 12, "labelPx": 24, "gapPx": 6, "every": 3 },
+    { "name": "exactly enough at every 2nd: 2 x 15 - 25 = 5 >= 5", "spacingPx": 15, "labelPx": 25, "gapPx": 5, "every": 2 }
+  ]
+}

@@ -38,6 +38,8 @@ export interface PagePanelSpec {
    *  default) for the ordinary grid path; row/col are still required by
    *  this schema but unused when every panel sets page_rect. */
   page_rect?: [number, number, number, number];
+  /** The x axis is shared with the panel below (`panelLayout.suppressedXIndices`): no x numbers, no x title. */
+  hide_x?: boolean;
 }
 
 /** Multi-panel figure page request (GOTO #4): N plots -> ONE exported page. */
