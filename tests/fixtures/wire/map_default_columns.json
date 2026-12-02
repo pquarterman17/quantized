@@ -1,0 +1,12 @@
+{
+  "_doc": "The X, Y and value columns a map-analysis request without picks resolves to (calc/_map_points._defaults); null when the backend refuses. Asserted by tests/test_map_default_columns_wire.py and frontend/src/lib/mapBackendColumns.test.ts.",
+  "cases": [
+    {"labels": ["X", "Y", "Signal"], "metadata": {}, "expected": [0, 1, 2]},
+    {"labels": ["Intensity", "A", "B"], "metadata": {}, "expected": [1, 2, 0]},
+    {"labels": ["2Theta", "Intensity", "Omega"], "metadata": {}, "expected": [0, 2, 1]},
+    {"labels": ["Phi", "2Theta", "Omega", "Intensity"], "metadata": {"axis1_name": "Omega"}, "expected": [1, 2, 3]},
+    {"labels": ["A", "B", "C", "D"], "metadata": {}, "expected": null},
+    {"labels": ["2Theta", "Omega", "Phi", "Z"], "metadata": {"axis1_name": "Missing"}, "expected": null},
+    {"labels": ["X", "Y"], "metadata": {}, "expected": null}
+  ]
+}
