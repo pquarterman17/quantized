@@ -53,6 +53,7 @@ import { useState, type CSSProperties } from "react";
 
 import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
 import { buildLibraryTileMenu } from "./libraryTileMenu";
+import { afterLibraryRule } from "./useResultOutOfDate";
 import { isSelected, openLibraryNode } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
 import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
@@ -174,7 +175,7 @@ export default function DetailsRow({
       rename: () => onRenameChange({ key: node.key, draft: node.name }),
     });
 
-  const openMenuAt = (x: number, y: number): void => setMenu({ x, y, items: buildMenu() });
+  const openMenuAt = (x: number, y: number): void => afterLibraryRule(node.kind === "analysis-result" ? node.entity : null, () => setMenu({ x, y, items: buildMenu() })); // an X-window output waits for its rule (#1373)
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
     // The rename input owns every key while it is open.
