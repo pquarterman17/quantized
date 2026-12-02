@@ -137,6 +137,7 @@ def draw_marginal(
     bin_x: Mapping[str, Any] | None = None,
     bin_y: Mapping[str, Any] | None = None,
     notes: list[str] | None = None,
+    below: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
     ``SubplotSpec``, when the marginal is one panel of a facet grid); returns the axes as
@@ -146,13 +147,17 @@ def draw_marginal(
     ``group_colors[g]``. ``color_levels`` / ``size_levels`` make ``color_by`` / ``size_by`` level
     ids of a text-coded column: level ``i`` is ``group_colors[i]`` (colour) and its own marker
     size. ``notes`` (out) receives the figure's footnote, if it has one: the values below an
-    explicit bin start that the strip leaves out (``statplots_binwidth.below_start_note``)."""
+    explicit bin start that the strip leaves out (``statplots_binwidth.below_start_note``).
+    ``below`` (out) receives the same counts per strip, ``{"x": n, "y": m}``, for a faceted
+    grid's one note (``below_start_facets_note``)."""
     series = marginal_series(
         x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
         color_label=color_label, size=size_by, size_label=size_label,
         color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
     )
     note = below_start_note(series["marginals"])
+    if below is not None:
+        below.update({a: int(series["marginals"][a].get("below_start") or 0) for a in ("x", "y")})
     if note and notes is not None:
         notes.append(note)
     geo = marginal_geometry(series)

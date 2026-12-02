@@ -23,6 +23,7 @@ import { openLibraryNode, opensInStage } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
 import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
 import { buildLibraryTileMenu } from "./libraryTileMenu";
+import { afterLibraryRule } from "./useResultOutOfDate";
 import LibraryTile from "./LibraryTile";
 import { focusTileWhenRendered, useTileVirtualization } from "./useTileVirtualization";
 import { useTileDragDropContext } from "./useTileDragDrop";
@@ -190,7 +191,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
     // `browse` doubles as the folder-reveal hook here: navigating the tile
     // workspace INTO a folder is exactly how a just-created subfolder becomes
     // visible, so Tiles needs no separate `expandFolder`.
-    setMenu({ x, y, items: buildLibraryTileMenu(node, { browse: selectOrBrowse, open: openFromTile, stageReturn: close }) });
+    afterLibraryRule(node.kind === "analysis-result" ? node.entity : null, () => setMenu({ x, y, items: buildLibraryTileMenu(node, { browse: selectOrBrowse, open: openFromTile, stageReturn: close }) }));
   };
 
   // OWNER DECISION (Paige, 2026-08-16, PR #145 review follow-up): an open

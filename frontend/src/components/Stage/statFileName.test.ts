@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dist2ExportSpec } from "./statDist2Draw";
-import { fileSafe, statFileName } from "./statFileName";
+import { fileSafe, statFileName, statFileNameWithUnit } from "./statFileName";
 import type { MarginalDraw } from "./statRenderMarginal";
 import type { RidgelineDraw } from "./statRenderRidgeline";
 
@@ -17,8 +17,17 @@ describe("statFileName", () => {
   });
   it("names a ridgeline and a marginal export from the draw's column names", () => {
     const ridge = { mode: "ridgeline", groups: [[1]], labels: ["g"], valueLabel: "Measured val (a.u.)", overlap: 1, bw: "scott", wire: {} } as unknown as RidgelineDraw;
-    expect(dist2ExportSpec(ridge, "fd", "png")!.filename).toBe("ridgeline_Measured_val");
+    expect(dist2ExportSpec(ridge, "fd", "png")!.filename).toBe("ridgeline_Measured_val_a.u");
     const marg = { mode: "marginal", wire: { kind: "histogram", x: [1], y: [2] }, xLabel: "Field (Oe)", yLabel: "Moment / emu", enc: {} } as unknown as MarginalDraw;
     expect(dist2ExportSpec(marg, "fd", "png")!.filename).toBe("marginal_Moment_emu_vs_Field");
+  });
+  it("tells two ridgeline columns that differ only in unit apart", () => {
+    const ridge = (valueLabel: string) => ({ mode: "ridgeline", groups: [[1]], labels: ["g"], valueLabel, overlap: 1, bw: "scott", wire: {} }) as unknown as RidgelineDraw;
+    const kg = dist2ExportSpec(ridge("Mass (kg)"), "fd", "png")!.filename;
+    const g = dist2ExportSpec(ridge("Mass (g)"), "fd", "png")!.filename;
+    expect([kg, g]).toEqual(["ridgeline_Mass_kg", "ridgeline_Mass_g"]);
+    expect(kg).not.toBe(g);
+    expect(statFileNameWithUnit("ridgeline", "")).toBe("ridgeline");
+    expect(fileSafe("Mass (kg)", true)).toBe("Mass_kg"); // same sanitiser as the other exports
   });
 });

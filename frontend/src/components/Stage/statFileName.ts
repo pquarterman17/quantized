@@ -3,9 +3,10 @@
 // "(unit)" is not part of its name: "Measured val (a.u.)" is `Measured_val`. The route sanitizes the name again
 // (`_safe_name`); this makes the stem readable before it gets there.
 
-/** One name as a file-name part: unit group dropped, accents folded, runs of anything outside `A-Za-z0-9._-` one `_`. */
-export function fileSafe(name: string): string {
-  const base = name.replace(/\s*\([^)]*\)\s*$/, "") || name;
+/** One name as a file-name part: unit group dropped (kept with `keepUnit`: "Val (kg)" is `Val_kg`, so two columns that
+ *  differ only in unit stay apart), accents folded, runs of anything outside `A-Za-z0-9._-` one `_`. */
+export function fileSafe(name: string, keepUnit = false): string {
+  const base = keepUnit ? name : name.replace(/\s*\([^)]*\)\s*$/, "") || name;
   return base
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -14,4 +15,7 @@ export function fileSafe(name: string): string {
 }
 
 /** `kind_name_name...` from the kind and the column names (an empty part is left out). */
-export const statFileName = (kind: string, ...names: string[]): string => [kind, ...names.map(fileSafe).filter(Boolean)].join("_");
+export const statFileName = (kind: string, ...names: string[]): string => [kind, ...names.map((n) => fileSafe(n)).filter(Boolean)].join("_");
+
+/** The same with each name's unit kept, for a figure whose name must tell two units apart (the ridgeline). */
+export const statFileNameWithUnit = (kind: string, ...names: string[]): string => [kind, ...names.map((n) => fileSafe(n, true)).filter(Boolean)].join("_");
