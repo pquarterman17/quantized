@@ -14,6 +14,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_hist import resolve_hist
+
 __all__ = ["BAR_FRACTION", "draw_series", "floating_series", "mark_isolated", "stacked_series"]
 
 BAR_FRACTION = 0.6
@@ -64,7 +66,7 @@ def stacked_series(
     where a bar starts and a fill-under begins. Without ``stack`` the inputs
     come back untouched. A floating column (:func:`floating_series`) is
     resolved first."""
-    series_styles = floating_series(series, series_styles)
+    series_styles = resolve_hist(series, floating_series(series, series_styles))
     if not series_styles or not any(s and s.get("stack") for s in series_styles):
         return series, series_styles
     total = np.zeros(len(xv))

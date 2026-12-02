@@ -247,7 +247,7 @@ export function buildSeriesDefs(
         // An Origin column / bar graph: bars from zero, filled with the stroke.
         const below = stackedBelow(seriesStyles, axes, i);
         const low = floatLowColumn(seriesStyles, axes, i) ?? undefined;
-        def.paths = low ? barPaths([], low) : below.length ? barPaths(below) : BAR_PATHS;
+        def.paths = low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below) : BAR_PATHS;
         def.fill = translucent(stroke, 70);
         def.points = { show: false };
       } else if (style?.stack && style.fill === "under") {
