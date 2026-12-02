@@ -166,7 +166,7 @@ export async function computeRidgelineDraw(
   const wire = await statsRidgeline(values, bw);
   const levels = universe ? groups.map((g) => universe.indexOf(g.label)) : null;
   return {
-    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel: extra?.ridgeTitle ?? valueLabel, ...(each ? { each } : {}),
+    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel: extra?.ridgeTitle ?? (extra?.xTitle === "" ? "" : valueLabel), ...(each ? { each } : {}),
     ...(extra?.ridgeColors ? { colors: extra.ridgeColors } : {}), ...(extra?.ridgeLegend ? { legend: true } : {}),
     ...(levels && levels.every((k) => k >= 0) ? { colorLevels: levels } : {}),
   };
