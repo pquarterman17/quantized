@@ -66,7 +66,7 @@ def test_inset_bars_without_a_title_parent_title_kept_and_a_step_line_drawn_as_s
 
     monkeypatch.setattr(figure_page, "draw_series_axes", spy)
     assert render_figure_page(_panels(), rows=1, cols=2, fmt="svg").startswith(b"<?xml")
-    parent, step, inset = axes  # placement order: top to bottom, left to right
+    parent, step, inset = axes[-3:]  # placement order; a page redrawn at the band scale draws twice
     assert parent.get_xlabel() == W["parent"]["x_title"]
     assert inset.get_xlabel() == W["inset"]["x_title"]  # a shown title is never blanked
     assert inset.xaxis.label.get_fontsize() < parent.xaxis.label.get_fontsize()
