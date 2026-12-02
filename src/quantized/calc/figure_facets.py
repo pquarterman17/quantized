@@ -38,6 +38,7 @@ from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
 from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
 from quantized.calc.figure_greyscale import greyscale_facet_panels
+from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import PANEL_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overrides import apply_axis_shape_overrides
@@ -359,6 +360,7 @@ def render_stat_facets_figure(
                 show_connect_means=show_connect_means, connect_breaks=p.get("connect_breaks"),
                 colors=p.get("colors"),
             )
+            panel_hint(ax, outer)  # this panel thinned its labels: say so on it
             # Review finding 5: at least one panel drew a two-tier nested
             # axis (its own outer-level row) -- the shared x title/caveat
             # band below (there is no single outer axis, unlike the flat
@@ -469,10 +471,11 @@ def render_categorical_facets_figure(
         fig, axes = _new_grid_figure(n, figsize)
         cat_rows = zip(axes, prepared, strict=True)
         for ax, (label, groups, series, vals, errs, cnts, raw_groups, bar_marks, p) in cat_rows:
-            _draw_categorical_bars(
+            outer = _draw_categorical_bars(
                 ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
                 p.get("colors"), p.get("palette"),
             )
+            panel_hint(ax, outer)
             ax.set_title(label, fontsize=st.font_size)
             if not st.box_on:
                 ax.spines["top"].set_visible(False)

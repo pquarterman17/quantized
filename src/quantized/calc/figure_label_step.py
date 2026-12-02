@@ -16,7 +16,7 @@ from typing import Any
 
 __all__ = [
     "category_label_plan", "category_label_step", "label_hint", "label_step_hint",
-    "hinted_label", "remember_step", "thinned", "with_label_hint",
+    "hinted_label", "panel_hint", "remember_step", "thinned", "with_label_hint",
 ]
 
 _ATTR = "_qz_label_step"
@@ -71,3 +71,12 @@ def label_hint(ax: Any) -> str | None:
 def hinted_label(ax: Any, caption: str) -> str:
     """``caption`` with ``ax``'s thinned-label hint appended (unchanged when none are hidden)."""
     return with_label_hint(caption, int(getattr(ax, _ATTR, 1)))
+
+
+def panel_hint(ax: Any, outer: Any | None = None) -> None:
+    """Say on ONE panel that its x labels are thinned: the hint becomes that panel's own small x
+    label (on the outer tier's axis of a two-tier axis, as the flat path puts its title). A faceted
+    figure has one shared title, and panels differ in category count, so the note is per panel."""
+    hint = label_hint(ax)
+    if hint:
+        (outer or ax).set_xlabel(hint, fontsize="small")
