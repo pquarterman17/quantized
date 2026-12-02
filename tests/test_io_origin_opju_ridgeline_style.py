@@ -248,6 +248,8 @@ def test_realdata_every_ridgeline_variant_binds_all_three_ridges() -> None:
     """The applied-format variants lost ridge B (unwalkable first record) until F-248; the
     fills must then follow the picture: B grey, C red, D blue (``fill_single``: all red)."""
     root = _ROOT / "ridgeline"
+    if not root.is_dir():  # CI and any machine without the local specimens
+        pytest.skip("ridgeline specimens not present")
     seen = 0
     for d in sorted(p for p in root.iterdir() if (p / "specimen.opju").is_file()):
         (fig,) = [f for f in _figures(d / "specimen.opju") if f.get("curves")]
