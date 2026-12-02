@@ -79,6 +79,106 @@ _PERCENT = (
     "so a percent specimen cannot be made without inventing one"
 )
 
+
+def _redraw(tags: str, end: int = 0) -> tuple[str, ...]:
+    """Apply ``tags`` then redraw (data height away and back to ``end``) so the plot record is
+    rewritten with the new state; the project then saves what Origin reads back."""
+    other = 1 if end == 0 else 0
+    return (_apply(tags), _apply(f"DataHeight={other}"), _apply(f"DataHeight={end}"))
+
+
+_SMALL = DataSpec("hist_small", 3)
+_A8_NOTE = "candidate for the `04 a8 00` entry of ledger F-280 (SOP_meas carriers)"
+_A8_VARIANTS = (
+    Variant(
+        "bins_m5_5",
+        steps=_redraw("BinBegin=-5,BinEnd=40,BinSize=5"),
+        asked={"bin_begin": -5.0, "bin_end": 40.0, "bin_size": 5.0},
+        note=f"AutoBin 0, explicit bins -5, 40, 5. {_A8_NOTE}",
+    ),
+    Variant(
+        "begin_m5",
+        steps=_redraw("BinBegin=-5"),
+        asked={"bin_begin": -5.0},
+        note=f"AutoBin 0, only the begin moved to -5. {_A8_NOTE}",
+    ),
+    Variant(
+        "size_5",
+        steps=_redraw("BinSize=5"),
+        asked={"bin_size": 5.0},
+        note=f"AutoBin 0, only the width moved to 5. {_A8_NOTE}",
+    ),
+    *(
+        Variant(
+            f"size_{label}",
+            steps=_redraw(f"BinSize={width}"),
+            asked={"bin_size": float(width)},
+            note=f"AutoBin 0, only the width moved to {width}: which widths write the entry",
+        )
+        for label, width in (
+            ("0p5", 0.5),
+            ("1", 1),
+            ("2", 2),
+            ("3", 3),
+            ("4", 4),
+            ("6", 6),
+            ("7p5", 7.5),
+            ("8", 8),
+            ("10", 10),
+            ("15", 15),
+            ("25", 25),
+            ("50", 50),
+        )
+    ),
+    Variant(
+        "size_5_prob",
+        steps=_redraw("BinSize=5", end=1),
+        asked={"bin_size": 5.0, "data_height": 1.0},
+        note="width 5 AND Data Height = Relative Frequency: both entries, and their order",
+    ),
+    Variant(
+        "size_5_density",
+        steps=_redraw("BinSize=5", end=2),
+        asked={"bin_size": 5.0, "data_height": 2.0},
+        note="width 5 AND Data Height = Density",
+    ),
+    Variant(
+        "autobin_on",
+        steps=_redraw("AutoBin=1"),
+        asked={"auto_bin": 1.0},
+        note=f"AutoBin 1 on the base data (automatic bins differ from -5, 40, 5). {_A8_NOTE}",
+    ),
+    Variant(
+        "autobin_on_prob",
+        steps=_redraw("AutoBin=1", end=1),
+        asked={"auto_bin": 1.0, "data_height": 1.0},
+        note="AutoBin 1 on the base data (width 10) and Data Height = Relative Frequency: the "
+        "control that separates the AutoBin shape of autobin_small_prob from the entry",
+    ),
+    Variant(
+        "autobin_small",
+        data=_SMALL,
+        steps=_redraw("AutoBin=1"),
+        asked={"auto_bin": 1.0},
+        note=f"AutoBin 1 on data whose automatic bins should be -5, 40, 5. {_A8_NOTE}",
+    ),
+    Variant(
+        "small_explicit",
+        data=_SMALL,
+        steps=_redraw("BinBegin=-5,BinEnd=40,BinSize=5"),
+        asked={"bin_begin": -5.0, "bin_end": 40.0, "bin_size": 5.0},
+        note=f"the same data as autobin_small with AutoBin 0 and bins -5, 40, 5. {_A8_NOTE}",
+    ),
+    Variant(
+        "autobin_small_prob",
+        data=_SMALL,
+        steps=_redraw("AutoBin=1", end=1),
+        asked={"auto_bin": 1.0, "data_height": 1.0},
+        note="autobin_small with Data Height = Relative Frequency: are both entries written?",
+    ),
+)
+
+
 HIST_LAYER = Family(
     "hist_layer",
     DataSpec("hist", 3),
@@ -119,6 +219,7 @@ HIST_LAYER = Family(
             "boundary falls into (left-closed 1,3,3,3,3,1; right-closed 2,3,3,3,1,1)",
             reads=(Read("freq_B", "freq", "2,-30,80,20"),),
         ),
+        *_A8_VARIANTS,
     ),
     (
         _node("auto_bin", "AutoBin"),

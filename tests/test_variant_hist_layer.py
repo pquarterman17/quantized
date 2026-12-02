@@ -81,10 +81,12 @@ def test_the_bins_are_re_applied_and_the_data_height_toggled_last() -> None:
 
 def test_every_property_variant_changes_exactly_one_thing() -> None:
     byname = {v.name: v for v in rh.HIST_LAYER.variants}
-    assert set(byname) == {
+    first_wave = {
         "base", "end_whole", "norm_probability", "norm_density", "norm_percent",
         "stacked", "inset", "one_column",
     }  # fmt: skip
+    assert first_wave <= set(byname)
+    assert set(byname) - first_wave, "the 04 a8 00 variants are in the family too"
     assert any("BinEnd=90" in s for s in byname["end_whole"].steps)
     assert "DataHeight=1" in byname["norm_probability"].steps[0]
     assert "DataHeight=2" in byname["norm_density"].steps[0]

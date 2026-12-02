@@ -63,12 +63,20 @@ def start(out: Path) -> OriginSession:
 
 
 def run_family(
-    fam: Family, out: Path, timeout: float, session: OriginSession | None
+    fam: Family,
+    out: Path,
+    timeout: float,
+    session: OriginSession | None,
+    only: frozenset[str] = frozenset(),
 ) -> OriginSession | None:
+    """Build the family. ``only`` names the variants to (re)build; the control (the first
+    variant) is then built into ``_control`` instead, so an earlier specimen is never rewritten."""
     manifest: dict[str, Any] = {"family": fam.name, "note": fam.note, "variants": {}}
     base_tree: dict[str, dict[str, str]] = {}
     for var in fam.variants:
-        dest = out / fam.name / var.name
+        if only and var.name not in only and var is not fam.variants[0]:
+            continue
+        dest = out / fam.name / (var.name if not only or var.name in only else "_control")
         t0 = time.monotonic()
         try:
             if session is None and not var.not_exercised:
@@ -105,7 +113,7 @@ def run_family(
                 "seconds",
             )
         }
-        (out / fam.name / "manifest.json").write_text(
+        (out / fam.name / ("manifest_partial.json" if only else "manifest.json")).write_text(
             json.dumps(manifest, indent=1, default=str), encoding="utf-8"
         )
         print(
@@ -128,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--family", action="append", choices=[f.name for f in ALL_FAMILIES])
+    ap.add_argument("--variant", action="append", help="build only this variant (repeatable)")
     ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     args = ap.parse_args(argv)
     refuse_out(args.out)
@@ -137,7 +146,9 @@ def main(argv: list[str] | None = None) -> int:
         for fam in ALL_FAMILIES:
             if args.family and fam.name not in args.family:
                 continue
-            session = run_family(fam, args.out, args.timeout, session)
+            session = run_family(
+                fam, args.out, args.timeout, session, frozenset(args.variant or ())
+            )
     finally:
         if session is not None:
             session.close()

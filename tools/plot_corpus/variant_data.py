@@ -110,8 +110,23 @@ def _hist(ny: int) -> list[list[Any]]:
     ]
 
 
+# Samples whose AUTOMATIC bins (AutoBin 1) Origin draws as begin -5 / width 5, the shape of the
+# SOP_meas carriers of ledger F-280; see ``variant_recipes_hist``. Minimum -4.2, maximum 36.4.
+HIST_SMALL_SAMPLES: tuple[tuple[float, ...], ...] = (
+    (-4.2, -1.5, 0.8, 3.1, 6.6, 9.9, 12.3, 15.8, 19.4, 23.0, 26.7, 30.1, 33.5, 36.4),
+    (-3.8, -0.6, 1.9, 4.4, 7.7, 10.2, 13.9, 17.1, 20.5, 24.4, 27.8, 31.2, 34.9, 35.9),
+    (-2.9, 0.4, 2.2, 5.5, 8.3, 11.6, 14.4, 18.8, 21.9, 25.3, 28.6, 32.0, 34.1, 36.1),
+)
+
+
+def _hist_small(ny: int) -> list[list[Any]]:
+    n = len(HIST_SMALL_SAMPLES[0])
+    return [[float(i) for i in range(1, n + 1)]] + [list(c) for c in HIST_SMALL_SAMPLES[:ny]]
+
+
 DATA_KINDS: dict[str, Any] = {
     "hist": _hist,
+    "hist_small": _hist_small,
     "uniform": _uniform,
     "steps": _steps,
     "vector": _vector,
