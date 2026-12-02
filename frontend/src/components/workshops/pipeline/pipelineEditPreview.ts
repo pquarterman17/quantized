@@ -9,6 +9,7 @@ import { baseColumns } from "../../../lib/formula";
 import { recomputeFromBaseOrEmpty } from "../../../lib/formulaInputs";
 import type { PipelineStep } from "../../../lib/pipeline";
 import { analyzePipeline } from "../../../lib/pipelineStudio";
+import { paramsForSheet } from "../../../lib/stepSheetRange";
 import { sliceRowSidecars } from "../../../lib/rowSidecars";
 import { computeTransformPreview } from "../../../lib/transformPreviewCompute";
 import { transformParamsOf, type TransformParams } from "../../../lib/transformRun";
@@ -254,15 +255,16 @@ export async function previewPipelineEdit(
         continue;
       }
 
-      const params = transformParamsOf(step.params);
+      const explicit = step.params.inputIsTarget === false
+        ? recordedRefs(step.params.input)[0]
+        : undefined;
+      // The rows a row edit moved on the recorded input worksheet apply when this step reads that worksheet (as the run does).
+      const params = transformParamsOf(paramsForSheet(step.params, explicit ? explicit.id : currentSourceId));
       if (params.op === "split" || params.op === "promote" || params.op === "metaclean") {
         warnings.push(`A bounded numeric preview is not available past “${step.label}” (${params.op}).`);
         partial = true;
         break;
       }
-      const explicit = step.params.inputIsTarget === false
-        ? recordedRefs(step.params.input)[0]
-        : undefined;
       // These operations have a purpose-built preview implementation that
       // bounds materialization while analyzing warnings against full inputs.
       // Other operations fall back to their real compute path, so keep those
