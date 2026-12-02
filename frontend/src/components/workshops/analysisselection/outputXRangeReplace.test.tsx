@@ -122,7 +122,7 @@ describe("Time series: a replaced output keeps its X window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await waitFor(() => expect(api.tsCorrelogram.mock.calls.length).toBeGreaterThan(before));
     await screen.findByText("lag 5");
-    const add = await screen.findByRole("button", { name: "Add as worksheet" });
+    const add = await screen.findByRole("button", { name: /^(Add as worksheet|Replace “)/ });
     await waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
   };
@@ -262,7 +262,7 @@ describe("Fit model: a replaced Save as worksheet output keeps its X window and 
     const region = screen.getByRole("region", { name: "Save columns" });
     const toggle = within(region).queryByRole("button", { expanded: false });
     if (toggle) fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole("button", { name: "Save as worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Save as worksheet|Replace “)/ }));
   };
   async function replacedWithWindow(): Promise<{ added: AnalysisResult; replaced: AnalysisResult }> {
     render(<FitModelPanel />);

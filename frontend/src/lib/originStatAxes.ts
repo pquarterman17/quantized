@@ -1,0 +1,32 @@
+// An Origin Stat page's decoded axis titles and value range as Stat Stage picks, for the kinds the page
+// apply seeds generically (box, violin, strip, half violin, paired, ridgeline, histogram). Q-Q, CDF, Pareto and
+// marginal pages keep their own seeds. Pure; `figureStatState` calls it. Lazy, like its caller.
+//
+//  - Titles: the decoded SHOWN text (`x_title` / `y_title`, never a template or a hidden object: the importer
+//    leaves those "") replaces the stage's generic label, through `StatPicks.dist2Extra.xTitle` / `yTitle`.
+//    An empty wire title proves nothing (hidden, template and undecoded all read ""), so it keeps the generic
+//    label. The one proven-hidden case is a ridgeline's x title (`ridge.x_hidden`, F-243): `xTitle: ""` draws none.
+//  - Range: the layer's decoded linear Y range becomes `StatPicks.valueRange`, honoured by the box and violin
+//    plots only (the painters with a fixed-domain window); the other kinds have no axis-limit option and keep
+//    their own range. The same guard as the bar chart's (`originBarState`): linear Y, from < to.
+import type { StatPicks } from "./plotviewSanitize";
+import { cleanDist2Extra } from "./statDist2Extra";
+import type { OriginFigure } from "./originFigureTypes";
+
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "y_from" | "y_to" | "y_log" | "ridge">;
+
+/** Stat kinds whose painter fixes its value axis to `valueRange`. */
+export const RANGE_KINDS: readonly string[] = ["box", "violin"];
+
+export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"]): Pick<StatPicks, "dist2Extra" | "valueRange"> {
+  const hiddenX = mode === "ridgeline" && fig.ridge?.x_hidden === true;
+  const titles = cleanDist2Extra({ xTitle: fig.x_title || (hiddenX ? "" : undefined), yTitle: fig.y_title || undefined });
+  const merged = { ...extra, ...titles };
+  const lo = fig.y_from;
+  const hi = fig.y_to;
+  const range = RANGE_KINDS.includes(mode) && !fig.y_log && Number.isFinite(lo) && Number.isFinite(hi) && lo < hi;
+  return {
+    ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),
+    ...(range ? { valueRange: [lo, hi] as [number, number] } : {}),
+  };
+}

@@ -22,6 +22,7 @@ import type { StatPicks } from "./plotviewSanitize";
 import { figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
+import { statAxisSeed } from "./originStatAxes";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { statColRefs, type StatCols } from "./statPicks";
@@ -183,7 +184,8 @@ export function figureStatState(
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
+  const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra);
+  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: statColRefs(ds, cols) } };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,

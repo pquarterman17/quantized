@@ -40,7 +40,6 @@ import { type BarChartData } from "../../lib/barlayout";
 import { facetSlices } from "../../lib/facet";
 import { effectiveChannels } from "../../lib/plotdata";
 import { levelChannels } from "../../lib/statLevelChannels";
-import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import { useStatRows } from "./useStatRows";
 import type { GroupSpec } from "../../lib/statschooser";
 import {
@@ -71,6 +70,7 @@ import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
 import { computeParetoDraw } from "./statParetoDraw";
+import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
 import { computeSampleDraw } from "./statSampleDraw";
 import { useStatComparisons } from "./useStatComparisons";
@@ -181,20 +181,18 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
 
   // In box / violin / strip every plotted channel is a group when no group column is picked, so the value axis
   // is titled over ALL of them (the joint title other multi-channel plots use), not the first alone. Other modes keep their label.
-  const channelTitle =
-    (mode === "box" || mode === "violin" || mode === "strip") && effectiveGroupCol == null && plotted.length > 1 && data
-      ? sharedAxisTitle(plotted.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })))
-      : undefined;
-  const valueLabel = channelTitle ?? columns.find((c) => c.index === valueCol)?.label ?? (valueCol < 0 ? "x" : "value");
+  const channelTitle = channelTitleOf(mode, effectiveGroupCol, plotted, data);
+  const valueLabel0 = channelTitle ?? columns.find((c) => c.index === valueCol)?.label ?? (valueCol < 0 ? "x" : "value");
   const labelOf = (i: number | null): string | null =>
     i == null ? null : (columns.find((c) => c.index === i)?.label ?? "group");
   // Nested: "lot / wafer", matching the `lot = 1 / wafer = 3` tick convention
   // `statschooser.nestedLabel` writes, so the axis names both factors in the
   // same order and with the same separator the ticks below it use.
-  const groupLabel =
+  const groupLabel0 =
     effectiveGroupCol != null
       ? [labelOf(effectiveGroupCol), labelOf(nestCol)].filter((l) => l != null).join(" / ")
       : "channel";
+  const { valueLabel, groupLabel } = titledLabels(mode, dist2.extra, valueLabel0, groupLabel0); // an Origin page's own axis titles
   // Review finding 4: the STRUCTURAL "is this axis nested" signal, stamped
   // on every draw (`nestLabel`) so a two-tier axis is never inferred from a
   // label's own text (`lib/statMarks.nestedTiers`'s doc).
@@ -292,7 +290,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withNestLabel(draw, nestLabel));
+            setDrawData(withNestLabel(withValueRange(draw, valueRange), nestLabel));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -320,7 +318,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
-            setDrawData(withNestLabel(withPoints, nestLabel));
+            setDrawData(withNestLabel(withValueRange(withPoints, valueRange), nestLabel));
             if (draw.mode === "box") setNote("violin (KDE) unavailable — showing box plot");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));

@@ -12,6 +12,7 @@ import StatsInputReview from "../analysisselection/StatsInputReview";
 import { useFitModelStore } from "../../../store/fitModel";
 import FitModelResultBook from "./FitModelResultBook";
 import FitModelRangeColumn from "./FitModelRangeColumn";
+import ReopenBanner from "../resultcommit/ReopenBanner";
 import ModelBuilder from "./ModelBuilder";
 import { useFitModel } from "./useFitModel";
 
@@ -27,6 +28,7 @@ export default function FitModelPanel() {
   );
   return (
     <ToolWindow id="fit-model" title="Fit model" width={620} onClose={() => setOpen(false)}>
+      <ReopenBanner tool="fit-model-columns" />
       {!m.hasData ? note("Select a dataset to analyze.") : (
         <>
           <StatsInputReview inputs={m.inputs} rows={[

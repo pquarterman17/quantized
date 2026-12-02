@@ -19,6 +19,8 @@ import type { StatDrawData } from "./statRender";
  *  points') so this is box/strip only. */
 export function canvasYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | null): [number, number] | null {
   if (!draw) return null;
+  // An Origin page's fixed Y range (`withValueRange`) is the window the canvas draws, so the export takes it too (violin included).
+  if ((draw.mode === "box" || draw.mode === "violin") && draw.view?.y) return draw.view.y;
   if (draw.mode === "box") return boxValueDomain(draw.boxes, m ?? drawMarks(draw), comparisonExtent(draw));
   if (draw.mode === "strip") return stripValueDomain(draw);
   return null;
