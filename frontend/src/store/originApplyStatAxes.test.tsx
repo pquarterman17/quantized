@@ -125,7 +125,7 @@ describe("a Stat page title Origin hides (F-330)", () => {
     expect(picks("boxBare").dist2Extra).toBeUndefined();
   });
   it("on a ridgeline is the empty xTitle its painter reads", () => {
-    expect(picks("ridgeXHidden").dist2Extra).toEqual({ xTitle: "" });
+    expect(picks("ridgeXHidden").dist2Extra).toEqual({ xTitle: "", ridgeMin: -0.5, ridgeMax: 3.5 }); // + the page's value window (F-325)
   });
 });
 
