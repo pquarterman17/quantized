@@ -15,6 +15,7 @@
 
 import { inOrder, summaryX, summaryXMeta, type SummaryXChoice, type SummaryXResult } from "./batchSummaryX";
 import { makeStep, STEP_KINDS, type PipelineStep, type StepKind } from "./pipeline";
+import { withoutSheetRange } from "./stepSheetRange";
 import { canonicalJson } from "./canonicalJson";
 import type { AnalysisResultValue } from "./analysisResult";
 import { recordedInputs } from "./resultInputsRecord";
@@ -54,7 +55,7 @@ export function toTemplate(
     version: 1,
     name,
     // Strip volatile ids — a template is content, not session state.
-    steps: steps.map((s) => ({ ...s, id: "" })),
+    steps: steps.map((s) => ({ ...s, id: "", params: withoutSheetRange(s.params) })), // a template is bound to no worksheet
     outputs: [...outputs],
     ...recipeFieldsOf(recipe as Record<string, unknown>),
   };

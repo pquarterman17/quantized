@@ -20,6 +20,7 @@
 
 import type { AppState } from "../store/useApp";
 import type { SignalBindOptions } from "./signalRecipe";
+import { paramsForSheet } from "./stepSheetRange";
 import { runTransform, transformParamsOf, type TransformOutcome } from "./transformRun";
 
 type StoreGet = () => AppState;
@@ -84,7 +85,8 @@ export function resolveRecorded(
     if (typeof input?.id !== "string") throw new Error("the step's recorded input is missing");
     primaryId = input.id;
   }
-  return { primaryId, params: out };
+  // The rows a row edit moved on the recorded input worksheet apply to a run that reads THAT worksheet only.
+  return { primaryId, params: paramsForSheet(out, primaryId) };
 }
 
 /** Replay one recorded `transform` step (no review — warnings are stamped
