@@ -1,6 +1,6 @@
 // The recipe Signal Processing saves for a subset of rows follows the worksheet's row edits (wave 40, row-shift-recipes).
 // Every step is the user's: type a row range in the window, press "Create new worksheet", then insert rows on the
-// worksheet. The linked output's recipe and the recorded pipeline step both move, so a recalculation of the output reads
+// worksheet. The linked output's recipe moves and the recorded step stores the moved rows for this worksheet, so a recalculation of the output reads
 // the same data rows. Sheet y = 3 + 0.5 x, x = row; rows 11 to 40 are x 10..39, sum 457.5 (np.sum(3 + 0.5*np.arange(10, 40))).
 
 import type { ReactNode } from "react";
@@ -59,7 +59,8 @@ describe("a recipe saved from Signal Processing on rows 11 to 40", () => {
     useApp.getState().insertRows("d1", 0, 5); // what the worksheet's Insert rows button calls
     expect(out().analysisRecipe?.fitRange).toEqual({ rows: [15, 44] });
     const step = useApp.getState().macroSteps.find((s) => s.kind === "transform")!;
-    expect((step.params as { recipe: { fitRange: unknown } }).recipe.fitRange).toEqual({ rows: [15, 44] });
+    expect((step.params as { recipe: { fitRange: unknown } }).recipe.fitRange).toEqual({ rows: [10, 39] }); // as recorded
+    expect((step.params as { input: { fitRange: unknown } }).input.fitRange).toEqual({ rows: [15, 44] }); // this worksheet's rows
 
     await recomputeDerivedSheet(useApp.getState, out());
     expect(sent().time).toEqual(X.slice(10, 40));

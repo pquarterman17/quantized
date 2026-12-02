@@ -3,6 +3,8 @@
 // bound to ONE worksheet by an id:
 //   * a linked signal output (`Dataset.analysisRecipe`): `derivedFrom.datasetId` is the source it recomputes from;
 //   * a recorded pipeline step (`macroSteps`, kind "transform", op "signal"): `params.input.id` is the worksheet it ran on.
+//     Its own `recipe.fitRange` is NOT rewritten (a run on another worksheet or from a template reads it as recorded);
+//     the moved rows go in `params.input.fitRange`, used only by a run that reads that worksheet (lib/stepSheetRange).
 // NOT shifted, on purpose:
 //   * a recipe with a second source (spectral cross-correlation): one window is read from TWO worksheets, so an edit to
 //     one of them cannot say which rows the window means. It is left as recorded (the saved-results rule for multi-source);
@@ -33,12 +35,14 @@ export function shiftLinkedRecipe(d: Dataset, sourceId: string, edit: RowEdit): 
   return next === recipe ? d : { ...d, analysisRecipe: next as typeof recipe };
 }
 
-/** A recorded signal step that ran on `datasetId`: its recipe's rows follow that worksheet's rows. */
+/** A recorded signal step that ran on `datasetId`: the rows moved for THAT worksheet only are stored beside the input
+ *  reference (lib/stepSheetRange); `recipe.fitRange` stays as recorded for scripts, templates and other worksheets. */
 export function shiftSignalStep(step: PipelineStep, datasetId: string, edit: RowEdit): PipelineStep {
   const p = step.params;
-  const input = p["input"] as { id?: unknown } | undefined;
+  const input = p["input"] as { id?: unknown; fitRange?: RecordedRows } | undefined;
   const recipe = p["recipe"] as Held | undefined;
-  if (step.kind !== "transform" || p["op"] !== "signal" || input?.id !== datasetId || !recipe) return step;
-  const next = shiftHeld(recipe, edit);
-  return next === recipe ? step : { ...step, params: { ...p, recipe: next } };
+  if (step.kind !== "transform" || p["op"] !== "signal" || input?.id !== datasetId || !recipe?.fitRange || recipe.secondarySource) return step;
+  const held = input.fitRange ?? recipe.fitRange;
+  const next = shiftRecordedRows(held, edit);
+  return next === held ? step : { ...step, params: { ...p, input: { ...input, fitRange: next } } };
 }

@@ -36,7 +36,10 @@ const lastSent = () => {
   return { x: dataset.time, y: dataset.values.map((r) => r[0]) };
 };
 const output = (id: string) => useApp.getState().datasets.find((d) => d.id === id)!;
-const stepRange = () => ((useApp.getState().macroSteps.find((s) => s.kind === "transform")!.params as { recipe: SignalAnalysisRecipe }).recipe.fitRange);
+const signalStep = () => useApp.getState().macroSteps.find((s) => s.kind === "transform")!;
+/** The rows the step records (scripts, templates and other worksheets read these), and the moved copy for its own sheet. */
+const stepRange = () => (signalStep().params as { recipe: SignalAnalysisRecipe }).recipe.fitRange;
+const sheetRange = () => (signalStep().params as { input: { fitRange?: unknown } }).input.fitRange;
 let outId = "";
 
 /** Save: Signal Processing's commit on rows 11 to 40 (0-based 10..39), recording the step as the app does. */
@@ -117,14 +120,16 @@ describe("a linked signal output follows rows inserted or deleted above its rows
   it("one undo restores the recipe and the step exactly, one redo moves them again", async () => {
     outId = await save();
     useApp.getState().insertRows("d", 0, 5);
-    expect(stepRange()).toEqual({ rows: [15, 44] });
+    expect(stepRange()).toEqual({ rows: [10, 39] }); // the recorded rows never move
+    expect(sheetRange()).toEqual({ rows: [15, 44] });
     useApp.getState().undo();
     expect(output(outId).analysisRecipe?.fitRange).toEqual({ rows: [10, 39] });
     expect(stepRange()).toEqual({ rows: [10, 39] });
+    expect(sheetRange()).toBeUndefined();
     expect(useApp.getState().datasets.find((d) => d.id === "d")!.data.time).toHaveLength(N);
     useApp.getState().redo();
     expect(output(outId).analysisRecipe?.fitRange).toEqual({ rows: [15, 44] });
-    expect(stepRange()).toEqual({ rows: [15, 44] });
+    expect(sheetRange()).toEqual({ rows: [15, 44] });
   });
 
   it("a .dwk round trip keeps the moved window, and the moved marker too", async () => {
@@ -132,7 +137,9 @@ describe("a linked signal output follows rows inserted or deleted above its rows
     useApp.getState().insertRows("d", 0, 5);
     const back = parseWorkspace(serializeWorkspace(useApp.getState() as never));
     expect(back.datasets.find((d) => d.id === outId)!.analysisRecipe?.fitRange).toEqual({ rows: [15, 44] });
-    expect((back.macroSteps.find((s) => s.kind === "transform")!.params as { recipe: SignalAnalysisRecipe }).recipe.fitRange).toEqual({ rows: [15, 44] });
+    const backParams = back.macroSteps.find((s) => s.kind === "transform")!.params as { recipe: SignalAnalysisRecipe; input: { fitRange?: unknown } };
+    expect(backParams.input.fitRange).toEqual({ rows: [15, 44] });
+    expect(backParams.recipe.fitRange).toEqual({ rows: [10, 39] });
     useApp.getState().deleteRows("d", xs.slice(15, 45));
     const gone = parseWorkspace(serializeWorkspace(useApp.getState() as never));
     expect(gone.datasets.find((d) => d.id === outId)!.analysisRecipe?.fitRange).toEqual({ rows: [-1, -1] });
@@ -144,7 +151,7 @@ describe("a recorded signal step follows the rows of the worksheet it ran on", (
     outId = await save();
     useApp.getState().insertRows("d", 0, 5);
     const steps = useApp.getState().macroSteps.filter((s) => s.kind === "transform");
-    expect(stepRange()).toEqual({ rows: [15, 44] });
+    expect(sheetRange()).toEqual({ rows: [15, 44] });
     vi.mocked(applyCorrections).mockClear();
     const { log } = await executeSteps(steps, "d");
     expect(log[steps[0]!.id]!.status).toBe("ok");
@@ -159,6 +166,7 @@ describe("a recorded signal step follows the rows of the worksheet it ran on", (
     useApp.setState({ macroSteps: [...useApp.getState().macroSteps, other], datasets: [...useApp.getState().datasets, { ...source(), id: "sp", derivedFrom: { datasetId: "d", pipeline: "x" }, analysisRecipe: spectral }] });
     useApp.getState().insertRows("d", 0, 5);
     expect((other.params as unknown as { recipe: SignalAnalysisRecipe }).recipe.fitRange).toEqual({ rows: [10, 39] });
+    expect((other.params as unknown as { input: { fitRange?: unknown } }).input.fitRange).toBeUndefined();
     const kept = useApp.getState().macroSteps.find((s) => s.id === "other")!;
     expect(kept).toBe(other);
     expect(output("sp").analysisRecipe).toBe(spectral);
@@ -186,5 +194,77 @@ describe("what is not bound to one worksheet is not shifted", () => {
     const before = held();
     useApp.getState().insertRows("d", 0, 5);
     expect(held()).toEqual(before); // the step ids are minted on each load; the params are what matter
+  });
+});
+
+describe("a recorded step's moved rows belong to its own worksheet only", () => {
+  const sheetB = (): Dataset => ({ id: "b", name: "b.csv", data: { time: xs, values: xs.map((x) => [100 + x]), labels: ["y"], units: [""], metadata: {} } });
+  const transformSteps = () => useApp.getState().macroSteps.filter((s) => s.kind === "transform");
+  const run = async (target: string, steps = transformSteps()) => {
+    vi.mocked(applyCorrections).mockClear();
+    const { log } = await executeSteps(steps, target);
+    expect(log[steps[0]!.id]!.status).toBe("ok");
+    return lastSent();
+  };
+  const recordThenInsert = async () => {
+    outId = await save();
+    useApp.setState({ datasets: [...useApp.getState().datasets, sheetB()] });
+    useApp.getState().insertRows("d", 0, 5); // rows are inserted at the top of A only
+  };
+
+  it("run on another worksheet: its own rows 11 to 40, as recorded", async () => {
+    await recordThenInsert();
+    const sent = await run("b");
+    expect(sent.x).toEqual(xs.slice(10, 40));
+    expect(sum(sent.y)).toBeCloseTo(3735, 9); // np.sum(100 + np.arange(10, 40))
+  });
+
+  it("run on the worksheet it was recorded on: the rows it was recorded on", async () => {
+    await recordThenInsert();
+    const sent = await run("d");
+    expect(sent.x).toEqual(xs.slice(10, 40));
+    expect(sum(sent.y)).toBeCloseTo(457.5, 9);
+  });
+
+  it("a template saved after the edit carries the recorded rows only, and runs on a fresh dataset at rows 11 to 40", async () => {
+    await recordThenInsert();
+    const { toTemplate, serializeTemplate, parseTemplate } = await import("../lib/template");
+    const template = parseTemplate(serializeTemplate(toTemplate("t", useApp.getState().macroSteps, [])));
+    const params = template.steps.find((s) => s.kind === "transform")!.params as { recipe: SignalAnalysisRecipe; input: { fitRange?: unknown } };
+    expect(params.input.fitRange).toBeUndefined();
+    expect(params.recipe.fitRange).toEqual({ rows: [10, 39] });
+    useApp.setState({ datasets: [...useApp.getState().datasets, { ...sheetB(), id: "fresh" }] });
+    expect((await run("fresh", template.steps.filter((s) => s.kind === "transform"))).x).toEqual(xs.slice(10, 40));
+  });
+
+  it("editing the step's range after a row edit is what runs on its own sheet", async () => {
+    await recordThenInsert();
+    const { renderHook } = await import("@testing-library/react");
+    const { usePipeline } = await import("../components/workshops/pipeline/usePipeline");
+    const { result } = renderHook(() => usePipeline());
+    const st = signalStep();
+    const recipe = (st.params as { recipe: SignalAnalysisRecipe }).recipe;
+    result.current.editStep(st.id, { ...st.params, recipe: { ...recipe, fitRange: { rows: [20, 29] } } });
+    expect(sheetRange()).toBeUndefined();
+    expect((await run("d")).x).toEqual(xs.slice(15, 25)); // rows 21-30 of A as it is now, 5 inserted rows on top
+  });
+
+  it("undo of the row edit, then a run on A: the recorded rows", async () => {
+    await recordThenInsert();
+    useApp.getState().undo();
+    expect(sheetRange()).toBeUndefined();
+    const sent = await run("d");
+    expect(sent.x).toEqual(xs.slice(10, 40));
+    expect(sum(sent.y)).toBeCloseTo(457.5, 9);
+  });
+
+  it("every recorded row deleted on A: the run on A refuses (rows moved), the run on another worksheet still reads its rows 11 to 40", async () => {
+    await recordThenInsert();
+    useApp.getState().deleteRows("d", xs.slice(15, 45));
+    expect(sheetRange()).toEqual({ rows: [-1, -1] });
+    const steps = transformSteps();
+    const { log } = await executeSteps(steps, "d");
+    expect(log[steps[0]!.id]).toMatchObject({ status: "failed", note: expect.stringMatching(/its rows moved since this result was saved/) });
+    expect((await run("b")).x).toEqual(xs.slice(10, 40));
   });
 });
