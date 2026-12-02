@@ -3,6 +3,7 @@
 // that module under the `.ts` size ceiling. Lazy half, like its importer.
 
 import type { StatPicks } from "./plotviewSanitize";
+import { statAxisSeed } from "./originStatAxes";
 import { statColRefs, type StatCols } from "./statPicks";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
@@ -30,5 +31,7 @@ export function figureBarState(
   const { bar_layout: layout, y_from: lo, y_to: hi } = figure;
   const valueRange: [number, number] | undefined = !figure.y_log && lo < hi ? [lo, hi] : undefined;
   const shape = { barStack: layout !== "grouped", barPercent: layout === "percent", valueRange };
-  return { statMode: true, statPicks: { mode: "bar", ...shape, cols: statColRefs(ds, cols) } };
+  // the page's axis titles, by the rule every Stat mode uses (decoded text, proven blank, else the generic label)
+  const { dist2Extra } = statAxisSeed(figure, "bar", undefined);
+  return { statMode: true, statPicks: { mode: "bar", ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
 }

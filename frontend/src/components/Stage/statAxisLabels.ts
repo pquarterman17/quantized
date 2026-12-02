@@ -11,13 +11,13 @@ import type { StatDrawData } from "./statRender";
 const nonEmpty = (s: string | undefined): s is string => typeof s === "string" && s !== "";
 
 /** The value-axis and group-axis labels after the page's decoded titles. A category plot's X is its group axis and its Y the
- *  value axis (box, violin, strip); a half violin and a paired plot title the value Y; a histogram and a ridgeline have the
+ *  value axis (box, violin, strip, bar); a half violin and a paired plot title the value Y; a histogram and a ridgeline have the
  *  value on X. A ridgeline's PROVEN-hidden x title is drawn by `computeRidgelineDraw`, not here. */
 export function titledLabels(
   mode: string, extra: Dist2Extra | undefined, valueLabel: string, groupLabel: string,
 ): { valueLabel: string; groupLabel: string } {
   if (!extra) return { valueLabel, groupLabel };
-  if (mode === "box" || mode === "violin" || mode === "strip") {
+  if (mode === "box" || mode === "violin" || mode === "strip" || mode === "bar") {
     return { valueLabel: nonEmpty(extra.yTitle) ? extra.yTitle : valueLabel, groupLabel: nonEmpty(extra.xTitle) ? extra.xTitle : groupLabel };
   }
   if (mode === "sideviolin" || mode === "paired") return { valueLabel: nonEmpty(extra.yTitle) ? extra.yTitle : valueLabel, groupLabel };
