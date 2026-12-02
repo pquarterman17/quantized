@@ -152,6 +152,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   markerFill: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K,
   sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
   symbolGap: K, lineFront: K, doubleLine: K, stackTotal: K, markerText: K, markerTextSize: K,
+  hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
 };
 

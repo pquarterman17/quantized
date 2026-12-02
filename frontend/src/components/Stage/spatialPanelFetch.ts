@@ -17,6 +17,7 @@ import {
   errorBindingsApplyToPlotted,
 } from "../../lib/plotDecimate";
 import { fetchPlot, maskExcludedPayload, type PlotPayload } from "../../lib/plotdata";
+import { blocksDecimation, loadMarks, marks } from "../../lib/marksLoader";
 import { droppedRows } from "../../lib/rowstate";
 import type { Dataset, DefaultTrace } from "../../lib/types";
 import type { ExcludedDisplay } from "../../store/useApp";
@@ -73,13 +74,16 @@ export async function fetchSpatialPanel(
       defaultTrace,
       hasErrorBars: Object.keys(p.errKeys ?? {}).length > 0,
       hasErrorSpans: !!p.errors?.length || errorBindingsApplyToPlotted(ds.errorRoles, plottedChannels, { xErrorRenders: false }),
-      hasColorByColumns: false,
+      hasColorByColumns: blocksDecimation(Object.values(p.seriesStyles ?? {}), ds.data.time.length), // a histogram bins every row
     })
       ? defaultDecimateWidthHint()
       : null;
   const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth);
+  const masked = maskExcludedPayload(fetched, dropped, excludedDisplay);
+  const styles = p.seriesStyles ?? {};
+  if (plottedChannels.some((ch) => styles[ch]?.hist)) await loadMarks(); // F-255: a histogram panel bins its columns (lazy chunk)
   return {
-    payload: maskExcludedPayload(fetched, dropped, excludedDisplay),
+    payload: marks()?.withHistograms(masked, plottedChannels, styles) ?? masked,
     // Error-bar magnitudes for THIS panel's own dataset/designations
     // (`originFigures.figureChannelSelection` populated `p.errKeys`),
     // keyed to the SAME plottedChannels order the payload's series
