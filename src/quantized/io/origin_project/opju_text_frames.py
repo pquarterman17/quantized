@@ -57,7 +57,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from quantized.io.origin_project.annotation_marks import _AUTO_TITLE, _clean_annotations
 from quantized.io.origin_project.figure_text import (
@@ -69,7 +70,7 @@ from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
-__all__ = ["with_framed_text"]
+__all__ = ["layer_text", "with_framed_text"]
 
 _WINDOW = 128  # bytes after a header searched for its text (measured 48-81)
 # Objects that are not text boxes (the oracle's ``text$`` of each is its expression, never a
@@ -237,3 +238,13 @@ def with_framed_text(
         annotations=routed.annotations or framed.annotations,
         annotation_marks=routed.annotation_marks if routed.annotations else [],
     )
+
+
+def layer_text(layer: Mapping[str, Any]) -> list[str]:
+    """Every text line a fold may read as a signal: the drawn annotations plus the flat scrape.
+
+    ``opju_pareto`` (the ``%(1X,@LA)`` template, the table's book name) and ``opju_marginal`` (the
+    ``*.otpu`` names) recognise a page by internal names only the flat scrape lists; the framed
+    notes replace that scrape in ``annotations`` (F-297), so those folds read both (F-299).
+    """
+    return [*(layer.get("annotations") or []), *(layer.get("_flat_text") or [])]

@@ -45,6 +45,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
+from quantized.io.origin_project.opju_text_frames import layer_text
 
 __all__ = ["PARETO_TABLE", "apply_pareto"]
 
@@ -118,7 +119,7 @@ def _texts(one: Mapping[str, Any], book: Any, x: str, cum: str) -> dict[str, Any
     cat = book.metadata.get("origin_text_column_labels")
     cat = cat.get(x) if isinstance(cat, Mapping) else None
     title = str(cat.get("long_name") or "").strip() if isinstance(cat, Mapping) else ""
-    if title and TITLE_TEMPLATE in (one.get("annotations") or []) and not one.get("plot_title"):
+    if title and TITLE_TEMPLATE in layer_text(one) and not one.get("plot_title"):
         out["plot_title"] = title
     right = _long_name(book, cum)
     if right:
@@ -134,7 +135,7 @@ def _table_book(
     want = np.array(
         [[float(c) for c in row] for row in cells]
     ).T  # category by Count / Percent / Cum %
-    for name in layer.get("annotations") or []:
+    for name in layer_text(layer):
         b = _book(books, str(name))
         if b is None:
             continue

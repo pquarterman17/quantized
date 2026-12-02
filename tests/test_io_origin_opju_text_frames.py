@@ -454,3 +454,19 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
                         assert text in kept, (*where, line)
                         checked["kept"] += 1
     assert any(checked.values()) or not any(k != "_meta" for k in oracle)
+
+
+def test_the_folds_read_the_flat_scrape_signals_beside_the_drawn_notes() -> None:
+    """``apply_pareto`` / ``apply_marginal`` recognise a page by names only the flat scrape has."""
+    from types import SimpleNamespace
+
+    from quantized.io.origin_project.opju_marginal import _templates
+    from quantized.io.origin_project.opju_pareto import TITLE_TEMPLATE, _texts
+    from quantized.io.origin_project.opju_text_frames import layer_text
+
+    layer = {"annotations": ["Note"], "_flat_text": [TITLE_TEMPLATE, "D:/x/marginal_hist.otpu"]}
+    assert layer_text(layer) == ["Note", TITLE_TEMPLATE, "D:/x/marginal_hist.otpu"]
+    assert _templates(layer) == {"marginal_hist.otpu"}
+    book = SimpleNamespace(metadata={"origin_text_column_labels": {"A": {"long_name": "Category"}}})
+    assert _texts(layer, book, "A", "C")["plot_title"] == "Category"
+    assert "plot_title" not in _texts({"annotations": ["Note"]}, book, "A", "C")

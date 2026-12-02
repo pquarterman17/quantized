@@ -430,6 +430,9 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 # framed text grammar (opju_figure_text); flat-scrape degrade
                 # (the historical behavior) otherwise.
                 "annotations": routed.annotations if routed else titles[:_MAX_FLAT_ANNOTATIONS],
+                # the flat scrape the folds read as signals (opju_pareto, opju_marginal); dropped
+                # by import_manifest once they ran, never drawn
+                "_flat_text": titles[:_MAX_FLAT_ANNOTATIONS],
                 # Positioned floating text (box top-left, data coords) — only
                 # objects whose fixed-distance position field decoded (see
                 # annotation_marks.py); the rest stay text-only above.
