@@ -147,10 +147,10 @@ describe("Open in Map analysis, on a recorded polygon", () => {
     // numpy-equivalent box sum: every cell whose centre lies inside the typed bounds, times the cell area.
     const inBox = d.values.filter((r) => r[0]! >= bounds.x0 && r[0]! <= bounds.x1 && r[1]! >= bounds.y0 && r[1]! <= bounds.y1);
     const want = inBox.reduce((s, r) => s + r[2]! * dx * dy, 0);
-    volumeMock.mockImplementation(async (req) => {
-      const r = req.region as { x0: number; x1: number; y0: number; y1: number };
-      const cells = req.dataset.values.filter((v: number[]) => v[0]! >= r.x0 && v[0]! <= r.x1 && v[1]! >= r.y0 && v[1]! <= r.y1);
-      return table(cells.reduce((s: number, v: number[]) => s + v[2]! * dx * dy, 0), cells.length);
+    volumeMock.mockImplementation(async (req: { dataset: DataStruct; region: { x0: number; x1: number; y0: number; y1: number } }) => {
+      const r = req.region;
+      const cells = req.dataset.values.filter((v) => v[0]! >= r.x0 && v[0]! <= r.x1 && v[1]! >= r.y0 && v[1]! <= r.y1);
+      return table(cells.reduce((s, v) => s + v[2]! * dx * dy, 0), cells.length);
     });
     render(<MapAnalysisPanel />);
     fireEvent.change(screen.getByLabelText("Analysis kind"), { target: { value: "volume" } });
