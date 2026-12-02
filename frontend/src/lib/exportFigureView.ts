@@ -107,7 +107,9 @@ export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean } = {
     st.setStatus("the export view is already open — finish or cancel it to export another figure");
     return Promise.resolve();
   }
-  if (!active || st.statMode || st.polarMode || stack || waterfall || st.composition?.kind === "spatial") return runQuickExport(s);
+  if (!active || st.statMode || st.polarMode || stack || waterfall) return runQuickExport(s);
+  // A multi-panel page exports as the page (every panel, the screen's layout), never one flat plot. Lazy: click-only.
+  if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s, runQuickExport), onLoadFailure);
   openPublicationPreview(s, "Export figure");
   return Promise.resolve();
 }
