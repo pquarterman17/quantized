@@ -455,6 +455,8 @@ export interface FlatLibraryNode {
    *  (collapsedSheetOf). `node` is then the SHEET, re-parented/re-depthed to
    *  the workbook's place so keyboard nav and ARIA levels read as one row. */
   workbook?: WorkbookLibraryNode;
+  /** Set on the Tree's ONE row for a multi-layer Origin page (`lib/libraryPages.ts`): its layer count. */
+  pageLayers?: number;
 }
 
 /** The disclosure keys a flatten wants, from the three expansion lists. */

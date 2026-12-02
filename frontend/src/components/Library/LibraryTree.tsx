@@ -31,6 +31,7 @@ import { useArtifactMenuState } from "./useArtifactMenuState";
 import { isEditorTarget, isTextEditorTarget, keyOfRow, NAV_KEYS, rowSelector } from "./libraryTreeDom";
 import { deleteCollapsedWorkbook } from "./collapsedWorkbook";
 import LibraryTreeRow from "./LibraryTreeRow";
+import { togglePage, usePageRows } from "./usePageRows";
 import { isRowSelected, openLibraryNode } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
 import { focusRowWhenRendered, useListVirtualization } from "./useListVirtualization";
@@ -52,6 +53,7 @@ function toggleExpand(node: LibraryNode): void {
   if (node.kind === "folder") s.toggleFolderExpanded(node.entityId);
   else if (node.kind === "workbook") s.toggleWorkbookExpanded(node.entityId);
   else if (node.kind === "origin-group") s.toggleOriginGroupExpanded(node.entityId);
+  else if (node.kind === "origin-figure") togglePage(node); // only a page row has children
 }
 
 interface Props {
@@ -70,7 +72,8 @@ interface Props {
   onFocusContainer?: (node: Extract<LibraryNode, { kind: "folder" | "workbook" }>) => void;
 }
 
-export default function LibraryTree({ rows, onFilterTag, panelRef, onFocusContainer }: Props) {
+export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef, onFocusContainer }: Props) {
+  const rows = usePageRows(hierarchyRows); // one row per multi-layer Origin page
   const activeId = useApp((s) => s.activeId);
   const selectedIds = useApp((s) => s.selectedIds);
   const librarySelection = useLibraryStore((s) => s.librarySelection);

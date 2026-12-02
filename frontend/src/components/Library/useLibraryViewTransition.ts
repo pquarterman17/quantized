@@ -20,6 +20,12 @@ interface Options {
   rows: readonly FlatLibraryNode[];
 }
 
+/** The Library key of the row `el` is in. A page row (lib/libraryPages.ts) hands over layer 1's key, the one
+ *  Details has, not its own. */
+const rowKeyOf = (el: Element | null | undefined): string | null =>
+  el?.getAttribute("data-lib-lead") ?? el?.getAttribute("data-lib-row")
+  ?? (el?.getAttribute("data-ds-id") ? `worksheet:${el.getAttribute("data-ds-id")}` : null);
+
 export function useLibraryViewTransition(options: Options) {
   const [localMode, setLocalMode] = useState<LibraryViewMode>(loadLibraryViewMode);
   const mode = options.controlledMode ?? localMode;
@@ -37,8 +43,7 @@ export function useLibraryViewTransition(options: Options) {
       : current.selectedIds[0]
         ? `worksheet:${current.selectedIds[0]}`
         : null;
-    pendingFocusKey.current = focused?.getAttribute("data-lib-row")
-      ?? (focused?.getAttribute("data-ds-id") ? `worksheet:${focused.getAttribute("data-ds-id")}` : null)
+    pendingFocusKey.current = rowKeyOf(focused)
       ?? selectedKey
       ?? lastFocusedRowKey.current;
 
@@ -87,8 +92,7 @@ export function useLibraryViewTransition(options: Options) {
   const rememberFocus = (event: FocusEvent<HTMLElement>): void => {
     const focused = (event.target as Element).closest("[data-lib-row], [data-ds-id]");
     if (!focused) return;
-    lastFocusedRowKey.current = focused.getAttribute("data-lib-row")
-      ?? (focused.getAttribute("data-ds-id") ? `worksheet:${focused.getAttribute("data-ds-id")}` : null);
+    lastFocusedRowKey.current = rowKeyOf(focused);
   };
 
   return { viewMode: mode, changeViewMode: changeMode, rememberLibraryFocus: rememberFocus };
