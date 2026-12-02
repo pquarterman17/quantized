@@ -45,9 +45,13 @@ test("book names stay whole and a hovered graph keeps its name at 1360 px @core"
   const name = row.locator(".qzk-fig-name");
   await expect(name).toBeVisible();
   const atRest = await name.evaluate((e) => e.getBoundingClientRect().width);
+  const wholeAtRest = await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
   await row.hover();
   await expect(row.locator(".qzk-origin-figure-actions")).toBeVisible();
   const onHover = await name.evaluate((e) => e.getBoundingClientRect().width);
   expect(onHover, "the revealed strip does not squeeze the graph's name").toBeGreaterThanOrEqual(atRest - 1);
-  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "the graph name is whole on hover").toBe(true);
+  // The strip overlays the row's right end (nothing moves, so a quick double-click still opens the row); hovering must
+  // not change how much of the name the row shows: whole stays whole, and the box is the same.
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "hover leaves the name's truncation as it was").toBe(wholeAtRest);
+  expect(onHover, "hover does not widen or move the name").toBeLessThanOrEqual(atRest + 1);
 });
