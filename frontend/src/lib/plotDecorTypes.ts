@@ -101,6 +101,14 @@ export interface Annotation {
   frame?: { fill?: string; stroke?: string; opacity?: number; pad?: number };
   /** Anchor dot: only an explicit `false` hides it (absent = shown, the legacy look). */
   dot?: boolean;
+  /** An imported Origin note (F-347): a plain text box. `x`/`y` are the TOP-LEFT corner of its text, there is no
+   *  dot, and a line break in `text` starts a new line. Absent = the dot-and-label look every other annotation
+   *  keeps (peak and point labels, text the user adds). Only `true` is meaningful. Forward compatibility, measured
+   *  against `git show v0.46.0-rc3:frontend/src/lib/plotviewDecor.ts` and `figureOverridesSanitize.ts`: both build an
+   *  annotation key by key and read no `corner`, so rc3 drops it on open + save and draws the dot and the label at
+   *  the same point as it always did, lines flattened. A plainer figure, never a wrong value or a wider range:
+   *  SAFE-DROP (workspaceForwardCompat.ts), so no new rung. */
+  corner?: true;
 }
 
 /** A drawn shape pinned on the plot (MAIN #27): mark Hc2 with an arrow, box a

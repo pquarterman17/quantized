@@ -763,7 +763,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Workspace.windowPages"]);
+    expect(safe.sort()).toEqual(["Annotation.corner", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Workspace.windowPages"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -884,7 +884,7 @@ function classify(path: string): string | null {
 const FULL_FRAME: Required<NonNullable<Annotation["frame"]>> = { fill: "#fff", stroke: "#000", opacity: 0.5, pad: 3 };
 function populate(ws: LoadedWorkspace): void {
   const annotation: Required<Annotation> = {
-    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false,
+    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false, corner: true,
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
@@ -911,7 +911,7 @@ function populate(ws: LoadedWorkspace): void {
     intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, show_label: true,
   };
   const box: Required<NonNullable<FigureOverrides["margins"]>> = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
-  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false };
+  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,

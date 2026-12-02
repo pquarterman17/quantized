@@ -32,6 +32,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
+from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
 from quantized.calc.figure_text_fonts import apply_text_fonts, validate_text_fonts
@@ -300,15 +301,23 @@ def _apply_overrides(
         # annotationLayout); 1 CSS px = 0.75 pt.
         # `dot: false` (new plain text / text boxes) hides it, as on screen;
         # absent = dot, so every older figure keeps its look.
-        if ann.get("dot") is not False:
+        # A corner note (an imported Origin text box) has neither: its top-left corner is the point.
+        corner = is_corner(ann)
+        if ann.get("dot") is not False and not corner:
             _anchor_dot(fig, ax, i, x, y, page=ann.get("anchor") == "page")
+        note_text = str(ann.get("text", ""))
+        if corner:
+            note_text = corner_text(note_text)
+        place: dict[str, Any] = (
+            corner_kwargs()
+            if corner
+            else {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
+        )
         ax.annotate(
-            safe_mathtext_label(str(ann.get("text", ""))),
+            safe_mathtext_label(note_text),
             xy=(x, y),
-            xytext=(4.5, 1.5),
-            textcoords="offset points",
-            va="bottom",
             fontsize=fontsize,
+            **place,
             **ann_kw,
         )
 

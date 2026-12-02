@@ -814,7 +814,7 @@ describe("resolveFigurePanels", () => {
     expect(panels?.[0].xStep).toBe(2);
     expect(panels?.[0].yStep).toBe(10);
     expect(panels?.[0].annotations).toEqual([
-      { id: "figann-f1-0-0", x: 5, y: 25, text: "panel 1 label" },
+      { id: "figann-f1-0-0", x: 5, y: 25, text: "panel 1 label", corner: true },
     ]);
     expect(panels?.[0].regionShades).toEqual([
       { id: "figshade-f1-0-0", x1: 2, x2: 4, y1: 10, y2: 20, fill: "#99AABB" },
@@ -1283,6 +1283,7 @@ describe("originFigureAnnotations", () => {
       x: -5.311,
       y: 0.4915,
       text: "Field applied in-plane\nT = 1.3 K",
+      corner: true,
     });
     expect(anns[1].id).toBe("figann-fig-key-0-1");
     expect(new Set(anns.map((a) => a.id)).size).toBe(2); // ids unique
@@ -1299,10 +1300,10 @@ describe("originFigureAnnotations", () => {
     });
     const [above, inside, outside] = originFigureAnnotations([f], "k");
     expect(above.x).toBe(3); // relative x untouched
-    expect(above.y).toBeCloseTo(92, 9); // 8% below the top edge
+    expect(above.y).toBeCloseTo(98, 9); // 2% below the top edge: the text hangs down from the corner
     expect(inside).toMatchObject({ x: 4, y: 50 }); // in-frame marks never move
     expect(outside.x).toBeCloseTo(0.2, 9);
-    expect(outside.y).toBeCloseTo(4, 9);
+    expect(outside.y).toBeCloseTo(8, 9); // 8% above the bottom: room for the lines below the corner
   });
 
   it("clampIntoAxis: log axes clamp in log10 space; unknown ranges pass through", () => {

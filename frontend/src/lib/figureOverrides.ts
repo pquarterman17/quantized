@@ -68,6 +68,9 @@ export interface FigureOverrides {
     frame?: NonNullable<import("./types").Annotation["frame"]>;
     /** `false` hides the anchor dot (absent = dot, the legacy look). */
     dot?: false;
+    /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
+     *  (`calc.figure_note_text`); absent = the dot-and-label look. */
+    corner?: true;
   }[];
   /** Manual axis breaks (gap #21, export-side): elided `[lo, hi]` x-ranges,
    *  rendered as twinned panels with diagonal break glyphs

@@ -384,34 +384,37 @@ export function annotationPlugin(
           // Frame (MAIN #27 "text box") draws BEHIND the dot+text, padded
           // around the same box the hit-test/selection outline use.
           if (a.text && a.frame) drawAnnotationFrame(ctx, annotationBox(layout), a.frame, color, opts?.paperColor ?? "transparent");
-          if (a.dot !== false) {
+          if (a.dot !== false && !layout.rows) {
             ctx.beginPath();
             ctx.arc(px, py, 3, 0, Math.PI * 2);
             ctx.fill();
           }
           if (a.text) {
-            if (layout.rich) {
-              // Reuse the SAME shared canvas renderer the axis-label plugin
-              // draws with (richtextCanvas.ts) rather than a second rich
-              // draw path — styled runs (italics, sub/sup, Greek) at the
-              // annotation's own font size/color. drawRich always draws on
-              // the ALPHABETIC baseline, so `ty` (this loop's BOTTOM
-              // baseline, set via `ctx.textBaseline = "bottom"` above) is
-              // converted the same way uplotRichLabels.ts converts uPlot's
-              // bottom-anchored axis labels. Wrapped in its own save/restore
-              // — drawRich mutates fillStyle/textAlign/textBaseline/font on
-              // the SHARED canvas context, which would otherwise leak into
-              // the next (possibly plain-text) annotation's fillText call.
-              const richFont = annotationRichFont(font, a.size);
-              const drawX = align === "right" ? tx - layout.textWidth : tx;
-              ctx.save();
-              drawRich(ctx, layout.rich, drawX, ty - DESCENT_EM * richFont.px, richFont, color);
-              ctx.restore();
-            } else {
-              ctx.font = annotationFont(font, a.size);
-              ctx.textAlign = align;
-              ctx.fillText(a.text, tx, ty);
-            }
+            // A corner note draws one row per line from its top-left corner; every other annotation is one row.
+            const rows = layout.rows ?? [{ text: a.text, rich: layout.rich, width: layout.textWidth }];
+            rows.forEach((row, i) => {
+              const lineY = ty + i * layout.lineHeight;
+              if (row.rich) {
+                // Reuse the SAME shared canvas renderer the axis-label plugin
+                // draws with (richtextCanvas.ts) rather than a second rich
+                // draw path. drawRich always draws on the ALPHABETIC baseline,
+                // so `lineY` (this loop's BOTTOM baseline, set via
+                // `ctx.textBaseline = "bottom"` above) is converted the same
+                // way uplotRichLabels.ts converts uPlot's bottom-anchored axis
+                // labels. Wrapped in its own save/restore: drawRich mutates
+                // fillStyle/textAlign/textBaseline/font on the SHARED canvas
+                // context, which would leak into the next fillText call.
+                const richFont = annotationRichFont(font, a.size);
+                const drawX = align === "right" ? tx - row.width : tx;
+                ctx.save();
+                drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, color);
+                ctx.restore();
+              } else {
+                ctx.font = annotationFont(font, a.size);
+                ctx.textAlign = align;
+                ctx.fillText(row.text, tx, lineY);
+              }
+            });
           }
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {

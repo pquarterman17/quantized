@@ -397,6 +397,11 @@ export function clampIntoAxis(
   return useLog ? 10 ** c : c;
 }
 
+/** The clamp margins (axis fractions from the DATA-low and DATA-high edges) that put the wide margin at the screen
+ *  bottom: the y pair is stored in the drawn direction, so a descending pair has its data-high edge at the bottom. */
+const cornerBottomInset = (from?: number, to?: number): { lo: number; hi: number } =>
+  from != null && to != null && from > to ? { lo: 0.02, hi: 0.08 } : { lo: 0.08, hi: 0.02 };
+
 /** The store `annotations` an applied figure pins on the plot: every decoded
  *  positioned text mark (`annotation_marks`, data coords) of the given
  *  figure layer(s), mapped to the plot Annotation shape with ids generated
@@ -420,12 +425,14 @@ export function originFigureAnnotations(
     (f.annotation_marks ?? []).forEach((m, mi) => {
       out.push({
         id: `figann-${key}-${fi}-${mi}`,
-        // A mark Origin anchored outside the frame (its text box hangs off the
-        // layer edge) would render under the toolbar — pull it just inside.
-        // x stays put unless it left the frame; the text is baseline-anchored
-        // so the top margin is larger than the bottom one.
+        // A note Origin put outside the frame (its text box hangs off the layer edge) would draw under the
+        // toolbar, so its corner is pulled just inside. The box hangs DOWN and right from the corner, so the
+        // margin is wide at the SCREEN bottom (a line or two) and narrow at the top (F-348). x stays put unless it
+        // left the frame. The decoded corner is the screen corner on a reversed axis too (the wire pair is in the
+        // drawn direction), so the insets follow the screen edges, not the data order.
         x: clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
-        y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, { lo: 0.04, hi: 0.08 }),
+        y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
+        corner: true as const,
         text: m.text,
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
