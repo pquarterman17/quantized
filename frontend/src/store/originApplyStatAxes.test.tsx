@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StatStage from "../components/Stage/StatStage";
+import { confirmExportDialog } from "../components/Stage/statExportDialogTestUtil";
 import { exportStatplotFigure } from "../lib/api/figures";
 import type { Dataset, DataStruct, OriginCurve } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
@@ -109,6 +110,7 @@ describe("the Statistics stage and its export carry the page's titles and range"
     useApp.getState().applyOriginFigure(id);
     render(<StatStage />);
     fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog(); // the button opens File > Export (#1402)
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     return vi.mocked(exportStatplotFigure).mock.calls[0][0];
   }

@@ -983,7 +983,8 @@ const TS_MODULE_PINS: Record<string, number> = {
   // 616 -> 522 (2026-11-28, fonts2): the hook's params interface moved to `useMultiPanelStageTypes.ts`, funding the facet
   // panels' title font.
   // 522 -> 516 (2026-12-01, hist-insets): the panel host's placement (and an inset's raise) moved to `spatialPanelDiv.ts`.
-  "/components/Stage/useMultiPanelStage.ts": 516,
+  // 516 -> 515 (2026-12-02, falcon-panels): the five path builders (now incl. the step ones) pass as one `PATH_BUILDER_OPTS` spread.
+  "/components/Stage/useMultiPanelStage.ts": 515,
   // useStatStage.ts GRADUATED 2026-09-27 (pin was 546; P2.6 box 4): its
   // public types (params + the returned state) moved to
   // components/Stage/useStatStageTypes.ts, re-exported unchanged, which put
