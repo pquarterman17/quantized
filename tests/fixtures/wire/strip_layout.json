@@ -1,0 +1,101 @@
+{
+ "_comment": "SOP_meas Graph4 column 1 (layers 1 and 2): a scatter frame of 898 x 898 page units over a histogram strip frame of 898 x 236 (the strip is 26.3 % of its scatter, Origin's own proportion; the screen once drew it at about 8 px). The frame is the PLOT area, axes outside it. `figure` is the user's export size in inches; `bands_in` the inches kept outside the frames (left, top, right, bottom); page_rects = the frames laid in what is left, letterboxed, top-left origin. The strip bins -30..80 by 20 (left-closed, last bin full) of `values` count to `counts` (hand count; numpy asserts it).",
+ "frames": [
+  {
+   "left": 186,
+   "top": 148,
+   "right": 1084,
+   "bottom": 1046
+  },
+  {
+   "left": 186,
+   "top": 1271,
+   "right": 1084,
+   "bottom": 1507
+  }
+ ],
+ "figure": {
+  "width_in": 4.0,
+  "height_in": 6.0
+ },
+ "bands_in": [
+  0.8,
+  0.25,
+  0.55,
+  0.7
+ ],
+ "page_rects": [
+  [
+   0.2,
+   0.12829899777282847,
+   0.6625000000000001,
+   0.4416666666666667
+  ],
+  [
+   0.2,
+   0.6806282479584261,
+   0.6625000000000001,
+   0.11607275426874536
+  ]
+ ],
+ "strip": {
+  "begin": -30,
+  "end": 80,
+  "width": 20,
+  "values": [
+   -25,
+   -5,
+   -5,
+   15,
+   15,
+   15,
+   35,
+   69.9,
+   70,
+   89.9
+  ],
+  "edges": [
+   -30,
+   -10,
+   10,
+   30,
+   50,
+   70,
+   90
+  ],
+  "counts": [
+   1,
+   2,
+   3,
+   1,
+   1,
+   2
+  ]
+ },
+ "scatter": {
+  "x": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "y": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ }
+}
