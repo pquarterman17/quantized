@@ -76,6 +76,11 @@ export interface OriginFigure {
   y_title?: string;
   /** Secondary-Y axis title (double-Y graphs); decoded but not yet wired. */
   y2_title?: string;
+  /** `true`: Origin HIDES this axis title (its `show` = 0, proven by the title object's flag, F-330). Absent = not proven
+   *  (undecoded, a `.opj`, an object with no flag), never "shown". A proven-hidden axis has no title text. */
+  x_title_hidden?: boolean;
+  y_title_hidden?: boolean;
+  y2_title_hidden?: boolean;
   /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
   plot_title?: string;
   /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */
@@ -90,6 +95,9 @@ export interface OriginFigure {
   pareto_table?: boolean;
   /** The Pareto page's right axis title: the long name of the column proven to be its cumulative line (opju_pareto.py, F-196). */
   pareto_right_title?: string;
+  /** The Pareto page's bar fill / cumulative line colour (`#rrggbb`) when the user changed it from Origin's default (opju_pareto_colors.py). */
+  pareto_bar_color?: string;
+  pareto_line_color?: string;
   bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by

@@ -136,7 +136,7 @@ from quantized.io.origin_project.annotation_marks import _clean_annotations as _
 from quantized.io.origin_project.figure_geometry import opju_layer_frame, opju_page_size
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
-from quantized.io.origin_project.opju_axis_frames import framed_axis_titles
+from quantized.io.origin_project.opju_axis_frames import axis_title_fields
 from quantized.io.origin_project.opju_axis_real_form import (
     _TAG_SEARCH_SPAN,
     _Y_TRANSITION,
@@ -401,8 +401,6 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer)
-        # the 2026b text frame the routed scan does not know (F-210): a routed title wins
-        framed = framed_axis_titles(b, anchor, text_end)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
             curves = extract_curves(
@@ -437,9 +435,14 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 # objects whose fixed-distance position field decoded (see
                 # annotation_marks.py); the rest stay text-only above.
                 "annotation_marks": routed.annotation_marks if routed else [],
-                "x_title": (routed.x_title if routed else "") or framed.get("x_title", ""),
-                "y_title": (routed.y_title if routed else "") or framed.get("y_title", ""),
-                "y2_title": (routed.y2_title if routed else "") or framed.get("y2_title", ""),
+                # axis titles: a routed title wins over the 2026b frame (F-210); a proven-hidden
+                # axis has none and says so (F-330)
+                **axis_title_fields(
+                    b,
+                    anchor,
+                    text_end,
+                    (routed.x_title, routed.y_title, routed.y2_title) if routed else None,
+                ),
                 "legend_labels": without_captions(  # one caption per KEPT curve
                     routed.legend_labels if routed else [], {i for i, _ in omitted}
                 ),

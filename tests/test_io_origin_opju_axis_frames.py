@@ -15,7 +15,11 @@ import pytest
 
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.figures_opju import extract_figures_opju
-from quantized.io.origin_project.opju_axis_frames import framed_axis_titles
+from quantized.io.origin_project.opju_axis_frames import (
+    axis_title_fields,
+    framed_axis_titles,
+    hidden_axis_titles,
+)
 
 RECT_TAIL = bytes([0x3B, 0, 0x78, 0, 0xC5, 0xFF, 0x88, 0xFF])  # the rectangle's 8 bytes
 
@@ -164,7 +168,7 @@ def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
 ) -> None:
     """Origin's own read-back (``exist``, ``show``, ``text$`` per layer) of each file the
     oracle has covered: a title this reader adds must be a shown object holding that text."""
-    from quantized.io.origin_project import figures_opju
+    from quantized.io.origin_project import figures_opju, opju_axis_frames
     from quantized.io.origin_project.origin_richtext import clean_richtext
 
     oracle = _oracle()
@@ -179,7 +183,7 @@ def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
             continue
         raw = path.read_bytes()
         with monkeypatch.context() as m:
-            m.setattr(figures_opju, "framed_axis_titles", lambda b, s, e: {})
+            m.setattr(opju_axis_frames, "framed_axis_titles", lambda b, s, e: {})
             before = figures_opju.extract_figures_opju(raw)
         pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
         for old, new in zip(before, figures_opju.extract_figures_opju(raw), strict=True):
@@ -194,3 +198,72 @@ def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
                 assert clean_richtext(got["text"]).strip() == new[key], where
                 checked += 1
     assert checked or not any(k != "_meta" for k in oracle)
+
+
+# --- hidden axis titles (F-330) ---------------------------------------------------------------
+
+
+def _hidden(*objs: bytes) -> frozenset[str]:
+    b = b"".join(objs)
+    return hidden_axis_titles(b, 0, len(b))
+
+
+@pytest.mark.parametrize("flag", [0x12, 0x32])
+def test_a_hidden_flag_proves_the_title_hidden(flag: int) -> None:
+    got = _hidden(_obj("XB", b"%(?X)", flag=flag), _obj("YL", b"Signal", flag=flag))
+    assert got == {"x", "y"}  # the text, a placeholder or not, plays no part
+
+
+@pytest.mark.parametrize("flag", [0x02, 0x22, 0x00, 0x42, None])
+def test_a_shown_unknown_or_unflagged_object_is_not_proven_hidden(flag: int | None) -> None:
+    assert _hidden(_obj("YR", b"Signal", flag=flag)) == frozenset()
+
+
+def test_a_hidden_object_without_text_is_proven_hidden() -> None:
+    assert _hidden(_obj("YR", None, flag=0x32)) == {"y2"}
+
+
+def test_two_objects_of_one_name_prove_nothing() -> None:
+    assert _hidden(_obj("XB", b"A", flag=0x32), _obj("XB", b"B", flag=0x32)) == frozenset()
+
+
+def test_the_title_fields_of_a_hidden_axis_carry_no_text_and_say_hidden() -> None:
+    b = _obj("XB", b"Field", flag=0x22) + _obj("YL", b"Moment", flag=0x32)
+    got = axis_title_fields(b, 0, len(b), ("Routed X", "Routed Y", ""))
+    # a hidden axis drops even a routed title; a shown one keeps it (a routed title wins)
+    assert got == {"x_title": "Routed X", "y_title": "", "y2_title": "", "y_title_hidden": True}
+
+
+def test_an_unproven_axis_sends_no_hidden_key() -> None:
+    b = _obj("XB", b"Field", flag=None)
+    assert axis_title_fields(b, 0, len(b), None) == {"x_title": "", "y_title": "", "y2_title": ""}
+
+
+@pytest.mark.realdata
+def test_realdata_no_axis_we_call_hidden_is_shown_by_origin() -> None:
+    """Origin's read-back (``show``) of every layer the oracle covers: an axis the full import
+    calls hidden is a title object Origin hides, and carries no text."""
+    oracle = _oracle()
+    if not oracle:
+        pytest.skip("axis-title oracle absent")
+    corpus = origin_corpus_dir()
+    fields = (("x", "xb"), ("y", "yl"), ("y2", "yr"))
+    hidden = 0
+    for rel, entry in oracle.items():
+        path = corpus / rel
+        if rel == "_meta" or entry.get("status") != "ok" or not path.is_file():
+            continue
+        pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
+        for fig in extract_figures_opju(path.read_bytes()):
+            layers = pages.get(fig["name"], {}).get("layers", [])
+            if fig["layer"] - 1 >= len(layers):
+                continue
+            for axis, obj in fields:
+                if fig.get(f"{axis}_title_hidden") is not True:
+                    continue
+                got = layers[fig["layer"] - 1][obj]
+                where = (rel, fig["name"], fig["layer"], axis)
+                assert not got.get("show"), where
+                assert fig[f"{axis}_title"] == "", where
+                hidden += 1
+    assert hidden or not any(k != "_meta" for k in oracle)

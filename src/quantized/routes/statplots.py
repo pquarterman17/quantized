@@ -22,7 +22,12 @@ from quantized.calc.statplots import (
 )
 from quantized.calc.statplots_cdf import cdf_series
 from quantized.calc.statplots_marginal import marginal_series
-from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_series
+from quantized.calc.statplots_ridgeline import (
+    RIDGE_CUT,
+    RIDGE_CUT_MAX,
+    RIDGE_POINTS,
+    ridgeline_series,
+)
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._payload import to_jsonable
 from quantized.routes.export_statplots_dist2 import BinWidth
@@ -197,6 +202,8 @@ class RidgelineRequest(BaseModel):
     bw: str | float = "scott"
     # Same cost bound as the violin: O(n_points * len(group)) per group.
     n_points: int = Field(RIDGE_POINTS, ge=16, le=4096)
+    # Opt-in: bandwidths each density extends past its data (absent: ``RIDGE_CUT``, today's 2).
+    cut: float = Field(RIDGE_CUT, ge=0.0, le=RIDGE_CUT_MAX, allow_inf_nan=False)
 
 
 @router.post("/ridgeline")
@@ -204,6 +211,6 @@ def ridgeline_route(req: RidgelineRequest) -> dict[str, Any]:
     """One Gaussian-KDE curve per group (the violin's density), plus the
     shared X domain and tallest peak."""
     try:
-        return _wrap(ridgeline_series(req.groups, bw=req.bw, n_points=req.n_points))
+        return _wrap(ridgeline_series(req.groups, bw=req.bw, n_points=req.n_points, cut=req.cut))
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

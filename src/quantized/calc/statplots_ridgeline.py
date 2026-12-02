@@ -22,8 +22,12 @@ Conventions, each stated once here:
 - **Rows.** The first group is the TOP ridge (reading order); baselines sit at
   ``n - 1 - k``, one unit apart. Ridges are listed in drawing order (top ridge
   first), so a lower ridge is painted over the one above it.
-- **Each curve** spans its own data extended by ``cut`` bandwidths, so the
-  X domain is the union of the curves' ranges.
+- **Each curve** spans its own data extended by ``cut`` bandwidths (2, the violin's rule, unless
+  the opt-in ``cut`` says otherwise), so the X domain is the union of the curves' ranges.
+- **Value-axis window (opt-in, ``x_min`` / ``x_max``, either may be absent).** Replaces that end
+  of the X domain. It only changes which part of each curve is shown: the densities are those of
+  the full grid, never renormalised to the window, and a curve that ends inside the window keeps
+  its vertical end edge. A window with no width is refused.
 """
 
 from __future__ import annotations
@@ -39,6 +43,8 @@ from quantized.calc.statplots import violin_kde
 
 __all__ = [
     "RIDGE_BW_NAMES",
+    "RIDGE_CUT",
+    "RIDGE_CUT_MAX",
     "RIDGE_OVERLAP_MAX",
     "RIDGE_PAD",
     "RIDGE_POINTS",
@@ -50,6 +56,8 @@ RIDGE_BW_NAMES = ("scott", "silverman")
 RIDGE_POINTS = 256
 RIDGE_OVERLAP_MAX = 5.0
 RIDGE_PAD = 0.05  # headroom below the bottom baseline and above the top peak
+RIDGE_CUT = 2.0  # bandwidths a density extends past its data (the violin's rule)
+RIDGE_CUT_MAX = 10.0
 _MAX_GROUPS = 64
 
 
@@ -68,7 +76,7 @@ def ridgeline_series(
     *,
     bw: str | float = "scott",
     n_points: int = RIDGE_POINTS,
-    cut: float = 2.0,
+    cut: float = RIDGE_CUT,
 ) -> dict[str, Any]:
     """The KDE of every group on its own grid, plus the shared ``domain`` and
     the tallest ``d_max``. A group needs at least two distinct finite values;
@@ -76,6 +84,8 @@ def ridgeline_series(
     if not 1 <= len(groups) <= _MAX_GROUPS:
         raise ValueError(f"a ridgeline plot takes 1 to {_MAX_GROUPS} groups")
     method = _bw(bw)
+    if isinstance(cut, bool) or not math.isfinite(cut) or not 0 <= cut <= RIDGE_CUT_MAX:
+        raise ValueError(f"cut must be within [0, {RIDGE_CUT_MAX}] bandwidths")
     out: list[dict[str, Any]] = []
     for i, g in enumerate(groups):
         v = np.asarray(g, dtype=float).ravel()
@@ -93,14 +103,21 @@ def ridgeline_series(
 
 
 def ridgeline_geometry(
-    result: dict[str, Any], overlap: float = 1.0, each: bool = False, d_max: float | None = None
+    result: dict[str, Any],
+    overlap: float = 1.0,
+    each: bool = False,
+    d_max: float | None = None,
+    *,
+    x_min: float | None = None,
+    x_max: float | None = None,
 ) -> dict[str, Any]:
     """The vertices each renderer draws, from a :func:`ridgeline_series` result
     (or its JSON): the ``y_domain``, the ``baselines`` (top row first) and per
     ridge its closed ``fill`` polygon and open ``line`` curve. ``each`` scales every ridge
     to its own peak (see the module docstring). ``d_max`` (opt-in) replaces this result's tallest
     density by one shared with other panels (a grid on one scale); it may not be below the
-    result's own peak, nor combined with ``each``."""
+    result's own peak, nor combined with ``each``. ``x_min`` / ``x_max`` (opt-in) set the value
+    window (see the module docstring); the vertices themselves are never cut or rescaled."""
     if not math.isfinite(overlap) or not 0 < overlap <= RIDGE_OVERLAP_MAX:
         raise ValueError(f"overlap must be within (0, {RIDGE_OVERLAP_MAX}]")
     groups = result["groups"]
@@ -110,6 +127,14 @@ def ridgeline_geometry(
         if not math.isfinite(d_max) or d_max < result["d_max"] * (1 - 1e-9):
             raise ValueError("the shared density maximum is below this panel's own peak")
     top = result["d_max"] if d_max is None else d_max
+    lo, hi = result["domain"]
+    for name, v in (("x_min", x_min), ("x_max", x_max)):
+        if v is not None and (isinstance(v, bool) or not math.isfinite(v)):
+            raise ValueError(f"{name} must be a finite number")
+    lo = lo if x_min is None else float(x_min)
+    hi = hi if x_max is None else float(x_max)
+    if not lo < hi:
+        raise ValueError(f"the value axis window [{lo:g}, {hi:g}] has no width")
     n = len(groups)
     ridges: list[dict[str, Any]] = []
     baselines: list[float] = []
@@ -121,7 +146,7 @@ def ridgeline_geometry(
         fill = [[line[0][0], base], *line, [line[-1][0], base]]
         ridges.append({"base": base, "fill": fill, "line": line})
     return {
-        "domain": result["domain"],
+        "domain": [lo, hi],
         "y_domain": [-RIDGE_PAD, n - 1 + overlap + RIDGE_PAD],
         "baselines": baselines,
         "ridges": ridges,

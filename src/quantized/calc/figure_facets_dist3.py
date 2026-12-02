@@ -14,10 +14,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from quantized.calc.figure_dist2 import draw_ridgeline
+from quantized.calc.figure_dist2 import draw_ridgeline, ridge_look
 from quantized.calc.figure_dist3 import DIST3_KINDS, draw_dist3_panel
 from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
+from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_text_fonts import style_figure
@@ -50,6 +51,7 @@ def draw_dist3_panels(
                 bw=opts.get("bw", "scott"), colors=p.get("colors"), line_width=line_width,
                 each=bool(opts.get("each", False)), legend=bool(opts.get("legend", False)),
                 d_max=None if opts.get("d_max") is None else float(opts["d_max"]),
+                **ridge_look(opts),
             )
         elif kind == "histogram":
             if not is_multi(data):
@@ -58,6 +60,7 @@ def draw_dist3_panels(
         else:
             draw_dist3_panel(ax, kind, data, p.get("labels"), opts, p.get("colors"), line_width)
         ax.set_title(safe_mathtext_label(label))
+        panel_hint(ax)  # a faceted Pareto that thinned its names says so
 
 
 def render_dist3_facets_figure(

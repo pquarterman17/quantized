@@ -280,3 +280,28 @@ def test_realdata_every_ridgeline_variant_binds_all_three_ridges() -> None:
         seen += 1
     if not seen:
         pytest.skip("no ridgeline variants present")
+
+
+@pytest.mark.realdata
+def test_realdata_the_value_axis_is_the_decoded_y_pair() -> None:
+    """F-325. SPEC ``x_range``: Origin's own read-back moves the layer's X pair (the stacking axis)
+    and leaves the Y pair alone; the decoded pair follows the read-back on every variant, so the Y
+    pair is the one the Stat page seeds as the ridgeline's value window (the picture's axis ends,
+    measured on every ``specimen.png``, are that Y pair). NEG: the X pair, which moves."""
+    root = _ROOT / "ridgeline"
+    if not root.is_dir():  # CI and any machine without the local specimens
+        pytest.skip("ridgeline specimens not present")
+    seen: dict[str, tuple[tuple[float, float], tuple[float, float]]] = {}
+    for d in sorted(p for p in root.iterdir() if (p / "specimen.opju").is_file()):
+        (fig,) = [f for f in _figures(d / "specimen.opju") if f.get("curves")]
+        oracle = json.loads((d / "oracle.json").read_text(encoding="utf8"))
+        axes = oracle["graph"]["layers"][0]["axes"]
+        assert (fig["y_from"], fig["y_to"]) == (axes["y"]["from"], axes["y"]["to"]), d.name
+        assert (fig["x_from"], fig["x_to"]) == (axes["x"]["from"], axes["x"]["to"]), d.name
+        assert not fig.get("y_log"), d.name
+        seen[d.name] = ((fig["y_from"], fig["y_to"]), (fig["x_from"], fig["x_to"]))
+    if "default" in seen and "x_range" in seen:
+        assert seen["x_range"][0] == seen["default"][0]  # the value pair did not move
+        assert seen["x_range"][1] != seen["default"][1]  # the stacking pair did
+    if not seen:
+        pytest.skip("no ridgeline variants present")

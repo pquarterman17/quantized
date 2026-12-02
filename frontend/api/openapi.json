@@ -22161,6 +22161,19 @@
       "RidgePanelOptions": {
         "description": "``kind=\"ridgeline\"`` on a facet panel: the flat ridgeline's options\n(``RidgelineOptions``) carried by the panel, since a faceted plot's options ride its panels.",
         "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
           "bw": {
             "anyOf": [
               {
@@ -22199,6 +22212,19 @@
               }
             ],
             "title": "Colors"
+          },
+          "cut": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut"
           },
           "d_max": {
             "anyOf": [
@@ -22222,6 +22248,11 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "outline": {
+            "default": false,
+            "title": "Outline",
+            "type": "boolean"
+          },
           "overlap": {
             "default": 1.0,
             "title": "Overlap",
@@ -22231,6 +22262,28 @@
             "const": "ridgeline",
             "title": "Type",
             "type": "string"
+          },
+          "x_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Max"
+          },
+          "x_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Min"
           }
         },
         "required": [
@@ -22242,6 +22295,19 @@
       "RidgelineOptions": {
         "description": "``kind=\"ridgeline\"``: row overlap (the tallest peak, in row spacings) and\nthe KDE bandwidth (``calc.statplots_ridgeline``); ranges are enforced there.",
         "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
           "bw": {
             "anyOf": [
               {
@@ -22281,6 +22347,19 @@
             ],
             "title": "Colors"
           },
+          "cut": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut"
+          },
           "each": {
             "default": false,
             "title": "Each",
@@ -22291,10 +22370,37 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "outline": {
+            "default": false,
+            "title": "Outline",
+            "type": "boolean"
+          },
           "overlap": {
             "default": 1.0,
             "title": "Overlap",
             "type": "number"
+          },
+          "x_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Max"
+          },
+          "x_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Min"
           }
         },
         "title": "RidgelineOptions",
@@ -22313,6 +22419,13 @@
             ],
             "default": "scott",
             "title": "Bw"
+          },
+          "cut": {
+            "default": 2.0,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Cut",
+            "type": "number"
           },
           "groups": {
             "items": {

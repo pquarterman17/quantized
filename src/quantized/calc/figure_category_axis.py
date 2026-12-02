@@ -39,11 +39,13 @@ import matplotlib as mpl
 from matplotlib.font_manager import FontProperties
 
 from quantized.calc.figure_group_notes import NESTED_LABEL_SEP
+from quantized.calc.figure_label_step import category_label_step, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
 
 __all__ = [
     "LABEL_ROTATIONS",
     "LABEL_WRAP_WIDTH",
+    "refit_visible_labels",
     "MAX_WRAP_LINES",
     "fit_category_labels",
     "nested_tiers",
@@ -334,12 +336,22 @@ def style_category_axis(
     if tiers_result is None and not wrap and not rotation:
         return None
     if wrap:
-        wrapped = (_wrap_label_axis(s, wrap) for s in inner_raw)
+        wrapped = [_wrap_label_axis(s, wrap) for s in inner_raw]
         inner = ["\n".join(safe_mathtext_label(ln) for ln in lns) for lns in wrapped]
     else:
+        wrapped = [[s] for s in inner_raw]
         inner = [safe_mathtext_label(s) for s in inner_raw]
+    # Slots too narrow for turned (or wrapped) labels: keep every step-th and say so in the x title
+    # (``lib/categoryLabelStep``; ``figure_label_step.with_label_hint`` at the caller).
+    line_measure, line_size, line_pitch = _axis_metrics(ax, len(ticks))
+    widest = max((line_measure(ln) for lns in wrapped for ln in lns), default=0.0)
+    step = category_label_step(rotation, widest, line_pitch, line_size * 1.25)
+    remember_step(ax, step)
+    # what `refit_visible_labels` needs if the view is zoomed later (the magnifier inset)
+    widths = [max(line_measure(ln) for ln in lns) for lns in wrapped]
+    ax._qz_label_state = (list(ticks), inner, rotation, widths)
     ax.set_xticks(list(ticks))
-    ax.set_xticklabels(inner)
+    ax.set_xticklabels(thinned(inner, step))
     if rotation:
         for text in ax.get_xticklabels():
             text.set_rotation(rotation)
@@ -373,3 +385,27 @@ def style_category_axis(
     outer.set_xticklabels([safe_mathtext_label(r[0]) for r in runs], minor=True)
     outer.tick_params(axis="x", which="minor", length=0)
     return outer
+
+
+def refit_visible_labels(ax: Any) -> None:
+    """Thin ``ax``'s turned or wrapped x labels again for the slots VISIBLE in its current x limits
+    (call after the limits are set: the magnifier inset zooms a plot that was styled whole).
+
+    The step comes from the visible categories only (axis width over the zoomed span), and the
+    kept labels are counted from the FIRST visible category, never from index 0: the label at the
+    left edge of the view always shows, and the choice cannot depend on a category outside it.
+    The screen paints an inset as its own plot of the visible run, so it makes the same two
+    choices. Does nothing for an axis ``style_category_axis`` left upright and unwrapped."""
+    state = getattr(ax, "_qz_label_state", None)
+    if state is None:
+        return
+    ticks, inner, rotation, widths = state
+    lo, hi = sorted(ax.get_xlim())
+    visible = [i for i, t in enumerate(ticks) if lo - 1e-9 <= t <= hi + 1e-9]
+    if not visible:
+        return
+    _, size, pitch = _axis_metrics(ax, max(1.0, hi - lo))
+    step = category_label_step(rotation, max(widths[i] for i in visible), pitch, size * 1.25)
+    keep = set(visible[::step])
+    remember_step(ax, step)
+    ax.set_xticklabels([s if i in keep else "" for i, s in enumerate(inner)])

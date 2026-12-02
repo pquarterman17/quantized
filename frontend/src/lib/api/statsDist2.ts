@@ -14,6 +14,6 @@ export function statsMarginal(
 }
 
 /** One KDE curve per group (`calc.statplots_ridgeline.ridgeline_series`). */
-export function statsRidgeline(groups: number[][], bw: RidgeBw): Promise<RidgelineWire> {
-  return postJSON("/api/statplots/ridgeline", { groups, bw });
+export function statsRidgeline(groups: number[][], bw: RidgeBw, cut?: number): Promise<RidgelineWire> {
+  return postJSON("/api/statplots/ridgeline", { groups, bw, ...(cut !== undefined ? { cut } : {}) }); // absent: the route's 2
 }
