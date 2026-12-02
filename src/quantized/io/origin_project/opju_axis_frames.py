@@ -54,11 +54,12 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Any
 
 from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
-__all__ = ["framed_axis_titles"]
+__all__ = ["axis_title_fields", "framed_axis_titles", "hidden_axis_titles"]
 
 _BUCKET = {"XB": "x_title", "YL": "y_title", "YR": "y2_title"}
 _WINDOW = 128  # bytes after a header searched for its frame (measured 44-79)
@@ -67,6 +68,7 @@ _WINDOW = 128  # bytes after a header searched for its frame (measured 44-79)
 _RECT = re.compile(rb"\x88\x00.\x00\x00([\x02\x12\x22\x32])\x01", re.DOTALL)
 _PRE = 26  # bytes before a header searched for it
 _SHOWN = (0x02, 0x22)
+_HIDDEN = (0x12, 0x32)
 _FRAME = re.compile(rb"[\x86\xa8]\x01\x80\x85([\x02-\x7f])", re.DOTALL)
 _SYMBOL_RUN = re.compile(r"\\g\(([^)]*)\)")
 # every backslash must open an escape the sanitiser knows: \b( \i( \u( \g( \+( \-(
@@ -74,10 +76,32 @@ _SYMBOL_RUN = re.compile(r"\\g\(([^)]*)\)")
 _ESCAPE = re.compile(r"\\(?:[biug+\-]|f:[^()]*|c\d+|p\d+)?\(")
 
 
+def _flag(b: bytes, pos: int) -> int | None:
+    """The visibility flag of the object whose name header is at ``pos``, ``None`` if unproven."""
+    found = list(_RECT.finditer(b, max(0, pos - _PRE), pos))
+    return found[-1].group(1)[0] if found else None
+
+
 def _is_shown(b: bytes, pos: int) -> bool:
     """Whether the object whose name header is at ``pos`` is shown (module docstring)."""
-    found = list(_RECT.finditer(b, max(0, pos - _PRE), pos))
-    return bool(found) and found[-1].group(1)[0] in _SHOWN
+    return _flag(b, pos) in _SHOWN
+
+
+def hidden_axis_titles(b: bytes, start: int, end: int) -> frozenset[str]:
+    """The axes (``x`` / ``y`` / ``y2``) of the layer window whose title object is proven HIDDEN.
+
+    Proven means a title object that occurs once in the window and carries a hidden rectangle
+    flag (F-330). The text form (direct or ``85``) plays no part: the flag is the object's own.
+    """
+    seen: dict[str, list[int | None]] = {}
+    for pos, name in _object_headers(b, start, end):
+        if name in _BUCKET:
+            seen.setdefault(name, []).append(_flag(b, pos))
+    return frozenset(
+        _BUCKET[n].removesuffix("_title")
+        for n, flags in seen.items()
+        if len(flags) == 1 and flags[0] in _HIDDEN
+    )
 
 
 def _framed_text(b: bytes, start: int, stop: int) -> str:
@@ -126,3 +150,21 @@ def framed_axis_titles(b: bytes, start: int, end: int) -> dict[str, str]:
         text = _display(_framed_text(b, pos, stop)) if _is_shown(b, pos) else ""
         objs.setdefault(name, []).append(text)
     return {_BUCKET[name]: texts[0] for name, texts in objs.items() if len(texts) == 1 and texts[0]}
+
+
+def axis_title_fields(
+    b: bytes, start: int, end: int, routed: tuple[str, str, str] | None
+) -> dict[str, Any]:
+    """The figure fields of a layer's axis titles: ``x_title`` / ``y_title`` / ``y2_title`` (a title
+    the routed scan decodes wins over the ``85`` frame, F-210) and ``x_title_hidden`` /
+    ``y_title_hidden`` / ``y2_title_hidden``, present and ``True`` only for an axis whose title
+    object is proven hidden (F-330). A hidden axis has no title text: Origin draws nothing there.
+    """
+    framed = framed_axis_titles(b, start, end)
+    hidden = hidden_axis_titles(b, start, end)
+    out: dict[str, Any] = {}
+    for i, ax in enumerate(("x", "y", "y2")):
+        out[f"{ax}_title"] = (
+            "" if ax in hidden else (routed[i] if routed else "") or framed.get(f"{ax}_title", "")
+        )
+    return {**out, **{f"{ax}_title_hidden": True for ax in sorted(hidden)}}
