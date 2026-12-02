@@ -51,6 +51,33 @@ def test_data_height_reads_the_three_proven_shapes() -> None:
     assert data_height(DENS, 0) == 2
 
 
+A8_COUNT = HEAD + mod._COUNT_A8
+A8_PROB = HEAD + mod._ENTRY + bytes.fromhex("2f0100010022") + bytes.fromhex("04a800201440")
+A8_DENS = HEAD + mod._ENTRY + bytes.fromhex("2f0200010022") + bytes.fromhex("04a800201440")
+
+
+def test_data_height_reads_the_bin_size_5_tail_only_for_width_5() -> None:
+    for block, want in ((A8_COUNT, 0), (A8_PROB, 1), (A8_DENS, 2)):
+        assert data_height(block, 0, 5.0) == want
+        # NEG: any other saved width, or none, never reads the BinSize-5 tail
+        for w in (None, 4.0, 6.0, 0.5, 50.0, 5.0000001):
+            assert data_height(block, 0, w) is None
+    assert data_height(COUNT, 0, 5.0) == 0  # the plain tail still reads at width 5
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        HEAD + bytes.fromhex("2f010001002a141498001040"),  # begin -5 alone
+        HEAD + bytes.fromhex("031a000508000f01001c04a800201440"),  # AutoBin+DH
+        HEAD + bytes.fromhex("2f010001002a04a800201441"),  # a8 with another tail
+        HEAD + mod._ENTRY + bytes.fromhex("2f0300010022") + bytes.fromhex("04a800201440"),
+    ],
+)
+def test_data_height_still_refuses_the_unproven_shapes_at_width_5(block: bytes) -> None:
+    assert data_height(block, 0, 5.0) is None
+
+
 @pytest.mark.parametrize(
     "block",
     [
@@ -273,16 +300,10 @@ def _specimens() -> Path:
     )
 
 
-#: round-4 specimens (``hist-a8-specimen``) whose DataHeight node block holds the BinSize-5 entry
-#: ``04 a8 00 20 14 40`` (or, for AutoBin 1 with a data height, a shape no reader proves). The
-#: reader does not accept it yet, so it must not be asked to read these; the entry is pinned by
-#: ``test_hist_a8_specimen.py`` and the reader change is the next lane.
-_A8_ROUND4 = frozenset(
-    {
-        "size_5", "size_5_prob", "size_5_density", "bins_m5_5", "begin_m5", "autobin_small",
-        "small_explicit", "autobin_small_prob", "autobin_on_prob",
-    }
-)  # fmt: skip
+#: round-4 specimens whose DataHeight block is a shape NO reader proves (F-282): Begin -5 alone
+#: (``14 14 98 00 10 40``) and AutoBin 1 with a data height (``03 1a 00 05 ...``). The reader must
+#: refuse them, so the realdata test asserts ``None`` for these instead of a value.
+_UNPROVEN = frozenset({"begin_m5", "autobin_small_prob", "autobin_on_prob"})
 
 
 def _variants() -> list[str]:
@@ -296,7 +317,6 @@ def _variants() -> list[str]:
         and (d / "specimen.opju").is_file()
         and (d / "oracle.json").is_file()
         and not d.name.startswith("_")
-        and d.name not in _A8_ROUND4
     )
 
 
@@ -317,7 +337,11 @@ def test_the_specimens_data_height_and_counts_are_origins(variant: str) -> None:
     first = b.find(mod._RECORD)
     owner = [h for h in heads if h < first]
     assert owner, "the histogram layer's node block opens before its first plot record"
-    height = data_height(b, owner[-1])  # the block that owns the records, not the scatter layer's
+    width = recs[0][2]
+    height = data_height(b, owner[-1], width)  # the block that owns the records, not the scatter's
+    if variant in _UNPROVEN:
+        assert height is None  # NEG: fail closed on a shape nothing proves
+        return
     assert height is not None
     if (
         oracle.get("data_height") is not None
@@ -390,7 +414,9 @@ def test_sop_meas_drawn_histogram_layers_sit_on_the_oracle_axis() -> None:
         if o["reason"]
         in (HISTOGRAM_INSET_NOT_PLACED, HISTOGRAM_AXIS_DIFFERS, HISTOGRAM_HEIGHT_UNPROVEN)
     }
-    assert HISTOGRAM_HEIGHT_UNPROVEN in omitted  # the DataHeight rule is kept
+    assert HISTOGRAM_HEIGHT_UNPROVEN not in omitted  # every SOP_meas DataHeight is read (F-281)
+    insets = {f["name"]: sum(1 for c in f["curves"] if c.get("histBins")) for f in drawn}
+    assert insets["Graph3"] == 6 and insets["Graph36"] == 11  # the BinSize-5 insets now draw
     assert HISTOGRAM_AXIS_DIFFERS not in omitted  # no SOP_meas axis misses every bin
 
 
@@ -400,3 +426,38 @@ def test_an_unnamed_page_and_a_page_without_histogram_layers_keep_the_page_reaso
     curves = [{"book": "Book1", "x": "", "y": "B", "plotType": "histogram"}]
     page = [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, fig]
     assert layer_hist_bins(b"", "G", page, fig, curves, [], cache) == (None, None)
+
+
+def _oracle_json() -> Path:
+    root = os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35"
+    return Path(root) / "hist_bins_oracle" / "hist_bins.json"
+
+
+@pytest.mark.realdata
+def test_every_read_corpus_data_height_equals_the_com_oracle() -> None:
+    """DataHeight of each layer the reader reads equals Origin's live read-back (COM): F-281."""
+    oracle_file = _oracle_json()
+    if not oracle_file.is_file() or not origin_corpus_dir().is_dir():
+        pytest.skip("hist_bins oracle / corpus are local-only")
+    oracle = json.loads(oracle_file.read_text("utf-8"))
+    read = 0
+    for rel, rec in oracle.items():
+        if rel == "_meta" or rec.get("status") != "ok" or not rec.get("pages"):
+            continue
+        path = origin_corpus_dir() / rel
+        if not path.is_file():
+            continue
+        b = path.read_bytes()
+        for page, pg in rec["pages"].items():
+            layers = sorted(pg["layers"].values(), key=lambda ly: int(ly["index"]))
+            plan = page_hist_plan(
+                b, page, [(int(ly["index"]), int(ly["n_hist_plots"])) for ly in layers]
+            )
+            for ly in layers:
+                live = (ly.get("histogram") or {}).get("DataHeight")
+                got = (plan or {}).get(int(ly["index"]))
+                if got is None or got[1] is None or live is None:
+                    continue
+                assert got[1] == int(live), (rel, page, ly["index"])
+                read += 1
+    assert read > 0

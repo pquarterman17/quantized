@@ -136,10 +136,57 @@ describe("Open in Map analysis, on a recorded polygon", () => {
     expect(useApp.getState().mapPolygon).toBeNull();
   });
 
-  it("a result whose columns were left to the backend default records no map, so it opens without settings", async () => {
+  it("typed bounds with no column picks (a map with no default channels) record the map and reopen on it", async () => {
+    // "Field", "Temp", "Signal": no Intensity and no default value channel, so the panel has no picks; the backend's own
+    // default is (Field, Temp, Signal). The run now sends and records them.
+    const d = grid();
+    const xs = [...new Set(d.values.map((r) => r[0]!))].sort((a, b) => a - b);
+    const ys = [...new Set(d.values.map((r) => r[1]!))].sort((a, b) => a - b);
+    const [dx, dy] = [xs[1]! - xs[0]!, ys[1]! - ys[0]!];
+    const bounds = { x0: xs[2]! - dx / 2, x1: xs[6]! + dx / 2, y0: ys[1]! - dy / 2, y1: ys[5]! + dy / 2 };
+    // numpy-equivalent box sum: every cell whose centre lies inside the typed bounds, times the cell area.
+    const inBox = d.values.filter((r) => r[0]! >= bounds.x0 && r[0]! <= bounds.x1 && r[1]! >= bounds.y0 && r[1]! <= bounds.y1);
+    const want = inBox.reduce((s, r) => s + r[2]! * dx * dy, 0);
+    volumeMock.mockImplementation(async (req: { dataset: DataStruct; region: { x0: number; x1: number; y0: number; y1: number } }) => {
+      const r = req.region;
+      const cells = req.dataset.values.filter((v) => v[0]! >= r.x0 && v[0]! <= r.x1 && v[1]! >= r.y0 && v[1]! <= r.y1);
+      return table(cells.reduce((s, v) => s + v[2]! * dx * dy, 0), cells.length);
+    });
+    render(<MapAnalysisPanel />);
+    fireEvent.change(screen.getByLabelText("Analysis kind"), { target: { value: "volume" } });
+    for (const [label, v] of [["X min", bounds.x0], ["X max", bounds.x1], ["Y min", bounds.y0], ["Y max", bounds.y1]] as const) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: String(v) } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Apply/ }));
+    await waitFor(() => expect(results()).toHaveLength(1));
+    expect(volumeMock.mock.calls[0]![0]).toMatchObject({ x_col: 0, y_col: 1, z_col: 2, region: { kind: "rect", ...bounds } });
+    expect(await screen.findByText(`Volume ${Number(want.toPrecision(5))}`)).toBeInTheDocument();
+    const firstId = results()[0]!.id;
+    act(() => { expect(openCommittedResultInTool(firstId)).toBe(true); });
+    expect(useToolReopen.getState().sessions["map-analysis"]?.seed).not.toBeNull();
+    expect(useApp.getState().mapPolygon).toBeNull();
+    expect(await screen.findByLabelText("X min")).toHaveValue(String(bounds.x0));
+    fireEvent.click(screen.getByRole("button", { name: /Apply/ }));
+    // The re-run is over when Apply is enabled again (busy is set synchronously by the click).
+    expect(screen.getByRole("button", { name: /Computing/ })).toBeDisabled();
+    await screen.findByRole("button", { name: /Apply/ });
+    expect(await screen.findByText(`Volume ${Number(want.toPrecision(5))}`)).toBeInTheDocument();
+    expect(volumeMock.mock.calls[1]![0]).toMatchObject({ x_col: 0, y_col: 1, z_col: 2, region: { kind: "rect", ...bounds } });
+  });
+
+  it("a map the backend cannot resolve columns for still records no map, so it opens without settings (fail closed)", async () => {
+    // Four coordinate-like columns, no 2Theta: the panel has no picks and the backend has no default either.
+    const d = grid();
+    peaksMock.mockResolvedValue({ time: [1], values: [[1.5]], labels: ["Qx centre"], units: [""], metadata: { map_peaks: { n_found: 1, peaks: [] } } });
+    d.labels = ["A", "B", "C", "D"]; d.units = ["", "", "", ""];
+    d.values = d.values.map((r) => [r[0]!, r[1]!, r[2]!, r[2]!]);
+    useApp.setState({ datasets: [{ id: "ft", name: "four.csv", data: d }] });
     render(<MapAnalysisPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Apply/ }));
     await waitFor(() => expect(results()).toHaveLength(1));
+    expect(volumeMock.mock.calls.length + peaksMock.mock.calls.length).toBeGreaterThan(0);
+    const sent = (peaksMock.mock.calls[0] ?? volumeMock.mock.calls[0])![0];
+    expect(sent.x_col).toBeUndefined();
     act(() => { openCommittedResultInTool(results()[0]!.id); });
     expect(useToolReopen.getState().sessions["map-analysis"]?.seed).toBeNull();
     expect(useApp.getState().status).toMatch(/recorded settings are incomplete/);

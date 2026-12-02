@@ -84,6 +84,9 @@ _HEAD = bytes.fromhex("0af4010102a00f1500")
 _COUNT = bytes.fromhex("2f010001002a241440")  # the default: DataHeight is not written
 _ENTRY = bytes.fromhex("043d00")  # the DataHeight entry, then ``2f <value> 00 01 00 22``
 _VALUE_TAIL = bytes.fromhex("00010022241440")
+#: BinSize 5 writes ``04 a8 00 20 14 40`` in place of ``24 14 40`` (F-280); same prefixes, new tail.
+_COUNT_A8 = bytes.fromhex("2f010001002a04a800201440")
+_VALUE_TAIL_A8 = bytes.fromhex("0001002204a800201440")
 _RECORD = bytes.fromhex("7a1111110300010028000000")
 _TRIPLE = struct.Struct("<3d")
 
@@ -91,15 +94,20 @@ _TRIPLE = struct.Struct("<3d")
 _NORM = {0: "count", 1: "probability", 2: "density"}
 
 
-def data_height(b: bytes, head: int) -> int | None:
+def data_height(b: bytes, head: int, width: float | None = None) -> int | None:
     """The DataHeight of the node block whose head starts at ``head``: 0, 1 or 2, or ``None`` if the
-    bytes after the head are none of the three proven shapes (module docstring)."""
+    bytes after the head are none of the proven shapes (module docstring). The BinSize-5 tail
+    ``04 a8 00 20 14 40`` is read only when the layer's SAVED bin width ``width`` is exactly 5
+    (F-280/F-281: Origin writes it exactly then); a width-less call never reads it."""
     at = head + len(_HEAD)
-    if b.startswith(_COUNT, at):
+    a8 = width is not None and width == 5.0
+    if b.startswith(_COUNT, at) or (a8 and b.startswith(_COUNT_A8, at)):
         return 0
     if b.startswith(_ENTRY + b"\x2f", at):
         value = b[at + 4]
-        if value in (1, 2) and b.startswith(_VALUE_TAIL, at + 5):
+        if value in (1, 2) and (
+            b.startswith(_VALUE_TAIL, at + 5) or (a8 and b.startswith(_VALUE_TAIL_A8, at + 5))
+        ):
             return int(value)
     return None
 
@@ -147,7 +155,8 @@ def page_hist_plan(
         if len(owner) != 1 or min(owner) < 0 or len(triples) != 1 or owner & used:
             return None
         used |= owner
-        out[layer] = (next(iter(triples)), data_height(b, heads[min(owner)]))
+        triple = next(iter(triples))
+        out[layer] = (triple, data_height(b, heads[min(owner)], triple[2]))
     return out
 
 
