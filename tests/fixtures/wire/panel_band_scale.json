@@ -1,0 +1,401 @@
+{
+ "_doc": "Pins the band-scale rule of a framed multi-panel page: frontend/src/lib/panelBandScale.ts and src/quantized/calc/figure_page_bands.py both read these cases. Units are CSS px. Values are worked by hand in the comments of the two tests.",
+ "floor": 0.65,
+ "pairs": [
+  {
+   "name": "roomy gap",
+   "k": 1.5,
+   "gap": 100,
+   "tick": 30,
+   "title": 20,
+   "scale": 1.0,
+   "level": 0
+  },
+  {
+   "name": "screen: gap 40 of 50",
+   "k": 1.5,
+   "gap": 40,
+   "tick": 30,
+   "title": 20,
+   "scale": 0.8618,
+   "level": 0
+  },
+  {
+   "name": "export: gap 40 of 50 shrinks linearly",
+   "k": 1.0,
+   "gap": 40,
+   "tick": 30,
+   "title": 20,
+   "scale": 0.8,
+   "level": 0
+  },
+  {
+   "name": "below the floor drops ticks",
+   "k": 1.5,
+   "gap": 25,
+   "tick": 30,
+   "title": 20,
+   "scale": 0.65,
+   "level": 1
+  },
+  {
+   "name": "no room even for the title drops it",
+   "k": 1.5,
+   "gap": 5,
+   "tick": 30,
+   "title": 20,
+   "scale": 0.65,
+   "level": 2
+  },
+  {
+   "name": "nothing to hold",
+   "k": 1.5,
+   "gap": 0,
+   "tick": 0,
+   "title": 0,
+   "scale": 1.0,
+   "level": 0
+  }
+ ],
+ "pairTol": 0.001,
+ "pages": [
+  {
+   "name": "two stacked scatters, a tight gap",
+   "k": 1.5,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    },
+    {
+     "rect": [
+      100,
+      210,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    }
+   ],
+   "plan": {
+    "scale": 0.8,
+    "xLevel": [
+     0,
+     0
+    ],
+    "yLevel": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "roomy page is untouched",
+   "k": 1.5,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    },
+    {
+     "rect": [
+      100,
+      300,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    }
+   ],
+   "plan": null
+  },
+  {
+   "name": "side by side: the right panel's y band must fit",
+   "k": 1.0,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      200,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.5,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    },
+    {
+     "rect": [
+      330,
+      50,
+      200,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.5,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xLevel": [
+     0,
+     0
+    ],
+    "yLevel": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "name": "an inset is never a neighbour",
+   "k": 1.5,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      300,
+      200
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    },
+    {
+     "rect": [
+      250,
+      150,
+      100,
+      80
+     ],
+     "inset": true,
+     "out": [
+      20,
+      0,
+      0,
+      24
+     ],
+     "xTick": 0.5,
+     "yTick": 0.5,
+     "yTitleLen": 0,
+     "xTitleLen": 0
+    }
+   ],
+   "plan": null
+  },
+  {
+   "name": "two long y titles in one column",
+   "k": 1.5,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      20
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "yTitleLen": 90,
+     "xTitleLen": 0
+    },
+    {
+     "rect": [
+      100,
+      170,
+      300,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "yTitleLen": 400,
+     "xTitleLen": 0
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xLevel": [
+     0,
+     0
+    ],
+    "yLevel": [
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "name": "two long x titles in one row",
+   "k": 1.5,
+   "frames": [
+    {
+     "rect": [
+      100,
+      50,
+      200,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      30
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 500
+    },
+    {
+     "rect": [
+      400,
+      50,
+      200,
+      100
+     ],
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      30
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "yTitleLen": 0,
+     "xTitleLen": 520
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xLevel": [
+     0,
+     2
+    ],
+    "yLevel": [
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "markers": [
+  {
+   "w": 288,
+   "h": 288,
+   "scale": 1.0
+  },
+  {
+   "w": 576,
+   "h": 300,
+   "scale": 1.0
+  },
+  {
+   "w": 144,
+   "h": 144,
+   "scale": 0.5
+  },
+  {
+   "w": 200,
+   "h": 200,
+   "scale": 0.6944
+  },
+  {
+   "w": 10,
+   "h": 10,
+   "scale": 0.5
+  }
+ ],
+ "markerTol": 0.001
+}
