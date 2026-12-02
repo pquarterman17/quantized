@@ -15,6 +15,7 @@
 
 import type { AnalysisSelectionItem } from "./analysisSelection";
 import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "./analysisRangeRule";
+import { ROWS_MOVED_REASON, recordedRowsMoved } from "./recordedRangeShift";
 import { sliceDataStruct } from "./datasetsplit";
 import { analysisSubsetRows, placeOnSourceRows } from "./rangeColumnWrite";
 import { analysisView } from "./rowstate";
@@ -62,7 +63,9 @@ export function signalRangeParse(raw: unknown, where = "signal range"): SignalRa
   const out: SignalRange = {};
   if (r.x !== undefined) { if (!pair(r.x) || !(r.x[0] < r.x[1])) bad("X needs two numbers, From below To"); out.x = r.x as [number, number]; }
   if (r.rows !== undefined) {
-    if (!pair(r.rows) || !r.rows.every(Number.isInteger) || r.rows[0] < 0 || r.rows[0] > r.rows[1]) bad("rows need two whole row numbers, first not after last");
+    // `rows: [-1, -1]` is the marker a row delete leaves when every recorded row is gone (recordedRangeShift): kept, so a
+    // reload does not drop the recipe, and refused at the run (`rangedInput`) rather than read as another window.
+    if (!recordedRowsMoved(r) && (!pair(r.rows) || !r.rows.every(Number.isInteger) || r.rows[0] < 0 || r.rows[0] > r.rows[1])) bad("rows need two whole row numbers, first not after last");
     out.rows = r.rows as [number, number];
   }
   if (r.rowIds !== undefined) {
@@ -95,6 +98,7 @@ export interface RangedInput {
 export function rangedInput(source: Dataset, range: SignalRange | undefined, need: number, noun = "signal range"): RangedInput {
   const view = analysisView(source);
   const base = view.data ?? source.data;
+  if (recordedRowsMoved(range)) throw new Error(`The ${noun} cannot be applied: ${ROWS_MOVED_REASON}.`);
   if (!signalRangeSet(range)) return { input: base, base, positions: null };
   const item = rangeAsItem(range);
   const rows = analysisSubsetRows(source, item);

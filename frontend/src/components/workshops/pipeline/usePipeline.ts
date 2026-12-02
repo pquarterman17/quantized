@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
 import { fitParamsForEdit, makeStep, regenerateStep, validateExpression, type PipelineStep } from "../../../lib/pipeline";
 import { analyzePipeline, type PipelineReview } from "../../../lib/pipelineStudio";
+import { withoutSheetRange } from "../../../lib/stepSheetRange";
 import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 
@@ -144,7 +145,10 @@ export function usePipeline(): PipelineState {
       // An Apply that changes nothing (a double-click) is not an undo step.
       const st = useApp.getState().macroSteps.find((s) => s.id === id);
       if (!st) return;
-      const params = fitParamsForEdit(st, edited);
+      let params = fitParamsForEdit(st, edited);
+      // An edited range replaces the rows a row edit moved on the recorded sheet, or the edit would be ignored there.
+      const rangeOf = (p: Record<string, unknown>) => JSON.stringify((p.recipe as { fitRange?: unknown } | undefined)?.fitRange);
+      if (rangeOf(params) !== rangeOf(st.params)) params = withoutSheetRange(params);
       const same = JSON.stringify(st.params) === JSON.stringify(params);
       if (same && (!text || (text.label === st.label && text.code === st.code))) return;
       recordHistory("edit pipeline step");
