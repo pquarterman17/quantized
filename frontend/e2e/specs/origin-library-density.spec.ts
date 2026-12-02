@@ -63,16 +63,18 @@ test("dense recovered Origin graphs stay inside the Library and reveal one actio
   await expect(rows).toHaveCount(25);
   expect(await library.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 
-  // The strip is out of the row's flow until revealed, then sits BESIDE the
-  // graph name rather than over it (Origin-replacement audit: the overlay
-  // covered the name and swallowed the row click).
+  // The strip is hidden until revealed, then overlays the row's right end and moves NOTHING: the name, chip and meta
+  // keep their boxes (an in-flow strip squeezed the name and put buttons under the pointer, so a quick double-click
+  // opened a source workbook instead of the page). It takes no pointer events for the first 300 ms.
   const actions = page.locator(".qzk-origin-figure-actions");
   await expect(actions.first()).toBeHidden();
+  const nameBefore = await rows.first().locator(".qzk-fig-name").boundingBox();
   await rows.first().hover();
   await expect(actions.first()).toBeVisible();
   await expect(actions.nth(1)).toBeHidden();
-  const [nameBox, stripBox] = await Promise.all([rows.first().locator(".qzk-fig-item").boundingBox(), actions.first().boundingBox()]);
-  expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(stripBox!.x + 1);
+  const [nameAfter, stripBox, rowBox] = await Promise.all([rows.first().locator(".qzk-fig-name").boundingBox(), actions.first().boundingBox(), rows.first().boundingBox()]);
+  expect(nameAfter).toEqual(nameBefore);
+  expect(stripBox!.x + stripBox!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 1);
 
   // The whole row (name + action strip) is the graph's treeitem.
   await rows.first().focus();

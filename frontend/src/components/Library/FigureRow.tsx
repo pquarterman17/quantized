@@ -96,6 +96,10 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   const treeRowProps = treeItem && {
     ...treeItem,
     "data-lib-row": page?.key ?? `origin-figure:${entry.id}`,
+    // A page row stands for layer 1. `data-lib-lead` always names it (the Tree/Details switch hands that key over);
+    // `data-lib-wb`, the attribute a collapsed workbook's sheet row uses, lets the lookups for layer 1's key (Show in
+    // Library, closing Tiles) find this row while the page is collapsed. Expanded, layer 1 has its own row, so no alias.
+    ...(page && { "data-lib-lead": `origin-figure:${entry.id}`, "data-lib-wb": page.expanded ? undefined : `origin-figure:${entry.id}` }),
     // An unresolved graph stays FOCUSABLE (U5): a disabled button can't take
     // focus, so arrows would skip it. Open is a no-op. Its state is DESCRIBED,
     // not aria-disabled: aria-disabled on the treeitem disables every
