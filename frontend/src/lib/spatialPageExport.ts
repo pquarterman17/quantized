@@ -52,7 +52,7 @@ import { legacyErrorBindings } from "./figureDocument";
 import { exportErrorSpans, withSeriesLegends } from "./figureSpecSeries";
 import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrides } from "./figureOverrides";
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
-import { pageValidRects } from "./panelLayout";
+import { pageValidRects, suppressedXIndices } from "./panelLayout";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
 import type { PageSetup } from "./pagesetup";
@@ -294,6 +294,8 @@ export function buildSpatialPageRequest(
   if (panels.length === 0 || !pageSetup) return null;
   const rects = pageValidRects(panels);
   if (!rects) return null;
+  // The screen's shared-x decision (`useMultiPanelStage`), from the same function: those panels print no x numbers.
+  const sharedX = suppressedXIndices(panels);
   const panelSpecs: PagePanelSpec[] = [];
   for (let i = 0; i < panels.length; i++) {
     const p = panels[i];
@@ -308,6 +310,7 @@ export function buildSpatialPageRequest(
       row: p.row,
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
+      ...(sharedX.has(i) ? { hide_x: true } : {}),
     });
   }
   const { rows, cols } = spatialGridSize(panels);

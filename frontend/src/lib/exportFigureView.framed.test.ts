@@ -66,7 +66,17 @@ describe("Export figure on a page without a decoded size", () => {
     expect(spec.panels.every((p) => p.page_rect!.every((v) => v >= 0 && v <= 1))).toBe(true);
   });
 
-  it("Export page keeps refusing the same page, with its message, and sends nothing", async () => {
+  it("Export page keeps refusing the same page and says why: no page size, so no panel position, the frames decoded", async () => {
+    await runExportSpatialPageCommand(useApp.getState);
+    expect(exportFigurePage).not.toHaveBeenCalled();
+    const msg = useApp.getState().status;
+    expect(msg).toContain("this page's size did not decode, so no panel has a page position");
+    expect(msg).toContain("use Export figure"); // the way out, which the test above takes
+  });
+
+  it("a page with neither a page position nor frames keeps the plain refusal", async () => {
+    const panels = (useApp.getState().composition as { panels: SpatialPanel[] }).panels;
+    useApp.setState({ composition: spatialComposition(panels.map((p) => ({ ...p, frameRect: undefined, layoutAspect: undefined }))) });
     await runExportSpatialPageCommand(useApp.getState);
     expect(exportFigurePage).not.toHaveBeenCalled();
     expect(useApp.getState().status).toBe("export page: needs a decoded page and every panel's page position");

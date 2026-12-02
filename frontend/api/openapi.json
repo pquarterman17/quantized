@@ -17179,6 +17179,11 @@
           "figure": {
             "$ref": "#/components/schemas/FigureRequest"
           },
+          "hide_x": {
+            "default": false,
+            "title": "Hide X",
+            "type": "boolean"
+          },
           "label": {
             "anyOf": [
               {

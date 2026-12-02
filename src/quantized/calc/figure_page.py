@@ -54,6 +54,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_layout as fpl
+from quantized.calc import figure_page_polish as fpp
 from quantized.calc.figure import draw_series_axes, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -164,6 +165,7 @@ class PagePanel:
     # path: `calc.figure_page_facets` hands it to `draw_facet_grid`, which
     # greys the facet series' styles grid-wide (`greyscale_facet_panels`).
     greyscale: bool = False
+    hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
@@ -399,7 +401,7 @@ def _build_page_figure(
             _draw_panel(fig, ax, p, st)
             if inset:
                 fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
-            fpb.scale_page_axes(ax, bands, idx, p.page_rect, w, h)
+            fpp.polish_page_axes(ax, p, bands, idx, w, h)
         else:
             assert gs is not None
             ax = fig.add_subplot(
@@ -422,10 +424,9 @@ def _build_page_figure(
             frame_ax = finish_grid_cell_fallback(fig, p, st, throwaway)
             _place_label(frame_ax, text, label_pos, st)
         if resize_mode == "tight":
-            # Freeze positions: prevent tight_layout from re-running at
-            # the caller's final savefig against a now-different axes set
-            # (the throwaway gone, the facet's real sub-grid present but
-            # built from a plain, unmanaged GridSpec tight_layout has no
+            # Freeze positions: prevent tight_layout from re-running at the caller's final
+            # savefig against a now-different axes set (the throwaway gone, the facet's real
+            # sub-grid present but built from a plain, unmanaged GridSpec tight_layout has no
             # business touching) and silently perturbing everything again.
             fig.set_layout_engine(None)
     if align_labels:
