@@ -1,0 +1,28 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "17 histogram curves are drawn: the layer 2 insets of Graph3 (6) and Graph36 (11), whose DataHeight node block carries the BinSize-5 tail 04 a8 00 20 14 40 (ledger F-280 to F-284). Origin's live DataHeight is 0 on all of them (COM hist_bins_oracle, 54 of 54 read values equal), the saved bin triple is (-5, ., 5), and Origin's saved previews of both pages show the inset histogram with the bars the decoded bins give"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "histogram_height_unproven",
+      "reason": "the 23 curves refused for an unproven DataHeight were the BinSize-5 layers; 17 are drawn (curve_gained) and Graph35's 6 now fall under the existing finite-column rule (its columns N, P, S hold no values), reported as stat_layer_in_multi_layer_page like the page's other undrawn histogram curves"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph3/L2",
+      "reason": "the layer's 6 curves are now drawn (curve_gained), so curves_left_out and exact_curve_bindings no longer apply and the page carries the same some_curve_colors and some_curve_styles notes as every other drawn histogram layer of the file (ledger F-284)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph36/L2",
+      "reason": "the layer's 11 curves are now drawn (curve_gained), so curves_left_out and exact_curve_bindings no longer apply and the page carries the same some_curve_colors and some_curve_styles notes as every other drawn histogram layer of the file (ledger F-284)"
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "Graph35/L2",
+      "reason": "Graph35 layer 2 now passes the DataHeight rule (BinSize 5, COM DataHeight 0) but its book's columns N, P and S hold no finite values, so the unchanged finite-column rule keeps the layer out with the page's reason; nothing is drawn that was not before"
+    }
+  ]
+}
