@@ -42,6 +42,9 @@ objects, no exception). The 2,577 Text and Legend objects with a unique header a
 **Precedence.** What the routed scan decoded wins (per bucket); this fills only a bucket it
 left empty.
 
+**A legend that reads no labels** draws nothing, so the lines of its own frame that the flat
+scrape had listed as notes stay, once each (F-299).
+
 **No position.** The fixed-distance position field (``annotation_marks.opju_text_fractions``)
 is proven for the direct frame only. Origin's own ``x`` / ``y`` of these objects are in other
 units, so no census could check the field on the 2026b objects: a framed text object gives no
@@ -164,11 +167,17 @@ def _lines(raw: str) -> list[str]:
     return [line for line in re.split(r"\r\n|[\r\n]", raw) if line.strip()]
 
 
-def _framed(b: bytes, start: int, end: int) -> FigureText | None:
+def _framed(b: bytes, start: int, end: int) -> tuple[FigureText, list[str]] | None:
+    """The framed text of one layer window and the plain lines of a legend that read no labels.
+
+    Those lines are the legend's own text, which the flat scrape listed as notes; the caller keeps
+    exactly the flat lines among them (F-299).
+    """
     headers = _object_headers(b, start, end)
     names = [n for _, n in headers]
     labels: list[str] = []
     notes: list[str] = []
+    legend_lines: list[str] = []
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend"
@@ -186,12 +195,14 @@ def _framed(b: bytes, start: int, end: int) -> FigureText | None:
         lines = _lines(raw)
         if legend:
             labels = _legend_labels(lines)
+            if not labels:
+                legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             notes += [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
     if not found:
         return None
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
-    return FigureText("", "", "", labels, "", notes, [], None)
+    return FigureText("", "", "", labels, "", notes, [], None), legend_lines
 
 
 def with_framed_text(
@@ -203,12 +214,24 @@ def with_framed_text(
     it (``*.otpu``) stay in ``annotations`` after the read notes: ``opju_marginal`` and the other
     Stat-page folds recognise a page by them (F-297).
     """
-    framed = _framed(b, start, end)
-    if framed is None:
+    read = _framed(b, start, end)
+    if read is None:
         return routed
+    framed, legend_lines = read
     if routed is None:
         templates = [t for t in flat if t.lower().endswith(".otpu")]
-        return framed._replace(annotations=[*framed.annotations, *templates])
+        # a legend that reads no labels draws nothing, so its own lines the flat scrape listed
+        # as notes stay (F-299): the flat line must equal a line of the shown legend frame
+        own = {clean_richtext(t).strip() for t in legend_lines}
+        kept = [
+            t for t in flat if clean_richtext(t).strip() in own and not t.lower().endswith(".otpu")
+        ]
+        extra: list[str] = []
+        for a in _clean_annotations(kept):
+            shown = clean_richtext(a)
+            if shown not in framed.annotations and shown not in extra:
+                extra.append(shown)
+        return framed._replace(annotations=[*framed.annotations, *extra, *templates])
     return routed._replace(
         legend_labels=routed.legend_labels or framed.legend_labels,
         annotations=routed.annotations or framed.annotations,

@@ -303,6 +303,27 @@ def test_page_template_names_of_the_flat_scrape_stay_for_the_stat_page_folds() -
     assert got.annotations == ["D:/x/marginal_scatter.otpu"]  # the junk goes, the template stays
 
 
+def test_a_legend_that_reads_no_labels_keeps_its_own_lines_the_flat_scrape_showed() -> None:
+    """The flat scrape listed such a legend's lines as notes; they stay (F-299), the junk goes."""
+    b = _obj("Legend", "Fixed 1 Layer\r\n\\l(1) A\r\n\\l(2) B")  # a title line: no labels
+    flat = ["Bracket4", "Fixed 1 Layer", "\x0bFixed 1 Layer", "Throughput (Mbps)"]
+    got = with_framed_text(None, b, 0, len(b), flat)
+    assert got is not None and got.legend_labels == []
+    assert got.annotations == ["Fixed 1 Layer"]  # once; lines of no shown object are dropped
+
+
+def test_a_legend_that_reads_labels_does_not_repeat_them_as_notes() -> None:
+    b = _obj("Legend", "\\l(1) A\r\n\\l(2) B")
+    got = with_framed_text(None, b, 0, len(b), ["A", "B"])
+    assert got is not None and got.legend_labels == ["A", "B"] and got.annotations == []
+
+
+def test_an_expression_line_of_a_legend_is_not_kept_from_the_flat_scrape() -> None:
+    b = _obj("Legend", "Title\r\n\\l(1) %(1,@LG)")
+    got = with_framed_text(None, b, 0, len(b), ["Title", "\\l(1) %(1,@LG)"])
+    assert got is not None and got.annotations == ["Title"]
+
+
 def test_a_window_with_no_frame_leaves_routed_alone() -> None:
     assert with_framed_text(None, b"\x00" * 300, 0, 300) is None
     assert with_framed_text(EMPTY, b"\x00" * 300, 0, 300) is EMPTY
@@ -409,10 +430,17 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
                 for line in re.split(r"\r\n|[\r\n]", o.get("text") or "")
                 if line.strip()
             }
+            legend = layer["legend"]
+            if legend.get("exists") and legend.get("show") == 1:  # its lines stay, F-299
+                shown |= {
+                    _ascii(clean_richtext(x.strip())).strip()
+                    for x in re.split(r"\r\n|[\r\n]", legend.get("text") or "")
+                    if x.strip()
+                }
             if out.annotations and not (routed and routed.annotations):
                 for note in out.annotations:
                     if not note.lower().endswith(".otpu"):  # kept from the flat scrape
-                        assert _ascii(note) in shown, (*where, note)
+                        assert _ascii(note).strip() in {x.strip() for x in shown}, (*where, note)
                         checked["note"] += 1
             if routed is None:
                 # the bar: a line the flat scrape drew that is real text of a shown object stays
