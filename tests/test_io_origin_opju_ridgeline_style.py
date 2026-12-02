@@ -297,9 +297,13 @@ def test_realdata_the_value_axis_is_the_decoded_y_pair() -> None:
         oracle = json.loads((d / "oracle.json").read_text(encoding="utf8"))
         axes = oracle["graph"]["layers"][0]["axes"]
         assert (fig["y_from"], fig["y_to"]) == (axes["y"]["from"], axes["y"]["to"]), d.name
-        assert (fig["x_from"], fig["x_to"]) == (axes["x"]["from"], axes["x"]["to"]), d.name
+        # the stacking axis is drawn REVERSED by Origin's switch (B on top, F-340): the decode keeps
+        # the pair in the drawn direction, the read-back as stored, so compare the pair unordered
+        want_x = sorted((axes["x"]["from"], axes["x"]["to"]))
+        assert sorted((fig["x_from"], fig["x_to"])) == want_x, d.name
         assert not fig.get("y_log"), d.name
-        seen[d.name] = ((fig["y_from"], fig["y_to"]), (fig["x_from"], fig["x_to"]))
+        x_pair = (min(fig["x_from"], fig["x_to"]), max(fig["x_from"], fig["x_to"]))
+        seen[d.name] = ((fig["y_from"], fig["y_to"]), x_pair)
     if "default" in seen and "x_range" in seen:
         assert seen["x_range"][0] == seen["default"][0]  # the value pair did not move
         assert seen["x_range"][1] != seen["default"][1]  # the stacking pair did

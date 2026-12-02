@@ -359,7 +359,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         if spec is None:
             # fixed .opj offsets first (opju_layer_record) -- never on a book
             # page: its embedded graphs' curve X is not proven (sparkline-like)
-            fixed = layer_record(b, anchor) if is_graph_page or legacy else None
+            fixed = layer_record(b, anchor, drawn=True) if is_graph_page or legacy else None
             real = fixed or _parse_real_record(b, p, window_end)
             if real is None:  # no form parsed: the hybrid (specimen skeleton +
                 # real-form tokens, §13.2 #13), so it never changes a decode
@@ -400,7 +400,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
-        routed = with_framed_text(routed, b, anchor, text_end, titles, layer)
+        geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
+        routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
             curves = extract_curves(

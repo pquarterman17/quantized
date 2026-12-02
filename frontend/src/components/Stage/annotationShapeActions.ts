@@ -52,8 +52,12 @@ const getAnnotation = (id: string) => useApp.getState().annotations.find((x) => 
  *  keeps calling the same editor the registry entry runs. */
 export function editAnnotationText(id: string): void {
   const a = getAnnotation(id);
-  void askAnnotationText("Edit annotation text", a?.text ?? "").then((v) => {
-    if (v != null) useApp.getState().updateAnnotation(id, { text: v });
+  // The editor is one line (an <input> drops line breaks), so a note with lines is edited with each break shown as
+  // a typed `\n` and read back as a break: Done on an untouched note never flattens it.
+  const lines = !!a && (a.corner === true || /[\r\n]/.test(a.text));
+  const initial = lines ? a.text.replace(/\r?\n/g, "\\n") : (a?.text ?? "");
+  void askAnnotationText("Edit annotation text", initial).then((v) => {
+    if (v != null) useApp.getState().updateAnnotation(id, { text: lines ? v.replace(/\\n/g, "\n") : v });
   });
 }
 
@@ -129,6 +133,7 @@ export function duplicateAnnotation(a: Annotation): string {
     const id = s.addAnnotation(a.x, a.y, a.text);
     const patch: Parameters<typeof s.updateAnnotation>[1] = {};
     if (a.dot !== undefined) patch.dot = a.dot;
+    if (a.corner) patch.corner = true;
     if (a.frame) patch.frame = { ...a.frame };
     if (a.size) patch.size = a.size;
     if (a.anchor) patch.anchor = a.anchor;
@@ -145,6 +150,8 @@ export const annotationEditActions: ContextAction<AnnotationActionTarget>[] = [
   {
     id: "annotation.dotToggle",
     label: "Show anchor dot",
+    // A corner note (an imported Origin text box) has no dot to show.
+    hidden: (t) => getAnnotation(t.id)?.corner === true,
     checked: (t) => getAnnotation(t.id)?.dot !== false,
     // Re-enabling REMOVES the key (absent = shown): a stored `dot: true` would mean the
     // same but is not what a v0.34 file or the forward-compat gate expects.

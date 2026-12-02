@@ -235,6 +235,7 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
 export const ANNOTATION: Classify<Annotation> = {
   id: V, groupId: V, x: V, y: V, text: V, axis: V, size: V, anchor: V, frame: V,
   dot: G,
+  corner: S, // an imported Origin note (F-347): SAFE-DROP vs rc3, see `Annotation.corner`
 };
 // The annotation's text-box backing rect (`Annotation.frame`), in every 0.34 file.
 export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fill: V, stroke: V, opacity: V, pad: V };

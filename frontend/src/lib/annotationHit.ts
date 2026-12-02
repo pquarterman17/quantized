@@ -66,6 +66,8 @@ export interface AnnotationHitGeometry {
   px: number;
   py: number;
   box: { left: number; top: number; width: number; height: number };
+  /** A text box with no dot: only its box is a target (the corner is a point of the box, not a second target). */
+  noDot?: boolean;
 }
 
 /** Nearest annotation under the pointer: the dot (point tolerance) wins over
@@ -80,7 +82,7 @@ export function hitTestAnnotationBody(
   let best: string | null = null;
   let bestDist = Infinity;
   for (const g of geoms) {
-    if (!Number.isFinite(g.px) || !Number.isFinite(g.py)) continue;
+    if (g.noDot || !Number.isFinite(g.px) || !Number.isFinite(g.py)) continue;
     const d = Math.hypot(g.px - pointer.x, g.py - pointer.y);
     if (d <= dotTol && d < bestDist) {
       bestDist = d;

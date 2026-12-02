@@ -1,0 +1,9 @@
+{
+  "_doc": "An imported Origin note (Annotation.corner) is a plain text box: (x, y) is the TOP-LEFT corner of the text, no anchor dot, a line break starts a new line at line_height = line_spacing x font. Asserted by tests/test_figure_note_text.py (export) and frontend/src/lib/annotationCorner.test.ts (screen).",
+  "line_spacing": 1.3,
+  "cases": [
+    {"name": "one line", "text": "Slope = 1.9", "font_px": 11, "lines": 1, "rows": ["Slope = 1.9"]},
+    {"name": "two lines", "text": "SOP error\nundetermined", "font_px": 11, "lines": 2, "rows": ["SOP error", "undetermined"]},
+    {"name": "crlf and a larger font", "text": "Test #1\r\nSOC = 50%\r\n20 C", "font_px": 14, "lines": 3, "rows": ["Test #1", "SOC = 50%", "20 C"]}
+  ]
+}
