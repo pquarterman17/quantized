@@ -1,9 +1,9 @@
 """The ridgeline's opt-in value window, density extension, fill opacity and outline.
 
 The numbers: cutting a density's tails or windowing the axis only chooses what is SHOWN; every
-density is ``scipy.stats.gaussian_kde`` at the same bandwidth, never renormalised. The look is pinned
-screen <-> export by ``tests/fixtures/wire/stat_ridgeline_window.json`` (frontend half:
-``Stage/statRidgeWindow.test.ts``). Read back from the REAL export route's SVG as well."""
+density is ``scipy.stats.gaussian_kde`` at the same bandwidth, never renormalised. The look is
+pinned screen <-> export by ``tests/fixtures/wire/stat_ridgeline_window.json`` (frontend half:
+``Stage/statRidgeWindow.test.tsx``). Read back from the REAL export route's SVG as well."""
 
 from __future__ import annotations
 
@@ -62,7 +62,8 @@ def test_a_window_never_renormalises_a_density() -> None:
     win = ridgeline_geometry(r, 1.5, x_min=2.0, x_max=4.0)
     assert win["domain"] == [2.0, 4.0]
     assert win["y_domain"] == plain["y_domain"]
-    assert win["ridges"] == plain["ridges"]  # the same vertices: heights are still the full-grid density
+    # the same vertices: heights are still the full-grid density
+    assert win["ridges"] == plain["ridges"]
     only_min = ridgeline_geometry(r, 1.5, x_min=2.0)
     assert only_min["domain"] == [2.0, r["domain"][1]]
     only_max = ridgeline_geometry(r, 1.5, x_max=5.0)
@@ -162,7 +163,8 @@ def _svg_ids(body: dict[str, Any]) -> list[str]:
 def test_export_route_carries_the_look_flat_and_faceted() -> None:
     req = _fx()["request"]
     ids = _svg_ids(req)
-    assert [i for i in ids if i.startswith("ridge-outline")] == [f"ridge-outline-{k}" for k in range(3)]
+    outlines = [i for i in ids if i.startswith("ridge-outline")]
+    assert outlines == [f"ridge-outline-{k}" for k in range(3)]
     plain = {**req, "ridgeline": {"overlap": 1.5, "bw": "scott"}}
     assert not [i for i in _svg_ids(plain) if i.startswith("ridge-outline")]
     panel = {"label": "S1", "kind": "ridgeline", "data": req["data"], "labels": req["labels"],

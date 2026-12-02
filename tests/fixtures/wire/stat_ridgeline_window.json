@@ -1,5 +1,5 @@
 {
- "_comment": "Ridgeline opt-in look and window wire fixture: export request (value limits -1..9, density extension 1 bandwidth, fill opacity 0.4, outline on), /api/statplots/ridgeline response at cut=1 (n_points=32) and the drawn vertices at overlap 1.5. The densities are the same as stat_ridgeline.json's at the same bandwidth, the window only sets the domain. Python half: tests/test_stat_ridgeline_window.py; frontend half: Stage/statRidgeWindow.test.ts.",
+ "_comment": "Ridgeline opt-in look and window wire fixture: export request (value limits -1..9, density extension 1 bandwidth, fill opacity 0.4, outline on), /api/statplots/ridgeline response at cut=1 (n_points=32) and the drawn vertices at overlap 1.5. The densities are the same as stat_ridgeline.json's at the same bandwidth, the window only sets the domain. Python half: tests/test_stat_ridgeline_window.py; frontend half: Stage/statRidgeWindow.test.tsx.",
  "request": {
   "kind": "ridgeline",
   "data": [
