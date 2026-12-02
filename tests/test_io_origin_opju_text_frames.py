@@ -470,3 +470,26 @@ def test_the_folds_read_the_flat_scrape_signals_beside_the_drawn_notes() -> None
     book = SimpleNamespace(metadata={"origin_text_column_labels": {"A": {"long_name": "Category"}}})
     assert _texts(layer, book, "A", "C")["plot_title"] == "Category"
     assert "plot_title" not in _texts({"annotations": ["Note"]}, book, "A", "C")
+
+
+def test_the_import_hands_out_no_private_figure_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``_flat_text`` is for the page folds only: the real import drops it, so it never reaches the
+    API. Any ``_``-prefixed key counts, so a later fold cannot leak its own."""
+    from quantized.io.origin_project import import_manifest
+
+    real = figures_opju.extract_figures_opju(b"CPYUA 4.3811 0\n")
+    assert real == []  # no page in a bare header: the stub below is the only figure
+    figure = {
+        "name": "Graph1", "layer": 1, "page": None, "frame": None, "curves": [], "n_curves": 0,
+        "annotations": ["Note"], "annotation_marks": [], "legend_labels": [], "x_title": "",
+        "y_title": "", "y2_title": "", "x_from": 0.0, "x_to": 1.0, "y_from": 0.0, "y_to": 1.0,
+        "x_log": False, "y_log": False, "source_hint": "", "_flat_text": ["Note", "some.otpu"],
+        # something to draw, or the import leaves the page out before this check
+        "data_marks": [{"kind": "rect", "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0}],
+    }
+    monkeypatch.setattr(import_manifest, "extract_figures_opju", lambda _raw: [dict(figure)])
+    figures, _fidelity = import_manifest.origin_figures_and_fidelity(
+        b"CPYUA 4.3811 0\n", ".opju", []
+    )
+    assert [f["name"] for f in figures] == ["Graph1"]
+    assert [k for f in figures for k in f if k.startswith("_")] == []
