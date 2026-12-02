@@ -34,7 +34,8 @@ Mapped from the file's text objects (F-195, F-196), each only on its own proof:
 NOT mapped: the 80 % reference level and its dashed lines. The picture draws them but the file
 stores no reference level (no 80 or 0.8 double anywhere in the page; the template's own objects
 are not in the file), so the frontend's opt-in cut-off keeps its own 80 % default (F-197).
-Origin's colours are likewise unproven (F-169).
+Origin's bar fill and line colour are read separately, when the user changed them
+(``opju_pareto_colors``, F-320 to F-324).
 """
 
 from __future__ import annotations

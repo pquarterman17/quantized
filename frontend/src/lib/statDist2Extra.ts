@@ -27,6 +27,9 @@ export interface Dist2Extra {
   /** Pareto: the opt-in cut-off reference at this cumulative percent (0 < p < 100), and the right axis title ("Cumulative %"). */
   paretoCutoff?: number;
   paretoRightTitle?: string;
+  /** Pareto: the bars' fill and the cumulative line's colour (`#rrggbb`); absent = the theme's series colours. */
+  paretoBarColor?: string;
+  paretoLineColor?: string;
   /** The Q-Q plot's orientation, reference line and confidence band (`lib/statQQOpts`). */
   qq?: QQOpts;
   /** An Origin page's decoded axis titles (`lib/originStatAxes`): the text replaces the stage's generic label; "" (a ridgeline's
@@ -67,6 +70,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
+  for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
   return out;
 }
 

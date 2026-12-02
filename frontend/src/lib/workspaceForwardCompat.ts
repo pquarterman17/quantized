@@ -66,6 +66,11 @@
 // labels; rc3 reads `valueRange` for the bar chart alone, so a box / violin plot reopens on its own autoscale. Only a
 // DISPLAY choice is lost, never rows or values. Not gated (a file holding `dist2Extra` is already a v10 file).
 //
+// NESTED KEYS `StatPicks.dist2Extra.paretoBarColor` / `paretoLineColor` (the Stat Pareto's opt-in bar and cumulative-line
+// colours, from the picker or an Origin page's decoded colours; lib/statDist2Extra.ts): SAFE-DROP, same reading of rc3's
+// cleanDist2Extra, which keeps listed keys only. An rc3 reader drops both and the Pareto reopens in the theme colours: the
+// same rows, the same bars and cumulative line, only the two colours plainer. Not gated.
+//
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.

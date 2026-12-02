@@ -90,6 +90,9 @@ export interface OriginFigure {
   pareto_table?: boolean;
   /** The Pareto page's right axis title: the long name of the column proven to be its cumulative line (opju_pareto.py, F-196). */
   pareto_right_title?: string;
+  /** The Pareto page's bar fill / cumulative line colour (`#rrggbb`) when the user changed it from Origin's default (opju_pareto_colors.py). */
+  pareto_bar_color?: string;
+  pareto_line_color?: string;
   bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
