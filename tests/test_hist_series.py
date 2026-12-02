@@ -53,7 +53,7 @@ def test_the_rule_matches_the_fixture(case: dict[str, Any]) -> None:
             hist_counts(_values(case), spec)
         assert str(why.value) == case["refused"]
         return
-    for norm in ("count", "percent", "probability"):
+    for norm in ("count", "probability", "density"):
         edges, heights = hist_counts(_values(case), hist_spec({**case["spec"], "norm": norm}))
         np.testing.assert_allclose(edges, case["edges"], rtol=1e-12)
         np.testing.assert_allclose(heights, case[norm], rtol=1e-12, atol=1e-15)
@@ -69,6 +69,9 @@ def test_counts_agree_with_numpy(case: dict[str, Any]) -> None:
     else:  # numpy has no right-closed form: mirror the axis
         want = np.histogram(-v, bins=-edges[::-1])[0][::-1]
     np.testing.assert_array_equal(case["count"], want)
+    if case["spec"]["closed"] == "left":  # numpy's density is Origin's DataHeight 2, bin by bin
+        np.testing.assert_allclose(case["density"], np.histogram(v, bins=edges, density=True)[0])
+        np.testing.assert_allclose(case["probability"], want / v.size)
 
 
 def test_a_value_on_an_interior_edge_goes_to_the_closure_side() -> None:
@@ -150,3 +153,46 @@ def test_a_whole_figure_renders_histograms_and_says_what_it_refused() -> None:
         "Histogram of B: overlaid histograms must share one bin range, width and last-bin rule; "
         "not drawn",
     ]
+
+
+def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The page export (``figure_page.render_figure_page``) draws a two-panel page's strip
+    through the same ``figure_hist`` as a single figure: the fixture's bars, scatter untouched."""
+    from quantized.calc import figure_page
+    from quantized.calc.figure_page import PagePanel, render_figure_page
+
+    page = FX["page"]
+    seen: list[Any] = []
+    real = figure_page.draw_series_axes
+
+    def spy(*a: Any, **kw: Any) -> Any:
+        out = real(*a, **kw)
+        seen.append(a[1] if len(a) > 1 else kw["ax"])
+        return out
+
+    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    strip = page["strip"]
+    panels = [
+        PagePanel(page["time"], [("B", page["columns"]["B"])], row=0, col=0),
+        PagePanel(
+            page["time"],
+            [(c, page["columns"][c]) for c in strip["y"]],
+            row=1, col=0,
+            series_styles=[{"hist": strip["hist"], "bars": True} for _ in strip["y"]],
+            x_label="x",
+        ),
+    ]
+    with collect_figure_warnings() as warnings:
+        svg = render_figure_page(panels, rows=2, cols=1, fmt="svg")
+    assert svg.startswith(b"<?xml")
+    assert warnings == []
+    assert len(seen) == 2
+    assert not seen[0].patches  # the scatter panel draws no bars
+    edges = np.asarray(strip["edges"], dtype=float)
+    got = [(p.get_x(), p.get_width(), p.get_height()) for p in seen[1].patches]
+    want = [
+        (edges[i], edges[i + 1] - edges[i], h)
+        for c in strip["y"]
+        for i, h in enumerate(strip["heights"][c])
+    ]
+    np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-15)

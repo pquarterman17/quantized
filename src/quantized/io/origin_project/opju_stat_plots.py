@@ -76,10 +76,12 @@ skips that newly-proven check for a ``"ridgeline"`` curve: the page template pro
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
 
@@ -125,7 +127,9 @@ def _rowless(c: Any) -> bool:
     return isinstance(c, dict) and c.get("x") == "" and c.get("plotType") in _STAT_KINDS
 
 
-def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any]]:
+def apply_stat_kinds(
+    figs: list[dict[str, Any]], b: bytes, books: Sequence[Any] = ()
+) -> list[dict[str, Any]]:
     """``figs`` with each layer's row-less stat curves resolved (box family
     by the page template) or omitted again (module docstring)."""
     layers: dict[str, int] = {}
@@ -133,6 +137,7 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
         layers[str(f.get("name") or "")] = layers.get(str(f.get("name") or ""), 0) + 1
     kinds: dict[str, str | None] = {}
     pages: list[tuple[int, str]] | None = None
+    hist_cache = hist_page_layers(figs)  # F-255: a multi-layer page's histogram layers
     out: list[dict[str, Any]] = []
     for fig in figs:
         fig = _single_column_only(fig)
@@ -143,6 +148,7 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
             continue
         found = {str(curves[i]["plotType"]) for i in rowless}
         kind: str | None = found.pop() if len(found) == 1 else None
+        was_hist = kind == "histogram"
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
         if kind == _BOX_FAMILY and name:
@@ -174,6 +180,14 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
                 pages = opju_pages(b)
             if not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
+        if reason == STAT_LAYER_IN_PANELS and was_hist and len(rowless) == len(curves):
+            page = [f for f in figs if f.get("name") == name]
+            bins, why = layer_hist_bins(b, name, page, fig, curves, books, hist_cache)
+            if bins is not None:  # proven: applied panel by panel as a histogram series
+                drawn = [{**c, "plotType": "histogram", "histBins": bins} for c in curves]
+                out.append({**fig, "curves": drawn})
+                continue
+            reason = why or reason
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})

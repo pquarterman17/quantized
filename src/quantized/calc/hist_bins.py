@@ -11,9 +11,10 @@ explicit parameter of the spec instead of a hard-coded choice:
 - ``lastBin``: what to do when ``(end - begin) / width`` is not whole.
   ``"full"`` draws the last bin at a full width, past ``end``; ``"clip"`` ends it at ``end``;
   ``"whole"`` keeps only the whole bins, so ``end`` is pulled back to the last whole edge.
-- ``norm``: ``"count"`` (the default), ``"percent"`` (100 * count / n) or ``"probability"``
-  (count / n), n being the finite values of THAT column. Every value must be binned, so n is
-  also the number drawn.
+- ``norm``: ``"count"`` (the default), ``"probability"`` (Origin's relative frequency: count / n)
+  or ``"density"`` (count / (n * bin width)), n being the finite values of THAT column. Every
+  value must be binned, so n is also the number drawn. Origin's ``Histogram/DataHeight`` is 0,
+  1, 2 for these three, and Origin has NO percent option, so none is offered.
 
 Fail closed: a value outside the first and last edge, a column with no finite value, or a
 spec that is not a positive finite width over a non-empty range REFUSES the series
@@ -48,7 +49,7 @@ __all__ = [
 
 CLOSED = ("left", "right")
 LAST_BIN = ("full", "clip", "whole")
-NORMS = ("count", "percent", "probability")
+NORMS = ("count", "probability", "density")
 
 
 class HistRefusal(ValueError):
@@ -91,7 +92,7 @@ def hist_spec(raw: Mapping[str, Any]) -> HistSpec:
     if last not in LAST_BIN:
         raise HistRefusal("the last-bin rule must be full, clip or whole")
     if norm not in NORMS:
-        raise HistRefusal("the normalisation must be count, percent or probability")
+        raise HistRefusal("the normalisation must be count, probability or density")
     return HistSpec(begin, end, width, str(closed), str(last), str(norm))
 
 
@@ -134,10 +135,10 @@ def hist_counts(
     pos = np.searchsorted(edges, v, side=side)
     idx = np.clip(pos - 1, 0, n - 1)
     counts = np.bincount(idx, minlength=n).astype(float)
-    if spec.norm == "percent":
-        counts = counts * (100.0 / v.size)
-    elif spec.norm == "probability":
+    if spec.norm == "probability":
         counts = counts / v.size
+    elif spec.norm == "density":
+        counts = counts / (v.size * np.diff(edges))
     return edges, counts
 
 
