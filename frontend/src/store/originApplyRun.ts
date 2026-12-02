@@ -42,6 +42,7 @@ import type { Dataset } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
+import { stageStatTextDataset } from "./originApplyStatText";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -364,10 +365,14 @@ export function runOriginFigureApply(
       "info",
     );
   }
-  get().setActive(entry.datasetId);
+  // A box / violin page plotting a TEXT column of its book (soil deep Graph1) reads a derived dataset that
+  // carries that column as its category positions, as Origin plots it; any other page reads the book.
+  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
+  const stageId = statTextId ?? entry.datasetId;
+  get().setActive(stageId);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
-  const ds = get().datasets.find((d) => d.id === entry.datasetId);
+  const ds = get().datasets.find((d) => d.id === stageId);
   // A pie / doughnut opens the Pie window on its columns; the XY stage draws none of it.
   const pie = libs.queueFigurePie(fig, ds);
   const selection = ds && !pie ? libs.figureChannelSelection(fig, ds) : null;
