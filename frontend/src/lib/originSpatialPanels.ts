@@ -352,6 +352,7 @@ export function resolveSpatialPanels(
       row: layout.placements[pos]?.row ?? pos,
       col: layout.placements[pos]?.col ?? 0,
       frameRect: layout.placements[pos]?.rect,
+      ...(layout.placements[pos]?.inset ? { inset: layout.placements[pos].inset } : {}),
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
@@ -361,11 +362,12 @@ export function resolveSpatialPanels(
   // for Origin insets/free-positioned layers. If every layer has a trusted
   // full-page rectangle, preserve that composition in page mode instead of
   // mislabelling it as undecoded and flattening it to an ordinal stack.
-  const layoutKind = layout.spatial
-    ? "tiled"
-    : pageAspect != null && pageValidRects(panels) != null
-      ? "page"
-      : "ordinal";
+  // A trusted page with an inset keeps page mode (each layer at its exact page
+  // rectangle); the inset-in-its-parent's-cell grid is only for a page whose
+  // size did not decode, where page mode has no rectangles to use.
+  const pageOk = pageAspect != null && pageValidRects(panels) != null;
+  const layoutKind =
+    pageOk && (!layout.spatial || panels.some((p) => p.inset)) ? "page" : layout.spatial ? "tiled" : "ordinal";
   // An empty cell (`emptyNote`) keeps a DECODED page layout (ledger R-36); in
   // the ordinal fallback there is no layout to keep, so the caller's
   // single-layer apply stands, as before.

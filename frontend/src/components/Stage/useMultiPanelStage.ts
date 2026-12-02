@@ -57,6 +57,7 @@ import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatia
 import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
+import { placeSpatialPanel } from "./spatialPanelDiv";
 import { boxCursor, clampBoxDragToPanel, panelRangeSelect } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
@@ -244,11 +245,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         };
         const div = document.createElement("div");
         div.className = "qzk-spatial-panel";
-        div.style.position = "absolute";
-        div.style.left = `${rect.left}px`;
-        div.style.top = `${rect.top}px`;
-        div.style.width = `${rect.width}px`;
-        div.style.height = `${rect.height}px`;
+        placeSpatialPanel(div, rect, !!p.inset, bg);
         divs.push(host.appendChild(div));
         // Item A: styles/labels line up with the SAME hidden-filtered channel
         // order the payload was fetched in (`spatialPlottedChannels`), not
@@ -356,10 +353,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           const rect = resizedRects?.[idx] ?? {
             left: cl[p.col], top: rt[p.row], width: cw[p.col], height: rh[p.row],
           };
-          div.style.left = `${rect.left}px`;
-          div.style.top = `${rect.top}px`;
-          div.style.width = `${rect.width}px`;
-          div.style.height = `${rect.height}px`;
+          placeSpatialPanel(div, rect, !!p.inset, bg);
           u.setSize({ width: rect.width, height: rect.height });
         });
       });

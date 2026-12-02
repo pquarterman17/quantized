@@ -1,0 +1,27 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "172 histogram curves of multi-layer pages are drawn as histogram series (ledger F-265 to F-270): Graph4 39, Graph70 39, Graph54 38, Graph41 21, Graph46 12 (the strips and their scatters' neighbours that #1389 refused for a hand-set axis), fig_SOPvsHPPC_A123 layer 2 6 (an inset) and fig_CCCVerror layers 9 and 10 17 (insets). Every layer passed EVERY condition of opju_layer_hist_bins except the one this lane removes: its records sit one head per layer under a plan whose record count equals the page's histogram curve count (F-269), its DataHeight reads the count shape (COM reads 0 on all 211 layers), the saved triple is valid and Origin's live Histogram node equals it (COM, 54 of 54 comparable layers, F-266), no value lies outside the edges or on the final edge, and the layer has a place on the page (a tile, or an inset inside exactly one frame, F-265 and F-267). The layer's decoded x range, equal to the axis oracle, is the panel's axis and clips the full bins, as Origin draws them (the 149 curves #1389 refused for a hand-set axis end at -30..80 or -30..70 against bins to 90). PREV: Graph4's strips and fig_CCCVerror's and fig_SOPvsHPPC_A123's insets sit where Origin's saved previews draw them."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "histogram_axis_differs_from_bins",
+      "reason": "the 149 curves #1389 left out because the layer's axis was not the bins' range are now drawn (see curve_gained): COM shows the saved triple IS what Origin draws and the axis only clips it (F-266)."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "histogram_inset_not_placed",
+      "reason": "the 6 + 17 inset curves of fig_SOPvsHPPC_A123 layer 2 and fig_CCCVerror layers 9 and 10 were omitted as histogram_inset_not_placed and are now drawn inside their parent frame (F-265, F-268, see curve_gained); no curve is both drawn and omitted. fig_CCCVerror's two layers needed the record plan to count the page's mixed layers too (their 38 histogram records equal 38 histogram curves: 6+6+11+6+6+3, F-269); the mixed layers' own 21 curves stay omitted (stat_layer_in_multi_layer_page, unchanged)."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "histogram_inset_not_placed",
+      "reason": "the 23 inset curves of Graph3, Graph35 and Graph36 layer 2 (6 + 6 + 11) were omitted as histogram_inset_not_placed; the inset now has a place (F-265), so the next rule decides, and their node block carries the extra entry 04 a8 00 the DataHeight reader does not know: histogram_height_unproven. They stay omitted rather than draw a height the byte reader cannot prove (COM reads DataHeight 0 on every layer, a later lane may prove the shape)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the 27 newly drawn layers' fidelity set changes by exactly the honest consequence of binding their curves: curves_left_out and exact_curve_bindings go (their histogram curves are bound) and some_curve_colors / some_curve_styles come (a histogram curve's own colour and style are not decoded, so the bars take the palette). Graph4 layers 2-12 even, Graph41 layers 2, 4, 8, 10, Graph46 layers 8 and 14, Graph54 layers 2-12 even, Graph70 layers 2-12 even, fig_CCCVerror layers 9 and 10, fig_SOPvsHPPC_A123 layer 2."
+    }
+  ]
+}

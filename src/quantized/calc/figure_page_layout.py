@@ -41,7 +41,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-__all__ = ["LAYOUT_RESIZE_MODES", "layout_engine_kwargs", "share_targets", "validate_layout"]
+__all__ = [
+    "LAYOUT_RESIZE_MODES",
+    "layout_engine_kwargs",
+    "rect_inside",
+    "share_targets",
+    "validate_layout",
+]
 
 LAYOUT_RESIZE_MODES = ("constrained", "tight", "none")
 
@@ -85,9 +91,7 @@ def layout_engine_kwargs(
     return engine, spacing
 
 
-def share_targets(
-    n: int, link: bool, facet_mask: Sequence[bool] | None = None
-) -> list[int | None]:
+def share_targets(n: int, link: bool, facet_mask: Sequence[bool] | None = None) -> list[int | None]:
     """For each of ``n`` panels in placement order, the index of the
     earlier panel it should matplotlib ``sharex``/``sharey`` with, or
     ``None`` (no sharing). ``link=False`` -> every panel independent
@@ -117,3 +121,22 @@ def share_targets(
     if anchor is None:
         return [None] * n
     return [None if mask[i] or i == anchor else anchor for i in range(n)]
+
+
+def rect_inside(
+    rect: tuple[float, float, float, float], others: Sequence[tuple[float, float, float, float]]
+) -> bool:
+    """``True`` when the page rect ``(x, y, w, h)`` lies inside one of ``others`` and is not the
+    same rectangle: an INSET panel (the frontend's ``originInsets``), which free placement draws
+    above its parent (a higher z-order; the axes face is opaque). The same page-unit edges give
+    the same answer as on screen; a half-pixel of float slop does not make a frame an inset."""
+    x, y, w, h = rect
+    eps = 1e-9
+    for ox, oy, ow, oh in others:
+        within = (
+            x >= ox - eps and y >= oy - eps and x + w <= ox + ow + eps and y + h <= oy + oh + eps
+        )
+        same = abs(x - ox) < eps and abs(y - oy) < eps and abs(w - ow) < eps and abs(h - oh) < eps
+        if within and not same:
+            return True
+    return False

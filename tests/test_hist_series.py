@@ -143,7 +143,9 @@ def test_a_whole_figure_renders_histograms_and_says_what_it_refused() -> None:
     spec = case["spec"]
     with collect_figure_warnings() as warnings:
         svg = render_figure(
-            list(range(len(vals))), [("A", vals), ("B", [1.0] * len(vals))], fmt="svg",
+            list(range(len(vals))),
+            [("A", vals), ("B", [1.0] * len(vals))],
+            fmt="svg",
             series_styles=[{"hist": spec}, {"hist": {**spec, "end": 60, "lastBin": "clip"}}],
         )
     assert isinstance(svg, bytes) and svg.startswith(b"<?xml")
@@ -177,7 +179,8 @@ def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatc
         PagePanel(
             page["time"],
             [(c, page["columns"][c]) for c in strip["y"]],
-            row=1, col=0,
+            row=1,
+            col=0,
             series_styles=[{"hist": strip["hist"], "bars": True} for _ in strip["y"]],
             x_label="x",
         ),
@@ -196,3 +199,48 @@ def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatc
         for i, h in enumerate(strip["heights"][c])
     ]
     np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-15)
+
+
+@pytest.mark.parametrize("axis", FX["clip"]["axes"], **_NAME)
+def test_a_page_axis_clips_the_full_bins(
+    axis: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-266: the strip's panel keeps the layer's own x range (``overrides.x_lim``) and the bars
+    past it are clipped, not rescaled; the visible spans and heights are the fixture's."""
+    from quantized.calc import figure_page
+    from quantized.calc.figure_page import PagePanel, render_figure_page
+
+    clip = FX["clip"]
+    case = next(c for c in CASES if c["name"] == clip["case"])
+    vals = [v for v in FX["values"] if v is not None]
+    seen: list[Any] = []
+    real = figure_page.draw_series_axes
+
+    def spy(*a: Any, **kw: Any) -> Any:
+        out = real(*a, **kw)
+        seen.append(a[1] if len(a) > 1 else kw["ax"])
+        return out
+
+    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    panel = PagePanel(
+        list(range(len(vals))),
+        [("A", vals)],
+        row=0,
+        col=0,
+        page_rect=(0.1, 0.1, 0.8, 0.8),
+        series_styles=[{"hist": case["spec"], "bars": True}],
+        overrides={"x_lim": axis["x_lim"]},
+    )
+    assert render_figure_page([panel], rows=1, cols=1, fmt="svg").startswith(b"<?xml")
+    (ax,) = seen
+    lo, hi = ax.get_xlim()
+    np.testing.assert_allclose([lo, hi], axis["x_lim"])
+    spans, heights = [], []
+    for p in ax.patches:  # what the axes shows: each bar intersected with the axis range
+        left, right = max(p.get_x(), lo), min(p.get_x() + p.get_width(), hi)
+        if right > left:
+            spans.append([left, right])
+            heights.append(p.get_height())
+    np.testing.assert_allclose(spans, axis["visible"])
+    np.testing.assert_allclose(heights, axis["heights"])
+    assert len(ax.patches) == len(clip["edges"]) - 1  # the full bins are drawn, never trimmed

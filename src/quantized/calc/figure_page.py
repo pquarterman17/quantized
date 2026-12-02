@@ -164,12 +164,13 @@ class PagePanel:
     greyscale: bool = False
 
 
-def _rect_sort_key(p: PagePanel) -> tuple[float, float]:
-    """Top-to-bottom, left-to-right by ``page_rect`` (y, x) -- the free-
-    placement auto-label order. Caller guarantees ``page_rect`` is set (only
-    used once every panel on the page has one)."""
+def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
+    """Top-to-bottom, left-to-right by ``page_rect`` (y, x), the larger first on a tie -- the free-
+    placement auto-label order, and the draw order: an inset that shares its parent's corner still
+    follows the parent. Caller guarantees ``page_rect`` is set (only used once every panel on the
+    page has one)."""
     assert p.page_rect is not None
-    return (p.page_rect[1], p.page_rect[0])
+    return (p.page_rect[1], p.page_rect[0], -p.page_rect[2] * p.page_rect[3])
 
 
 def render_figure_page(
@@ -385,6 +386,8 @@ def _build_page_figure(
             # y-flip: page_rect is top-left origin; matplotlib axes rects
             # are bottom-left origin.
             ax = fig.add_axes((x, 1 - y - ph, pw, ph), sharex=sharex, sharey=sharey)
+            if fpl.rect_inside(p.page_rect, [q.page_rect for q in ordered[:idx] if q.page_rect]):
+                ax.set_zorder(2)  # an inset: above its parent, on an opaque axes face
             _draw_panel(fig, ax, p, st)
         else:
             assert gs is not None

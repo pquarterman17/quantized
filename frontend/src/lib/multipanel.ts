@@ -121,6 +121,12 @@ export interface SpatialPanel {
   y2AxisLabel?: string;
   row: number;
   col: number;
+  /** Set when this layer is an INSET of another panel (its frame lies inside
+   *  that panel's frame, `originInsets.insetParents`): `parent` indexes the
+   *  `panels` array. An inset sits in its parent's `row`/`col`, takes no part
+   *  in the shared-x wall logic, and is painted above its parent on an
+   *  opaque background at its own frame rectangle. */
+  inset?: { parent: number };
   /** Trusted decoded frame within the tiled frames' bounding box. Optional so
    *  ordinal/untrusted and non-Origin producers keep the equal-grid path. */
   frameRect?: NormalizedFrameRect;

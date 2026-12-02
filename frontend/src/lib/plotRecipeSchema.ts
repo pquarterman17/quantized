@@ -238,6 +238,8 @@ export interface RecipePanel {
   regionShades: RegionShade[];
   row: number;
   col: number;
+  /** An inset of another panel (`SpatialPanel.inset`): `parent` indexes the recipe's `panels`. */
+  inset?: { parent: number };
   frameRect?: NormalizedFrameRect;
   layoutAspect?: number;
   pageRect?: NormalizedFrameRect;

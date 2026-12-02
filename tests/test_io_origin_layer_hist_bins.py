@@ -175,26 +175,46 @@ def test_an_unproven_height_keeps_the_layer_out() -> None:
     assert _run([1.0], height=5) == (None, HISTOGRAM_HEIGHT_UNPROVEN)
 
 
-def test_an_axis_that_is_not_the_bins_keeps_the_layer_out() -> None:
-    assert _run([1.0], fig=_fig(x=(-30.0, 80.0))) == (None, HISTOGRAM_AXIS_DIFFERS)  # narrower
-    assert _run([1.0], fig=_fig(x=(-40.0, 90.0))) == (None, HISTOGRAM_AXIS_DIFFERS)
-    whole = _run(
-        [1.0], fig=_fig(x=(-30.0, 70.0)), triple=(-30.0, 70.0, 20.0)
-    )  # axis = edges: drawn
-    assert whole[1] is None and whole[0] is not None
+def test_the_layer_axis_clips_the_full_bins_and_need_not_equal_them() -> None:
+    """Origin draws the FULL bins and the layer's own (hand-set) axis clips them (F-266): the saved
+    triple is what Origin draws, so an axis narrower or wider than the edges still draws."""
+    for x in [(-30.0, 80.0), (-30.0, 70.0), (-40.0, 90.0), (0.0, 50.0), (-30.0, 90.0)]:
+        bins, why = _run([1.0], fig=_fig(x=x))
+        assert why is None and bins is not None, x
+        assert bins["end"] == 80.0  # the bins are the file's, never the axis
+    assert _run([1.0], fig=_fig(x=(90.0, 120.0))) == (None, HISTOGRAM_AXIS_DIFFERS)  # shows no bin
+    assert _run([1.0], fig=_fig(x=(-80.0, -30.0))) == (None, HISTOGRAM_AXIS_DIFFERS)  # NEG
+    assert _run([1.0], fig={**_fig(), "x_from": None})[1] == HISTOGRAM_AXIS_DIFFERS  # undecoded
+    assert _run([1.0], fig=_fig(x=(5.0, 5.0)))[1] == HISTOGRAM_AXIS_DIFFERS  # no range
 
 
-def test_a_layer_inside_another_frame_is_an_inset_and_is_never_drawn() -> None:
+def test_a_layer_inside_one_parent_frame_is_an_inset_and_is_drawn_there() -> None:
     inset = _fig(frame=_FRAME_INSET)
     page = [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, inset]
-    assert _run([1.0], fig=inset, page=page) == (None, HISTOGRAM_INSET_NOT_PLACED)
-    strip = _fig()  # a strip below the scatter is not inside it
+    bins, why = _run([1.0], fig=inset, page=page)
+    assert why is None and bins is not None  # placed by the stage inside its parent (F-265)
+    strip = _fig()  # a strip below the scatter is tiled
     assert _run([1.0], fig=strip)[1] is None
-    same = _fig(frame=_FRAME_SCATTER)  # an equal frame is a double-Y partner, not an inset
-    assert (
-        _run([1.0], fig=same, page=[{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, same])[1]
-        is None
-    )
+
+
+def test_an_inset_that_cannot_be_placed_stays_out() -> None:
+    """NEG: nested, doubly contained, partly overlapping and equal-framed layers; a frameless one
+    keeps its page reason."""
+    scatter = {"name": "G", "layer": 1, "frame": _FRAME_SCATTER}
+    inset = _fig(frame=_FRAME_INSET)
+    hist = (None, HISTOGRAM_INSET_NOT_PLACED)
+    nest = {"name": "G", "layer": 3, "frame": {"left": 30, "top": 5, "right": 95, "bottom": 55}}
+    assert _run([1.0], fig=inset, page=[scatter, nest, inset]) == hist  # inside two frames
+    cross = _fig(frame={"left": 60, "top": 30, "right": 130, "bottom": 80})
+    assert _run([1.0], fig=cross, page=[scatter, cross]) == hist  # partly overlapping
+    same = _fig(frame=_FRAME_SCATTER)  # an equal frame is not a place of its own
+    assert _run([1.0], fig=same, page=[scatter, same]) == hist
+    bare = {**_fig(), "frame": None}
+    # no decoded frame is no inset: nothing drawn, and the page's own reason stands
+    # (`stat_layer_in_multi_layer_page`, test_io_origin_opju_stat_plots)
+    assert _run([1.0], fig=bare, page=[scatter, bare]) == (None, None)
+    big = _fig(frame={"left": 5, "top": 5, "right": 95, "bottom": 55})  # fills its host
+    assert _run([1.0], fig=big, page=[scatter, big]) == hist
 
 
 @pytest.mark.parametrize(
@@ -216,7 +236,7 @@ def test_no_plan_or_another_layer_keeps_the_page_reason() -> None:
     assert _run([1.0], fig=_fig(layer=4))[0] is None  # the plan holds layer 2 only
 
 
-def test_the_page_cache_lists_only_all_histogram_layers() -> None:
+def test_the_page_cache_counts_the_histogram_curves_of_every_layer_that_holds_any() -> None:
     hist = {"x": "", "plotType": "histogram"}
     figs = [
         {"name": "G", "layer": 1, "curves": [{"x": "A", "y": "B"}]},
@@ -224,7 +244,23 @@ def test_the_page_cache_lists_only_all_histogram_layers() -> None:
         {"name": "G", "layer": 3, "curves": [hist, {"x": "A"}]},  # mixed with an XY curve
         {"name": "Solo", "layer": 1, "curves": [hist]},  # a single-layer page is the Stat Stage's
     ]
-    assert hist_page_layers(figs) == {"layers": {"G": [(2, 2)]}}
+    # the mixed layer's histogram curve has a record on the page too (F-269): counted, never drawn
+    assert hist_page_layers(figs) == {"layers": {"G": [(2, 2), (3, 1)]}}
+
+
+def test_a_mixed_layers_records_let_the_pure_layers_of_the_page_resolve(page_at_zero: None) -> None:
+    """F-269: layer 3 mixes a step line with one histogram (its record is on the page); counted, the
+    page's 3 records equal its 3 histogram curves and the pure layer 2 resolves. NEG: left out
+    of the count, the same page has no plan."""
+    b = _page([(2, 2, COUNT, (-30, 80, 20)), (3, 1, COUNT, (-30, 80, 20))])
+    figs = [
+        {"name": "G", "layer": 2, "curves": [{"x": "", "plotType": "histogram"}] * 2},
+        {"name": "G", "layer": 3, "curves": [{"x": "", "plotType": "histogram"}, {"x": "A"}]},
+        {"name": "G", "layer": 1, "curves": [{"x": "A", "y": "B"}]},
+    ]
+    layers = hist_page_layers(figs)["layers"]["G"]
+    assert page_hist_plan(b, "G", layers) is not None
+    assert page_hist_plan(b, "G", [(2, 2)]) is None
 
 
 # --- realdata: the hist_layer specimens (Origin 2026b, COM) --------------------------------------
@@ -302,7 +338,7 @@ def _sop() -> Path:
 
 
 @pytest.mark.realdata
-def test_sop_meas_drawn_histogram_layers_end_where_the_oracle_axis_ends() -> None:
+def test_sop_meas_drawn_histogram_layers_sit_on_the_oracle_axis() -> None:
     path = _sop()
     if not has_project(path):
         pytest.skip("SOP_meas is local-only")
@@ -323,19 +359,26 @@ def test_sop_meas_drawn_histogram_layers_end_where_the_oracle_axis_ends() -> Non
     for f in drawn:
         layers = {int(layer["layer"]): layer for layer in oracle[f["name"]]["layers"]}
         axis = layers[int(f["layer"])]
+        assert f["x_from"] == pytest.approx(axis["x_from"])  # the panel's axis is the oracle's
+        assert f["x_to"] == pytest.approx(axis["x_to"])
         for c in f["curves"]:
             edges = hist_edges(hist_spec(c["histBins"]))
-            assert edges[0] == pytest.approx(axis["x_from"])
-            assert edges[-1] == pytest.approx(axis["x_to"])
-        assert f["frame"]  # an inset is never among them
-    omitted = [
+            assert edges[0] < axis["x_to"] and edges[-1] > axis["x_from"]  # shows a bin
+        assert f["frame"]
+    # the clipped ones (axis ends inside the bins) are drawn: Origin's axis clips the full bins
+    clipped = [
+        f for f in drawn if f["x_to"] < hist_edges(hist_spec(f["curves"][0]["histBins"]))[-1] - 1e-9
+    ]
+    assert clipped, "SOP_meas holds layers whose hand-set axis ends inside the last bin"
+    omitted = {
         o["reason"]
         for f in figs
         for o in f.get("curve_sheet_omitted") or []
         if o["reason"]
         in (HISTOGRAM_INSET_NOT_PLACED, HISTOGRAM_AXIS_DIFFERS, HISTOGRAM_HEIGHT_UNPROVEN)
-    ]
-    assert HISTOGRAM_INSET_NOT_PLACED in omitted and HISTOGRAM_AXIS_DIFFERS in omitted
+    }
+    assert HISTOGRAM_HEIGHT_UNPROVEN in omitted  # the DataHeight rule is kept
+    assert HISTOGRAM_AXIS_DIFFERS not in omitted  # no SOP_meas axis misses every bin
 
 
 def test_an_unnamed_page_and_a_page_without_histogram_layers_keep_the_page_reason() -> None:
