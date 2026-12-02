@@ -35,15 +35,19 @@ from quantized.calc.statplots_marginal import (
     marginal_geometry,
     marginal_series,
 )
-from quantized.calc.statplots_ridge_style import ridge_legend_rows
-from quantized.calc.statplots_ridgeline import RIDGE_POINTS, ridgeline_geometry, ridgeline_series
+from quantized.calc.statplots_ridge_style import RIDGE_OUTLINE_COLOR, ridge_alpha, ridge_legend_rows
+from quantized.calc.statplots_ridgeline import (
+    RIDGE_CUT,
+    RIDGE_POINTS,
+    ridgeline_geometry,
+    ridgeline_series,
+)
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["DIST2_KINDS", "draw_marginal", "draw_ridgeline", "render_dist2_figure"]
+__all__ = ["DIST2_KINDS", "draw_marginal", "draw_ridgeline", "render_dist2_figure", "ridge_look"]
 
 DIST2_KINDS = ("marginal", "ridgeline")
 POINT_ALPHA = 0.85  # the canvas's twin (statRenderMarginal.ts), pinned by wire/stat_marginal.json
-RIDGE_ALPHA = 0.7
 STRIP_ALPHA = 0.55
 
 
@@ -213,6 +217,18 @@ def draw_marginal(
     return axes
 
 
+def ridge_look(opts: dict[str, Any]) -> dict[str, Any]:
+    """The opt-in look and window keys of a ridgeline's options dict, as ``draw_ridgeline`` keywords
+    (only those set, so an absent key is the default). Shared by the flat and the faceted export."""
+    out: dict[str, Any] = {}
+    for key in ("cut", "x_min", "x_max", "alpha"):
+        if opts.get(key) is not None:
+            out[key] = float(opts[key])
+    if opts.get("outline"):
+        out["outline"] = True
+    return out
+
+
 def draw_ridgeline(
     ax: Any,
     data: Sequence[Any],
@@ -226,17 +242,31 @@ def draw_ridgeline(
     each: bool = False,
     d_max: float | None = None,
     legend: bool = False,
+    cut: float = RIDGE_CUT,
+    x_min: float | None = None,
+    x_max: float | None = None,
+    alpha: float | None = None,
+    outline: bool = False,
 ) -> None:
     """Draw one filled density ridge per group, first group on top. ``legend`` (opt-in) adds a
-    legend naming every ridge in its colour (``calc.statplots_ridge_style.ridge_legend_rows``)."""
-    series = ridgeline_series([list(c) for c in data], bw=bw, n_points=n_points)
-    geo = ridgeline_geometry(series, overlap, each, d_max)
+    legend naming every ridge in its colour (``calc.statplots_ridge_style.ridge_legend_rows``).
+    The opt-in look: ``cut`` (bandwidths a density extends past its data), ``x_min`` / ``x_max``
+    (the value window), ``alpha`` (fill opacity) and ``outline`` (the open path base, curve, base
+    stroked over the fill). Every default is today's figure."""
+    fill_alpha = ridge_alpha(alpha)
+    series = ridgeline_series([list(c) for c in data], bw=bw, n_points=n_points, cut=cut)
+    geo = ridgeline_geometry(series, overlap, each, d_max, x_min=x_min, x_max=x_max)
     for k, ridge in enumerate(geo["ridges"]):
         c = _color(colors, k)
-        ax.fill(*zip(*ridge["fill"], strict=True), facecolor=c, alpha=RIDGE_ALPHA, linewidth=0,
+        ax.fill(*zip(*ridge["fill"], strict=True), facecolor=c, alpha=fill_alpha, linewidth=0,
                 zorder=2 + 0.01 * (2 * k), gid=f"ridge-fill-{k}")
         ax.plot(*zip(*ridge["line"], strict=True), color=c, linewidth=line_width,
                 zorder=2 + 0.01 * (2 * k + 1), gid=f"ridge-line-{k}")
+        if outline:
+            # base, curve, base: the curve and the two vertical ends, no line along the baseline
+            ax.plot(*zip(*ridge["fill"], strict=True),
+                    color=RIDGE_OUTLINE_COLOR, linewidth=line_width,
+                    zorder=2 + 0.01 * (2 * k + 1) + 0.005, gid=f"ridge-outline-{k}")
     ax.set_xlim(*geo["domain"])
     ax.set_ylim(*geo["y_domain"])
     ax.set_yticks(geo["baselines"])
@@ -251,7 +281,7 @@ def draw_ridgeline(
             labels, [_color(colors, k) for k in range(len(geo["ridges"]))], len(geo["ridges"])
         )
         leg = ax.legend(
-            handles=[Patch(facecolor=c, alpha=RIDGE_ALPHA, linewidth=0) for _, c in rows],
+            handles=[Patch(facecolor=c, alpha=fill_alpha, linewidth=0) for _, c in rows],
             labels=[safe_mathtext_label(n) for n, _ in rows], loc="upper right", frameon=False,
         )
         leg.set_gid("ridge-legend")
@@ -314,6 +344,7 @@ def render_dist2_figure(
                 ax, data, labels, overlap=float(opts.get("overlap", 1.0)),
                 bw=opts.get("bw", "scott"), colors=colors, line_width=st.line_width,
                 each=bool(opts.get("each", False)), legend=bool(opts.get("legend", False)),
+                **ridge_look(opts),
             )
             if title:
                 ax.set_title(title)

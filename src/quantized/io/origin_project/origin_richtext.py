@@ -15,6 +15,9 @@ Handled escapes:
                          non-ANSI characters, e.g. ``\\(x2225)`` → ∥; observed
                          live in hc2convert.opj's converted axis titles)
   ``\\+(...)`` / ``\\-(...)``  super-/sub-script → Unicode super/subscripts
+  ``\\q(<LaTeX>)``       typeset maths: the small subset of ``origin_latex`` (scripts, ``\\text{}``,
+                         Greek, ``\\log``...) is read; any other macro keeps the inner text with
+                         its backslashes dropped, as before (F-310)
   ``\\b(...)`` ``\\i(...)`` ``\\u(...)`` ``\\f:Font(...)`` ``\\c<n>(...)``
                          bold/italic/underline/font/colour → keep inner text
 
@@ -26,6 +29,8 @@ Pure library: str in → str out. No project imports.
 """
 
 from __future__ import annotations
+
+from quantized.io.origin_project.origin_latex import read_latex
 
 # Adobe/Origin "Symbol" font: Latin code point → the Greek glyph it displays.
 _SYMBOL_GREEK: dict[str, str] = {
@@ -59,6 +64,41 @@ def _codepoint(code: str) -> int | None:
     else:
         return None
     return value if 0 <= value <= 0x10FFFF and not 0xD800 <= value <= 0xDFFF else None
+
+
+def _latex_script(kind: str, text: str) -> str:
+    """A LaTeX script written as Unicode super-/subscripts when every character has one.
+
+    Otherwise as ``_x`` / ``^x`` (``_{xy}`` for several characters): plain text that still says
+    the characters are a script, where Unicode has no glyph for them (a capital E subscript).
+    """
+    table = _SUP if kind == "+" else _SUB
+    if all(ord(c) in table for c in text):
+        return text.translate(table)
+    return ("^" if kind == "+" else "_") + (text if len(text) == 1 else "{" + text + "}")
+
+
+def latex_runs(s: str) -> list[tuple[int, int]]:
+    """``(start, inner backslashes)`` of each ``\\q(...)`` run of ``s`` whose LaTeX is read (F-310).
+
+    The frame readers fail closed on a backslash that opens no escape they know; the backslashes
+    of a run ``read_latex`` proves are not such backslashes, so they count them as accounted for.
+    A run that is not read is not listed.
+    """
+    runs: list[tuple[int, int]] = []
+    i, marker = 0, "\\q("
+    while (i := s.find(marker, i)) != -1:
+        j, depth = i + 3, 1
+        while j < len(s) and depth:
+            if s[j] == "\\":
+                j += 2
+                continue
+            depth += (s[j] == "(") - (s[j] == ")")
+            j += 1
+        if depth == 0 and read_latex(s[i + 3 : j - 1], _latex_script) is not None:
+            runs.append((i, s[i + 3 : j - 1].count("\\")))
+        i = max(j, i + 3)
+    return runs
 
 
 def _apply_run(control: str, inner: str) -> str:
@@ -121,6 +161,12 @@ def _render(s: str) -> str:
             # Unterminated run — malformed; bail so clean_richtext() returns the
             # raw string unchanged rather than Symbol-mapping the rest of the line.
             raise ValueError("unterminated Origin rich-text run")
+        if control == "q":
+            latex = read_latex(s[k + 1 : j], _latex_script)
+            if latex is not None:
+                out.append(latex)
+                i = j + 1
+                continue
         out.append(_apply_run(control, _render(s[k + 1 : j])))
         i = j + 1
     return "".join(out)

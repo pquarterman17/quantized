@@ -3,13 +3,15 @@
 //   - `binX` / `binY`: the marginal histogram strips take bins of one fixed width (and an optional
 //     start) on that axis instead of the named bin rule (`calc/statplots_binwidth.py`);
 //   - `ridgeColors`: palette entries the ridgeline replaces BY INDEX (`calc/statplots_ridge_style.py`),
-//     `ridgeLegend`: a legend of the ridges, `ridgeTitle`: the ridgeline's x axis title.
+//     `ridgeLegend`: a legend of the ridges, `ridgeTitle`: the ridgeline's x axis title;
+//   - the ridgeline's look and window: `ridgeMin` / `ridgeMax` (value-axis limits, either may be absent), `ridgeCut` (bandwidths a
+//     density extends past its data), `ridgeAlpha` (fill opacity) and `ridgeOutline` (an outline over the fill).
 //
 // The eager sanitizer (`plotviewSanitize.sanitizeStatPicks`) only keeps a plain object here, to cost the
 // startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
-import { binStartRefusal, binWidthRefusal, paretoCutoffRefusal } from "./statOptionRules";
+import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 export interface BinSpec {
@@ -24,6 +26,13 @@ export interface Dist2Extra {
   ridgeColors?: (string | null)[];
   ridgeLegend?: boolean;
   ridgeTitle?: string;
+  /** The ridgeline's value-axis limits (either may be absent; both set means min < max), the bandwidths each density
+   *  extends past its data (absent: 2), the fill opacity (absent: 0.7) and an outline over the fill. Absent = today's figure. */
+  ridgeMin?: number;
+  ridgeMax?: number;
+  ridgeCut?: number;
+  ridgeAlpha?: number;
+  ridgeOutline?: boolean;
   /** Pareto: the opt-in cut-off reference at this cumulative percent (0 < p < 100), and the right axis title ("Cumulative %"). */
   paretoCutoff?: number;
   paretoRightTitle?: string;
@@ -64,6 +73,18 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
     if (colors.some(Boolean)) out.ridgeColors = colors;
   }
   if (o.ridgeLegend === true) out.ridgeLegend = true;
+  if (o.ridgeOutline === true) out.ridgeOutline = true;
+  const num = (v: unknown, refusal: (n: number) => string | null) => (typeof v === "number" && refusal(v) === null ? v : undefined);
+  const lo = num(o.ridgeMin, axisLimitRefusal);
+  const hi = num(o.ridgeMax, axisLimitRefusal);
+  if (lo === undefined || hi === undefined || lo < hi) { // a window with no width is dropped whole: the default range
+    if (lo !== undefined) out.ridgeMin = lo;
+    if (hi !== undefined) out.ridgeMax = hi;
+  }
+  const cut = num(o.ridgeCut, ridgeCutRefusal);
+  if (cut !== undefined) out.ridgeCut = cut;
+  const alpha = num(o.ridgeAlpha, ridgeAlphaRefusal);
+  if (alpha !== undefined) out.ridgeAlpha = alpha;
   const qq = cleanQQOpts(o.qq);
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
@@ -97,3 +118,17 @@ export const ridgeColorOf = (colors: readonly (string | null)[] | undefined, lev
 /** The legend of a ridgeline: one row per ridge, its group name in the ridge's colour (`ridge_legend_rows`'s twin). */
 export const ridgeLegendRows = (labels: readonly string[], colorOf: (k: number) => string) =>
   labels.map((label, k) => ({ label: label || `group ${k + 1}`, color: colorOf(k) }));
+
+/** The ridgeline's look and window as the draw carries them (only what is set), from the saved extra. */
+export const ridgeLookDraw = (e: Dist2Extra | undefined) => ({
+  ...(e?.ridgeMin !== undefined ? { xMin: e.ridgeMin } : {}), ...(e?.ridgeMax !== undefined ? { xMax: e.ridgeMax } : {}),
+  ...(e?.ridgeCut !== undefined ? { cut: e.ridgeCut } : {}), ...(e?.ridgeAlpha !== undefined ? { alpha: e.ridgeAlpha } : {}),
+  ...(e?.ridgeOutline ? { outline: true } : {}),
+});
+
+/** The same, as the export request's ridgeline fields (`x_min`, `x_max`, `cut`, `alpha`, `outline`; `RidgeLook`). */
+export const ridgeLookWire = (d: { xMin?: number; xMax?: number; cut?: number; alpha?: number; outline?: boolean }) => ({
+  ...(d.xMin !== undefined ? { x_min: d.xMin } : {}), ...(d.xMax !== undefined ? { x_max: d.xMax } : {}),
+  ...(d.cut !== undefined ? { cut: d.cut } : {}), ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
+  ...(d.outline ? { outline: true } : {}),
+});

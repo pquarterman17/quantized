@@ -1,0 +1,26 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "21 histogram curves of fig_CCCVerror's four mixed layers (layers 7 and 8: 6 each, layer 11: 6, layer 12: 3) are drawn as histogram series (ledger F-305, F-306). Each layer passes every condition #1389/#1391 set for a histogram layer (proven records, DataHeight count, valid triple, axis shows a bin, frame placed as an inset) and, in addition, its one other curve is PROVEN to be Origin's cumulative-percent line of those same columns: the line's X equals the bin centres -20..80 of the proven bins -30..80 width 20, and its Y equals 100 * cumsum(counts) / n of ALL the layer's histogram columns pooled, recomputed with numpy (4, 44, 74, 98, 100, 100 on layer 7, whose pooled counts are 2, 20, 15, 12, 1, 0 over 50 values). Test: tests/test_io_origin_hist_mixed.py, realdata anchor."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "stat_layer_in_multi_layer_page",
+      "reason": "the 21 curves of fig_CCCVerror layers 7, 8, 11 and 12 omitted as stat_layer_in_multi_layer_page are now drawn (see curve_gained); no curve is both drawn and omitted."
+    },
+    {
+      "kind": "curve_lost",
+      "reason": "the four cumulative-percent step_pre lines of fig_CCCVerror layers 7, 8, 11 and 12 (sheet H@4, X column A, Y column D) no longer draw. PROVEN (see curve_gained) to be a percentage 0 to 100 that the layer's own count axis (0 to 22, 0 to 45 and so on, decoded) cannot show: on it four of six points lay off the plot and the line drew as a diagonal, which is no picture of Origin's line. The file gives no decode for the axis the line belongs to (the layer carries a y2 title 'Cumulative %' but no y2 range), so no second axis is invented. The line is listed as omitted with its reason, never silently dropped."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "histogram_cumulative_line_not_drawn",
+      "reason": "the four dropped step lines are reported with the new reason histogram_cumulative_line_not_drawn (ledger F-305), one per layer, naming the sheet (H@4) the line plots."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the four layers' fidelity set gains some_curve_colors, the honest consequence of binding their histogram curves (a histogram curve's own colour is not decoded, so the bars take the palette), as for every histogram layer drawn since #1389; curves_left_out stays because the step line is still left out."
+    }
+  ]
+}
