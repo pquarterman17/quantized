@@ -8,6 +8,8 @@ import { useState } from "react";
 
 import { DEFAULT_SAVE_COLUMNS, type SaveColumnOptions } from "../../../lib/fitModelColumns";
 import { useFitModelStore } from "../../../store/fitModel";
+import { useActiveDataset } from "../../../store/useApp";
+import { useReplacingName } from "../resultcommit/useReplacingName";
 import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import type { FitModelState } from "./useFitModel";
@@ -17,8 +19,12 @@ export default function SaveColumnsSection({ m }: { m: FitModelState }) {
   // collapsed, after the reopen); null = the defaults.
   const opts: SaveColumnOptions = useFitModelStore((s) => s.saveColumns) ?? DEFAULT_SAVE_COLUMNS;
   const setSaveColumns = useFitModelStore((s) => s.setSaveColumns);
-  const [saved, setSaved] = useState(false);
-  const set = (patch: Partial<SaveColumnOptions>) => { setSaveColumns({ ...opts, ...patch }); setSaved(false); };
+  const active = useActiveDataset();
+  const replacing = useReplacingName("fit-model-columns", active?.id);
+  // What the last click DID, not what the next one would do: the banner's choice can change after the commit.
+  const [saved, setSaved] = useState<"replaced" | "added" | null>(null);
+  const set = (patch: Partial<SaveColumnOptions>) => { setSaveColumns({ ...opts, ...patch }); setSaved(null); };
+  const save = () => { const done = replacing ? "replaced" : "added"; setSaved(m.saveColumns(opts) !== null ? done : null); };
   return (
     <div>
       <p className="qz-result-book-note">
@@ -36,8 +42,8 @@ export default function SaveColumnsSection({ m }: { m: FitModelState }) {
         </Checkbox>
       </div>
       <div style={{ marginTop: 6 }}>
-        <Button size="sm" disabled={m.busy} onClick={() => setSaved(m.saveColumns(opts) !== null)}>Save as worksheet</Button>
-        {saved && <span className="qzk-ds-meta" role="status" style={{ marginLeft: 8, color: "var(--text-faint)" }}>Saved as a new worksheet.</span>}
+        <Button size="sm" disabled={m.busy} onClick={save}>{replacing ? `Replace “${replacing}”` : "Save as worksheet"}</Button>
+        {saved && <span className="qzk-ds-meta" role="status" style={{ marginLeft: 8, color: "var(--text-faint)" }}>{saved === "replaced" ? "Replaced the worksheet." : "Saved as a new worksheet."}</span>}
       </div>
     </div>
   );

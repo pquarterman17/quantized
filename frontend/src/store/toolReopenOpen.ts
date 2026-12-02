@@ -91,7 +91,7 @@ function openPlannedResult(resultId: string): boolean {
   const fitBand = plan.tool === "fit-band" && plan.seed ? `Curve Fit opens with this band's level and prediction setting; fit “${String(plan.seed["model"])}” on this worksheet again. Replace is available only while the live fit matches the one this band was drawn from.` : null;
   const notice = [plan.notice, channels?.kind === "problem" ? channels.problem : null, fitBand].filter(Boolean).join(" ") || null;
   if (plan.tool === "gadget-fft") return reopenGadgetFft(plan, result.name, notice);
-  if (isXWindowOutputTool(plan.tool)) return reopenXWindowOutput(plan, result.name, notice);
+  if (isXWindowOutputTool(plan.tool)) return reopenXWindowOutput(plan, result.id, result.name, notice);
   useToolReopen.getState().start(plan.tool, {
     resultId: result.id, resultName: result.name, sourceId: plan.sourceId, sourceIds: plan.sourceIds, outputId: plan.outputId,
     outputName: plan.outputName, seed: plan.seed, extra: plan.extra, notice, replaceBlocked: plan.replaceBlocked,

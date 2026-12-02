@@ -122,7 +122,7 @@ describe("Time series: Open in tool on the recorded X window", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Run" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByText("lag 5");
-    const add = await screen.findByRole("button", { name: "Add as worksheet" });
+    const add = await screen.findByRole("button", { name: /^(Add as worksheet|Replace “)/ });
     await waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
   };
@@ -163,7 +163,7 @@ describe("Time series: Open in tool on the recorded X window", () => {
     for (const [body] of api.tsCorrelogram.mock.calls) expect(body).toMatchObject({ y: at(ts.val, X_ROWS), x: at(ts.t, X_ROWS) });
     // Once the old output is gone, Add makes a new worksheet carrying the statsmodels ACF of the window.
     dropSaved(result);
-    fireEvent.click(await screen.findByRole("button", { name: "Add as worksheet" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^(Add as worksheet|Replace “)/ }));
     await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
     const again = useApp.getState().analysisResults[0]!;
     expect(readRecordedXRange(again.parameters?.[X_RANGE_PARAM])).toEqual({ lo: ts.xLo, hi: ts.xHi, xName: "t" });
@@ -217,7 +217,7 @@ describe("an exclusion or filter change refuses the replay and the reopen (the w
     await waitFor(() => expect(screen.getByRole("button", { name: "Run" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByText("lag 5");
-    const add = await screen.findByRole("button", { name: "Add as worksheet" });
+    const add = await screen.findByRole("button", { name: /^(Add as worksheet|Replace “)/ });
     await waitFor(() => expect(add).toBeEnabled());
     fireEvent.click(add);
     await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
@@ -293,7 +293,7 @@ describe("Fit model: Open in tool on the recorded window and predictor", () => {
     const region = screen.getByRole("region", { name: "Save columns" });
     const toggle = within(region).queryByRole("button", { expanded: false });
     if (toggle) fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole("button", { name: "Save as worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Save as worksheet|Replace “)/ }));
   };
   async function saved(): Promise<AnalysisResult> {
     useFitModelStore.setState({ open: true });
