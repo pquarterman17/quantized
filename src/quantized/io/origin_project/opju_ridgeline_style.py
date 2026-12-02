@@ -105,6 +105,15 @@ def _x_title(b: bytes, span: tuple[int, int]) -> str:
     return ""
 
 
+def _x_hidden(b: bytes, span: tuple[int, int]) -> bool:
+    """Whether the page's ``XB`` object carries the hidden flag ``0x32`` (F-243)."""
+    for pos, name in _object_headers(b, *span):
+        if name == "XB":
+            m = _XB_FLAG.search(b[pos - 10 : pos])
+            return m is not None and m.group(1) == b"2"
+    return False
+
+
 def _style(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any]:
     kinds = {c.get("plotType") for c in fig.get("curves") or []}
     hidden = legend_flag(b, span)
@@ -128,6 +137,8 @@ def _style(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, An
     title = _x_title(b, span)
     if title:
         ridge["title"] = title
+    elif _x_hidden(b, span):
+        ridge["x_hidden"] = True  # XB flag 0x32: Origin draws no x title (F-243)
     if ridge:
         patch["ridge"] = ridge
     return patch
