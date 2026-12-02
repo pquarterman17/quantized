@@ -23,7 +23,7 @@ import type { ErrorSpan } from "../../lib/errorbars";
 import type { PlotPayload } from "../../lib/plotdata";
 import { panelHeights, type xZoomSyncHook } from "../../lib/multipanel";
 import type { SeriesStyle } from "../../lib/types";
-import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
+import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
 import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { alignGutters, resizeAligned, sharedGutters } from "./panelGutters";
 import { boxCursor, clampBoxDragToPanel, panelRangeSelect, withBoxHooks, type PanelBoxHandler } from "./panelBoxSelect";
@@ -135,8 +135,7 @@ export function renderStackPanels(host: HTMLDivElement, args: StackPanelsArgs): 
       // paired Y channel's own panel draws whiskers instead.
       errorBars: args.errorBars[i],
       errorSpans: args.errorSpans?.[i],
-      linearPaths: LINEAR_PATHS,
-      pointsPaths: POINTS_PATHS,
+      ...PATH_BUILDER_OPTS,
       onRangeSelect: panelRangeSelect(args.onBox, "stack", i, pp),
     });
     opts.cursor = boxCursor(opts, args.cell.tool, { key: args.syncKey });
