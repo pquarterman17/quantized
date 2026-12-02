@@ -336,3 +336,11 @@ def test_sop_meas_drawn_histogram_layers_end_where_the_oracle_axis_ends() -> Non
         in (HISTOGRAM_INSET_NOT_PLACED, HISTOGRAM_AXIS_DIFFERS, HISTOGRAM_HEIGHT_UNPROVEN)
     ]
     assert HISTOGRAM_INSET_NOT_PLACED in omitted and HISTOGRAM_AXIS_DIFFERS in omitted
+
+
+def test_an_unnamed_page_and_a_page_without_histogram_layers_keep_the_page_reason() -> None:
+    cache = hist_page_layers([])  # nothing recorded: the plan is empty, never a KeyError
+    fig = _fig()
+    curves = [{"book": "Book1", "x": "", "y": "B", "plotType": "histogram"}]
+    page = [{"name": "G", "layer": 1, "frame": _FRAME_SCATTER}, fig]
+    assert layer_hist_bins(b"", "G", page, fig, curves, [], cache) == (None, None)

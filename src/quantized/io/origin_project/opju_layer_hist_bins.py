@@ -50,7 +50,6 @@ Pure library: bytes, figures and books in, bins out.
 from __future__ import annotations
 
 import bisect
-import math
 import struct
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -180,6 +179,21 @@ def hist_page_layers(figs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return {"layers": layers}
 
 
+def _finite_column(books: Sequence[Any], book: str, name: str) -> np.ndarray | None:
+    """The finite values of column ``name`` of book ``book`` (``None``: no such book or column; an X
+    column is not a histogram's column here, so it is not looked up)."""
+    for bk in books:
+        meta = getattr(bk, "metadata", None) or {}
+        if str(meta.get("origin_book") or "") != book:
+            continue
+        names = [str(n) for n in meta.get("origin_column_names") or []]
+        if name not in names:
+            return None
+        col = np.asarray(np.asarray(bk.values, dtype=float)[:, names.index(name)], dtype=float)
+        return np.asarray(col[np.isfinite(col)], dtype=float)
+    return None
+
+
 def _x_matches(edges: np.ndarray, fig: Mapping[str, Any]) -> bool:
     lo, hi = fig.get("x_from"), fig.get("x_to")
     if not isinstance(lo, int | float) or not isinstance(hi, int | float):
@@ -209,7 +223,7 @@ def layer_hist_bins(
         return None, HISTOGRAM_INSET_NOT_PLACED
     plan = cache.get(name)
     if plan is None:
-        plan = cache[name] = page_hist_plan(b, name, cache["layers"][name])
+        plan = cache[name] = page_hist_plan(b, name, cache["layers"].get(name, []))
     layer = int(fig.get("layer") or 0)
     if not plan or layer not in plan:
         return None, None
@@ -231,13 +245,9 @@ def layer_hist_bins(
         return None, None
     if not _x_matches(edges, fig):
         return None, HISTOGRAM_AXIS_DIFFERS
-    from quantized.io.origin_project.opju_marginal_bins import (
-        _column,
-    )  # (it imports opju_stat_plots)
-
     for c in curves:
-        values = _column(books, str(c.get("book") or ""), str(c.get("y") or ""))
-        if values is None or values.size == 0 or not math.isfinite(float(values.min())):
+        values = _finite_column(books, str(c.get("book") or ""), str(c.get("y") or ""))
+        if values is None or values.size == 0:
             return None, None
         if float(values.min()) < edges[0] or float(values.max()) >= edges[-1]:
             return None, None  # outside the bins, or on the FINAL edge (not tested)

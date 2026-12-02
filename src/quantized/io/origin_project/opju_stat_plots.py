@@ -180,7 +180,7 @@ def apply_stat_kinds(
                 pages = opju_pages(b)
             if not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
-        if reason == STAT_LAYER_IN_PANELS and was_hist and len(rowless) == len(curves):
+        if name and reason == STAT_LAYER_IN_PANELS and was_hist and len(rowless) == len(curves):
             page = [f for f in figs if f.get("name") == name]
             bins, why = layer_hist_bins(b, name, page, fig, curves, books, hist_cache)
             if bins is not None:  # proven: applied panel by panel as a histogram series
