@@ -116,6 +116,10 @@ export function buildSeriesDefs(
       }
       return !out ? b(u, sidx, 0, last) : ink ? ll!.finishLoop(out, ink, u, sidx) : out;
     };
+  // Every window-honouring builder (bars, stacks, steps) gets the same treatment on an unsorted x: uPlot's own
+  // index window is a binary search that assumes ascending x, so a zoom dropped the points in view (the bars of
+  // an NMR stick plot vanished under a box zoom). Tiled in `fullLine`'s runs, a short column is one run.
+  const rows = (b?: uPlot.Series.PathBuilder) => (xAscending || !b ? b : fullLine(b));
   const fullPoints = (b: uPlot.Series.Points.PathBuilder): uPlot.Series.Points.PathBuilder =>
     (u, sidx, _i0, _i1, filt) => {
       // Only rows with an x get a marker: uPlot reads a null x as 0.
@@ -247,12 +251,12 @@ export function buildSeriesDefs(
         // An Origin column / bar graph: bars from zero, filled with the stroke.
         const below = stackedBelow(seriesStyles, axes, i);
         const low = floatLowColumn(seriesStyles, axes, i) ?? undefined;
-        def.paths = low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below) : BAR_PATHS;
+        def.paths = rows(low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below) : BAR_PATHS);
         def.fill = translucent(stroke, 70);
         def.points = { show: false };
       } else if (style?.stack && style.fill === "under") {
         // Stacked area: the line at the running total, the fill between the two totals.
-        def.paths = stackedAreaPaths(stackedBelow(seriesStyles, axes, i));
+        def.paths = rows(stackedAreaPaths(stackedBelow(seriesStyles, axes, i)));
         def.fill = translucent(stroke);
       } else if (style?.connect === "spline" && marks() && !(style.fill && typeof style.fill === "object")) {
         // N6 Spline connect (wins over a step shape; a fill-under follows it; a fill-BETWEEN keeps
@@ -264,13 +268,13 @@ export function buildSeriesDefs(
           style.step === "pre" ? args.steppedPathsPre
           : style.step === "mid" ? args.steppedPathsMid
           : args.steppedPaths;
-        if (builder) def.paths = xAscending ? builder : fullLine(builder);
+        if (builder) def.paths = rows(builder);
       } else if (trace === "Step" && !seriesStyles?.[i]?.line && args.steppedPaths) {
         // Stepped trace: apply the caller-supplied step-after path builder
         // (there's no per-series line-shape override, so it's a global default).
         // RAW list, not the resolved `style`: a P3.3 auto dash is a DEFAULT and
         // must not read as an explicit choice, or the pref would un-step this.
-        def.paths = xAscending ? args.steppedPaths : fullLine(args.steppedPaths);
+        def.paths = rows(args.steppedPaths);
       } else if (!xAscending && width > 0 && args.linearPaths) {
         // Loop rendering: draw the line over every point in acquisition order,
         // with the stroke built by lib/uplotLoopLine.ts (bounded raster cost).
