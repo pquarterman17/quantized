@@ -57,6 +57,8 @@ beforeEach(() => {
       entry("half", rowless("half_violin", "B", "C")),
       entry("pair", rowless("paired", "B", "C")),
       entry("ridge", rowless("ridgeline", "B", "C", "D")),
+      withFig(entry("ridgeStyled", rowless("ridgeline", "B", "C", "D")), { show_legend: true, ridge: { legend: true, colors: ["#515151", "#f14040", "#1a6fdf"], overlap: 2, title: "Shown" } }),
+      withFig(entry("ridgeBad", rowless("ridgeline", "B", "C", "D")), { ridge: { colors: ["red", 3], overlap: -1, title: "" } }),
       entry("marg", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]),
       entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal", xRecorded: true }]),
       entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal", xRecorded: true }]),
@@ -120,6 +122,21 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     expect(s.statPicks).toMatchObject({ mode: "ridgeline", ridgeOverlap: 1, ridgeBw: "scott" });
     expect(s.statPicks.cols?.group).toBeNull();
     expect(s.yKeys).toEqual([0, 1, 2]);
+  });
+
+  it("a ridgeline page's decoded overlap, legend, colours and shown title reach the stage (F-241 to F-243)", () => {
+    useApp.getState().applyOriginFigure("ridgeStyled");
+    expect(useApp.getState().statPicks).toMatchObject({
+      mode: "ridgeline", ridgeOverlap: 2,
+      dist2Extra: { ridgeColors: ["#515151", "#f14040", "#1a6fdf"], ridgeLegend: true, ridgeTitle: "Shown" },
+    });
+  });
+
+  it("a malformed ridge block maps nothing: the stage's defaults stand", () => {
+    useApp.getState().applyOriginFigure("ridgeBad");
+    const s = useApp.getState();
+    expect(s.statPicks).toMatchObject({ mode: "ridgeline", ridgeOverlap: 1 });
+    expect(s.statPicks.dist2Extra).toBeUndefined();
   });
 
   it("a scatter with marginal histograms opens the Stat Stage marginal plot of its X and Y", () => {
