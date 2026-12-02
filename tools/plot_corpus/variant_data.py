@@ -93,7 +93,25 @@ def _labels(ny: int) -> list[list[Any]]:
     return [list(labels)]
 
 
+# Integer samples for the histogram-layer specimens: every column holds values EXACTLY on
+# the interior bin edges (-10, 10, 30, 50, 70 for begin -30 / width 20) and at the range
+# ends (-30, 80), all inside -30..80. A column "X" (1..14) is the scatter's X.
+HIST_SAMPLES: tuple[tuple[int, ...], ...] = (
+    (-30, -10, -10, 0, 10, 10, 15, 30, 30, 45, 50, 50, 60, 80),
+    (-25, -10, -5, 5, 10, 20, 30, 35, 40, 50, 55, 70, 75, 80),
+    (-30, -20, -10, 10, 10, 25, 30, 30, 50, 50, 65, 70, 70, 80),
+)
+
+
+def _hist(ny: int) -> list[list[Any]]:
+    n = len(HIST_SAMPLES[0])
+    return [[float(i) for i in range(1, n + 1)]] + [
+        [float(v) for v in col] for col in HIST_SAMPLES[:ny]
+    ]
+
+
 DATA_KINDS: dict[str, Any] = {
+    "hist": _hist,
     "uniform": _uniform,
     "steps": _steps,
     "vector": _vector,
