@@ -8,7 +8,9 @@ export interface QQResponse {
   sample_quantiles: number[];
   slope: number;
   intercept: number;
-  r_squared: number;
+  /** `null` with `r_squared_reason` ("no spread") for a constant sample: no R², never NaN. */
+  r_squared: number | null;
+  r_squared_reason?: string;
   dist: string;
   n: number;
   /** Present only when the request asked for a non-default reference line / a band (`calc/statplots_qq.py`). */

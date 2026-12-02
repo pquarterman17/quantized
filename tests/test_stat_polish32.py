@@ -86,3 +86,23 @@ def test_the_overflow_is_a_422_on_the_screen_and_export_routes() -> None:
     r = client.post("/api/export/statplot-figure", json=req)
     assert r.status_code == 422, r.text
     assert "more than the largest number" in r.text
+
+
+@pytest.mark.parametrize("line", ["ls", "quartile", "moment"])
+def test_a_constant_sample_has_no_r_squared_and_says_why(line: str) -> None:
+    """The calc is the one place: the screen route returns what it returns, never NaN."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        res = qq_plot([2.0, 2.0, 2.0, 2.0], line=line)
+    assert res["r_squared"] is None
+    assert res["r_squared_reason"] == "no spread"
+    r = client.post("/api/statplots/qq", json={"data": [2.0] * 4, "line": line})
+    assert r.status_code == 200, r.text
+    assert "NaN" not in r.text
+    body = r.json()
+    assert body["r_squared"] is None
+    assert body["r_squared_reason"] == "no spread"
+
+
+def test_a_sample_with_spread_has_no_reason_key() -> None:
+    assert "r_squared_reason" not in qq_plot(SAMPLE)
