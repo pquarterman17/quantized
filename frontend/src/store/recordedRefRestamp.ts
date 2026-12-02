@@ -24,6 +24,10 @@ import { INPUTS_PARAM, recordFingerprint, referencedRecordState } from "../lib/r
 import type { Dataset } from "../lib/types";
 import { useApp } from "./useApp";
 
+// Loaded beside this chunk, not with it: it takes a fit's out-of-date mark off again when an edit left everything the fit read
+// alone (store/fitStaleSettle.ts), and installs itself on load. A dynamic import keeps its replay code out of the preload list.
+void import("./fitStaleSettle").catch(() => { /* not loaded: the marks simply stay, the safe side */ });
+
 /** What was fresh before the edit. */
 export interface FreshRecords {
   /** The sheet's peak table read rows that the edit leaves alone, and matched the data before it. */
