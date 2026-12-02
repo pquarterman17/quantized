@@ -77,10 +77,10 @@ export const LINEAR_PATHS = uPlot.paths?.linear?.();
 /** Built-in circle marker builder — same non-monotonic-x purpose, for points. */
 export const POINTS_PATHS = uPlot.paths?.points?.();
 
-/** The path builders a panel hands `buildOpts` so every plot shape it can draw is drawn as it is set: a
- *  `step: "pre" | "mid" | "post"` series needs ITS builder, or `uplotSeries` leaves it a straight line (the
- *  multi-panel stage passed only the linear and points ones, so a decoded `step_pre` curve drew as a diagonal). */
-export const PANEL_PATHS = {
+/** Every path builder `buildOpts` takes, in one spread: the linear and marker builders that draw non-monotonic x,
+ *  and the three step builders (post / pre / mid) that draw a decoded step curve. A multi-panel cell passes the
+ *  same set as the single plot, so a step layer draws steps in a panel too (falcon `fig_data`). */
+export const PATH_BUILDER_OPTS = {
   linearPaths: LINEAR_PATHS,
   pointsPaths: POINTS_PATHS,
   steppedPaths: STEPPED_PATHS,

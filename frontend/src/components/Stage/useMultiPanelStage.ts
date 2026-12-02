@@ -48,8 +48,8 @@ import {
   suppressedXIndices,
 } from "../../lib/panelLayout";
 import { scaleFromLog } from "../../lib/plotview";
-import { PANEL_PATHS } from "../../lib/uplotPaths";
-import { buildOpts } from "../../lib/uplotOpts";
+import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
+import { buildPanelOpts } from "../../lib/insetAxes";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { Readout } from "../../lib/uplotTools";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
@@ -252,7 +252,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         // order the payload was fetched in (`spatialPlottedChannels`), not
         // the raw `p.yKeys` (which still includes a dropped error column).
         const { cellStyles, cellLabels, cellCycle, legendEntries } = spatialCellStyling(p, autoSeriesStyles);
-        const opts = buildOpts(pp, {
+        const opts = buildPanelOpts(pp, {
           width: rect.width,
           height: rect.height,
           // This panel's axis type is Origin's own decoded boolean (no
@@ -305,8 +305,8 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           // coordinates. The shared plugin draws them behind grid/data.
           regionShades: p.regionShades,
           bg,
-          ...PANEL_PATHS,
-        });
+          ...PATH_BUILDER_OPTS,
+        }, !!p.inset);
         opts.cursor = boxCursor(opts, tool, { key: syncKey }); // a Select rows box belongs to its own panel
         // Only a panel that actually owns decoded legend content needs the
         // frame-variable bridge. Keeping it conditional leaves every other

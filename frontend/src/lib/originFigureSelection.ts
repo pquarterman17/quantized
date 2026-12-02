@@ -16,12 +16,13 @@ import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
-import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
+export { doubleYPartner } from "./originDoubleY";
 export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
 import type { StatPicks } from "./plotviewSanitize";
 import { figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
+import { statAxisSeed } from "./originStatAxes";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { statColRefs, type StatCols } from "./statPicks";
@@ -183,7 +184,8 @@ export function figureStatState(
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
+  const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra);
+  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: statColRefs(ds, cols) } };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
@@ -365,33 +367,6 @@ export function figureChannelSelection(
     hiddenChannels: [...hidden].sort((a, b) => a - b),
   };
 }
-/** The other layer's entry when `entry` is one half of a genuine Origin
- *  "double-Y" pair: EXACTLY 2 layer-entries share the window (rules out
- *  >2-layer composite/panel windows, which reuse the same multi-layer
- *  mechanism for a structurally different layout — see `figures.py`'s
- *  module docstring), both already resolved to the SAME dataset, and both
- *  carrying at least one decoded curve (partial recall must degrade, never
- *  guess). When all of that holds, `useApp.applyOriginFigure` can offer the
- *  combined view — layer-1 curves on y, layer-2 curves on y2 — instead of
- *  just the clicked layer's own curves. Returns null for everything else:
- *  single-layer figures, cross-book pairs, missing curve recall, or a
- *  ≥3-layer family (a spatial multi-panel candidate instead — see
- *  `resolveFigurePanels`). */
-export function doubleYPartner(
-  entry: OriginFigureEntry,
-  all: OriginFigureEntry[],
-): OriginFigureEntry | null {
-  const family = figureLayerFamily(entry, all);
-  if (family.length !== 2) return null;
-  const partner = family.find((e) => e.id !== entry.id);
-  if (!partner) return null;
-  if (!entry.datasetId || !partner.datasetId) return null;
-  if (entry.datasetId !== partner.datasetId) return null;
-  if ((entry.figure.curves ?? []).length === 0) return null;
-  if ((partner.figure.curves ?? []).length === 0) return null;
-  return partner;
-}
-
 /** Pull a value that fell outside [from, to] back inside the frame, keeping
  *  `inset` (axis fraction) of margin from the edge it crossed. A value already
  *  inside — or an axis with no finite range — is returned untouched, so a

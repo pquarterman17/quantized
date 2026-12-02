@@ -11,6 +11,7 @@ import { statsBox } from "../../lib/api";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import StatStage from "./StatStage";
+import { confirmExportDialog } from "./statExportDialogTestUtil";
 
 vi.mock("../../lib/api/figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api/figures")>()),
@@ -41,6 +42,7 @@ beforeEach(() => {
   vi.mocked(exportStatplotFigure).mockResolvedValue(undefined);
   vi.mocked(statsBox).mockRejectedValue(new Error("offline"));
   useApp.setState({
+    statMode: true,
     theme: "dark", accent: "violet", datasets: [DS], activeId: "ts", selection: null, yKeys: [0], xKey: null,
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: {}, history: [], future: [],
   });
@@ -56,6 +58,7 @@ describe("a short text category in the Statistics stage", () => {
     await waitFor(() => expect(screen.getByText(`${noCategoryRows} rows with no category left out`)).toBeInTheDocument());
     expect(screen.queryByTestId("stat-stage-error")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     expect(vi.mocked(exportStatplotFigure).mock.calls[0][0]).toMatchObject({ kind: "pareto", labels: ["bolt", "nut", "bolt", "nut"] });
   });

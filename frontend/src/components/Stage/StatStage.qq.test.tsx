@@ -10,6 +10,7 @@ import { exportStatplotFigure } from "../../lib/api/figures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import StatStage from "./StatStage";
+import { confirmExportDialog } from "./statExportDialogTestUtil";
 
 vi.mock("../../lib/api/figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api/figures")>()),
@@ -42,6 +43,7 @@ beforeEach(() => {
     return new Response(JSON.stringify(res), { status: 200, headers: { "content-type": "application/json" } });
   }));
   useApp.setState({
+    statMode: true,
     theme: "dark", accent: "violet", datasets: [DS], activeId: "qq", selection: null, yKeys: [0], xKey: null,
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
@@ -68,6 +70,8 @@ describe("Q-Q options in the Statistics stage", () => {
     await waitFor(() => expect(bodies.at(-1)).toMatchObject({ level: 0.9 }));
 
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec).toMatchObject({ kind: "qq", x_label: "Sample quantiles (v)", y_label: "Theoretical quantiles (norm)" });

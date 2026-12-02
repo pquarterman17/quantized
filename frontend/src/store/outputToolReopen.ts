@@ -6,15 +6,17 @@
 // (lib/outputReopenRecipes). The recorded X window (and Fit model's predictor) is put back by the caller, through
 // `reopenSnapshotOnWindow`, which refuses before this runs when the source changed or the column moved.
 //
-// No editing session is started: a commit from the reopened tool ADDS an output (an identical one is "already added"). The
-// in-place Replace path now records the window like an add (store/analysisOutputReplace), but these tools show no
-// Replace / Add-as-new banner, so no session is started here.
+// The reopen starts the SAME editing session every other tool gets (store/toolReopen), so the panel shows the shared
+// Replace / Add-as-new banner (components/workshops/resultcommit/ReopenBanner) and a commit REPLACES the output (through
+// store/analysisOutputReplace, which records the X window like an add) or adds a new one. Closing the tool ends it.
 
 import type { ReopenPlan } from "../lib/committedOutputReopen";
 import { fitModelRecipeOfSettings, saveColumnsOfSettings, timeSeriesRecipeOfSettings } from "../lib/outputReopenRecipes";
 import { FIT_MODEL_COLUMNS_ID } from "../lib/fitModelRecipe";
 import { useAnalysisExtras } from "./analysisExtras";
 import { useFitModelStore } from "./fitModel";
+import { useToolReopen } from "./toolReopen";
+import { endSessionWhenClosed } from "./toolReopenWatch";
 import { useToolResultRequest } from "./toolResultRequest";
 import { useApp } from "./useApp";
 
@@ -27,7 +29,7 @@ export const xWindowOutputToolOpen = (tool: string): boolean =>
 
 /** True when the tool opened with the recorded settings. Fail closed: a missing source, or settings that do not parse
  *  against it, open nothing and say why. */
-export function reopenXWindowOutput(plan: Extract<ReopenPlan, { ok: true }>, resultName: string, notice: string | null): boolean {
+export function reopenXWindowOutput(plan: Extract<ReopenPlan, { ok: true }>, resultId: string, resultName: string, notice: string | null): boolean {
   const app = useApp.getState();
   const source = plan.sourceId ? app.datasets.find((dataset) => dataset.id === plan.sourceId) : undefined;
   const refuse = (why: string): boolean => {
@@ -35,10 +37,15 @@ export function reopenXWindowOutput(plan: Extract<ReopenPlan, { ok: true }>, res
     return false;
   };
   if (!source) return refuse(notice ?? "the recorded source worksheet no longer exists.");
+  const startSession = (): void => useToolReopen.getState().start(plan.tool, {
+    resultId, resultName, sourceId: plan.sourceId, sourceIds: plan.sourceIds, outputId: plan.outputId,
+    outputName: plan.outputName, seed: plan.seed, extra: plan.extra, notice, replaceBlocked: plan.replaceBlocked,
+  });
   if (plan.tool === FIT_MODEL_COLUMNS_ID) {
     const recipe = fitModelRecipeOfSettings(plan.seed, source);
     if (!recipe) return refuse("its recorded model cannot be restored on this worksheet (a column moved or is gone).");
     app.setActive(source.id);
+    startSession();
     useFitModelStore.getState().openWith(recipe);
     // The residual / interval columns the output was saved with come back checked in Save columns.
     useFitModelStore.getState().setSaveColumns(saveColumnsOfSettings(plan.seed));
@@ -46,9 +53,11 @@ export function reopenXWindowOutput(plan: Extract<ReopenPlan, { ok: true }>, res
     const recipe = timeSeriesRecipeOfSettings(plan.seed, source);
     if (!recipe) return refuse("its recorded settings cannot be restored on this worksheet (the channel moved or is gone).");
     app.setActive(source.id);
+    startSession();
     useToolResultRequest.getState().request({ timeSeries: recipe });
     useAnalysisExtras.getState().show("time-series");
   }
-  useApp.getState().setStatus(notice ?? `opened ${plan.toolLabel} with the settings of “${resultName}”; a commit adds a new output`, notice ? "warn" : "ok");
+  endSessionWhenClosed(plan.tool, () => xWindowOutputToolOpen(plan.tool));
+  useApp.getState().setStatus(notice ?? `opened ${plan.toolLabel} with the settings of “${resultName}”; choose Replace or Add as new in the panel`, notice ? "warn" : "ok");
   return true;
 }

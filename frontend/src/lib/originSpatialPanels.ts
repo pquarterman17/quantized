@@ -352,7 +352,7 @@ export function resolveSpatialPanels(
       row: layout.placements[pos]?.row ?? pos,
       col: layout.placements[pos]?.col ?? 0,
       frameRect: layout.placements[pos]?.rect,
-      ...(layout.placements[pos]?.inset ? { inset: layout.placements[pos].inset, xAxisLabel: null } : {}), // an inset's x title would land on its parent's tick labels: none, on screen and in the export
+      ...(layout.placements[pos]?.inset ? { inset: layout.placements[pos].inset } : {}),
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
