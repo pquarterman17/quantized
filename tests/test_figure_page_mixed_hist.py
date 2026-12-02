@@ -1,8 +1,8 @@
 """The page export of a histogram inset, a scatter and a step_pre line (wave 39 mixed-hist-steps,
 F-305..F-309): the panels of ``tests/fixtures/wire/mixed_hist_step.json`` at the page rects the
 frontend sends (its half: ``frontend/src/components/Stage/MultiPanelStage.mixedHist.test.tsx``).
-The inset draws the hand-counted bars and no x title, the parent keeps its title, the step curve
-draws as ``steps-pre``."""
+The inset draws the hand-counted bars and keeps its x title in compact fonts, the parent keeps its
+normal ones, the step curve draws as ``steps-pre``."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def _panels() -> list[PagePanel]:
         row=0,
         col=0,
         page_rect=r[1],  # type: ignore[arg-type]
-        x_label="",  # the frontend sends "" for an inset (xAxisLabel null)
+        x_label=W["inset"]["x_title"],
         series_styles=[{"hist": W["inset"]["hist"], "bars": True} for _ in W["inset"]["y"]],
     )
     step = PagePanel(
@@ -68,7 +68,10 @@ def test_inset_bars_without_a_title_parent_title_kept_and_a_step_line_drawn_as_s
     assert render_figure_page(_panels(), rows=1, cols=2, fmt="svg").startswith(b"<?xml")
     parent, step, inset = axes  # placement order: top to bottom, left to right
     assert parent.get_xlabel() == W["parent"]["x_title"]
-    assert inset.get_xlabel() == ""
+    assert inset.get_xlabel() == W["inset"]["x_title"]  # a shown title is never blanked
+    assert inset.xaxis.label.get_fontsize() < parent.xaxis.label.get_fontsize()
+    ticks = (inset.xaxis.get_ticklabels()[0], parent.xaxis.get_ticklabels()[0])
+    assert ticks[0].get_fontsize() < ticks[1].get_fontsize()
     edges = np.asarray(W["inset"]["edges"], dtype=float)
     bars = [(p.get_x(), p.get_width(), p.get_height()) for p in inset.patches]
     want = [

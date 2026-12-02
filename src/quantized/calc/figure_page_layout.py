@@ -40,6 +40,7 @@ Three small, independently testable concerns:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 __all__ = [
     "LAYOUT_RESIZE_MODES",
@@ -140,3 +141,14 @@ def rect_inside(
         if within and not same:
             return True
     return False
+
+
+def compact_inset_x_axis(ax: Any) -> None:
+    """Shrink an inset's x tick labels and x title (never blank them) so both fit in the strip
+    between the inset's bottom edge and its parent's x axis, as the screen's compact inset axis
+    does (``frontend/src/lib/insetAxes.ts``): Origin shows an inset's title (``xb.show`` = 1)."""
+    ticks = ax.xaxis.get_ticklabels()
+    size = float(ticks[0].get_fontsize()) if ticks else 8.0
+    ax.tick_params(axis="x", labelsize=size * 0.75, length=2, pad=1)
+    ax.xaxis.label.set_fontsize(float(ax.xaxis.label.get_fontsize()) * 0.8)
+    ax.xaxis.labelpad = 1

@@ -53,7 +53,7 @@ import type { ErrorBinding } from "../../lib/errorRoles";
 import type { BreakPanel } from "../../lib/facet";
 import { breakPanelWidths, xZoomSyncHook } from "../../lib/multipanel";
 import type { SeriesStyle } from "../../lib/types";
-import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
+import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
 import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { applySeamSides, breakPlotWidths, yTitleKey } from "./breakPanelLayout";
 import { boxCursor, clampBoxDragToPanel, panelRangeSelect, type PanelBoxHandler } from "./panelBoxSelect";
@@ -214,8 +214,7 @@ export function renderBreakPanels(host: HTMLDivElement, args: BreakPanelsArgs): 
       hidden: p.channels.map((ch) => args.hiddenChannels.includes(ch)),
       ...bars[i],
       ...(p.colorBy ? { colorByColumns: new Map(p.colorBy) } : {}), // G24 row states
-      linearPaths: LINEAR_PATHS,
-      pointsPaths: POINTS_PATHS,
+      ...PATH_BUILDER_OPTS,
       onRangeSelect: panelRangeSelect(args.onBox, "break", i),
     });
     applySeamSides(opts, { left: i > 0, right: i < args.panels.length - 1 });
