@@ -104,3 +104,51 @@ describe("a page applied onto the focused window", () => {
     expect(useApp.getState().plotWindows).toHaveLength(2);
   });
 });
+
+describe("other data opened over a page", () => {
+  it("names the window after the worksheet, not after the page it replaced", () => {
+    useApp.getState().applyOriginFigure("A", { newWindow: true });
+    expect(shown()).toBe("fig_data — a");
+    useApp.getState().setActive("d3");
+    expect(focused().datasetId).toBe("d3");
+    expect(shown()).toBe("P:Book3");
+  });
+
+  it("does the same for a dataset dropped on a page's window in the background", () => {
+    useApp.getState().applyOriginFigure("A", { newWindow: true });
+    const page = focused().id;
+    useApp.getState().createWindow("d2");
+    useApp.getState().focusWindow(useApp.getState().plotWindows.at(-1)!.id);
+    useApp.getState().rebindWindow(page, "d3");
+    const win = useApp.getState().plotWindows.find((w) => w.id === page)!;
+    expect(displayedWindowTitle(win, useApp.getState().datasets)).toBe("P:Book3");
+  });
+
+  it("keeps a title the user typed over a page", () => {
+    useApp.getState().applyOriginFigure("A", { newWindow: true });
+    useApp.getState().renameWindow(focused().id, "My comparison");
+    useApp.getState().setActive("d3");
+    expect(shown()).toBe("My comparison");
+  });
+
+  it("keeps the page's name while its own data stays active", () => {
+    useApp.getState().applyOriginFigure("A", { newWindow: true });
+    useApp.getState().setActive("d1");
+    expect(shown()).toBe("fig_data — a");
+  });
+});
+
+describe("a page that lands in another window than the focused one", () => {
+  it("names the window it landed in and leaves the pinned one alone", () => {
+    // The first window is named after its data (a BLANK one would stay blank, see above).
+    useApp.setState((st) => ({ plotWindows: st.plotWindows.map((w) => ({ ...w, datasetId: "d1", title: "P:Book1" })) }));
+    useApp.getState().applyOriginFigure("A", { newWindow: true });
+    const pinned = focused().id;
+    useApp.setState((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === pinned ? { ...w, pinned: true } : w)) }));
+    useApp.getState().applyOriginFigure("B");
+    const s = useApp.getState();
+    expect(focused().id).not.toBe(pinned);
+    expect(shown()).toBe("old");
+    expect(displayedWindowTitle(s.plotWindows.find((w) => w.id === pinned)!, s.datasets)).toBe("fig_data — a");
+  });
+});

@@ -802,6 +802,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // The tool-dock plugins below load on demand (axisExtrasHook.ts, warmed once the toolbar mounts): until
   // the chunk arrives none is pushed; the viewport rebuilds when it lands (Stage/useLazyPlotParts.ts).
   const t = toolPlugins();
+  if (t && !xAscending) plugins.push(t.unsortedCursorPlugin());
   if (t && tool === "pan") plugins.push(t.panPlugin());
   if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles)));
   if (t && tool === "measure" && args.onMeasure) {

@@ -168,6 +168,24 @@ describe("the cursor readout on unsorted x names the row under the cursor", () =
   });
 });
 
+describe("the cursor markers on unsorted x", () => {
+  it.each(["pointer", "zoom", "cursor"])("sit on the nearest row for every series and follow new data (%s tool)", async (tool) => {
+    const u = build([{ marker: true }, { marker: true }], { tool, linearPaths: uPlot.paths.linear!(), pointsPaths: uPlot.paths.points! }, 2);
+    await zoomRects(u, 3, 13);
+    const at = async (x: number) => {
+      u.setCursor({ left: u.valToPos(x, "x"), top: 40 });
+      await new Promise((r) => setTimeout(r, 20));
+      return (u.cursor.idxs ?? []).slice(1).map((i) => (u.data[0] as number[])[i!]);
+    };
+    expect(await at(9.2)).toEqual([9.2, 9.2]);
+    expect(await at(4.1)).toEqual([4.1, 4.1]);
+    const turned = [...X].reverse(); // the same x range, every row moved: an index kept from before would be wrong
+    u.setData([turned, turned.map(() => 0.5), turned.map(() => 0.4)] as never, false);
+    u.redraw();
+    expect(await at(4.1)).toEqual([4.1, 4.1]);
+  });
+});
+
 describe("sorted x keeps uPlot's own window", () => {
   it("a sorted column hands the builder the zoomed window, not the whole column", async () => {
     const sorted = [...X].sort((a, b) => a - b);

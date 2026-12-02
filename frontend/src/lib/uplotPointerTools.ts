@@ -265,6 +265,27 @@ function nearestValue(col: ArrayLike<number | null | undefined> | undefined, idx
   return null;
 }
 
+/** The cursor MARKERS of a plot whose x is in no order (a loop, a stick plot), in every tool: uPlot finds the row under
+ *  the cursor by a binary search, which names a wrong one there, or a point outside the axis. The nearest row WITH an x,
+ *  by a scan; uPlot asks once per series on each move, so the scan is kept for the x it was made at. */
+export function unsortedCursorPlugin(): uPlot.Plugin {
+  return {
+    hooks: {
+      init: (u: uPlot) => {
+        const own = u.cursor.dataIdx;
+        if (!own) return;
+        let xs: unknown;
+        let at: number;
+        let row: number | null;
+        u.cursor.dataIdx = (self, si, ci, vx) => {
+          if (xs !== self.data[0] || at !== vx) row = nearestIndex((xs = self.data[0]) as number[], (at = vx));
+          return own(self, si, row ?? ci, vx);
+        };
+      },
+    },
+  };
+}
+
 /** Report every visible series' value at the nearest-x cursor index (or null when
  *  off-plot / no visible series have a value there). The cursor index is shared
  *  across the aligned data, so one lookup per column gives a full readout.
@@ -282,17 +303,10 @@ export function readoutPlugin(
 ): uPlot.Plugin {
   return {
     hooks: {
-      // The cursor MARKERS follow the same row: uPlot hands `dataIdx` its binary-search index.
-      init: (u: uPlot) => {
-        const own = u.cursor.dataIdx;
-        if (!own) return;
-        u.cursor.dataIdx = (self, si, ci, vx) =>
-          (self.series[0].sorted as number | undefined) === 0 ? own(self, si, nearestIndex(self.data[0] as number[], vx) ?? ci, vx) : own(self, si, ci, vx);
-      },
       setCursor: (u: uPlot) => {
-        // uPlot's cursor index is a binary search, valid only for an x it may treat as sorted (`series[0].sorted`
-        // not 0, or an x STARTING blank, which a bare uPlot reads as 0: a loop or a stick plot in any order is not): the nearest row WITH an x, by
-        // a scan. Its index is still the source row.
+        // uPlot's cursor index is a binary search over x. It is wrong when x is in no order (`series[0].sorted` 0: a
+        // loop, a stick plot) and when x starts blank (a null reads as 0). Both take the nearest row WITH an x, by a
+        // scan. Its index is still the source row.
         const lead = !Number.isFinite(u.data[0][0] ?? NaN);
         const scan = ((u.series[0].sorted as number | undefined) === 0 || lead) && u.cursor.left != null && u.cursor.left >= 0;
         const idx = scan ? nearestIndex(u.data[0] as number[], u.posToVal(u.cursor.left!, "x")) : u.cursor.idx;

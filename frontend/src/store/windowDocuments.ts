@@ -8,6 +8,7 @@ import {
 } from "../lib/figureDocument";
 import { errKeysFromBindings, type ErrorBinding } from "../lib/errorRoles";
 import type { PlotView, PlotWindow } from "../lib/plotview";
+import type { OriginFigureEntry } from "../lib/originFigures";
 import { reboundWindowTitle } from "../lib/plotWindows";
 import type { Dataset } from "../lib/types";
 import { snapshotView } from "../lib/plotview";
@@ -326,14 +327,14 @@ export function commitFocusedPlotWindow(
  *  way a new dataset reaches the focused window). A default title follows
  *  the new dataset (`reboundWindowTitle`, figures audit B1). */
 export function rebindFocusedPlotWindow(
-  s: { plotWindows: readonly PlotWindow[]; focusedWindowId: string | null; datasets: readonly Dataset[] },
+  s: { plotWindows: readonly PlotWindow[]; focusedWindowId: string | null; datasets: readonly Dataset[]; originFigures?: readonly OriginFigureEntry[] },
   view: PlotView,
   dataset: Dataset,
 ): PlotWindow[] {
   return s.plotWindows.map((window) =>
     window.id === s.focusedWindowId
       ? syncPlotWindow(window, view, {
-          title: reboundWindowTitle(s.plotWindows, s.datasets, window, dataset.name),
+          title: reboundWindowTitle(s.plotWindows, s.datasets, window, dataset.name, s.originFigures),
           datasetId: dataset.id,
           errors: dataset.errorRoles,
           resetErrors: true,
