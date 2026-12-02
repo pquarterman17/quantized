@@ -29,6 +29,10 @@ export interface Dist2Extra {
   paretoRightTitle?: string;
   /** The Q-Q plot's orientation, reference line and confidence band (`lib/statQQOpts`). */
   qq?: QQOpts;
+  /** An Origin page's decoded axis titles (`lib/originStatAxes`): the text replaces the stage's generic label; "" (a ridgeline's
+   *  proven-hidden x title) draws none. Absent = the generic label. */
+  xTitle?: string;
+  yTitle?: string;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -60,6 +64,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   const qq = cleanQQOpts(o.qq);
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
+  for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   return out;

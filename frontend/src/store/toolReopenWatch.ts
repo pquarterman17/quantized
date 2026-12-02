@@ -6,6 +6,7 @@
 // open flag goes false, whether or not the panel ever mounted.
 
 import { useAnalysisExtras } from "./analysisExtras";
+import { useFitModelStore } from "./fitModel";
 import { useToolReopen } from "./toolReopen";
 import { useApp } from "./useApp";
 
@@ -30,6 +31,6 @@ export function endSessionWhenClosed(tool: string, isOpen: () => boolean): void 
       useToolReopen.getState().end(tool);
     }
   };
-  offs.push(useApp.subscribe(check), useAnalysisExtras.subscribe(check), useToolReopen.subscribe(check));
+  offs.push(useApp.subscribe(check), useAnalysisExtras.subscribe(check), useFitModelStore.subscribe(check), useToolReopen.subscribe(check));
   watchers.set(tool, stop);
 }

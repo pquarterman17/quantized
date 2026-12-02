@@ -59,6 +59,13 @@
 // range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
 // model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
 //
+// NESTED KEYS `StatPicks.dist2Extra.xTitle` / `yTitle` and `StatPicks.valueRange` on a box / violin page (an Origin Stat
+// page's decoded axis titles and Y range; lib/originStatAxes.ts): SAFE-DROP, classified by hand against
+// `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts` and `components/Stage/useStatStage.ts`. rc3's cleanDist2Extra
+// reads listed keys only (no `xTitle` / `yTitle`), so it drops both titles and the plot reopens with the stage's generic
+// labels; rc3 reads `valueRange` for the bar chart alone, so a box / violin plot reopens on its own autoscale. Only a
+// DISPLAY choice is lost, never rows or values. Not gated (a file holding `dist2Extra` is already a v10 file).
+//
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.

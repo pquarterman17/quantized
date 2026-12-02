@@ -1,0 +1,124 @@
+// A Stat page's decoded axis titles and value range through the path a user takes (a figure entry ->
+// `applyOriginFigure` -> the Statistics stage -> Export): the page's SHOWN titles replace the stage's generic
+// labels, a title Origin hides stays hidden, an empty title keeps the generic label, and a box / violin page's
+// decoded linear Y range is the stage's fixed window, in the export's y_domain too.
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import StatStage from "../components/Stage/StatStage";
+import { exportStatplotFigure } from "../lib/api/figures";
+import type { Dataset, DataStruct, OriginCurve } from "../lib/types";
+import { loadOriginApplyLibs } from "./originApplyLibs";
+import { useApp } from "./useApp";
+import { mainWindow } from "./windowDefaults";
+
+vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+vi.mock("../lib/api/figures", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/api/figures")>()),
+  exportStatplotFigure: vi.fn(),
+}));
+
+class MockResizeObserver {
+  observe(): void {}
+  disconnect(): void {}
+}
+
+beforeAll(async () => {
+  await loadOriginApplyLibs();
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
+});
+
+const book: DataStruct = {
+  time: [1, 2, 3, 4],
+  values: [[0.1, 1, 3], [0.4, 2, 2], [2.5, 1, 1.5], [3.2, 2.5, 0.5]],
+  labels: ["B", "C", "D"],
+  units: ["", "", ""],
+  metadata: { origin_book: "Book1", x_column_name: "A", origin_column_names: ["B", "C", "D"], column_designations: { A: "X", B: "Y", C: "Y", D: "Y" } },
+};
+const ds: Dataset = { id: "d1", name: "P:Book1", data: book };
+
+const curves = (plotType: OriginCurve["plotType"]): OriginCurve[] => ["B", "C", "D"].map((y) => ({ book: "Book1", x: "", y, plotType }));
+const entry = (id: string, plotType: OriginCurve["plotType"], extra: Record<string, unknown> = {}) => ({
+  id, stem: "P", datasetId: "d1", siblingIds: ["d1"],
+  figure: {
+    name: id, x_from: 0, x_to: 4, x_log: false, y_from: -0.5, y_to: 3.5, y_log: false, x_title: "", y_title: "Range",
+    n_curves: 3, annotations: [] as string[], curves: curves(plotType), ...extra,
+  },
+});
+
+beforeEach(() => {
+  useApp.setState({
+    datasets: [ds], activeId: null, history: [], future: [], macroSteps: [], statMode: false, statPicks: {}, plotTitle: "",
+    xKey: null, yKeys: null, hiddenChannels: [], errKeys: {}, plotWindows: [mainWindow(null, "w1")], focusedWindowId: "w1",
+    originFigures: [
+      entry("box", "box"),
+      entry("violin", "violin"),
+      entry("strip", "strip", { x_title: "Depth" }),
+      entry("half", "half_violin"),
+      entry("paired", "paired"),
+      entry("hist", "histogram", { x_title: "Value" }),
+      entry("ridgeHidden", "ridgeline", { y_title: "", ridge: { x_hidden: true, overlap: 2 } }),
+      entry("ridgeShown", "ridgeline", { y_title: "", ridge: { title: "Density axis" } }),
+      entry("ridgePlain", "ridgeline", { y_title: "" }),
+      entry("boxLog", "box", { y_log: true }),
+      entry("boxFlat", "box", { y_from: 2, y_to: 2 }),
+      entry("boxBare", "box", { y_title: "" }),
+    ],
+  });
+});
+afterEach(() => vi.mocked(exportStatplotFigure).mockClear());
+
+const picks = (id: string) => {
+  useApp.getState().applyOriginFigure(id);
+  return useApp.getState().statPicks;
+};
+
+describe("applyOriginFigure seeds a Stat page's axis titles and range", () => {
+  it("a box and a violin page carry the shown y title and the decoded y range", () => {
+    for (const id of ["box", "violin"]) {
+      expect(picks(id)).toMatchObject({ mode: id, valueRange: [-0.5, 3.5], dist2Extra: { yTitle: "Range" } });
+    }
+  });
+  it("an empty x title proves nothing: no xTitle, the generic label stays", () => {
+    expect(picks("box").dist2Extra?.xTitle).toBeUndefined();
+    expect(picks("boxBare").dist2Extra).toBeUndefined();
+  });
+  it("a shown x title is carried", () => {
+    expect(picks("strip").dist2Extra).toMatchObject({ xTitle: "Depth", yTitle: "Range" });
+    expect(picks("hist").dist2Extra?.xTitle).toBe("Value");
+  });
+  it("the kinds with no axis-limit option keep their own range", () => {
+    for (const id of ["strip", "half", "paired", "hist", "ridgePlain"]) expect(picks(id).valueRange).toBeUndefined();
+  });
+  it("a log or empty range is not carried", () => {
+    expect(picks("boxLog").valueRange).toBeUndefined();
+    expect(picks("boxFlat").valueRange).toBeUndefined();
+  });
+  it("a ridgeline whose x title Origin hides carries an empty xTitle; a shown one keeps its ridgeTitle", () => {
+    expect(picks("ridgeHidden").dist2Extra).toEqual({ xTitle: "" });
+    expect(picks("ridgeHidden").ridgeOverlap).toBe(2);
+    expect(picks("ridgeShown").dist2Extra).toMatchObject({ ridgeTitle: "Density axis" });
+    expect(picks("ridgePlain").dist2Extra).toBeUndefined();
+  });
+});
+
+describe("the Statistics stage and its export carry the page's titles and range", () => {
+  async function exportSpec(id: string) {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); })); // box / violin fall back to the local stats
+    useApp.getState().applyOriginFigure(id);
+    render(<StatStage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
+    return vi.mocked(exportStatplotFigure).mock.calls[0][0];
+  }
+  it("box: y title 'Range', the generic 'channel' x title stays, y_domain is the decoded range", async () => {
+    const spec = await exportSpec("box");
+    expect(spec).toMatchObject({ kind: "box", y_label: "Range", x_label: "channel", y_domain: [-0.5, 3.5] });
+  });
+  it("box with a shown x title", async () => {
+    const spec = await exportSpec("strip");
+    expect(spec).toMatchObject({ kind: "strip", y_label: "Range", x_label: "Depth" });
+    expect(spec.y_domain).not.toEqual([-0.5, 3.5]); // a strip has no axis-limit option
+  });
+});
