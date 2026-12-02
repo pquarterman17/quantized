@@ -36,6 +36,7 @@ import { figureCurveErrorBindings, figureDocumentErrors } from "../lib/originCur
 import type { ErrorBinding } from "../lib/errorRoles";
 import { recordedXConflicts, recordedXOmissions } from "../lib/originRecordedX";
 import { originFigureWithSourceMappings } from "../lib/originSources";
+import { originDirection } from "../lib/originAxisDirection";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
 import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
 import type { Dataset } from "../lib/types";
@@ -230,19 +231,14 @@ export function runOriginFigureApply(
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_Y2_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xLim: [main.x_from, main.x_to],
-        yLim: [main.y_from, main.y_to],
-        xStep: main.x_step ?? null,
-        yStep: main.y_step ?? null,
         xScale: scaleFromLog(main.x_log), // Origin's own axis type is boolean-only
         yScale: scaleFromLog(main.y_log),
         // B2: the top layer's own X; each axis' Origin "Divide by" (lib/originTickDivide).
-        ...originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt),
+        // axis direction: ascending limits + the reversed flags (lib/originAxisDirection)
+        ...originDirection(main, right && y2.length ? right : null, originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt)),
         ...(right && y2.length ? {
           y2Keys: y2.filter((i) => !errs.errorColumns.includes(i)), // whiskers ride their curve, never a series
-          y2Lim: [right.y_from, right.y_to] as [number, number],
           y2Scale: scaleFromLog(right.y_log),
-          y2Step: right.y_step ?? null,
           y2AxisLabel: right.y2_title || right.y_title || "",
         } : {}),
         xKey: null,
@@ -295,13 +291,9 @@ export function runOriginFigureApply(
       set({
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xLim: [lower.figure.x_from, lower.figure.x_to],
-        yLim: [lower.figure.y_from, lower.figure.y_to],
-        xStep: lower.figure.x_step ?? null,
-        yStep: lower.figure.y_step ?? null,
         xScale: scaleFromLog(lower.figure.x_log),
         yScale: scaleFromLog(lower.figure.y_log),
-        ...originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt),
+        ...originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt)),
         xKey: baseSel.xKey,
         // The plotted-channel list derives from yKeys ALONE (y2Keys only tags
         // which of them sit on the right axis), so yKeys must be the UNION of
@@ -320,9 +312,7 @@ export function runOriginFigureApply(
         y2Keys: partnerSel.yKeys,
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
         // log flag, and title (falls back to auto when undecoded).
-        y2Lim: [upper.figure.y_from, upper.figure.y_to],
         y2Scale: scaleFromLog(upper.figure.y_log),
-        y2Step: upper.figure.y_step ?? null,
         y2AxisLabel: upper.figure.y_title ?? "",
         seriesStyles: { ...baseSel.styles, ...partnerSel.styles },
         seriesLabels: { ...baseSel.labels, ...partnerSel.labels },
@@ -384,13 +374,9 @@ export function runOriginFigureApply(
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     ...ORIGIN_FIGURE_AXIS,
-    xLim: [fig.x_from, fig.x_to],
-    yLim: [fig.y_from, fig.y_to],
-    xStep: fig.x_step ?? null,
-    yStep: fig.y_step ?? null,
     xScale: scaleFromLog(fig.x_log),
     yScale: scaleFromLog(fig.y_log),
-    ...originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt),
+    ...originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt)),
     xAxisLabel: fig.x_title ?? "",
     yAxisLabel: fig.y_title ?? "",
     // Pin the figure's decoded floating text; REPLACE, never stack.
