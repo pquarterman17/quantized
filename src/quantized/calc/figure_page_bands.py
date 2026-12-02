@@ -38,117 +38,213 @@ BAND_FLOOR = 0.65
 BAND_STEP = 0.05
 MIN_BAND_PX = 6.0
 GLYPH_EM = 0.58
-SCREEN_K = 1.5
+MIN_TITLE_CHARS = 6
+DROP_TICKS = 1
+DROP_TITLE = 2
+SCREEN_K = 1.75
 EXPORT_K = 1.0
 MARKER_FLOOR = 0.5
 MARKER_REF_PX = 288.0  # 3 in
 _PX_PER_IN = 96.0
 
 Rect = tuple[float, float, float, float]  # left, top, width, height
+Out = tuple[float, float, float, float]  # l, t, r, b
+RectsAt = Callable[[list[Out]], "list[Rect] | None"]
 
 
 @dataclass(frozen=True)
 class Frame:
-    """One panel at scale 1: its plot-area rect, the measured bands (l, t, r, b), and how they
-    split."""
+    """One panel at scale 1: the measured bands (l, t, r, b), how they split into tick labels and
+    title, and the
+    titles' lengths (px along their axis) and font sizes (px)."""
 
-    rect: Rect
     inset: bool
-    out: tuple[float, float, float, float]
+    out: Out
     x_tick: float
     y_tick: float
-    y_title_len: float
     x_title_len: float = 0.0
+    y_title_len: float = 0.0
+    x_title_px: float = 14.0
+    y_title_px: float = 14.0
 
 
 @dataclass(frozen=True)
 class BandPlan:
     scale: float
-    x_level: tuple[int, ...]
-    y_level: tuple[int, ...]
+    x_drop: tuple[int, ...]
+    y_drop: tuple[int, ...]
+    x_chars: tuple[int | None, ...]
+    y_chars: tuple[int | None, ...]
 
 
-def quantise(s: float) -> float:
-    return max(BAND_FLOOR, math.floor(s / BAND_STEP + 1e-9) * BAND_STEP)
+def band_ratio(s: float, k: float = EXPORT_K) -> float:
+    return float(s**k)
 
 
-def pair_plan(gap: float, tick: float, title: float, k: float = EXPORT_K) -> tuple[float, int]:
-    """(scale, level) for ONE pair: ``gap`` px must hold a band of ``tick`` + ``title`` px."""
-    total = tick + title
-    if total <= 0 or gap >= total:
-        return 1.0, 0
-    fit = (max(gap, 0.0) / total) ** (1.0 / k)
-    if fit >= BAND_FLOOR:
-        return fit, 0
-    return BAND_FLOOR, 1 if gap >= title * BAND_FLOOR**k else 2
+def scaled_outs(
+    frames: Sequence[Frame], s: float, x_drop: Sequence[int], y_drop: Sequence[int], k: float
+) -> list[Out]:
+    """The bands as drawn at scale ``s`` with these drops (tick labels and title shrink by the
+    band ratio, a
+    dropped part takes no room, the top padding does not scale)."""
+    r = band_ratio(s, k)
+
+    def part(total: float, tick: float, drop: int) -> float:
+        return (
+            total
+            * r
+            * ((0.0 if drop & DROP_TICKS else tick) + (0.0 if drop & DROP_TITLE else 1 - tick))
+        )
+
+    return [
+        (
+            part(f.out[0], f.y_tick, y_drop[i]),
+            f.out[1],
+            f.out[2] * r,
+            part(f.out[3], f.x_tick, x_drop[i]),
+        )
+        for i, f in enumerate(frames)
+    ]
 
 
 def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
     return min(a1, b1) - max(a0, b0)
 
 
-def framed_band_plan(frames: Sequence[Frame], k: float = EXPORT_K) -> BandPlan | None:
-    """The plan for a page, or ``None`` when every gap already holds the bands that must fit in
-    it."""
-    n = len(frames)
-    x_level = [0] * n
-    y_level = [0] * n
-    scale = 1.0
-    tiled = [i for i in range(n) if not frames[i].inset]
+@dataclass
+class _Fit:
+    bands: list[tuple[str, int]]
+    titles: list[tuple[str, int]]
+    rects: list[Rect]
+    out: list[Out]
+
+
+def _evaluate(
+    frames: Sequence[Frame],
+    rects_at: RectsAt,
+    s: float,
+    x_drop: list[int],
+    y_drop: list[int],
+    k: float,
+) -> _Fit | None:
+    out = scaled_outs(frames, s, x_drop, y_drop, k)
+    rects = rects_at(out)
+    if rects is None:
+        return None
+    tiled = [i for i in range(len(frames)) if not frames[i].inset]
+    bands: list[tuple[str, int]] = []
+    titles: list[tuple[str, int]] = []
+
+    def length(i: int, axis: str) -> float:
+        drop = (x_drop if axis == "x" else y_drop)[i]
+        raw = frames[i].x_title_len if axis == "x" else frames[i].y_title_len
+        return 0.0 if drop & DROP_TITLE else raw * s
+
     for i in tiled:
-        a = frames[i]
-        al, at, aw, ah = a.rect
+        al, at, aw, ah = rects[i]
         ar, ab = al + aw, at + ah
         below = right = -1
         for j in tiled:
             if j == i:
                 continue
-            bl, bt, bw, bh = frames[j].rect
-            if (
-                bt >= ab - 1
-                and _overlap(al, ar, bl, bl + bw) > 0.5 * min(aw, bw)
-                and (below < 0 or bt < frames[below].rect[1])
-            ):
-                below = j
-            if (
-                bl >= ar - 1
-                and _overlap(at, ab, bt, bt + bh) > 0.5 * min(ah, bh)
-                and (right < 0 or bl < frames[right].rect[0])
-            ):
-                right = j
-        if below >= 0 and a.out[3] > MIN_BAND_PX:
-            gap = frames[below].rect[1] - ab
-            s, lv = pair_plan(gap, a.out[3] * a.x_tick, a.out[3] * (1 - a.x_tick), k)
-            scale = min(scale, s)
-            x_level[i] = max(x_level[i], lv)
-        if right >= 0 and frames[right].out[0] > MIN_BAND_PX:
-            b = frames[right]
-            gap = b.rect[0] - ar
-            own = b.out[0]
-            s, lv = pair_plan(gap, a.out[2] + own * b.y_tick, own * (1 - b.y_tick), k)
-            scale = min(scale, s)
-            y_level[right] = max(y_level[right], lv)
-        if right >= 0 and a.x_title_len > 0 and frames[right].x_title_len > 0:
-            b = frames[right]
-            dist = b.rect[0] + b.rect[2] / 2 - (al + aw / 2)
-            total = a.x_title_len + b.x_title_len
-            if total > 2 * dist:
-                need = 2 * dist / total
-                scale = min(scale, need)
-                if need < BAND_FLOOR:
-                    x_level[i if a.x_title_len >= b.x_title_len else right] = 2
-        if below >= 0 and a.y_title_len > 0 and frames[below].y_title_len > 0:
-            b = frames[below]
-            dist = b.rect[1] + b.rect[3] / 2 - (at + ah / 2)
-            total = a.y_title_len + b.y_title_len
-            if total > 2 * dist:
-                need = 2 * dist / total
-                scale = min(scale, need)
-                if need < BAND_FLOOR:
-                    y_level[i if a.y_title_len >= b.y_title_len else below] = 2
-    if scale >= 1.0 and not any(x_level) and not any(y_level):
+            bl, bt, bw, bh = rects[j]
+            if bt >= ab - 1 and _overlap(al, ar, bl, bl + bw) > 0.5 * min(aw, bw):
+                if below < 0 or bt < rects[below][1]:
+                    below = j
+            if bl >= ar - 1 and _overlap(at, ab, bt, bt + bh) > 0.5 * min(ah, bh):
+                if right < 0 or bl < rects[right][0]:
+                    right = j
+        if below >= 0 and frames[i].out[3] > MIN_BAND_PX and rects[below][1] - ab + 0.5 < out[i][3]:
+            bands.append(("x", i))
+        if (
+            right >= 0
+            and frames[right].out[0] > MIN_BAND_PX
+            and rects[right][0] - ar + 0.5 < out[right][0] + out[i][2]
+        ):
+            bands.append(("y", right))
+        if right >= 0 and length(i, "x") > 0 and length(right, "x") > 0:
+            dist = rects[right][0] + rects[right][2] / 2 - (al + aw / 2)
+            if length(i, "x") + length(right, "x") > 2 * dist:
+                titles.append(("x", i if length(i, "x") >= length(right, "x") else right))
+        if below >= 0 and length(i, "y") > 0 and length(below, "y") > 0:
+            dist = rects[below][1] + rects[below][3] / 2 - (at + ah / 2)
+            if length(i, "y") + length(below, "y") > 2 * dist:
+                titles.append(("y", i if length(i, "y") >= length(below, "y") else below))
+    return _Fit(bands, titles, rects, out)
+
+
+def framed_band_plan(
+    frames: Sequence[Frame], rects_at: RectsAt, k: float = EXPORT_K, clip: bool = False
+) -> BandPlan | None:
+    """The plan for a page, or ``None`` when every gap holds its bands and every title fits its
+    space.
+
+    The LARGEST scale step (down from 1, never under ``BAND_FLOOR``) at which every pair fits in
+    the layout AT
+    THAT scale; only if the floor still fails, tick labels are dropped first and then titles, from
+    the floor's own
+    layout. ``clip`` shortens a title that outgrows its own panel (the screen's canvas clips a
+    title; matplotlib
+    does not, so the export passes False). ``rects_at`` maps the scaled bands to the frame rects:
+    the export's are
+    fixed in inches (the page rect), so its layout does not grow with the bands."""
+    n = len(frames)
+    x_drop = [0] * n
+    y_drop = [0] * n
+    scale = 1.0
+    fit = _evaluate(frames, rects_at, 1.0, x_drop, y_drop, k)
+    if fit is None:
         return None
-    return BandPlan(quantise(scale), tuple(x_level), tuple(y_level))
+    while (fit.bands or fit.titles) and scale > BAND_FLOOR + 1e-9:
+        scale = max(BAND_FLOOR, round(scale - BAND_STEP, 2))
+        fit = _evaluate(frames, rects_at, scale, x_drop, y_drop, k)
+        assert fit is not None
+    for _ in range(8):
+        if not (fit.bands or fit.titles):
+            break
+        nx, ny = list(x_drop), list(y_drop)
+        for axis, i in fit.bands:
+            d = nx if axis == "x" else ny
+            d[i] |= DROP_TITLE if d[i] & DROP_TICKS else DROP_TICKS
+        for axis, i in fit.titles:
+            (nx if axis == "x" else ny)[i] |= DROP_TITLE
+        if nx == x_drop and ny == y_drop:
+            break
+        x_drop, y_drop = nx, ny
+        fit = _evaluate(frames, rects_at, scale, x_drop, y_drop, k)
+        assert fit is not None
+    x_chars: list[int | None] = [None] * n
+    y_chars: list[int | None] = [None] * n
+    if clip:
+        for i, f in enumerate(frames):
+            if f.inset:
+                continue
+            left, top, width, height = fit.rects[i]
+            o = fit.out[i]
+            for axis in ("x", "y"):
+                total = f.x_title_len if axis == "x" else f.y_title_len
+                px = f.x_title_px if axis == "x" else f.y_title_px
+                drops = x_drop if axis == "x" else y_drop
+                if total <= 0 or drops[i] & DROP_TITLE:
+                    continue
+                avail = (width + o[0] + o[2] if axis == "x" else height + o[1] + o[3]) - 6
+                if total * scale <= avail:
+                    continue
+                chars = math.floor(avail / (GLYPH_EM * px * scale))
+                if chars < MIN_TITLE_CHARS:
+                    drops[i] |= DROP_TITLE
+                else:
+                    (x_chars if axis == "x" else y_chars)[i] = chars
+    changed = (
+        scale < 1.0
+        or any(x_drop)
+        or any(y_drop)
+        or any(c is not None for c in x_chars)
+        or any(c is not None for c in y_chars)
+    )
+    if not changed:
+        return None
+    return BandPlan(scale, tuple(x_drop), tuple(y_drop), tuple(x_chars), tuple(y_chars))
 
 
 def marker_scale(width: float, height: float) -> float:
@@ -176,11 +272,22 @@ def remember_axes(fig: Any, axes: Sequence[Any], ordered: Sequence[Any]) -> None
     fig.qz_page_axes = (list(axes), insets)
 
 
+def ellipsize(text: str, chars: int) -> str:
+    """``text`` cut to ``chars`` characters, the last an ellipsis (what the screen's
+    ``clipAxisTitle`` writes)."""
+    return text if len(text) <= chars else text[: max(0, chars - 1)] + "…"
+
+
 def scale_axes(
-    ax: Any, s: float, x_level: int, y_level: int, frame_px: tuple[float, float], inset: bool
+    ax: Any,
+    s: float,
+    x: tuple[int, int | None],
+    y: tuple[int, int | None],
+    frame_px: tuple[float, float],
 ) -> None:
-    """Shrink one panel's texts and markers: ``s`` for the page scale, the panel's own size for
-    the markers."""
+    """Shrink one panel's texts and markers: ``s`` for the page scale, the panel's own size for the
+    markers. ``x`` and ``y`` are what each axis drops (``DROP_*`` bits) and the most characters its
+    title may keep (None = all of it)."""
     m = marker_scale(*frame_px) * (s if s < 1.0 else 1.0)
     if m < 1.0:
         for line in ax.get_lines():
@@ -190,41 +297,41 @@ def scale_axes(
             sizes: Any = getattr(coll, "get_sizes", lambda: [])()
             if len(sizes):
                 coll.set_sizes([float(v) * m * m for v in sizes])
-    if s >= 1.0 and not x_level and not y_level:
+    if s >= 1.0 and not x[0] and not y[0] and x[1] is None and y[1] is None:
         return
-    for axis, level in ((ax.xaxis, x_level), (ax.yaxis, y_level)):
+    for axis, (drop, chars) in ((ax.xaxis, x), (ax.yaxis, y)):
         which = "x" if axis is ax.xaxis else "y"
-        ticks = axis.get_ticklabels()
-        size = float(ticks[0].get_fontsize()) if ticks else 8.0
-        ax.tick_params(
-            axis=which,
-            labelsize=size * s,
-            length=axis.get_majorticklines()[0].get_markersize() * s
-            if axis.get_majorticklines()
-            else 3.0,
-            pad=3.5 * s,
-        )
-        axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
-        axis.labelpad = float(axis.labelpad) * s
-        if level >= 1:
+        if s < 1.0:
+            ticks = axis.get_ticklabels()
+            size = float(ticks[0].get_fontsize()) if ticks else 8.0
+            lines = axis.get_majorticklines()
+            ax.tick_params(
+                axis=which,
+                labelsize=size * s,
+                length=lines[0].get_markersize() * s if lines else 3.0,
+                pad=3.5 * s,
+            )
+            axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
+            axis.labelpad = float(axis.labelpad) * s
+        if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
-        if level >= 2:
+        if drop & DROP_TITLE:
             axis.label.set_text("")
+        elif chars is not None:
+            axis.label.set_text(ellipsize(axis.label.get_text(), chars))
 
 
-def _measure(
-    fig: Any, w_in: float, h_in: float, rects: Sequence[Rect | None]
-) -> list[Frame] | None:
+def _measure(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[Rect]] | None:
+    """The page's panels at scale 1 as the rule sees them (bands measured with matplotlib's
+    renderer)."""
     held = getattr(fig, "qz_page_axes", None)
-    if held is None:
+    if held is None or any(r is None for r in rects):
         return None
     axes, insets = held
     renderer = fig.canvas.get_renderer()
     to_px = _PX_PER_IN / fig.dpi
     frames: list[Frame] = []
-    for ax, inset, rect in zip(axes, insets, rects, strict=True):
-        if rect is None:
-            return None
+    for ax, inset in zip(axes, insets, strict=True):
         bb = ax.get_window_extent(renderer)
         xb = ax.xaxis.get_tightbbox(renderer)
         yb = ax.yaxis.get_tightbbox(renderer)
@@ -232,30 +339,24 @@ def _measure(
         ol = max(0.0, (bb.x0 - yb.x0) * to_px) if yb is not None else 0.0
         xl = ax.xaxis.label
         yl = ax.yaxis.label
-        xt = (
-            (xl.get_window_extent(renderer).height + ax.xaxis.labelpad * fig.dpi / 72.0) * to_px
-            if xl.get_text()
-            else 0.0
-        )
-        yt = (
-            (yl.get_window_extent(renderer).width + ax.yaxis.labelpad * fig.dpi / 72.0) * to_px
-            if yl.get_text()
-            else 0.0
-        )
-        ylen = yl.get_window_extent(renderer).height * to_px if yl.get_text() else 0.0
-        xlen = xl.get_window_extent(renderer).width * to_px if xl.get_text() else 0.0
+        pad = fig.dpi / 72.0
+        xe = xl.get_window_extent(renderer) if xl.get_text() else None
+        ye = yl.get_window_extent(renderer) if yl.get_text() else None
+        xt = (xe.height + ax.xaxis.labelpad * pad) * to_px if xe is not None else 0.0
+        yt = (ye.width + ax.yaxis.labelpad * pad) * to_px if ye is not None else 0.0
         frames.append(
             Frame(
-                rect=rect,
                 inset=inset,
                 out=(ol, 0.0, 0.0, ob),
                 x_tick=1.0 - min(1.0, xt / ob) if ob > 0 else 1.0,
                 y_tick=1.0 - min(1.0, yt / ol) if ol > 0 else 1.0,
-                y_title_len=ylen,
-                x_title_len=xlen,
+                x_title_len=xe.width * to_px if xe is not None else 0.0,
+                y_title_len=ye.height * to_px if ye is not None else 0.0,
+                x_title_px=float(xl.get_fontsize()) * _PX_PER_IN / 72.0,
+                y_title_px=float(yl.get_fontsize()) * _PX_PER_IN / 72.0,
             )
         )
-    return frames
+    return frames, [r for r in rects if r is not None]
 
 
 def scale_page_axes(
@@ -266,18 +367,20 @@ def scale_page_axes(
     assert page_rect is not None
     frame_px = (page_rect[2] * w_in * _PX_PER_IN, page_rect[3] * h_in * _PX_PER_IN)
     if plan is None:
-        scale_axes(ax, 1.0, 0, 0, frame_px, False)
+        scale_axes(ax, 1.0, (0, None), (0, None), frame_px)
     else:
-        scale_axes(ax, plan.scale, plan.x_level[idx], plan.y_level[idx], frame_px, False)
+        x = (plan.x_drop[idx], plan.x_chars[idx])
+        y = (plan.y_drop[idx], plan.y_chars[idx])
+        scale_axes(ax, plan.scale, x, y, frame_px)
 
 
 def settle_page_figure(
     fig: Any, rebuild: Callable[..., Any], ordered: Sequence[Any], w_in: float, h_in: float
 ) -> Any:
-    """``fig`` itself when its gaps hold their bands (or it is not a free-placement page), else
-    the figure
-    ``rebuild(bands=plan)`` draws at the plan's scale. ``ordered`` are the page's panels in axes
-    order."""
+    """``fig`` itself when its gaps hold their bands (or it is not a free-placement page), else the
+    figure ``rebuild(bands=plan)`` draws at the plan's scale. ``ordered`` are the page's panels in
+    axes order. The frame rects are the page rects, fixed in inches: unlike the screen, the layout
+    does not grow when the bands shrink, so the rule's layout is constant here."""
     px = _PX_PER_IN
     rects: list[Rect | None] = [
         None
@@ -290,6 +393,9 @@ def settle_page_figure(
         )
         for p in ordered
     ]
-    frames = _measure(fig, w_in, h_in, rects)
-    plan = framed_band_plan(frames) if frames else None
+    measured = _measure(fig, rects)
+    if measured is None:
+        return fig
+    frames, fixed = measured
+    plan = framed_band_plan(frames, lambda _out: fixed)
     return rebuild(bands=plan) if plan else fig

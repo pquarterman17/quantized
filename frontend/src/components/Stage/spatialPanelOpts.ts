@@ -110,8 +110,10 @@ export function spatialPanelOpts(
   if (legendEntries.length > 0 || p.legendTitle) {
     opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin(".qzk-spatial-panel")];
   }
-  // The page's band scale: smaller bands, fonts and (past the floor) dropped tick labels or titles.
-  if (band) scalePanelAxes(opts, band.scale, band.xLevel[i] ?? 0, band.yLevel[i] ?? 0);
+  // The page's band scale: smaller bands and fonts, and (past the floor) dropped tick labels or titles, or a shortened title.
+  if (band) {
+    scalePanelAxes(opts, band.scale, { drop: band.xDrop[i] ?? 0, chars: band.xChars[i] ?? null }, { drop: band.yDrop[i] ?? 0, chars: band.yChars[i] ?? null });
+  }
   // Item B: blank x tick values + title on every panel with a flush
   // shared-x neighbor directly below it (only the run's bottom panel
   // keeps them) — same idiom the plain per-channel stack mode already

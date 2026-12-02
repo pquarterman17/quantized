@@ -4,28 +4,41 @@
 //
 // A decoded Origin frame is the PLOT area; tick labels and axis titles sit OUTSIDE it, in the gap to the next
 // frame. The bands are fixed (in px on screen, in points in the export), so when a window is narrow or the page
-// small, a gap is smaller than the bands that must fit in it and the texts land on each other. The rule: shrink
-// the bands, the tick fonts, the title fonts and the markers TOGETHER by one scale `s` (never below
-// `BAND_FLOOR`, the smallest readable size). Below the floor, drop the tick labels of the offending axis first,
-// then its title: two texts are never drawn over each other. A page whose gaps already hold its bands gets
-// `null` (nothing changes), which also covers every single-panel figure.
+// small, a gap is smaller than the bands that must fit in it and the texts land on each other. The rule:
+//   1. Shrink the bands, the tick fonts, the title fonts and the markers TOGETHER by one scale `s`. Choose the
+//      LARGEST step of `BAND_STEP` (down from 1, never below `BAND_FLOOR`, the smallest readable size) at which
+//      every pair fits in the layout AT THAT scale: shrinking the bands also grows the frames and their gaps (the
+//      stage fits frames plus bands), so a gap measured at scale 1 would drop labels for a layout that no longer
+//      exists. `rectsAt` is the layout formula, so the screen's placement and this search never disagree.
+//   2. Only if the floor still fails, drop what does not fit, from the floor's own layout: the TICK LABELS of the
+//      offending axis first, then its title. A title that does not fit its own space is shortened with an ellipsis
+//      (as `clipAxisTitle` does), or dropped when fewer than `MIN_TITLE_CHARS` would remain: two texts are never
+//      drawn over each other and a text is never cut by the edge.
+// A page whose gaps already hold its bands and whose titles fit gets `null` (nothing changes), which also covers
+// every single-panel figure. The export's frame rects are fixed in inches (the page rect), so its `rectsAt` is
+// constant: it has no layout-grows-with-the-bands dependency.
 //
 // Units are CSS px; the export converts inches at 96 per inch, so the same numbers decide both sides.
 import type { PixelRect } from "./panelLayout";
 
 /** Smallest scale at which text stays readable: a 12 px tick -> 7.8 px, a 14 px title -> 9.1 px. */
 export const BAND_FLOOR = 0.65;
-/** `s` is quantised to this step, so a window drag does not rebuild every panel on every pixel. */
+/** `s` moves in steps of this, so a window drag does not rebuild every panel on every pixel. */
 export const BAND_STEP = 0.05;
 /** An axis band narrower than this holds no text (a suppressed shared axis, an unused side): it never collides. */
 export const MIN_BAND_PX = 6;
 /** Average glyph width, as a fraction of the font size, for sizing a title without measuring it. */
 export const GLYPH_EM = 0.58;
+/** A shortened title keeps at least this many characters (ellipsis included), or it is dropped. */
+export const MIN_TITLE_CHARS = 6;
+/** What an axis drops, as bits: its tick labels first, then (with them) its title. */
+export const DROP_TICKS = 1;
+export const DROP_TITLE = 2;
 
 /** How a band shrinks with the text: bands carry slack the text does not need, so they shrink faster than the
- *  text (`s ** k`, k > 1). uPlot's default bands are generous (k = 1.5); a matplotlib band is the text plus its
+ *  text (`s ** k`, k > 1). uPlot's default bands are generous (k = 1.75: a 12 px tick band is 54 px for text that needs about 30); a matplotlib band is the text plus its
  *  pads, with no slack (k = 1). The two sides pass their own k and share everything else. */
-export const SCREEN_K = 1.5;
+export const SCREEN_K = 1.75;
 export const EXPORT_K = 1;
 export const bandRatio = (s: number, k: number = SCREEN_K): number => s ** k;
 
@@ -38,8 +51,6 @@ export interface Outsets4 {
 
 /** One panel as the rule sees it, at scale 1. */
 export interface BandFrame {
-  /** The plot-area (frame) rect. */
-  rect: PixelRect;
   /** An inset sits inside its parent and has its own compact bands: never a neighbour. */
   inset: boolean;
   /** The measured axis bands around the frame. */
@@ -47,103 +58,155 @@ export interface BandFrame {
   /** The share (0..1) of the x band (bottom) and of the y band (left) that is tick labels; the rest is the title. */
   xTick: number;
   yTick: number;
-  /** The y title's length along the frame at scale 1 (0 = no title). */
-  yTitleLen: number;
-  /** The x title's length along the frame at scale 1 (0 = no title). */
+  /** The x and y titles' lengths along their axis at scale 1, and the title font size (0 length = no title). */
   xTitleLen: number;
+  yTitleLen: number;
+  xTitlePx: number;
+  yTitlePx: number;
 }
 
 export interface BandPlan {
-  /** The one scale for fonts, bands and markers, in [BAND_FLOOR, 1). */
+  /** The one scale for fonts, bands and markers, in [BAND_FLOOR, 1]. */
   scale: number;
-  /** Per panel, the x axis (bottom) and y axis (left): 0 = whole, 1 = tick labels dropped, 2 = title dropped too. */
-  xLevel: number[];
-  yLevel: number[];
+  /** Per panel, what its x axis (bottom) and y axis (left) drop: `DROP_TICKS` and/or `DROP_TITLE`. */
+  xDrop: number[];
+  yDrop: number[];
+  /** Per panel, the most characters (ellipsis included) its x / y title may keep; null = the whole title. */
+  xChars: (number | null)[];
+  yChars: (number | null)[];
 }
 
-export function samePlan(a: BandPlan | null, b: BandPlan | null): boolean {
-  return a === b || (!!a && !!b && a.scale === b.scale && a.xLevel.join() === b.xLevel.join() && a.yLevel.join() === b.yLevel.join());
-}
+/** The frame rects for these (scaled) bands, or null when the frames are untrusted. */
+export type RectsAt = (out: Outsets4[]) => PixelRect[] | null;
 
-export const quantise = (s: number): number => Math.max(BAND_FLOOR, Math.floor(s / BAND_STEP + 1e-9) * BAND_STEP);
-
-/** The scale and drop level for ONE pair: `gap` px must hold a band whose tick part is `tick` and title part `title`. */
-export function pairPlan(gap: number, tick: number, title: number, k: number = SCREEN_K): { scale: number; level: number } {
-  const total = tick + title;
-  if (total <= 0 || gap >= total) return { scale: 1, level: 0 };
-  const fit = (Math.max(gap, 0) / total) ** (1 / k);
-  if (fit >= BAND_FLOOR) return { scale: fit, level: 0 };
-  const r = bandRatio(BAND_FLOOR, k);
-  return { scale: BAND_FLOOR, level: gap >= title * r ? 1 : 2 };
-}
-
+const round2 = (v: number): number => Math.round(v * 100) / 100;
 const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math.min(a1, b1) - Math.max(a0, b0);
 
-/** The plan for a page, or null when every gap already holds the bands that must fit in it. */
-export function framedBandPlan(frames: readonly BandFrame[], k: number = SCREEN_K): BandPlan | null {
-  const n = frames.length;
-  const xLevel: number[] = new Array(n).fill(0);
-  const yLevel: number[] = new Array(n).fill(0);
-  let scale = 1;
+/** The bands as drawn at scale `s` with these drops: tick labels and title shrink by the band ratio; a dropped
+ *  part takes no room. The top padding does not scale. */
+export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number): Outsets4[] {
+  const r = bandRatio(s, k);
+  const part = (total: number, tick: number, drop: number): number =>
+    total * r * ((drop & DROP_TICKS ? 0 : tick) + (drop & DROP_TITLE ? 0 : 1 - tick));
+  return frames.map((f, i) => ({
+    l: part(f.out.l, f.yTick, yDrop[i] ?? 0),
+    t: f.out.t,
+    r: f.out.r * r,
+    b: part(f.out.b, f.xTick, xDrop[i] ?? 0),
+  }));
+}
+
+interface Fit {
+  /** The pairs that collide (band against gap), as [panel to drop from, axis]. */
+  bands: { axis: "x" | "y"; i: number }[];
+  /** The titles that collide, as the panel holding the LONGER one. */
+  titles: { axis: "x" | "y"; i: number }[];
+  rects: PixelRect[];
+  out: Outsets4[];
+}
+
+function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number): Fit | null {
+  const out = scaledOuts(frames, s, xDrop, yDrop, k);
+  const rects = rectsAt(out);
+  if (!rects) return null;
   const tiled = frames.map((_, i) => i).filter((i) => !frames[i].inset);
+  const bands: Fit["bands"] = [];
+  const titles: Fit["titles"] = [];
+  const len = (i: number, axis: "x" | "y") => ((axis === "x" ? xDrop : yDrop)[i] & DROP_TITLE ? 0 : (axis === "x" ? frames[i].xTitleLen : frames[i].yTitleLen) * s);
   for (const i of tiled) {
-    const a = frames[i];
-    const ar = { r: a.rect.left + a.rect.width, b: a.rect.top + a.rect.height };
+    const a = rects[i];
+    const ar = a.left + a.width;
+    const ab = a.top + a.height;
     // The nearest frame BELOW whose columns overlap, and the nearest RIGHT whose rows overlap.
     let below = -1;
     let right = -1;
     for (const j of tiled) {
       if (j === i) continue;
-      const b = frames[j];
-      if (b.rect.top >= ar.b - 1 && overlap(a.rect.left, ar.r, b.rect.left, b.rect.left + b.rect.width) > 0.5 * Math.min(a.rect.width, b.rect.width)
-        && (below < 0 || b.rect.top < frames[below].rect.top)) below = j;
-      if (b.rect.left >= ar.r - 1 && overlap(a.rect.top, ar.b, b.rect.top, b.rect.top + b.rect.height) > 0.5 * Math.min(a.rect.height, b.rect.height)
-        && (right < 0 || b.rect.left < frames[right].rect.left)) right = j;
+      const b = rects[j];
+      if (b.top >= ab - 1 && overlap(a.left, ar, b.left, b.left + b.width) > 0.5 * Math.min(a.width, b.width) && (below < 0 || b.top < rects[below].top)) below = j;
+      if (b.left >= ar - 1 && overlap(a.top, ab, b.top, b.top + b.height) > 0.5 * Math.min(a.height, b.height) && (right < 0 || b.left < rects[right].left)) right = j;
     }
-    if (below >= 0 && a.out.b > MIN_BAND_PX) {
-      const gap = frames[below].rect.top - ar.b;
-      const p = pairPlan(gap, a.out.b * a.xTick, a.out.b * (1 - a.xTick), k);
-      scale = Math.min(scale, p.scale);
-      xLevel[i] = Math.max(xLevel[i], p.level);
+    if (below >= 0 && frames[i].out.b > MIN_BAND_PX && rects[below].top - ab + 0.5 < out[i].b) bands.push({ axis: "x", i });
+    if (right >= 0 && frames[right].out.l > MIN_BAND_PX && rects[right].left - ar + 0.5 < out[right].l + out[i].r) bands.push({ axis: "y", i: right });
+    // Two x titles in one row (y titles in one column) are centred on their own frames: they collide when their
+    // lengths overlap.
+    if (right >= 0 && len(i, "x") > 0 && len(right, "x") > 0) {
+      const dist = rects[right].left + rects[right].width / 2 - (a.left + a.width / 2);
+      if (len(i, "x") + len(right, "x") > 2 * dist) titles.push({ axis: "x", i: len(i, "x") >= len(right, "x") ? i : right });
     }
-    if (right >= 0 && frames[right].out.l > MIN_BAND_PX) {
-      const b = frames[right];
-      const gap = b.rect.left - ar.r;
-      const own = frames[right].out.l;
-      const p = pairPlan(gap, a.out.r + own * b.yTick, own * (1 - b.yTick), k);
-      scale = Math.min(scale, p.scale);
-      yLevel[right] = Math.max(yLevel[right], p.level);
-    }
-    // Two x titles in one row are centred under their own frames: they collide when their lengths overlap.
-    if (right >= 0 && a.xTitleLen > 0 && frames[right].xTitleLen > 0) {
-      const b = frames[right];
-      const dist = b.rect.left + b.rect.width / 2 - (a.rect.left + a.rect.width / 2);
-      const len = a.xTitleLen + b.xTitleLen;
-      if (len > 2 * dist) {
-        const need = (2 * dist) / len;
-        scale = Math.min(scale, need);
-        if (need < BAND_FLOOR) xLevel[a.xTitleLen >= b.xTitleLen ? i : right] = 2;
-      }
-    }
-    // Two y titles in one column are centred on their own frames: they collide when their lengths overlap.
-    if (below >= 0 && a.yTitleLen > 0 && frames[below].yTitleLen > 0) {
-      const b = frames[below];
-      const dist = b.rect.top + b.rect.height / 2 - (a.rect.top + a.rect.height / 2);
-      const len = a.yTitleLen + b.yTitleLen;
-      if (len > 2 * dist) {
-        const need = (2 * dist) / len;
-        scale = Math.min(scale, need);
-        if (need < BAND_FLOOR) yLevel[a.yTitleLen >= b.yTitleLen ? i : below] = 2;
-      }
+    if (below >= 0 && len(i, "y") > 0 && len(below, "y") > 0) {
+      const dist = rects[below].top + rects[below].height / 2 - (a.top + a.height / 2);
+      if (len(i, "y") + len(below, "y") > 2 * dist) titles.push({ axis: "y", i: len(i, "y") >= len(below, "y") ? i : below });
     }
   }
-  if (scale >= 1 && !xLevel.some((v) => v) && !yLevel.some((v) => v)) return null;
-  return { scale: quantise(scale), xLevel, yLevel };
+  return { bands, titles, rects, out };
+}
+
+/** The plan for a page, or null when every gap holds its bands and every title fits its space. `clip` is whether a
+ *  title that outgrows its own panel is shortened (uPlot clips a title at its canvas; matplotlib does not). */
+export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k: number = SCREEN_K, clip = true): BandPlan | null {
+  const n = frames.length;
+  const none = () => new Array<number>(n).fill(0);
+  let xDrop = none();
+  let yDrop = none();
+  let scale = 1;
+  let fit = evaluate(frames, rectsAt, 1, xDrop, yDrop, k);
+  if (!fit) return null;
+  // 1. the largest scale at which every pair fits in the layout AT THAT scale
+  while ((fit.bands.length || fit.titles.length) && scale > BAND_FLOOR + 1e-9) {
+    scale = Math.max(BAND_FLOOR, round2(scale - BAND_STEP));
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k)!;
+  }
+  // 2. the floor still fails: drop from the floor's own layout, tick labels before titles
+  for (let pass = 0; pass < 8 && (fit.bands.length || fit.titles.length); pass++) {
+    const nx = xDrop.slice();
+    const ny = yDrop.slice();
+    for (const b of fit.bands) {
+      const d = b.axis === "x" ? nx : ny;
+      d[b.i] |= d[b.i] & DROP_TICKS ? DROP_TITLE : DROP_TICKS;
+    }
+    for (const t of fit.titles) (t.axis === "x" ? nx : ny)[t.i] |= DROP_TITLE;
+    if (nx.join() === xDrop.join() && ny.join() === yDrop.join()) break;
+    xDrop = nx;
+    yDrop = ny;
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k)!;
+  }
+  // 3. a title longer than its own panel: shortened, or dropped when too little would remain
+  const xChars: (number | null)[] = new Array(n).fill(null);
+  const yChars: (number | null)[] = new Array(n).fill(null);
+  if (clip) {
+    frames.forEach((f, i) => {
+      if (f.inset) return;
+      const r = fit!.rects[i];
+      const o = fit!.out[i];
+      const fits = (axis: "x" | "y") => {
+        const length = axis === "x" ? f.xTitleLen : f.yTitleLen;
+        const px = axis === "x" ? f.xTitlePx : f.yTitlePx;
+        const drop = (axis === "x" ? xDrop : yDrop)[i];
+        if (length <= 0 || drop & DROP_TITLE) return;
+        // the panel's canvas along the title, less a little air at both ends
+        const avail = (axis === "x" ? r.width + o.l + o.r : r.height + o.t + o.b) - 6;
+        if (length * scale <= avail) return;
+        const chars = Math.floor(avail / (GLYPH_EM * px * scale));
+        if (chars < MIN_TITLE_CHARS) (axis === "x" ? xDrop : yDrop)[i] |= DROP_TITLE;
+        else (axis === "x" ? xChars : yChars)[i] = chars;
+      };
+      fits("x");
+      fits("y");
+    });
+  }
+  const changed = scale < 1 || xDrop.some((v) => v) || yDrop.some((v) => v) || xChars.some((v) => v !== null) || yChars.some((v) => v !== null);
+  return changed ? { scale, xDrop, yDrop, xChars, yChars } : null;
+}
+
+export function samePlan(a: BandPlan | null, b: BandPlan | null): boolean {
+  const key = (p: BandPlan) => [p.scale, p.xDrop.join(), p.yDrop.join(), p.xChars.join(), p.yChars.join()].join("|");
+  return a === b || (!!a && !!b && key(a) === key(b));
 }
 
 /** The marker scale a panel's own size asks for: a marker is a fixed size on screen, but an export's panel is
- *  inches, and a 7 pt marker on a 3 in frame is three times the screen's share of it. `refPx` is the frame size
- *  (geometric mean of width and height) at which a marker keeps its full size. */
+ *  inches, and a 7 pt marker on a 3 in frame is three times the screen's share of it. `MARKER_REF_PX` is the frame
+ *  size (geometric mean of width and height) at which a marker keeps its full size. */
 export const MARKER_FLOOR = 0.5;
 export const MARKER_REF_PX = 288; // 3 in
 export function markerScale(width: number, height: number): number {
@@ -169,25 +232,37 @@ export function tickShare(axis: { size?: unknown; labelSize?: number } | undefin
   return size + title > 0 ? size / (size + title) : 1;
 }
 
-/** What the rule needs of a panel's built options: the tick share of each band and the y title's length. */
-export function panelBandInfo(opts: { axes?: unknown[] }): { xTick: number; yTick: number; yTitleLen: number; xTitleLen: number } {
+/** What the rule needs of a panel's built options: the tick share of each band and the titles' length and size. */
+export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx"> {
   const [x, y] = (opts.axes ?? []) as ({ size?: unknown; labelSize?: number; label?: string; labelFont?: unknown } | undefined)[];
-  const titlePx = px(y?.labelFont) ?? 14;
   const xTitlePx = px(x?.labelFont) ?? 14;
-  return { xTick: tickShare(x), yTick: tickShare(y), yTitleLen: (y?.label?.length ?? 0) * GLYPH_EM * titlePx, xTitleLen: (x?.label?.length ?? 0) * GLYPH_EM * xTitlePx };
+  const yTitlePx = px(y?.labelFont) ?? 14;
+  return {
+    xTick: tickShare(x),
+    yTick: tickShare(y),
+    xTitleLen: (x?.label?.length ?? 0) * GLYPH_EM * xTitlePx,
+    yTitleLen: (y?.label?.length ?? 0) * GLYPH_EM * yTitlePx,
+    xTitlePx,
+    yTitlePx,
+  };
 }
 
-/** One axis scaled by `s` at drop `level`; the pure part of `scalePanelAxes`. */
+/** `text` cut to `chars` characters, the last being an ellipsis (what `clipAxisTitle` writes). */
+export const ellipsize = (text: string, chars: number): string => (text.length <= chars ? text : `${text.slice(0, Math.max(0, chars - 1))}…`);
+
+/** One axis scaled by `s`, with what the plan drops from it and the longest title it may keep. */
 export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: number; labelSize?: number; font?: unknown; labelFont?: unknown; ticks?: { size?: number }; label?: string; values?: unknown }>(
   axis: A,
   s: number,
-  level: number,
+  drop: number,
+  chars: number | null = null,
+  k: number = SCREEN_K,
 ): A {
-  const r = bandRatio(s);
+  const r = bandRatio(s, k);
   const size = typeof axis.size === "number" ? axis.size : null;
   const out: A = { ...axis };
-  if (size !== null) out.size = level >= 1 ? 4 : Math.max(8, Math.round(size * r));
-  if (axis.labelSize != null) out.labelSize = level >= 2 ? 0 : Math.max(8, Math.round(axis.labelSize * r));
+  if (size !== null) out.size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(size * r));
+  if (axis.labelSize != null) out.labelSize = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(axis.labelSize * r));
   if (axis.gap != null) out.gap = Math.round(axis.gap * s);
   if (axis.labelGap != null) out.labelGap = Math.round(axis.labelGap * s);
   const font = scaleFont(axis.font, s);
@@ -195,14 +270,20 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, ...(axis.ticks.size != null ? { size: Math.round(axis.ticks.size * s) } : {}) };
-  if (level >= 1) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
-  if (level >= 2) out.label = undefined;
+  if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
+  if (drop & DROP_TITLE) out.label = undefined;
+  else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);
   return out;
 }
 
-/** `opts` with every axis scaled by the plan's scale; `xLevel`/`yLevel` are this panel's drop levels. */
-export function scalePanelAxes<O extends { axes?: unknown[] }>(opts: O, s: number, xLevel: number, yLevel: number): O {
-  if (!opts.axes || (s >= 1 && !xLevel && !yLevel)) return opts;
-  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? xLevel : yLevel));
+/** `opts` with every axis scaled by the plan's scale; the arguments are this panel's own drops and title limits. */
+export function scalePanelAxes<O extends { axes?: unknown[] }>(
+  opts: O,
+  s: number,
+  x: { drop: number; chars: number | null },
+  y: { drop: number; chars: number | null },
+): O {
+  if (!opts.axes || (s >= 1 && !x.drop && !y.drop && x.chars === null && y.chars === null)) return opts;
+  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? x.drop : y.drop, i === 0 ? x.chars : y.chars));
   return opts;
 }

@@ -1,149 +1,30 @@
 {
- "_doc": "Pins the band-scale rule of a framed multi-panel page: frontend/src/lib/panelBandScale.ts and src/quantized/calc/figure_page_bands.py both read these cases. Units are CSS px. Values are worked by hand in the comments of the two tests.",
+ "_doc": "The band-scale rule of a framed multi-panel page. frontend/src/lib/panelBandScale.ts and src/quantized/calc/figure_page_bands.py read these cases (tests/test_figure_page_bands.py, src/lib/panelBandScale.test.ts). Units are CSS px. 'fixed' layouts hold the frame rects; 'stage' lays the normalised frames letterboxed in a stage with the bands reserved around the outermost ones (the screen's framedRects). xDrop/yDrop are bits: 1 tick labels, 2 title.",
  "floor": 0.65,
- "pairs": [
-  {
-   "name": "roomy gap",
-   "k": 1.5,
-   "gap": 100,
-   "tick": 30,
-   "title": 20,
-   "scale": 1.0,
-   "level": 0
-  },
-  {
-   "name": "screen: gap 40 of 50",
-   "k": 1.5,
-   "gap": 40,
-   "tick": 30,
-   "title": 20,
-   "scale": 0.8618,
-   "level": 0
-  },
-  {
-   "name": "export: gap 40 of 50 shrinks linearly",
-   "k": 1.0,
-   "gap": 40,
-   "tick": 30,
-   "title": 20,
-   "scale": 0.8,
-   "level": 0
-  },
-  {
-   "name": "below the floor drops ticks",
-   "k": 1.5,
-   "gap": 25,
-   "tick": 30,
-   "title": 20,
-   "scale": 0.65,
-   "level": 1
-  },
-  {
-   "name": "no room even for the title drops it",
-   "k": 1.5,
-   "gap": 5,
-   "tick": 30,
-   "title": 20,
-   "scale": 0.65,
-   "level": 2
-  },
-  {
-   "name": "nothing to hold",
-   "k": 1.5,
-   "gap": 0,
-   "tick": 0,
-   "title": 0,
-   "scale": 1.0,
-   "level": 0
-  }
- ],
- "pairTol": 0.001,
- "pages": [
-  {
-   "name": "two stacked scatters, a tight gap",
-   "k": 1.5,
-   "frames": [
-    {
-     "rect": [
-      100,
-      50,
-      300,
-      100
-     ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      80
-     ],
-     "xTick": 0.6,
-     "yTick": 0.6,
-     "yTitleLen": 0,
-     "xTitleLen": 0
-    },
-    {
-     "rect": [
-      100,
-      210,
-      300,
-      100
-     ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      80
-     ],
-     "xTick": 0.6,
-     "yTick": 0.6,
-     "yTitleLen": 0,
-     "xTitleLen": 0
-    }
-   ],
-   "plan": {
-    "scale": 0.8,
-    "xLevel": [
-     0,
-     0
-    ],
-    "yLevel": [
-     0,
-     0
-    ]
-   }
-  },
+ "cases": [
   {
    "name": "roomy page is untouched",
-   "k": 1.5,
-   "frames": [
-    {
-     "rect": [
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
       100,
       50,
       300,
       100
      ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      80
-     ],
-     "xTick": 0.6,
-     "yTick": 0.6,
-     "yTitleLen": 0,
-     "xTitleLen": 0
-    },
-    {
-     "rect": [
+     [
       100,
       300,
       300,
       100
-     ],
+     ]
+    ]
+   },
+   "frames": [
+    {
      "inset": false,
      "out": [
       60,
@@ -153,78 +34,52 @@
      ],
      "xTick": 0.6,
      "yTick": 0.6,
+     "xTitleLen": 0,
      "yTitleLen": 0,
-     "xTitleLen": 0
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
     }
    ],
    "plan": null
   },
   {
-   "name": "side by side: the right panel's y band must fit",
-   "k": 1.0,
-   "frames": [
-    {
-     "rect": [
-      100,
-      50,
-      200,
-      100
-     ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      80
-     ],
-     "xTick": 0.6,
-     "yTick": 0.5,
-     "yTitleLen": 0,
-     "xTitleLen": 0
-    },
-    {
-     "rect": [
-      330,
-      50,
-      200,
-      100
-     ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      80
-     ],
-     "xTick": 0.6,
-     "yTick": 0.5,
-     "yTitleLen": 0,
-     "xTitleLen": 0
-    }
-   ],
-   "plan": {
-    "scale": 0.65,
-    "xLevel": [
-     0,
-     0
-    ],
-    "yLevel": [
-     0,
-     1
-    ]
-   }
-  },
-  {
-   "name": "an inset is never a neighbour",
-   "k": 1.5,
-   "frames": [
-    {
-     "rect": [
+   "name": "two stacked scatters, a tight gap: the largest step that fits",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
       100,
       50,
       300,
-      200
+      100
      ],
+     [
+      100,
+      205,
+      300,
+      100
+     ]
+    ]
+   },
+   "frames": [
+    {
      "inset": false,
      "out": [
       60,
@@ -234,16 +89,158 @@
      ],
      "xTick": 0.6,
      "yTick": 0.6,
+     "xTitleLen": 0,
      "yTitleLen": 0,
-     "xTitleLen": 0
+     "xTitlePx": 14,
+     "yTitlePx": 14
     },
     {
-     "rect": [
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 0.8,
+    "xDrop": [
+     0,
+     0
+    ],
+    "yDrop": [
+     0,
+     0
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "side by side at the floor: the right panel's tick labels go",
+   "k": 1.0,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      200,
+      100
+     ],
+     [
+      330,
+      50,
+      200,
+      100
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.5,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.5,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xDrop": [
+     0,
+     0
+    ],
+    "yDrop": [
+     0,
+     1
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "an inset is never a neighbour",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      300,
+      200
+     ],
+     [
       250,
       150,
       100,
       80
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
      ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
      "inset": true,
      "out": [
       20,
@@ -253,23 +250,37 @@
      ],
      "xTick": 0.5,
      "yTick": 0.5,
+     "xTitleLen": 0,
      "yTitleLen": 0,
-     "xTitleLen": 0
+     "xTitlePx": 14,
+     "yTitlePx": 14
     }
    ],
    "plan": null
   },
   {
-   "name": "two long y titles in one column",
-   "k": 1.5,
-   "frames": [
-    {
-     "rect": [
+   "name": "two long y titles in one column: the longer is dropped, ticks stay",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
       100,
       50,
       300,
       100
      ],
+     [
+      100,
+      170,
+      300,
+      100
+     ]
+    ]
+   },
+   "frames": [
+    {
      "inset": false,
      "out": [
       60,
@@ -279,16 +290,12 @@
      ],
      "xTick": 1.0,
      "yTick": 0.6,
+     "xTitleLen": 0,
      "yTitleLen": 90,
-     "xTitleLen": 0
+     "xTitlePx": 14,
+     "yTitlePx": 14
     },
     {
-     "rect": [
-      100,
-      170,
-      300,
-      100
-     ],
      "inset": false,
      "out": [
       60,
@@ -298,52 +305,55 @@
      ],
      "xTick": 0.6,
      "yTick": 0.6,
+     "xTitleLen": 0,
      "yTitleLen": 400,
-     "xTitleLen": 0
+     "xTitlePx": 14,
+     "yTitlePx": 14
     }
    ],
    "plan": {
     "scale": 0.65,
-    "xLevel": [
+    "xDrop": [
      0,
      0
     ],
-    "yLevel": [
+    "yDrop": [
      0,
      2
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
     ]
    }
   },
   {
-   "name": "two long x titles in one row",
-   "k": 1.5,
-   "frames": [
-    {
-     "rect": [
+   "name": "two long x titles in one row: the longer is dropped, ticks stay",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
       100,
       50,
       200,
       100
      ],
-     "inset": false,
-     "out": [
-      60,
-      0,
-      0,
-      30
-     ],
-     "xTick": 1.0,
-     "yTick": 0.6,
-     "yTitleLen": 0,
-     "xTitleLen": 500
-    },
-    {
-     "rect": [
+     [
       400,
       50,
       200,
       100
-     ],
+     ]
+    ]
+   },
+   "frames": [
+    {
      "inset": false,
      "out": [
       60,
@@ -353,19 +363,614 @@
      ],
      "xTick": 1.0,
      "yTick": 0.6,
+     "xTitleLen": 500,
      "yTitleLen": 0,
-     "xTitleLen": 520
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      30
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "xTitleLen": 520,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
     }
    ],
    "plan": {
     "scale": 0.65,
-    "xLevel": [
+    "xDrop": [
      0,
      2
     ],
-    "yLevel": [
+    "yDrop": [
      0,
      0
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "a gap that fits only without tick labels: they go first",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      300,
+      100
+     ],
+     [
+      100,
+      185,
+      300,
+      100
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xDrop": [
+     1,
+     0
+    ],
+    "yDrop": [
+     0,
+     0
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "a gap that fits neither: tick labels, then the title",
+   "k": 1.75,
+   "clip": false,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      300,
+      100
+     ],
+     [
+      100,
+      160,
+      300,
+      100
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      60,
+      0,
+      0,
+      80
+     ],
+     "xTick": 0.6,
+     "yTick": 0.6,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xDrop": [
+     3,
+     0
+    ],
+    "yDrop": [
+     0,
+     0
+    ],
+    "xChars": [
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "a title longer than its panel is shortened with an ellipsis",
+   "k": 1.75,
+   "clip": true,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      100,
+      80
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      60,
+      10,
+      10,
+      60
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "xTitleLen": 300,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 1.0,
+    "xDrop": [
+     0
+    ],
+    "yDrop": [
+     0
+    ],
+    "xChars": [
+     20
+    ],
+    "yChars": [
+     null
+    ]
+   }
+  },
+  {
+   "name": "a title with under 6 characters of room is dropped",
+   "k": 1.75,
+   "clip": true,
+   "layout": {
+    "kind": "fixed",
+    "rects": [
+     [
+      100,
+      50,
+      10,
+      80
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      20,
+      10,
+      5,
+      60
+     ],
+     "xTick": 1.0,
+     "yTick": 0.6,
+     "xTitleLen": 300,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 1.0,
+    "xDrop": [
+     2
+    ],
+    "yDrop": [
+     0
+    ],
+    "xChars": [
+     null
+    ],
+    "yChars": [
+     null
+    ]
+   }
+  },
+  {
+   "name": "fig_CCCVerror at 2200 x 1400 (real numbers): labels kept, the largest fitting step",
+   "k": 1.75,
+   "clip": true,
+   "layout": {
+    "kind": "stage",
+    "stage": [
+     948,
+     1228
+    ],
+    "aspect": 2.1153459119496856,
+    "norm": [
+     [
+      0,
+      0,
+      0.261,
+      0.4444
+     ],
+     [
+      0.3646,
+      0,
+      0.261,
+      0.4444
+     ],
+     [
+      0,
+      0.5556,
+      0.261,
+      0.4444
+     ],
+     [
+      0.3646,
+      0.5556,
+      0.2609,
+      0.4444
+     ],
+     [
+      0.739,
+      0.5498,
+      0.261,
+      0.4444
+     ],
+     [
+      0.739,
+      0,
+      0.261,
+      0.4444
+     ],
+     [
+      0.1391,
+      0.2535,
+      0.0872,
+      0.1403
+     ],
+     [
+      0.5018,
+      0.2535,
+      0.0872,
+      0.1403
+     ],
+     [
+      0.8787,
+      0.2535,
+      0.0872,
+      0.1403
+     ],
+     [
+      0.1391,
+      0.8087,
+      0.0872,
+      0.1403
+     ],
+     [
+      0.5034,
+      0.8087,
+      0.0872,
+      0.1403
+     ],
+     [
+      0.8787,
+      0.8087,
+      0.0872,
+      0.1403
+     ]
+    ]
+   },
+   "frames": [
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": false,
+     "out": [
+      98,
+      17,
+      30,
+      88
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 268,
+     "yTitleLen": 146,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    },
+    {
+     "inset": true,
+     "out": [
+      75,
+      17,
+      30,
+      25
+     ],
+     "xTick": 0.643,
+     "yTick": 0.69,
+     "xTitleLen": 0,
+     "yTitleLen": 0,
+     "xTitlePx": 14,
+     "yTitlePx": 14
+    }
+   ],
+   "plan": {
+    "scale": 0.65,
+    "xDrop": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "yDrop": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "xChars": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "yChars": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    }
   }
