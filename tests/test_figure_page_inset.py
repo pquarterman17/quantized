@@ -24,11 +24,18 @@ PAGE = json.loads(
 def _panels(order: tuple[int, int]) -> list[PagePanel]:
     rects = [tuple(r) for r in PAGE["page_rects"]]
     scatter = PagePanel(
-        PAGE["time"], [("B", PAGE["columns"]["B"])], row=0, col=0, page_rect=rects[0]  # type: ignore[arg-type]
+        PAGE["time"],
+        [("B", PAGE["columns"]["B"])],
+        row=0,
+        col=0,
+        page_rect=rects[0],  # type: ignore[arg-type]
     )
     ins = PAGE["inset"]
     inset = PagePanel(
-        PAGE["time"], [(c, PAGE["columns"][c]) for c in ins["y"]], row=0, col=0,
+        PAGE["time"],
+        [(c, PAGE["columns"][c]) for c in ins["y"]],
+        row=0,
+        col=0,
         page_rect=rects[1],  # type: ignore[arg-type]
         series_styles=[{"hist": ins["hist"], "bars": True} for _ in ins["y"]],
     )

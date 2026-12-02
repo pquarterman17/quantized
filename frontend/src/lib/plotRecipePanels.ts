@@ -76,6 +76,18 @@ const ROLE_LABEL = { x: "X axis", y: "Y series", y2: "Y2 series" } as const;
 
 const copyRange = (r: readonly [number, number]): [number, number] => [r[0], r[1]];
 
+/** `items` (a subset of a source list, `origins[k]` = item k's index in it) with each inset's parent re-pointed at
+ *  the parent's NEW index. `parentOf(origin)` is that source item's `inset.parent` (an index in the source list). A
+ *  parent that was dropped leaves the item a plain panel at its own frame: never an inset of the wrong panel. */
+function remapInsets<T extends object>(items: T[], origins: number[], parentOf: (origin: number) => number | undefined): T[] {
+  const at = new Map(origins.map((o, k) => [o, k]));
+  return items.map((item, k) => {
+    const old = parentOf(origins[k]);
+    const parent = old === undefined ? undefined : at.get(old);
+    return parent === undefined || parent === k ? item : { ...item, inset: { parent } };
+  });
+}
+
 /** Capture `composition`'s spatial panels by name. Null for any other
  *  composition kind, or when no panel's dataset is in `datasets` (a panel
  *  whose dataset is not listed is dropped -- there is no name to save). */
@@ -88,9 +100,11 @@ export function capturePanels(
   const live = spatialPanelsOf(composition);
   if (!live) return null;
   const panels: RecipePanel[] = [];
-  for (const p of live) {
+  const kept: number[] = [];
+  for (const [at, p] of live.entries()) {
     const ds = datasets.find((d) => d.id === p.datasetId);
     if (!ds) continue;
+    kept.push(at);
     const labels = ds.data.labels;
     const labelList = (chs: readonly number[]): string[] => chs.flatMap((ch) => (labels[ch] !== undefined ? [labels[ch]] : []));
     const byLabel = <T>(rec: Readonly<Record<number, T>> | undefined): Record<string, T> => {
@@ -140,7 +154,7 @@ export function capturePanels(
     });
   }
   if (panels.length === 0) return null;
-  return { panels, panelFit: view.panelFit, pageSetup: view.pageSetup ? structuredClone(view.pageSetup) : null };
+  return { panels: remapInsets(panels, kept, (o) => live[o].inset?.parent), panelFit: view.panelFit, pageSetup: view.pageSetup ? structuredClone(view.pageSetup) : null };
 }
 
 /** The source dataset's map view, recorded only when one of the reusable
@@ -243,6 +257,7 @@ export function resolvePanels(recipe: RecipePanels, target: Dataset, opts: Resol
   const unmatched: string[] = [];
   const issues: RecipePanelIssue[] = [];
   const panels: SpatialPanel[] = [];
+  const kept: number[] = [];
   recipe.panels.forEach((p, i) => {
     const binding = opts.panelBindings?.[i];
     const dataset = bindDataset(p.dataset, i, target, opts, unmatched, issues);
@@ -285,6 +300,7 @@ export function resolvePanels(recipe: RecipePanels, target: Dataset, opts: Resol
       const e = find(err);
       if (v !== null && e !== null) errKeys[v] = e;
     }
+    kept.push(i);
     panels.push({
       datasetId: dataset.id,
       xKey,
@@ -321,7 +337,7 @@ export function resolvePanels(recipe: RecipePanels, target: Dataset, opts: Resol
   return {
     panels:
       panels.length > 0
-        ? { panels, panelFit: recipe.panelFit, pageSetup: recipe.pageSetup ? structuredClone(recipe.pageSetup) : null }
+        ? { panels: remapInsets(panels, kept, (o) => recipe.panels[o].inset?.parent), panelFit: recipe.panelFit, pageSetup: recipe.pageSetup ? structuredClone(recipe.pageSetup) : null }
         : null,
     unmatched,
     issues,

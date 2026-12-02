@@ -91,9 +91,7 @@ def layout_engine_kwargs(
     return engine, spacing
 
 
-def share_targets(
-    n: int, link: bool, facet_mask: Sequence[bool] | None = None
-) -> list[int | None]:
+def share_targets(n: int, link: bool, facet_mask: Sequence[bool] | None = None) -> list[int | None]:
     """For each of ``n`` panels in placement order, the index of the
     earlier panel it should matplotlib ``sharex``/``sharey`` with, or
     ``None`` (no sharing). ``link=False`` -> every panel independent
@@ -128,10 +126,10 @@ def share_targets(
 def rect_inside(
     rect: tuple[float, float, float, float], others: Sequence[tuple[float, float, float, float]]
 ) -> bool:
-    """``True`` when the page rect ``(x, y, w, h)`` lies inside one of ``others`` and is not the same
-    rectangle: an INSET panel (the frontend's ``originInsets``), which free placement draws above its
-    parent (a higher z-order; the axes face is opaque). The same page-unit edges give the same answer
-    as on screen; a half-pixel of float slop does not make a frame an inset."""
+    """``True`` when the page rect ``(x, y, w, h)`` lies inside one of ``others`` and is not the
+    same rectangle: an INSET panel (the frontend's ``originInsets``), which free placement draws
+    above its parent (a higher z-order; the axes face is opaque). The same page-unit edges give
+    the same answer as on screen; a half-pixel of float slop does not make a frame an inset."""
     x, y, w, h = rect
     eps = 1e-9
     for ox, oy, ow, oh in others:

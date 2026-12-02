@@ -233,7 +233,7 @@ def test_no_plan_or_another_layer_keeps_the_page_reason() -> None:
     assert _run([1.0], fig=_fig(layer=4))[0] is None  # the plan holds layer 2 only
 
 
-def test_the_page_cache_lists_only_all_histogram_layers() -> None:
+def test_the_page_cache_counts_the_histogram_curves_of_every_layer_that_holds_any() -> None:
     hist = {"x": "", "plotType": "histogram"}
     figs = [
         {"name": "G", "layer": 1, "curves": [{"x": "A", "y": "B"}]},
@@ -241,7 +241,23 @@ def test_the_page_cache_lists_only_all_histogram_layers() -> None:
         {"name": "G", "layer": 3, "curves": [hist, {"x": "A"}]},  # mixed with an XY curve
         {"name": "Solo", "layer": 1, "curves": [hist]},  # a single-layer page is the Stat Stage's
     ]
-    assert hist_page_layers(figs) == {"layers": {"G": [(2, 2)]}}
+    # the mixed layer's histogram curve has a record on the page too (F-269): counted, never drawn
+    assert hist_page_layers(figs) == {"layers": {"G": [(2, 2), (3, 1)]}}
+
+
+def test_a_mixed_layers_records_let_the_pure_layers_of_the_page_resolve(page_at_zero: None) -> None:
+    """F-269: layer 3 mixes a step line with one histogram (its record is on the page); counted, the
+    page's 3 records equal its 3 histogram curves and the pure layer 2 resolves. NEG: left out
+    of the count, the same page has no plan."""
+    b = _page([(2, 2, COUNT, (-30, 80, 20)), (3, 1, COUNT, (-30, 80, 20))])
+    figs = [
+        {"name": "G", "layer": 2, "curves": [{"x": "", "plotType": "histogram"}] * 2},
+        {"name": "G", "layer": 3, "curves": [{"x": "", "plotType": "histogram"}, {"x": "A"}]},
+        {"name": "G", "layer": 1, "curves": [{"x": "A", "y": "B"}]},
+    ]
+    layers = hist_page_layers(figs)["layers"]["G"]
+    assert page_hist_plan(b, "G", layers) is not None
+    assert page_hist_plan(b, "G", [(2, 2)]) is None
 
 
 # --- realdata: the hist_layer specimens (Origin 2026b, COM) --------------------------------------
@@ -348,9 +364,7 @@ def test_sop_meas_drawn_histogram_layers_sit_on_the_oracle_axis() -> None:
         assert f["frame"]
     # the clipped ones (axis ends inside the bins) are drawn: Origin's axis clips the full bins
     clipped = [
-        f
-        for f in drawn
-        if f["x_to"] < hist_edges(hist_spec(f["curves"][0]["histBins"]))[-1] - 1e-9
+        f for f in drawn if f["x_to"] < hist_edges(hist_spec(f["curves"][0]["histBins"]))[-1] - 1e-9
     ]
     assert clipped, "SOP_meas holds layers whose hand-set axis ends inside the last bin"
     omitted = {

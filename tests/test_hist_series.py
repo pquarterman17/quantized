@@ -143,7 +143,9 @@ def test_a_whole_figure_renders_histograms_and_says_what_it_refused() -> None:
     spec = case["spec"]
     with collect_figure_warnings() as warnings:
         svg = render_figure(
-            list(range(len(vals))), [("A", vals), ("B", [1.0] * len(vals))], fmt="svg",
+            list(range(len(vals))),
+            [("A", vals), ("B", [1.0] * len(vals))],
+            fmt="svg",
             series_styles=[{"hist": spec}, {"hist": {**spec, "end": 60, "lastBin": "clip"}}],
         )
     assert isinstance(svg, bytes) and svg.startswith(b"<?xml")
@@ -177,7 +179,8 @@ def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatc
         PagePanel(
             page["time"],
             [(c, page["columns"][c]) for c in strip["y"]],
-            row=1, col=0,
+            row=1,
+            col=0,
             series_styles=[{"hist": strip["hist"], "bars": True} for _ in strip["y"]],
             x_label="x",
         ),
@@ -199,9 +202,11 @@ def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.mark.parametrize("axis", FX["clip"]["axes"], **_NAME)
-def test_a_page_axis_clips_the_full_bins(axis: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
-    """F-266: the strip's panel keeps the layer's own x range (``overrides.x_lim``) and the bars past
-    it are clipped, not rescaled; the visible spans and heights are the fixture's."""
+def test_a_page_axis_clips_the_full_bins(
+    axis: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-266: the strip's panel keeps the layer's own x range (``overrides.x_lim``) and the bars
+    past it are clipped, not rescaled; the visible spans and heights are the fixture's."""
     from quantized.calc import figure_page
     from quantized.calc.figure_page import PagePanel, render_figure_page
 
@@ -218,7 +223,11 @@ def test_a_page_axis_clips_the_full_bins(axis: dict[str, Any], monkeypatch: pyte
 
     monkeypatch.setattr(figure_page, "draw_series_axes", spy)
     panel = PagePanel(
-        list(range(len(vals))), [("A", vals)], row=0, col=0, page_rect=(0.1, 0.1, 0.8, 0.8),
+        list(range(len(vals))),
+        [("A", vals)],
+        row=0,
+        col=0,
+        page_rect=(0.1, 0.1, 0.8, 0.8),
         series_styles=[{"hist": case["spec"], "bars": True}],
         overrides={"x_lim": axis["x_lim"]},
     )

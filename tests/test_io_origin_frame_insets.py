@@ -1,4 +1,4 @@
-"""The inset containment rule, importer half (``io/origin_project/opju_frame_insets.py``, F-265..F-267).
+"""The inset containment rule, importer half (``opju_frame_insets.py``, F-265..F-267).
 
 CI part: the shared wire fixture ``tests/fixtures/wire/inset_containment.json`` (frontend half:
 ``frontend/src/lib/originInsets.test.ts``) plus the per-layer view the histogram wiring uses.
