@@ -2454,7 +2454,6 @@ const HISTORY_EXCLUDED: Record<string, string> = {
 
   // derived/dirty-tracking and runtime state
   staleDatasets: "derived recalculation dirty set; recomputed, not authored",
-  staleFits: "derived fit dirty set; recomputed, not authored",
   macroRecording: "macro recorder armed flag; runtime state",
   pipelineRunning: "pipeline execution flag; runtime state",
 

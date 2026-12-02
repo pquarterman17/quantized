@@ -27,7 +27,7 @@ Conventions, each stated once here:
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -38,6 +38,7 @@ __all__ = [
     "BinSpec",
     "bin_spec",
     "below_start_note",
+    "below_start_facets_note",
     "below_start_text",
     "strip_edges",
     "width_edges",
@@ -125,3 +126,19 @@ def below_start_note(marginals: Mapping[str, Any]) -> str | None:
         if int(marginals[a].get("below_start") or 0) > 0
     ]
     return "; ".join(parts) or None
+
+
+def below_start_facets_note(facets: Sequence[tuple[str, Mapping[str, Any]]]) -> str | None:
+    """ONE figure note for a faceted marginal grid, ``facets`` being each panel's
+    ``(label, marginals)`` in facet order (``marginals`` as :func:`below_start_note` reads it).
+    "Points below the bin start are not shown: A 3, B 2" lists only the facets with a count above
+    zero, and ``None`` says every panel binned all its points. A panel short on both strips names
+    each ("A 3 x, 2 y"); with one strip the count stands alone, as in the wording above."""
+    parts: list[str] = []
+    for label, marginals in facets:
+        nx, ny = (int(marginals[a].get("below_start") or 0) for a in ("x", "y"))
+        if nx > 0 and ny > 0:
+            parts.append(f"{label} {nx} x, {ny} y")
+        elif nx > 0 or ny > 0:
+            parts.append(f"{label} {max(nx, ny)}")
+    return f"Points below the bin start are not shown: {', '.join(parts)}" if parts else None
