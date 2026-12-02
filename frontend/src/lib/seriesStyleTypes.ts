@@ -186,6 +186,24 @@ export interface SeriesStyle {
   /** Double line (Origin's compound line): two parallel strokes this many points apart (wire
    *  `double_line`). Absent = one stroke. */
   doubleLine?: number;
+  /** A histogram series (F-255): the series bins its OWN Y column on these explicit edges and draws edge-to-edge
+   *  bars from zero (`lib/histSeries.ts`, export `calc/figure_hist.py`; one rule, `calc/hist_bins.py`). */
+  hist?: HistBins;
+}
+
+/** The bin spec of a histogram series, as Origin's histogram layer stores it (begin, end, width) plus what its file
+ *  has to say about the three open questions, each an EXPLICIT parameter (no hidden default). `closed`: which
+ *  side owns a value on an interior edge ("left" = [a, b), the last bin also takes its right edge; "right" = (a, b],
+ *  the first also takes its left edge). `lastBin`, when (end - begin) / width is not whole: "full" draws the last bin
+ *  at a full width past `end`, "clip" ends it at `end`, "whole" keeps only whole bins. `norm`: heights as "count"
+ *  (default), "percent" (100 * count / n) or "probability" (count / n). A value outside the edges refuses the series. */
+export interface HistBins {
+  begin: number;
+  end: number;
+  width: number;
+  closed: "left" | "right";
+  lastBin: "full" | "clip" | "whole";
+  norm?: "count" | "percent" | "probability";
 }
 
 /** Which axis a drop line runs to (see `SeriesStyle.dropLines`). */
