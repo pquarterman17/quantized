@@ -359,7 +359,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         if spec is None:
             # fixed .opj offsets first (opju_layer_record) -- never on a book
             # page: its embedded graphs' curve X is not proven (sparkline-like)
-            fixed = layer_record(b, anchor) if is_graph_page or legacy else None
+            fixed = layer_record(b, anchor, drawn=True) if is_graph_page or legacy else None
             real = fixed or _parse_real_record(b, p, window_end)
             if real is None:  # no form parsed: the hybrid (specimen skeleton +
                 # real-form tokens, §13.2 #13), so it never changes a decode

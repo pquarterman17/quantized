@@ -320,13 +320,8 @@ def test_realdata_every_new_position_sits_where_origin_puts_the_object(
                 assert dx > -0.002 and dy > -0.002, (rel, fig["name"], dx, dy)
                 judged["legend"] += 1
     assert any(judged.values())
-    # F-339: the four notes of two SOP_meas pages whose x Origin puts 0.4 to 0.7 of the axis left of
-    # the decoded corner (y agrees); no byte separates them, so they are pinned, not hidden. A fifth
-    # one fails this test.
-    known = {
-        ("SOP_meas.opju", "old", 1),
-        ("SOP_meas.opju", "fig_data_SOPvalid", 3),
-        ("SOP_meas.opju", "fig_SOP_3to7", 1),
-    }
-    assert set(wrong) <= known, wrong
-    assert len(wrong) <= 4, wrong
+    # F-340: four SOP_meas notes (`old`, `fig_data_SOPvalid`, `fig_SOP_3to7`) once failed this:
+    # their layers' x axes are drawn REVERSED by Origin's switch, so Origin's x sat 0.4 to 0.7
+    # of the axis left of the corner. With the direction decoded, "left of Origin's centre"
+    # is judged in the axis's own direction.
+    assert not wrong, wrong
