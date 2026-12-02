@@ -39,6 +39,7 @@ from scipy.sparse import csr_matrix, hstack, identity
 from scipy.stats import norm
 
 from quantized.calc.fit_robust import clean_xy, poly_design
+from quantized.calc.highs_thread import run_on_highs_thread
 
 __all__ = ["quantile_fit"]
 
@@ -53,7 +54,11 @@ def _solve(X: NDArray[np.float64], y: NDArray[np.float64], tau: float) -> NDArra
     a_eq = hstack([csr_matrix(X), eye, -eye], format="csr")
     cost = np.concatenate([np.zeros(p), np.full(n, tau), np.full(n, 1.0 - tau)])
     bounds = [(None, None)] * p + [(0, None)] * (2 * n)
-    res = linprog(cost, A_eq=a_eq, b_eq=y, bounds=bounds, method="highs")
+    # HiGHS only on its persistent thread (calc/highs_thread.py): a short-lived
+    # caller thread crashes the process nondeterministically on Windows.
+    res = run_on_highs_thread(
+        linprog, cost, A_eq=a_eq, b_eq=y, bounds=bounds, method="highs"
+    )
     if not res.success:
         raise ValueError(f"quantile regression did not converge: {res.message}")
     return np.asarray(res.x[:p], dtype=float)
