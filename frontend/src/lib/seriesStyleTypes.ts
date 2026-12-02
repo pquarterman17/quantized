@@ -196,14 +196,14 @@ export interface SeriesStyle {
  *  side owns a value on an interior edge ("left" = [a, b), the last bin also takes its right edge; "right" = (a, b],
  *  the first also takes its left edge). `lastBin`, when (end - begin) / width is not whole: "full" draws the last bin
  *  at a full width past `end`, "clip" ends it at `end`, "whole" keeps only whole bins. `norm`: heights as "count"
- *  (default), "percent" (100 * count / n) or "probability" (count / n). A value outside the edges refuses the series. */
+ *  (default), "probability" (Origin's relative frequency: count / n) or "density" (count / (n * bin width); Origin has no percent). A value outside the edges refuses the series. */
 export interface HistBins {
   begin: number;
   end: number;
   width: number;
   closed: "left" | "right";
   lastBin: "full" | "clip" | "whole";
-  norm?: "count" | "percent" | "probability";
+  norm?: "count" | "probability" | "density";
 }
 
 /** Which axis a drop line runs to (see `SeriesStyle.dropLines`). */

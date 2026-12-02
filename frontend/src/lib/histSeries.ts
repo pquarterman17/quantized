@@ -23,7 +23,7 @@ import type { HistBins, SeriesStyle } from "./seriesStyleTypes";
 const MAX_BINS = 10_000;
 const CLOSED = ["left", "right"];
 const LAST_BIN = ["full", "clip", "whole"];
-const NORMS = ["count", "percent", "probability"];
+const NORMS = ["count", "probability", "density"];
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
@@ -39,7 +39,7 @@ export function histSpec(raw: unknown): HistBins | string {
   if (!CLOSED.includes(r.closed as string)) return "the bin closure must be left or right";
   if (!LAST_BIN.includes(r.lastBin as string)) return "the last-bin rule must be full, clip or whole";
   const norm = r.norm ?? "count";
-  if (!NORMS.includes(norm as string)) return "the normalisation must be count, percent or probability";
+  if (!NORMS.includes(norm as string)) return "the normalisation must be count, probability or density";
   return { begin, end, width, closed: r.closed as HistBins["closed"], lastBin: r.lastBin as HistBins["lastBin"], norm: norm as HistBins["norm"] };
 }
 
@@ -88,8 +88,9 @@ export function histCounts(values: readonly (number | null | undefined)[], spec:
     const k = lead(edges, spec.closed === "left" ? (e) => e <= x : (e) => e < x) - 1;
     counts[Math.min(Math.max(k, 0), n - 1)]++;
   }
-  const scale = spec.norm === "percent" ? 100 / v.length : spec.norm === "probability" ? 1 / v.length : 1;
-  return { edges, heights: spec.norm === "count" ? counts : counts.map((c) => c * scale) };
+  const widths = edges.slice(1).map((e, k) => e - edges[k]);
+  const heights = spec.norm === "probability" ? counts.map((c) => c / v.length) : spec.norm === "density" ? counts.map((c, k) => c / (v.length * widths[k])) : counts;
+  return { edges, heights };
 }
 
 /** The one sentence for a refused series (twin: `hist_bins.hist_note`). */

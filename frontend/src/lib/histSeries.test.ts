@@ -20,8 +20,8 @@ interface Case {
   refused?: string;
   invalid?: string;
   count?: number[];
-  percent?: number[];
   probability?: number[];
+  density?: number[];
 }
 const here = dirname(fileURLToPath(import.meta.url));
 const fx = JSON.parse(readFileSync(join(here, "../../../tests/fixtures/wire/hist_series.json"), "utf-8")) as {
@@ -43,7 +43,7 @@ describe.each(fx.cases)("the rule: $name", (c) => {
     expect(typeof spec).toBe("object");
     near(histEdges(spec as HistBins) as number[], c.edges!);
     if (c.refused) return expect(histCounts(values, spec as HistBins)).toBe(c.refused);
-    for (const norm of ["count", "percent", "probability"] as const) {
+    for (const norm of ["count", "probability", "density"] as const) {
       const got = histCounts(values, { ...(spec as HistBins), norm }) as { edges: number[]; heights: number[] };
       near(got.edges, c.edges!);
       near(got.heights, c[norm]!);

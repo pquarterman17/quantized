@@ -188,7 +188,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // overrides land on the right line. Plotted channels come first (in yKeys order,
   // matching the backend), overlays after — those get `undefined` (defaults).
   const loaded = useMarksVersion();
-  const displayPayload = useMemo(() => (composedPayload && marks()?.withHistograms(composedPayload, plotted, p.seriesStyles)) || composedPayload, [composedPayload, plotted, p.seriesStyles, loaded]); // F-255 histogram series (lazy)
+  const displayPayload = useMemo(() => (composedPayload && marks()?.withHistograms(composedPayload, plotted, p.seriesStyles)) || composedPayload, [composedPayload, plotted, p.seriesStyles, loaded]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling; F-255 histogram series (lazy)
   const encodedLists = useEncodedLists(encoded, displayPayload, p.seriesStyles, p.seriesLabels); // P1.4
   const styleList = useMemo(() => {
     if (!displayPayload) return undefined;
