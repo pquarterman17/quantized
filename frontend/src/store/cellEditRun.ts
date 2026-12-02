@@ -227,6 +227,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       shiftRowRangesForInsert(id, at, count);
       restampAfterRowEdit(ds, refs);
       rememberRowEditCurves(ds, wasCurve, get());
+      const dropped = droppedCurveNote(wasCurve, ds, edit);
+      if (dropped) get().setStatus(dropped, "warn");
       get().recordMacro(`Insert ${count} row(s) in ${ds.name}`, `qz.insertRows(${lit(ds.name)}, ${at}, ${count})`);
       get().touchDataset(id);
     },

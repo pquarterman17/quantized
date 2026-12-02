@@ -7,10 +7,11 @@
 // values with the same y. It is kept only while that is true:
 //   * the fit recorded its rows (`fitSpec.rowIds`) and none of them was deleted (otherwise the fit is not replayed on
 //     other rows, so no curve is drawn for it);
-//   * the curve is a plain row-indexed one (a display curve, `full`, indexes the fit's own rows: cleared as before).
+//   * the curve is a plain row-indexed one. A display curve (`full`, a large fit) indexes the fit's own rows, so it is
+//     cleared by every insert or delete; it is never replayed on other rows, and the note below says so.
 // A curve that cannot be kept because a fitted row was deleted is not replayed on other rows, and it no longer vanishes
-// silently: `droppedCurveNote` is the reason shown in the status line, and the curve is remembered for the sheet BEFORE
-// the edit, so undo (which puts the fitted rows back) draws it again.
+// silently: `droppedCurveNote` is the reason shown in the status line (a display curve included), and the curve is
+// remembered for the sheet BEFORE the edit, so undo (which puts the fitted rows back) draws it again.
 // Undo and redo bring the curve of the sheet they restore back (store/rowEditOverlayMemory). Nothing here is persisted.
 
 import type { FitOverlay } from "../lib/fitTypes";
@@ -40,8 +41,11 @@ function followedCurve(o: FitOverlay | null, before: Dataset, edit: RowEdit): Fi
 /** Why a drawn Curve Fit was dropped by `edit`, or null when it was kept or none was drawn for this sheet. */
 export function droppedCurveNote(was: FitOverlay | null, before: Dataset, edit: RowEdit): string | null {
   const ids = before.fitSpec?.rowIds;
-  if (!was || was.datasetId !== before.id || was.full || edit.kind !== "delete" || !ids || !ids.some((row) => edit.deleted.has(row))) return null;
-  return `Curve Fit curve on "${before.name}" cleared: rows it fitted were deleted; fit again to redraw it (undo brings the rows and the curve back)`;
+  if (!was || was.datasetId !== before.id || !ids) return null;
+  const head = `Curve Fit curve on "${before.name}" cleared: `;
+  if (edit.kind === "delete" && ids.some((row) => edit.deleted.has(row))) return `${head}rows it fitted were deleted; fit again to redraw it (undo brings the rows and the curve back)`;
+  // Only a display curve is dropped by an edit that spares its rows: a plain curve follows them (followedCurve).
+  return was.full ? `${head}its display points were indexed by rows that just moved; the saved fit follows its rows (undo brings the curve back)` : null;
 }
 
 /** `clearOverlaysFor`, except that the Curve Fit's curve follows its rows. `before`: the worksheet as it was. */
@@ -56,7 +60,7 @@ export function overlaysAfterRowEdit(s: AppState, before: Dataset, edit: RowEdit
 /** After the edit has been applied: pair the worksheet before and after with the curve each one drew. */
 export function rememberRowEditCurves(before: Dataset, was: FitOverlay | null, after: AppState): void {
   const now = after.datasets.find((d) => d.id === before.id);
-  if (!was || !now || now.data === before.data || was.datasetId !== before.id || was.full) return;
+  if (!was || !now || now.data === before.data || was.datasetId !== before.id) return;
   drawnWith.set(before.data, was); // also when the edit dropped it: undo restores the rows it fitted
   if (after.fitOverlay && after.fitOverlay !== was) drawnWith.set(now.data, after.fitOverlay);
 }
