@@ -295,7 +295,8 @@ export function buildSpatialPageRequest(
   if (!rects) return null;
   // The screen's shared-x decision (`useMultiPanelStage`), from the same function: those panels print no x numbers.
   const sharedX = suppressedXIndices(panels);
-  const panelSpecs: PagePanelSpec[] = [];  for (let i = 0; i < panels.length; i++) {
+  const panelSpecs: PagePanelSpec[] = [];
+  for (let i = 0; i < panels.length; i++) {
     const p = panels[i];
     const dataset = datasets.get(p.datasetId);
     if (!dataset) return null;
