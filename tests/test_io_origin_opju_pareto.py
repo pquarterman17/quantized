@@ -104,7 +104,8 @@ def test_the_specimens_titles_and_the_unproven_reference() -> None:
     raw, primary, books = _load()
     figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
     (fig,) = [f for f in figs if f.get("name") == "Graph1"]
-    assert "%(1X,@LA)" in fig["annotations"]
+    # the template is the plot title (drawn as ``plot_title``): not repeated as a note (F-299)
+    assert "%(1X,@LA)" not in fig["annotations"]
     assert fig["plot_title"] == "A"  # the category column's long name, which the template names
     assert fig["pareto_right_title"] == "Cumulative Frequency"  # column D, picture's right title
     for level in (80.0, 0.8):
