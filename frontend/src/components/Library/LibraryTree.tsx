@@ -25,7 +25,9 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
-import { buildArtifactMenu, deleteArtifactConfirmed, isArtifactNode, type ArtifactNode } from "./artifactContextActions";
+import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
+import ArtifactMenuView from "./ArtifactMenuView";
+import { useArtifactMenuState } from "./useArtifactMenuState";
 import { isEditorTarget, isTextEditorTarget, keyOfRow, NAV_KEYS, rowSelector } from "./libraryTreeDom";
 import { deleteCollapsedWorkbook } from "./collapsedWorkbook";
 import LibraryTreeRow from "./LibraryTreeRow";
@@ -43,7 +45,6 @@ import { TYPEAHEAD_IDLE, typeahead, typeaheadChar } from "../../lib/libraryTreeT
 import { workbookDeleteActions } from "../../lib/workbookContextActions";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
-import ContextMenu from "../overlays/ContextMenu";
 import { isDeleteKey } from "../../lib/deleteKey";
 
 function toggleExpand(node: LibraryNode): void {
@@ -85,7 +86,7 @@ export default function LibraryTree({ rows, onFilterTag, panelRef, onFocusContai
   // so the selection effect below cannot override it (review round).
   const recoveringRef = useRef(false);
   const typeaheadRef = useRef(TYPEAHEAD_IDLE);
-  const [artifactMenu, setArtifactMenu] = useState<{ x: number; y: number; node: ArtifactNode } | null>(null);
+  const [artifactMenu, setArtifactMenu] = useArtifactMenuState();
   const folderCounts = useMemo(() => subtreeCountIndex(folders, datasets), [folders, datasets]);
   // E-c3 "keep selection operations indexed": built once per render, not
   // once per row — see isSelected's doc in libraryOpen.ts.
@@ -385,15 +386,7 @@ export default function LibraryTree({ rows, onFilterTag, panelRef, onFocusContai
           onFocusContainer={onFocusContainer}
         />
       ))}
-      {artifactMenu && (
-        <ContextMenu
-          x={artifactMenu.x}
-          y={artifactMenu.y}
-          items={buildArtifactMenu(artifactMenu.node)}
-          help={{ label: "saved items", query: "graph window" }}
-          onClose={() => setArtifactMenu(null)}
-        />
-      )}
+      {artifactMenu && <ArtifactMenuView menu={artifactMenu} onClose={() => setArtifactMenu(null)} />}
     </div>
   );
 }

@@ -58,6 +58,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
+import { placeFramedPanels, spatialPanelFmts } from "./spatialFrameFit";
 import { boxCursor, clampBoxDragToPanel, panelRangeSelect } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
@@ -199,7 +200,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
 
   // The on-demand axis extras (breaks, divide-by, minor ticks ...) and the
   // startup chunks reach every panel too: rebuild once they land.
-  const lazyEpoch = useLazyPlotEpoch([xFmt, yFmt], tool, plotDecorNeeds(Object.values(seriesLabels), payload?.payload, null, startupOverlayCount({ refLines, errorRoles: active?.errorRoles, errKeys }), styleList.length ? styleList : Object.values(seriesStyles)));
+  const lazyEpoch = useLazyPlotEpoch([xFmt, yFmt, ...spatialPanelFmts(panels)], tool, plotDecorNeeds(Object.values(seriesLabels), payload?.payload, null, startupOverlayCount({ refLines, errorRoles: active?.errorRoles, errKeys }), styleList.length ? styleList : Object.values(seriesStyles)));
   useEffect(() => {
     const host = hostRef.current;
     const destroyAll = () => {
@@ -337,6 +338,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         }
       });
       setSpatialLegends(legends);
+      placeFramedPanels(w, h, panels, panelFit, pageSetup, divs, plotsRef.current, bg); // a frame is the PLOT area, axes outside it
       const ro = new ResizeObserver(() => {
         const width = host.clientWidth || w;
         const height = host.clientHeight || h;
@@ -345,14 +347,12 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         const rh = rowHeights(grid.rows, height, rg);
         const cl = cumulativeOffsets(cw, GRID_GAP);
         const rt = cumulativeOffsets(rh, rg);
-        const resizedRects = spatialPixelRects(panels, width, height, panelFit, pageSetup);
+        if (placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg)) return;
         panels.forEach((p, idx) => {
           const div = divs[idx];
           const u = plotsRef.current[idx];
           if (!div || !u) return;
-          const rect = resizedRects?.[idx] ?? {
-            left: cl[p.col], top: rt[p.row], width: cw[p.col], height: rh[p.row],
-          };
+          const rect = { left: cl[p.col], top: rt[p.row], width: cw[p.col], height: rh[p.row] };
           placeSpatialPanel(div, rect, !!p.inset, bg);
           u.setSize({ width: rect.width, height: rect.height });
         });

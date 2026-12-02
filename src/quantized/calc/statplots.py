@@ -260,7 +260,8 @@ def qq_plot(
     above, ``quartile`` or ``moment``) and ``band`` adds a pointwise confidence
     band at ``level`` (``order`` statistics, or Origin's normal-theory ``wald``);
     the response then carries ``line`` and ``band`` (absent by default). ``r_squared`` is
-    always that of the line the response carries (``slope`` / ``intercept``).
+    always that of the line the response carries (``slope`` / ``intercept``); a sample with no
+    spread has none: ``r_squared`` is ``None`` and ``r_squared_reason`` says "no spread".
     """
     check_qq_options(dist, line, band, level)
     v = _finite(data)
@@ -289,6 +290,11 @@ def qq_plot(
         out["slope"], out["intercept"] = reference_line(theo, ordered, rv, line)
         out["line"] = line
         out["r_squared"] = line_r_squared(theo, ordered, out["slope"], out["intercept"])
+    if float(np.ptp(v)) == 0.0:
+        # One honest refusal for every line: a sample with no spread has no R^2 (the band's
+        # refusal above says the same). The screen and the export both read this result.
+        out["r_squared"] = None
+        out["r_squared_reason"] = "no spread"
     if band is not None:
         lower, upper, axis = band_edges(
             theo, ordered, rv, out["slope"], out["intercept"], band, level

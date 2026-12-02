@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 
 import type { AnalysisResult } from "../../lib/analysisResult";
-import { planReopen, type ReopenPlan } from "../../lib/committedOutputReopen";
+import { planReopen, reopenLabel, type ReopenPlan } from "../../lib/committedOutputReopen";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 
@@ -19,10 +19,22 @@ let availability: Availability | null = null;
 const loadAvailability = (): Promise<Availability> => import("../../lib/reopenAvailability").then((m) => (availability = m));
 const holdsWindowRows = (result: AnalysisResult | null): boolean => result?.parameters?.[WINDOW_ROWS_KEY] !== undefined;
 
-/** The reopen plan the Library menu offers: the panel's own (`planReopenAvailable`) once the rule has loaded, which a mounted row
- *  of an X-window output triggers before its menu can open; the click's own refusal is the backstop either way. */
+/** The reopen plan the Library menu offers: the panel's own (`planReopenAvailable`) once the rule has loaded. Until it has, an
+ *  X-window output is NEVER judged by the old plan: the item is disabled as "checking..." and the load starts. The menus wait
+ *  for the rule before they open (`afterLibraryRule`), so the first open reads the same rule as every later one. */
 export function libraryReopenPlan(result: AnalysisResult, datasets: readonly Dataset[]): ReopenPlan {
-  return availability && holdsWindowRows(result) ? availability.planReopenAvailable(result, datasets) : planReopen(result, datasets);
+  if (!holdsWindowRows(result)) return planReopen(result, datasets);
+  if (availability) return availability.planReopenAvailable(result, datasets);
+  void loadAvailability().catch(() => undefined);
+  return { ok: false, label: reopenLabel(result), reason: "Checking whether the rows this result read changed…" };
+}
+
+/** Runs `then` now, or once the lazy rule of an X-window output has loaded (a failed load runs it too: the item then stays
+ *  disabled as "checking", never the old plan). */
+export function afterLibraryRule(entity: unknown, then: () => void): void {
+  const result = entity as AnalysisResult | null;
+  if (availability || !holdsWindowRows(result)) then();
+  else void loadAvailability().then(then, then);
 }
 
 /** True when `result` is out of date: flagged stale, or (a snapshot result) its sources no longer match. */
