@@ -86,7 +86,8 @@ describe("a collapsed page row is found by layer 1's key", () => {
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     await new Promise((r) => setTimeout(r, 500));
     console.log("ACTIVE", document.activeElement?.tagName, document.activeElement?.className, [...document.querySelectorAll("[data-lib-row]")].map((e) => e.getAttribute("data-lib-row")));
-    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe("origin-figure:p4a"));
+    // Details now has the page row too; it answers to layer 1's key.
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-lead")).toBe("origin-figure:p4a"));
     fireEvent.click(screen.getByRole("button", { name: "Tree" }));
     await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe(PAGE));
   });

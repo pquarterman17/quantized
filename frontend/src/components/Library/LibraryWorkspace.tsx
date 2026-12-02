@@ -27,6 +27,7 @@ import { afterLibraryRule } from "./useResultOutOfDate";
 import LibraryTile from "./LibraryTile";
 import { focusTileWhenRendered, useTileVirtualization } from "./useTileVirtualization";
 import { useTileDragDropContext } from "./useTileDragDrop";
+import { pageTileItems } from "../../lib/libraryPagesViews";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { isDeleteKey } from "../../lib/deleteKey";
@@ -93,7 +94,9 @@ export default function LibraryWorkspace({ onClose }: Props) {
   }, [selection, selectedIds, hierarchy, containerKey]);
 
   const container = containerKey ? hierarchy.byKey.get(containerKey) : undefined;
-  const items = container ? container.children : hierarchy.roots;
+  // One tile per Origin PAGE (lib/libraryPagesViews.ts); a layer selected elsewhere highlights its page's tile.
+  const siblings = container ? container.children : hierarchy.roots;
+  const { items, leadOf, layers: pageLayers } = useMemo(() => pageTileItems(siblings), [siblings]);
 
   // Focus survives removal of the focused tile (the same contract as
   // LibraryTree/LibraryDetails rows, review round): when the tile that held
@@ -124,7 +127,8 @@ export default function LibraryWorkspace({ onClose }: Props) {
     // virt.ensureVisible is stable per (virtualized, refs) — not a re-run key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, rovingKey]);
-  const currentSelectedKey = deriveSelectedKey(selection, selectedIds);
+  const rawSelectedKey = deriveSelectedKey(selection, selectedIds);
+  const currentSelectedKey = rawSelectedKey ? leadOf.get(rawSelectedKey) ?? rawSelectedKey : null;
   const selectedInItems = items.some((node) => node.key === currentSelectedKey);
   const rovingInItems = items.some((node) => node.key === rovingKey);
   const tabStopKey = rovingInItems ? rovingKey : selectedInItems ? currentSelectedKey : items[0]?.key ?? null;
@@ -347,6 +351,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
               node={node}
               selected={node.key === currentSelectedKey}
               tabStop={node.key === effectiveTabStop}
+              layers={pageLayers.get(node.key)}
               setSize={items.length}
               posInSet={virt.start + renderedIndex + 1}
               dndContext={dndContext}

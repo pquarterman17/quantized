@@ -65,6 +65,8 @@ import type { LibraryDetailsRow } from "../../lib/libraryDetails";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
 import { isDeleteKey } from "../../lib/deleteKey";
+import type { PageInfo } from "../../lib/libraryPagesViews";
+import { togglePage } from "./usePageRows";
 
 /** A genuine text-editing control, whose Delete/Backspace/Enter/arrows are
  *  native editing keys no row or table handler may touch. Mirrors
@@ -114,6 +116,8 @@ interface Props {
   dndContext: DetailsDragDropContext;
   onFocusRow: (key: string) => void;
   onShowInLibrary?: (node: LibraryNode) => void;
+  /** Set on the ONE row of a multi-layer Origin page (lib/libraryPagesViews.ts); the row stands for layer 1. */
+  page?: PageInfo;
 }
 
 export default function DetailsRow({
@@ -131,11 +135,13 @@ export default function DetailsRow({
   dndContext,
   onFocusRow,
   onShowInLibrary,
+  page,
 }: Props) {
   const node = row.node;
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
   const dnd = useDetailsDragDrop(node, dndContext);
-  const selected = isSelected(node, selectedIdSet, selection);
+  // An expanded page row is not selected: its own layer-1 row below it is (as in the Tree).
+  const selected = isSelected(node, selectedIdSet, selection) && !page?.expanded;
   const isRoving = node.key === rovingKey;
 
   const commitRename = (): void => {
@@ -187,6 +193,13 @@ export default function DetailsRow({
       openMenuAt(rect.left + 8, rect.bottom);
       return;
     }
+    // Right opens and Left closes a page (the one disclosure this flat table has); not while a search lists layers.
+    if (page && !searching && (event.target as Element).closest("tr") === event.currentTarget
+      && ((event.key === "ArrowRight" && !page.expanded) || (event.key === "ArrowLeft" && page.expanded))) {
+      event.preventDefault();
+      togglePage(node);
+      return;
+    }
     if (isDeleteKey(event)) {
       event.preventDefault();
       if (node.kind === "worksheet") {
@@ -219,6 +232,10 @@ export default function DetailsRow({
       data-lib-row={node.key}
       {...(ariaRowIndex != null ? { "aria-rowindex": ariaRowIndex } : {})}
       data-ds-id={node.kind === "worksheet" ? node.entityId : undefined}
+      // A page row stands for layer 1: its key, always (the Tree/Details switch), and as the alias a collapsed page
+      // answers to (Show in Library, closing Tiles) — as the Tree's page row does.
+      data-lib-lead={page?.leadKey}
+      data-lib-wb={page && !page.expanded ? page.leadKey : undefined}
       tabIndex={isRoving ? 0 : -1}
       aria-selected={selected}
       title={`${node.name} — ${row.type}; ${row.location}; ${row.dimensions}; ${row.source}`}
@@ -272,6 +289,19 @@ export default function DetailsRow({
          *  WORKSHEET mark) and an undifferentiated "·" for the other six
          *  kinds. It now reads the one shared map, so a row looks the same
          *  here as in Tree and Tiles, and every kind is nameable. */}
+        {page && !searching && (
+          <button
+            type="button"
+            className="qzk-details-caret"
+            tabIndex={-1}
+            aria-expanded={page.expanded}
+            aria-label={`${page.expanded ? "Collapse" : "Expand"} ${node.name} layers`}
+            onClick={(event) => { event.stopPropagation(); togglePage(node); }}
+            onDoubleClick={(event) => event.stopPropagation()}
+          >
+            {page.expanded ? "▾" : "▸"}
+          </button>
+        )}
         <span className="qzk-ds-icon" aria-hidden="true" title={libraryNodeLabel(node)}>
           {LIBRARY_NODE_GLYPH[node.kind]}
         </span>
@@ -293,7 +323,7 @@ export default function DetailsRow({
         ) : (
           <span>{node.name}</span>
         )}
-        <small>{row.location} · {row.dimensions}</small>
+        <small>{row.location} · {row.dimensions}{page?.matches ? ` · ${page.matches} match` : ""}</small>
       </td>
       {/* PR L (L0.56): generic over the user's selected columns — `columns`
        *  always starts with the Name column, rendered specially above. */}

@@ -39,7 +39,7 @@ export interface PageGroup {
 }
 
 export const pageGroupId = (leadEntityId: string): string => `page-${leadEntityId}`;
-const pageKey = (leadEntityId: string): LibraryNodeKey => `origin-figure:page:${leadEntityId}`;
+export const pageKey = (leadEntityId: string): LibraryNodeKey => `origin-figure:page:${leadEntityId}`;
 
 /** The multi-layer pages among `siblings` (nodes with one parent); a single layer is no page. */
 export function pageGroups(siblings: readonly LibraryNode[]): PageGroup[] {
@@ -69,7 +69,7 @@ export function figureRowCount(siblings: readonly LibraryNode[]): number {
 }
 
 /** A page's name: the Origin window name (what the user called the graph), not a layer's first note. */
-function pageName(lead: FigureNode): string {
+export function pageName(lead: FigureNode): string {
   return (lead.entity.figure.name ?? "").trim() || lead.name;
 }
 

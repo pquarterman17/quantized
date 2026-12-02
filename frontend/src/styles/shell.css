@@ -353,6 +353,7 @@ body {
 .qzk-details-reveal { border: 0; padding: 2px 4px; background: none; color: var(--accent); font: inherit; white-space: nowrap; cursor: default; }
 .qzk-details-reveal:hover { text-decoration: underline; }
 .qzk-details-reveal .qzk-reveal-text { display: none; }
+.qzk-details-caret { border: 0; padding: 0 4px 0 0; background: none; color: inherit; font: inherit; cursor: default; }
 @container (min-width: 300px) {
   .qzk-details-actions { width: 112px; }
   .qzk-details-reveal .qzk-reveal-text { display: inline; }
