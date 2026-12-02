@@ -58,6 +58,18 @@ def test_the_latex_subset_is_read_as_plain_text(body: str, shown: str) -> None:
     assert clean_richtext(_q(body)) == shown
 
 
+@pytest.mark.parametrize("depth", [17, 500, 5000])
+def test_deeply_nested_groups_are_not_read_and_never_raise(depth: int) -> None:
+    # a corrupt file's text reaches latex_runs unguarded (the frame readers call it directly)
+    deep = "{" * depth + "x" + "}" * depth
+    assert read_latex(deep, _script) is None
+    assert latex_runs(_q(deep)) == []
+
+
+def test_groups_nested_as_deep_as_a_title_uses_are_read() -> None:
+    assert read_latex("{" * 16 + "x" + "}" * 16, _script) == "x"
+
+
 def test_the_title_of_the_picture_reads_as_origin_draws_it() -> None:
     # Origin's saved picture of ResourceRatio Graph4: a B with a subscript E (F-310)
     assert clean_richtext(r"Bandwidth budget \q(B_\text{E})") == "Bandwidth budget B_E"

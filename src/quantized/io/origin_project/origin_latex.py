@@ -20,9 +20,10 @@ dropped each backslash, so the title read ``B_text{E}``.
   ``\\$`` (the character); a bare ``{...}`` group (grouping only).
 
 **Fail closed.** Any other macro (``\\dot``, ``\\sqrt``, ``\\frac``, ``\\mathsf``, ``\\left``), a
-nested script, an unbalanced brace, ``$`` ``%`` ``&`` ``#`` ``~`` or a bare ``^``/``_`` with
-nothing after it makes ``read_latex`` return ``None``; the caller then shows what it showed
-before this module existed (the inner text with the backslashes dropped), never a guess.
+nested script, an unbalanced brace, groups nested deeper than 16, ``$`` ``%`` ``&`` ``#`` ``~``
+or a bare ``^``/``_`` with nothing after it makes ``read_latex`` return ``None``; the caller then
+shows what it showed before this module existed (the inner text with the backslashes dropped),
+never a guess.
 
 Pure library: str in, str out, no project imports.
 """
@@ -47,6 +48,8 @@ _FUNCTIONS = frozenset("log ln exp sin cos tan sinh cosh tanh arcsin arccos arct
 _STYLES = frozenset({"text", "mathrm", "mathit", "mathbf"})
 _ESCAPED = frozenset("{}_%&#$")
 _REFUSED = frozenset("$%&#~")
+# Nested ``{...}`` groups read: a title uses two or three; a corrupt file must not recurse deep.
+_MAX_DEPTH = 16
 
 Script = Callable[[str, str], str]
 
@@ -56,10 +59,13 @@ class _Unknown(Exception):
 
 
 class _Reader:
-    def __init__(self, src: str, script: Script, in_script: bool = False) -> None:
+    def __init__(
+        self, src: str, script: Script, in_script: bool = False, depth: int = 0
+    ) -> None:
         self.s = src
         self.i = 0
         self.script = script
+        self.depth = depth
         self.in_script = in_script  # inside a script's group: a further script is not read
 
     def done(self) -> bool:
@@ -100,6 +106,8 @@ class _Reader:
 
     def group(self, in_script: bool = False) -> str:
         """The text of the ``{...}`` group at the cursor (braces balanced, escapes skipped)."""
+        if self.depth >= _MAX_DEPTH:
+            raise _Unknown
         self.i += 1  # the opening brace
         start = self.i
         depth = 1
@@ -113,7 +121,8 @@ class _Reader:
         if depth:
             raise _Unknown
         inner = self.s[start : self.i - 1]
-        return _Reader(inner, self.script, self.in_script or in_script).sequence(None)
+        nested = _Reader(inner, self.script, self.in_script or in_script, self.depth + 1)
+        return nested.sequence(None)
 
     def atom(self) -> str:
         c = self.s[self.i]
