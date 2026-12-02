@@ -47,7 +47,7 @@ const DS: Dataset = {
   },
 };
 
-type Shown = string | "auto";
+type Shown = string; // "" none, "auto" the data-derived label, else the title text
 interface Case {
   name: string;
   view: Partial<PlotView>;
