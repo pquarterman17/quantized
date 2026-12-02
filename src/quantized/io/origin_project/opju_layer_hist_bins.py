@@ -213,7 +213,9 @@ def layer_hist_bins(
     per-page cache of :func:`hist_page_layers`, shared by the caller."""
     frames = [o.get("frame") for o in page_figs]
     where = next((i for i, o in enumerate(page_figs) if o.get("layer") == fig.get("layer")), None)
-    if where is None or layer_placement(frames, where) == "refused":
+    if where is None or frames[where] is None:
+        return None, None  # no decoded frame: the page's own reason stands (not an inset)
+    if layer_placement(frames, where) == "refused":
         return None, HISTOGRAM_INSET_NOT_PLACED  # the layer has nowhere to be drawn
     plan = cache.get(name)
     if plan is None:

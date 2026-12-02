@@ -198,7 +198,8 @@ def test_a_layer_inside_one_parent_frame_is_an_inset_and_is_drawn_there() -> Non
 
 
 def test_an_inset_that_cannot_be_placed_stays_out() -> None:
-    """NEG: nested, doubly contained, partly overlapping, equal-framed and frameless layers."""
+    """NEG: nested, doubly contained, partly overlapping and equal-framed layers; a frameless one
+    keeps its page reason."""
     scatter = {"name": "G", "layer": 1, "frame": _FRAME_SCATTER}
     inset = _fig(frame=_FRAME_INSET)
     hist = (None, HISTOGRAM_INSET_NOT_PLACED)
@@ -209,7 +210,9 @@ def test_an_inset_that_cannot_be_placed_stays_out() -> None:
     same = _fig(frame=_FRAME_SCATTER)  # an equal frame is not a place of its own
     assert _run([1.0], fig=same, page=[scatter, same]) == hist
     bare = {**_fig(), "frame": None}
-    assert _run([1.0], fig=bare, page=[scatter, bare]) == hist  # an inset with no frame
+    # no decoded frame is no inset: nothing drawn, and the page's own reason stands
+    # (`stat_layer_in_multi_layer_page`, test_io_origin_opju_stat_plots)
+    assert _run([1.0], fig=bare, page=[scatter, bare]) == (None, None)
     big = _fig(frame={"left": 5, "top": 5, "right": 95, "bottom": 55})  # fills its host
     assert _run([1.0], fig=big, page=[scatter, big]) == hist
 
