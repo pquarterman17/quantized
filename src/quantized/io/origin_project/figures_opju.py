@@ -400,7 +400,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
-        routed = with_framed_text(routed, b, anchor, text_end, titles)
+        routed = with_framed_text(routed, b, anchor, text_end, titles, layer)
         # the 2026b text frame the routed scan does not know (F-210): a routed title wins
         framed = framed_axis_titles(b, anchor, text_end)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
