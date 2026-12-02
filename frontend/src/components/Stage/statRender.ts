@@ -254,7 +254,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const maxBottom = Math.max(MARGIN.bottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, MARGIN.left)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, MARGIN.left) : MARGIN.left; // the row names need room
-  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom) : MARGIN; // the right axis, the table
+  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom, w - left) : MARGIN; // the right axis, the table
   const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length

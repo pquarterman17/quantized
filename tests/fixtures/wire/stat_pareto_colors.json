@@ -1,0 +1,7 @@
+{
+  "_comment": "The Stat Pareto's opt-in colours: the bars' fill and the cumulative line's colour, the SAME #rrggbb on the canvas (statRenderPareto) and in the export request / figure (calc.figure_pareto). RGB triples are the Origin 2026b specimen values (pareto/bar_red, line_red, line_blue; F-321, F-322).",
+  "bar_color": "#dc1e1e",
+  "line_color": "#1e3cdc",
+  "bar_rgb": [220, 30, 30],
+  "line_rgb": [30, 60, 220]
+}

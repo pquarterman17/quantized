@@ -7,10 +7,13 @@ Artists carry gids (``pareto-bar-<k>``, ``pareto-line``, ``pareto-table``) for t
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_category_axis import _axis_metrics
+from quantized.calc.figure_label_step import category_label_plan, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 from quantized.heavy_import import heavy_imports
@@ -44,6 +47,22 @@ def check_pareto_colors(opts: Mapping[str, Any]) -> None:
                 else f"{value!r} is not a colour"
             )
             raise ValueError(f"{field} must be a colour such as #rrggbb ({note})")
+
+
+def _category_labels(ax: Any, names: Sequence[str]) -> None:
+    """The names under the bars: upright when they fit their slots, else turned 45 degrees (90 when
+    the slots are narrower than 45-degree lines need), only every ``step``-th kept and the x title
+    saying so (``lib/categoryLabelStep``, the canvas's twin). Names that fit keep the layout they
+    always had: upright up to six categories, 45 degrees beyond."""
+    measure, size, pitch = _axis_metrics(ax, len(names))
+    line_h = size * 1.25
+    widest = max((measure(s) for s in names), default=0.0)
+    rotation, step = category_label_plan(widest, pitch, line_h)
+    if rotation == 0 and len(names) > 6 and pitch >= line_h * math.sqrt(2):
+        rotation = 45  # the legacy turn: more than six names, and 45-degree lines do not touch
+    remember_step(ax, step)
+    ax.set_xticklabels(thinned(names, step), rotation=rotation,
+                       ha="right" if rotation == 45 else "center")
 
 
 def draw_pareto(
@@ -104,6 +123,5 @@ def draw_pareto(
         t.auto_set_font_size(False)
         t.set_fontsize(8)
     else:
-        ax.set_xticklabels(names, rotation=45 if len(names) > 6 else 0,
-                           ha="right" if len(names) > 6 else "center")
+        _category_labels(ax, names)
     return geo

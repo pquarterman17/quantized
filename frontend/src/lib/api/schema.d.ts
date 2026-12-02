@@ -16821,6 +16821,8 @@ export interface components {
          *     (``RidgelineOptions``) carried by the panel, since a faceted plot's options ride its panels.
          */
         RidgePanelOptions: {
+            /** Alpha */
+            alpha?: number | null;
             /**
              * Bw
              * @default scott
@@ -16828,6 +16830,8 @@ export interface components {
             bw?: ("scott" | "silverman") | number;
             /** Colors */
             colors?: (string | null)[] | null;
+            /** Cut */
+            cut?: number | null;
             /** D Max */
             d_max?: number | null;
             /**
@@ -16841,6 +16845,11 @@ export interface components {
              */
             legend?: boolean;
             /**
+             * Outline
+             * @default false
+             */
+            outline?: boolean;
+            /**
              * Overlap
              * @default 1
              */
@@ -16850,6 +16859,10 @@ export interface components {
              * @enum {string}
              */
             type: "ridgeline";
+            /** X Max */
+            x_max?: number | null;
+            /** X Min */
+            x_min?: number | null;
         };
         /**
          * RidgelineOptions
@@ -16857,6 +16870,8 @@ export interface components {
          *     the KDE bandwidth (``calc.statplots_ridgeline``); ranges are enforced there.
          */
         RidgelineOptions: {
+            /** Alpha */
+            alpha?: number | null;
             /**
              * Bw
              * @default scott
@@ -16864,6 +16879,8 @@ export interface components {
             bw?: ("scott" | "silverman") | number;
             /** Colors */
             colors?: (string | null)[] | null;
+            /** Cut */
+            cut?: number | null;
             /**
              * Each
              * @default false
@@ -16875,10 +16892,19 @@ export interface components {
              */
             legend?: boolean;
             /**
+             * Outline
+             * @default false
+             */
+            outline?: boolean;
+            /**
              * Overlap
              * @default 1
              */
             overlap?: number;
+            /** X Max */
+            x_max?: number | null;
+            /** X Min */
+            x_min?: number | null;
         };
         /** RidgelineRequest */
         RidgelineRequest: {
@@ -16887,6 +16913,11 @@ export interface components {
              * @default scott
              */
             bw?: string | number;
+            /**
+             * Cut
+             * @default 2
+             */
+            cut?: number;
             /** Groups */
             groups: number[][];
             /**
