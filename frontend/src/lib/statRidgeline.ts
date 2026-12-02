@@ -14,6 +14,8 @@ export type RidgeBw = "scott" | "silverman" | number;
 
 export const RIDGE_PAD = 0.05;
 export const RIDGE_FILL_ALPHA = 0.7;
+/** The outline an opt-in `outline` strokes round each closed ridge (`RIDGE_OUTLINE_COLOR` in `calc/statplots_ridge_style.py`). */
+export const RIDGE_OUTLINE_COLOR = "#000000";
 
 export interface RidgelineWire {
   bw: RidgeBw;
@@ -28,8 +30,18 @@ export interface RidgelineGeometry {
   ridges: { base: number; fill: [number, number][]; line: [number, number][] }[];
 }
 
-/** `sharedMax` (opt-in): the tallest density over every panel of a grid, replacing this panel's own. */
-export function ridgelineGeometry(r: RidgelineWire, overlap: number, each = false, sharedMax?: number): RidgelineGeometry {
+/** The value window: the data's domain with either end replaced by the opt-in limit, never cutting the vertices or
+ *  rescaling a density (the densities are those of the full grid). Throws when the window has no width. */
+export function ridgeWindow(domain: [number, number], xMin?: number, xMax?: number): [number, number] {
+  const lo = xMin ?? domain[0];
+  const hi = xMax ?? domain[1];
+  if (!(lo < hi)) throw new Error(`the value axis window ${lo} to ${hi} has no width: change the limits`);
+  return [lo, hi];
+}
+
+/** `sharedMax` (opt-in): the tallest density over every panel of a grid, replacing this panel's own. `xMin` / `xMax`
+ *  (opt-in): the value-axis window (`ridgeWindow`). */
+export function ridgelineGeometry(r: RidgelineWire, overlap: number, each = false, sharedMax?: number, xMin?: number, xMax?: number): RidgelineGeometry {
   const top = sharedMax != null && !each ? sharedMax : r.d_max;
   const n = r.groups.length;
   const ridges = r.groups.map((g, k) => {
@@ -40,7 +52,7 @@ export function ridgelineGeometry(r: RidgelineWire, overlap: number, each = fals
     return { base, fill, line };
   });
   return {
-    domain: r.domain,
+    domain: ridgeWindow(r.domain, xMin, xMax),
     y_domain: [-RIDGE_PAD, n - 1 + overlap + RIDGE_PAD],
     baselines: ridges.map((g) => g.base),
     ridges,

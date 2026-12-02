@@ -6,7 +6,7 @@
 // data coordinates to pixels. The curves are the violin's KDE (the same
 // bandwidth rules), so a ridge is a violin's half-outline.
 
-import { RIDGE_FILL_ALPHA, ridgelineGeometry, type RidgeBw, type RidgelineWire } from "../../lib/statRidgeline";
+import { RIDGE_FILL_ALPHA, RIDGE_OUTLINE_COLOR, ridgelineGeometry, type RidgeBw, type RidgelineWire } from "../../lib/statRidgeline";
 import { ridgeColorOf, ridgeLegendRows } from "../../lib/statDist2Extra";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawLegendKey } from "./statLegendFont";
@@ -35,6 +35,13 @@ export interface RidgelineDraw {
   /** Opt-in (`lib/statDist2Extra`): palette entries replaced by index, and a legend of the ridges. */
   colors?: (string | null)[];
   legend?: boolean;
+  /** Opt-in look and value window (`lib/statDist2Extra`, `RidgeLook`): the limits of the value axis (either may be absent),
+   *  the bandwidths each density extends past its data (it is in `wire`), the fill opacity and an outline over the fill. */
+  xMin?: number;
+  xMax?: number;
+  cut?: number;
+  alpha?: number;
+  outline?: boolean;
   /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no legend even when `legend` is on. */
   showLegend?: boolean;
 }
@@ -62,7 +69,7 @@ export function ridgeName(label: string, left: number): string {
 }
 
 export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: RidgelineDraw, ink: string, muted: string) {
-  const geo = ridgelineGeometry(d.wire, d.overlap, d.each, d.sharedMax);
+  const geo = ridgelineGeometry(d.wire, d.overlap, d.each, d.sharedMax, d.xMin, d.xMax);
   const [x0, x1] = geo.domain;
   const [y0, y1] = geo.y_domain;
   const sx = (v: number) => rect.x + ((v - x0) / (x1 - x0)) * rect.w;
@@ -87,7 +94,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     const color = ridgeColorFor(d, k);
     path(ridge.fill);
     ctx.closePath();
-    ctx.globalAlpha = RIDGE_FILL_ALPHA;
+    ctx.globalAlpha = d.alpha ?? RIDGE_FILL_ALPHA;
     ctx.fillStyle = color;
     ctx.fill();
     ctx.globalAlpha = 1;
@@ -95,6 +102,12 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     ctx.lineWidth = 1.5;
     path(ridge.line);
     ctx.stroke();
+    if (d.outline) {
+      ctx.strokeStyle = RIDGE_OUTLINE_COLOR;
+      path(ridge.fill);
+      ctx.closePath();
+      ctx.stroke();
+    }
   });
   ctx.restore();
   if (d.legend && d.showLegend !== false) drawLegendKey(ctx, rect, ridgeLegendRows(d.labels, (k) => ridgeColorFor(d, k)), ink);

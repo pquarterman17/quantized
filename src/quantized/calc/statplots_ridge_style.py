@@ -9,6 +9,10 @@ grid, on screen (``lib/statRidgeStyle.ts``) and in the export. Absent, nothing c
 At most ``MAX_RIDGE_COLORS`` entries (the palette's own length): a longer list would
 paint levels the palette repeats (``level % 8``) differently on screen and in export.
 
+Opt-in look (``fill alpha``, ``outline``): a ridge's fill opacity (default ``RIDGE_ALPHA``) and an
+outline of ``RIDGE_OUTLINE_COLOR`` stroked round its whole closed shape, over the fill, as Origin's
+default ridgeline draws it. Screen and export both read these two constants.
+
 The legend lists one row per ridge, its group's name in the ridge's colour; the plot's
 own legend setting switches it off (``calc.figure_dist2.draw_ridgeline``). Pure.
 """
@@ -18,9 +22,18 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-__all__ = ["MAX_RIDGE_COLORS", "ridge_legend_rows", "ridge_palette"]
+__all__ = [
+    "MAX_RIDGE_COLORS",
+    "RIDGE_ALPHA",
+    "RIDGE_OUTLINE_COLOR",
+    "ridge_alpha",
+    "ridge_legend_rows",
+    "ridge_palette",
+]
 
 MAX_RIDGE_COLORS = 8
+RIDGE_ALPHA = 0.7  # the fill opacity unless the opt-in ``alpha`` says otherwise
+RIDGE_OUTLINE_COLOR = "#000000"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -40,6 +53,15 @@ def ridge_palette(
     if len(colors) > len(base):
         raise ValueError(f"ridge colours past the palette's {len(base)} entries")
     return [c or base[i] for i, c in enumerate(colors)] + base[len(colors):]
+
+
+def ridge_alpha(alpha: float | None) -> float:
+    """The fill opacity: ``RIDGE_ALPHA`` when absent, else a number in ``(0, 1]``."""
+    if alpha is None:
+        return RIDGE_ALPHA
+    if isinstance(alpha, bool) or not 0 < alpha <= 1:
+        raise ValueError("the fill opacity must be within (0, 1]")
+    return float(alpha)
 
 
 def ridge_legend_rows(

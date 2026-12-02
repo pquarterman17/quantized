@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
 import { belowStart, belowStartText } from "../../lib/statMarginalBelow";
-import { binStartRefusal, binWidthRefusal } from "../../lib/statOptionRules";
+import { axisLimitRefusal, binStartRefusal, binWidthRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "../../lib/statOptionRules";
 import StatOptionField from "./StatOptionField";
 import { Checkbox } from "../primitives/Checkbox";
 import { paletteWire } from "./statExportWire";
@@ -82,6 +82,34 @@ export function TitleField({ value, onCommit, label = "x axis title" }: { value:
   );
 }
 
+/** The ridgeline's value-axis limits (either end may be blank: its own range), how far a density extends past its data,
+ *  the fill opacity and an outline over the fill. Blank is today's figure for every one. */
+function RidgeLookControls({ st }: { st: StatStageState }) {
+  const e = st.dist2.extra;
+  const set = (patch: Parameters<StatStageState["setDist2Extra"]>[0]) => st.setDist2Extra(patch);
+  const lowerThan = (max: number | undefined) => (n: number) => axisLimitRefusal(n) ?? (max !== undefined && n >= max ? "the minimum must be below the maximum" : null);
+  const higherThan = (min: number | undefined) => (n: number) => axisLimitRefusal(n) ?? (min !== undefined && n <= min ? "the maximum must be above the minimum" : null);
+  return (
+    <>
+      <Picker label="min" title="The lowest value drawn on the value axis (blank: the data's own range)">
+        <StatOptionField value={e.ridgeMin} refusal={lowerThan(e.ridgeMax)} label="ridgeline minimum" onValue={(ridgeMin) => set({ ridgeMin })} />
+      </Picker>
+      <Picker label="max" title="The highest value drawn on the value axis (blank: the data's own range)">
+        <StatOptionField value={e.ridgeMax} refusal={higherThan(e.ridgeMin)} label="ridgeline maximum" onValue={(ridgeMax) => set({ ridgeMax })} />
+      </Picker>
+      <Picker label="extend" title="How many bandwidths each density runs past its smallest and largest value (blank: 2). The densities do not change, only where they end">
+        <StatOptionField value={e.ridgeCut} refusal={ridgeCutRefusal} label="ridgeline extension" width={44} onValue={(ridgeCut) => set({ ridgeCut })} />
+      </Picker>
+      <Picker label="opacity" title="The fill opacity, above 0 and at most 1 (blank: 0.7)">
+        <StatOptionField value={e.ridgeAlpha} refusal={ridgeAlphaRefusal} label="ridgeline opacity" width={44} onValue={(ridgeAlpha) => set({ ridgeAlpha })} />
+      </Picker>
+      <Checkbox checked={!!e.ridgeOutline} onChange={(v) => set({ ridgeOutline: v || undefined })} title="A black outline round each ridge, over its fill">
+        outline
+      </Checkbox>
+    </>
+  );
+}
+
 /** The ridgeline's per-ridge colours, legend and x axis title (all opt-in; the palette and "value" stay the defaults). */
 export function RidgeStyleControls({ st }: { st: StatStageState }) {
   const e = st.dist2.extra;
@@ -100,6 +128,7 @@ export function RidgeStyleControls({ st }: { st: StatStageState }) {
       <Checkbox checked={!!e.ridgeLegend} onChange={(v) => st.setDist2Extra({ ridgeLegend: v || undefined })} title="A legend of the ridges, shown while the plot's legend setting is on">
         legend
       </Checkbox>
+      <RidgeLookControls st={st} />
       {entries.map((name, i) => {
         const custom = e.ridgeColors?.[i] ?? null;
         return (
