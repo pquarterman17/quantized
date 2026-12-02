@@ -38,6 +38,7 @@ BRIEF_ORDER = (
     "stat_marks",
     "qq",
     "pareto",
+    "hist_layer",
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
@@ -60,13 +61,19 @@ def test_names_are_unique_and_filesystem_safe() -> None:
 
 def test_every_variant_builds_a_graph_with_a_known_recipe() -> None:
     plot_cmd = re.compile(r"^(worksheet -p (\?|\d+) \w+|plot_\w+ .*);$")
+    # hist_layer builds a two-layer page: scatter, a new layer, one plotxy per column
+    hist_cmd = re.compile(
+        r"^(worksheet -[sp] .*|layer -n|plotxy iy:=.* plot:=219 ogl:=2|qz_lhist_apply\(.*\)"
+        r"|page\.active = \d; layer\..*|layer\.plot = \d; layer\.plot\d\.color = .*);$"
+    )
     for fam in FAMILIES:
         for var in fam.variants:
             if var.not_exercised:
                 continue
             base = _base_of(fam, var)
             assert base, (fam.name, var.name)
-            assert all(plot_cmd.match(c) for c in base), (fam.name, var.name, base)
+            ok = hist_cmd if fam.name == "hist_layer" else plot_cmd
+            assert all(ok.match(c) for c in base), (fam.name, var.name, base)
 
 
 def test_unexercised_variants_say_why_and_run_nothing() -> None:
@@ -109,7 +116,7 @@ def test_every_asked_property_is_read_back() -> None:
 def test_read_kinds_are_known() -> None:
     for fam in FAMILIES:
         for r in fam.reads:
-            assert r.kind in {"n", "s", "get", "fmt"}, (fam.name, r)
+            assert r.kind in {"n", "s", "get", "fmt", "freq"}, (fam.name, r)
             if r.kind == "fmt":
                 tok, _, path = r.expr.partition("|")
                 assert path and re.fullmatch(r"-1|\d+|\d+:-?\d+", tok), r

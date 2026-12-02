@@ -15,6 +15,7 @@ from typing import Any
 
 from origin_oracle import read_graph
 from variant_data import build_sheet
+from variant_hist import dump_hist, freq_counts
 from variant_types import Family, Read, Variant
 
 # Named controls that run through the same format-tree apply as the variants they
@@ -82,7 +83,7 @@ def fmt_get(session: Any, page: str, tok: str, path: str) -> dict[str, Any]:
     return {"raw": text, "number": number}
 
 
-def run_read(session: Any, page: str, rd: Read) -> Any:
+def run_read(session: Any, page: str, rd: Read, book: str = "") -> Any:
     if rd.kind == "n":
         return session.ltn(rd.expr)
     if rd.kind == "s":
@@ -92,6 +93,9 @@ def run_read(session: Any, page: str, rd: Read) -> Any:
         session.lt(f"get %C -{rd.expr} __g;")
         v = float(session.app.LTVar("__g"))
         return None if v == -987654 else v
+    if rd.kind == "freq":
+        col, lo, hi, inc = (float(v) for v in rd.expr.split(","))
+        return freq_counts(session, int(col), lo, hi, inc)
     ip, _, path = rd.expr.partition("|")
     return fmt_get(session, page, ip, path)
 
@@ -156,7 +160,7 @@ def build_variant(
     for rd in (*fam.reads, *var.reads):
         session.lt(f"win -a {page}; page.active = 1; layer -c; layer.plot = 1;")
         try:
-            reads[rd.key] = run_read(session, page, rd)
+            reads[rd.key] = run_read(session, page, rd, book)
         except Exception as exc:  # noqa: BLE001 - a failed read is recorded
             reads[rd.key] = {"error": repr(exc)[:120]}
     row["readback"] = reads
@@ -175,6 +179,12 @@ def build_variant(
     )
     trees = {"layer": dump_tree(session, page, "-1", dest / "tree_layer.txt")}
     trees["plot0"] = dump_tree(session, page, "0", dest / "tree_plot0.txt")
+    for tok in fam.extra_trees:
+        name = "tree_" + tok.replace(":", "_").replace("-", "m") + ".txt"
+        if tok.startswith("hist:"):
+            trees[tok] = dump_hist(session, page, int(tok[5:]), dest / name)
+        else:
+            trees[tok] = dump_tree(session, page, tok, dest / name)
     key = f"{fam.name}:{spec.ny}"
     if var is fam.variants[0] or var.name in CONTROL_NAMES:
         base_tree[key] = trees  # a named apply-path control supersedes the first
