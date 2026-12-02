@@ -7,6 +7,7 @@
 // then opens nothing (the tool would otherwise start on controls the result never ran with).
 
 import type { ReopenSeed } from "./committedOutputReopen";
+import type { SaveColumnOptions } from "./fitModelColumns";
 import { parseFitModelRecipe, type FitModelRecipe } from "./fitModelRecipe";
 import { parseTimeSeriesRecipe, type TimeSeriesRecipe } from "./toolResultKinds";
 import type { Dataset } from "./types";
@@ -42,4 +43,13 @@ export function fitModelRecipeOfSettings(settings: ReopenSeed | null, source?: D
     responseCol: settings["responseCol"], terms, kinds, center: settings["center"],
     ...(typeof settings["textDigest"] === "string" ? { textDigest: settings["textDigest"] } : {}),
   }, source);
+}
+
+/** The Save columns options (residual, intervals) an output was saved with, from its recorded settings, or null when the
+ *  record does not hold all three (the section then keeps its own defaults rather than guessing). */
+export function saveColumnsOfSettings(settings: ReopenSeed | null): SaveColumnOptions | null {
+  if (!settings) return null;
+  const { residual, meanInterval, individualInterval } = settings;
+  return typeof residual === "boolean" && typeof meanInterval === "boolean" && typeof individualInterval === "boolean"
+    ? { residual, meanInterval, individualInterval } : null;
 }

@@ -7,14 +7,18 @@
 import { useState } from "react";
 
 import { DEFAULT_SAVE_COLUMNS, type SaveColumnOptions } from "../../../lib/fitModelColumns";
+import { useFitModelStore } from "../../../store/fitModel";
 import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import type { FitModelState } from "./useFitModel";
 
 export default function SaveColumnsSection({ m }: { m: FitModelState }) {
-  const [opts, setOpts] = useState<SaveColumnOptions>(DEFAULT_SAVE_COLUMNS);
+  // The options live in the Fit Model store so a reopened output can put back what it was saved with (the section mounts
+  // collapsed, after the reopen); null = the defaults.
+  const opts: SaveColumnOptions = useFitModelStore((s) => s.saveColumns) ?? DEFAULT_SAVE_COLUMNS;
+  const setSaveColumns = useFitModelStore((s) => s.setSaveColumns);
   const [saved, setSaved] = useState(false);
-  const set = (patch: Partial<SaveColumnOptions>) => { setOpts((o) => ({ ...o, ...patch })); setSaved(false); };
+  const set = (patch: Partial<SaveColumnOptions>) => { setSaveColumns({ ...opts, ...patch }); setSaved(false); };
   return (
     <div>
       <p className="qz-result-book-note">
