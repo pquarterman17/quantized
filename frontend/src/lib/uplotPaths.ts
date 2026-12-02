@@ -76,3 +76,14 @@ export const LINEAR_PATHS = uPlot.paths?.linear?.();
 
 /** Built-in circle marker builder — same non-monotonic-x purpose, for points. */
 export const POINTS_PATHS = uPlot.paths?.points?.();
+
+/** The path builders a panel hands `buildOpts` so every plot shape it can draw is drawn as it is set: a
+ *  `step: "pre" | "mid" | "post"` series needs ITS builder, or `uplotSeries` leaves it a straight line (the
+ *  multi-panel stage passed only the linear and points ones, so a decoded `step_pre` curve drew as a diagonal). */
+export const PANEL_PATHS = {
+  linearPaths: LINEAR_PATHS,
+  pointsPaths: POINTS_PATHS,
+  steppedPaths: STEPPED_PATHS,
+  steppedPathsPre: STEPPED_PATHS_PRE,
+  steppedPathsMid: STEPPED_MID_PATHS,
+};

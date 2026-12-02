@@ -48,7 +48,7 @@ import {
   suppressedXIndices,
 } from "../../lib/panelLayout";
 import { scaleFromLog } from "../../lib/plotview";
-import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
+import { PANEL_PATHS } from "../../lib/uplotPaths";
 import { buildOpts } from "../../lib/uplotOpts";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { Readout } from "../../lib/uplotTools";
@@ -305,8 +305,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           // coordinates. The shared plugin draws them behind grid/data.
           regionShades: p.regionShades,
           bg,
-          linearPaths: LINEAR_PATHS,
-          pointsPaths: POINTS_PATHS,
+          ...PANEL_PATHS,
         });
         opts.cursor = boxCursor(opts, tool, { key: syncKey }); // a Select rows box belongs to its own panel
         // Only a panel that actually owns decoded legend content needs the
