@@ -522,6 +522,9 @@ body {
    narrow Library the chip goes and the name keeps the row; the book's Origin
    identity stays in the name's tooltip and its family folder. */
 @container (max-width: 280px) { .qzk-workbook-row > .qzk-origin-kind { display: none; } }
+/* The same for an Origin PAGE row, whose caret and "N layers" already say what it is: at the default width the chip left
+   every page three letters of its name ("Gra..."). A single graph's row keeps its chip until the strip replaces it (below). */
+@container (max-width: 280px) { .qzk-page-caret + .qzk-fig-item > .qzk-origin-kind { display: none; } }
 .qzk-group-note { color: var(--text-dim); font-size: 0.85em; margin-left: 6px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-group-count { color: var(--text-dim); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
 /* PR L (L0.48/L0.49) — a Collection's member row. Deliberately NOT a
@@ -687,68 +690,67 @@ body {
 .qzk-fig-row-tree { position: relative; width: 100%; min-width: 0; }
 /* Recovered Origin projects can contain dozens of graph rows. Their commands
    stay available, but a full strip on EVERY resting row turns the narrow tree
-   into a wall of repeated marks. Tree mode shows one row's strip only while that
-   row is hovered, keyboard-focused, or selected.
-   The strip is an OVERLAY on the row's right end, so revealing it moves nothing:
-   the name, the chip and the meta keep their place (the in-flow strip used to
-   squeeze the name and swap the chip for buttons under the pointer). It must not
-   take the click meant for the row either: a quick double-click in the middle of
-   a row used to land on a revealed button (it opened a source workbook, not the
-   page). So the strip is visible at once but takes no pointer events until the
-   reveal has rested for 300 ms (`qzk-strip-arm`, a discrete pointer-events
-   animation); keyboard focus (`:focus-visible` on the row or a control in it) takes
-   them at once, and so does a strip that is always shown (below). A mouse click that
-   merely focuses the row is not `:focus-visible`, so it cannot arm the strip early.
-   The bounded, scrolling strip also prevents an unusual graph with many decoded
-   source books from widening the Library or reintroducing its horizontal scrollbar. */
+   into a wall of repeated marks and steals most of the graph name. Tree mode
+   overlays one row's strip only while that row is hovered, keyboard-focused,
+   or selected. Flat/search mode keeps its established always-visible actions.
+   The revealed strip sits BESIDE the graph name, in the row's own flex flow
+   (not overlaid on it): an overlay covered the name it was revealed for and
+   swallowed the click meant for the row (Origin-replacement audit). The name
+   ellipsizes into what is left and stays clickable. Focusing the row reveals
+   the strip (`:focus-within`) before Tab advances into it. The bounded,
+   scrolling strip also prevents an unusual graph with many decoded source
+   books from widening the Library or reintroducing its horizontal scrollbar. */
 .qzk-fig-row-tree .qzk-origin-figure-actions {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  bottom: 1px;
-  display: flex;
+  display: none;
+  align-self: center;
   align-items: center;
   gap: 2px;
   max-width: 60%;
   overflow-x: auto;
-  padding: 0 4px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  visibility: hidden;
-  pointer-events: none;
-}
-.qzk-fig-row-tree.selected .qzk-origin-figure-actions { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
-.qzk-fig-row-tree:hover .qzk-origin-figure-actions,
-.qzk-fig-row-tree.selected .qzk-origin-figure-actions {
-  visibility: visible;
   animation: qzk-strip-arm 300ms linear both;
 }
-.qzk-fig-row-tree:focus-visible .qzk-origin-figure-actions,
-.qzk-fig-row-tree:has(:focus-visible) .qzk-origin-figure-actions {
-  visibility: visible;
-  pointer-events: auto;
-  animation: none;
-}
+/* A strip that a pointer has just revealed sits under that pointer, so a quick
+   double-click on the row used to land on a button (it opened a source workbook,
+   not the page). It shows at once but takes clicks only after 300 ms; until then
+   they reach the row. Keyboard focus, and a strip that is always shown, need no wait. */
 @keyframes qzk-strip-arm {
   0%, 99% { pointer-events: none; }
   100% { pointer-events: auto; }
+}
+.qzk-fig-row-tree:focus-visible .qzk-origin-figure-actions,
+.qzk-fig-row-tree:has(:focus-visible) .qzk-origin-figure-actions,
+.qzk-fig-row-tree.unresolved .qzk-origin-figure-actions,
+.qzk-fig-row-tree.needs-review .qzk-origin-figure-actions {
+  animation: none;
+}
+.qzk-fig-row-tree:hover .qzk-origin-figure-actions,
+.qzk-fig-row-tree:focus-within .qzk-origin-figure-actions,
+.qzk-fig-row-tree.selected .qzk-origin-figure-actions {
+  display: flex;
+}
+/* Re-audit #10: while the strip is revealed it takes the place of the row's
+   secondary text (the "Graph" chip and the book / plot-type meta), not of
+   the graph's NAME -- beside a squeezed chip and meta the name shrank to a
+   couple of letters ("N.."). Both come back when the row is left. */
+.qzk-fig-row-tree:hover:not(.unresolved):not(.needs-review) .qzk-fig-item > .qzk-origin-kind,
+.qzk-fig-row-tree:hover:not(.unresolved):not(.needs-review) .qzk-fig-meta,
+.qzk-fig-row-tree:focus-within:not(.unresolved):not(.needs-review) .qzk-fig-item > .qzk-origin-kind,
+.qzk-fig-row-tree:focus-within:not(.unresolved):not(.needs-review) .qzk-fig-meta,
+.qzk-fig-row-tree.selected:not(.unresolved):not(.needs-review) .qzk-fig-item > .qzk-origin-kind,
+.qzk-fig-row-tree.selected:not(.unresolved):not(.needs-review) .qzk-fig-meta {
+  display: none;
 }
 /* An unresolved graph has nothing to open (in the tree its row stays a
    focusable treeitem that DESCRIBES its state -- never aria-disabled, which
    would disable its Recover button too). Keep its recovery controls visible so
    keyboard/touch users can still choose a source. A resolved graph with a
    curve the file records on another sheet (`needs-review`) shows them too:
-   that warning must not wait for a hover. These always-shown strips stay in
-   the row's flow beside the name, as they always did, and take clicks at once. */
-.qzk-fig-row-tree.unresolved .qzk-origin-figure-actions,
+   that warning must not wait for a hover. */
+.qzk-fig-row-tree.unresolved .qzk-origin-figure-actions {
+  display: flex;
+}
 .qzk-fig-row-tree.needs-review .qzk-origin-figure-actions {
-  position: static;
-  visibility: visible;
-  pointer-events: auto;
-  animation: none;
-  align-self: center;
-  padding: 0;
-  background: none;
+  display: flex;
 }
 .qzk-page-caret { flex: 0 0 auto; align-self: center; width: 10px; cursor: default; }
 .qzk-fig-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left; padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); cursor: default; color: var(--text); font-size: var(--font-size-sm); }

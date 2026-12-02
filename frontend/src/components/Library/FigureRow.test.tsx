@@ -117,37 +117,43 @@ describe("FigureRow — PR C additions", () => {
     expect(actions).toContainElement(screen.getByTitle("Open in a new graph window"));
   });
 
-  it("reveals the tree action strip only for the row being used, as an overlay that moves nothing", () => {
+  it("reveals the tree action strip only for the row being used", () => {
     const rules = flatRules(readShellCss());
     const resting = rules.find((r) => r.selector === ".qzk-fig-row-tree .qzk-origin-figure-actions");
     expect(resting).toBeDefined();
-    expect(declares(resting!.body, "visibility", "hidden")).toBe(true);
-    expect(declares(resting!.body, "pointer-events", "none")).toBe(true);
-    // An overlay: revealing it must not change the name's, chip's or meta's width or place.
-    expect(declares(resting!.body, "position", "absolute")).toBe(true);
+    expect(declares(resting!.body, "display", "none")).toBe(true);
     const reveal = rules.find((r) => r.selector.includes(".qzk-fig-row-tree:hover .qzk-origin-figure-actions"));
     expect(reveal).toBeDefined();
-    expect(reveal!.selector).toContain(".qzk-fig-row-tree.selected .qzk-origin-figure-actions");
-    expect(declares(reveal!.body, "visibility", "visible")).toBe(true);
+    expect(reveal!.selector).toContain(":focus-within");
+    expect(declares(reveal!.body, "display", "flex")).toBe(true);
   });
 
-  it("takes no click for 300 ms after a pointer reveal, so a quick double-click opens the row; keyboard focus is at once", () => {
-    // A double-click in the middle of a row used to land on a revealed button (it opened a source workbook, not
-    // the page). The strip is visible at once but the arm animation keeps pointer-events off for the first 300 ms.
+  it("puts the revealed strip beside the graph name, never over it", () => {
+    // Origin-replacement audit: an absolutely positioned strip covered the
+    // graph name it was revealed for and swallowed the click meant for the
+    // row. In the row's own flex flow the name shrinks instead.
+    const rules = flatRules(readShellCss()).filter((r) => r.selector.includes(".qzk-origin-figure-actions"));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(declares(r.body, "position", "absolute")).toBe(false);
+    const row = flatRules(readShellCss()).find((r) => r.selector === ".qzk-fig-row");
+    expect(declares(row!.body, "display", "flex")).toBe(true);
+  });
+
+  it("takes no click for 300 ms after a pointer reveal, so a quick double-click opens the row", () => {
+    // The strip is revealed under the pointer: a double-click in the middle of a row landed on a button and opened
+    // a source workbook instead of the page. Keyboard focus and an always-shown strip have no wait.
     const css = readShellCss();
     const rules = flatRules(css);
-    const pointer = rules.find((r) => r.selector.includes(".qzk-fig-row-tree:hover .qzk-origin-figure-actions"))!;
-    expect(pointer.body).toMatch(/animation:\s*qzk-strip-arm 300ms/);
+    const strip = rules.find((r) => r.selector === ".qzk-fig-row-tree .qzk-origin-figure-actions")!;
+    expect(strip.body).toMatch(/animation:\s*qzk-strip-arm 300ms/);
     const keys = css.replace(/\r\n/g, "\n").match(/@keyframes qzk-strip-arm \{([^]*?)\n\}/)![1];
     expect(keys).toMatch(/0%, 99% \{ pointer-events: none; \}/);
     expect(keys).toMatch(/100% \{ pointer-events: auto; \}/);
-    // Keyboard focus (`:focus-visible`: a mouse click that only focuses the row is not one) arms it with no delay.
-    const keyboard = rules.find((r) => r.selector.includes(":focus-visible .qzk-origin-figure-actions"))!;
-    expect(keyboard.selector).toContain(".qzk-fig-row-tree:has(:focus-visible) .qzk-origin-figure-actions");
-    expect(declares(keyboard.body, "pointer-events", "auto")).toBe(true);
-    expect(declares(keyboard.body, "animation", "none")).toBe(true);
-    // The old design hid the chip and meta under the revealed strip, which moved the name: that rule is gone.
-    expect(rules.some((r) => r.selector.includes(".qzk-fig-meta") && declares(r.body, "display", "none"))).toBe(false);
+    const atOnce = rules.find((r) => r.selector.includes(":has(:focus-visible) .qzk-origin-figure-actions"))!;
+    expect(declares(atOnce.body, "animation", "none")).toBe(true);
+    for (const s of [".qzk-fig-row-tree:focus-visible", ".qzk-fig-row-tree.unresolved", ".qzk-fig-row-tree.needs-review"]) {
+      expect(atOnce.selector).toContain(`${s} .qzk-origin-figure-actions`);
+    }
   });
 
   it("keeps source-recovery controls exposed when the unresolved main button cannot receive focus", () => {
@@ -166,10 +172,8 @@ describe("FigureRow — PR C additions", () => {
     expect(screen.getByRole("group", { name: "Recovered graph actions" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Recover unresolved Origin bindings/ })).toBeVisible();
     const rules = flatRules(readShellCss());
-    const unresolved = rules.find((r) => r.selector.includes(".qzk-fig-row-tree.unresolved .qzk-origin-figure-actions"));
-    expect(declares(unresolved!.body, "visibility", "visible")).toBe(true);
-    expect(declares(unresolved!.body, "pointer-events", "auto")).toBe(true);
-    expect(declares(unresolved!.body, "position", "static")).toBe(true); // always shown: in the flow, as before
+    const unresolved = rules.find((r) => r.selector === ".qzk-fig-row-tree.unresolved .qzk-origin-figure-actions");
+    expect(declares(unresolved!.body, "display", "flex")).toBe(true);
   });
 
   it("opens a focused recovery window instead of an inline workbook selector", async () => {
@@ -238,7 +242,7 @@ describe("FigureRow — PR C additions", () => {
     expect(container.querySelector(".qzk-fig-row-tree")).toHaveClass("needs-review");
     const rules = flatRules(readShellCss());
     expect(rules.some((r) => r.selector.includes(".qzk-fig-row-tree.needs-review .qzk-origin-figure-actions")
-      && declares(r.body, "visibility", "visible") && declares(r.body, "pointer-events", "auto"))).toBe(true);
+      && declares(r.body, "display", "flex"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Check curves recorded on another sheet for MokeGraph" }));
     const region = await screen.findByRole("region", { name: "Recover MokeGraph" });
     expect(region).toHaveTextContent(
