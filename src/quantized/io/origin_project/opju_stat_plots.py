@@ -81,6 +81,7 @@ from typing import Any
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
 from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
@@ -180,14 +181,23 @@ def apply_stat_kinds(
                 pages = opju_pages(b)
             if not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
-        if name and reason == STAT_LAYER_IN_PANELS and was_hist and len(rowless) == len(curves):
+        if name and reason == STAT_LAYER_IN_PANELS and was_hist:
             page = [f for f in figs if f.get("name") == name]
-            bins, why = layer_hist_bins(b, name, page, fig, curves, books, hist_cache)
-            if bins is not None:  # proven: applied panel by panel as a histogram series
+            bins, why = layer_hist_bins(
+                b, name, page, fig, [curves[i] for i in rowless], books, hist_cache
+            )
+            if bins is not None and len(rowless) == len(curves):
+                # proven: applied panel by panel as a histogram series
                 drawn = [{**c, "plotType": "histogram", "histBins": bins} for c in curves]
                 out.append({**fig, "curves": drawn})
                 continue
-            reason = why or reason
+            if bins is not None:  # a step line over the bars (F-305): bars only when it is proven
+                split = split_mixed_layer(fig, curves, rowless, bins, books)
+                if split is not None:
+                    out.append(split)
+                    continue
+            elif len(rowless) == len(curves):
+                reason = why or reason
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})

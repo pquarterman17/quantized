@@ -35,6 +35,7 @@ const HELPERS = new Set([
   "components/workshops/SmallUPlot.tsx",
   "components/workshops/waterfall/WaterfallView.tsx",
   "lib/uplotOpts.ts", // buildOpts itself
+  "lib/insetAxes.ts", // buildPanelOpts: called by useMultiPanelStage (subscribed), for the panel set
 ]);
 
 describe("who learns that the marks chunk arrived", () => {
