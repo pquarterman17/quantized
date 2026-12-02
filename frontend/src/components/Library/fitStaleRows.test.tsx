@@ -134,6 +134,16 @@ describe("a saved fit across edits outside and inside the rows it read", () => {
     expect(s().staleFits).toEqual(["d"]);
   });
 
+  it("an earlier state in which the fit was already marked proves nothing: the mark stays", async () => {
+    // Out of date for a reason the sheet's own numbers do not show: the same data and the same reads in the history must not
+    // clear the mark when it is set again.
+    useApp.setState({ staleFits: ["d"] });
+    act(() => s().setCellValue("d", 49, 0, 99)); // an edit outside the fitted rows: the history entry carries the mark
+    act(() => { useApp.setState({ staleFits: [] }); useApp.setState({ staleFits: ["d"] }); });
+    await settle();
+    expect(s().staleFits).toEqual(["d"]);
+  });
+
   it("a fit that recorded no rows (the whole view) keeps today's behaviour: any edit marks it", async () => {
     const whole: FitSpec = { ...SPEC, rowIds: undefined, sourceRowCount: undefined, rowXFingerprint: undefined, fitRange: undefined, nPoints: undefined };
     const sheet = { ...SHEET, fitSpec: whole };

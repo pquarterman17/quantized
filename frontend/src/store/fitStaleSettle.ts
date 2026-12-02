@@ -9,8 +9,8 @@
 //   2. A saved result of the fit holds the fingerprint of the raw data the fit ran on (`sourceFingerprint`, stamped at fit
 //      time and again at every refit).
 //   3. A sheet from the undo history has that exact raw data and the same fit (same recipe; only the recorded row
-//      POSITIONS may differ, an insert or delete above moved them). It is a state in which the fit was known fresh, so
-//      the numbers the fit read there are the numbers it was fitted on. This also holds for the first edit after a
+//      POSITIONS may differ, an insert or delete above moved them), and the fit was not marked there. It is a state in
+//      which the fit was known fresh, so the numbers the fit read there are the numbers it was fitted on. This also holds for the first edit after a
 //      `.dwk` reload, because every edit records the sheet it starts from.
 //   4. What the fit reads now (`fitDataForSpec`, the very function a recalculation refits from: X, Y and the weights, after
 //      exclusions, filters and the recorded row positions) is element for element what it read on that sheet.
@@ -69,6 +69,7 @@ export function settleFitMarks(id: string): void {
   const proven = [...s.history].reverse().slice(0, LOOK_BACK).some((entry) => {
     const before = entry.snapshot.datasets.find((d) => d.id === id);
     if (!before || before.pending || !before.fitSpec) return false;
+    if (entry.snapshot.staleFits?.includes(id)) return false; // already out of date there, for whatever reason: it proves nothing
     const raw = rawSourceFingerprint(before.data);
     return claimed.every((f) => sameFingerprint(f, raw)) && fitReadsUnchanged(before, now);
   });
