@@ -313,6 +313,17 @@ describe("Fit model: Open in tool offers Replace and Add as new", () => {
     expect(useFitModelStore.getState().request).toMatchObject({ responseCol: 0, terms: [[1], [2]] });
   });
 
+  it("the line beside the button says what the last click did, whatever the banner is switched to afterwards", async () => {
+    await reopenedWholeData();
+    openSave();
+    fireEvent.click(screen.getByRole("button", { name: /^Replace “/ }));
+    expect(await screen.findByText("Replaced the worksheet.")).toBeTruthy();
+    fireEvent.click(radio(/Add as a new output/));
+    expect(screen.getByRole("button", { name: "Save as worksheet" })).toBeTruthy();
+    expect(screen.getByText("Replaced the worksheet.")).toBeTruthy();
+    expect(screen.queryByText("Saved as a new worksheet.")).toBeNull();
+  });
+
   it("Add as a new output adds a second output and leaves the first unchanged; Cancel changes nothing", async () => {
     const { added, view } = await reopenedWholeData();
     const before = snapshot(added);
