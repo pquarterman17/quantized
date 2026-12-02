@@ -36,8 +36,13 @@ import { lazyRegion } from "../../lib/lazyRegion";
 const OriginSavedPreviewWindow = lazyRegion(() => import("./OriginSavedPreviewWindow"), "Preview");
 const OriginRecoveryWindow = lazyRegion(() => import("./OriginRecoveryWindow"), "Origin recovery");
 
-export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem }: {
+/** A multi-layer Origin page's ONE Tree row (lib/libraryPages.ts): layer 1's entry, the page's name, a caret
+ *  and the layer count. Everything else (open, select, actions) is layer 1's, as before. */
+export interface PageRowInfo { key: string; name: string; layers: number; expanded: boolean; onToggle: () => void }
+
+export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem, page }: {
   entry: OriginFigureEntry;
+  page?: PageRowInfo;
   depth?: number;
   /** L0.25 (PR #139 review) — set by LibraryTree only: single click SELECTS
    *  (librarySelection, visible highlight), double-click/Enter opens;
@@ -57,7 +62,9 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   const figures = useApp((s) => s.originFigures);
   const datasets = useApp((s) => s.datasets);
   const selection = useLibraryStore((s) => s.librarySelection);
-  const selected = treeMode && selection?.kind === "origin-figure" && selection.id === entry.id;
+  // An expanded page row yields the highlight to its own layer-1 row below it.
+  const selected = treeMode && selection?.kind === "origin-figure" && selection.id === entry.id && !page?.expanded;
+  const label = page?.name ?? figureLabel(entry);
   const select = () => useApp.getState().setLibrarySelection({ kind: "origin-figure", id: entry.id });
   const sourceResolution = resolveOriginFigureSources(entry, figures, datasets);
   const rowResolution = resolveOriginFigureSources(entry, [entry], datasets);
@@ -88,7 +95,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   const onAction = (e: MouseEvent): boolean => (e.target as Element).closest(".qzk-origin-figure-actions") != null;
   const treeRowProps = treeItem && {
     ...treeItem,
-    "data-lib-row": `origin-figure:${entry.id}`,
+    "data-lib-row": page?.key ?? `origin-figure:${entry.id}`,
     // An unresolved graph stays FOCUSABLE (U5): a disabled button can't take
     // focus, so arrows would skip it. Open is a no-op. Its state is DESCRIBED,
     // not aria-disabled: aria-disabled on the treeitem disables every
@@ -114,20 +121,30 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   // `.opju` curves left out (sheet not proven / not imported): Recover names each.
   const leftOut = entry.figure.curve_sheet_omitted?.length ?? 0;
   const needsReview = sourceResolution.unresolved.length + sheetNotes + leftOut;
-  const title = resolved
+  const title = (page ? `${page.name}: a page of ${page.layers} layers; opening it opens them all. ` : "") + (resolved
     ? `${entry.stem} — restore axis ranges (${n} curve${plural(n)}); ${fidelityText}`
       // The worded, grouped lines live in the lazy Recover window
       // (lib/originCurveSheets.ts, lib/originCurveOmissions.ts); the row only counts them.
       + (sheetNotes ? `. ${sheetNotes} curve${plural(sheetNotes)} recorded on another sheet: see Recover` : "")
       + (leftOut ? `. ${leftOut} curve${plural(leftOut)} left out: see Recover` : "")
-    : `unresolved source "${entry.figure.source_hint || "unknown"}" — no matching imported book`;
+    : `unresolved source "${entry.figure.source_hint || "unknown"}" — no matching imported book`);
   return (
     <div className="qzk-origin-figure-row">
       <div
         className={`qzk-fig-row${treeMode ? " qzk-fig-row-tree" : ""}${selected ? " selected" : ""}${!resolved ? " unresolved" : sheetNotes ? " needs-review" : ""}`}
-        style={treeMode && depth ? { paddingLeft: depth * 14 } : undefined}
+        style={treeMode && depth ? { paddingLeft: (page ? depth - 1 : depth) * 14 } : undefined}
         {...treeRowProps}
       >
+        {page && (
+          <span
+            className="qzk-group-caret qzk-page-caret"
+            aria-hidden="true"
+            onClick={(e) => { e.stopPropagation(); page.onToggle(); }}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            {page.expanded ? "▾" : "▸"}
+          </span>
+        )}
         <Anchor
           className={`qzk-fig-item${selected ? " selected" : ""}`}
           title={title}
@@ -147,9 +164,9 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
             {LIBRARY_NODE_GLYPH["origin-figure"]}
           </span>
           <span className="qzk-origin-kind" title="Recovered Origin graph">Graph</span>
-          <span className="qzk-fig-name">{figureLabel(entry)}</span>
+          <span className="qzk-fig-name">{label}</span>
           <span className="qzk-fig-meta">
-            {entry.stem}{fidelity ? ` · ${fidelity.status === "exact" ? "=" : "≈"}` : ""}
+            {page ? `${page.layers} layers` : entry.stem}{fidelity ? ` · ${fidelity.status === "exact" ? "=" : "≈"}` : ""}
           </span>
         </Anchor>
         <div
@@ -215,10 +232,10 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
               className="qz-btn qz-btn-sm qz-btn-primary qzk-origin-recover-btn"
               tabIndex={inner}
               aria-label={sourceResolution.unresolved.length
-                ? `Recover unresolved Origin bindings for ${figureLabel(entry)}`
+                ? `Recover unresolved Origin bindings for ${label}`
                 : sheetNotes
-                  ? `Check curves recorded on another sheet for ${figureLabel(entry)}`
-                  : `See the curves left out of ${figureLabel(entry)}`}
+                  ? `Check curves recorded on another sheet for ${label}`
+                  : `See the curves left out of ${label}`}
               title={sourceResolution.unresolved.length
                 ? `Review ${sourceResolution.unresolved.length} unresolved Origin binding${plural(sourceResolution.unresolved.length)}`
                 : sheetNotes

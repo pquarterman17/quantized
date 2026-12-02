@@ -734,6 +734,7 @@ body {
 .qzk-fig-row-tree.needs-review .qzk-origin-figure-actions {
   display: flex;
 }
+.qzk-page-caret { flex: 0 0 auto; align-self: center; width: 10px; cursor: default; }
 .qzk-fig-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left; padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); cursor: default; color: var(--text); font-size: var(--font-size-sm); }
 .qzk-fig-item:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--accent); }
 .qzk-fig-item:disabled, .qzk-fig-item[aria-disabled="true"] { opacity: 0.45; cursor: default; }
