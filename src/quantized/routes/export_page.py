@@ -80,6 +80,9 @@ class PagePanelSpec(BaseModel):
     # (the default) keeps the grid path byte-identical; row/col are then
     # still required by this schema but unused.
     page_rect: tuple[float, float, float, float] | None = None
+    # The x axis is shared with the panel below (the screen's `suppressedXIndices`): no x numbers
+    # and no x title. Sent by the frontend from that same function. False = drawn, as before.
+    hide_x: bool = False
 
 
 class FigurePageRequest(BaseModel):
@@ -212,6 +215,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     # calc.figure_page.PagePanel.greyscale's own doc (the
                     # facet branch above sets it as well, since U2).
                     greyscale=f.greyscale,
+                    hide_x=spec.hide_x,
                 )
             )
         data = render_figure_page(

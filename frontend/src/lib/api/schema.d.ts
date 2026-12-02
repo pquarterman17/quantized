@@ -14868,6 +14868,11 @@ export interface components {
              */
             col_span?: number;
             figure: components["schemas"]["FigureRequest"];
+            /**
+             * Hide X
+             * @default false
+             */
+            hide_x?: boolean;
             /** Label */
             label?: string | null;
             /** Page Rect */
