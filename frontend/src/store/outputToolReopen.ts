@@ -7,11 +7,11 @@
 // `reopenSnapshotOnWindow`, which refuses before this runs when the source changed or the column moved.
 //
 // No editing session is started: a commit from the reopened tool ADDS an output (an identical one is "already added"). The
-// in-place Replace path does not carry an X window, so it is not offered here rather than replacing with a result that read
-// other points.
+// in-place Replace path now records the window like an add (store/analysisOutputReplace), but these tools show no
+// Replace / Add-as-new banner, so no session is started here.
 
 import type { ReopenPlan } from "../lib/committedOutputReopen";
-import { fitModelRecipeOfSettings, timeSeriesRecipeOfSettings } from "../lib/outputReopenRecipes";
+import { fitModelRecipeOfSettings, saveColumnsOfSettings, timeSeriesRecipeOfSettings } from "../lib/outputReopenRecipes";
 import { FIT_MODEL_COLUMNS_ID } from "../lib/fitModelRecipe";
 import { useAnalysisExtras } from "./analysisExtras";
 import { useFitModelStore } from "./fitModel";
@@ -40,6 +40,8 @@ export function reopenXWindowOutput(plan: Extract<ReopenPlan, { ok: true }>, res
     if (!recipe) return refuse("its recorded model cannot be restored on this worksheet (a column moved or is gone).");
     app.setActive(source.id);
     useFitModelStore.getState().openWith(recipe);
+    // The residual / interval columns the output was saved with come back checked in Save columns.
+    useFitModelStore.getState().setSaveColumns(saveColumnsOfSettings(plan.seed));
   } else {
     const recipe = timeSeriesRecipeOfSettings(plan.seed, source);
     if (!recipe) return refuse("its recorded settings cannot be restored on this worksheet (the channel moved or is gone).");
