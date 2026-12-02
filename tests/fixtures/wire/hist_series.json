@@ -534,5 +534,141 @@
     ]
    }
   }
+ },
+ "clip": {
+  "_comment": "F-266: Origin draws the FULL bins and the layer's own axis clips them. The first case's bins (hist_series left_closed_full_last_bin: edges -30..90 by 20, counts 1 2 3 1 1 2) under an axis ending at 80 show the last bar HALF (70..80); under an axis ending at 70 it shows none. visible is each bar's [left, right] after the clip to x_lim, in edge order, with the bars wholly outside dropped, and heights the matching counts. Python half: tests/test_hist_series.py. Frontend half: frontend/src/lib/histSeries.test.ts.",
+  "case": "left_closed_full_last_bin",
+  "edges": [
+   -30,
+   -10,
+   10,
+   30,
+   50,
+   70,
+   90
+  ],
+  "count": [
+   1,
+   2,
+   3,
+   1,
+   1,
+   2
+  ],
+  "axes": [
+   {
+    "name": "half_clipped_last_bar",
+    "x_lim": [
+     -30,
+     80
+    ],
+    "visible": [
+     [
+      -30,
+      -10
+     ],
+     [
+      -10,
+      10
+     ],
+     [
+      10,
+      30
+     ],
+     [
+      30,
+      50
+     ],
+     [
+      50,
+      70
+     ],
+     [
+      70,
+      80
+     ]
+    ],
+    "heights": [
+     1,
+     2,
+     3,
+     1,
+     1,
+     2
+    ]
+   },
+   {
+    "name": "last_bar_wholly_outside",
+    "x_lim": [
+     -30,
+     70
+    ],
+    "visible": [
+     [
+      -30,
+      -10
+     ],
+     [
+      -10,
+      10
+     ],
+     [
+      10,
+      30
+     ],
+     [
+      30,
+      50
+     ],
+     [
+      50,
+      70
+     ]
+    ],
+    "heights": [
+     1,
+     2,
+     3,
+     1,
+     1
+    ]
+   },
+   {
+    "name": "both_ends_clipped",
+    "x_lim": [
+     -20,
+     60
+    ],
+    "visible": [
+     [
+      -20,
+      -10
+     ],
+     [
+      -10,
+      10
+     ],
+     [
+      10,
+      30
+     ],
+     [
+      30,
+      50
+     ],
+     [
+      50,
+      60
+     ]
+    ],
+    "heights": [
+     1,
+     2,
+     3,
+     1,
+     1
+    ]
+   }
+  ]
  }
 }

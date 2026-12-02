@@ -29,6 +29,7 @@ const fx = JSON.parse(readFileSync(join(here, "../../../tests/fixtures/wire/hist
   cases: Case[];
   notes: Record<string, string>;
   plots: { name: string; series: { hist: unknown; values: number[] }[]; reasons: (string | null)[] }[];
+  clip: { case: string; edges: number[]; count: number[]; axes: { name: string; x_lim: number[]; visible: number[][]; heights: number[] }[] };
 };
 const near = (got: number[], want: number[]) => {
   expect(got).toHaveLength(want.length);
@@ -153,5 +154,39 @@ describe("the refusal is said, not silent", () => {
     withHistograms(payload([[1, 200]]), [0], { 0: style(spec) });
     await Promise.resolve();
     expect(useApp.getState().status).toBe("Histogram of A: 1 value outside the bins (-30 to 90); not drawn");
+  });
+});
+
+describe.each(fx.clip.axes)("a layer axis clips the full bins (F-266): $name", (axis) => {
+  class RectPath {
+    rects: number[][] = [];
+    rect(...r: number[]) {
+      this.rects.push(r);
+    }
+  }
+  it("draws the fixture's visible spans and heights, the last bar cut at the axis or not at all", () => {
+    const c = fx.cases.find((k) => k.name === fx.clip.case)!;
+    const got = histCounts(c.values ?? fx.values, histSpec(c.spec) as HistBins) as { edges: number[]; heights: number[] };
+    near(got.edges, fx.clip.edges);
+    near(got.heights, fx.clip.count);
+    const g = globalThis as unknown as { Path2D: unknown };
+    const saved = g.Path2D;
+    g.Path2D = RectPath;
+    try {
+      // 1 px per unit, x axis from x_lim[0] to x_lim[1] at px 0..(range); heights drawn 1 px per count
+      const [lo, hi] = axis.x_lim;
+      const u = {
+        data: [got.edges, [...got.heights, 0]],
+        series: [{}, { scale: "y" }],
+        scales: { x: { min: lo, max: hi }, y: { min: 0 } },
+        valToPos: (v: number, s: string) => (s === "x" ? v - lo : 100 - v),
+      };
+      const out = (histPaths as unknown as (...a: unknown[]) => { stroke: RectPath })(u, 1, 0, got.edges.length - 1);
+      const spans = out.stroke.rects.map(([x, , w]) => [x + lo, x + lo + w]);
+      expect(spans).toEqual(axis.visible);
+      expect(out.stroke.rects.map(([, , , h]) => h)).toEqual(axis.heights);
+    } finally {
+      g.Path2D = saved;
+    }
   });
 });

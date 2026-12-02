@@ -147,19 +147,26 @@ export function withHistograms(payload: PlotPayload, plotted: readonly number[],
   return { ...rest, data, decimated: false };
 }
 
-/** The bar of row i runs from edge i to edge i + 1 (X is the edge list), from zero up to the height. */
+/** The bar of row i runs from edge i to edge i + 1 (X is the edge list), from zero up to the height. A fixed x
+ *  range (a layer's own axis, F-266) CLIPS the bars: one past the axis end is cut there, and one wholly past it
+ *  is not drawn, as Origin draws the full bins under a hand-set axis. */
 export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) => {
   const xs = u.data[0];
   const ys = u.data[seriesIdx];
   const scale = u.series[seriesIdx].scale ?? "y";
   const floor = u.valToPos(Math.max(0, u.scales[scale]?.min ?? 0), scale, true);
   const path = new Path2D();
+  const [xmin, xmax] = [u.scales.x?.min, u.scales.x?.max];
+  const ends = xmin == null || xmax == null ? [-Infinity, Infinity] : [u.valToPos(xmin, "x", true), u.valToPos(xmax, "x", true)];
+  const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
   for (let i = idx0; i <= Math.min(idx1, xs.length - 2); i++) {
     const [x0, x1, y] = [xs[i], xs[i + 1], ys[i]];
     if (x0 == null || x1 == null || !ok(y)) continue;
     const [a, b] = [u.valToPos(x0, "x", true), u.valToPos(x1, "x", true)];
+    const [left, right] = [Math.max(lo, Math.min(a, b)), Math.min(hi, Math.max(a, b))];
+    if (right <= left) continue;
     const top = u.valToPos(y, scale, true);
-    path.rect(Math.min(a, b), Math.min(top, floor), Math.abs(b - a), Math.abs(floor - top));
+    path.rect(left, Math.min(top, floor), right - left, Math.abs(floor - top));
   }
   return { stroke: path, fill: path };
 };

@@ -31,16 +31,22 @@ All 52 hist layers of ``SOP_meas`` (47 with the count shape) were read this way 
 **A layer is drawn only when EVERY condition holds**, else it stays omitted as before, with the
 reason that failed:
 
-* the layer's frame is not strictly inside another layer's frame (an inset is not placed yet,
-  ``histogram_inset_not_placed``; never stacked under its scatter);
+* the layer has a place on the page (:mod:`opju_frame_insets`): its frame overlaps no other
+  frame, or lies inside exactly ONE parent frame (an INSET, F-265: the stage paints it above its
+  parent at its own frame); nested, doubly contained, partly overlapping or undecoded frames keep
+  it out (``histogram_inset_not_placed``, never stacked under its scatter);
 * the page holds exactly one record per curve of its histogram layers, consumed in layer order, one
   triple per layer, and each layer's records sit under ONE node-block head, a different one per
   layer (the layer to record association is checked, not assumed);
 * the triple is valid (``calc.hist_bins.hist_spec``);
 * the DataHeight is proven;
-* the layer's decoded x range is exactly the first and last edge. Origin refreshes a record's
-  saved triple only on a redraw, so a file's triple can lag what was drawn; the x range the
-  oracle reads back (``axis_ranges.json``) is the check (``histogram_axis_differs_from_bins``);
+* the layer's decoded x range shows at least one bin. The axis is the layer's OWN (hand-set far
+  more often than not: ``SOP_meas`` draws -30..80 over bins to 90): Origin draws the FULL bins and
+  the axis clips them, so a bar from 70 to 90 shows half on an axis ending at 80 and none on one
+  ending at 70. The live ``Histogram`` node equals the saved triple on all 54 comparable layers
+  of the corpus (COM, ``hist_bins_oracle``, F-266), which is why the saved triple is trusted and
+  the axis is not required to equal the edges. An axis that is not decoded, or that shows no bin,
+  keeps the layer out (``histogram_axis_differs_from_bins``);
 * every curve's column is finite somewhere, inside ``[begin, last edge)`` (no value on the final
   edge), and is one book's column.
 
@@ -57,6 +63,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.hist_bins import HistRefusal, hist_edges, hist_spec
+from quantized.io.origin_project.opju_frame_insets import layer_placement
 from quantized.io.origin_project.opju_page_titles import page_span
 
 __all__ = [
@@ -115,20 +122,6 @@ def _records(b: bytes, span: tuple[int, int]) -> list[int]:
     return out
 
 
-def _inside(a: Mapping[str, Any], o: Mapping[str, Any]) -> bool:
-    """Frame ``a`` lies inside frame ``o`` and is not the same rectangle."""
-    keys = ("left", "top", "right", "bottom")
-    if not all(isinstance(f.get(k), int | float) for f in (a, o) for k in keys):
-        return False
-    inside = (
-        a["left"] >= o["left"]
-        and a["top"] >= o["top"]
-        and a["right"] <= o["right"]
-        and a["bottom"] <= o["bottom"]
-    )
-    return inside and any(a[k] != o[k] for k in keys)
-
-
 def page_hist_plan(
     b: bytes, name: str, layers: Sequence[tuple[int, int]]
 ) -> dict[int, tuple[tuple[float, float, float], int | None]] | None:
@@ -160,22 +153,25 @@ def page_hist_plan(
 
 def hist_page_layers(figs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """The per-page cache ``layer_hist_bins`` shares: ``layers[name]`` lists ``(layer, n curves)``
-    of each layer of a named multi-layer page whose curves are ALL row-less histograms (an inset's
-    too: its records are on the page and are consumed in layer order)."""
+    of each layer of a named multi-layer page that holds row-less histogram curves, ``n`` counting
+    those curves only. A layer that mixes them with XY curves (``fig_CCCVerror`` layers 7, 8, 11,
+    12: a step line over the histograms) is listed too: its records are on the page and are consumed
+    in layer order, so leaving it out made the page's record count disagree and kept every other
+    layer of the page out (F-269). It is never drawn itself (``apply_stat_kinds`` only asks for a
+    layer whose curves are ALL histograms)."""
     count: dict[str, int] = {}
     for f in figs:
         count[str(f.get("name") or "")] = count.get(str(f.get("name") or ""), 0) + 1
     layers: dict[str, list[tuple[int, int]]] = {}
     for f in figs:
         name = str(f.get("name") or "")
-        cs = f.get("curves") or []
-        if (
-            name
-            and count[name] > 1
-            and cs
-            and all(c.get("x") == "" and c.get("plotType") == "histogram" for c in cs)
-        ):
-            layers.setdefault(name, []).append((int(f.get("layer") or 0), len(cs)))
+        n = sum(
+            1
+            for c in f.get("curves") or []
+            if c.get("x") == "" and c.get("plotType") == "histogram"
+        )
+        if name and count[name] > 1 and n:
+            layers.setdefault(name, []).append((int(f.get("layer") or 0), n))
     return {"layers": layers}
 
 
@@ -194,12 +190,13 @@ def _finite_column(books: Sequence[Any], book: str, name: str) -> np.ndarray | N
     return None
 
 
-def _x_matches(edges: np.ndarray, fig: Mapping[str, Any]) -> bool:
+def _axis_shows_a_bin(edges: np.ndarray, fig: Mapping[str, Any]) -> bool:
+    """The layer's decoded x range is a real range and overlaps ``[edges[0], edges[-1]]``."""
     lo, hi = fig.get("x_from"), fig.get("x_to")
-    if not isinstance(lo, int | float) or not isinstance(hi, int | float):
+    if not isinstance(lo, int | float) or not isinstance(hi, int | float) or isinstance(lo, bool):
         return False
-    tol = 1e-9 * float(edges[-1] - edges[0])
-    return abs(float(edges[0]) - lo) <= tol and abs(float(edges[-1]) - hi) <= tol
+    lo, hi = min(float(lo), float(hi)), max(float(lo), float(hi))
+    return bool(hi > lo and lo < edges[-1] and hi > edges[0])
 
 
 def layer_hist_bins(
@@ -214,13 +211,10 @@ def layer_hist_bins(
     """``(histBins, None)`` for a provable histogram layer, else ``(None, reason)``; a ``None``
     reason keeps the page's existing one. ``page_figs`` are the page's layers, ``cache`` is the
     per-page cache of :func:`hist_page_layers`, shared by the caller."""
-    frame = fig.get("frame")
-    if isinstance(frame, Mapping) and any(
-        _inside(frame, o["frame"])
-        for o in page_figs
-        if o is not fig and isinstance(o.get("frame"), Mapping)
-    ):
-        return None, HISTOGRAM_INSET_NOT_PLACED
+    frames = [o.get("frame") for o in page_figs]
+    where = next((i for i, o in enumerate(page_figs) if o.get("layer") == fig.get("layer")), None)
+    if where is None or layer_placement(frames, where) == "refused":
+        return None, HISTOGRAM_INSET_NOT_PLACED  # the layer has nowhere to be drawn
     plan = cache.get(name)
     if plan is None:
         plan = cache[name] = page_hist_plan(b, name, cache["layers"].get(name, []))
@@ -243,7 +237,7 @@ def layer_hist_bins(
         edges = hist_edges(hist_spec(bins))
     except HistRefusal:
         return None, None
-    if not _x_matches(edges, fig):
+    if not _axis_shows_a_bin(edges, fig):
         return None, HISTOGRAM_AXIS_DIFFERS
     for c in curves:
         values = _finite_column(books, str(c.get("book") or ""), str(c.get("y") or ""))
