@@ -984,7 +984,8 @@ const TS_MODULE_PINS: Record<string, number> = {
   // panels' title font.
   // 522 -> 516 (2026-12-01, hist-insets): the panel host's placement (and an inset's raise) moved to `spatialPanelDiv.ts`.
   // 516 -> 515 (2026-12-02, falcon-panels): the five path builders (now incl. the step ones) pass as one `PATH_BUILDER_OPTS` spread.
-  "/components/Stage/useMultiPanelStage.ts": 515,
+  // 515 -> GRADUATED (2026-12-02, panel-bands, 458 lines): the per-panel uPlot options moved to `spatialPanelOpts.ts`,
+  // funding the band-scale rebuild (`lib/panelBandScale.ts`).
   // useStatStage.ts GRADUATED 2026-09-27 (pin was 546; P2.6 box 4): its
   // public types (params + the returned state) moved to
   // components/Stage/useStatStageTypes.ts, re-exported unchanged, which put

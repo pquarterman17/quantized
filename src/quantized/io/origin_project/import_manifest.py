@@ -50,6 +50,7 @@ from quantized.io.origin_project.opju_marginal_bins import apply_marginal_bins
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
 from quantized.io.origin_project.opju_pareto import apply_pareto
+from quantized.io.origin_project.opju_pareto_colors import apply_pareto_colors
 from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
@@ -121,6 +122,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_qq(raw_figs, books, raw)
             # a Stat page's legend flag; ridgeline colours, overlap, x title
             raw_figs = apply_ridgeline_style(raw_figs, raw)
+            # a Pareto page's bar / line colour, when not Origin's default (opju_pareto_colors)
+            raw_figs = apply_pareto_colors(raw_figs, raw)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven

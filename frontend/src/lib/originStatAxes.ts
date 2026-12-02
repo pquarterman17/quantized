@@ -8,23 +8,33 @@
 //    label. The one proven-hidden case is a ridgeline's x title (`ridge.x_hidden`, F-243): `xTitle: ""` draws none.
 //  - Range: the layer's decoded linear Y range becomes `StatPicks.valueRange`, honoured by the box and violin
 //    plots only (the painters with a fixed-domain window); the other kinds have no axis-limit option and keep
-//    their own range. The same guard as the bar chart's (`originBarState`): linear Y, from < to.
+//    their own range. The same guard as the bar chart's (`originBarState`): linear Y, from < to. A ridgeline takes the same
+//    pair as its opt-in value window (`dist2Extra.ridgeMin` / `ridgeMax`, F-325); a reversed or log range carries nothing.
 import type { StatPicks } from "./plotviewSanitize";
 import { cleanDist2Extra } from "./statDist2Extra";
 import type { OriginFigure } from "./originFigureTypes";
+import { titleHidden } from "./originHiddenTitles";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "y_from" | "y_to" | "y_log" | "ridge">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
 
 export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"]): Pick<StatPicks, "dist2Extra" | "valueRange"> {
   const hiddenX = mode === "ridgeline" && fig.ridge?.x_hidden === true;
-  const titles = cleanDist2Extra({ xTitle: fig.x_title || (hiddenX ? "" : undefined), yTitle: fig.y_title || undefined });
-  const merged = { ...extra, ...titles };
+  // a title Origin hides is blank (F-330): "" on a ridgeline's x (its painter reads that), else the blank title
+  const blank = (axis: "x" | "y") => (titleHidden(fig, axis) ? BLANK_TITLE : undefined);
+  const titles = cleanDist2Extra({
+    xTitle: fig.x_title || (hiddenX || (mode === "ridgeline" && titleHidden(fig, "x")) ? "" : blank("x")),
+    yTitle: fig.y_title || blank("y"),
+  });
   const lo = fig.y_from;
   const hi = fig.y_to;
-  const range = RANGE_KINDS.includes(mode) && !fig.y_log && Number.isFinite(lo) && Number.isFinite(hi) && lo < hi;
+  const linear = !fig.y_log && Number.isFinite(lo) && Number.isFinite(hi) && lo < hi;
+  const range = RANGE_KINDS.includes(mode) && linear;
+  // A ridgeline's value axis is the layer's exchanged Y pair, never the X pair (the stacking axis, F-325): the same linear guard.
+  const merged = { ...extra, ...titles, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {
     ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),
     ...(range ? { valueRange: [lo, hi] as [number, number] } : {}),

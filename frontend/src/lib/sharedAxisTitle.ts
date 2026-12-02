@@ -56,3 +56,9 @@ export const AXIS_TITLE_MAX = 60;
 export function clipAxisTitle(label: string | undefined): string | undefined {
   return label?.replace(/^([^]{59})[^]{2,}$/, "$1…");
 }
+
+/** An axis title Origin proved HIDDEN (F-330), stored where a title string goes: one space. Unlike "" (the data-derived
+ *  auto label) it draws NO title, on screen and in export (the backend takes an explicit label as is). `null` is the same
+ *  in a panel's x / y. A reader that does not know it (v0.46.0-rc3) trims it to "" and draws the auto label as before. */
+export const BLANK_TITLE = " ";
+export const isBlankTitle = (v?: string | null): boolean => v === null || v === BLANK_TITLE;

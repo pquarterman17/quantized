@@ -26,7 +26,7 @@ import type { PlotPayload } from "./plotdata";
 import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
 import { richLabelAst, type RichNode } from "./richtext";
-import { clipAxisTitle, drawnOnAxis, sharedAxisTitle } from "./sharedAxisTitle";
+import { clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
 import { logGridSplits, logMajorTickFilter, spansDecade } from "./logTicks";
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
@@ -730,7 +730,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);
   // blank/undefined derives "name (unit)" from the data (today's default).
   const xLabel =
-    args.xAxisLabel === null
+    isBlankTitle(args.xAxisLabel)
       ? ""
       : args.xAxisLabel?.trim() ||
         withUnit(payload.xLabel, payload.xUnit);
@@ -740,7 +740,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   );
   // Y title: the override, else a solo series' legend name, else what several share.
   const soloLabel = (which: number): string | undefined => {
-    if (which === 0 && args.yAxisLabel === null) return undefined;
+    if ((which === 0 && isBlankTitle(args.yAxisLabel)) || (which === 1 && isBlankTitle(args.y2AxisLabel))) return undefined;
     if (which === 0 && args.yAxisLabel?.trim()) return args.yAxisLabel.trim();
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
     const idxs = drawnOnAxis(payload.series, args.hidden, which);

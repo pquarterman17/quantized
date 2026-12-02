@@ -18,6 +18,7 @@ from typing import Any
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat
+from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -287,8 +288,8 @@ def render_dist3_figure(
         note = draw_dist3_panel(ax, kind, data, labels, opts, colors, st.line_width)
         if title:
             ax.set_title(safe_mathtext_label(title))
-        if x_label:
-            ax.set_xlabel(safe_mathtext_label(x_label))
+        if x_label or label_hint(ax):  # a thinned category axis (the Pareto) says so in its title
+            ax.set_xlabel(hinted_label(ax, safe_mathtext_label(x_label)))
         if y_label:
             ax.set_ylabel(safe_mathtext_label(y_label))
         if not st.box_on:

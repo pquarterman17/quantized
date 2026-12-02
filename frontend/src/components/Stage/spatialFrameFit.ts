@@ -14,20 +14,16 @@
 
 import uPlot from "uplot";
 
-import { spatialPixelRects, type PixelRect } from "../../lib/panelLayout";
+import { framedRects, type Outsets } from "../../lib/framedLayout";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat } from "../../lib/types";
+import { framedBandPlan, panelBandInfo, type BandPlan } from "../../lib/panelBandScale";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 
-export interface Outsets {
-  l: number;
-  t: number;
-  r: number;
-  b: number;
-}
+export type { Outsets };
 
 /** The axis bands around a panel's plot area, in CSS px. */
 export function plotOutsets(u: uPlot): Outsets {
@@ -43,9 +39,9 @@ export function plotOutsets(u: uPlot): Outsets {
   };
 }
 
-/** Lay the panels' PLOT AREAS on the decoded frame rects inside a `w` x `h`
- *  host (`spatialPixelRects`). Returns false, touching nothing, when the
- *  frames are untrusted (null rects). */
+/** Lay the panels' PLOT AREAS on the decoded frame rects inside a `w` x `h` host
+ *  (`spatialPixelRects`). Returns false, touching nothing, when the frames are
+ *  untrusted (null rects). */
 export function placeFramedPanels(
   w: number,
   h: number,
@@ -56,23 +52,11 @@ export function placeFramedPanels(
   plots: readonly (uPlot | undefined)[],
   bg?: PlotBg,
 ): boolean {
-  const rectsFor = (fw: number, fh: number) => spatialPixelRects(panels, fw, fh, fit, pageSetup);
   const inset = panels.map((p) => !!p.inset);
-  const base = rectsFor(w, h);
-  if (!base) return false;
   const out = plots.map((u) => (u ? plotOutsets(u) : { l: 0, t: 0, r: 0, b: 0 }));
-  const tiled = base.map((_, i) => i).filter((i) => !inset[i]);
-  const edge = (pick: (r: PixelRect) => number, best: number, side: keyof Outsets, sign: 1 | -1): number =>
-    Math.max(0, ...tiled.filter((i) => Math.abs(pick(base[i]) - best) <= 1).map((i) => out[i][side])) * sign;
-  const minL = Math.min(...tiled.map((i) => base[i].left));
-  const minT = Math.min(...tiled.map((i) => base[i].top));
-  const maxR = Math.max(...tiled.map((i) => base[i].left + base[i].width));
-  const maxB = Math.max(...tiled.map((i) => base[i].top + base[i].height));
-  const ml = edge((r) => r.left, minL, "l", 1);
-  const mt = edge((r) => r.top, minT, "t", 1);
-  const mr = edge((r) => r.left + r.width, maxR, "r", 1);
-  const mb = edge((r) => r.top + r.height, maxB, "b", 1);
-  const rects = rectsFor(Math.max(1, w - ml - mr), Math.max(1, h - mt - mb)) ?? base;
+  const placed = framedRects(w, h, panels, fit, pageSetup, out);
+  if (!placed) return false;
+  const { rects, ml, mt } = placed;
   rects.forEach((rect, i) => {
     const div = divs[i];
     const u = plots[i];
@@ -94,6 +78,25 @@ export function placeFramedPanels(
     u.setSize({ width: outer.width, height: outer.height });
   });
   return true;
+}
+
+/** The band plan (`lib/panelBandScale.ts`) for a `w` x `h` host, from the panels' bands measured at scale 1
+ *  (`base`) and their built options' tick shares and title lengths; null when every gap holds its bands. The plan
+ *  asks, at each scale, whether the frames fit in the layout AT THAT scale (`framedRects` with the scaled bands,
+ *  the formula `placeFramedPanels` places by). A panel in `blankX` has its x axis blanked (a shared axis), so its
+ *  reserved band holds no text and asks for no room. */
+export function framedBandPlanFor(
+  w: number,
+  h: number,
+  panels: readonly SpatialPanel[],
+  fit: PanelFit,
+  pageSetup: { width: number; height: number } | null | undefined,
+  base: readonly Outsets[],
+  info: readonly ReturnType<typeof panelBandInfo>[],
+  blankX: ReadonlySet<number> = new Set(),
+): BandPlan | null {
+  const frames = panels.map((p, i) => ({ inset: !!p.inset, out: { ...base[i], b: blankX.has(i) ? 0 : base[i].b }, ...info[i] }));
+  return framedBandPlan(frames, (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null);
 }
 
 /** The axis formats a spatial page's panels carry of their OWN (an Origin layer's "Divide by"), as the lazy

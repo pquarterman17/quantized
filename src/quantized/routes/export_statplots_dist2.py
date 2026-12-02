@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from quantized.calc.statplots_ridge_style import ridge_palette
+from quantized.calc.statplots_ridgeline import RIDGE_CUT_MAX
 
-__all__ = ["BinWidth", "MarginalOptions", "RidgelineOptions"]
+__all__ = ["BinWidth", "MarginalOptions", "RidgeLook", "RidgelineOptions"]
 
 
 RidgeColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
@@ -58,7 +59,26 @@ class MarginalOptions(BaseModel):
         return len(self.group_labels) if self.group_labels else max(self.group, default=-1) + 1
 
 
-class RidgelineOptions(BaseModel):
+class RidgeLook(BaseModel):
+    """The opt-in look and value window of a ridgeline (flat or a facet panel's), all absent by
+    default (``calc.statplots_ridgeline``, ``calc.statplots_ridge_style``): the value axis limits
+    (either may be blank), bandwidths a density extends past its data, the fill opacity and an
+    outline over the fill. Ranges are enforced where they are used."""
+
+    x_min: float | None = Field(default=None, allow_inf_nan=False)
+    x_max: float | None = Field(default=None, allow_inf_nan=False)
+    cut: float | None = Field(default=None, ge=0.0, le=RIDGE_CUT_MAX, allow_inf_nan=False)
+    alpha: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+    outline: bool = False
+
+    @model_validator(mode="after")
+    def _window_has_width(self) -> RidgeLook:
+        if self.x_min is not None and self.x_max is not None and not self.x_min < self.x_max:
+            raise ValueError("the value axis minimum must be below its maximum")
+        return self
+
+
+class RidgelineOptions(RidgeLook):
     """``kind="ridgeline"``: row overlap (the tallest peak, in row spacings) and
     the KDE bandwidth (``calc.statplots_ridgeline``); ranges are enforced there."""
 

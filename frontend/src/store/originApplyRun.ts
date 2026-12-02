@@ -32,6 +32,7 @@ import {
   topAxisPatch,
 } from "../lib/originOverlayFigure";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
+import { axisTitleLabel, rightTitleLabel } from "../lib/originHiddenTitles";
 import { figureCurveErrorBindings, figureDocumentErrors } from "../lib/originCurveErrorRoles";
 import type { ErrorBinding } from "../lib/errorRoles";
 import { recordedXConflicts, recordedXOmissions } from "../lib/originRecordedX";
@@ -239,7 +240,7 @@ export function runOriginFigureApply(
         ...(right && y2.length ? {
           y2Keys: y2.filter((i) => !errs.errorColumns.includes(i)), // whiskers ride their curve, never a series
           y2Scale: scaleFromLog(right.y_log),
-          y2AxisLabel: right.y2_title || right.y_title || "",
+          y2AxisLabel: rightTitleLabel(right),
         } : {}),
         xKey: null,
         yKeys: Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)),
@@ -249,8 +250,8 @@ export function runOriginFigureApply(
         seriesStyles: overlayCurveStyles(src),
         seriesLabels: overlayCurveLabels(src),
         // Origin's real axis titles ("" falls back to the data-derived label).
-        xAxisLabel: main.x_title ?? "",
-        yAxisLabel: main.y_title ?? "",
+        xAxisLabel: axisTitleLabel("x", main, ...(right ? [right] : [])), // a title Origin hides stays blank (F-330)
+        yAxisLabel: axisTitleLabel("y", main),
         // Pin the figure's decoded floating text; REPLACE so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
         annotations: libs.originFigureAnnotations(layers, entry.id, [0, 1]),
@@ -313,11 +314,11 @@ export function runOriginFigureApply(
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
         // log flag, and title (falls back to auto when undecoded).
         y2Scale: scaleFromLog(upper.figure.y_log),
-        y2AxisLabel: upper.figure.y_title ?? "",
+        y2AxisLabel: rightTitleLabel(upper.figure, false),
         seriesStyles: { ...baseSel.styles, ...partnerSel.styles },
         seriesLabels: { ...baseSel.labels, ...partnerSel.labels },
-        xAxisLabel: lower.figure.x_title ?? "",
-        yAxisLabel: lower.figure.y_title ?? "",
+        xAxisLabel: axisTitleLabel("x", lower.figure, upper.figure), // a title Origin hides stays blank (F-330)
+        yAxisLabel: axisTitleLabel("y", lower.figure),
         // Both layers' marks (lower first) — REPLACE, never stack. The upper
         // layer's marks are tagged axis:1 so they land on y2 (fix #3), not
         // the primary axis lower.figure's own marks stay on.
@@ -377,8 +378,8 @@ export function runOriginFigureApply(
     xScale: scaleFromLog(fig.x_log),
     yScale: scaleFromLog(fig.y_log),
     ...originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt)),
-    xAxisLabel: fig.x_title ?? "",
-    yAxisLabel: fig.y_title ?? "",
+    xAxisLabel: axisTitleLabel("x", fig), // a title Origin hides stays blank (F-330)
+    yAxisLabel: axisTitleLabel("y", fig),
     // Pin the figure's decoded floating text; REPLACE, never stack.
     annotations: libs.originFigureAnnotations([fig], entry.id),
     regionShades: libs.originRegionShades([fig], entry.id),
