@@ -20,7 +20,7 @@
 // LEVEL IDS ARE GRID-WIDE: a facet panel is given `parent`, the whole plot's rows, and indexes its
 // levels there, so a level keeps its id (colour, size) in every panel, on screen and in the export.
 
-import { statFileName, statFileNameWithUnit } from "./statFileName";
+import { statFileNameWithUnit } from "./statFileName";
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsMarginal, statsRidgeline } from "../../lib/api/statsDist2";
 import { resolveCategoryLabels } from "../../lib/barlayout";
@@ -183,7 +183,7 @@ export function dist2ExportSpec(
     return {
       kind: "marginal", data: [d.wire.x, d.wire.y], labels: [d.xLabel, d.yLabel], bins, fmt,
       marginal: { kind: d.wire.kind, ...d.enc }, x_label: d.xLabel, y_label: d.yLabel,
-      filename: statFileName("marginal", d.yLabel, "vs", d.xLabel),
+      filename: statFileNameWithUnit("marginal", d.yLabel, "vs", d.xLabel),
     };
   }
   if (draw?.mode === "ridgeline") {
