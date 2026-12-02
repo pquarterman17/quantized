@@ -30,6 +30,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   histogram_inset_not_placed: () => "the histogram layer has no place on the page: its frame is undecoded, nested in several layers, or overlaps another layer's frame partly",
   histogram_axis_differs_from_bins: () => "the layer's axis range shows none of its histogram bins",
   histogram_height_unproven: () => "the histogram's height (count, relative frequency or density) could not be read",
+  histogram_cumulative_line_not_drawn: () => "it is the cumulative percent (0 to 100) of the layer's histogram, which the layer's count axis cannot show and no other axis is decoded for; the layer draws its bars only",
   stat_layer_in_multi_layer_page: () => "a statistics plot in a multi-panel graph is not rebuilt here",
   stat_layer_of_several_books: () => "a statistics plot drawn from several workbooks is not rebuilt here",
   histogram_of_several_columns: () => "a histogram of several columns is not rebuilt here (one column at a time is)",

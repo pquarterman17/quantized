@@ -56,7 +56,7 @@ import re
 import unicodedata
 
 from quantized.io.origin_project.opju_figure_text import _object_headers
-from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["framed_axis_titles"]
 
@@ -101,7 +101,8 @@ def _display(raw: str) -> str:
         return ""
     if any(unicodedata.category(c).startswith("C") for c in raw):
         return ""
-    if raw.count("\\") != len(_ESCAPE.findall(raw)):
+    runs = latex_runs(raw)  # a read \q(LaTeX) run accounts for its own backslashes (F-310)
+    if raw.count("\\") != len(_ESCAPE.findall(raw)) + sum(1 + inner for _, inner in runs):
         return ""
     if any(not c.isascii() for run in _SYMBOL_RUN.findall(raw) for c in run):
         return ""

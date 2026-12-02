@@ -68,7 +68,7 @@ from quantized.io.origin_project.figure_text import (
 )
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
-from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["layer_text", "with_framed_text"]
 
@@ -82,6 +82,8 @@ _NOT_TEXT = re.compile(
 )
 # annotation lines per layer: the routed scan's 12 cut real labels
 _MAX_NOTES = 256
+# the layer's own framework objects: the four axes of a 2D layer, the GL object of a 3D one
+_LAYER_OBJECTS = frozenset({"XB", "YL", "YR", "XT", "__O3DGL"})
 _TEXT_NAME = re.compile(r"Text\d*\Z")
 _BOX = bytes([0x98, 0x07])  # the style field every text box carries just before its text
 _BOX_SPAN = 24
@@ -140,7 +142,9 @@ def _plain(text: str, known_escapes: bool = True) -> bool:
     if "%(" in stripped or "$(" in stripped:
         return False
     pattern = _ESCAPE if known_escapes else _ANY_ESCAPE
-    if text.count("\\") != len({m.start() for m in pattern.finditer(text)}):
+    runs = latex_runs(text)  # a read \q(LaTeX) run accounts for its own backslashes (F-310)
+    accounted = {m.start() for m in pattern.finditer(text)} | {i for i, _ in runs}
+    if text.count("\\") != len(accounted) + sum(inner for _, inner in runs):
         return False
     if any(not c.isascii() for run in _SYMBOL_RUN.findall(text) for c in run):
         return False
@@ -149,8 +153,23 @@ def _plain(text: str, known_escapes: bool = True) -> bool:
     return not bad
 
 
-def _legend_labels(lines: list[str]) -> list[str]:
+def _own_layer(lines: list[str], layer: int) -> list[str]:
+    """``lines`` with the legend's references to its OWN layer written as plain curve numbers.
+
+    ``\\l(1.2) %(1.2)`` in the legend of layer 1 is curve 2 of that layer, which ``\\l(2) %(2)``
+    says too (Origin's picture of ``fig_data`` in ``falcon-sqh.../figures.opju`` draws the
+    legend of layer 1 with the names of its curves 1 and 2, F-312). A reference to another layer
+    stays dotted, so the legend still fails closed.
+    """
+    if layer < 1:
+        return lines
+    own = re.compile(rf"(\\l|%)\({layer}\.(\d+)\)")
+    return [own.sub(r"\1(\2)", t) for t in lines]
+
+
+def _legend_labels(lines: list[str], layer: int = 0) -> list[str]:
     """The dense captions of one legend's lines, ``[]`` when any must fail closed."""
+    lines = _own_layer(lines, layer)
     segs = [s for t in lines for s in _LEGEND_SEG_RE.split(t) if s.strip()]
     entries = list(_iter_legend_entries(lines))
     if not entries or len(entries) != len(segs) or any(e[0] is not None for e in entries):
@@ -168,7 +187,9 @@ def _lines(raw: str) -> list[str]:
     return [line for line in re.split(r"\r\n|[\r\n]", raw) if line.strip()]
 
 
-def _framed(b: bytes, start: int, end: int) -> tuple[FigureText, list[str]] | None:
+def _framed(
+    b: bytes, start: int, end: int, layer: int = 0
+) -> tuple[FigureText, list[str]] | None:
     """The framed text of one layer window and the plain lines of a legend that read no labels.
 
     Those lines are the legend's own text, which the flat scrape listed as notes; the caller keeps
@@ -195,19 +216,30 @@ def _framed(b: bytes, start: int, end: int) -> tuple[FigureText, list[str]] | No
         found = True
         lines = _lines(raw)
         if legend:
-            labels = _legend_labels(lines)
+            labels = _legend_labels(lines, layer)
             if not labels:
                 legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             notes += [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
     if not found:
-        return None
+        # The window's object table was walked to its end (it lists the layer's own axis or 3D
+        # objects) and holds no readable Legend or text box: the layer has no text object, so
+        # the flat scrape's strings are properties, GUIDs and palette names, never text (F-311).
+        # A window whose table is not recognised (none of those) keeps the flat scrape.
+        if _LAYER_OBJECTS.isdisjoint(names):
+            return None
+        return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText("", "", "", labels, "", notes, [], None), legend_lines
 
 
 def with_framed_text(
-    routed: FigureText | None, b: bytes, start: int, end: int, flat: Sequence[str] = ()
+    routed: FigureText | None,
+    b: bytes,
+    start: int,
+    end: int,
+    flat: Sequence[str] = (),
+    layer: int = 0,
 ) -> FigureText | None:
     """``routed`` with framed Legend / Text text filling its empty buckets (module docstring).
 
@@ -215,7 +247,7 @@ def with_framed_text(
     it (``*.otpu``) stay in ``annotations`` after the read notes: ``opju_marginal`` and the other
     Stat-page folds recognise a page by them (F-297).
     """
-    read = _framed(b, start, end)
+    read = _framed(b, start, end, layer)
     if read is None:
         return routed
     framed, legend_lines = read

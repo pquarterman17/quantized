@@ -151,7 +151,7 @@ def test_a_hidden_object_does_not_hide_its_neighbour() -> None:
         "\\l(1) %(1)\r\n\\l(1) Again",  # a repeated curve number
         "Title\r\n\\l(1) %(1)",  # a title line
         "\\l(1) ",  # an empty caption
-        "\\l(1) \\q(bad)",  # an escape the sanitiser does not know
+        "\\l(1) \\q(\\dot m)",  # a LaTeX macro outside the subset (F-310)
         "\\l(1) \\ab(P)",
         "\\l(1) Stray \\ slash",
         "\\l(1) \\g(" + "Ð)",  # a Symbol-font glyph the sanitiser cannot map
@@ -174,7 +174,9 @@ def test_an_escape_the_sanitiser_has_no_rule_for_keeps_its_text_in_a_note_only()
     # as the routed scan does (F-296); a legend label stays strict
     assert _notes(_obj("Text", "\\q(kurtosis)")) == ["kurtosis"]
     assert _notes(_obj("Text", "x\\ab(P)")) == ["xP"]
-    assert _legend("\\l(1) \\q(kurtosis)") == []
+    # a letter-code run whose LaTeX is read (F-310) reads in a legend too; one that is not stays out
+    assert _legend("\\l(1) \\q(kurtosis)") == ["kurtosis"]
+    assert _legend("\\l(1) \\q(\\dot m)") == []
 
 
 def test_the_plain_curve_reference_is_kept_for_the_plot_to_resolve() -> None:
@@ -214,7 +216,8 @@ def test_shapes_reference_lines_and_the_plot_title_are_not_read() -> None:
         "YL",
     ]
     for name in names:
-        assert _read(_obj(name, "Not a note")) is None, name
+        # the axis objects mark a walked window: it reads nothing (F-311), as an empty read
+        assert _read(_obj(name, "Not a note")) in (None, EMPTY), name
 
 
 @pytest.mark.parametrize("name", ["_TITLE", "Ann3", "Note12", "Annotation", "plabel", "Cell4_"])
@@ -334,7 +337,7 @@ def test_the_figure_import_uses_the_framed_text(monkeypatch: pytest.MonkeyPatch)
     seen: list[tuple[int, int]] = []
 
     def fake(
-        routed: FigureText | None, b: bytes, start: int, end: int, flat: Any = ()
+        routed: FigureText | None, b: bytes, start: int, end: int, flat: Any = (), layer: int = 0
     ) -> FigureText | None:
         seen.append((start, end))
         return FigureText("", "", "", ["Framed"], "", ["Note"], [], None)
@@ -366,10 +369,13 @@ def _ascii(text: str) -> str:
     return "".join(c if ord(c) < 128 else "?" for c in text)  # COM returns non-ASCII as "?"
 
 
-def _expected_labels(legend: dict[str, Any]) -> list[str]:
+def _expected_labels(legend: dict[str, Any], layer_no: int = 0) -> list[str]:
     from quantized.io.origin_project.figure_text import _parse_legend_labels
 
-    lines = [x for x in re.split(r"\r\n|[\r\n]", legend.get("text") or "") if x.strip()]
+    text = legend.get("text") or ""
+    if layer_no:  # `\l(1.2)` in the legend of layer 1 is its own curve 2 (F-312)
+        text = re.sub(rf"(\\l|%)\({layer_no}\.(\d+)\)", lambda m: f"{m[1]}({m[2]})", text)
+    lines = [x for x in re.split(r"\r\n|[\r\n]", text) if x.strip()]
     return [_ascii(x) for x in _parse_legend_labels(lines)]
 
 
@@ -400,10 +406,11 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             s: int,
             e: int,
             flat: Any = (),
+            layer: int = 0,
             real: Any = real,
             calls: Any = calls,
         ) -> FigureText | None:
-            out: FigureText | None = real(routed, b, s, e, flat)
+            out: FigureText | None = real(routed, b, s, e, flat, layer)
             calls.append((routed, out, list(flat)))
             return out
 
@@ -421,7 +428,8 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             if out.legend_labels and not (routed and routed.legend_labels):
                 legend = layer["legend"]
                 assert legend.get("exists") and legend.get("show") == 1, where
-                assert [_ascii(x) for x in out.legend_labels] == _expected_labels(legend), where
+                want = _expected_labels(legend, fig["layer"])
+                assert [_ascii(x) for x in out.legend_labels] == want, where
                 checked["legend"] += 1
             shown = {
                 _ascii(clean_richtext(line.strip()))

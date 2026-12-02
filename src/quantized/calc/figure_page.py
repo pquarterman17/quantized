@@ -386,9 +386,13 @@ def _build_page_figure(
             # y-flip: page_rect is top-left origin; matplotlib axes rects
             # are bottom-left origin.
             ax = fig.add_axes((x, 1 - y - ph, pw, ph), sharex=sharex, sharey=sharey)
-            if fpl.rect_inside(p.page_rect, [q.page_rect for q in ordered[:idx] if q.page_rect]):
+            before = [q.page_rect for q in ordered[:idx] if q.page_rect]
+            inset = fpl.rect_inside(p.page_rect, before)
+            if inset:
                 ax.set_zorder(2)  # an inset: above its parent, on an opaque axes face
             _draw_panel(fig, ax, p, st)
+            if inset:
+                fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
         else:
             assert gs is not None
             ax = fig.add_subplot(
