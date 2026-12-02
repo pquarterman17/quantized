@@ -8,15 +8,15 @@ import { useMemo } from "react";
 
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
+import { figureRowCount } from "../../lib/libraryPages";
 import { plural } from "../../lib/plural";
 import { useApp } from "../../store/useApp";
 
 /** The Origin graph pages under `node`, and the containers on the way to them (those must open to show them). */
 function pagesUnder(node: LibraryNode, shut: LibraryNode[] = []): { n: number; shut: LibraryNode[] } {
-  let n = 0;
+  let n = figureRowCount(node.children); // a multi-layer page is one row, so it counts once
   for (const child of node.children) {
-    if (child.kind === "origin-figure") n++;
-    else {
+    if (child.kind !== "origin-figure") {
       const below = pagesUnder(child, shut);
       if (below.n > 0) shut.push(child);
       n += below.n;

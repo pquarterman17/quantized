@@ -46,6 +46,7 @@ export function useStatBarSeries(
   nestCol: number | null,
   columns: readonly StatColumn[],
   valueLabel: string,
+  title?: string,
 ): StatBarSeries {
   const roles = active?.errorRoles;
   const barValueChannels = useMemo(
@@ -53,9 +54,10 @@ export function useStatBarSeries(
     [plotted, valueCol, groupCol, nestCol, roles],
   );
   const barValueLabel = useMemo(() => {
+    if (title) return title; // an Origin page's own value-axis title (or its proven-blank one) beats the column's name
     if (barValueChannels.length > 1) return "value";
     return columns.find((c) => c.index === barValueChannels[0])?.label ?? valueLabel;
-  }, [barValueChannels, columns, valueLabel]);
+  }, [barValueChannels, columns, valueLabel, title]);
   const barLabels = useMemo(
     () => barValueChannels.map((c) => columns.find((col) => col.index === c)?.label ?? `col ${c}`),
     [barValueChannels, columns],

@@ -139,6 +139,23 @@ describe("FigureRow — PR C additions", () => {
     expect(declares(row!.body, "display", "flex")).toBe(true);
   });
 
+  it("takes no click for 300 ms after a pointer reveal, so a quick double-click opens the row", () => {
+    // The strip is revealed under the pointer: a double-click in the middle of a row landed on a button and opened
+    // a source workbook instead of the page. Keyboard focus and an always-shown strip have no wait.
+    const css = readShellCss();
+    const rules = flatRules(css);
+    const strip = rules.find((r) => r.selector === ".qzk-fig-row-tree .qzk-origin-figure-actions")!;
+    expect(strip.body).toMatch(/animation:\s*qzk-strip-arm 300ms/);
+    const keys = css.replace(/\r\n/g, "\n").match(/@keyframes qzk-strip-arm \{([^]*?)\n\}/)![1];
+    expect(keys).toMatch(/0%, 99% \{ pointer-events: none; \}/);
+    expect(keys).toMatch(/100% \{ pointer-events: auto; \}/);
+    const atOnce = rules.find((r) => r.selector.includes(":has(:focus-visible) .qzk-origin-figure-actions"))!;
+    expect(declares(atOnce.body, "animation", "none")).toBe(true);
+    for (const s of [".qzk-fig-row-tree:focus-visible", ".qzk-fig-row-tree.unresolved", ".qzk-fig-row-tree.needs-review"]) {
+      expect(atOnce.selector).toContain(`${s} .qzk-origin-figure-actions`);
+    }
+  });
+
   it("keeps source-recovery controls exposed when the unresolved main button cannot receive focus", () => {
     const unresolvedEntry = {
       ...entry("g2", null),
