@@ -697,6 +697,26 @@ describe("doubleYPartner", () => {
     const l1 = layerEntry("f1", 1, "d1", [curve("B")]);
     expect(doubleYPartner(l1, [l1])).toBeNull();
   });
+
+  // falcon fig_data: two layers of one book on STACKED frames (decoded) are two
+  // panels, not a right axis; a coincident frame is Origin's y2 idiom.
+  const framed = (e: OriginFigureEntry, frame: { left: number; top: number; right: number; bottom: number }): OriginFigureEntry =>
+    ({ ...e, figure: { ...e.figure, frame } });
+
+  it("returns null for two decoded STACKED frames, and pairs two COINCIDENT ones", () => {
+    const l1 = framed(layerEntry("f1", 1, "d1", [curve("B")]), { left: 548, top: 96, right: 6572, bottom: 2081 });
+    const stacked = framed(layerEntry("f2", 2, "d1", [curve("C")]), { left: 548, top: 2320, right: 6572, bottom: 4305 });
+    expect(doubleYPartner(l1, [l1, stacked])).toBeNull();
+    expect(doubleYPartner(stacked, [l1, stacked])).toBeNull();
+    const same = framed(layerEntry("f2", 2, "d1", [curve("C")]), { ...l1.figure.frame! });
+    expect(doubleYPartner(l1, [l1, same])).toBe(same);
+  });
+
+  it("keeps the idiom when a frame is not decoded (nothing proves two panels)", () => {
+    const l1 = framed(layerEntry("f1", 1, "d1", [curve("B")]), { left: 548, top: 96, right: 6572, bottom: 2081 });
+    const l2 = layerEntry("f2", 2, "d1", [curve("C")]);
+    expect(doubleYPartner(l1, [l1, l2])).toBe(l2);
+  });
 });
 
 describe("figureLayerFamily", () => {
