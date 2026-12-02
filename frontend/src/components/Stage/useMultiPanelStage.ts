@@ -29,13 +29,11 @@ import {
   facetPanelsOf,
   spatialPanelsOf,
 } from "../../lib/composition";
-import { secondaryAxisFromPanel } from "../../lib/axisspec";
 import { stackErrorSpans } from "../../lib/stackErrorSpans";
 import { sharedXDomain, sharedYDomain } from "../../lib/facetDomains";
 import {
   facetGridSize,
   spatialGridSize,
-  spatialCellStyling,
   splitPayload,
   xZoomSyncHook,
 } from "../../lib/multipanel";
@@ -47,10 +45,6 @@ import {
   spatialPixelRects,
   suppressedXIndices,
 } from "../../lib/panelLayout";
-import { scaleFromLog } from "../../lib/plotview";
-import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
-import { buildPanelOpts } from "../../lib/insetAxes";
-import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { Readout } from "../../lib/uplotTools";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
 import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatialPanelFetch";
@@ -58,8 +52,10 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
-import { placeFramedPanels, spatialPanelFmts } from "./spatialFrameFit";
-import { boxCursor, clampBoxDragToPanel, panelRangeSelect } from "./panelBoxSelect";
+import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts } from "./spatialFrameFit";
+import { panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
+import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
+import { clampBoxDragToPanel } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
 import type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
@@ -218,129 +214,77 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         setSpatialLegends((prev) => (prev.length === 0 ? prev : []));
         return;
       }
-      destroyAll();
-      host.replaceChildren();
       const w = host.clientWidth || 600;
       const h = host.clientHeight || 400;
-      // Item B (decode-plan #36 residual, PNR.opj Graph11): row boundaries
-      // vary per-pair (0 = flush shared-x "wall" seam, GRID_GAP otherwise) —
-      // CSS Grid's `gap` is one uniform value, so the grid switched to
-      // explicit pixel placement (`panelLayout`'s column/row math +
-      // cumulative offsets) instead of `gridTemplateRows`/`gridTemplateColumns`
-      // auto-sizing. Columns stay uniformly spaced (unchanged).
-      const colW = columnWidths(grid.cols, w, GRID_GAP);
-      const rowGaps = rowBoundaryGaps(panels, grid.rows, GRID_GAP);
-      const rowH = rowHeights(grid.rows, h, rowGaps);
-      const colLefts = cumulativeOffsets(colW, GRID_GAP);
-      const rowTops = cumulativeOffsets(rowH, rowGaps);
-      const decodedRects = spatialPixelRects(panels, w, h, panelFit, pageSetup);
+      const ctx: SpatialCellCtx = {
+        xFmt, yFmt, showGrid, axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, tool,
+        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox,
+      };
       const suppressed = suppressedXIndices(panels);
-      const divs: HTMLDivElement[] = [];
-      const legends: SpatialLegendPortal[] = [];
-      panels.forEach((p, i) => {
-        const entry = spatialPayloads[i];
-        if (!entry) return;
-        const { payload: pp, errorBars, errorSpans } = entry;
-        const rect = decodedRects?.[i] ?? {
-          left: colLefts[p.col], top: rowTops[p.row], width: colW[p.col], height: rowH[p.row],
-        };
-        const div = document.createElement("div");
-        div.className = "qzk-spatial-panel";
-        placeSpatialPanel(div, rect, !!p.inset, bg);
-        divs.push(host.appendChild(div));
-        // Item A: styles/labels line up with the SAME hidden-filtered channel
-        // order the payload was fetched in (`spatialPlottedChannels`), not
-        // the raw `p.yKeys` (which still includes a dropped error column).
-        const { cellStyles, cellLabels, cellCycle, legendEntries } = spatialCellStyling(p, autoSeriesStyles);
-        const opts = buildPanelOpts(pp, {
-          width: rect.width,
-          height: rect.height,
-          // This panel's axis type is Origin's own decoded boolean (no
-          // reciprocal concept — SpatialPanel stays log-only) — bridge via
-          // scaleFromLog (MAIN #12 back-compat helper), same as the
-          // single-plot Origin-apply path in store/useApp.ts.
-          yScale: scaleFromLog(p.yLog),
-          xScale: scaleFromLog(p.xLog),
-          xLim: p.xLim,
-          yLim: p.yLim,
-          xStep: p.xStep,
-          yStep: p.yStep,
-          thinFixedSteps: true,
-          // This panel's OWN merged y2 overlay, when one was paired in (decode-plan #36 residual) —
-          // mirrors the single-plot double-Y apply's y2Lim/y2Scale/y2Step/y2AxisLabel, scoped to this cell.
-          y2Lim: p.y2Lim ?? null,
-          // #54 pass B: the y2Log -> AxisScale bridge lives in the shared
-          // adapter (lib/axisspec.secondaryAxisFromPanel), so this render
-          // path and the page-export path convert a decoded panel the SAME
-          // way instead of each spelling out `scaleFromLog` themselves.
-          y2Scale: secondaryAxisFromPanel(p).scale,
-          y2Step: p.y2Step ?? null,
-          y2AxisLabel: p.y2AxisLabel,
-          xFmt: { ...xFmt, ...p.fmt?.x }, // + this layer's own "Divide by" (SpatialPanel.fmt)
-          yFmt: { ...yFmt, ...p.fmt?.y },
-          y2Fmt: p.fmt?.y2 ? { ...yFmt, ...p.fmt.y2 } : undefined,
-          showGrid,
-          axisBox: showAxisBox,
-          fontSize,
-          baseLineWidth,
-          defaultTrace,
-          tool,
-          onRangeSelect: panelRangeSelect(onPanelBox, "spatial", i, pp),
-          onReadout: setReadout,
-          seriesStyles: cellStyles,
-          seriesCycle: cellCycle,
-          seriesLabels: cellLabels,
-          // Item A (PNR.opj Book14 Graph11 repro): draw whiskers for this
-          // panel's Y-error-designated columns instead of the multi-panel
-          // path silently rendering them (or, pre-fix, nothing at all).
-          errorBars, errorSpans,
-          // Item B: faithful per-layer x title (null = Origin decoded an
-          // explicitly blank title — force blank, never synthesize).
-          xAxisLabel: p.xAxisLabel,
-          yAxisLabel: p.yAxisLabel,
-          // Each panel's OWN layer's floating text (fix #5 — a multi-panel
-          // apply used to drop every layer's annotations).
-          annotations: p.annotations,
-          // Already-decoded Rect* bands, scoped to this layer's own data
-          // coordinates. The shared plugin draws them behind grid/data.
-          regionShades: p.regionShades,
-          bg,
-          ...PATH_BUILDER_OPTS,
-        }, !!p.inset);
-        opts.cursor = boxCursor(opts, tool, { key: syncKey }); // a Select rows box belongs to its own panel
-        // Only a panel that actually owns decoded legend content needs the
-        // frame-variable bridge. Keeping it conditional leaves every other
-        // spatial uPlot's plugin set byte-for-byte unchanged.
-        if (legendEntries.length > 0 || p.legendTitle) {
-          opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin(".qzk-spatial-panel")];
-        }
-        // Item B: blank x tick values + title on every panel with a flush
-        // shared-x neighbor directly below it (only the run's bottom panel
-        // keeps them) — same idiom the plain per-channel stack mode already
-        // uses for its own bottom-panel-only x labels.
-        if (suppressed.has(i) && opts.axes?.[0]) {
-          opts.axes[0] = { ...opts.axes[0], label: undefined, values: (_u, splits) => splits.map(() => "") };
-        }
-        plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, pp.data, div), tool));
-        if (p.emptyNote) div.appendChild(spatialEmptyNote(p.emptyNote));
-        if (legendEntries.length > 0 || p.legendTitle) {
-          const target = document.createElement("div");
-          target.className = "qzk-spatial-legend-layer";
-          div.appendChild(target);
-          legends.push({
-            key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
-            target,
-            entries: legendEntries,
-            ...(p.legendTitle ? { title: p.legendTitle } : {}),
-            ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}),
-          });
-        }
-      });
-      setSpatialLegends(legends);
-      placeFramedPanels(w, h, panels, panelFit, pageSetup, divs, plotsRef.current, bg); // a frame is the PLOT area, axes outside it
+      let divs: HTMLDivElement[] = [];
+      let plan: BandPlan | null = null;
+      const baseInfo: ReturnType<typeof panelBandInfo>[] = []; // each panel's bands at scale 1 (the first build)
+      // (Re)build every panel in a `width` x `height` host under band plan `next` (null = the default bands).
+      // Item B (decode-plan #36 residual, PNR.opj Graph11): row boundaries vary per-pair (0 = flush shared-x
+      // "wall" seam, GRID_GAP otherwise) — CSS Grid's `gap` is one uniform value, so the grid switched to
+      // explicit pixel placement (`panelLayout`'s column/row math + cumulative offsets). Columns stay uniform.
+      const build = (next: BandPlan | null, width: number, height: number) => {
+        destroyAll();
+        host.replaceChildren();
+        divs = [];
+        plan = next;
+        const colW = columnWidths(grid.cols, width, GRID_GAP);
+        const rowGaps = rowBoundaryGaps(panels, grid.rows, GRID_GAP);
+        const rowH = rowHeights(grid.rows, height, rowGaps);
+        const colLefts = cumulativeOffsets(colW, GRID_GAP);
+        const rowTops = cumulativeOffsets(rowH, rowGaps);
+        const decodedRects = spatialPixelRects(panels, width, height, panelFit, pageSetup);
+        const legends: SpatialLegendPortal[] = [];
+        panels.forEach((p, i) => {
+          const entry = spatialPayloads[i];
+          if (!entry) return;
+          const rect = decodedRects?.[i] ?? {
+            left: colLefts[p.col], top: rowTops[p.row], width: colW[p.col], height: rowH[p.row],
+          };
+          const div = document.createElement("div");
+          div.className = "qzk-spatial-panel";
+          placeSpatialPanel(div, rect, !!p.inset, bg);
+          divs.push(host.appendChild(div));
+          const { opts, legendEntries } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next);
+          if (!next) baseInfo[i] = panelBandInfo(opts);
+          plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));
+          if (p.emptyNote) div.appendChild(spatialEmptyNote(p.emptyNote));
+          if (legendEntries.length > 0 || p.legendTitle) {
+            const target = document.createElement("div");
+            target.className = "qzk-spatial-legend-layer";
+            div.appendChild(target);
+            legends.push({
+              key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
+              target,
+              entries: legendEntries,
+              ...(p.legendTitle ? { title: p.legendTitle } : {}),
+              ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}),
+            });
+          }
+        });
+        setSpatialLegends(legends);
+        placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg); // a frame is the PLOT area, axes outside it
+      };
+      build(null, w, h);
+      // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
+      const baseOut = plotsRef.current.map(plotOutsets);
+      const replan = (width: number, height: number) =>
+        framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed);
+      const first = replan(w, h);
+      if (first) build(first, w, h);
       const ro = new ResizeObserver(() => {
         const width = host.clientWidth || w;
         const height = host.clientHeight || h;
+        const want = replan(width, height);
+        if (!samePlan(want, plan)) {
+          build(want, width, height);
+          return;
+        }
         const cw = columnWidths(grid.cols, width, GRID_GAP);
         const rg = rowBoundaryGaps(panels, grid.rows, GRID_GAP);
         const rh = rowHeights(grid.rows, height, rg);

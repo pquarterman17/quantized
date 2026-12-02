@@ -17,6 +17,8 @@ import {
   originRegionShades,
 } from "./originFigureSelection";
 import type { OriginFigureEntry } from "./originFigures";
+import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
 import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./originOverlayFigure";
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
@@ -75,7 +77,7 @@ export function resolveFigurePanels(
       // "channel (unit)" label; undefined still auto-derives, unchanged.
       // yAxisLabel is untouched — item B keeps y axes "as-is".
       xAxisLabel: fig.x_title === undefined ? undefined : fig.x_title || null,
-      yAxisLabel: fig.y_title || undefined,
+      yAxisLabel: fig.y_title || (titleHidden(fig, "y") ? BLANK_TITLE : undefined), // Origin hides it: blank (F-330)
       seriesStyles: sel.styles,
       seriesLabels: sel.labels,
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
@@ -260,7 +262,7 @@ function mergePanelWithY2(
     y2Lim: y2.yLim,
     y2Log: y2.yLog,
     y2Step: y2.yStep,
-    y2AxisLabel: y2Figure.y2_title || y2Figure.y_title || "",
+    y2AxisLabel: rightTitleLabel(y2Figure),
     ...(withY2PanelFmt(host.fmt, y2Figure) ? { fmt: withY2PanelFmt(host.fmt, y2Figure) } : {}),
     annotations: [
       ...(host.annotations ?? []),

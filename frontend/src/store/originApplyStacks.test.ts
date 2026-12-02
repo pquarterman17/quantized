@@ -136,7 +136,8 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     useApp.getState().applyOriginFigure("ridgeBad");
     const s = useApp.getState();
     expect(s.statPicks).toMatchObject({ mode: "ridgeline", ridgeOverlap: 1 });
-    expect(s.statPicks.dist2Extra).toBeUndefined();
+    // the block's own fields map nothing (no colours, legend or title); the layer's Y pair is the value window (F-325)
+    expect(s.statPicks.dist2Extra).toEqual({ ridgeMin: 0, ridgeMax: 60 });
   });
 
   it("a scatter with marginal histograms opens the Stat Stage marginal plot of its X and Y", () => {

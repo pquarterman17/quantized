@@ -14,6 +14,7 @@
 
 import { askParams, type ParamField } from "../components/overlays/ParamDialog";
 import { exportFigure } from "./api/figures";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "./auxFigureView";
 import { exportFigurePage } from "./api/figurePage";
 import { exportActive, type StoreGet } from "./exportActive";
@@ -165,9 +166,11 @@ export async function runExportFigureCommand(
   // an EARLIER version of this exact pattern throw OUTSIDE exportActive
   // entirely, silently, before exportActive ever ran).
   const asStr = (v: unknown): string => (typeof v === "string" ? v : "");
-  const xl = asStr(params.x_label).trim();
-  const yl = asStr(params.y_label).trim();
-  const y2l = asStr(params.y2_label).trim();
+  // a title Origin hides is BLANK_TITLE (one space): it survives the trim, so the figure draws none, as the canvas does
+  const label = (v: unknown): string => (v === BLANK_TITLE ? BLANK_TITLE : asStr(v).trim());
+  const xl = label(params.x_label);
+  const yl = label(params.y_label);
+  const y2l = label(params.y2_label);
   const titleStr = asStr(params.title).trim();
   const opts: FigureRenderOpts = {
     fmt: params.fmt as string,
