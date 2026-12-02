@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
+import { runQuickExport } from "../../lib/exportFigureView";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
 import type { StatMode } from "../../lib/statstage";
 import { setStatHideEmptyLevels, setStatMarks, setStatPicks, setStatShowGroupN, setStatShowSummary } from "../../store/statLevelOptions";
@@ -69,7 +70,6 @@ const BAR_STACK_OPTIONS: { value: "grouped" | "stacked" | "percent"; label: stri
   { value: "percent", label: "100 %" },
 ];
 
-const EXPORT_FORMATS = ["pdf", "svg", "png"].map((f) => ({ value: f, label: f.toUpperCase() }));
 
 export default function StatStage() {
   const theme = useApp((s) => s.theme);
@@ -127,15 +127,13 @@ export default function StatStage() {
   const dockOpen = categorical && showSummary;
   const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
   const [exporting, setExporting] = useState(false);
-  const [exportFmt, setExportFmt] = useState("pdf"); // the format the ⤓ Export button sends (vector PDF stays the default)
 
+  // ⤓ Export opens the SAME File > Export dialog (format, style, DPI) for this stat figure: the command finds
+  // the focused stage's exporter (lib/statStageBridge) and reports the outcome in the status bar itself.
   async function onExport() {
     setExporting(true);
     try {
-      const done = await st.exportFigure(exportFmt);
-      useApp.getState().setStatus(done ? "exported statistical-plot figure" : "export cancelled");
-    } catch (e) {
-      useApp.getState().setStatus(e instanceof Error ? e.message : "export failed");
+      await runQuickExport(useApp.getState);
     } finally {
       setExporting(false);
     }
@@ -313,21 +311,14 @@ export default function StatStage() {
         <StatParetoControls st={st} />
 
         <span className="qzk-tool-sep" />
-        <Select
-          aria-label="export format"
-          options={EXPORT_FORMATS}
-          value={exportFmt}
-          onChange={(e) => setExportFmt(e.target.value)}
-          title="PDF and SVG are vector; PNG is a raster image"
-        />
         <Button
           size="sm"
           disabled={(!st.draw && !st.drawFacets) || exporting}
           onClick={() => void onExport()}
           title={
             st.drawFacets
-              ? `Render this facet grid server-side and download it (${exportFmt.toUpperCase()})`
-              : `Render this plot server-side and download it (${exportFmt.toUpperCase()})`
+              ? "Export this facet grid: opens the Export figure dialog (format, style, DPI)"
+              : "Export this plot: opens the Export figure dialog (format, style, DPI)"
           }
         >
           ⤓ Export

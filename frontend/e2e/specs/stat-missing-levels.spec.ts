@@ -27,12 +27,18 @@ interface StatplotBody {
   caveat?: string | null;
 }
 
-/** Click Export and return the request body the stage posted, after the real
+/** Click the stage's Export, answer File > Export with its defaults, and return the request body the stage posted, after the real
  *  route answered 200. */
+/** The stage's Export opens the File > Export dialog (format, style, DPI); confirm it as it stands. */
+async function exportThroughDialog(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "⤓ Export", exact: true }).click();
+  await page.getByRole("dialog", { name: /Export figure/ }).getByRole("button", { name: "Export", exact: true }).click();
+}
+
 async function exportBody(page: Page): Promise<StatplotBody> {
   const [req] = await Promise.all([
     page.waitForRequest((r) => r.url().includes("/api/export/statplot-figure") && r.method() === "POST"),
-    page.getByRole("button", { name: /Export/ }).click(),
+    exportThroughDialog(page),
   ]);
   const res = await req.response();
   expect(res?.status()).toBe(200);

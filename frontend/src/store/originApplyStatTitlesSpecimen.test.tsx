@@ -42,6 +42,7 @@ from quantized.routes.parsers import _import_with_books
 payload, _ = _import_with_books(Path(sys.argv[1]), full_books=True)
 Path(sys.argv[2]).write_bytes(DataStructResponse(payload).body)
 `;
+import { confirmExportDialog } from "../components/Stage/statExportDialogTestUtil";
 
 const tmp = mkdtempSync(join(tmpdir(), "fix27-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -91,6 +92,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
     render(<StatStage />);
     expect(await screen.findByRole("textbox", { name: "right axis title" })).toHaveValue("Cumulative Frequency");
     fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec.title).toBe("A");
@@ -111,6 +113,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
     }), { status: 200, headers: { "content-type": "application/json" } })));
     render(<StatStage />);
     fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     expect(vi.mocked(exportStatplotFigure).mock.calls[0][0]).toMatchObject({ kind: "qq", title: "Normal Q-Q Plot of B" });
   }, 150_000);
