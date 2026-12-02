@@ -33,11 +33,24 @@ import { spatialWindowRefusals, windowSpatialSheets } from "./panelRowRanges";
 import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
+import { canExportFramedPage, framedPage } from "./framedPageExport";
+import { toInches } from "./pageGeometry";
+import { pageSizeFields } from "./pageSizeFields";
+import type { PageUnit } from "./pagesetup";
 import { buildSpatialPageRequest, canExportSpatialPage, withSpatialGhosts } from "./spatialPageExport";
 import { beginOp, endOp } from "../store/pendingOps";
 import { toast } from "../store/toasts";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
+
+/** Plot > Export figure... on a multi-panel page: the page's own export (true page position when decoded, else the
+ *  screen's frame layout, `lib/framedPageExport`); `flat` (the quick one-plot dialog) only when neither is possible. */
+export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promise<void>): Promise<void> {
+  const panels = spatialPanelsOf(s().composition);
+  return canExportSpatialPage(panels, s().pageSetup) || canExportFramedPage(panels)
+    ? runExportSpatialPageCommand(s, { figure: true })
+    : flat(s);
+}
 
 /** Resolve every panel's dataset to full data first (the #38 lazy-book
  *  discipline every other export path follows — a pending preview must
@@ -49,11 +62,17 @@ import type { Dataset } from "./types";
  *  from the exported page the same way it is gone from the on-screen spatial
  *  grid — `analysisData` is the identity fast-path when neither is active,
  *  so an unedited dataset's export stays byte-identical. */
-export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
+export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean } = {}): Promise<void> {
   const st = s();
   const panels = spatialPanelsOf(st.composition);
-  if (!canExportSpatialPage(panels, st.pageSetup)) {
-    const msg = "export page: needs a decoded page and every panel's page position";
+  // "Export figure" on a page whose size did not decode lays the decoded frames out as the screen does
+  // (lib/framedPageExport); "Export page" never does, it needs the true page.
+  const framed = !!opts.figure && !canExportSpatialPage(panels, st.pageSetup) && canExportFramedPage(panels);
+  const what = opts.figure ? "export figure" : "export page";
+  if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
+    const msg = opts.figure
+      ? "export figure: the page's panels have no decoded frame positions"
+      : "export page: needs a decoded page and every panel's page position";
     st.setStatus(msg);
     toast(msg, "danger");
     return;
@@ -62,7 +81,7 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
   // dialog field depends on the resolved panel data, so there is no reason
   // to resolve first and every reason (the ParamDialog backdrop-swallows-
   // the-Cancel-control bug that reason names) not to.
-  const params = await askParams("Export page", [
+  const params = await askParams(opts.figure ? "Export figure" : "Export page", [
     {
       key: "fmt",
       label: "Format",
@@ -86,9 +105,13 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
     // the backend, but this dialog offers no per-panel UI, so "on" means
     // "on for the whole page"). A facet panel would grey too (U2), though
     // `spatialPanelFigure` never emits `.facets` today.
+    ...(framed ? pageSizeFields(null, "blank = sized from the panels' own layout; this is the figure's size, not Origin's page") : []),
     GREYSCALE_FIELD,
   ], { confirmLabel: "Export" });
   if (!params) return;
+  const unit = (params.unit as PageUnit | undefined) ?? "in";
+  const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
+  const layout = framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
   const controller = new AbortController();
   const opId = beginOp("Exporting page…", () => controller.abort());
   try {
@@ -110,13 +133,14 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
     const view = { rowRange: live0.rowRange, panelRowRanges: live0.panelRowRanges, activeId: live0.activeId };
     const refusal = spatialWindowRefusals(panels!, loaded, view)[0];
     if (refusal) {
-      const msg = `export page: ${refusal}`;
+      const msg = `${what}: ${refusal}`;
       s().setStatus(msg);
       toast(msg, "danger");
       return;
     }
     const windowed = windowSpatialSheets(st.composition, panels!, loaded, view);
-    const pagePanels = spatialPanelsOf(windowed.composition) ?? panels!;
+    const windowedPanels = spatialPanelsOf(windowed.composition) ?? panels!;
+    const pagePanels = layout ? framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height)!.panels : windowedPanels;
     const full = new Map(windowed.sheets.map((ds) => [ds.id, ds] as const));
     const datasets = new Map([...full].map(([id, ds]) => [id, analysisData(ds) ?? ds.data] as const));
     const live = s();
@@ -126,7 +150,7 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
         : buildSpatialPageRequest(
             pagePanels,
             datasets,
-            live.pageSetup,
+            layout?.pageSetup ?? live.pageSetup,
             {
               xFmt: live.xFmt,
               yFmt: live.yFmt,
@@ -148,27 +172,27 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
     }
     const spec = picked.value;
     if (!spec) {
-      const msg = "export page failed: a panel's dataset or page geometry is no longer available";
+      const msg = `${what} failed: a panel's dataset or page geometry is no longer available`;
       s().setStatus(msg);
       toast(msg, "danger");
       return;
     }
     const fmt = params.fmt as string;
     await exportFigurePage(
-      { ...spec, fmt, dpi: params.dpi as number, filename: "origin_page" },
+      { ...spec, fmt, dpi: params.dpi as number, filename: opts.figure ? "origin_figure" : "origin_page" },
       controller.signal,
     );
     if (controller.signal.aborted) {
       cancelled(s, "export"); // race guard — see exportActive.ts's own doc
       return;
     }
-    toast(`exported origin_page.${fmt}`, "ok");
+    toast(`exported ${opts.figure ? "origin_figure" : "origin_page"}.${fmt}`, "ok");
   } catch (e: unknown) {
     if (controller.signal.aborted) {
       cancelled(s, "export");
       return;
     }
-    const msg = `export page failed: ${e instanceof Error ? e.message : "error"}`;
+    const msg = `${what} failed: ${e instanceof Error ? e.message : "error"}`;
     s().setStatus(msg);
     toast(msg, "danger");
   } finally {
