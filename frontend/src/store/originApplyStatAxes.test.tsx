@@ -9,12 +9,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import StatStage from "../components/Stage/StatStage";
 import { confirmExportDialog } from "../components/Stage/statExportDialogTestUtil";
 import { exportStatplotFigure } from "../lib/api/figures";
+import { statsRidgeline } from "../lib/api/statsDist2";
 import type { Dataset, DataStruct, OriginCurve } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+vi.mock("../lib/api/statsDist2", () => ({ statsMarginal: vi.fn(), statsRidgeline: vi.fn() }));
 vi.mock("../lib/api/figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/api/figures")>()),
   exportStatplotFigure: vi.fn(),
@@ -62,6 +64,9 @@ beforeEach(() => {
       entry("ridgeHidden", "ridgeline", { y_title: "", ridge: { x_hidden: true, overlap: 2 } }),
       entry("ridgeShown", "ridgeline", { y_title: "", ridge: { title: "Density axis" } }),
       entry("ridgePlain", "ridgeline", { y_title: "" }),
+      entry("ridgeLog", "ridgeline", { y_title: "", y_log: true }),
+      entry("ridgeReversed", "ridgeline", { y_title: "", y_from: 3.5, y_to: -0.5 }),
+      entry("ridgeX", "ridgeline", { y_title: "", x_from: 2, x_to: 8 }), // the stacking pair moves; the value window does not
       entry("boxLog", "box", { y_log: true }),
       entry("boxFlat", "box", { y_from: 2, y_to: 2 }),
       entry("boxBare", "box", { y_title: "" }),
@@ -97,10 +102,18 @@ describe("applyOriginFigure seeds a Stat page's axis titles and range", () => {
     expect(picks("boxFlat").valueRange).toBeUndefined();
   });
   it("a ridgeline whose x title Origin hides carries an empty xTitle; a shown one keeps its ridgeTitle", () => {
-    expect(picks("ridgeHidden").dist2Extra).toEqual({ xTitle: "" });
+    expect(picks("ridgeHidden").dist2Extra).toEqual({ xTitle: "", ridgeMin: -0.5, ridgeMax: 3.5 });
     expect(picks("ridgeHidden").ridgeOverlap).toBe(2);
     expect(picks("ridgeShown").dist2Extra).toMatchObject({ ridgeTitle: "Density axis" });
-    expect(picks("ridgePlain").dist2Extra).toBeUndefined();
+    expect(picks("ridgePlain").dist2Extra).toEqual({ ridgeMin: -0.5, ridgeMax: 3.5 });
+  });
+  it("a ridgeline's value window is the layer's Y pair, never the X pair (F-325)", () => {
+    expect(picks("ridgeX").dist2Extra).toEqual({ ridgeMin: -0.5, ridgeMax: 3.5 });
+    expect(picks("ridgeX").valueRange).toBeUndefined();
+  });
+  it("a log or reversed ridgeline range carries no window", () => {
+    expect(picks("ridgeLog").dist2Extra).toBeUndefined();
+    expect(picks("ridgeReversed").dist2Extra).toBeUndefined();
   });
 });
 
@@ -122,5 +135,39 @@ describe("the Statistics stage and its export carry the page's titles and range"
     const spec = await exportSpec("strip");
     expect(spec).toMatchObject({ kind: "strip", y_label: "Range", x_label: "Depth" });
     expect(spec.y_domain).not.toEqual([-0.5, 3.5]); // a strip has no axis-limit option
+  });
+});
+
+describe("a ridgeline page opens on Origin's value window, and the user can take it back", () => {
+  const WIRE = {
+    bw: "scott", domain: [-0.3, 3.8], d_max: 1,
+    groups: ["B", "C", "D"].map(() => ({ n: 4, x: [-0.3, 0.5, 1.5, 3.8], density: [0.1, 0.8, 0.4, 0.1], bandwidth: 0.5 })),
+  };
+  async function exportRidge(blankMin: boolean) {
+    vi.mocked(statsRidgeline).mockResolvedValue(WIRE as never);
+    useApp.getState().applyOriginFigure("ridgePlain");
+    render(<StatStage />);
+    const min = await screen.findByLabelText("ridgeline minimum");
+    expect((min as HTMLInputElement).value).toBe("-0.5"); // the page's window is what the user sees
+    expect((screen.getByLabelText("ridgeline maximum") as HTMLInputElement).value).toBe("3.5");
+    if (blankMin) {
+      fireEvent.focus(min);
+      fireEvent.change(min, { target: { value: "" } });
+      fireEvent.keyDown(min, { key: "Enter" });
+      await waitFor(() => expect(useApp.getState().statPicks.dist2Extra).toEqual({ ridgeMax: 3.5 }));
+    }
+    fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
+    await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
+    return vi.mocked(exportStatplotFigure).mock.calls[0][0] as { ridgeline: Record<string, unknown> };
+  }
+  it("the export carries the page's window", async () => {
+    const spec = await exportRidge(false);
+    expect(spec.ridgeline).toMatchObject({ x_min: -0.5, x_max: 3.5 });
+  });
+  it("blanking the minimum returns that end to the data's own range", async () => {
+    const spec = await exportRidge(true);
+    expect(spec.ridgeline).not.toHaveProperty("x_min");
+    expect(spec.ridgeline).toMatchObject({ x_max: 3.5 });
   });
 });

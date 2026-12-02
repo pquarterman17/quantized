@@ -251,8 +251,8 @@ def draw_ridgeline(
     """Draw one filled density ridge per group, first group on top. ``legend`` (opt-in) adds a
     legend naming every ridge in its colour (``calc.statplots_ridge_style.ridge_legend_rows``).
     The opt-in look: ``cut`` (bandwidths a density extends past its data), ``x_min`` / ``x_max``
-    (the value window), ``alpha`` (fill opacity) and ``outline`` (the closed shape stroked over the
-    fill). Every default is today's figure."""
+    (the value window), ``alpha`` (fill opacity) and ``outline`` (the open path base, curve, base
+    stroked over the fill). Every default is today's figure."""
     fill_alpha = ridge_alpha(alpha)
     series = ridgeline_series([list(c) for c in data], bw=bw, n_points=n_points, cut=cut)
     geo = ridgeline_geometry(series, overlap, each, d_max, x_min=x_min, x_max=x_max)
@@ -263,7 +263,8 @@ def draw_ridgeline(
         ax.plot(*zip(*ridge["line"], strict=True), color=c, linewidth=line_width,
                 zorder=2 + 0.01 * (2 * k + 1), gid=f"ridge-line-{k}")
         if outline:
-            ax.plot(*zip(*[*ridge["fill"], ridge["fill"][0]], strict=True),
+            # base, curve, base: the curve and the two vertical ends, no line along the baseline
+            ax.plot(*zip(*ridge["fill"], strict=True),
                     color=RIDGE_OUTLINE_COLOR, linewidth=line_width,
                     zorder=2 + 0.01 * (2 * k + 1) + 0.005, gid=f"ridge-outline-{k}")
     ax.set_xlim(*geo["domain"])

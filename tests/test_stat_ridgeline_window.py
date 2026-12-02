@@ -137,9 +137,11 @@ def test_export_draws_the_fixture_look() -> None:
         np.testing.assert_allclose(closed, rd["fill"], rtol=0, atol=1e-9)
         outline = next(ln for ln in ax.lines if ln.get_gid() == f"ridge-outline-{k}")
         assert outline.get_color() == fx["outline_color"]
-        # the closed shape: the fill polygon, then back to its first vertex
-        np.testing.assert_allclose(
-            np.asarray(outline.get_xydata()), [*rd["fill"], rd["fill"][0]], rtol=0, atol=1e-9)
+        # the OPEN path base, curve, base: the fill's vertices, never back to the first one, so no
+        # line runs along the baseline (the fixture's ``outline_closed``)
+        assert fx["outline_closed"] is False
+        np.testing.assert_allclose(np.asarray(outline.get_xydata()), rd["fill"], rtol=0, atol=1e-9)
+        assert not np.allclose(outline.get_xydata()[0], outline.get_xydata()[-1])
         line = next(ln for ln in ax.lines if ln.get_gid() == f"ridge-line-{k}")
         assert outline.get_zorder() > line.get_zorder()
     assert list(ax.get_xlim()) == pytest.approx(geo["domain"])

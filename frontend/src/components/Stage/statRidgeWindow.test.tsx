@@ -31,6 +31,7 @@ const FX = JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/s
   response: RidgelineWire;
   geometry: RidgelineGeometry;
   outline_color: string;
+  outline_closed: boolean;
 };
 const EXTRA = { ridgeMin: -1, ridgeMax: 9, ridgeCut: 1, ridgeAlpha: 0.4, ridgeOutline: true };
 
@@ -79,19 +80,21 @@ async function stage(extra?: typeof EXTRA) {
   return hook;
 }
 
-type Stroke = { pts: { x: number; y: number }[]; style: unknown; alpha: number; filled: boolean };
+type Stroke = { pts: { x: number; y: number }[]; style: unknown; alpha: number; filled: boolean; closed: boolean };
 function recorder() {
   const marks: Stroke[] = [];
   let cur: { x: number; y: number }[] = [];
+  let closed = false;
   let alpha = 1;
   let style: unknown = "";
   const noop = () => {};
   const ctx = new Proxy({} as Record<string, unknown>, {
     get(_t, k: string) {
-      if (k === "beginPath") return () => { cur = []; };
+      if (k === "beginPath") return () => { cur = []; closed = false; };
+      if (k === "closePath") return () => { closed = true; };
       if (k === "moveTo" || k === "lineTo") return (x: number, y: number) => cur.push({ x, y });
-      if (k === "stroke") return () => marks.push({ pts: cur, style, alpha, filled: false });
-      if (k === "fill") return () => marks.push({ pts: cur, style, alpha, filled: true });
+      if (k === "stroke") return () => marks.push({ pts: cur, style, alpha, filled: false, closed });
+      if (k === "fill") return () => marks.push({ pts: cur, style, alpha, filled: true, closed });
       if (k === "globalAlpha") return alpha;
       return noop;
     },
@@ -141,13 +144,14 @@ describe("ridgeline look: the stage and the fixture agree", () => {
 });
 
 describe("ridgeline look: the canvas draws the fixture", () => {
-  it("the window, the opacity and a closed black outline over each fill", async () => {
+  it("the window, the opacity and an open black outline over each fill", async () => {
     const { result } = await stage(EXTRA);
     const { ctx, marks } = recorder();
     draw(canvas(ctx), host, result.current.draw);
     const g = FX.geometry;
     expect(ridgelineGeometry(FX.response, 1.5, false, undefined, -1, 9)).toEqual(g); // the TS builder agrees with Python's
     expect(RIDGE_OUTLINE_COLOR).toBe(FX.outline_color);
+    expect(FX.outline_closed).toBe(false);
     const [x0, x1] = g.domain;
     const [y0, y1] = g.y_domain;
     const px = (x: number) => RECT.x + ((x - x0) / (x1 - x0)) * RECT.w;
@@ -159,6 +163,8 @@ describe("ridgeline look: the canvas draws the fixture", () => {
       expect(fills[0].alpha).toBe(0.4);
       const outlines = marks.filter((m) => !m.filled && m.style === FX.outline_color && same(m));
       expect(outlines).toHaveLength(1);
+      expect(outlines[0].closed).toBe(false); // the open path base, curve, base: no black line along the baseline (wire fixture `outline_closed`)
+      expect(fills[0].closed).toBe(true);
       expect(marks.indexOf(outlines[0])).toBeGreaterThan(marks.indexOf(fills[0]));
     });
   });

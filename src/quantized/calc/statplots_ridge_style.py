@@ -10,8 +10,9 @@ At most ``MAX_RIDGE_COLORS`` entries (the palette's own length): a longer list w
 paint levels the palette repeats (``level % 8``) differently on screen and in export.
 
 Opt-in look (``fill alpha``, ``outline``): a ridge's fill opacity (default ``RIDGE_ALPHA``) and an
-outline of ``RIDGE_OUTLINE_COLOR`` stroked round its whole closed shape, over the fill, as Origin's
-default ridgeline draws it. Screen and export both read these two constants.
+outline of ``RIDGE_OUTLINE_COLOR`` stroked over the fill along the OPEN path base, curve, base
+(the curve and the two vertical ends, never the baseline), as Origin's default ridgeline draws it.
+Screen and export both read these two constants.
 
 The legend lists one row per ridge, its group's name in the ridge's colour; the plot's
 own legend setting switches it off (``calc.figure_dist2.draw_ridgeline``). Pure.

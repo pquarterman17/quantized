@@ -14,7 +14,7 @@ export type RidgeBw = "scott" | "silverman" | number;
 
 export const RIDGE_PAD = 0.05;
 export const RIDGE_FILL_ALPHA = 0.7;
-/** The outline an opt-in `outline` strokes round each closed ridge (`RIDGE_OUTLINE_COLOR` in `calc/statplots_ridge_style.py`). */
+/** The outline an opt-in `outline` strokes over each ridge along its open path base, curve, base (`RIDGE_OUTLINE_COLOR` in `calc/statplots_ridge_style.py`). */
 export const RIDGE_OUTLINE_COLOR = "#000000";
 
 export interface RidgelineWire {

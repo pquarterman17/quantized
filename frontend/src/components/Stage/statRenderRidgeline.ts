@@ -104,8 +104,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     ctx.stroke();
     if (d.outline) {
       ctx.strokeStyle = RIDGE_OUTLINE_COLOR;
-      path(ridge.fill);
-      ctx.closePath();
+      path(ridge.fill); // the open path base, curve, base: the curve and the two ends, no line along the baseline
       ctx.stroke();
     }
   });
