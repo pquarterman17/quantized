@@ -82,7 +82,8 @@ export function isRowSelected(
   selectedIds: ReadonlySet<string>,
   selection: { kind: string; id: string } | null,
 ): boolean {
-  return isSelected(row.node, selectedIds, selection)
+  // An expanded page row (lib/libraryPages.ts) is not selected: its own layer-1 row below it is.
+  return (isSelected(row.node, selectedIds, selection) && !(row.pageLayers && row.expanded))
     || (row.workbook != null && selection?.kind === "workbook" && selection.id === row.workbook.entityId);
 }
 
@@ -164,5 +165,5 @@ export function openLibraryNode(node: LibraryNode): void {
       useApp.setState({ openAnalysisResultId: node.entityId });
       break;
   }
-  recordWorkbookOpen(owningWorkbookId(node), node.key);
+  recordWorkbookOpen(owningWorkbookId(node), `${node.kind}:${node.entityId}`); // not node.key: a page row's key is its own
 }

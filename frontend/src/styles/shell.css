@@ -522,6 +522,9 @@ body {
    narrow Library the chip goes and the name keeps the row; the book's Origin
    identity stays in the name's tooltip and its family folder. */
 @container (max-width: 280px) { .qzk-workbook-row > .qzk-origin-kind { display: none; } }
+/* The same for an Origin PAGE row, whose caret and "N layers" already say what it is: at the default width the chip left
+   every page three letters of its name ("Gra..."). A single graph's row keeps its chip until the strip replaces it (below). */
+@container (max-width: 280px) { .qzk-page-caret + .qzk-fig-item > .qzk-origin-kind { display: none; } }
 .qzk-group-note { color: var(--text-dim); font-size: 0.85em; margin-left: 6px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-group-count { color: var(--text-dim); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
 /* PR L (L0.48/L0.49) — a Collection's member row. Deliberately NOT a
@@ -704,6 +707,21 @@ body {
   gap: 2px;
   max-width: 60%;
   overflow-x: auto;
+  animation: qzk-strip-arm 300ms linear both;
+}
+/* A strip that a pointer has just revealed sits under that pointer, so a quick
+   double-click on the row used to land on a button (it opened a source workbook,
+   not the page). It shows at once but takes clicks only after 300 ms; until then
+   they reach the row. Keyboard focus, and a strip that is always shown, need no wait. */
+@keyframes qzk-strip-arm {
+  0%, 99% { pointer-events: none; }
+  100% { pointer-events: auto; }
+}
+.qzk-fig-row-tree:focus-visible .qzk-origin-figure-actions,
+.qzk-fig-row-tree:has(:focus-visible) .qzk-origin-figure-actions,
+.qzk-fig-row-tree.unresolved .qzk-origin-figure-actions,
+.qzk-fig-row-tree.needs-review .qzk-origin-figure-actions {
+  animation: none;
 }
 .qzk-fig-row-tree:hover .qzk-origin-figure-actions,
 .qzk-fig-row-tree:focus-within .qzk-origin-figure-actions,
@@ -734,6 +752,7 @@ body {
 .qzk-fig-row-tree.needs-review .qzk-origin-figure-actions {
   display: flex;
 }
+.qzk-page-caret { flex: 0 0 auto; align-self: center; width: 10px; cursor: default; }
 .qzk-fig-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; text-align: left; padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); cursor: default; color: var(--text); font-size: var(--font-size-sm); }
 .qzk-fig-item:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--accent); }
 .qzk-fig-item:disabled, .qzk-fig-item[aria-disabled="true"] { opacity: 0.45; cursor: default; }

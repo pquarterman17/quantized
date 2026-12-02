@@ -1,6 +1,7 @@
 import ArtifactRow from "./ArtifactRows";
 import DatasetRow from "./DatasetRow";
 import FigureRow from "./FigureRow";
+import { togglePage } from "./usePageRows";
 import FolderRow from "./FolderRow";
 import OriginGroupRow from "./OriginGroupRow";
 import WorkbookRow from "./WorkbookRow";
@@ -33,7 +34,8 @@ export default function LibraryTreeRow({ row, treeItem, selected, activeId, fold
     case "origin-group":
       return <OriginGroupRow node={node} depth={node.depth} expanded={expanded} treeItem={treeItem} />;
     case "origin-figure":
-      return <FigureRow entry={node.entity} depth={node.depth} treeMode treeItem={treeItem} />;
+      return <FigureRow entry={node.entity} depth={node.depth} treeMode treeItem={treeItem}
+        page={row.pageLayers ? { key: node.key, name: node.name, layers: row.pageLayers, expanded, onToggle: () => togglePage(node) } : undefined} />;
     default:
       return <ArtifactRow node={node} depth={node.depth} treeItem={treeItem} />;
   }

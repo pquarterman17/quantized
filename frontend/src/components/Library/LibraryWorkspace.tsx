@@ -147,7 +147,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
     if (!key) return;
     let attempts = 0;
     const restoreFocus = (): void => {
-      const row = document.querySelector(`[data-lib-row="${CSS.escape(key)}"], [data-ds-id="${CSS.escape(key.replace(/^worksheet:/, ""))}"]`) as HTMLElement | null;
+      const row = document.querySelector(`[data-lib-row="${CSS.escape(key)}"], [data-lib-wb="${CSS.escape(key)}"], [data-ds-id="${CSS.escape(key.replace(/^worksheet:/, ""))}"]`) as HTMLElement | null;
       if (row) row.focus();
       else if (++attempts < 5) requestAnimationFrame(restoreFocus);
     };

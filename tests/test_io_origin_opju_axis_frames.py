@@ -92,7 +92,7 @@ def test_a_layer_window_holds_only_its_own_objects() -> None:
         _obj("XB", b"abc", tlen=0x85),  # the long-length form is not decoded
         _obj("XB", b"%(?X)"),  # a placeholder: Origin expands it to the column label
         _obj("XB", b"Intensity (%(1X,@LC))"),
-        _obj("XB", b"Time\r\n(s)"),  # a multi-line title is not carried
+        _obj("XB", b"\r\n"),  # only a line break: no text
         _obj("XB", b"Tab\there"),
         _obj("XB", b" "),  # Origin's blank title
         _obj("XB", b"\xff\xfe"),  # not UTF-8
@@ -103,6 +103,21 @@ def test_a_layer_window_holds_only_its_own_objects() -> None:
 )
 def test_a_frame_that_is_not_proven_reads_no_title(obj: bytes) -> None:
     assert _titles(obj) == {}
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        (b"Cash flow (M)\r\n", "Cash flow (M)"),  # a break left at the end of the title
+        (b"Time\r\n(s)", "Time (s)"),
+        (b"Available power \r\nat switch point (W)", "Available power at switch point (W)"),
+        (rb"\b(Perceived )" + b"\r\n" + rb"\b(risk ratings)", "Perceived risk ratings"),
+        (b"CHPs and  (MW)", "CHPs and  (MW)"),  # no break: Origin's own double space is kept
+    ],
+)
+def test_a_title_of_several_lines_reads_as_one_line(raw: bytes, shown: str) -> None:
+    # F-355: the plot's title is one line, so each break becomes one space; the words are Origin's
+    assert _titles(_obj("YL", raw)) == {"y_title": shown}
 
 
 def test_two_objects_of_one_name_in_a_window_read_no_title() -> None:
@@ -195,7 +210,10 @@ def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
                 got = layers[new["layer"] - 1][obj]
                 where = (rel, new["name"], new["layer"], key)
                 assert got.get("exists") and got.get("show"), where
-                assert clean_richtext(got["text"]).strip() == new[key], where
+                want = clean_richtext(got["text"]).strip()
+                if "\n" in got["text"]:  # several lines read as one (F-355)
+                    want = " ".join(clean_richtext(" ".join(got["text"].split("\r\n"))).split())
+                assert want == new[key], where
                 checked += 1
     assert checked or not any(k != "_meta" for k in oracle)
 
