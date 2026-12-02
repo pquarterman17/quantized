@@ -51,6 +51,8 @@ export interface HistorySnapshot {
   originFidelity: AppState["originFidelity"];
   reports: AppState["reports"];
   analysisResults: AppState["analysisResults"];
+  /** The Library's "out of date" fit marks: a row edit sets one, so undo and redo carry it with the sheet it belongs to. */
+  staleFits: AppState["staleFits"];
   figureDocs: AppState["figureDocs"];
   editableFigures: AppState["editableFigures"];
   pages: AppState["pages"];
@@ -136,6 +138,7 @@ export function snapshotOf(s: AppState): HistorySnapshot {
     originFidelity: s.originFidelity,
     reports: s.reports,
     analysisResults: s.analysisResults,
+    staleFits: s.staleFits,
     figureDocs: s.figureDocs,
     editableFigures: s.editableFigures,
     pages: s.pages,

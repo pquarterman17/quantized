@@ -149,10 +149,8 @@ export function commitAnalysisOutput(request: AnalysisOutputCommit): AnalysisCom
     get().setStatus(`this ${request.producer.label} output is already added as “${name}”; nothing was duplicated`);
     return { kind: "existing", resultId: existingId, outputId };
   }
-  // KNOWN GAP: `replaceCommittedOutput` is not passed `xSaved.xRange`, so a replaced output would lose `parameters.xRange` (and read as
-  // every point). Time series and Fit model's Save columns are therefore never replaced (store/outputToolReopen starts no session);
-  // pass the window through before either becomes replaceable.
-  if (request.replace) return replaceCommittedOutput(request, request.replace, source, extraSources, key, refuse, inputRanges);
+  // The replace commit records the window exactly as the add below does.
+  if (request.replace) return replaceCommittedOutput(request, request.replace, source, extraSources, key, refuse, inputRanges, xSaved.xRange ?? null);
   const built = request.output(source);
   const output: Dataset = {
     ...built.patch,
