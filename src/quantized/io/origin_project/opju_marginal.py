@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from quantized.io.origin_project.opju_stat_plots import HISTOGRAM_BINS_NOT_DECODED
+from quantized.io.origin_project.opju_text_frames import layer_text
 
 __all__ = ["apply_marginal"]
 
@@ -34,7 +35,7 @@ _HIST = "marginal_hist.otpu"
 def _templates(layer: dict[str, Any]) -> set[str]:
     """The ``.otpu`` template file names (lower case, no directory) in the layer."""
     out: set[str] = set()
-    for a in layer.get("annotations") or []:
+    for a in layer_text(layer):
         if isinstance(a, str) and a.lower().endswith(".otpu"):
             out.add(a.replace("\\", "/").rpartition("/")[2].lower())
     return out

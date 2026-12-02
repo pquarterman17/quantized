@@ -111,6 +111,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a scatter + two histogram strips page: one marginal plot (opju_marginal)
             raw_figs = apply_marginal(raw_figs)
+            for f in raw_figs:
+                f.pop("_flat_text", None)  # the folds that read the flat scrape have run
             # ... and its scatter's axis titles (opju_stat_titles)
             raw_figs = apply_stat_titles(raw_figs, raw, books)
             # ... and its strips' decoded bin width (opju_marginal_bins)
