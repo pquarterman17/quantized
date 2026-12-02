@@ -51,6 +51,7 @@ import { bookErrorLayer } from "./windowDefaults";
 import { withWindowDocumentErrors } from "./windowDocuments";
 
 export { originFigureWithSourceMappings } from "../lib/originSources";
+export { runOriginFigureApplyTitled } from "./originApplyTitle"; // names the window an applied page lands on
 
 /** Import-scoped source datasets the complete graph family may read. Kept in
  * the apply chunk because discovery is only needed after an apply gesture. */
