@@ -202,7 +202,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // local math. Which channels become bars, and their error columns: see
   // useStatBarSeries.ts (figures-audit #8).
   const { barValueChannels, barLabels, barValueLabel, barErrorChannels } = useStatBarSeries(
-    active, plotted, valueCol, effectiveGroupCol, nestCol, columns, valueLabel,
+    active, plotted, valueCol, effectiveGroupCol, nestCol, columns, valueLabel, dist2.extra.yTitle,
   );
   // P2.6 box 1: a grouped bar's points / median need each cell's raw rows.
   const barRaw = mode === "bar" && needsBarRaw(rmBase);

@@ -33,8 +33,8 @@ value, reads none either.
 
 - a length that is not ``02``-``7f``, a missing NUL, or text that is not strict
   UTF-8 (the ``tlen >= 80`` form is not decoded);
-- any control character: a multi-line title (``\\r\\n``) is not carried, as the
-  figure's title is one line;
+- any control character other than a line break. The plot's title is one line, so the
+  lines of a multi-line title are joined by one space (F-355): the words are Origin's;
 - any ``%(`` or ``$(`` placeholder, the plain ``%(?X)`` / ``%(?Y)`` included:
   Origin expands those to the column's label, which the plot draws from the data;
 - a backslash that does not open an escape the sanitiser knows (``\\mu``, ``\\log``,
@@ -123,6 +123,9 @@ def _display(raw: str) -> str:
     """The display title of a raw frame text, ``""`` when it must fail closed."""
     if not raw.strip() or "%(" in raw or "$(" in raw:
         return ""
+    lines = [t.strip() for t in re.split(r"[\r\n]+", raw) if t.strip()]
+    broken = "\n" in raw or "\r" in raw
+    raw = " ".join(lines) if broken else raw
     if any(unicodedata.category(c).startswith("C") for c in raw):
         return ""
     runs = latex_runs(raw)  # a read \q(LaTeX) run accounts for its own backslashes (F-310)
@@ -131,6 +134,8 @@ def _display(raw: str) -> str:
     if any(not c.isascii() for run in _SYMBOL_RUN.findall(raw) for c in run):
         return ""
     shown = clean_richtext(raw).strip()
+    if broken:  # a space before the break inside a run (``\\b(Perceived )``) plus the joint
+        shown = re.sub(r" {2,}", " ", shown)
     if "\\" in shown or any(unicodedata.category(c).startswith("C") for c in shown):
         return ""
     return shown
