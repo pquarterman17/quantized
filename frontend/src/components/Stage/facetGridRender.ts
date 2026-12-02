@@ -32,7 +32,7 @@ import uPlot from "uplot";
 import type { FacetPanel } from "../../lib/facet";
 import { cellSize, type xZoomSyncHook } from "../../lib/multipanel";
 import { titleBandPx } from "../../lib/textFontCss";
-import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
+import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
 import type { SeriesStyle } from "../../lib/types";
 import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { alignGutters, resizeAligned, sharedGutters } from "./panelGutters";
@@ -110,8 +110,7 @@ export function renderFacetGrid(host: HTMLDivElement, args: FacetGridArgs): uPlo
       seriesLabels: args.encoded ? [...args.encoded.labels[i]] : p.channels.map((ch) => args.seriesLabels[ch]),
       // Spline / size-by / drop lines are not drawn in facet grids (the export warns the same).
       seriesStyles: (args.encoded ? [...args.encoded.styles[i]] : facetPanelStyles(p, args.seriesStyles)).map(facetCellStyle),
-      linearPaths: LINEAR_PATHS,
-      pointsPaths: POINTS_PATHS,
+      ...PATH_BUILDER_OPTS,
       onRangeSelect: panelRangeSelect(args.onBox, "facet", i),
     });
     opts.cursor = boxCursor(opts, args.cell.tool, { key: args.syncKey });
