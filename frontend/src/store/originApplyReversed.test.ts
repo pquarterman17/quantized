@@ -5,6 +5,7 @@
 // mirrored on the first zoom. A forward figure opened after a reversed one must start forward.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SpatialComposition } from "../lib/composition";
 import { createFigureDocument } from "../lib/figureDocument";
 import type { PlotPayload } from "../lib/plotdata";
 import { defaultPlotView, type PlotWindow } from "../lib/plotview";
@@ -202,7 +203,7 @@ describe("a spatial page keeps each panel's own pair and starts the plot-level f
     useApp.setState({ originFigures: page });
     useApp.getState().applyOriginFigure("P1");
     const s = useApp.getState();
-    const panels = s.composition && "panels" in s.composition ? s.composition.panels : [];
+    const panels = s.composition && "panels" in s.composition ? (s.composition as SpatialComposition).panels : [];
     expect(panels).toHaveLength(2);
     expect(panels[0].xLim).toEqual([13, 3]); // the panel keeps the descending pair, drawn by its own scale
     expect(panels[1].xLim).toEqual([3, 13]);
