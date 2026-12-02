@@ -337,7 +337,13 @@ def test_the_figure_import_uses_the_framed_text(monkeypatch: pytest.MonkeyPatch)
     seen: list[tuple[int, int]] = []
 
     def fake(
-        routed: FigureText | None, b: bytes, start: int, end: int, flat: Any = (), layer: int = 0
+        routed: FigureText | None,
+        b: bytes,
+        start: int,
+        end: int,
+        flat: Any = (),
+        layer: int = 0,
+        geometry: Any = None,
     ) -> FigureText | None:
         seen.append((start, end))
         return FigureText("", "", "", ["Framed"], "", ["Note"], [], None)
@@ -407,10 +413,11 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             e: int,
             flat: Any = (),
             layer: int = 0,
+            geometry: Any = None,
             real: Any = real,
             calls: Any = calls,
         ) -> FigureText | None:
-            out: FigureText | None = real(routed, b, s, e, flat, layer)
+            out: FigureText | None = real(routed, b, s, e, flat, layer, geometry)
             calls.append((routed, out, list(flat)))
             return out
 
