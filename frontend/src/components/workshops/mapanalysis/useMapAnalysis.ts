@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { mapAnalysisSeed, mapReopenExtra } from "../../../lib/mapAnalysisReopenSeed";
+import { backendMapColumns } from "../../../lib/mapBackendColumns";
 import type { RoiPolygon } from "../../../lib/roiPolygon";
 import { mapPeaks, mapVolume } from "../../../lib/api/mapAnalysis";
 import type { DataStruct } from "../../../lib/types";
@@ -89,12 +90,15 @@ export function useMapAnalysis(): MapAnalysisState {
     const built = peaks ? buildPeaksRequest(form) : buildVolumeRequest(form);
     if (built.error !== undefined) { setError(built.error); return; }
     setError(null);
-    const cols = havePicks ? { x_col: picks[0], y_col: picks[1], z_col: picks[2] } : {};
     await committing.run(async (signal) => {
       try {
         const a = await resolveDataset(active.id);
         if (!a) throw new Error("the map is unavailable");
         signal.throwIfAborted();
+        // No picks (typed bounds on a map with no default channels): send the columns the backend would choose, so the
+        // result records the map it ran on and can reopen. A map the backend cannot resolve sends none, as before.
+        const used = havePicks ? picks : backendMapColumns(a.data);
+        const cols = used ? { x_col: used[0], y_col: used[1], z_col: used[2] } : {};
         const out: DataStruct = peaks
           ? await mapPeaks({ ...built.req, ...cols, dataset: a.data } as Parameters<typeof mapPeaks>[0], signal)
           : await mapVolume({ ...built.req, ...cols, dataset: a.data } as Parameters<typeof mapVolume>[0], signal);
@@ -107,7 +111,7 @@ export function useMapAnalysis(): MapAnalysisState {
           name,
           data: out,
           status: `created ${name}`,
-          reopenExtra: havePicks ? mapReopenExtra(a.data, picks, form.polygon && !peaks ? shape : null) : undefined,
+          reopenExtra: used ? mapReopenExtra(a.data, used, form.polygon && !peaks ? shape : null) : undefined,
           quiet: true, // keep the map active: the panel and a repeat run still see it
         });
         if (outcome.kind === "refused") setError(outcome.reason);

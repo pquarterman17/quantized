@@ -25,6 +25,7 @@ import { committedOutputResult, type CommitSettings } from "../lib/committedOutp
 import { isCommittedOutputResult, REOPEN_PARAM } from "../lib/committedOutputGraph";
 import { mayReplaceProducer, replaceBlockedReason } from "../lib/committedOutputReopen";
 import { stampInputRowRanges, type SourceRowRange } from "../lib/inputRowRange";
+import type { RecordedXRange } from "../lib/savedXRange";
 import type { Dataset } from "../lib/types";
 import type { AnalysisCommitOutcome, AnalysisOutputCommit } from "./analysisOutputCommit";
 import { outputLayoutPatch, outputLayoutVerdict } from "./analysisOutputLayout";
@@ -61,6 +62,9 @@ export function replaceCommittedOutput(
   key: string,
   refuse: (reason: string) => AnalysisCommitOutcome,
   inputRanges: readonly SourceRowRange[] = [],
+  /** The X window the new computation read (null: every point). Recorded exactly as the add commit does, so a replaced
+   *  output keeps its own window and replays (or refuses) on it; one that read no window drops the old record. */
+  xRange: RecordedXRange | null = null,
 ): AnalysisCommitOutcome {
   const get = useApp.getState;
   const state = get();
@@ -96,7 +100,8 @@ export function replaceCommittedOutput(
   };
   const fresh = committedOutputResult({
     id: target.id, producer: request.producer, source, extraSources, output, key, settings: request.settings,
-    reopen: reopenRecord(request, output, built.name), xKey: request.xKey, ...(request.views ? { views: request.views } : {}), ...(request.xWindow ? { xWindow: request.xWindow } : {}), ...(request.yChannel !== undefined ? { yChannel: request.yChannel } : {}), createdAt: target.createdAt,
+    reopen: reopenRecord(request, output, built.name), xKey: request.xKey, ...(request.views ? { views: request.views } : {}), ...(request.xWindow ? { xWindow: request.xWindow } : {}), ...(request.yChannel !== undefined ? { yChannel: request.yChannel } : {}),
+    ...(xRange ? { recordedXRange: xRange } : {}), createdAt: target.createdAt,
   });
   const { stale: _wasStale, ...rest } = target;
   const next = {
