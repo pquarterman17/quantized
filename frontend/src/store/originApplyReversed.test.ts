@@ -13,6 +13,7 @@ import type { Dataset, DataStruct, OriginFigure } from "../lib/types";
 import { buildOpts } from "../lib/uplotOpts";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { loadOriginApplyLibs } from "./originApplyLibs";
+import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
@@ -209,5 +210,31 @@ describe("a spatial page keeps each panel's own pair and starts the plot-level f
     expect(panels[1].xLim).toEqual([3, 13]);
     expect(s.xReversed).toBe(false);
     expect(s.yFmt.reverse).toBeUndefined();
+  });
+});
+
+describe("the Stat Stage cannot draw a reversed axis, and says so", () => {
+  const violin = (over: Partial<OriginFigure>) =>
+    layer("V1", 1, ["B1"], { curves: [{ book: "B1", x: "", y: "B", plotType: "violin" }], ...over });
+  const messages = () => useToasts.getState().toasts.map((t) => t.msg);
+
+  it("a reversed axis of a Stat Stage figure is named in a notice", () => {
+    useToasts.setState({ toasts: [] });
+    apply([violin(REV_Y)], "V1");
+    expect(useApp.getState().statMode).toBe(true);
+    expect(messages().some((m) => /reversed in Origin; the Stat Stage draws it forward/.test(m))).toBe(true);
+  });
+
+  it("NEG: a ridgeline's stacking axis (X) is reversed by Origin's template and gets no notice", () => {
+    useToasts.setState({ toasts: [] });
+    apply([violin({ ...REV_X, curves: [{ book: "B1", x: "", y: "B", plotType: "ridgeline" }] })], "V1");
+    expect(useApp.getState().statMode).toBe(true);
+    expect(messages().some((m) => /reversed in Origin/.test(m))).toBe(false);
+  });
+
+  it("NEG: a forward Stat Stage figure gets no such notice", () => {
+    useToasts.setState({ toasts: [] });
+    apply([violin({})], "V1");
+    expect(messages().some((m) => /reversed in Origin/.test(m))).toBe(false);
   });
 });

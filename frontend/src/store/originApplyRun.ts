@@ -397,6 +397,11 @@ export function runOriginFigureApply(
     // Origin's own error-bar plots (OriginCurve.yErr) over the book's pairings.
     ...(ds ? { errKeys: libs.withCurveErrKeys(bookErrorLayer(ds).errKeys, libs.figureCurveErrKeys(fig, ds)) } : {}),
   });
+  // A ridgeline's X is its stacking axis, reversed by Origin's own template (B on top): no notice for that one.
+  if (statState.statMode && (fig.y_from > fig.y_to || (statState.statPicks?.mode !== "ridgeline" && fig.x_from > fig.x_to))) {
+    // the Stat Stage draws its own axes: say so rather than present a forward plot as Origin's reversed one
+    toast(`${fig.name}: an axis runs reversed in Origin; the Stat Stage draws it forward`, "info");
+  }
   applyFigureErrors(set, get, ds ? figureCurveErrorBindings(fig, ds.data.metadata ?? {}) : [], ds, prior);
   // A ternary figure opens the ternary workshop on Origin's A, B, C columns.
   libs.queueFigureTernary(fig, ds);
