@@ -95,9 +95,9 @@ describe("computePanelLayout", () => {
   });
 
   it("falls back to an ordinal stack when frames substantially overlap", () => {
-    const outer: FrameQuad = { left: 0, top: 0, right: 100, bottom: 100 };
-    const inner: FrameQuad = { left: 10, top: 10, right: 90, bottom: 90 }; // nested, not tiled
-    const layout = computePanelLayout([outer, inner]);
+    const left: FrameQuad = { left: 0, top: 0, right: 60, bottom: 100 };
+    const right: FrameQuad = { left: 40, top: 0, right: 100, bottom: 100 }; // partial overlap, not tiled
+    const layout = computePanelLayout([left, right]);
     expect(layout.spatial).toBe(false);
     expect(layout.rows).toBe(2);
     expect(layout.cols).toBe(1);
@@ -105,6 +105,16 @@ describe("computePanelLayout", () => {
       { index: 0, row: 0, col: 0 },
       { index: 1, row: 1, col: 0 },
     ]);
+  });
+
+  it("places a frame nested inside another as an inset of it, not as a tile (F-265)", () => {
+    const outer: FrameQuad = { left: 0, top: 0, right: 100, bottom: 100 };
+    const inner: FrameQuad = { left: 10, top: 10, right: 60, bottom: 60 };
+    const layout = computePanelLayout([outer, inner]);
+    expect(layout.spatial).toBe(true);
+    expect([layout.rows, layout.cols]).toEqual([1, 1]);
+    expect(layout.placements[1]).toMatchObject({ row: 0, col: 0, inset: { parent: 0 }, rect: { left: 0.1, top: 0.1, width: 0.5, height: 0.5 } });
+    expect(layout.placements[0].inset).toBeUndefined();
   });
 
   it("falls back when any layer's frame is missing (undecoded/composite layer)", () => {

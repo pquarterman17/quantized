@@ -50,7 +50,7 @@ function rangesMatch(a: readonly [number, number], b: readonly [number, number],
 /** The subset of a `SpatialPanel` this module's geometry needs — kept
  *  narrow (`Pick`) so tests can build plain fixtures without the rest of the
  *  panel's plot-selection fields. */
-export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim">;
+export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset">;
 
 export interface PixelRect {
   left: number;
@@ -168,7 +168,8 @@ export function sharesXWithPanelBelow(
   panels: readonly PanelPos[],
   tolFraction = SHARED_X_TOL_FRACTION,
 ): boolean {
-  const below = panels.find((q) => q.row === panel.row + 1 && q.col === panel.col);
+  if (panel.inset) return false; // an inset has no neighbour below: it sits inside its parent
+  const below = panels.find((q) => !q.inset && q.row === panel.row + 1 && q.col === panel.col);
   return !!below && rangesMatch(panel.xLim, below.xLim, tolFraction);
 }
 
@@ -190,7 +191,7 @@ export function rowBoundaryGaps(
   const out: number[] = [];
   for (let r = 0; r < rows - 1; r++) {
     const pairs = panels.filter(
-      (p) => p.row === r && panels.some((q) => q.row === r + 1 && q.col === p.col),
+      (p) => !p.inset && p.row === r && panels.some((q) => !q.inset && q.row === r + 1 && q.col === p.col),
     );
     const flush = pairs.length > 0 && pairs.every((p) => sharesXWithPanelBelow(p, panels, tolFraction));
     out.push(flush ? 0 : gap);
