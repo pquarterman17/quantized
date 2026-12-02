@@ -26,6 +26,7 @@ from quantized.calc.figure_category_axis import (
     fit_category_labels,
     style_category_axis,
 )
+from quantized.calc.figure_label_step import hinted_label
 
 client = TestClient(app)
 WIRE = Path(__file__).parent / "fixtures" / "wire"
@@ -96,7 +97,11 @@ def test_an_explicit_option_is_never_overridden_by_auto() -> None:
     style_category_axis(ax, list(range(1, 7)), LONG, wrap=12, fit="auto")
     texts = ax.get_xticklabels()
     assert {t.get_rotation() for t in texts} == {0.0}
-    assert all("\n" in t.get_text() for t in texts)
+    # Six wrapped names are wider than their slots here, so some are thinned (figure_label_step);
+    # every one that shows is still wrapped and upright, as asked.
+    shown = [t.get_text() for t in texts if t.get_text()]
+    assert 1 < len(shown) < 6 and all("\n" in s for s in shown)
+    assert hinted_label(ax, "x") != "x"  # and the axis says that names are hidden
 
 
 def test_unknown_fit_values_are_refused() -> None:

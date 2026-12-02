@@ -46,11 +46,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike
 
+from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_layout as fpl
 from quantized.calc.figure import draw_series_axes, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
@@ -282,30 +284,33 @@ def render_figure_page(
         ordered = sorted(panels, key=_rect_sort_key)
     else:
         ordered = sorted(panels, key=lambda p: (p.row, p.col))
+    build = partial(
+        _build_page_figure,
+        ordered,
+        free_placement=free_placement,
+        w=w,
+        h=h,
+        rows=rows,
+        cols=cols,
+        st=st,
+        label_format=label_format,
+        label_pos=label_pos,
+        row_gap=row_gap,
+        col_gap=col_gap,
+        link_x=link_x,
+        link_y=link_y,
+        align_labels=align_labels,
+        resize_mode=resize_mode,
+    )
     with render_scope(style_rc(st, {})):
-        fig = _build_page_figure(
-            ordered,
-            free_placement=free_placement,
-            w=w,
-            h=h,
-            rows=rows,
-            cols=cols,
-            st=st,
-            label_format=label_format,
-            label_pos=label_pos,
-            row_gap=row_gap,
-            col_gap=col_gap,
-            link_x=link_x,
-            link_y=link_y,
-            align_labels=align_labels,
-            resize_mode=resize_mode,
-        )
+        fig = build()
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
                 spec = ax.get_subplotspec()
                 if spec is not None and spec.rowspan.stop < rows:
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
+        fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
@@ -326,6 +331,7 @@ def _build_page_figure(
     link_y: bool = False,
     align_labels: bool = False,
     resize_mode: str = "constrained",
+    bands: fpb.BandPlan | None = None,
 ) -> Any:
     """Build (but do not save) the composed page figure, in
     ``ordered`` placement order. Split out of ``render_figure_page`` so a
@@ -393,6 +399,7 @@ def _build_page_figure(
             _draw_panel(fig, ax, p, st)
             if inset:
                 fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
+            fpb.scale_page_axes(ax, bands, idx, p.page_rect, w, h)
         else:
             assert gs is not None
             ax = fig.add_subplot(
@@ -403,6 +410,7 @@ def _build_page_figure(
             _draw_panel(fig, ax, p, st)
         axes.append(ax)
         _place_label(ax, safe_mathtext_label(text), label_pos, st)
+    fpb.remember_axes(fig, axes, ordered if free_placement else [])
     if deferred:
         # Every other page panel is now drawn -- ONE draw pass settles
         # "tight"'s whitespace-trimming solve (empirically confirmed

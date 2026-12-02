@@ -46,6 +46,7 @@
 
 import { scaleFromLog } from "./plotview";
 import { inheritedAxisFormat } from "./axisFormat";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import { axisFmtParam, type AxisFormat, type AxisScale } from "./types";
 import type { SpatialPanel } from "./multipanel";
 
@@ -113,7 +114,7 @@ export function resolveSecondaryAxis(
   const member = new Set(spec.keys ?? []);
   const keys = plotted.filter((ch) => member.has(ch));
   if (keys.length === 0) return null;
-  const label = spec.label.trim();
+  const label = spec.label === BLANK_TITLE ? spec.label : spec.label.trim(); // a hidden title stays blank, not derived
   return {
     keys,
     lim: spec.lim,

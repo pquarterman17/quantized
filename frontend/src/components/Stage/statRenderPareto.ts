@@ -6,6 +6,7 @@
 
 import { paretoGeometry, type ParetoSeries } from "../../lib/statPareto";
 import { seriesColor } from "../../lib/uplotOpts";
+import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statParetoLabels";
 import { drawValueAxis, type Rect } from "./statRender";
 
 export interface ParetoDraw {
@@ -23,14 +24,19 @@ export interface ParetoDraw {
   cutoff?: number;
   /** Opt-in: the right axis title (default "Cumulative %"). */
   rightTitle?: string;
+  /** Opt-in series colours (`#rrggbb`); absent = the theme's (`seriesColor`). */
+  barColor?: string;
+  lineColor?: string;
 }
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title
 const TABLE_ROW = 14;
 
-/** The plot's right and bottom margins: the right axis, and the table's three rows under the labels. */
-export function paretoMargins(d: ParetoDraw, bottom: number): { right: number; bottom: number } {
-  return { right: MARGIN_RIGHT, bottom: bottom + (d.table ? 3 * TABLE_ROW : 0) };
+/** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
+ *  table, room for names turned to fit: `plotW` is the width the canvas leaves left of the right margin). */
+export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number): { right: number; bottom: number } {
+  if (d.table || plotW === undefined) return { right: MARGIN_RIGHT, bottom: bottom + (d.table ? 3 * TABLE_ROW : 0) };
+  return { right: MARGIN_RIGHT, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - MARGIN_RIGHT)) };
 }
 
 function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
@@ -66,11 +72,13 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   drawValueAxis(ctx, rect, geo.y_domain, d.valueLabel, ink, muted);
   drawRightAxis(ctx, rect, ink, muted, d.rightTitle ?? "Cumulative %");
 
-  ctx.fillStyle = seriesColor(0);
+  const barColor = d.barColor ?? seriesColor(0);
+  const lineColor = d.lineColor ?? seriesColor(1);
+  ctx.fillStyle = barColor;
   for (const [x0, x1, y0, y1] of geo.bars) ctx.fillRect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1));
 
-  ctx.strokeStyle = seriesColor(1);
-  ctx.fillStyle = seriesColor(1);
+  ctx.strokeStyle = lineColor;
+  ctx.fillStyle = lineColor;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   geo.line.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy2(y)) : ctx.moveTo(sx(x), sy2(y))));
@@ -93,12 +101,17 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
     ctx.restore();
   }
 
-  // The category names under their bars (the table's header when it is on), then its rows.
+  // The category names under their bars: with no table, upright or turned and thinned to fit (`statParetoLabels`);
+  // with it, the table's header (cut to the slot), then its rows.
+  const top = rect.y + rect.h + 6;
+  if (!d.table) {
+    drawParetoLabels(ctx, rect, d.series.labels, paretoLabelLayout(d.series.labels, rect.w), d.groupLabel, sx, ink, muted);
+    return;
+  }
   ctx.font = "10px 'JetBrains Mono', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const room = Math.max(3, Math.floor(rect.w / Math.max(1, d.series.labels.length) / 6));
-  const top = rect.y + rect.h + 6;
   d.series.labels.forEach((s, k) => {
     ctx.fillStyle = muted;
     ctx.fillText(s.length > room ? `${s.slice(0, room - 1)}…` : s, sx(k), top);
@@ -110,5 +123,5 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + (d.table ? 4 : 1) * TABLE_ROW + (d.table ? 0 : 2));
+  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + 4 * TABLE_ROW);
 }

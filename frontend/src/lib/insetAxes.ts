@@ -15,7 +15,13 @@ export const INSET_TITLE_PX = 10;
 export const INSET_TICK_BAND = 14;
 export const INSET_TITLE_BAND = 11;
 
-/** `opts` with its x axis (index 0) compacted when `inset`, else `opts` itself. */
+/** The inset's y axis band (tick labels and title, in px) is a fraction of the default: the tick labels were
+ *  measured at the default font, so they scale with it. */
+export const INSET_Y_TICK_RATIO = INSET_TICK_PX / 12;
+export const INSET_Y_TITLE_BAND = 11;
+
+/** `opts` with its x and y axes (index 0 and 1) compacted when `inset`, else `opts` itself. The y title is kept: it
+ *  used to sit in the default 30 px band on top of the parent's data, and now takes 11 px beside smaller ticks. */
 export function compactInsetAxes(inset: boolean, opts: uPlot.Options): uPlot.Options {
   const x = opts.axes?.[0];
   if (!inset || !opts.axes || !x) return opts;
@@ -31,6 +37,21 @@ export function compactInsetAxes(inset: boolean, opts: uPlot.Options): uPlot.Opt
     labelGap: 0,
     labelFont: `600 ${INSET_TITLE_PX}px ${labelFamily}`,
   };
+  const y = opts.axes[1];
+  if (y) {
+    const yFamily = String(y.font ?? "").replace(/^[\d.]+px\s*/, "") || "monospace";
+    const yLabelFamily = String(y.labelFont ?? "").replace(/^\S+\s+[\d.]+px\s*/, "") || "system-ui, sans-serif";
+    opts.axes[1] = {
+      ...y,
+      size: typeof y.size === "number" ? Math.max(14, Math.round(y.size * INSET_Y_TICK_RATIO)) : y.size,
+      gap: 1,
+      font: `${INSET_TICK_PX}px ${yFamily}`,
+      ticks: { ...y.ticks, size: 3 },
+      labelSize: INSET_Y_TITLE_BAND,
+      labelGap: 0,
+      labelFont: `600 ${INSET_TITLE_PX}px ${yLabelFamily}`,
+    };
+  }
   return opts;
 }
 

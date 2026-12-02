@@ -28,6 +28,7 @@ from quantized.calc.figure_group_notes import (
     mark_empty_slots,
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
+from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -273,8 +274,8 @@ def render_statplot_figure(
         layout_rect = add_caveat(fig, caveat)
         if title:
             ax.set_title(title)
-        if x_label:
-            (outer or ax).set_xlabel(x_label)
+        if x_label or label_hint(ax):  # a thinned category axis says so in its title
+            (outer or ax).set_xlabel(hinted_label(ax, x_label))
         if y_label:
             ax.set_ylabel(y_label)
         if not st.box_on:

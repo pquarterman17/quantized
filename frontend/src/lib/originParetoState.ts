@@ -11,7 +11,7 @@ export function paretoStatState(
   curve: OriginCurve,
   ds: Dataset,
   letters: readonly string[],
-  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title">,
+  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title" | "pareto_bar_color" | "pareto_line_color">,
 ): { statMode?: true; statPicks?: StatPicks } {
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const value = letters.indexOf(curve.y);
@@ -20,5 +20,10 @@ export function paretoStatState(
   // The category is a text column, offered after the real channels (`withTextGroupChannels`): saved by label,
   // which is what `findStatCol` trusts when the index differs.
   const cols = { ...statColRefs(ds, { group: null, group2: null, value, facet: null, color: null }), group: [ds.data.labels.length, curve.x] as [number, string] };
-  return { statMode: true, statPicks: { mode: "pareto", paretoSum: true, paretoTable: fig.pareto_table === true, cols, ...(fig.pareto_right_title ? { dist2Extra: { paretoRightTitle: fig.pareto_right_title } } : {}) } };
+  const extra = {
+    ...(fig.pareto_right_title ? { paretoRightTitle: fig.pareto_right_title } : {}),
+    ...(fig.pareto_bar_color ? { paretoBarColor: fig.pareto_bar_color } : {}),
+    ...(fig.pareto_line_color ? { paretoLineColor: fig.pareto_line_color } : {}),
+  };
+  return { statMode: true, statPicks: { mode: "pareto", paretoSum: true, paretoTable: fig.pareto_table === true, cols, ...(Object.keys(extra).length ? { dist2Extra: extra } : {}) } };
 }

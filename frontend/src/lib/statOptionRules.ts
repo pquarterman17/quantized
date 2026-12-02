@@ -20,6 +20,19 @@ export const binWidthRefusal = (w: number): string | null => (finite(w) && w > 0
 /** A marginal strip's first bin edge: any finite number. */
 export const binStartRefusal = (s: number): string | null => (finite(s) ? null : "the bin start must be a number");
 
+/** A ridgeline value-axis limit: any finite number (one end may be blank). */
+export const axisLimitRefusal = (v: number): string | null => (finite(v) ? null : "the limit must be a number");
+
+/** The most bandwidths a ridgeline density may extend past its data (`RIDGE_CUT_MAX`). */
+export const RIDGE_CUT_MAX = 10;
+
+/** A ridgeline density's extension past its data, in bandwidths: 0 to `RIDGE_CUT_MAX` (the route's `0 <= cut <= 10`). */
+export const ridgeCutRefusal = (c: number): string | null =>
+  finite(c) && c >= 0 && c <= RIDGE_CUT_MAX ? null : `the extension must be within 0 to ${RIDGE_CUT_MAX} bandwidths`;
+
+/** A ridge's fill opacity: above 0, at most 1 (the route's `0 < alpha <= 1`). */
+export const ridgeAlphaRefusal = (a: number): string | null => (finite(a) && a > 0 && a <= 1 ? null : "the opacity must be above 0 and at most 1");
+
 const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /** The number a field's text spells, or NaN: plain decimal or scientific notation only. `Number()` also reads "0x10",

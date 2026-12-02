@@ -15,7 +15,7 @@ from quantized.calc.statplots_breaks import breaks_apply, x_break_refusal
 from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_figures_axis_titles import TextFontFields
-from quantized.routes.export_statplots_dist2 import RidgeColor
+from quantized.routes.export_statplots_dist2 import RidgeColor, RidgeLook
 
 __all__ = [
     "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "StatXBreakFields", "check_dist_options",
@@ -173,7 +173,7 @@ class StackOptions(BaseModel):
         return self
 
 
-class RidgePanelOptions(BaseModel):
+class RidgePanelOptions(RidgeLook):
     """``kind="ridgeline"`` on a facet panel: the flat ridgeline's options
     (``RidgelineOptions``) carried by the panel, since a faceted plot's options ride its panels."""
 
