@@ -1,0 +1,314 @@
+{
+  "about": "An axis title Origin hides (BLANK_TITLE, one space) draws no title on screen and in the export. `shown` = what the canvas draws per axis title (\"\" none, \"auto\" the data-derived label); `request` = what the real Export figure command sends. Legs: frontend/src/lib/hiddenAxisTitlesFixture.test.ts and tests/test_export_hidden_axis_titles.py.",
+  "cases": [
+    {
+      "name": "Origin hides both titles",
+      "shown": {
+        "x": "",
+        "y": ""
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "pdf",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "x_label": " ",
+        "y_label": " ",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "filename": "scan"
+      }
+    },
+    {
+      "name": "unproven: the data-derived labels",
+      "shown": {
+        "x": "auto",
+        "y": "auto"
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "pdf",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "filename": "scan"
+      }
+    },
+    {
+      "name": "a title typed over a hidden one is drawn",
+      "shown": {
+        "x": "Field (T)",
+        "y": "Moment"
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "pdf",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "x_label": "Field (T)",
+        "y_label": "Moment",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "filename": "scan"
+      }
+    },
+    {
+      "name": "double Y: the right title hidden, the left shown",
+      "shown": {
+        "x": "auto",
+        "y": "Moment",
+        "y2": ""
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_label": " ",
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "pdf",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "y_label": "Moment",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "filename": "scan"
+      }
+    }
+  ]
+}

@@ -12,15 +12,22 @@
 import type { StatPicks } from "./plotviewSanitize";
 import { cleanDist2Extra } from "./statDist2Extra";
 import type { OriginFigure } from "./originFigureTypes";
+import { titleHidden } from "./originHiddenTitles";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "y_from" | "y_to" | "y_log" | "ridge">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
 
 export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"]): Pick<StatPicks, "dist2Extra" | "valueRange"> {
   const hiddenX = mode === "ridgeline" && fig.ridge?.x_hidden === true;
-  const titles = cleanDist2Extra({ xTitle: fig.x_title || (hiddenX ? "" : undefined), yTitle: fig.y_title || undefined });
+  // a title Origin hides is blank (F-330): "" on a ridgeline's x (its painter reads that), else the blank title
+  const blank = (axis: "x" | "y") => (titleHidden(fig, axis) ? BLANK_TITLE : undefined);
+  const titles = cleanDist2Extra({
+    xTitle: fig.x_title || (hiddenX || (mode === "ridgeline" && titleHidden(fig, "x")) ? "" : blank("x")),
+    yTitle: fig.y_title || blank("y"),
+  });
   const merged = { ...extra, ...titles };
   const lo = fig.y_from;
   const hi = fig.y_to;

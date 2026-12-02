@@ -76,6 +76,11 @@ export interface OriginFigure {
   y_title?: string;
   /** Secondary-Y axis title (double-Y graphs); decoded but not yet wired. */
   y2_title?: string;
+  /** `true`: Origin HIDES this axis title (its `show` = 0, proven by the title object's flag, F-330). Absent = not proven
+   *  (undecoded, a `.opj`, an object with no flag), never "shown". A proven-hidden axis has no title text. */
+  x_title_hidden?: boolean;
+  y_title_hidden?: boolean;
+  y2_title_hidden?: boolean;
   /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
   plot_title?: string;
   /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */

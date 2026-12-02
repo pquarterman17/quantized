@@ -65,6 +65,8 @@ beforeEach(() => {
       entry("boxLog", "box", { y_log: true }),
       entry("boxFlat", "box", { y_from: 2, y_to: 2 }),
       entry("boxBare", "box", { y_title: "" }),
+      entry("boxHidden", "box", { y_title: "", x_title_hidden: true, y_title_hidden: true }), // soil deep Graph1: no x title
+      entry("ridgeXHidden", "ridgeline", { y_title: "", x_title_hidden: true }),
     ],
   });
 });
@@ -104,6 +106,16 @@ describe("applyOriginFigure seeds a Stat page's axis titles and range", () => {
   });
 });
 
+describe("a Stat page title Origin hides (F-330)", () => {
+  it("is the blank title, so the stage draws none; an unproven empty title still keeps the generic label", () => {
+    expect(picks("boxHidden").dist2Extra).toMatchObject({ xTitle: " ", yTitle: " " });
+    expect(picks("boxBare").dist2Extra).toBeUndefined();
+  });
+  it("on a ridgeline is the empty xTitle its painter reads", () => {
+    expect(picks("ridgeXHidden").dist2Extra).toEqual({ xTitle: "" });
+  });
+});
+
 describe("the Statistics stage and its export carry the page's titles and range", () => {
   async function exportSpec(id: string) {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); })); // box / violin fall back to the local stats
@@ -117,6 +129,10 @@ describe("the Statistics stage and its export carry the page's titles and range"
   it("box: y title 'Range', the generic 'channel' x title stays, y_domain is the decoded range", async () => {
     const spec = await exportSpec("box");
     expect(spec).toMatchObject({ kind: "box", y_label: "Range", x_label: "channel", y_domain: [-0.5, 3.5] });
+  });
+  it("box with both titles hidden: the export draws neither title (the generic 'channel' is gone)", async () => {
+    const spec = await exportSpec("boxHidden");
+    expect(spec).toMatchObject({ kind: "box", y_label: " ", x_label: " " });
   });
   it("box with a shown x title", async () => {
     const spec = await exportSpec("strip");
