@@ -172,7 +172,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
       return JSON.stringify(cols) === JSON.stringify(p.cols) ? p : { ...freed(p), cols };
     }, "pick statistics column");
   const setPick = <K extends "mode" | "dist" | "bins" | "fit" | "barStack" | "cdfY" | "cdfBand">(key: K) => (v: StatPicks[K]) =>
-    write((p) => (p[key] === v ? p : { ...(key === "barStack" ? freed(p) : p), [key]: v }), "change statistics plot");
+    write((p) => (p[key] === v ? p : { ...(key === "barStack" || key === "mode" ? freed(p) : p), [key]: v }), "change statistics plot");
 
   // Cross-panel hook: the Graph Builder hands over the mode + pickers for a
   // box/violin/bar spec it "sent to stage" (mirrors the reflectivity SLD seed).

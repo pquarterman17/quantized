@@ -178,6 +178,26 @@ def test_realdata_x_title_only_when_shown() -> None:
     )  # the %(?X) template is never carried
 
 
+@pytest.mark.realdata
+def test_realdata_x_hidden_follows_the_xb_show_flag() -> None:
+    """SPEC: XB ``show`` 0 saves flag 0x32, no x title drawn; NEG: the shown variant."""
+    for variant in ("default", "x_title"):
+        fig, oracle = _page("ridgeline", variant)
+        assert oracle["readback"]["x_title_show"] == 0 and fig["ridge"].get("x_hidden") is True
+    shown, _ = _page("ridgeline", "x_title_shown")
+    assert "x_hidden" not in shown["ridge"] and shown["ridge"]["title"] == "Renamed X title"
+
+
+def test_x_hidden_is_only_the_proven_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Synthetic: 0x32 hides, 0x22 shows, no XB object proves nothing."""
+    monkeypatch.setattr(rs, "page_span", lambda b, n: (0, len(b)))
+    monkeypatch.setattr(rs, "_object_headers", lambda b, s, e: [(len(b), "XB")])
+    flagged = lambda f: bytes([f, 1, 5, 0, 6, 0, 7, 0xFF, 8, 0xFF])  # noqa: E731 - the 10 bytes before the header
+    assert rs._x_hidden(flagged(0x32), (0, 99)) is True
+    assert rs._x_hidden(flagged(0x22), (0, 99)) is False
+    monkeypatch.setattr(rs, "_object_headers", lambda b, s, e: [])
+    assert rs._x_hidden(flagged(0x32), (0, 99)) is False
+
 def test_a_page_that_lost_a_ridge_reads_no_colours(monkeypatch: pytest.MonkeyPatch) -> None:
     """Entries are by ridge position: with a ridge omitted they would colour the wrong ridges."""
     monkeypatch.setattr(rs, "page_span", lambda b, n: (0, len(b)))
