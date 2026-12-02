@@ -97,7 +97,7 @@ function RidgeLookControls({ st }: { st: StatStageState }) {
       <Picker label="max" title="The highest value drawn on the value axis (blank: the data's own range)">
         <StatOptionField value={e.ridgeMax} refusal={higherThan(e.ridgeMin)} label="ridgeline maximum" onValue={(ridgeMax) => set({ ridgeMax })} />
       </Picker>
-      <Picker label="extend" title="How many bandwidths each density runs past its smallest and largest value (blank: 2). The densities do not change, only where they end">
+      <Picker label="extend" title="How many bandwidths each density runs past its smallest and largest value, which moves where it ends and never its height (blank: 2)">
         <StatOptionField value={e.ridgeCut} refusal={ridgeCutRefusal} label="ridgeline extension" width={44} onValue={(ridgeCut) => set({ ridgeCut })} />
       </Picker>
       <Picker label="opacity" title="The fill opacity, above 0 and at most 1 (blank: 0.7)">
