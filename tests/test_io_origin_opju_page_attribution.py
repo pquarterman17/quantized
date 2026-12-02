@@ -340,8 +340,16 @@ _Key = tuple[str, str, int]
 
 
 def _same(got: tuple[float, ...], want: tuple[float, ...]) -> bool:
+    """Same axis RANGES. Each (from, to) pair is compared unordered: Origin reports
+    ``layer.x.from`` / ``.to`` as stored, while the decode keeps the pair in the DRAWN
+    direction (a reversed axis is ``from > to``, ledger F-340). The direction itself is
+    judged against Origin's read-back in ``test_io_origin_opju_axis_reverse``."""
+    def ends(t: tuple[float, ...]) -> tuple[float, ...]:
+        return (min(t[0], t[1]), max(t[0], t[1]), min(t[2], t[3]), max(t[2], t[3]))
+
     return all(
-        math.isclose(g, w, rel_tol=_REL_TOL, abs_tol=1e-9) for g, w in zip(got, want, strict=True)
+        math.isclose(g, w, rel_tol=_REL_TOL, abs_tol=1e-9)
+        for g, w in zip(ends(got), ends(want), strict=True)
     )
 
 

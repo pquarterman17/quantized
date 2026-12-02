@@ -11,6 +11,7 @@ import { canvasToOverCss } from "./annotationHit";
 import { canvasToView } from "./uplotTurnView";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich, type RichFont } from "./richtextCanvas";
+import { cornerRows, type CornerRow } from "./annotationCorner";
 import type { Annotation } from "./types";
 
 /** The leading `<n>px` in a CSS font shorthand (uplotOpts always builds one,
@@ -184,6 +185,9 @@ export interface AnnotationLayout {
    *  wide it renders — raw `$...$` markup is longer than its rendered
    *  glyphs, so measuring the raw string would overhang the hit box. */
   rich: RichNode[] | null;
+  /** A corner note (`Annotation.corner`): its measured lines. `px`/`py` is the box's top-left corner, `tx`/`ty` the
+   *  first line's text origin and bottom baseline; absent for every other annotation. */
+  rows?: CornerRow[];
 }
 export function annotationLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
@@ -213,6 +217,13 @@ export function annotationLayout(
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
   const font = annotationFont(baseFont, a.size);
   u.ctx.font = font;
+  if (a.corner && a.text) {
+    // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, a.size));
+    const lineHeight = fontPx(font) * 1.3;
+    const textWidth = Math.max(...rows.map((r) => r.width));
+    return { px, py, tx: px, ty: py + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows };
+  }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis
   // labels (GOTO #5) — richLabelAst is the one gate (hasMarkup fast-path +
   // parse + validate) every rich surface uses, so invalid markup falls back
@@ -238,7 +249,7 @@ export function annotationBox(l: AnnotationLayout): { left: number; top: number;
     left: l.align === "left" ? l.tx : l.tx - l.textWidth,
     top: l.ty - l.lineHeight,
     width: l.textWidth,
-    height: l.lineHeight,
+    height: l.lineHeight * (l.rows?.length ?? 1),
   };
 }
 

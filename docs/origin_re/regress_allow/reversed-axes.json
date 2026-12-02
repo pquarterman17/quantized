@@ -1,0 +1,23 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "axis_changed",
+      "contains": "x_",
+      "reason": "bit 0x08 of layer-record byte 45 is Origin's layer.x.reverse switch (ledger F-340): the controlled pairs xrev_lin/xrev_log differ from their control in that bit alone, and COM reads layer.x.reverse = 1 on exactly these layers (axis_reverse_oracle, 22 of the file's layers, every one decoded and every one now drawn right to left, none forward; the fingerprint lists 21 of them, fig_Aging_Speaman layer 1 shows no axis change in it). The axis keeps its from < to and Origin draws it high to low, so the pair is swapped (from > to, the R-38 form). Origin's own pictures of fig_SOP_3to7 / fig_data_SOPvalid / old (npprev) run State of charge 100 to 0 left to right"
+    }
+  ],
+  "public:ZengYL0018_HyperFun_1/fig*.opju": [
+    {
+      "kind": "axis_changed",
+      "contains": "x_",
+      "reason": "layer.x.reverse = 1 read back by COM on fig1 / fig2 / fig3 Graph1/Graph3 layer 1 (axis_reverse_oracle); the record's byte 45 bit 0x08 is that switch (ledger F-340, specimens xrev_lin / xrev_log), so the x pair is now stored in the drawn direction (from > to)"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "axis_changed",
+      "contains": "y_",
+      "reason": "layer.y.reverse = 1 read back by COM on Graph278 layer 1, the corpus's only reversed Y by the switch (a population pyramid, categories top to bottom); byte 88 bit 0x08 is the Y switch (ledger F-340, specimen yrev_lin / yrev_log), so the y pair is now stored in the drawn direction"
+    }
+  ]
+}

@@ -100,6 +100,15 @@ reads ``00 08 28 80 88 a8`` (bits ``0x08 0x20 0x80``, not decoded). Read
 only on an authenticated record (``layer_record``) with that ``00 10``
 continuation; otherwise the flag is absent (unknown: fail closed).
 
+**Reversed axes: bytes 45 (X) and 88 (Y), bit ``0x08``** (2026-12-02, ledger
+F-340). Origin's separate reverse switch (``layer.x.reverse`` / ``layer.y.reverse``,
+stored ``from < to``) sits ten bytes before each scale field. Controlled pairs, linear
+and log10: the switch changes that bit alone, a hand-typed ``from > to`` leaves it clear,
+and a switch on a stored descending pair draws the axis forward again (XOR, F-341).
+Over Origin's read-back of 4,170 corpus layers: 25 x and 1 y carry it, all decoded and
+none missed or wrong. ``layer_record(..., drawn=True)`` applies it (the pair swapped,
+the step negated); the default keeps the stored pair. ``.opj``: unproven, unchanged (F-342).
+
 **Stack normalised to 100 %: byte 187, bit ``0x02``** (2026-11-20). Set on
 exactly 3 graph layers of both corpora, every one a stacked column (213)
 layer whose saved preview runs 0..100 %: ``fig_6_a`` Graph2 / Graph3
@@ -134,6 +143,7 @@ _HEADS = frozenset({b"\x00\x00\x1f\x00", b"\x00\x00\x5f\x00"})
 _EXCHANGE_OFF, _EXCHANGE_BIT = 104, 0x40  # module docstring
 _EXCHANGE_CONTEXT = b"\x00\x10"  # record bytes 100-101
 _PERCENT_OFF, _PERCENT_BIT = 187, 0x02  # module docstring
+_X_REVERSE_OFF, _Y_REVERSE_OFF, _REVERSE_BIT = 45, 88, 0x08  # module docstring
 
 LayerRecord = tuple[float, float, float, float, bool, bool, float, float]
 
@@ -186,10 +196,27 @@ def _scale(flag: bytes, lo: float, hi: float) -> bool:
     return _log_heuristic(lo, hi)
 
 
-def layer_record(b: bytes, anchor: int) -> LayerRecord | None:
+def _drawn_direction(
+    axis: tuple[float, float, float], reverse: bool
+) -> tuple[float, float, float]:
+    """``(from, to, step)`` with ``from`` the value at the LEFT (bottom) of the axis.
+
+    Origin draws an axis right to left (top to bottom) when ``from > to`` is stored
+    OR its separate reverse switch is set; both together cancel (specimens
+    ``xrev_swap_*``). The decode's convention is the first form (``from > to`` and
+    a negative step, R-38), so the switch swaps the pair and negates the step."""
+    lo, hi, step = axis
+    return (hi, lo, -step) if reverse else axis
+
+
+def layer_record(b: bytes, anchor: int, *, drawn: bool = False) -> LayerRecord | None:
     """``(xf, xt, yf, yt, x_log, y_log, x_step, y_step)`` of the layer record
     whose first chunk is the anchor at ``anchor``, or ``None`` (module
-    docstring: every authentication must pass)."""
+    docstring: every authentication must pass).
+    ``drawn=True`` returns each axis in the DRAWN direction (``from`` at the left or
+    bottom, a negative step when it runs backwards): Origin's reverse switch (byte 45 / 88,
+    bit ``0x08``) swaps the pair. The default is the stored pair, which the corpus guards
+    compare against the real-form reader."""
     buf = expand_sparse(b, anchor, _LENGTH)
     if buf is None or buf[:4] not in _HEADS:
         return None
@@ -199,6 +226,9 @@ def layer_record(b: bytes, anchor: int) -> LayerRecord | None:
     x, y = _axis(buf, _X_FIELDS), _axis(buf, _Y_FIELDS)
     if x is None or y is None:
         return None
+    if drawn:
+        x = _drawn_direction(x, bool(buf[_X_REVERSE_OFF] & _REVERSE_BIT))
+        y = _drawn_direction(y, bool(buf[_Y_REVERSE_OFF] & _REVERSE_BIT))
     return (
         x[0],
         x[1],

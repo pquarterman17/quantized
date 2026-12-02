@@ -231,3 +231,40 @@ describe("createAnnotationFromDialog", () => {
     expect(ann?.frame).toEqual({ opacity: 0.9 });
   });
 });
+
+describe("annotationShapeActions: a corner note (imported Origin text box)", () => {
+  const note = { id: "a1", x: 1, y: 2, text: "SOP error\nundetermined", corner: true as const };
+  const edit = () => annotationEditActions.find((a) => a.id === "annotation.editText")!;
+  const dot = () => annotationEditActions.find((a) => a.id === "annotation.dotToggle")!;
+
+  it("has no 'Show anchor dot' item; an ordinary label keeps it", () => {
+    useApp.setState({ annotations: [note, { id: "a2", x: 1, y: 2, text: "Tc" }] });
+    expect(dot().hidden?.({ id: "a1", conv: null })).toBe(true);
+    expect(dot().hidden?.({ id: "a2", conv: null })).toBeFalsy();
+  });
+
+  it("Edit text shows each line break as a typed \n, and Done on it untouched keeps the lines", async () => {
+    useApp.setState({ annotations: [note] });
+    mockAskAnnotationText.mockImplementation((_t, initial) => Promise.resolve(initial));
+    edit().run({ id: "a1", conv: null });
+    await new Promise((r) => setTimeout(r, 0)); // the dialog promise settles
+    expect(mockAskAnnotationText).toHaveBeenCalledWith("Edit annotation text", "SOP error\\nundetermined");
+    expect(useApp.getState().annotations[0].text).toBe("SOP error\nundetermined");
+  });
+
+  it("a typed \n becomes a break, and an ordinary label is edited as typed", async () => {
+    useApp.setState({ annotations: [note, { id: "a2", x: 1, y: 2, text: "Tc" }] });
+    mockAskAnnotationText.mockResolvedValueOnce("one\\ntwo\\nthree");
+    edit().run({ id: "a1", conv: null });
+    await vi.waitFor(() => expect(useApp.getState().annotations[0].text).toBe("one\ntwo\nthree"));
+    mockAskAnnotationText.mockResolvedValueOnce("a\\nb");
+    edit().run({ id: "a2", conv: null });
+    await vi.waitFor(() => expect(useApp.getState().annotations[1].text).toBe("a\\nb"));
+  });
+
+  it("duplicate keeps the corner flag", () => {
+    useApp.setState({ annotations: [note] });
+    const id = duplicateAnnotation(note);
+    expect(useApp.getState().annotations.find((a) => a.id === id)).toMatchObject({ corner: true });
+  });
+});

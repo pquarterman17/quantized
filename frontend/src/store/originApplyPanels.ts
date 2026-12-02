@@ -17,6 +17,7 @@ import { lit } from "../lib/macro";
 import { duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { forwardDirection } from "../lib/originAxisDirection";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
 import { registerArrangements } from "./windowArrangementsLazy";
@@ -110,7 +111,7 @@ export function applySpatialPanels(
     // when the page didn't decode. Enables the "page" fit + page export.
     pageSetup: pageSetupFromDecoded(family[0].figure.page ?? null),
     ...ORIGIN_FIGURE_AXIS,
-    ...originDividePatch(get(), {}, topAxisPatch(get().xFmt).xFmt), // panels carry their own factors
+    ...forwardDirection(originDividePatch(get(), {}, topAxisPatch(get().xFmt).xFmt)), // panels carry their own factors and directions
     hiddenChannels: [],
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.

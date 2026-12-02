@@ -32,7 +32,14 @@ export function annotationHit(l: AnnotationLayout, fr: OverlayFrame): Annotation
   const view = annotationBox(l);
   const vh = view.width > 0 ? { x: view.left + view.width, y: view.top + view.height } : { x: l.px + 10, y: l.py + 10 };
   const dot = fr.at(l.px, l.py);
-  if (!fr.turned) return { id: "", px: dot.x, py: dot.y, box: view, handle: vh };
+  const noDot = l.rows ? { noDot: true as const } : {};
+  if (!fr.turned) return { id: "", px: dot.x, py: dot.y, box: view, handle: vh, ...noDot };
+  if (l.rows) {
+    // A corner note is drawn in the view's frame: its box is the view box through the turn.
+    const [p, q] = [fr.at(view.left, view.top), fr.at(view.left + view.width, view.top + view.height)];
+    const box = { left: Math.min(p.x, q.x), top: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) };
+    return { id: "", px: dot.x, py: dot.y, box, handle: fr.at(vh.x, vh.y), ...noDot };
+  }
   // Text: left-aligned on the canvas, above the anchor (view "left") or below it ("right"); rich text always above.
   const anchor = fr.at(l.rich && l.align === "right" ? l.tx - l.textWidth : l.tx, l.ty);
   const above = l.align === "left" || !!l.rich;

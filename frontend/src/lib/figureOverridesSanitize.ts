@@ -81,6 +81,7 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
       if (finite(annotation.size) !== undefined && finite(annotation.size)! > 0) next.size = finite(annotation.size);
       if (annotation.anchor === "page") next.anchor = "page";
       if (annotation.dot === false) next.dot = false;
+      if (annotation.corner === true) next.corner = true;
       const frame = record(annotation.frame);
       if (frame) {
         const cleaned: NonNullable<typeof next.frame> = {};

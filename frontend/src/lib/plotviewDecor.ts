@@ -126,6 +126,7 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       ...(anchor ? { anchor } : {}),
       ...(frame ? { frame } : {}),
       ...(o.dot === false ? { dot: false } : {}),
+      ...(o.corner === true && { corner: true as const }),
     });
   }
   return out;
