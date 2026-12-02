@@ -14,9 +14,13 @@ NUL) or two (``<lo|80> <hi>``, ``tlen = (lo & 7f) | hi << 7``). Of the strictly 
 header and end before the next header, the LONGEST is the text (F-291): style bytes can pass
 for a short frame, but none can span a style byte.
 
-**What is read.** The object named ``Legend`` / ``legend`` and every ``Text`` /
-``Text<N>``. ``Line*`` objects are not read (the oracle's text for a line is its
-expression, not a caption). A window with two objects of one name reads none for it.
+**What is read.** The object named ``Legend`` / ``legend``, every ``Text`` / ``Text<N>``, and
+every script-named text box (``_TITLE``, ``Note<N>``, ``Ann<N>``, ``Cell<N>_`` ...): an object
+whose name is not a shape, a reference line, storage, an axis or ``_PTITLE`` (the plot title,
+mapped to its own field by ``opju_page_titles``, F-141), and whose frame follows the text-box
+style field ``98 07`` within 24 bytes (a script button keeps a caption and a script behind
+``98 08`` and reads nothing). ``Line*`` objects are not read (the oracle's text for a line is
+its expression, not a caption). A window with two objects of one name reads none for it.
 
 **Visibility.** A rectangle record ``88 00 <n> 00 00 <flag> 01`` within 26 bytes before the
 header, when present, holds ``flag``; bit ``10`` means hidden (F-214: 1,097 hidden axis-title
@@ -28,8 +32,9 @@ objects, no exception). The 2,577 Text and Legend objects with a unique header a
 
 - a ``%(`` that is not the plain ``%(<n>)`` curve reference, any ``$(`` (Origin expands them
   and the plot cannot);
-- a backslash that opens no escape the sanitiser knows, a ``\\g(`` run with a character
-  outside printable ASCII, or a rendered text with a backslash or control left;
+- a backslash that opens no escape the sanitiser knows (a legend label; a note also takes a
+  letter-code run ``\\q(``, ``\\ab(``, ``\\=(`` as the routed scan does, F-296), a ``\\g(`` run
+  with a character outside printable ASCII, or a rendered text with a backslash or control left;
 - a legend that has a title line, a dotted ``\\l(layer.plot)`` entry, an empty caption, a
   repeated or non-consecutive curve number (a gap would draw the default caption where
   Origin draws none).
@@ -64,7 +69,20 @@ from quantized.io.origin_project.origin_richtext import clean_richtext
 __all__ = ["with_framed_text"]
 
 _WINDOW = 128  # bytes after a header searched for its text (measured 48-81)
+# Objects that are not text boxes (the oracle's ``text$`` of each is its expression, never a
+# caption), reference lines, internal storage, the axes, and ``_PTITLE``: the plot title, which
+# ``opju_page_titles`` maps to its own figure field (F-141) and must not repeat as a note.
+_NOT_TEXT = re.compile(
+    r"(Line|Bracket|BRACKET|Rect|Arrow|Circle|Polyline|Style|Table|LaTeX|hline|vline|_PTITLE)\d*\Z"
+    r"|SPECTRUM|RL[XY]|_LGS|__|(XB|YL|YR|XT|OB|OL|OR|3D|X1|X2)\Z"
+)
+# annotation lines per layer: the routed scan's 12 cut real labels
+_MAX_NOTES = 256
 _TEXT_NAME = re.compile(r"Text\d*\Z")
+_BOX = bytes([0x98, 0x07])  # the style field every text box carries just before its text
+_BOX_SPAN = 24
+# an escape the sanitiser has no rule for: a letter code (`\q(`, `\ab(`, `\=(`) opening a run
+_ANY_ESCAPE = re.compile(_ESCAPE.pattern + r"|\\[A-Za-z=]{1,2}\d*\(")
 _CTRL_OK = "\r\n\t"
 _RECT = re.compile(rb"\x88\x00.\x00\x00(.)\x01", re.DOTALL)
 _HIDDEN = 0x10  # the flag bit of a hidden object (F-214)
@@ -85,20 +103,20 @@ def _body(b: bytes, p: int, tlen: int, stop: int) -> str | None:
     return text
 
 
-def _frame_text(b: bytes, start: int, stop: int, last: int) -> str | None:
+def _frame_text(b: bytes, start: int, stop: int, last: int) -> tuple[int, str] | None:
     """The longest strict length-prefixed string in the field run (module docstring).
 
     A frame starts in ``b[start:last)`` and ends before ``stop``; the earliest wins a tie.
     """
-    best: str | None = None
+    best: tuple[int, str] | None = None
     for i in range(start, min(last, stop - 2)):
         n = b[i]
         if n < 0x80:
             text = _body(b, i + 1, n, stop)
         else:
             text = _body(b, i + 2, (n & 0x7F) | b[i + 1] << 7, stop)
-        if text is not None and (best is None or len(text) > len(best)):
-            best = text
+        if text is not None and (best is None or len(text) > len(best[1])):
+            best = (i, text)
     return best
 
 
@@ -108,12 +126,17 @@ def _visible(b: bytes, pos: int) -> bool:
     return not found or not found[-1].group(1)[0] & _HIDDEN
 
 
-def _plain(text: str) -> bool:
-    """Whether ``text`` is one the sanitiser renders as Origin does (module docstring)."""
+def _plain(text: str, known_escapes: bool = True) -> bool:
+    """Whether ``text`` is one the sanitiser renders as Origin does (module docstring).
+
+    ``known_escapes`` False lets an escape the sanitiser has no rule for through (it keeps the
+    inner text), as the routed scan does for every annotation (F-296).
+    """
     stripped = re.sub(r"%\(\d+\)", "", text)
     if "%(" in stripped or "$(" in stripped:
         return False
-    if text.count("\\") != len(_ESCAPE.findall(text)):
+    pattern = _ESCAPE if known_escapes else _ANY_ESCAPE
+    if text.count("\\") != len({m.start() for m in pattern.finditer(text)}):
         return False
     if any(not c.isascii() for run in _SYMBOL_RUN.findall(text) for c in run):
         return False
@@ -149,22 +172,25 @@ def _framed(b: bytes, start: int, end: int) -> FigureText | None:
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend"
-        if not (legend or _TEXT_NAME.match(name)) or names.count(name) != 1:
+        if (not legend and _NOT_TEXT.match(name)) or names.count(name) != 1:
             continue
         stop = headers[i + 1][0] if i + 1 < len(headers) else end
         first = pos + 2 + b[pos + 1] + 2 + len(name)  # past the name field
-        raw = _frame_text(b, first, stop, pos + _WINDOW)
-        if raw is None or not _visible(b, pos):
+        frame = _frame_text(b, first, stop, pos + _WINDOW)
+        if frame is None or not _visible(b, pos):
             continue
+        at, raw = frame
+        if not (legend or _TEXT_NAME.match(name)) and _BOX not in b[at - _BOX_SPAN : at]:
+            continue  # a script-named object: only a text box reads (module docstring)
         found = True
         lines = _lines(raw)
         if legend:
             labels = _legend_labels(lines)
-        elif lines and all(_plain(line) for line in lines):
+        elif lines and all(_plain(line, known_escapes=False) for line in lines):
             notes += [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
     if not found:
         return None
-    notes = [clean_richtext(a) for a in _clean_annotations(notes)[:12]]
+    notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText("", "", "", labels, "", notes, [], None)
 
 
@@ -175,7 +201,7 @@ def with_framed_text(
 
     ``flat`` is the layer's flat-scrape text. When nothing was routed, the page-template names in
     it (``*.otpu``) stay in ``annotations`` after the read notes: ``opju_marginal`` and the other
-    Stat-page folds recognise a page by them (F-296).
+    Stat-page folds recognise a page by them (F-297).
     """
     framed = _framed(b, start, end)
     if framed is None:

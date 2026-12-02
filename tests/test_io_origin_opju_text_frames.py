@@ -164,10 +164,17 @@ def test_a_legend_that_is_not_proven_reads_no_labels(legend: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["$(vline.x1, x)", "N = %(1Y,@LD1)", "Value \\ab(P)", "Back\\slash", "Tab\there ok\x01"],
+    ["$(vline.x1, x)", "N = %(1Y,@LD1)", "Back\\slash", "Cl 2p\\-(1\\2)", "Tab\there ok\x01"],
 )
 def test_a_text_that_is_not_proven_gives_no_annotation(text: str) -> None:
     assert _notes(_obj("Text", text)) == []
+
+
+def test_an_escape_the_sanitiser_has_no_rule_for_keeps_its_text_in_a_note_only() -> None:
+    # as the routed scan does (F-296); a legend label stays strict
+    assert _notes(_obj("Text", "\\q(kurtosis)")) == ["kurtosis"]
+    assert _notes(_obj("Text", "x\\ab(P)")) == ["xP"]
+    assert _legend("\\l(1) \\q(kurtosis)") == []
 
 
 def test_the_plain_curve_reference_is_kept_for_the_plot_to_resolve() -> None:
@@ -181,10 +188,57 @@ def test_two_objects_of_one_name_in_a_window_read_none_of_that_name() -> None:
     assert _read(_obj("Legend", "\\l(1) A"), _obj("Legend", "\\l(1) B")) is None
 
 
-def test_line_objects_and_other_names_are_not_read() -> None:
-    assert (
-        _read(_obj("Line1", "Not text"), _obj("_TITLE", "Layer Title"), _obj("Ann3", "x")) is None
+def test_shapes_reference_lines_and_the_plot_title_are_not_read() -> None:
+    # `_PTITLE` is the plot title (its own figure field, F-141), never a note
+    names = [
+        "Line1",
+        "Bracket",
+        "BRACKET2",
+        "Rect",
+        "Arrow",
+        "Circle",
+        "Polyline",
+        "Style",
+        "Table",
+    ]
+    names += [
+        "LaTeX",
+        "hline",
+        "vline1",
+        "SPECTRUM3",
+        "RLX1_1_",
+        "RLY",
+        "_PTITLE",
+        "_LGS2",
+        "XB",
+        "YL",
+    ]
+    for name in names:
+        assert _read(_obj(name, "Not a note")) is None, name
+
+
+@pytest.mark.parametrize("name", ["_TITLE", "Ann3", "Note12", "Annotation", "plabel", "Cell4_"])
+def test_a_script_named_text_box_reads_like_a_text_object(name: str) -> None:
+    assert _notes(_obj(name, "Layer text")) == ["Layer text"]
+
+
+def test_a_hidden_script_named_text_box_is_not_read() -> None:
+    assert _read(_obj("_TITLE", "Layer Title", flag=0x32)) is None
+
+
+def test_a_script_named_object_that_is_not_a_text_box_is_not_read() -> None:
+    """A script button keeps its caption and its script as strings, behind a different style
+    field (`98 08 2c 01 ...`): reading the longest would show the script as a note."""
+    button = _obj("QR", "findFiles %X ext:=x; Quick")
+    button = button.replace(
+        STYLE, bytes([0x98, 0x08, 0x2C, 0x01, 0x2C, 0x01, 0x2C, 0x01, 0x2C, 0x01])
     )
+    assert _read(button) is None
+
+
+def test_more_than_twelve_notes_in_a_layer_are_all_kept() -> None:
+    got = _notes(*[_obj(f"Ann{i}", f"peak {i}") for i in range(30)])
+    assert got == [f"peak {i}" for i in range(30)]
 
 
 def test_the_frame_must_follow_its_own_object() -> None:
@@ -309,14 +363,14 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
     if not oracle:
         pytest.skip("legend oracle absent")
     corpus = origin_corpus_dir()
-    checked = {"legend": 0, "note": 0}
+    checked = {"legend": 0, "note": 0, "kept": 0}
     for rel, entry in oracle.items():
         path = corpus / rel
         if rel == "_meta" or entry.get("status") != "ok" or not path.is_file():
             continue
         if not rel.endswith(".opju") or "specimens" in Path(rel).parts[:1]:
             continue
-        calls: list[tuple[FigureText | None, FigureText | None]] = []
+        calls: list[tuple[FigureText | None, FigureText | None, list[str]]] = []
         real = figures_opju.with_framed_text
 
         def spy(
@@ -329,7 +383,7 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             calls: Any = calls,
         ) -> FigureText | None:
             out: FigureText | None = real(routed, b, s, e, flat)
-            calls.append((routed, out))
+            calls.append((routed, out, list(flat)))
             return out
 
         with monkeypatch.context() as m:
@@ -337,7 +391,7 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             figs = figures_opju.extract_figures_opju(path.read_bytes())
         assert len(calls) == len(figs), rel
         pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
-        for fig, (routed, out) in zip(figs, calls, strict=True):
+        for fig, (routed, out, flat) in zip(figs, calls, strict=True):
             layers = pages.get(fig["name"], {}).get("layers", [])
             if out is None or fig["layer"] - 1 >= len(layers):
                 continue
@@ -348,15 +402,27 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
                 assert legend.get("exists") and legend.get("show") == 1, where
                 assert [_ascii(x) for x in out.legend_labels] == _expected_labels(legend), where
                 checked["legend"] += 1
+            shown = {
+                _ascii(clean_richtext(line.strip()))
+                for o in layer["objects"]
+                if not (o.get("text") or "").endswith(".text$") and o.get("show") == 1
+                for line in re.split(r"\r\n|[\r\n]", o.get("text") or "")
+                if line.strip()
+            }
             if out.annotations and not (routed and routed.annotations):
-                shown = {
-                    _ascii(clean_richtext(line.strip()))
-                    for o in layer["objects"]
-                    if re.match(r"Text\d*$", o["name"]) and o.get("show") == 1
-                    for line in re.split(r"\r\n|[\r\n]", o.get("text") or "")
-                    if line.strip()
-                }
                 for note in out.annotations:
-                    assert _ascii(note) in shown, (*where, note)
-                    checked["note"] += 1
+                    if not note.lower().endswith(".otpu"):  # kept from the flat scrape
+                        assert _ascii(note) in shown, (*where, note)
+                        checked["note"] += 1
+            if routed is None:
+                # the bar: a line the flat scrape drew that is real text of a shown object stays
+                # (an unexpanded `$(..)` / `%(..)` placeholder is not Origin's text)
+                kept = {_ascii(x) for x in out.annotations}
+                for line in flat:
+                    text = _ascii(clean_richtext(line.strip()))
+                    if re.search(r"\\\d", line):
+                        continue  # a backslash-digit (`1\2`): no rule, so no reading (F-296)
+                    if text in shown and "$(" not in text and "%(" not in text:
+                        assert text in kept, (*where, line)
+                        checked["kept"] += 1
     assert any(checked.values()) or not any(k != "_meta" for k in oracle)
