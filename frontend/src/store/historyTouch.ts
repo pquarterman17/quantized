@@ -64,7 +64,12 @@ export function restoreTouching(get: () => AppState, restore: () => void, set: (
   const results = get().analysisResults;
   restore();
   const s = get();
-  for (const id of restoredChangedIds(before, s.datasets)) s.touchDataset(id);
+  const changed = restoredChangedIds(before, s.datasets);
+  const marked = s.staleFits;
+  for (const id of changed) s.touchDataset(id);
+  // The snapshot carries the fit marks and restores every sheet together with its fits, so what it says about them is right
+  // (touching marked each fit of a restored sheet, which then read out of date after every Undo and Redo): put them back.
+  if (get().staleFits !== marked) set({ staleFits: marked });
   const { stale, current } = replacedOutputs(results, get().analysisResults, new Set(get().datasets.map((d) => d.id)));
   if (stale.length || current.length) {
     const now = get().staleDatasets.filter((id) => !current.includes(id));
