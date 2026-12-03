@@ -17065,6 +17065,22 @@
       "OriginFigureSpec": {
         "description": "An Origin page exported whole: its true width in inches and its decoded text sizes.",
         "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
           "ref_frac": {
             "default": 1.0,
             "exclusiveMinimum": 0.0,

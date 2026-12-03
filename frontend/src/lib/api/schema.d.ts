@@ -14789,6 +14789,8 @@ export interface components {
          * @description An Origin page exported whole: its true width in inches and its decoded text sizes.
          */
         OriginFigureSpec: {
+            /** Frame */
+            frame?: number[] | null;
             /**
              * Ref Frac
              * @default 1
