@@ -85,6 +85,7 @@ from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
 from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
+from quantized.io.origin_project.opju_stat_layer import page_is_all_violin
 
 __all__ = [
     "BOX_KIND_NOT_DECODED",
@@ -139,6 +140,13 @@ def apply_stat_kinds(
     kinds: dict[str, str | None] = {}
     pages: list[tuple[int, str]] | None = None
     hist_cache = hist_page_layers(figs)  # F-255: a multi-layer page's histogram layers
+    box_curves: dict[str, int] = {}  # row-less box-family curves of each page (opju_stat_layer)
+    for f in figs:
+        for c in f.get("curves") or []:
+            if _rowless(c) and c.get("plotType") == _BOX_FAMILY:
+                key = str(f.get("name") or "")
+                box_curves[key] = box_curves.get(key, 0) + 1
+    violin_pages: dict[str, bool] = {}
     out: list[dict[str, Any]] = []
     for fig in figs:
         fig = _single_column_only(fig)
@@ -202,6 +210,26 @@ def apply_stat_kinds(
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})
             continue
+        stat_layer: dict[str, Any] = {}
+        if (
+            reason == STAT_LAYER_IN_PANELS
+            and name
+            and len(rowless) == len(curves)
+            and {c.get("plotType") for c in curves} == {_BOX_FAMILY}
+            and len({str(c.get("book")) for c in curves}) == 1
+        ):
+            if name not in violin_pages:
+                violin_pages[name] = page_is_all_violin(b, name, box_curves.get(name, 0))
+            if violin_pages[name]:
+                # F-560: drawn as a violin panel; the omission below stays, so a reader without the
+                # panel (v0.46.0) shows the layer left out exactly as before
+                stat_layer = {
+                    "stat_layer": {
+                        "kind": "violin",
+                        "book": str(curves[0].get("book")),
+                        "ys": [str(c.get("y")) for c in curves],
+                    }
+                }
         notes = list(fig.get("curve_sheet_omitted") or [])
         notes += [
             {
@@ -220,6 +248,7 @@ def apply_stat_kinds(
                 "curves": without_positions(curves, rowless),
                 "legend_labels": without_captions(fig.get("legend_labels") or [], rowless),
                 "curve_sheet_omitted": notes,
+                **stat_layer,
             }
         )
     return out

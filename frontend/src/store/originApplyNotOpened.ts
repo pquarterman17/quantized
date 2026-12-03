@@ -13,7 +13,7 @@ import type { AppState } from "./useApp";
 export function originNotOpenedMessage(entry: OriginFigureEntry, all: OriginFigureEntry[]): string {
   const family = figureLayerFamily(entry, all);
   const layers = family.length || 1;
-  const left = family.reduce((n, e) => n + (e.figure.curve_sheet_omitted?.length ?? 0), 0);
+  const left = family.reduce((n, e) => n + (e.figure.stat_layer ? 0 : (e.figure.curve_sheet_omitted?.length ?? 0)), 0);
   const picture = family.some((e) => originPreviewDataUrl(e.figure.saved_preview) != null);
   const why = left > 0
     ? `${left} curve${plural(left)} of its ${layers} layer${plural(layers)} ${left === 1 ? "has" : "have"} no proven data sheet`

@@ -15,6 +15,7 @@ import type { Accent, ExcludedDisplay, PlotTool, Theme } from "../../store/useAp
 import type { PanelBoxHandler } from "./panelBoxSelect";
 import type { FacetEncodingRender } from "./useFacetEncoding";
 import type { SpatialLegendEntry } from "./SpatialPanelLegend";
+import type { SpatialPanel } from "../../lib/multipanel";
 
 export interface SpatialLegendPortal {
   key: string;
@@ -22,6 +23,13 @@ export interface SpatialLegendPortal {
   entries: SpatialLegendEntry[];
   title?: string;
   frameXY?: [number, number];
+}
+
+/** A statistics panel's mount point: its cell, into which `StatPanelCell` is portaled (`SpatialPanel.stat`). */
+export interface SpatialStatPortal {
+  key: string;
+  target: HTMLDivElement;
+  panel: SpatialPanel;
 }
 
 /** The page text layer's mount point and each panel's plot area in host pixels (`placeFramedPanels`). */
@@ -36,6 +44,8 @@ export interface MultiPanelStageState {
   readout: Readout | null;
   tool: string;
   spatialLegends: SpatialLegendPortal[];
+  /** The statistics panels' cells (portal a `StatPanelCell` into each). */
+  statCells: SpatialStatPortal[];
   pageText: PageTextTarget | null;
 }
 

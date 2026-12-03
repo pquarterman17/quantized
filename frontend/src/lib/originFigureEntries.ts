@@ -20,7 +20,7 @@ export function resolveFigureDataset(figure: OriginFigure, candidates: Dataset[]
   // Decoded curve bindings name their book exactly — an exact match beats
   // every hint heuristic. (Curves may span books; the first match wins since
   // one figure entry activates one dataset.)
-  for (const curve of figure.curves ?? []) {
+  for (const curve of [...(figure.curves ?? []), ...(figure.stat_layer ? [figure.stat_layer] : [])]) { // a violin layer names its book too
     const hit = candidates.find(
       (c) => String((c.data.metadata ?? {}).origin_book ?? "") === curve.book,
     );
