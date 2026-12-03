@@ -74,6 +74,7 @@ def layer_window(
     first, end = plot_row_range(records[ranged[0]]) or (0, 0)
     if end <= first:
         return None
+    masks: list[np.ndarray] = []
     drawn: list[np.ndarray] = []
     for i in live:
         mask = _points(b, curves[i])
@@ -84,15 +85,14 @@ def layer_window(
         lo, hi = (0, len(mask)) if own is None else own
         keep = np.zeros(len(mask), dtype=bool)
         keep[lo : max(lo, min(hi, len(mask)))] = True
+        masks.append(mask)
         drawn.append(mask & keep)
     last = max((int(np.flatnonzero(d)[-1]) for d in drawn if d.any()), default=-1)
     if last < first:
         return None
     window = np.zeros(max(len(d) for d in drawn), dtype=bool)
     window[first : min(end, last + 1)] = True
-    for i, d in zip(live, drawn, strict=True):
-        mask = _points(b, curves[i])
-        assert mask is not None
+    for mask, d in zip(masks, drawn, strict=True):
         if not np.array_equal(mask & window[: len(mask)], d):
             return None
     return first, min(end, last + 1) - 1
