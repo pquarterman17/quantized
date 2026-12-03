@@ -138,7 +138,7 @@ def read_origin_books(path: Path) -> list[DataStruct]:
 
 @import_scoped
 def read_origin_project_all(
-    path: Path, *, raw: bytes | None = None
+    path: Path, *, raw: bytes | None = None, file_order: bool = False
 ) -> tuple[DataStruct, list[DataStruct]]:
     """Parse an Origin project ONCE and return both ``read_origin_project``'s
     primary DataStruct (with provenance) and ``read_origin_books``'s full
@@ -163,20 +163,24 @@ def read_origin_project_all(
     ``except OriginProjectError`` around ``read_origin_books`` only ever
     guarded against that isolated-book-build failure, since a shared-parse
     failure would already have surfaced on the first, unguarded call).
+
+    ``file_order`` (F-590) keeps every sheet's numeric channels in the order the dataset records
+    stand in the file, as every release up to v0.46.0 did: the answer for a book a saved
+    workspace still holds as a preview of that order.
     """
     is_opju = path.suffix.lower() == ".opju"
     raw = path.read_bytes() if raw is None else raw
 
     books: list[DataStruct]
     if is_opju:
-        opju_parsed = parse_opju(path, raw=raw)
+        opju_parsed = parse_opju(path, raw=raw, file_order=file_order)
         primary = _with_provenance(build_opju_primary(opju_parsed), path, raw=raw)
         try:
             books = build_opju_books(opju_parsed)
         except OriginProjectError:
             books = []
     else:
-        opj_parsed = parse_opj(path, raw=raw)
+        opj_parsed = parse_opj(path, raw=raw, file_order=file_order)
         primary = _with_provenance(build_opj_primary(opj_parsed), path, raw=raw)
         try:
             books = build_opj_books(opj_parsed)

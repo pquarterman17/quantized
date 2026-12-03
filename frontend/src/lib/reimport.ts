@@ -6,6 +6,7 @@
 // instance, matching lib/dataset.ts's convention.
 
 import { fetchBookData } from "./api";
+import { needsFileOrder } from "./bookFileOrder";
 import { columnMetaList } from "./columnmeta";
 import { ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { isLazyBookEntry, isPrimaryBookMarker } from "./types";
@@ -57,9 +58,12 @@ export async function resolveFreshData(ds: Dataset, fresh: DataStruct): Promise<
   if (bookId == null || !fresh.books?.length) return core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
   const book = findBook(fresh, bookId);
   if (!book) throw new Error(`book "${bookId}" no longer exists in the re-imported file`);
-  if (isPrimaryBookMarker(book)) return core(fresh, book.labels, book.units, book.metadata);
+  // F-590: a dataset made before the channels stood in the sheet's order is read in the file's, so its
+  // channel numbers (view, fits, formulas) still mean the same columns.
+  const old = needsFileOrder(ds.data, book.metadata);
+  if (isPrimaryBookMarker(book) && !old) return core(fresh, book.labels, book.units, book.metadata);
   if (!fresh.book_source) throw new Error("re-imported file is missing its book source reference");
-  const src: BookSource = { ...fresh.book_source, bookId: book.id, rows: book.rows, cols: book.cols };
+  const src: BookSource = { ...fresh.book_source, bookId: book.id, rows: book.rows, cols: book.cols, ...(old && { fileOrder: true }) };
   return fetchBookData(src);
 }
 

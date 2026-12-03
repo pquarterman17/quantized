@@ -9123,6 +9123,11 @@ export interface components {
         BookDataRequest: {
             /** Book Id */
             book_id: string;
+            /**
+             * File Order
+             * @default false
+             */
+            file_order?: boolean;
             /** Path */
             path?: string | null;
             /** Token */

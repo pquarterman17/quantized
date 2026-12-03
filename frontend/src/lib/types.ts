@@ -145,6 +145,7 @@ export interface BookSource extends BookSourceRef {
    *  which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
+  fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
 }
 
 // The Origin graph-window types live in ./originFigureTypes (size pin); re-exported.

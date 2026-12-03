@@ -16,9 +16,10 @@ def test_opju_lettered_sheet_is_ordered_by_lettering() -> None:
     assert got == ["A", "B", "C", "Z", "AA"]
 
 
-def test_opju_with_a_typed_name_or_no_text_is_not_ordered() -> None:
+def test_opju_with_a_typed_name_is_not_ordered() -> None:
     assert sheet_column_order("origin_opju", ["A", "Wave."], ["B"], {}) is None
-    assert sheet_column_order("origin_opju", ["A", "B"], [], {}) is None
+    assert sheet_column_order("origin_opju", ["B", "A"], [], {}) == ["A", "B"]  # F-590
+    assert sheet_column_order("origin_opju", ["A"], [], {}) is None
 
 
 def test_opj_keeps_the_windows_order_even_when_a_column_was_moved() -> None:

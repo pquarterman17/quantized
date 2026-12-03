@@ -240,6 +240,32 @@ describe("resolveFreshData", () => {
     expect(result).toBe(full);
   });
 
+  // F-590: a dataset holding the file's old channel order is read again in that order.
+  const sheetBook = (primary: boolean, names: string[]) =>
+    primary
+      ? { lazy: false as const, primary: true as const, id: "Book2", labels: names, units: names.map(() => ""), metadata: { origin_column_names: names, origin_channel_order: "sheet" }, rows: 3, cols: 3 }
+      : { lazy: true as const, id: "Book2", labels: names, units: names.map(() => ""), metadata: { origin_column_names: names, origin_channel_order: "sheet" }, rows: 3, cols: 3, preview: { time: [0], values: [[1]] } };
+  const oldDs = (names: string[], stamp?: string) =>
+    ds({ data: { ...ds().data, metadata: { origin_book: "Book2", origin_column_names: names, ...(stamp && { origin_channel_order: stamp }) } } });
+
+  it("asks for the file's order, for a lazy and for a primary book, when an old dataset's channels moved", async () => {
+    for (const primary of [false, true]) {
+      fetchBookData.mockClear();
+      const full = struct({ labels: ["B", "D", "C"] });
+      fetchBookData.mockResolvedValueOnce(full);
+      const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(primary, ["B", "C", "D"])] });
+      expect(await resolveFreshData(oldDs(["B", "D", "C"]), fresh)).toBe(full);
+      expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+    }
+  });
+
+  it("does not ask when the order is the same, or the dataset is already in the sheet's order", async () => {
+    const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(true, ["B", "C", "D"])] });
+    expect((await resolveFreshData(oldDs(["B", "C", "D"]), fresh)).labels).toEqual(["B", "C", "D"]);
+    expect((await resolveFreshData(oldDs(["B", "D", "C"], "sheet"), fresh)).labels).toEqual(["B", "C", "D"]);
+    expect(fetchBookData).not.toHaveBeenCalled();
+  });
+
   it("throws when the dataset's book no longer exists in the refreshed file", async () => {
     const bookDs = ds({ data: { ...ds().data, metadata: { origin_book: "Book9" } } });
     const fresh = struct({
