@@ -31,8 +31,7 @@ def steps_mid_runs(x: ArrayLike, y: ArrayLike) -> tuple[NDArray[np.float64], NDA
     """``matplotlib.cbook.pts_to_midstep`` that keeps a run's first and last half step: every row is
     a horizontal piece from its left boundary to its right one, a boundary being the midpoint with a
     neighbouring row of the same run and the row's own x at the run's end. A row with no x or y
-    gives
-    NaN vertices, which break the line."""
+    gives NaN vertices, which break the line."""
     xs = np.asarray(x, dtype=float)
     ys = np.asarray(y, dtype=float)
     n = len(xs)
