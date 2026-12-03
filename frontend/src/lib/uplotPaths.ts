@@ -32,42 +32,56 @@ export const STEPPED_PATHS_PRE = uPlot.paths?.stepped?.({ align: -1 });
  *  charts, which are always plain x-horizontal/y-vertical (never a flipped/
  *  oriented axis) and don't need the internal helpers' dir-reversal support
  *  (`fullLine`'s wrap in uplotOpts.ts makes the same simplifying assumption).
- *  A null x/y breaks the segment (pen-up) — the same visible effect as
- *  uPlot's own gap handling, just without a dedicated gaps-clip Path2D; a
- *  fill under/between a mid-stepped series is consequently not supported
- *  (the `fill` Path2D is always null here) — an accepted gap for this rare
- *  style combination. */
+ *  The shapes are the rows of `tests/fixtures/wire/step_runs.json`, which the
+ *  export (`calc/figure_step.py`) is asserted against too: a RUN is a stretch
+ *  of rows with a finite x and y (a log y axis also needs y > 0), it starts at
+ *  its first point and ends at its last, and the midpoint is the DATA midpoint
+ *  (so on a log x axis the jump is at the mean of the two x, as in the export).
+ *  A null x/y breaks the segment (pen-up) — the same visible effect as uPlot's
+ *  own gap handling, just without a dedicated gaps-clip Path2D. A fill under
+ *  the line (`series.fill`) closes each run down to the series' `fillTo`. */
 export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) => {
-  const scaleKey = u.series[seriesIdx].scale ?? "y";
+  const s = u.series[seriesIdx];
+  const scaleKey = s.scale ?? "y";
   const dataX = u.data[0] as (number | null)[];
   const dataY = u.data[seriesIdx] as unknown as (number | null)[];
   const stroke = new Path2D();
+  const fill = s.fill ? new Path2D() : null;
+  const base = fill ? u.valToPos(typeof s.fillTo === "function" ? s.fillTo(u, seriesIdx, s.min ?? 0, s.max ?? 0) : (s.fillTo ?? 0), scaleKey, true) : 0;
   let pen = false;
+  let prevV = 0;
   let prevX = 0;
   let prevY = 0;
+  let x0 = 0;
+  const close = () => {
+    if (fill && pen) fill.lineTo(prevX, base), fill.lineTo(x0, base), fill.closePath();
+  };
   for (let i = idx0; i <= idx1; i++) {
     const xv = dataX[i];
     const yv = dataY[i];
     // A log y cannot place yv <= 0: a gap, as `lib/logGaps.ts` makes for uPlot's own builders.
     if (xv == null || yv == null || !Number.isFinite(xv) || !Number.isFinite(yv) || (yv <= 0 && (u.scales[scaleKey].distr as number) === 3)) {
+      close();
       pen = false;
       continue;
     }
     const px = u.valToPos(xv, "x", true);
     const py = u.valToPos(yv, scaleKey, true);
     if (pen) {
-      const midX = (prevX + px) / 2;
-      stroke.lineTo(midX, prevY);
-      stroke.lineTo(midX, py);
-      stroke.lineTo(px, py);
+      const midX = u.valToPos((prevV + xv) / 2, "x", true);
+      for (const p of fill ? [stroke, fill] : [stroke]) p.lineTo(midX, prevY), p.lineTo(midX, py), p.lineTo(px, py);
     } else {
       stroke.moveTo(px, py);
+      fill?.moveTo(px, py);
+      x0 = px;
     }
+    prevV = xv;
     prevX = px;
     prevY = py;
     pen = true;
   }
-  return { stroke, fill: null, clip: null, band: null };
+  close();
+  return { stroke, fill, clip: null, band: null };
 };
 
 /** Plain linear builder — wrapped by buildOpts to draw non-monotonic-x data
