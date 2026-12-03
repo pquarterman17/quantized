@@ -259,6 +259,15 @@ describe("resolveFreshData", () => {
     }
   });
 
+  it("asks for the file's order through the source path for a single-book project", async () => {
+    const full = struct({ labels: ["B", "D", "C"] });
+    fetchBookData.mockResolvedValueOnce(full);
+    const old = { ...oldDs(["B", "D", "C"]), source: { kind: "path" as const, path: "/p.opju" } };
+    const fresh = struct({ labels: ["B", "C", "D"], metadata: { origin_book: "Book2", origin_column_names: ["B", "C", "D"], origin_channel_order: "sheet" } });
+    expect(await resolveFreshData(old, fresh)).toBe(full);
+    expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+  });
+
   it("does not ask when the order is the same, or the dataset is already in the sheet's order", async () => {
     const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(true, ["B", "C", "D"])] });
     expect((await resolveFreshData(oldDs(["B", "C", "D"]), fresh)).labels).toEqual(["B", "C", "D"]);

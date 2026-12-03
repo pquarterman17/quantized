@@ -55,7 +55,13 @@ function core(d: DataStruct, labels = d.labels, units = d.units, metadata = d.me
  *  refreshed file, or the refreshed file lost its book-source reference. */
 export async function resolveFreshData(ds: Dataset, fresh: DataStruct): Promise<DataStruct> {
   const bookId = datasetBookId(ds);
-  if (bookId == null || !fresh.books?.length) return core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
+  if (bookId == null || !fresh.books?.length) {
+    const flat = core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
+    const path = ds.source?.path; // a single-book project: F-590 below, through the file's path
+    return bookId != null && path && needsFileOrder(ds.data, flat.metadata)
+      ? fetchBookData({ kind: "path", path, bookId, rows: flat.time.length, cols: flat.labels.length, fileOrder: true })
+      : flat;
+  }
   const book = findBook(fresh, bookId);
   if (!book) throw new Error(`book "${bookId}" no longer exists in the re-imported file`);
   // F-590: a dataset made before the channels stood in the sheet's order is read in the file's, so its

@@ -157,6 +157,26 @@ def test_the_book_route_takes_file_order_and_caches_the_two_lists_apart(tmp_path
     assert again["metadata"] == old["metadata"]
 
 
+def test_the_book_route_serves_a_single_book_project_in_file_order(tmp_path: Path) -> None:
+    """A single-book project has no lazy stub; its re-import asks the route by the source path."""
+    t = np.arange(5, dtype=float)
+    one = DataStruct(
+        time=t,
+        values=np.column_stack([t, t + 1]),
+        labels=["a", "b"],
+        units=["V", "V"],
+        metadata={"origin_book": "Solo", "x_column_long": "X"},
+    )
+    p = tmp_path / "one.opj"
+    p.write_bytes(opj_bytes([one]))
+    got = client.post(
+        "/api/parsers/books/data", json={"book_id": "Solo", "path": str(p), "file_order": True}
+    )
+    assert got.status_code == 200
+    assert got.json()["metadata"]["origin_book"] == "Solo"
+    assert "origin_channel_order" not in got.json()["metadata"]
+
+
 def _corpus_book(rel: str, book: str, *, file_order: bool) -> DataStruct:
     p = origin_corpus_dir() / rel
     if not has_project(p):
