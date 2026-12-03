@@ -24,7 +24,7 @@ import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
-import { boxMarksSeed } from "./originStatMarks";
+import { boxMarksSeed, violinInnerSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { withTextXGroup } from "./originStatGroup";
@@ -187,7 +187,7 @@ export function figureStatState(
   const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
+  const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
   const marks = stat === "box" ? boxMarksSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
   return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };

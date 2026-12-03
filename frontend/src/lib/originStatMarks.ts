@@ -10,7 +10,7 @@
 //  - The X column as a box rides with the dataset and the plotted columns it stood between.
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import type { OriginFigure } from "./originFigureTypes";
-import type { StatMarksByMode } from "./plotviewSanitize";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
 
 type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets" | "legend_pos">;
@@ -76,14 +76,21 @@ export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: stri
   return { ...(legendLabels && bind ? { legendLabels, legendBind: bind } : {}), ...(stars ? { stars } : {}), ...(x ? { xBox: x } : {}) };
 }
 
-/** A box page's own marks as the Stat Stage's existing options (F-601), only what the importer proved: Origin's outliers shown or hidden
+/** A box page's own marks as the Stat Stage's existing options (F-604), only what the importer proved: Origin's outliers shown or hidden
  *  (`points` "outliers" / "none") and its mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none). A setting the
  *  stage has no option for (whisker rule, quantile rule, dots beside the box) is NOT seeded: the page then lists it (`box_whisker_rule_differs`). */
 export function boxMarksSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
   if (!box) return undefined;
   const marks = {
-    ...(box.outliers === undefined ? {} : { points: box.outliers ? ("outliers" as const) : ("none" as const) }),
+    points: box.outliers ? ("outliers" as const) : ("none" as const),
     ...(box.mean ? { summary: "mean" as const, errorBars: "none" as const } : {}),
   };
-  return Object.keys(marks).length ? { box: marks } : undefined;
+  return { box: marks };
+}
+
+/** A violin layer's inner box and mean as the stage's violin options (F-604): a box drawn (`box_style` 1) is the inner median and quartile
+ *  lines, none is `none`; the mean marker is `violinMean`. The stage draws no inner whiskers, so none are seeded. */
+export function violinInnerSeed(box: OriginFigure["stat_box"]): Pick<StatPicks, "violinMarks" | "violinMean"> {
+  if (!box) return {};
+  return { violinMarks: box.box_style === 1 ? "both" : box.box_style === 0 ? "none" : "both", violinMean: box.mean };
 }

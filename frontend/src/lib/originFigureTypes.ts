@@ -103,10 +103,12 @@ export interface OriginFigure {
   stat_boxes_at_k?: boolean;
   /** The pitch inside a group of boxes (in slots) when the page's bracket ends prove it (F-428); absent = the boxes sit at the integers. */
   stat_group_pitch?: number;
-  /** A box page's own box settings, each present only when proven (F-600 to F-609): `whisker` is Origin's `WhiskerRange` (0 none, 4 SD,
-   *  5 SE, 6 coefficient x IQR, 7 min to max), `box_range` 2 = the 25 to 75 percent box, `outliers` whether Origin draws them, `box_type`
-   *  0 box / 1 dots / 2 to 4 box with dots, `whisker_coeff` the IQR coefficient, `mean` its mean marker, `quantile` "default" = Origin's own rule. */
-  stat_box?: { whisker?: number; box_range?: number; outliers?: boolean; box_type?: number; whisker_coeff?: number; mean?: boolean; quantile?: "default" };
+  /** A box / violin layer's own box settings from its `_BCO2` block, each present only when proven (F-600 to F-609): `whisker` is Origin's
+   *  `WhiskerRange` (0 none, 4 SD, 5 SE, 6 coefficient x IQR, 7 min to max), `box_range` 2 = the 25 to 75 percent box, `whisker_coeff` the
+   *  IQR coefficient, `outliers` whether Origin draws them, `box_type` 0 box / 1 dots / 2 box over dots / 3 and 4 dots beside it / 5 bar,
+   *  `box_style` 0 none / 1 box / 2 I-shaped / 3 diamond / 4 notched, `mean` its mean marker (effective), `symbols` the other enabled percentile
+   *  symbols, `symbol_size` their size in points, `quantile` "default" = Origin's own rule on every plot of the page. */
+  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
   stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
