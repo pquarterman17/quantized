@@ -12,8 +12,10 @@ import type { AppState } from "./useApp";
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-/** The id of the dataset the figure's category chart reads, or null for any other figure (or when a
- *  part of it is no longer there: the caller then fails closed, see `figureHasCurveEvidence`). */
+/** The dataset the figure's category chart reads (`id`) and the channels of its curves (`ys`), or null for any
+ *  other figure (or when a part of it is no longer there: the caller then fails closed). The caller must plot `ys`
+ *  by name: the app's own choice of channels skips a column that is blank at the start, and a series Origin draws
+ *  in one category only (Etna Graph17's FeO) then vanished from its stack. */
 export function stageCategoryDataset(
   set: SliceSet,
   get: SliceGet,
@@ -22,7 +24,7 @@ export function stageCategoryDataset(
   familyIds: ReadonlySet<string>,
   overlaySource: string,
   entryId: string,
-): string | null {
+): { id: string; ys: number[] } | null {
   const built = fig.bar_categories ? categoryChartData(fig, get().datasets) : null;
   if (!built) return null;
   const existing = get().datasets.find((d) => familyIds.has(String((d.data.metadata ?? {}).origin_overlay_source ?? "")));
@@ -30,5 +32,5 @@ export function stageCategoryDataset(
   const refreshed = { ...originOverlayDataset(id, name, built.data, overlaySource, entryId, existing), errorRoles: built.errors };
   if (existing) set((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? refreshed : d)) }));
   else get().addDataset(refreshed, undefined, true); // the target window is already chosen
-  return id;
+  return { id, ys: built.ys };
 }

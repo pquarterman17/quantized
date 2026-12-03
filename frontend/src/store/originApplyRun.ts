@@ -387,9 +387,9 @@ export function runOriginFigureApply(
   }
   // A box / violin page plotting a TEXT column of its book (soil deep Graph1) reads a derived dataset that
   // carries that column as its category positions, as Origin plots it; any other page reads the book.
-  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id)
-    ?? stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
-  const stageId = statTextId ?? entry.datasetId;
+  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
+  const category = statTextId ? null : stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
+  const stageId = statTextId ?? category?.id ?? entry.datasetId;
   get().setActive(stageId);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
@@ -404,7 +404,7 @@ export function runOriginFigureApply(
   const win = figureWindow(fig, ds, ownX);
   if (win.refusal) toast(win.refusal, "info");
   // a category chart whose books no longer join: drawn empty with the reason, never as the lines of its columns
-  const categoryFailed = !!fig.bar_categories && !statTextId;
+  const categoryFailed = !!fig.bar_categories && !category;
   if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
@@ -421,7 +421,7 @@ export function runOriginFigureApply(
     ...marks(fig), // floating columns / vectors
     ...libs.originLegendState(fig),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
-    ...(win.refusal || categoryFailed ? { yKeys: [] } : {}),
+    ...(win.refusal || categoryFailed ? { yKeys: [] } : category ? { yKeys: category.ys } : {}), // every curve of a category chart, by name
     rowRange: win.rowRange, // Origin's plot range, or none (F-480)
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,

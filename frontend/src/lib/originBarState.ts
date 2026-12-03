@@ -8,12 +8,6 @@ import { statColRefs, type StatCols } from "./statPicks";
 import { CATEGORY_CHART } from "./originCategoryJoin";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
-/** Origin's grouped / stacked / 100 % stacked column chart
- *  (`OriginFigure.bar_layout`, io/origin_project/opju_bar_kinds.py): the Stat
- *  Stage bar chart grouped by the curves' one X column, one category per row
- *  (the importer proved the X unique and evenly spaced), one series per
- *  plotted Y, on the layer's own linear Y range (`valueRange`). A text X that
- *  never became numeric is the row index (`.time`), as `isDefaultX` reads it. */
 /** The Stat Stage bar chart of `figure.bar_categories` on the dataset `originCategoryJoin.categoryChartData`
  *  built: grouped by its categorical channel 0, one series per curve channel (error channels ride as the
  *  dataset's error roles), the layout and Y range of `figureBarState`. `{}` on any other dataset. */
@@ -27,6 +21,12 @@ export function categoryBarState(figure: OriginFigure, ds: Dataset): { statMode?
   return { statMode: true, statPicks: { mode: "bar", ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
 }
 
+/** Origin's grouped / stacked / 100 % stacked column chart
+ *  (`OriginFigure.bar_layout`, io/origin_project/opju_bar_kinds.py): the Stat
+ *  Stage bar chart grouped by the curves' one X column, one category per row
+ *  (the importer proved the X unique and evenly spaced), one series per
+ *  plotted Y, on the layer's own linear Y range (`valueRange`). A text X that
+ *  never became numeric is the row index (`.time`), as `isDefaultX` reads it. */
 export function figureBarState(
   figure: OriginFigure,
   curves: OriginCurve[],

@@ -125,6 +125,21 @@ describe("applyOriginFigure opens a text-category chart on the joined dataset", 
     expect(share[1]).toBeCloseTo((10 / 11) * 100, 9);
   });
 
+  it("draws a series that has a value in the last category only (Etna Graph17's FeO)", async () => {
+    const oxides = sheet("Bk@4", ["x", "y", "z"], { B: [1, 2, 3], C: [NaN, NaN, 10], D: [4, 5, NaN] }, { B: "SiO2", C: "FeO", D: "Fe2O3" });
+    useApp.setState({
+      datasets: [{ id: "d1", name: "P:Bk@4", data: oxides }],
+      originFigures: [{ ...entry("late", [curve("Bk@4", "B"), curve("Bk@4", "C"), curve("Bk@4", "D")], { bar_layout: "stacked" }), siblingIds: ["d1"] }],
+    });
+    const r = drawn("late");
+    await waitFor(() => expect(r.current.draw?.mode).toBe("bar"));
+    const d = r.current.draw;
+    if (d?.mode !== "bar") throw new Error("bar draw expected");
+    expect(useApp.getState().yKeys).toEqual([1, 2, 3]); // by name: the app's own choice skips a column that starts blank
+    expect(d.data.seriesLabels).toEqual(["SiO2", "FeO", "Fe2O3"]);
+    expect(d.data.groups[2].series[1].mean).toBe(10);
+  });
+
   it("fails closed when a text X is gone: empty, never the lines of its columns", () => {
     useApp.getState().applyOriginFigure("broken");
     const s = useApp.getState();
