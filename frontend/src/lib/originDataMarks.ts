@@ -50,3 +50,16 @@ export function originDataMarkPatch(current: Shape[], fig: OriginFigure, key: st
   const stale = current.some((s) => s.id.startsWith(FIGURE_MARK_PREFIX));
   return fig.data_marks?.length || fig.drawn_shapes?.length || stale ? { shapes: originDataMarkShapes(current, fig, key) } : {};
 }
+
+/** Id prefixes of the notes and region shades an apply creates (`originFigureAnnotations`, `originRegionShades`). */
+export const FIGURE_NOTE_PREFIX = "figann-";
+export const FIGURE_SHADE_PREFIX = "figshade-";
+
+/** What the plot holds after applying a page: the objects the USER added (any id without the page's prefix) stay, and
+ *  the page's own are swapped for `fresh`. Applying is "bring the page back": a page note the user edited or moved is
+ *  replaced by the page's own, while a note, shade or line of their own is never touched. The id prefix is the whole
+ *  rule, so it holds after save and reopen (ids persist verbatim), undo and redo, and a page applied from another
+ *  project of the same name. */
+export function keepOwnObjects<T extends { id: string }>(current: readonly T[], prefix: string, fresh: T[]): T[] {
+  return [...current.filter((o) => !o.id.startsWith(prefix)), ...fresh];
+}

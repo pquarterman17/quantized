@@ -11,7 +11,6 @@ import { accessMenuBar, MENUBAR_MNEMONICS } from "./lib/menubarAccess";
 import { cancelActiveGesture } from "./lib/gestureCancel";
 import { useEscapeSurface } from "./lib/escapeStack";
 import { isEditingTarget } from "./lib/editingTarget";
-import { requestDatasetRemoval } from "./lib/datasetRemoval";
 import { runImportEntry } from "./lib/importEntry";
 import { onLoadFailure, runLazy } from "./lib/runLazy";
 import { handleRepeatKey } from "./lib/repeatKeys";
@@ -69,13 +68,11 @@ export function useGlobalShortcuts(): void {
       // anyway to stop the browser's Back navigation on Backspace.
       if (isDeleteKey(e) && !e.defaultPrevented && !isEditingTarget(e.target)) {
         if (inToolWindow(e.target)) return;
-        const s = useApp.getState();
-        if (s.datasets.length === 0) return;
+        if (useApp.getState().datasets.length === 0) return;
         e.preventDefault();
-        // PR #139 round 3: the confirm/remove/announce flow moved to the
-        // shared lib/datasetRemoval.ts helper so LibraryTree's focused-row
-        // Delete and this selection-based fallback can never drift.
-        requestDatasetRemoval(s.selectedIds.length ? s.selectedIds : s.activeId ? [s.activeId] : []);
+        // lib/deleteSelection resolves WHAT is deleted (a selected plot object, else the Library's datasets),
+        // the same resolver Edit > Delete runs; the confirm/remove flow stays lib/datasetRemoval's.
+        originKey("delete");
         return;
       }
       // Esc is not handled in this listener at all any more (P3.3 round 4).

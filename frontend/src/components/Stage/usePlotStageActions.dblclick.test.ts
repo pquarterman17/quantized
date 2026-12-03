@@ -43,4 +43,26 @@ describe("plot double-click vs on-plot objects", () => {
     await arrived; // the lazy chunk ran
     expect(plotDoubleClick).toHaveBeenCalledTimes(1);
   });
+
+  // Pass 30 U1 review: a curve under a note. The note's own handler claims the press (preventDefault) and has already
+  // changed the cursor by the time the dblclick arrives, so the claim, not the cursor, says the note owns it.
+  it("does not intercept a double-click whose press a plugin claimed, whatever the cursor says now", async () => {
+    const over = document.createElement("div");
+    over.style.cursor = "default";
+    document.body.appendChild(over);
+    const u = { over } as unknown as uPlot;
+    const { unmount } = renderHook(() => usePlotStageActions({ current: u }, null, null));
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    over.addEventListener("mousedown", (ev) => ev.preventDefault()); // the annotation plugin's claim
+    over.dispatchEvent(down);
+    const e = new MouseEvent("dblclick", { bubbles: true, cancelable: true });
+    let stopped = false;
+    e.stopPropagation = () => { stopped = true; };
+    over.dispatchEvent(e);
+    unmount();
+    over.remove();
+    expect(stopped).toBe(false);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(plotDoubleClick).not.toHaveBeenCalled();
+  });
 });

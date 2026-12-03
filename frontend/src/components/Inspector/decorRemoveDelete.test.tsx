@@ -7,7 +7,7 @@
 
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AnnotationsCard from "./AnnotationsCard";
 import RefLinesCard from "./RefLinesCard";
@@ -67,7 +67,7 @@ beforeEach(() => {
 });
 
 describe("decor cards: Delete on a focused remove button", () => {
-  it.each(cases)("$name keeps the dataset and the object", ({ name, card, state, count }) => {
+  it.each(cases)("$name keeps the dataset and the object", async ({ name, card, state, count }) => {
     useApp.setState(state);
     renderHook(() => useGlobalShortcuts());
     render(card());
@@ -78,7 +78,9 @@ describe("decor cards: Delete on a focused remove button", () => {
     expect(useApp.getState().datasets).toHaveLength(1);
     expect(count()).toBe(1);
     // Control: the same key from <body> does remove it, so the listener is live.
+    // The key loads its resolver on demand (lib/deleteSelection), so the removal lands a tick later.
     fireEvent.keyDown(document.body, { key: "Delete" });
-    expect(useApp.getState().datasets).toHaveLength(0);
+    await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0));
+    expect(count()).toBe(1); // the absorbed presses never reached it either
   });
 });

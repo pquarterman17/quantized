@@ -46,7 +46,7 @@ import { useLogAxisNotice } from "./useLogAxisNotice";
 import { useLiveSnapshotPublish } from "./useLiveSnapshotPublish";
 import { usePlotPayload } from "./usePlotPayload";
 import { usePlotStageActions } from "./usePlotStageActions";
-import { useShapeDraw } from "./useShapeDraw";
+import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
 import { useStageMultiY } from "./useMultiY";
@@ -113,7 +113,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // MAIN #27: pointer-mode shape select/move/reshape/menu bridge + the
   // drag-to-draw-a-new-shape mode bridge.
   const { bridge: shapeEdit, menu: shapeMenu, closeMenu: closeShapeMenu } = useShapeEdit(tool);
-  const { shapeDraw } = useShapeDraw();
+  const { shapeDraw } = useShapeDraw(() => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active, multiPanelShowing(composition, stackMode, plotted.length)));
   const integral = useApp((s) => s.integral);
   const fwhmResult = useApp((s) => s.fwhmResult);
   const setIntegral = useApp((s) => s.setIntegral);

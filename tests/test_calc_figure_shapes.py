@@ -139,8 +139,8 @@ def test_rect_and_ellipse_default_to_35_percent_opacity() -> None:
             {"kind": "ellipse", "x1": 2, "y1": 2, "x2": 3, "y2": 3},
         ]
     })
-    assert _shape_patches(ax, Rectangle)[0].get_alpha() == pytest.approx(0.35)
-    assert _shape_patches(ax, Ellipse)[0].get_alpha() == pytest.approx(0.35)
+    assert _shape_patches(ax, Rectangle)[0].get_facecolor()[3] == pytest.approx(0.35)
+    assert _shape_patches(ax, Ellipse)[0].get_facecolor()[3] == pytest.approx(0.35)
     plt.close(fig)
 
 
@@ -156,7 +156,7 @@ def test_ellipse_center_and_extents_match_its_bounding_box() -> None:
 def test_explicit_opacity_overrides_the_kind_default() -> None:
     shape = {"kind": "rect", "x1": 0, "y1": 0, "x2": 1, "y2": 1, "opacity": 0.9}
     fig, ax = _draw({"shapes": [shape]})
-    assert _shape_patches(ax, Rectangle)[0].get_alpha() == pytest.approx(0.9)
+    assert _shape_patches(ax, Rectangle)[0].get_facecolor()[3] == pytest.approx(0.9)
     plt.close(fig)
 
 

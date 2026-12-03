@@ -19,6 +19,9 @@ import type { Shape } from "../../lib/types";
 import { resolveTemplate } from "../../lib/plotTemplates";
 import { useApp } from "../../store/useApp";
 import { preloadObjectMenus, withObjectMenus } from "./objectMenusLoader";
+import { refusalMessage } from "./shapeToolGate";
+
+export { shapeToolBlock } from "./shapeToolGate";
 
 export type DrawShapeKind = Shape["kind"] | "textbox";
 
@@ -49,7 +52,9 @@ export interface ShapeDrawResult {
   shapeDraw: NonNullable<BuildOptsArgs["shapeDraw"]> | null;
 }
 
-export function useShapeDraw(): ShapeDrawResult {
+/** `block` says why the stage on screen takes no Insert tool (`shapeToolBlock`), read AFTER each render (it closes over
+ *  values the caller derives later), or null. */
+export function useShapeDraw(block: () => string | null = () => null): ShapeDrawResult {
   const drawShapeKind = useApp((s) => s.drawShapeKind);
   const setDrawShapeKind = useApp((s) => s.setDrawShapeKind);
   const addShape = useApp((s) => s.addShape);
@@ -61,13 +66,24 @@ export function useShapeDraw(): ShapeDrawResult {
   // unless something has replaced it meanwhile (figures audit #15: "drag to
   // draw an arrow" stayed in the status bar after the arrow was drawn).
   useEffect(() => {
-    if (!drawShapeKind) return;
+    if (!drawShapeKind || block()) return; // a refused tool has no hint: the gate below says why
     const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : `drag to ${DRAW_HINTS[drawShapeKind] ?? `read a ${drawShapeKind}`}`} — Esc cancels`;
     useApp.getState().setStatus(hint);
     return () => {
       if (useApp.getState().status === hint) useApp.getState().setStatus("");
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `block` is a fresh closure each render, read on arming
   }, [drawShapeKind]);
+
+  // Pass 30 U3: refuse an Insert tool on a stage that cannot take it (a multi-panel page, Stat, Polar...), with the
+  // reason on the status line. After EVERY render: the stage can change under an armed tool (a window switch).
+  useEffect(() => {
+    const why = drawShapeKind ? block() : null;
+    if (drawShapeKind && why) {
+      setDrawShapeKind(null);
+      useApp.getState().setStatus(refusalMessage(drawShapeKind, why));
+    }
+  });
 
   // Escape cancels the mode (mirrors useAnnotationEdit's Escape-deselect —
   // registered only while a mode IS active). Round 4: this was a bare
