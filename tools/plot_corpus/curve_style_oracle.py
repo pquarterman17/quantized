@@ -64,11 +64,21 @@ METHOD = (
 )
 
 
-def read_tree_file(path: Path) -> list[dict[str, Any]]:
+def read_tree_file(path: Path) -> tuple[dict[str, str], list[dict[str, Any]]]:
+    """``(layer leaves, per-plot blocks)`` of a ``qz_cs_file`` dump (the layer's stack and
+    waterfall leaves come first, under ``#layer``)."""
     plots: list[dict[str, Any]] = []
+    layer: dict[str, str] = {}
     cur: dict[str, Any] | None = None
+    in_layer = False
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.startswith("#plot "):
+        if line.startswith("#layer"):
+            in_layer, cur = True, None
+        elif in_layer and "=" in line and not line.startswith("#plot "):
+            key, _, val = line.partition("=")
+            layer[key] = val
+        elif line.startswith("#plot "):
+            in_layer = False
             _h, idx, ptype = line.split()[:3]
             cur = {"index": int(idx), "plot_type": int(float(ptype)), "tree": {}, "group": False}
             plots.append(cur)
@@ -77,14 +87,14 @@ def read_tree_file(path: Path) -> list[dict[str, Any]]:
             if "/Groups/" in key:
                 cur["group"] = True
             cur["tree"][key] = val
-    return plots
+    return layer, plots
 
 
 def read_layer(s: Any, page: str, li: int, tmp: Path) -> dict[str, Any]:
     s.lt(f"win -a {page}; page.active = {li + 1}; layer -c;")
     fwd = str((tmp / "tree.txt").resolve()).replace("\\", "/")
     n = int(s.ltn(f'qz_cs_file("{page}", {li}, "{fwd}")') or 0)
-    trees = read_tree_file(tmp / "tree.txt") if n > 0 else []
+    layer_tree, trees = read_tree_file(tmp / "tree.txt") if n > 0 else ({}, [])
     plots = []
     for pi in range(max(n, 0)):
         i = pi + 1
@@ -106,7 +116,7 @@ def read_layer(s: Any, page: str, li: int, tmp: Path) -> dict[str, Any]:
             rec["tree_missing"] = True
         rec["index"] = pi
         plots.append(rec)
-    return {"index": li, "plots": plots}
+    return {"index": li, "plots": plots, "layer_tree": layer_tree}
 
 
 def read_project(s: Any, tmp: Path) -> list[dict[str, Any]]:
