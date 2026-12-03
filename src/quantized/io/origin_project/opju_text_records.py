@@ -39,11 +39,12 @@ from __future__ import annotations
 import math
 import struct
 import unicodedata
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
+from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, ocolor_to_rgb
 from quantized.io.origin_project.opju_shape_records import object_blocks
 
-__all__ = ["TextRecord", "record_at", "text_records"]
+__all__ = ["TextRecord", "layer_text_pt", "record_at", "text_look", "text_records"]
 
 TEXT_TYPE = 0
 BODY_SIZES = (103, 111)
@@ -132,6 +133,57 @@ def text_records(b: bytes, start: int, end: int) -> list[TextRecord]:
             )
         )
     return out
+
+
+def text_look(r: TextRecord) -> dict[str, Any]:
+    """What the record says about how its text looks: ``font`` in POINTS OF THE PAGE (F-471) and
+    ``color`` as ``#RRGGBB`` when the object is not black (falcon's "Delay = 6 h" stores palette
+    index 1: red, as Origin's picture shows it). Each key is there only when the
+    record states it (a font of 0 is "not stated"; an ocolor that is auto, black or not a colour
+    reads nothing).
+
+    The unit is proven against Origin's own read-back: over the 1,126 single-line, unrotated text
+    objects of single-layer pages the box height Origin reports (``page_size_oracle``, page units
+    over ``resx``, times 72) is 1.163 x the font + 0.07 points (correlation 0.956), the line height
+    of an Arial-like face (1.15 x). A font in 1/10 pt or in pixels would not fit that line.
+    """
+    out: dict[str, Any] = {}
+    if r.font > 0:
+        out["font"] = r.font
+    kind = r.colour >> 24
+    # the disk form: kind 0 a 0-based classic palette index (0 black, 1 red, as a curve's colour),
+    # kind 1 a direct COLORREF; anything else is not a colour
+    rgb = (
+        ORIGIN_PALETTE[r.colour]
+        if kind == 0 and r.colour < len(ORIGIN_PALETTE)
+        else ocolor_to_rgb(r.colour)
+        if kind == 1
+        else None
+    )
+    if rgb is not None and rgb != "#000000":
+        out["color"] = rgb
+    return out
+
+
+_TITLE_KEYS = {"XB": "x_title", "YL": "y_title", "YR": "y2_title", "Legend": "legend"}
+
+
+def layer_text_pt(b: bytes, start: int, end: int) -> dict[str, dict[str, int]]:
+    """``{"text_pt": {...}}`` for a layer window (F-471): the font size, in points of the page, of
+    each axis title (``x_title`` the bottom ``XB``, ``y_title`` the left ``YL``, ``y2_title`` the
+    right ``YR``) and of the ``legend``. A key is there only when the layer holds exactly one
+    visible object of that name whose record states a size (a size of 0 is "not stated"); the
+    result is empty, not ``{"text_pt": {}}``, when no key is."""
+    seen: dict[str, list[TextRecord]] = {}
+    for r in text_records(b, start, end):
+        if r.name in _TITLE_KEYS:
+            seen.setdefault(r.name, []).append(r)
+    out = {
+        _TITLE_KEYS[n]: rs[0].font
+        for n, rs in seen.items()
+        if len(rs) == 1 and rs[0].font > 0 and not rs[0].hidden
+    }
+    return {"text_pt": out} if out else {}
 
 
 def record_at(records: list[TextRecord], pos: int, name: str) -> TextRecord | None:

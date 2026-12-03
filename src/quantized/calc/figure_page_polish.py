@@ -145,12 +145,20 @@ def polish_page_axes(
     idx: int,
     w_in: float,
     h_in: float,
+    origin_f: float | None = None,
 ) -> None:
     """One free-placement panel after it is drawn: its shared x axis hidden, the band scale, the
     legend scaled with the page and the curves' markers, then the touching tick labels thinned
-    (last, so they are judged at the size they are drawn)."""
+    (last, so they are judged at the size they are drawn). ``origin_f`` (the page scale of an
+    Origin page) skips the band and marker scale: a page drawn at Origin's sizes times the page
+    scale needs neither."""
     if getattr(panel, "hide_x", False):
         hide_shared_x(ax)
+    if origin_f is not None:  # Origin's sizes times the page scale: no band scale
+        thin_tick_labels(ax)
+        labels = getattr(panel, "page_labels", None)
+        draw_page_labels(ax.figure, ax, panel.page_rect, labels, origin_f)
+        return
     fpb.scale_page_axes(ax, plan, idx, panel.page_rect, w_in, h_in)
     r = panel.page_rect
     px = _PX_PER_IN

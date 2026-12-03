@@ -53,6 +53,7 @@ import { exportErrorSpans, withSeriesLegends } from "./figureSpecSeries";
 import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrides } from "./figureOverrides";
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { pageValidRects, suppressedXIndices } from "./panelLayout";
+import { originTextWire, withOriginSized, type OriginPageRef } from "./originPageScale";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
 import type { PageSetup } from "./pagesetup";
@@ -98,6 +99,12 @@ export interface SpatialPageAppearance {
    *  `...(o.greyscale ? { greyscale: true } : {})`). A facet panel would grey
    *  too (U2), though `spatialPanelFigure` below never emits `.facets`. */
   greyscale?: boolean;
+  /** An imported Origin page drawn at Origin's sizes times the page scale (`lib/originPageScale.ts`, F-470): the
+   *  reference the backend scales by. Absent = every size as before (a plot that is not Origin's, or a page without a
+   *  proven size). */
+  originRef?: OriginPageRef | null;
+  /** A page label's own size and colour (`figure.page_notes[index]`), for a page that has an `originRef`. */
+  pageNote?: (figureId: string, index: number) => { font?: number; color?: string } | undefined;
 }
 
 function panelOverrides(
@@ -116,14 +123,19 @@ function panelOverrides(
       x: ann.x,
       y: ann.y,
       text: ann.text,
-      ...(ann.size ? { size: annotationSizePt(ann.size) } : {}),
+      // a size the user set is the user's; an imported note's is Origin's points, scaled by the backend (F-471)
+      ...(ann.size ? { size: annotationSizePt(ann.size) } : ann.look?.pt && appearance?.originRef ? { size: ann.look.pt, origin_pt: true } : {}),
+      ...(ann.look?.color ? { color: ann.look.color } : {}),
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
       ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" ? ann.corner : (true as const) } : {}),
     }));
   // The lines drawn on this panel's layer (always finite data units): the window export's wire shape.
-  const shapes = panel.shapes?.map((s) => ({ ...s, id: undefined, anchor: undefined }));
+  const shapes = panel.shapes?.map(({ originWidth, ...s }) => ({
+    ...s, id: undefined, anchor: undefined,
+    ...(appearance?.originRef && originWidth != null && s.width === originWidth ? { origin_pt: true as const } : {}), // still Origin's width
+  }));
   return compactOverrides({
     shapes,
     legend: hasLegend
@@ -158,6 +170,16 @@ function panelOverrides(
 function panelFmtParam(base: AxisFormat | undefined, own: Partial<AxisFormat> | undefined): AxisFormat | undefined {
   if (!base && !own) return undefined;
   return axisFmtParam({ ...(base ?? { mode: "auto", digits: 2 }), ...own });
+}
+
+/** The styles with the fields still Origin's listed (`origin_sized`), only on a page that has a scale (F-472). */
+function withOriginedSizes<T extends Parameters<typeof withOriginSized>[0] | null | undefined>(
+  styles: T,
+  plotted: number[],
+  own: Record<number, import("./types").SeriesStyle>,
+  scaled: boolean,
+): T | (ReturnType<typeof withOriginSized>) {
+  return scaled && styles ? withOriginSized(styles as Parameters<typeof withOriginSized>[0], plotted, own) : styles;
 }
 
 function spatialPanelFigure(
@@ -238,18 +260,23 @@ function spatialPanelFigure(
     // records (BUG-016 round 3). The colours themselves are untouched.
     series_styles:
       withSeriesLegends(
-        lineWidthSeriesStyles(
-          traceSeriesStyles(
-            toWireSeriesStyles(
-              buildExportStyles(plotted, panel.seriesStyles ?? {}, null, cyclesPastPalette(appearance?.autoSeriesStyles ?? false, plotted.length)),
-              false,
+        withOriginedSizes(
+          lineWidthSeriesStyles(
+            traceSeriesStyles(
+              toWireSeriesStyles(
+                buildExportStyles(plotted, panel.seriesStyles ?? {}, null, cyclesPastPalette(appearance?.autoSeriesStyles ?? false, plotted.length)),
+                false,
+              ),
+              plotted,
+              appearance?.defaultTrace,
+              panel.seriesStyles ?? {},
             ),
             plotted,
-            appearance?.defaultTrace,
-            panel.seriesStyles ?? {},
+            appearance?.lineWidth,
           ),
           plotted,
-          appearance?.lineWidth,
+          panel.seriesStyles ?? {},
+          !!appearance?.originRef,
         ) ?? null,
         legends,
       ) ?? undefined,
@@ -314,7 +341,15 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
-      ...(p.pageLabels?.length ? { page_labels: p.pageLabels.map(({ text, u, v }) => ({ text, u, v })) } : {}),
+      ...(p.pageLabels?.length
+        ? {
+            page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {
+              const n = appearance?.originRef ? appearance.pageNote?.(figureId, index) : undefined;
+              return { text, u, v, ...(n?.font ? { pt: n.font } : {}), ...(n?.color ? { color: n.color } : {}) };
+            }),
+          }
+        : {}),
+      ...(appearance?.originRef ? originTextWire(p) : {}),
     });
   }
   const { rows, cols } = spatialGridSize(panels);
@@ -326,6 +361,7 @@ export function buildSpatialPageRequest(
     label_format: "none",
     width_in,
     height_in,
+    ...(appearance?.originRef ? { origin_page: { ref_width_in: appearance.originRef.refWidthIn, ref_frac: appearance.originRef.refFrac } } : {}),
   };
   // P3.3 residual close: the ONE construction site for the page-wide
   // greyscale choice (lib/pageGreyscale.ts's own doc) -- rather than this

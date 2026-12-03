@@ -168,7 +168,7 @@ export const PLOT_WINDOW: Classify<PlotWindow> = {
 export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
-  markerFill: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K,
+  markerFill: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
   sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
   symbolGap: K, lineFront: K, doubleLine: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
@@ -234,7 +234,7 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
 export const ANNOTATION: Classify<Annotation> = {
   id: V, groupId: V, x: V, y: V, text: V, axis: V, size: V, anchor: V, frame: V,
   dot: G,
-  corner: S, // an imported Origin note (F-347): SAFE-DROP vs rc3, see `Annotation.corner`
+  corner: S, look: S, // imported notes (F-347, F-471): SAFE-DROP vs rc3 (it draws the note at the plot's own size and colour), see `Annotation.corner` / `look`
 };
 // The annotation's text-box backing rect (`Annotation.frame`), in every 0.34 file.
 export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fill: V, stroke: V, opacity: V, pad: V };
@@ -249,7 +249,7 @@ export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fi
 // fields themselves are "kept-by-034" only in the sense that they need no gate of their own.
 export const SHAPE: Classify<Shape> = {
   id: V, groupId: V, kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K,
+  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, // originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
 };
 export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V };
 export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V };

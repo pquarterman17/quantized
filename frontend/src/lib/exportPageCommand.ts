@@ -34,6 +34,7 @@ import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
+import { originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
 import { pageSizeFields } from "./pageSizeFields";
 import type { PageUnit } from "./pagesetup";
@@ -80,6 +81,13 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     toast(msg, "danger");
     return;
   }
+  // An Origin page of proven size is offered at its TRUE size, and every mark and letter on it keeps Origin's size relative to
+  // the page at any size the user picks (`lib/originPageScale.ts`, F-470): the dialog's width and height, blank = the true size.
+  const trueIn = !framed ? originWidthIn(panels!) : null;
+  const ps0 = st.pageSetup;
+  const trueSize = trueIn != null && ps0 && originPageRef(panels!, null)
+    ? { ...ps0, width: trueIn, height: (trueIn * ps0.height) / ps0.width, unit: "in" as const, aspectDerived: true }
+    : null;
   // Prompt BEFORE registering anything — see this file's header. Neither
   // dialog field depends on the resolved panel data, so there is no reason
   // to resolve first and every reason (the ParamDialog backdrop-swallows-
@@ -109,12 +117,15 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     // "on for the whole page"). A facet panel would grey too (U2), though
     // `spatialPanelFigure` never emits `.facets` today.
     ...(framed ? pageSizeFields(null, "blank = sized from the panels' own layout; this is the figure's size, not Origin's page") : []),
+    ...(trueSize ? pageSizeFields(trueSize, sizeHint(panels!, trueSize)) : []),
     GREYSCALE_FIELD,
   ], { confirmLabel: "Export" });
   if (!params) return;
   const unit = (params.unit as PageUnit | undefined) ?? "in";
   const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
   const layout = framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
+  // the chosen page (true size by default) of an Origin page of proven size: its width in inches
+  const chosen = trueSize ? { w: inches(params.width) ?? trueSize.width, h: inches(params.height) ?? ((inches(params.width) ?? trueSize.width) * trueSize.height) / trueSize.width } : null;
   const controller = new AbortController();
   const opId = beginOp("Exporting page…", () => controller.abort());
   try {
@@ -147,13 +158,18 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     const full = new Map(windowed.sheets.map((ds) => [ds.id, ds] as const));
     const datasets = new Map([...full].map(([id, ds]) => [id, analysisData(ds) ?? ds.data] as const));
     const live = s();
+    // the reference every Origin size is scaled by: the whole page ("Export page"), or the frames' box ("Export figure")
+    const originRef = originPageRef(windowedPanels, layout ? pagePanels : null);
+    const smallest = originRef ? smallestTextPt(windowedPanels, originRef, chosen?.w ?? layout?.pageSetup.width ?? 0) : null;
+    if (smallest != null && smallest < SMALL_TEXT_PT) toast(`${what}: the smallest text comes out at ${smallest.toFixed(1)} pt, hard to read below ${SMALL_TEXT_PT} pt; choose a larger size`, "info");
+    const pageSetup = chosen && live.pageSetup ? { ...live.pageSetup, width: chosen.w, height: chosen.h, unit: "in" as const, aspectDerived: true } : null;
     const build = (greyExcluded?: ExcludedRowsGhoster): FigurePageSpec | null =>
       missing
         ? null
         : buildSpatialPageRequest(
             pagePanels,
             datasets,
-            layout?.pageSetup ?? (live.pageSetup && readablePage(pagePanels, live.pageSetup)),
+            layout?.pageSetup ?? pageSetup ?? (live.pageSetup && readablePage(pagePanels, live.pageSetup)),
             {
               xFmt: live.xFmt,
               yFmt: live.yFmt,
@@ -163,6 +179,8 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
               defaultTrace: live.defaultTrace,
               lineWidth: canvasLineWidth(live.plotTemplate, live.defaultLineWidth),
               greyscale: params.greyscale as boolean,
+              originRef,
+              pageNote: (id, i) => live.originFigures.find((e) => e.id === id)?.figure.page_notes?.[i],
             },
             greyExcluded && ((figure, id) => withSpatialGhosts(figure, full.get(id)!, greyExcluded)),
           );
@@ -201,4 +219,12 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   } finally {
     endOp(opId);
   }
+}
+
+/** The size fields' hint on an Origin page: what the size is, and a warning when the smallest text would be hard to read. */
+function sizeHint(panels: readonly import("./multipanel").SpatialPanel[], size: { width: number }): string {
+  const ref = originPageRef(panels, null);
+  const small = ref ? smallestTextPt(panels, ref, size.width) : null;
+  const base = "Origin's own page size; every mark and letter keeps its size relative to the page at any size";
+  return small != null && small < SMALL_TEXT_PT ? `${base}. The smallest text is ${small.toFixed(1)} pt here` : base;
 }
