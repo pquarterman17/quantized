@@ -14,7 +14,8 @@ import pytest  # noqa: E402
 from quantized.calc.figure_count_labels import count_step, thinned_counts  # noqa: E402
 from quantized.calc.figure_group_notes import annotate_top_counts  # noqa: E402
 
-WIRE = json.loads((Path(__file__).parent / "fixtures" / "wire" / "stat_count_step.json").read_text())
+_FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "stat_count_step.json"
+WIRE = json.loads(_FIXTURE.read_text())
 
 
 @pytest.mark.parametrize("case", WIRE["cases"])
