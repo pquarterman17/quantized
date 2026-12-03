@@ -57,6 +57,7 @@ from quantized.io.origin_project.opju_blocks import find_headers, rle_expand
 
 __all__ = [
     "EXCLUDED_ROWS_KEY",
+    "MASKED_CELLS_KEY",
     "MASKED_ROWS_KEY",
     "dataset_masks",
     "fully_masked_rows",
@@ -66,23 +67,42 @@ __all__ = [
 
 MASKED_ROWS_KEY = "origin_masked_rows"
 EXCLUDED_ROWS_KEY = "origin_excluded_rows"
+# The row-indexed copy a page reads (F-551):
+# ``{column: [the masked cell's stored value, "" elsewhere]}``, trailing blanks
+# trimmed. A row-indexed sidecar (``lib/rowSidecars``), so a sort, insert or
+# delete moves it with its rows; the value makes it self-checking: a mask
+# applies only while its cell still holds that value.
+MASKED_CELLS_KEY = "origin_masked_cells"
 
 # <len> 06 <5 bytes> then a literal token whose first byte is the 0x81 lead
 _CANDIDATE = re.compile(rb"(?=([\x07-\xff])\x06.{5}[\x01-\x7f]\x81)", re.DOTALL)
+# The second form (F-550): <len> 05 <5 bytes> and a stream that expands to five
+# zero bytes, a u16, the pad and the body. It has no literal 81 token to anchor
+# on, so the lead is checked on the expansion and the block must end on the
+# `0a 00` that opens the next header.
+_CANDIDATE_5 = re.compile(rb"(?=([\x07-\xff])\x05.{5})", re.DOTALL)
 _PAD = 28
 _PREFIX = 3 + _PAD  # 81 <u16> + pad
+_PREFIX_5 = 7 + _PAD  # 00 x5, <u16> + pad
 _EXTRA_ROWS = 4
 
 
 def mask_rows(b: bytes, s: int, total_rows: int) -> list[int] | None:
     """Masked rows of the block whose ``<len>`` byte is at ``s``, else None."""
     ln = b[s]
+    second = b[s + 1] == 5
+    if second and b[s + 1 + ln : s + 3 + ln] != bytes((0x0A, 0)):
+        return None
     ex = rle_expand(b, s + 7, ln - 6)
-    if ex is None or len(ex) != _PREFIX + total_rows + _EXTRA_ROWS:
+    prefix = _PREFIX_5 if second else _PREFIX
+    if ex is None or len(ex) != prefix + total_rows + _EXTRA_ROWS:
         return None
-    if ex[0] != 0x81 or any(ex[3:_PREFIX]):
+    if second:
+        if any(ex[:5]) or any(ex[7:prefix]):
+            return None
+    elif ex[0] != 0x81 or any(ex[3:prefix]):
         return None
-    body = ex[_PREFIX:]
+    body = ex[prefix:]
     if not set(body) <= {0, 1}:
         return None
     rows = [k for k, v in enumerate(body) if v and k < total_rows]
@@ -98,7 +118,7 @@ def dataset_masks(b: bytes) -> dict[str, list[int]]:
         return {}
     starts = [h.start for h in headers]
     found: dict[int, list[list[int] | None]] = {}
-    for m in _CANDIDATE.finditer(b):
+    for m in sorted([*_CANDIDATE.finditer(b), *_CANDIDATE_5.finditer(b)], key=lambda m: m.start()):
         s = m.start()
         i = bisect_right(starts, s) - 1
         if i < 0:
@@ -167,6 +187,31 @@ def fully_masked_rows(ds: DataStruct, masks: Mapping[str, list[int]]) -> list[in
     return out
 
 
+def masked_cells(ds: DataStruct, masks: Mapping[str, list[int]]) -> dict[str, list[object]]:
+    """``MASKED_CELLS_KEY`` for the VALUE columns of ``ds`` that carry a mask.
+
+    Only a finite masked cell is recorded (a blank has nothing to draw); the X
+    column and text columns are left out: Origin hiding the point of a masked X
+    cell is not proven."""
+    shorts = [str(c) for c in ds.metadata.get("origin_column_names") or []]
+    if len(shorts) != len(ds.labels):
+        return {}
+    out: dict[str, list[object]] = {}
+    for col, rows in masks.items():
+        if shorts.count(col) != 1:
+            continue
+        k = shorts.index(col)
+        cells: list[object] = []
+        for r in sorted(set(rows)):
+            if r >= len(ds.values) or not math.isfinite(float(ds.values[r][k])):
+                continue
+            cells.extend([""] * (r - len(cells)))
+            cells.append(float(ds.values[r][k]))
+        if cells:
+            out[col] = cells
+    return dict(sorted(out.items()))
+
+
 def mark_row_masks(books: list[DataStruct], raw: bytes) -> list[DataStruct]:
     """Stamp ``origin_masked_rows`` on each book holding a masked column, and
     ``origin_excluded_rows`` where ``fully_masked_rows`` finds any."""
@@ -188,6 +233,8 @@ def mark_row_masks(books: list[DataStruct], raw: bytes) -> list[DataStruct]:
     out = list(books)
     for i, cols in per_book.items():
         stamp: dict[str, object] = {MASKED_ROWS_KEY: dict(sorted(cols.items()))}
+        if cells := masked_cells(books[i], cols):
+            stamp[MASKED_CELLS_KEY] = cells
         if excluded := fully_masked_rows(books[i], cols):
             stamp[EXCLUDED_ROWS_KEY] = excluded
         out[i] = dataclasses.replace(books[i], metadata={**books[i].metadata, **stamp})

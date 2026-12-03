@@ -16,7 +16,6 @@ from origin_corpus import has_project, origin_corpus_dir
 from quantized.io.origin_project.curve_style_color import opju_style_record, style_fields
 from quantized.io.origin_project.opju_short_record import (
     SHORT_RECORD_LEN,
-    ShortRecord,
     short_record_ends,
 )
 
@@ -79,35 +78,29 @@ def test_a_519_stream_is_read_exactly_as_before() -> None:
     assert style_fields(rec).get("style") is None  # a plot type that is not a line / scatter
 
 
-def _record(kind: int, plot: int, short: bool) -> bytes:
+def _record(kind: int, plot: int) -> bytes:
     """A 519-byte record: symbol shape 2 (circle) of 6 pt, symbol colour 0 (black) with the
     restyled-symbol terminator, an explicit line colour (red)."""
     buf = bytearray(519)
     buf[23], buf[76] = kind, plot
+    buf[17] = 0 if plot == 201 else 1  # line.connect (0 = no line, F-542)
     struct.pack_into("<H", buf, 21, 250)
     struct.pack_into("<H", buf, 25, 3000)
     struct.pack_into("<I", buf, 302, 0xFFFFFFF7)  # the fill: auto
     struct.pack_into("<I", buf, 306, 0)  # symbol colour: palette 0
     buf[310] = 0x28  # not the default 0xff: a restyled symbol
     struct.pack_into("<I", buf, 362, 0x010000EF)  # line colour #EF0000
-    return ShortRecord(buf) if short else bytes(buf)
+    return bytes(buf)
 
 
-def test_a_restyled_symbol_colour_is_not_read_from_a_short_record() -> None:
-    """The 3 such plots with a read-back read black where Origin shows the line's red."""
-    assert style_fields(_record(2, 202, short=False)).get("color") == "#000000"
-    assert "color" not in style_fields(_record(2, 202, short=True))
-
-
-def test_a_scatter_of_a_short_record_has_no_decoded_symbol() -> None:
-    out = style_fields(_record(2, 201, short=True))
-    assert out["style"] == "scatter" and "symbol" not in out and "symbolSize" not in out
-    plain = style_fields(_record(2, 201, short=False))
-    assert plain["symbol"] == "circle" and plain["symbolSize"] == 6.0
+def test_a_restyled_symbol_colour_of_zero_is_black_in_a_short_record_too() -> None:
+    """No record is withheld for its length any more (F-542)."""
+    out = style_fields(_record(2, 201))
+    assert out["color"] == "#000000" and out["symbol"] == "circle" and out["symbolSize"] == 6.0
 
 
 def test_a_line_symbol_plot_of_a_short_record_keeps_its_symbol_and_width() -> None:
-    out = style_fields(_record(2, 202, short=True))
+    out = style_fields(_record(2, 202))
     assert out["style"] == "line_symbol" and out["symbol"] == "circle"
     assert out["symbolSize"] == 6.0 and out["lineWidth"] == 0.5
 
@@ -123,9 +116,6 @@ def _skip_then_rle_stream(*, broken: bool) -> bytes:
 def test_a_skip_tag_followed_by_an_rle_code_is_read_when_the_grammar_fails() -> None:
     rec = opju_style_record(_skip_then_rle_stream(broken=False), 0)
     assert rec is not None and rec[76] == 203 and rec[77] == 203 and rec[78] == 203
-    assert isinstance(
-        rec, ShortRecord
-    )  # marked unproven: its colour and scatter symbol are withheld
 
 
 def test_the_variant_is_not_tried_where_the_grammar_succeeds() -> None:
@@ -134,7 +124,7 @@ def test_the_variant_is_not_tried_where_the_grammar_succeeds() -> None:
     stream += bytes([0xBF, 0x00]) * 3 + bytes([0xB8, 0x00])  # 7 + 11 + 192 = 210; + 198 + 59 = 467
     stream += bytes([0xBF, 0x00]) + bytes([0xAC, 0x00])  # to 519
     rec = opju_style_record(stream, 0)
-    assert rec is not None and not isinstance(rec, ShortRecord)
+    assert rec is not None
     assert rec[18 : 18 + 4] == bytes(
         [1, 2, 3, 4]
     )  # the 192 bytes landed where the grammar puts them

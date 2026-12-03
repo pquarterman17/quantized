@@ -53,6 +53,7 @@ def record(
     buf[24] = interior
     struct.pack_into("<H", buf, 25, size500)
     buf[76] = style
+    buf[17] = 0 if style == 0xC9 else 1  # line.connect: a joined line (0 = no line, F-542)
     struct.pack_into("<I", buf, 302, AUTO)
     struct.pack_into("<I", buf, 306, symbol_color)
     buf[310] = term
