@@ -15,11 +15,12 @@ const MARKER_SHAPES: ReadonlySet<string> = new Set([
  *  A dash goes on a line only; the symbol keys only on a curve that draws symbols (`out.marker`),
  *  so a line the record says has no symbols never gets an open or filled marker. */
 function originLookFields(
-  curve: Pick<OriginCurve, "style" | "lineStyle" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor">,
+  curve: Pick<OriginCurve, "style" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor">,
   out: SeriesStyle,
 ): SeriesStyle {
   const look: SeriesStyle = {};
   if (curve.lineStyle && curve.style !== "scatter") look.line = curve.lineStyle;
+  if (curve.connect === "spline" && curve.style !== "scatter") look.connect = "spline"; // Origin's cubic Spline connect (F-451)
   if (!out.marker) return look;
   if (curve.markerFill) look.markerFill = curve.markerFill;
   if (typeof curve.markerAlpha === "number") look.markerAlpha = curve.markerAlpha;
@@ -38,7 +39,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins"> | undefined,
+  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins"> | undefined,
 ): SeriesStyle | null {
   if (!curve) return null;
   const out: SeriesStyle = {};

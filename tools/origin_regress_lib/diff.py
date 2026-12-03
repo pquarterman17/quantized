@@ -36,6 +36,8 @@ _ATTR_KINDS = {
     "markerFill": "marker_look_changed",
     "markerAlpha": "marker_look_changed",
     "markerEdge": "marker_look_changed",
+    "connect": "curve_shape_changed",
+    "yOffset": "curve_offset_changed",
 }
 
 
