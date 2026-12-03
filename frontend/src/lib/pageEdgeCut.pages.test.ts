@@ -6,8 +6,7 @@ import type { FrameQuad } from "./frameGeometry";
 import { framedRects } from "./framedLayout";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, pageNormalizedRect } from "./originPanels";
-import { pageCutPx } from "./originPanels";
-import { pageValidRects } from "./panelLayout";
+import { pageValidRects, pageCutPx } from "./panelLayout";
 import { buildSpatialPageRequest, canExportSpatialPage } from "./spatialPageExport";
 import type { DataStruct } from "./types";
 

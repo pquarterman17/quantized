@@ -4,8 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { pageCutPx, visiblePageRect } from "./originPanels";
-import { pageValidRects } from "./panelLayout";
+import { pageValidRects, pageCutPx, visiblePageRect } from "./panelLayout";
 
 const F = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "page_cut.json"), "utf8"),
