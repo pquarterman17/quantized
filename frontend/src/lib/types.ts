@@ -140,9 +140,8 @@ export interface BookSource extends BookSourceRef {
   bookId: string;
   rows: number;
   cols: number;
-  /** Carried from `LazyBookEntry.preview_sampled` — see there. NOT for display:
-   *  this one is load-bearing for correctness, and `undefined` means "unknown",
-   *  which callers must treat as the unsafe case (see
+  /** Carried from `LazyBookEntry.preview_sampled` — see there. NOT for display: this one is load-bearing
+   *  for correctness, and `undefined` means "unknown", which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
   fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
