@@ -19,11 +19,12 @@ import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
 export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
-import type { StatPicks } from "./plotviewSanitize";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
+import { boxMarksSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { statColRefs, type StatCols } from "./statPicks";
@@ -161,7 +162,7 @@ export function figureSelectionState(
 export function figureStatState(
   figure: OriginFigure,
   ds: Dataset | undefined,
-): { statMode?: true; statPicks?: StatPicks } {
+): { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } {
   const curves = figure.curves ?? [];
   const mode = curves[0]?.plotType;
   if (!ds || curves.length === 0 || curves.some((c) => c.plotType !== mode)) return {};
@@ -187,7 +188,8 @@ export function figureStatState(
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: statColRefs(ds, cols) } };
+  const marks = stat === "box" ? boxMarksSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
+  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: statColRefs(ds, cols) }, ...(marks ? { statMarks: marks } : {}) };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
