@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { pageCutPx, visiblePageRect } from "./pageEdgeCut";
+import { pageCutPx, visiblePageRect } from "./originPanels";
 import { pageValidRects } from "./panelLayout";
 
 const F = JSON.parse(

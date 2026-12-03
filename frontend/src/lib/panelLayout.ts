@@ -24,7 +24,7 @@
 
 import type { SpatialPanel } from "./multipanel";
 import type { NormalizedFrameRect } from "./originPanels";
-import { visiblePageRect } from "./pageEdgeCut";
+import { visiblePageRect } from "./originPanels";
 import type { PanelFit } from "./panelFit";
 
 // `PanelFit` / `PANEL_FITS` / `nextPanelFit` live in the leaf lib/panelFit.ts
@@ -74,7 +74,7 @@ export function fittedLayoutRect(aspectRatio: number, totalWidth: number, totalH
 
 /** The page's own box inside a `totalWidth` x `totalHeight` host: the page letterboxed by its aspect (`pageSetup`, else
  *  the decoded `pageAspect`), or null without one. The "page" fit places every panel in it, and the stage cuts a panel
- *  that stands past its edge there (lib/pageEdgeCut). */
+ *  that stands past its edge there (lib/originPanels). */
 export function pagePixelBox(
   panels: readonly Pick<SpatialPanel, "pageAspect">[],
   totalWidth: number,
@@ -160,7 +160,7 @@ export function pageValidRects(
   if (panels.length === 0) return null;
   const out: NormalizedFrameRect[] = [];
   for (const { pageRect: rect } of panels) {
-    // A panel may stand partly off the page: it is drawn at its true place and cut at the edge (lib/pageEdgeCut).
+    // A panel may stand partly off the page: it is drawn at its true place and cut at the edge (lib/originPanels).
     if (!rect || !visiblePageRect(rect)) return null;
     out.push(rect);
   }

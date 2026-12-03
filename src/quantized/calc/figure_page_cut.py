@@ -3,7 +3,7 @@
 An Origin layer may be dragged past the page edge: its frame (the plot area) then reaches beyond
 ``x + w <= 1``. Origin draws what lies on the page and nothing else. ``visible_page_rect`` is the
 ONE rule for which such panels are drawn, on the exported page and on the screen's page fit
-(``frontend/src/lib/pageEdgeCut.ts``, the same arithmetic); both are pinned by
+(``frontend/src/lib/originPanels.ts``, the same arithmetic); both are pinned by
 ``tests/fixtures/wire/page_cut.json``, asserted by ``tests/test_figure_page_cut.py`` and
 ``frontend/src/lib/pageEdgeCut.test.ts``.
 

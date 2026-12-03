@@ -345,7 +345,7 @@ export function resolveSpatialPanels(
   // wholly off it has left the family). `computePanelLayout` reads a frame past its page as a mismatched
   // decode and stacks every panel in one column, so it gets no page then: the frames tile as they stand. The page
   // fit is NOT refused for it: the panel is drawn at its true place and cut at the page edge (F-373,
-  // `pageNormalizedRect` / lib/pageEdgeCut), unless the cut would take its y axis or over half of its plot.
+  // `pageNormalizedRect` / lib/originPanels), unless the cut would take its y axis or over half of its plot.
   const overshoots = page != null && frames.some((f) => f != null && (f.right > page.width * 1.1 || f.bottom > page.height * 1.1));
   const layout = computePanelLayout(frames, overshoots ? null : page);
   // The full-PAGE aspect + per-panel page-normalized rect for the "page" fit
