@@ -193,7 +193,18 @@ export interface SeriesStyle {
    *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
    *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
-  originPt?: { width?: number; markerSize?: number };
+  originPt?: { width?: number; markerSize?: number; page?: OriginPageInfo };
+}
+
+/** The page an imported single-panel Origin figure came from (F-530), kept beside the sizes it scales: its true size in
+ *  inches (`w`, `h`) and the font sizes of its axis titles and legend in points of that page. The figure export sends
+ *  them (`origin_page`) so the page comes out at Origin's sizes at any size; read from any series of the plot. */
+export interface OriginPageInfo {
+  w: number;
+  h: number;
+  text?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
+  /** The layer's frame as fractions of the page: left, top, right, bottom. Absent = not decoded. */
+  frame?: [number, number, number, number];
 }
 
 /** The bin spec of a histogram series, as Origin's histogram layer stores it (begin, end, width) plus what its file

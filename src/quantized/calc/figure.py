@@ -22,6 +22,7 @@ from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
 )
+from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_fonts import effective_style, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_hitmap import collect_map as _collect_map_impl
@@ -33,11 +34,11 @@ from quantized.calc.figure_legend_order import (
     preset_legend_kwargs,
     tag_series_slots,
 )
+from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
-from quantized.calc.figure_step import fill_kwargs
 from quantized.calc.figure_styles import FigureStyle, figure_style
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.heavy_import import heavy_imports
@@ -60,9 +61,6 @@ _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 _LINESTYLE = {"solid": "-", "dashed": "--", "dotted": ":", "none": "none"}
 # `_MARKER` (MarkerShape -> matplotlib code) lives in `calc.figure_colorscatter`,
 # whose gradient branch draws the same glyphs.
-# Fill translucency for MAIN #13 (fill under/between): the screen's
-# `uplotFill.ts` FILL_ALPHA_PCT (25%), so an export reads like the canvas.
-_FILL_ALPHA = 0.25
 _MIN_MARKER_PT = 2.0  # mirrors the canvas' MIN_MARKER_PX (lib/markers.ts)
 
 
@@ -98,35 +96,6 @@ def _plot_kwargs(
         if spec.get("marker_fill") == "hollow":  # an open symbol (gap audit 2 #6)
             kw["markerfacecolor"] = "none"
     return kw
-
-
-def _apply_fill(
-    ax: Any,
-    xv: NDArray[np.float64],
-    yv: NDArray[np.float64],
-    series: Sequence[tuple[str, ArrayLike]],
-    idx: int,
-    spec: Mapping[str, Any] | None,
-    color: Any,
-) -> None:
-    """Fill under (to a zero baseline) or between this series and another
-    plotted one (MAIN #13), via ``fill_between``: the export counterpart of the
-    screen's uPlot fill/band. ``color`` is the series' OWN drawn line colour
-    (a fill is always derived from it). ``spec["fill"]["vs"]`` is already a
-    DISPLAY POSITION within ``series`` (``calc.plotting.resolve_style_channels``)."""
-    if not spec:
-        return
-    fill = spec.get("fill")
-    if fill == "under":
-        base = spec.get("stack_base", 0.0)
-        ax.fill_between(xv, yv, base, color=color, alpha=_FILL_ALPHA, **fill_kwargs(spec))
-    elif isinstance(fill, Mapping):
-        vs = fill.get("vs")
-        if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:
-            other = np.asarray(series[vs][1], dtype=float)
-            n = min(len(xv), len(yv), len(other))
-            if n > 0:
-                ax.fill_between(xv[:n], yv[:n], other[:n], color=color, alpha=_FILL_ALPHA)
 
 
 def draw_series_axes(
@@ -296,6 +265,7 @@ def _render_impl(
     y2_step: float | None = None,
     extra_y: Sequence[Mapping[str, Any]] = (),  # Y3+ (gap audit 4 G11): calc.figure_multi_y
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
+    origin_page: Mapping[str, Any] | None = None,  # an Origin page's sizes: calc.figure_origin_page
 ) -> bytes | dict[str, Any]:
     """Render ``series`` (each ``(label, y)``) against ``x`` to image bytes.
 
@@ -357,6 +327,11 @@ def _render_impl(
     # the process-wide render lock (see calc.figure_render).
     rc = style_rc(st, ov)
     figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
+    og = parse_origin_figure(origin_page)  # None: every plot that is not an Origin page
+    pg = prepare(og, st, ov, series_styles, figsize[0]) if og else None
+    if pg:
+        st, ov, series_styles = pg.st, pg.ov, pg.styles
+        rc = {**style_rc(st, ov), **pg.rc}
 
     xv: NDArray[np.float64] = np.asarray(x, dtype=float)
     x_breaks = ov.get("x_breaks")
@@ -455,6 +430,8 @@ def _render_impl(
                 x_step=x_step,
                 y_step=y_step,
             )
+        if og and pg:
+            finish_origin(fig, ax, og, pg)
         # Page margins are OUTER padding around a tight layout (calc.figure_layout).
         apply_figure_layout(fig, ov)
         if collect_map:

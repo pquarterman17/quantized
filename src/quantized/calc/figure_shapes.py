@@ -26,7 +26,11 @@ from quantized.calc.figure_measure_shapes import (
 )
 from quantized.calc.figure_shape_paint import parse_css_color, shape_paint
 
-__all__ = ["_apply_shapes", "_validate_shapes"]
+__all__ = ["ARROW_HEAD_PT", "_apply_shapes", "_validate_shapes"]
+
+#: An arrow head's size in points besides 4 times its line width (``head_pt``: an Origin page's own,
+#: ``figure_page_scale``).
+ARROW_HEAD_PT = 12.0
 
 _SHAPE_KINDS = frozenset({"arrow", "line", "rect", "ellipse"}) | MEASURE_KINDS
 
@@ -136,7 +140,7 @@ def _apply_shapes(
                 p2,
                 transform=transform,
                 arrowstyle="-|>",
-                mutation_scale=12 + width * 4,
+                mutation_scale=float(sh.get("head_pt", ARROW_HEAD_PT)) + width * 4,
                 # matplotlib's FancyArrowPatch default shrinkA/shrinkB=2pt
                 # insets BOTH ends from the given points (meant for
                 # "annotate near, not touching, an object") -- WYSIWYG with

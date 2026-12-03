@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FigureSpec } from "../../../lib/api/figures";
 import type { PageSetup } from "../../../lib/pagesetup";
 import CanvasPanel from "./CanvasPanel";
-import { withPageSetup } from "./canonicalPage";
+import { pageSetupBinding, withPageSetup } from "./canonicalPage";
 
 const PAGE: PageSetup = { width: 8.5, height: 6, unit: "cm", margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5 }, aspectDerived: false };
 
@@ -20,6 +20,23 @@ describe("CanvasPanel page size", () => {
     fireEvent.change(screen.getByLabelText("page width"), { target: { value: "5" } });
     fireEvent.blur(screen.getByLabelText("page width")); // commits on blur (one write per edit)
     expect(setPageSetup).toHaveBeenLastCalledWith(expect.objectContaining({ width: 5, height: 4, unit: "in", aspectDerived: false }));
+  });
+
+  it("an imported Origin page opens at its true size, and one typed side keeps its shape", () => {
+    const setPageSetup = vi.fn();
+    const view = { pageSetup: null, seriesStyles: { 0: { width: 1.5, originPt: { width: 1.5, page: { w: 10, h: 8 } } } } } as never;
+    const b = pageSetupBinding(view, vi.fn(), { pageSetup: PAGE, setPageSetup: vi.fn() });
+    expect(b.originPage).toMatchObject({ w: 10, h: 8 });
+    const { rerender } = render(<CanvasPanel overrides={{}} patch={vi.fn()} pageSetup={b.pageSetup} originPage={b.originPage} setPageSetup={setPageSetup} />);
+    expect(screen.getByLabelText("page width")).toHaveValue("10");
+    expect(screen.getByText(/Origin's own page size/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("page width"), { target: { value: "3.5" } });
+    fireEvent.blur(screen.getByLabelText("page width"));
+    expect(setPageSetup).toHaveBeenLastCalledWith(expect.objectContaining({ width: 3.5, height: expect.closeTo(2.8, 9), aspectDerived: false }));
+    // the user's own page wins, and a legacy session (which exports without the page) offers none
+    rerender(<CanvasPanel overrides={{}} patch={vi.fn()} pageSetup={PAGE} originPage={b.originPage} setPageSetup={setPageSetup} />);
+    expect(screen.getByLabelText("page width")).toHaveValue("8.5");
+    expect(pageSetupBinding(null, vi.fn(), { pageSetup: null, setPageSetup: vi.fn() }).originPage).toBeNull();
   });
 
   it("a unit change keeps the same physical page", () => {

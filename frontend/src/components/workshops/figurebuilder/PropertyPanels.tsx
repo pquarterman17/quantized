@@ -2,7 +2,7 @@
 // object supplied by the builder; canonical sessions persist that object on
 // their transient FigureDocument draft.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import { LEGEND_LOCS, type FigureOverrides } from "../../../lib/figureOverrides";
@@ -93,6 +93,7 @@ export default function PropertyPanels({
   openGroup = null,
   openNonce,
   pageSetup,
+  originPage,
   setPageSetup,
 }: {
   overrides: FigureOverrides;
@@ -144,6 +145,7 @@ export default function PropertyPanels({
   openNonce?: number;
   /** Audit #5: the figure's page (shared with Page setup / Export). */
   pageSetup?: PageSetup | null;
+  originPage?: ComponentProps<typeof CanvasPanel>["originPage"];
   setPageSetup?: (next: PageSetup) => void;
 }) {
   const patch = (change: Partial<FigureOverrides>) => setOverrides({ ...overrides, ...change });
@@ -369,7 +371,7 @@ export default function PropertyPanels({
       )}
 
       <Group title="Page & canvas" forceOpen={openGroup === "Canvas"} openNonce={openNonce}>
-        <CanvasPanel overrides={overrides} patch={patch} pageSetup={pageSetup} setPageSetup={setPageSetup} />
+        <CanvasPanel overrides={overrides} patch={patch} pageSetup={pageSetup} originPage={originPage} setPageSetup={setPageSetup} />
       </Group>
 
       <Group title="Annotations" forceOpen={openGroup === "Annotations"} openNonce={openNonce}>

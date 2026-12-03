@@ -199,6 +199,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       ...(typeof o.opacity === "number" && Number.isFinite(o.opacity)
         ? { opacity: clamp01(o.opacity) }
         : {}),
+      ...(typeof o.originWidth === "number" ? { originWidth: o.originWidth } : {}), // compared with `width` only (F-472)
       ...(typeof o.width === "number" && Number.isFinite(o.width)
         ? { width: Math.max(0.5, o.width) }
         : {}),

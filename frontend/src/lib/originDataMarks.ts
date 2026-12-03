@@ -10,7 +10,7 @@ import type { OriginFigure, Shape } from "./types";
  *  panel resolver import one another's chunk, which costs eager bytes for the preload map.) */
 function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
   const { name: _name, ...rest } = m;
-  return { id, ...rest, anchor: "data" };
+  return { id, ...rest, anchor: "data", ...(m.width ? { originWidth: m.width } : {}) }; // the export scales it while it stays Origin's (F-472)
 }
 
 /** Id prefix of the shapes an apply creates; a later apply replaces exactly these. */
