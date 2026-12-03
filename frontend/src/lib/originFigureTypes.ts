@@ -111,9 +111,13 @@ export interface OriginFigure {
   x_title_hidden?: boolean;
   y_title_hidden?: boolean;
   y2_title_hidden?: boolean;
+  /** `true`: the title is Origin's own automatic one (`%(?X)` / `%(?Y)`), now the first curve's name in `*_title` (F-500). */
+  x_title_auto?: boolean;
+  y_title_auto?: boolean;
+  y2_title_auto?: boolean;
   /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
   plot_title?: string;
-  /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */
+  /** `false`: Origin's page draws no legend (a CDF page F-149, a layer with no shown Legend object F-501); absent = the file says nothing. */
   show_legend?: boolean;
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
