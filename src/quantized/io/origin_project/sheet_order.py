@@ -1,0 +1,53 @@
+"""Where Origin puts each of a worksheet's columns (F-570).
+
+The importer keeps a book's columns in two groups, numeric channels (``.values``) and text columns
+(``metadata["origin_text_columns"]``), and a group's order is the order the dataset records stand
+in the file, not the sheet's. This module says the SHEET's order, as a view-only record
+``metadata["origin_column_order"]``: every held column's short name, in Origin's left-to-right
+order.
+Nothing about a channel's number changes (a saved workspace, a figure's column keys, a fit and a
+formula all hold channel numbers, and a book still waiting to be loaded is read again from the
+file by the current reader).
+
+Where the order is proven:
+
+* ``.opj``: the window section lists a sheet's columns in sheet order and ``windows`` keeps that
+  order in ``col_meta``. COM list of every corpus project (``column_oracle``): 471 of 471 first
+  sheets complete in the record are equal, and the 3 sheets of ``Moke.opj`` whose author moved a
+  column (A B E H C D ..) are equal too, which a lettering rule could not give.
+* ``.opju``: the marker run is read by position and mapped through Origin's lettering (A .. Z,
+  AA ..), so for a sheet whose columns are all lettered the order is the lettering: COM, 3,301 of
+  3,301 sheets equal (an ``.opju`` sheet whose author moved a column is not in the corpus; it
+  would be ordered by letter). A sheet with any other column name (a name the author typed) is not ordered:
+  the importer's own grouping stays for it, as before.
+
+Pure library: names in, names out.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+
+__all__ = ["sheet_column_order"]
+
+_LETTERS = re.compile(r"[A-Z]{1,3}")
+
+
+def sheet_column_order(
+    source_format: str,
+    numeric: Sequence[str],
+    text: Sequence[str],
+    col_meta: Mapping[str, object],
+) -> list[str] | None:
+    """The held columns' short names in Origin's sheet order, or ``None`` (no proven order, or no
+    text column: with numbers only the channel order already is the shown order)."""
+    held = [*numeric, *text]
+    if not text or len(set(held)) != len(held) or len(held) < 2:
+        return None
+    if source_format == "origin_opj":
+        order = [c for c in col_meta if c in set(held)]
+        return order if len(order) == len(held) else None
+    if source_format == "origin_opju" and all(_LETTERS.fullmatch(c) for c in held):
+        return sorted(held, key=lambda c: (len(c), c))
+    return None
