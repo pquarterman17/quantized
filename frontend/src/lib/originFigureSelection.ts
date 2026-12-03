@@ -26,6 +26,7 @@ import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
+import { withTextXGroup } from "./originStatGroup";
 import { statColRefs, type StatCols } from "./statPicks";
 import type {
   Annotation,
@@ -187,7 +188,7 @@ export function figureStatState(
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: statColRefs(ds, cols) } };
+  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) } };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,

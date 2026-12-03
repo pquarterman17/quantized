@@ -14982,7 +14982,7 @@ export interface components {
              * @default 1
              */
             col_span?: number;
-            figure: components["schemas"]["FigureRequest"];
+            figure?: components["schemas"]["FigureRequest"] | null;
             /**
              * Hide X
              * @default false
@@ -15013,6 +15013,7 @@ export interface components {
              * @default 1
              */
             row_span?: number;
+            stat?: components["schemas"]["StatplotFigureRequest"] | null;
             /** Title */
             title?: string | null;
         };

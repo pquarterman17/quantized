@@ -18,6 +18,7 @@ from quantized.calc.figure import draw_series_axes
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import drop_size_by
+from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
 from quantized.calc.figure_styles import FigureStyle
 from quantized.heavy_import import heavy_imports
 
@@ -41,6 +42,9 @@ def draw_panel(
     branch is handled entirely by ``calc.figure_page_facets.
     draw_facet_panel_cell`` in ``_build_page_figure``'s own loop above,
     which draws a real vector sub-grid instead of a single Axes."""
+    if p.stat is not None:
+        _draw_stat_panel(fig, ax, p, st, f)
+        return
     # Rich-text guard (GOTO #5) on every user string; see figure.py.
     series = [(safe_mathtext_label(label), y) for label, y in p.series]
     ov = dict(p.overrides or {})
@@ -101,3 +105,18 @@ def draw_panel(
     )
     if f is not None:  # before the page's band scale, which shrinks the tick labels with the titles
         fps.apply_ticks(fig, ax, p.origin_text, f)
+
+
+def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None) -> None:
+    """A statistics panel: the statplot figure's own drawing (``draw_statplot_axes``) in its
+    axes, under the page's style (text and line sizes are the page's, scaled with it)."""
+    with heavy_imports("quantized.calc.figure_statplots"):
+        from quantized.calc.figure_statplots import draw_statplot_axes
+
+    args = dict(p.stat or {})
+    draw_statplot_axes(ax, args.pop("kind"), args.pop("data"), args.pop("labels", None), st, **args)
+    mark_stat_axes(ax)  # its category labels are fitted into the page last (figure_page_stat)
+    scale_glyphs(ax, fig.get_figwidth(), st.fig_width_in)
+    if f is not None:
+        fps.apply_ticks(fig, ax, p.origin_text, f)
+

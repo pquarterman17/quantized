@@ -42,6 +42,7 @@ import type { PageUnit } from "./pagesetup";
 import { buildSpatialPageRequest, canExportSpatialPage, withSpatialGhosts } from "./spatialPageExport";
 import { beginOp, endOp } from "../store/pendingOps";
 import { toast } from "../store/toasts";
+import { collectStatPanelSpecs } from "./statPanelExport";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
 
@@ -72,6 +73,15 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   // it needs the true page.
   const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
   const what = opts.figure ? "export figure" : "export page";
+  // A page of statistics panels is exported whole or not at all: a layer the page cannot draw (a pie, `emptyNote`) would be an
+  // empty frame in the file, so such a page is refused and names what is missing.
+  const missingLayer = panels?.some((p) => p.stat) ? panels.find((p) => p.emptyNote)?.emptyNote : undefined;
+  if (missingLayer) {
+    const msg = `${what}: this page has a layer the export cannot draw, and a page with an empty frame is never written. ${missingLayer}`;
+    st.setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
   if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
     const msg = opts.figure
       ? "export figure: the page's panels have no decoded frame positions"
@@ -140,6 +150,16 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       cancelled(s, "export"); // cancelled while resolving panel datasets
       return;
     }
+    const statSpecs = await collectStatPanelSpecs(panels!, controller.signal); // each statistics panel's own request body
+    if ("refusal" in statSpecs) {
+      if (controller.signal.aborted) cancelled(s, "export");
+      else {
+        const msg = `${what}: ${statSpecs.refusal}`;
+        s().setStatus(msg);
+        toast(msg, "danger");
+      }
+      return;
+    }
     const missing = entries.some((e) => e === null);
     const live0 = s();
     // Each panel's rows, as the grid draws them (lib/panelRowRanges, the one function both call): the plot's window on the
@@ -180,6 +200,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
               defaultTrace: live.defaultTrace,
               lineWidth: canvasLineWidth(live.plotTemplate, live.defaultLineWidth),
               greyscale: params.greyscale as boolean,
+              statSpecs: statSpecs.specs,
               originRef,
               pageNote: (id, i) => live.originFigures.find((e) => e.id === id)?.figure.page_notes?.[i],
             },

@@ -1,6 +1,7 @@
 import type { DataStruct } from "./types";
 import type { OriginDesignation } from "./columnmeta";
 import { textColumnEntries } from "./originTextColumnCells";
+import { sortByOriginOrder } from "./originColumnOrder";
 
 export const DESIGNATION_BADGE: Record<OriginDesignation, string> = {
   X: "X",
@@ -32,12 +33,13 @@ function textColumnLabels(ds: DataStruct): Record<string, { long_name?: unknown;
 
 export function originTextColumns(ds: DataStruct): TextColumn[] {
   const labels = textColumnLabels(ds);
-  return textColumnEntries(ds).map(([shortName, rows]) => {
+  const cols = textColumnEntries(ds).map(([shortName, rows]) => {
     const l = Object.hasOwn(labels, shortName) ? labels[shortName] : undefined;
     const longName = typeof l?.long_name === "string" && l.long_name ? l.long_name : undefined;
     const unit = typeof l?.unit === "string" && l.unit ? l.unit : undefined;
     return { shortName, rows: rows.map(String), ...(longName ? { longName } : {}), ...(unit ? { unit } : {}) };
   });
+  return sortByOriginOrder(ds.metadata, cols);
 }
 
 /** Whether unresolved Origin report-sheet residue is available in metadata. */

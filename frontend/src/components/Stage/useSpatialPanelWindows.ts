@@ -34,7 +34,8 @@ export function useSpatialPanelWindows(composition: Composition | null, spatialP
     const drawn = [...(cell.parentElement?.querySelectorAll(".qzk-spatial-panel") ?? [])].indexOf(cell);
     // The grid draws only the panels whose sheet exists, in order: map its cell back to the page's panel.
     const index = spatialPanels.flatMap((p, i) => (datasets.some((d) => d.id === p.datasetId) ? [i] : []))[drawn];
-    if (index !== undefined) openFigureDialog({ kind: "panelCurve", key: panelRangeKey(spatialPanels[index], index), index });
+    // a statistics panel has no curve popup
+    if (index !== undefined && !spatialPanels[index].stat) openFigureDialog({ kind: "panelCurve", key: panelRangeKey(spatialPanels[index], index), index });
   }, [spatialPanels, datasets]);
   return useMemo(() => (windowed ? { ...windowed, onDoubleClick } : null), [windowed, onDoubleClick]);
 }

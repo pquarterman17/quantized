@@ -123,7 +123,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   // kept, so the row is not "unresolved", but Recover is how to pick that sheet.
   const sheetNotes = entry.figure.curve_sheet_notes?.length ?? 0;
   // `.opju` curves left out (sheet not proven / not imported): Recover names each.
-  const leftOut = entry.figure.curve_sheet_omitted?.length ?? 0;
+  const leftOut = entry.figure.stat_layer ? 0 : (entry.figure.curve_sheet_omitted?.length ?? 0); // a violin panel draws its layer
   const needsReview = sourceResolution.unresolved.length + sheetNotes + leftOut;
   const title = (page ? `${page.name}: a page of ${page.layers} layers; opening it opens them all. ` : "") + (resolved
     ? `${entry.stem} — restore axis ranges (${n} curve${plural(n)}); ${fidelityText}`

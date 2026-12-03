@@ -17500,7 +17500,14 @@
             "type": "integer"
           },
           "figure": {
-            "$ref": "#/components/schemas/FigureRequest"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hide_x": {
             "default": false,
@@ -17576,6 +17583,16 @@
             "title": "Row Span",
             "type": "integer"
           },
+          "stat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatplotFigureRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "anyOf": [
               {
@@ -17589,7 +17606,6 @@
           }
         },
         "required": [
-          "figure",
           "row",
           "col"
         ],
