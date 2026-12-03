@@ -46,7 +46,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";
-import type { ColormapName } from "../../lib/colormap";
+import type { CmapSpec } from "../../lib/colormap";
 import { observeResizePaint } from "../../lib/frameCoalesce";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
@@ -64,7 +64,7 @@ export interface MapPaintArgs {
    *  under, so two open maps on different datasets cannot report over each
    *  other. */
   dsId: string | null;
-  cmap: ColormapName;
+  cmap: CmapSpec;
   logZ: boolean;
   colorLimits: HalfLim | null;
   /** The app-wide peak table; drawn only when it belongs to THIS map's

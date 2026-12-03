@@ -4,11 +4,11 @@
 // up-scale instead of nx·ny rects. NaN cells (outside the data hull) are
 // transparent (gaps), matching uPlot's null = gap for 1-D.
 
-import { COLORMAPS, type ColormapName, normalize, sampleColormap } from "../../lib/colormap";
+import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
+import { stopsOf } from "../../lib/mapPageView";
 import { computeContours, contourLevels, type LevelScale, ringToCanvas } from "../../lib/contour";
 import { fitAspectRect, shouldLockAspect } from "../../lib/mapAspect";
 import type { MapPayload } from "../../lib/mapdataFetch";
-import { niceTicks } from "../../lib/niceTicks";
 import type { RsmPeak } from "../../lib/types";
 import { drawColorbar, fmt } from "./mapColorbar";
 import type { CellLabelPaint } from "../../lib/cellLabelsNative";
@@ -16,6 +16,8 @@ import { drawCellLabels } from "./mapCellLabels";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import { drawMapScaleBar } from "./mapScaleBarDraw";
 import { withUnit } from "../../lib/unitDisplay";
+import { contrastTextColor } from "../../lib/cellLabels";
+import { axisTicks, drawPageNotes, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
 
 // Homed here, NOT in lib/mapView.ts: this is a RENDERER decision, and
 // lib/mapView.ts is eagerly reachable (lib/workspaceSerialize.ts) while this
@@ -129,16 +131,13 @@ export function hitTest(p: MapPayload, w: number, h: number, px: number, py: num
   const rect = plotRect(p, w, h);
   if (px < rect.x || px > rect.x + rect.w || py < rect.y || py > rect.y + rect.h) return null;
   const { xAxis, yAxis, zGrid } = p;
-  const xmin = xAxis[0];
-  const xmax = xAxis[xAxis.length - 1];
-  const ymin = yAxis[0];
-  const ymax = yAxis[yAxis.length - 1];
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
   const fx = (px - rect.x) / rect.w;
   const fy = (py - rect.y) / rect.h;
   const x = xmin + fx * (xmax - xmin);
   const y = ymax - fy * (ymax - ymin); // screen y is top-down; data y is bottom-up
-  const i = Math.max(0, Math.min(xAxis.length - 1, Math.round(fx * (xAxis.length - 1))));
-  const j = Math.max(0, Math.min(yAxis.length - 1, Math.round((1 - fy) * (yAxis.length - 1))));
+  const i = nearestIndex(xAxis, x);
+  const j = nearestIndex(yAxis, y);
   return { x, y, z: zGrid[j]?.[i] ?? null };
 }
 
@@ -151,11 +150,7 @@ export function hitTest(p: MapPayload, w: number, h: number, px: number, py: num
  *  off the edge of the data. */
 export function dataToPx(p: MapPayload, w: number, h: number, x: number, y: number): [number, number] | null {
   const rect = plotRect(p, w, h);
-  const { xAxis, yAxis } = p;
-  const xmin = xAxis[0];
-  const xmax = xAxis[xAxis.length - 1];
-  const ymin = yAxis[0];
-  const ymax = yAxis[yAxis.length - 1];
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
   if (xmin == null || xmax == null || ymin == null || ymax == null) return null;
   if (x < Math.min(xmin, xmax) || x > Math.max(xmin, xmax)) return null;
   if (y < Math.min(ymin, ymax) || y > Math.max(ymin, ymax)) return null;
@@ -207,11 +202,11 @@ export function buildHeatmapImage(
   lo: number,
   hi: number,
   logZ: boolean,
-  cmap: ColormapName,
+  cmap: CmapSpec,
 ): { data: Uint8ClampedArray; width: number; height: number } {
   const nx = p.xAxis.length;
   const ny = p.yAxis.length;
-  const stops = COLORMAPS[cmap];
+  const stops = stopsOf(cmap);
   const data = new Uint8ClampedArray(nx * ny * 4);
   for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx; i++) {
@@ -236,7 +231,7 @@ export function draw(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
   p: MapPayload | null,
-  cmap: ColormapName,
+  cmap: CmapSpec,
   logZ: boolean,
   peaks: RsmPeak[] | null = null,
   smooth = true,
@@ -303,13 +298,14 @@ export function draw(
       // Each texel CENTRED on its axis value (`zGrid[j][i]` sits at
       // `(xAxis[i], yAxis[j])`, as the ticks, readout, contours and export
       // place it): the image overhangs the frame by half a cell, clipped.
-      const cw = nx > 1 ? rect.w / (nx - 1) : 0;
-      const ch = ny > 1 ? rect.h / (ny - 1) : 0;
+      const box = imageBox(p, rect); // a page's frame can mirror either direction
       ctx.save();
       ctx.beginPath();
       ctx.rect(rect.x, rect.y, rect.w, rect.h);
       ctx.clip();
-      ctx.drawImage(off, rect.x - cw / 2, rect.y - ch / 2, rect.w + cw, rect.h + ch);
+      ctx.translate(box.flipX ? 2 * box.x + box.w : 0, box.flipY ? 2 * box.y + box.h : 0);
+      ctx.scale(box.flipX ? -1 : 1, box.flipY ? -1 : 1);
+      ctx.drawImage(off, box.x, box.y, box.w, box.h);
       ctx.restore();
     }
   }
@@ -322,6 +318,13 @@ export function draw(
   if (cellLabels && lo != null && hi != null && hi > lo) drawCellLabels(ctx, p, rect, cellLabels, lo, hi, logZ, cmap);
   if (contour?.on) drawContours(ctx, p, rect, contour, ink);
   drawAxes(ctx, p, rect, ink, muted);
+  drawPageNotes(ctx, p, rect, (x, y) => {
+    const v = p.zGrid[nearestIndex(p.yAxis, y)]?.[nearestIndex(p.xAxis, x)];
+    const t = v == null || lo == null || hi == null ? null : normalize(v, lo, hi, logZ);
+    if (t == null) return ink;
+    const [r, g, b] = sampleColormap(stopsOf(cmap), t);
+    return contrastTextColor(r, g, b);
+  });
   drawColorbar(ctx, p, rect, W - MARGIN.right + 16, cmap, lo, hi, logZ, ink, muted);
   if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks, ink);
   if (scaleBar) drawMapScaleBar(ctx, p, rect, scaleBar);
@@ -431,17 +434,14 @@ function drawAxes(
   ink: string,
   muted: string,
 ) {
-  const xmin = p.xAxis[0];
-  const xmax = p.xAxis[p.xAxis.length - 1];
-  const ymin = p.yAxis[0];
-  const ymax = p.yAxis[p.yAxis.length - 1];
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.font = "10px 'JetBrains Mono', monospace";
   // Nice round ticks (60, 60.5, 61 …) positioned at their value's fraction.
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  for (const v of niceTicks(xmin, xmax)) {
+  for (const v of axisTicks(p, 0, xmin, xmax)) {
     const sx = rect.x + ((v - xmin) / (xmax - xmin)) * rect.w;
     ctx.beginPath();
     ctx.moveTo(sx, rect.y + rect.h);
@@ -451,7 +451,7 @@ function drawAxes(
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  for (const v of niceTicks(ymin, ymax)) {
+  for (const v of axisTicks(p, 1, ymin, ymax)) {
     const sy = rect.y + rect.h - ((v - ymin) / (ymax - ymin)) * rect.h;
     ctx.beginPath();
     ctx.moveTo(rect.x - 4, sy);

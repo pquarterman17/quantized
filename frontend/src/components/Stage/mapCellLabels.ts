@@ -7,7 +7,8 @@
 // (`calc/figure_cell_labels.py`).
 import { cellLabelFits, contrastTextColor, formatCellValue } from "../../lib/cellLabels";
 import { type CellLabelPaint, nativeCellSpots } from "../../lib/cellLabelsNative";
-import { COLORMAPS, type ColormapName, normalize, sampleColormap } from "../../lib/colormap";
+import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
+import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 
 export const CELL_LABEL_FONT_PX = 10;
@@ -20,7 +21,7 @@ export function drawCellLabels(
   lo: number,
   hi: number,
   logZ: boolean,
-  cmap: ColormapName,
+  cmap: CmapSpec,
 ): void {
   const nx = p.xAxis.length;
   const ny = p.yAxis.length;
@@ -33,7 +34,7 @@ export function drawCellLabels(
   const cw = rect.w / (nx - 1);
   const ch = rect.h / (ny - 1);
   if (cw < CELL_LABEL_FONT_PX || ch < CELL_LABEL_FONT_PX * 1.2) return; // no label could fit: skip the sweep
-  const stops = COLORMAPS[cmap];
+  const stops = stopsOf(cmap);
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
@@ -66,7 +67,7 @@ function drawNativeLabels(
   lo: number,
   hi: number,
   logZ: boolean,
-  cmap: ColormapName,
+  cmap: CmapSpec,
   native: NonNullable<CellLabelPaint["native"]>,
 ): void {
   const x0 = p.xAxis[0];
@@ -75,7 +76,7 @@ function drawNativeLabels(
   const y1 = p.yAxis[p.yAxis.length - 1];
   const spots = nativeCellSpots(native, [x0, x1, y0, y1], [rect.w, rect.h], opts, CELL_LABEL_FONT_PX);
   if (!spots.length) return;
-  const stops = COLORMAPS[cmap];
+  const stops = stopsOf(cmap);
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);

@@ -25,7 +25,7 @@
 import type { CellLabelOptions } from "../../lib/cellLabels";
 import type { NativeCellGrid } from "../../lib/cellLabelsNative";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
-import type { ColormapName } from "../../lib/colormap";
+import type { ColormapName, RGB } from "../../lib/colormap";
 import { exportMapFigure, type MapFigureSpec } from "../../lib/api/mapFigure";
 import { shouldLockAspect } from "../../lib/mapAspect";
 import type { CutSpace } from "../../lib/mapcuts";
@@ -46,6 +46,18 @@ import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants"
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
 
+/** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
+function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined): NonNullable<MapFigureSpec["page"]> {
+  const hex = (c: number) => c.toString(16).padStart(2, "0");
+  return {
+    ...(page.frame ? { frame: [...page.frame] } : {}),
+    ...(page.steps[0] !== null ? { x_step: page.steps[0] } : {}),
+    ...(page.steps[1] !== null ? { y_step: page.steps[1] } : {}),
+    ...(palette ? { palette: palette.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`) } : {}),
+    notes: page.notes,
+  };
+}
+
 const MPL_CMAP: Record<ColormapName, string> = {
   viridis: "viridis",
   magma: "magma",
@@ -55,6 +67,8 @@ const MPL_CMAP: Record<ColormapName, string> = {
 
 export interface MapExportView {
   cmap: ColormapName;
+  /** An imported Origin page's own colour scale (stops), which `cmap` then stands behind (`lib/mapPageView.ts`). */
+  palette?: readonly RGB[];
   logZ: boolean;
   /** A null side is auto for that side (half-open, `lib/axisLim.ts`). */
   colorLimits: readonly [number | null, number | null] | null;
@@ -195,6 +209,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(marks?.labels.length ? { labels: marks.labels } : {}),
+    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, view.palette) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.

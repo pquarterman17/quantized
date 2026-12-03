@@ -58,9 +58,11 @@ const RDBU: RGB[] = [
 
 export const COLORMAPS = { viridis: VIRIDIS, magma: MAGMA, gray: GRAY, rdbu: RDBU } as const;
 export type ColormapName = keyof typeof COLORMAPS;
+/** A named colormap, or an explicit list of evenly spaced stops (an imported Origin page's own colour scale, `lib/mapPageView.ts`). */
+export type CmapSpec = ColormapName | readonly RGB[];
 
 /** Sample a colormap at t in [0,1] (clamped) -> [r,g,b]. */
-export function sampleColormap(stops: RGB[], t: number): RGB {
+export function sampleColormap(stops: readonly RGB[], t: number): RGB {
   if (!Number.isFinite(t)) return stops[0];
   const x = t <= 0 ? 0 : t >= 1 ? 1 : t;
   const span = stops.length - 1;
