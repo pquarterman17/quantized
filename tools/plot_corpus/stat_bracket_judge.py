@@ -20,6 +20,7 @@ exits 1 if a centre is wrong or an end is beyond 0.12.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -41,9 +42,44 @@ KEYS = (
 )
 
 
+STAR = re.compile(r"^(\*{1,4}|n\.?s\.?)$")
+STAR_REACH = 0.1  # a star belongs to the bracket whose centre it stands within this of (slots)
+
+
+def lone_brackets(fig: dict) -> tuple[int, int, int]:
+    """``(brackets, stars, lone)`` of a page (identical objects once): each bracket (visible ones,
+    as imported) takes the nearest unused star note whose x is within ``STAR_REACH`` of its
+    centre; a bracket that takes none is alone (Origin's own page may leave one without a note)."""
+    # Origin stacks identical objects on one another (an object copied in place): one drawn
+    # bracket / star, so identical ones count once
+    each = {
+        (round(b["x1"], 3), round(b["x2"], 3), round(b["bar"], 3), round(b["y1"], 3)): b
+        for b in fig.get("stat_brackets") or []
+    }
+    brackets = sorted(each.values(), key=lambda b: b["x1"] + b["x2"])
+    stars = sorted(
+        {
+            (round(m["x"], 3), round(m["y"], 3)): m["x"]
+            for m in fig.get("annotation_marks") or []
+            if m.get("anchor") and STAR.match(m["text"])
+        }.values()
+    )
+    free = sorted(stars)
+    lone = 0
+    for b in brackets:
+        c = (b["x1"] + b["x2"]) / 2
+        near = [x for x in free if abs(x - c) <= STAR_REACH]
+        if near:
+            free.remove(min(near, key=lambda x: abs(x - c)))
+        else:
+            lone += 1
+    return len(brackets), len(stars), lone
+
+
 def judge(oracle: dict, public: Path) -> tuple[Counter[str], list[str]]:
     tally: Counter[str] = Counter()
     off: list[str] = []
+    table: list[str] = []
     for key in KEYS:
         path = public / key
         entry = oracle.get("public/" + key)
@@ -63,6 +99,9 @@ def judge(oracle: dict, public: Path) -> tuple[Counter[str], list[str]]:
             texts = [str(book["column_comments"].get(c["y"], "")) for c in fig["curves"]]
             centres = group_positions(texts)
             tally["pages"] += 1
+            nb, ns, lone = lone_brackets(fig)
+            tally["brackets without a star"] += lone
+            table.append(f"{fig['name']:10s} brackets {nb:3d}  stars {ns:3d}  lone {lone:3d}")
             for x in read_brackets(b, *span) if span else []:
                 if x["hidden"]:
                     tally["hidden (not drawn)"] += 1
@@ -79,6 +118,7 @@ def judge(oracle: dict, public: Path) -> tuple[Counter[str], list[str]]:
                     if gap > 0.06:
                         page = fig["name"]
                         off.append(f"{page} {x['name']} end {end:.3f} is {gap:.3f} from a box")
+    off += ["table " + t for t in table]
     return tally, off
 
 

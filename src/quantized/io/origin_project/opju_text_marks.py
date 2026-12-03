@@ -18,8 +18,9 @@ condition the oracle did not confirm leaves the object unplaced (it stays a list
   and a legend); a note must have one and a rotation of 0 (the box is the unrotated text). The old
   rule that refused a legend wider than half the frame is gone: it guarded a legend whose stored
   width was not the drawn one, which was an anchor-7 legend (its field is the RIGHT edge);
-- the point must lie inside the layer's frame (0 to 1 on both axes) and the box must end inside it:
-  an object outside the frame is not drawn here;
+- the point must lie inside the layer's frame (0 to 1 on both axes) and the box must end inside it
+  (to ``_MARGIN``): an object outside the frame is not drawn here. A centred note may overhang the
+  frame by up to ``OVERHANG`` of it (F-464): Origin draws it unclipped, and so do we;
 - a page note that no frame holds is handed up by ``page_candidate`` (F-366) to the page pass
   (``opju_page_notes``), which pins it to the nearest panel.
 
@@ -34,12 +35,18 @@ from collections.abc import Sequence
 from quantized.io.origin_project.annotation_marks import frac_to_data
 from quantized.io.origin_project.opju_text_records import TextRecord
 
-__all__ = ["Geometry", "framed_mark", "framed_position", "page_candidate"]
+__all__ = ["OVERHANG", "Geometry", "framed_mark", "framed_position", "page_candidate"]
 
 # the layer's (x_from, x_to, y_from, y_to), its X and Y log flags, and its frame in page units
 Geometry = tuple[tuple[float, float, float, float], bool, bool, Sequence[int] | None]
 
 _MARGIN = 1.02  # the box may end this far past the frame (rounding of the stored size)
+# A CENTRED note (anchor 4 or 6, a significance star) whose point lies inside the frame may hang
+# over its edge: Origin draws it unclipped. Read off the corpus (F-464): of the 173 centred notes
+# of `Significance_boxplot.opju` 10 overhang, by 0.0238 to 0.0289 of the frame (the top edge, a
+# star over a bar that reaches the top). 0.04 leaves room for a taller font and still refuses a
+# note whose box is mostly outside.
+OVERHANG = 0.04
 # Origin's anchor -> which point of the box the field is, as the census of F-441 measured it on
 # 2,973 objects: 1 and 0 (with a left ``halign``) the top-left, 4 the top-centre, 6 the
 # bottom-centre (3 bottom-left, 5 centre, 7 top-right, 9 bottom-right, and the centre for 0 with a
@@ -105,7 +112,8 @@ def _place(
     wf, hf = size[0] / width, size[1] / height
     x0, x1 = (a, a + wf) if kind == "tl" else (a - wf / 2, a + wf / 2)
     y0, y1 = (b_ - hf, b_) if kind == "bc" else (b_, b_ + hf)
-    if min(x0, y0) < 1 - _MARGIN or max(x1, y1) > _MARGIN:
+    limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN
+    if min(x0, y0) < 1 - limit or max(x1, y1) > limit:
         return None
     return (*frac_to_data(a, b_, *axes, x_log, y_log), kind)
 
