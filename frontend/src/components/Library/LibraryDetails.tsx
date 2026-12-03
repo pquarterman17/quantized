@@ -101,7 +101,6 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   const rowSelected = (row: LibraryDetailsRow): boolean =>
     isSelected(row.node, selectedIdSet, selection) && !paged.pages.get(row.node.key)?.expanded;
   const nestedKeys = useMemo(() => new Set([...paged.layers.values()].flatMap((l) => l.map((r) => r.node.key))), [paged]);
-  const colSpan = columns.length + (searching ? 1 : 0);
 
   // Roving tabindex (plan follow-up 4a): exactly ONE row is in the Tab order
   // at a time — the last-focused row, else the current-item row, else the
@@ -327,10 +326,13 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
           />
           <tbody>
             {/* E-c3: leading spacer — see useListVirtualization's header.
+             *  ONE cell: spanning every column counted the ones a narrow panel
+             *  hides (display: none), and the fixed layout then gave each of 8
+             *  columns 31 px of a 245 px table.
              *  aria-hidden keeps it out of getAllByRole("row") the same way
              *  it's kept out of a screen reader's row count. */}
             {virt.padTop > 0 && (
-              <tr aria-hidden="true" style={{ height: virt.padTop }}><td colSpan={colSpan} /></tr>
+              <tr aria-hidden="true" style={{ height: virt.padTop }}><td /></tr>
             )}
             {rendered.map((row, i) => (
               <DetailsRow
@@ -355,7 +357,7 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
               />
             ))}
             {virt.padBottom > 0 && (
-              <tr aria-hidden="true" style={{ height: virt.padBottom }}><td colSpan={colSpan} /></tr>
+              <tr aria-hidden="true" style={{ height: virt.padBottom }}><td /></tr>
             )}
           </tbody>
         </table>

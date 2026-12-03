@@ -96,12 +96,13 @@ function ArtifactPreview({ node }: { node: LibraryNode }) {
 }
 
 /** A page tile shows the picture Origin saved inside the page when there is one: layer 1's data plot alone would
- *  stand for a 12-layer window. Without one it falls back to layer 1's own preview. No plot is generated here. */
+ *  stand for a 12-layer window. The whole page shows (a crop would cut panels off). Without one it falls back to
+ *  layer 1's own preview. No plot is generated here. */
 function SavedPagePreview({ node, src }: { node: Extract<LibraryNode, { kind: "origin-figure" }>; src: string }) {
   const saved = node.entity.figure.saved_preview;
   return (
     <div className="qzk-tile-placeholder qzk-artifact-preview is-ready">
-      <img className="qzk-tile-thumb" src={src} width={saved?.width} height={saved?.height} alt={`Saved Origin preview of ${node.name}`} decoding="async" />
+      <img className="qzk-tile-thumb" style={{ position: "absolute", inset: 0, objectFit: "contain" }} src={src} width={saved?.width} height={saved?.height} alt={`Saved Origin preview of ${node.name}`} decoding="async" />
       <span className="qzk-preview-badge" aria-hidden="true">{libraryNodeLabel(node)}</span>
     </div>
   );
