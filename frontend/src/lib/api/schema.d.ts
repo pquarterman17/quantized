@@ -14946,6 +14946,24 @@ export interface components {
             title?: string | null;
         };
         /**
+         * PageStar
+         * @description One of an Origin page's significance marks, on the box axis (box k at ``x = k``; the client
+         *     has already checked it still belongs to the drawn boxes, ``calc.figure_stat_page_marks``).
+         */
+        PageStar: {
+            /**
+             * Anchor
+             * @enum {string}
+             */
+            anchor: "tc" | "bc";
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
          * PairedOptions
          * @description ``kind="paired"`` (``data = [before, after]``): ``ci`` adds each side's mean and 95 % CI;
          *     ``direction`` colours each subject's line up / down / same, with ``direction_colors`` (one
@@ -18471,6 +18489,8 @@ export interface components {
             /** Caveat */
             caveat?: string | null;
             cdf?: components["schemas"]["CdfOptions"] | null;
+            /** Color Legend */
+            color_legend?: string[] | null;
             /** Color Levels */
             color_levels?: (number | null)[] | null;
             comparisons?: components["schemas"]["ComparisonMarks"] | null;
@@ -18512,7 +18532,11 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: string[] | null;
+            /** Legend Loc */
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
+            /** Page Stars */
+            page_stars?: components["schemas"]["PageStar"][] | null;
             /** Palette */
             palette?: string[] | null;
             /** Point Row Indices */

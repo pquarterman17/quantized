@@ -286,7 +286,7 @@ def _fig(figs: list[dict[str, Any]], name: str) -> dict[str, Any]:
 def test_realdata_box_layers_decode_to_origin(corpus_dir: Path) -> None:
     """COM ``layer.x/y.from/to`` and per-plot ``GetPlotType()`` 206 / ``xof``
     ``_A``: ``Boxplot_vegC`` Graph1 boxes A..E on 0.5..5.5 x 0..425;
-    ``OverallError`` Graph6 boxes A, B on 0.5..3.5 x -0.5..5."""
+    ``OverallError`` Graph6 boxes A, B, C (C is a Z column) on 0.5..3.5 x -0.5..5."""
     rel = (
         "origin/public/joyrajbanshi91_India-Land-Use/figure_code/supplementary/"
         "Supplemetary_Fig_6/Boxplot_vegC.opju"
@@ -299,7 +299,9 @@ def test_realdata_box_layers_decode_to_origin(corpus_dir: Path) -> None:
     rel = "origin/public/he-xiaolin_Online-perceived-risk-study/Fig4_ExtFig9/OverallError.opju"
     g = _fig(_figures(_path(corpus_dir, rel)), "Graph6")
     assert (g["x_from"], g["x_to"], g["y_from"], g["y_to"]) == (0.5, 3.5, -0.5, 5.0)
-    assert [(c["y"], c["plotType"]) for c in g["curves"]] == [("A", "box"), ("B", "box")]
+    assert [(c["y"], c["plotType"]) for c in g["curves"]] == [
+        ("A", "box"), ("B", "box"), ("C", "box"),
+    ]
 
 
 @pytest.mark.realdata

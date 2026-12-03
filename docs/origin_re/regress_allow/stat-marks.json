@@ -1,0 +1,31 @@
+{
+  "public:he-xiaolin_Online-perceived-risk-study/Fig4_ExtFig9/OverallError.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Y=C",
+      "reason": "column C of Book1 / Book1A / Book1AA / Book1AAA is designated Z (record code 5 with marker 20 61, ledger F-030: LabTalk type 6 stores 5) and Origin plots it as the third box of Graph6 to Graph9: the COM plot list (curve_style_oracle) names [Book1]Sheet1!A, B and C, plot type 206, x_dataset _A, on all four pages. The id table now keeps Z ids apart and a box-family token resolves one; the other 10 Z columns of 5 files (WksDifferentDiagramAssoc x2, cleaned_data, likelihood_profile, designations) gain no curve"
+    }
+  ],
+  "public:TJCSGAO_origin-publication-figures/assets/opju/fig04_box_raw_penguins.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Y=A",
+      "reason": "Graph9 plots the book's X column A (Adelie) as its first box: the COM plot list names [Book2]Sheet1!A, B and C, plot type 206, x_dataset _A. The record's X field is not written (elided), so the curve was left out as stat_plot_x_not_decoded; a 206 plot of an X or Z column with no written X field is now row-less, as the same page's B and C (X id 0) already are"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Y=A",
+      "reason": "the same curve: no longer left out (stat_plot_x_not_decoded), drawn as the box COM lists"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "Graph9's only left-out curve (column A, stat_plot_x_not_decoded) is drawn now, so its curves_left_out note goes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "the project's only curves_left_out was Graph9's column A, drawn now"
+    }
+  ]
+}

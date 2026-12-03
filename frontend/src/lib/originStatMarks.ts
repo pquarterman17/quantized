@@ -1,0 +1,74 @@
+// The page's colour legend, significance stars and X-column box of an Origin box / violin / strip page as Stat Stage picks
+// (`StatPicks.dist2Extra`, F-420 to F-429). Pure; `statAxisSeed` calls it.
+//
+//  - The legend entries ride only on a page that groups by Comments (`stat_group_row`), with their BINDING: an entry names columns, so
+//    each plotted channel is saved with the entry (its place in its run of equal comments) it belonged to at import. The stage colours a
+//    box by its column's own entry and draws the legend only while every drawn column is bound (`statLiveText`).
+//  - The stars ride only where the importer proved the axis range (`stat_boxes_at_k`), each with its binding: the dataset the page
+//    was imported on and the channel of every curve in order. A curve whose column is not in the dataset (or two on one column)
+//    refuses the whole set: a binding with a hole proves nothing.
+//  - The X column as a box rides with the dataset and the plotted columns it stood between.
+import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
+import type { OriginFigure } from "./originFigureTypes";
+import type { Dataset } from "./types";
+
+type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k">;
+
+interface Cols {
+  meta: Record<string, unknown>;
+  letters: string[];
+  xName: string;
+  /** Every curve's channel in order (-1: the sheet's X column), or null when a curve is off this dataset or a column repeats. */
+  chs: number[] | null;
+}
+
+function columnsOf(fig: MarksFig, ds: Dataset): Cols {
+  const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
+  const letters = Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(String) : [];
+  const xName = String(meta.x_column_name ?? "");
+  const curves = fig.curves ?? [];
+  const known = curves.every((c) => (xName !== "" && c.y === xName) || letters.includes(c.y)); // a hole proves nothing
+  const chs = curves.map((c) => (xName !== "" && c.y === xName ? -1 : letters.indexOf(c.y)));
+  return { meta, letters, xName, chs: known && new Set(chs).size === chs.length ? chs : null };
+}
+
+function starSet(fig: MarksFig, ds: Dataset, chs: number[] | null): StarSet | undefined {
+  if (!fig.stat_boxes_at_k || !chs) return undefined;
+  const notes = (fig.annotation_marks ?? []).flatMap((m) =>
+    m.anchor && STAR_TEXT.test(m.text) ? [{ x: m.x, y: m.y, text: m.text, anchor: m.anchor }] : []);
+  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes });
+}
+
+/** Each curve's entry: its place in its run of equal comments, when every run has exactly as many columns as the page has entries. */
+function legendBind(fig: MarksFig, ds: Dataset, c: Cols, labels: string[] | undefined): LegendBind | undefined {
+  const comments = (c.meta.column_comments ?? {}) as Record<string, unknown>;
+  const texts = (fig.curves ?? []).map((cv) => String(comments[cv.y] ?? ""));
+  if (!labels || !c.chs || texts.length === 0 || texts.some((t) => t === "")) return undefined;
+  let start = 0;
+  const levels = texts.map((t, i) => {
+    if (i > 0 && t !== texts[i - 1]) start = i;
+    return i - start;
+  });
+  const whole = levels.length % labels.length === 0 && levels.every((l, i) => l === i % labels.length);
+  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels }, labels) : undefined;
+}
+
+/** The sheet's X column drawn as one of the page's boxes (Origin plots column A of a sheet as the first box; the Y list cannot hold it):
+ *  its place and the plotted columns around it, only when every other curve is a column of this dataset and X is the default. */
+function xBox(fig: MarksFig, ds: Dataset, c: Cols): XBox | undefined {
+  const curves = fig.curves ?? [];
+  const at = c.xName === "" ? -1 : curves.findIndex((cv) => cv.y === c.xName);
+  const own = curves.every((cv) => cv.x === "" || cv.x === c.xName);
+  const others = curves.filter((_, i) => i !== at).map((cv) => c.letters.indexOf(cv.y));
+  if (at < 0 || !own || others.some((o) => o < 0) || new Set(curves.map((cv) => cv.y)).size !== curves.length) return undefined;
+  return cleanXBox({ ds: ds.id, x: c.xName, at, left: curves[at - 1]?.y ?? null, right: curves[at + 1]?.y ?? null });
+}
+
+export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: string[]; legendBind?: LegendBind; stars?: StarSet; xBox?: XBox } {
+  const c = columnsOf(fig, ds);
+  const legendLabels = fig.stat_group_row ? cleanLegendLabels(fig.legend_labels) : undefined;
+  const bind = legendBind(fig, ds, c, legendLabels);
+  const stars = starSet(fig, ds, c.chs);
+  const x = xBox(fig, ds, c);
+  return { ...(legendLabels && bind ? { legendLabels, legendBind: bind } : {}), ...(stars ? { stars } : {}), ...(x ? { xBox: x } : {}) };
+}

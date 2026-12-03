@@ -44,12 +44,9 @@ from collections import defaultdict
 from collections.abc import Mapping
 
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record
+from quantized.io.origin_project.opju_column_records import parse_column_record
 from quantized.io.origin_project.opju_curve_token import column_id_records
-from quantized.io.origin_project.opju_figure_curves import (
-    ColumnIdTable,
-    _parse_column_record,
-    opju_pages,
-)
+from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, opju_pages
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, header_column_refs, sheet_map
 
 __all__ = ["SHEET_MARK", "record_segments", "resolve_by_segments", "sheet_map_with_segments"]
@@ -72,7 +69,7 @@ def record_segments(
             continue
         recs: list[tuple[int, int]] = []
         for off, cid, fields in column_id_records(b, start, end):  # every id form
-            parsed = _parse_column_record(b, fields - 1) or fixed_column_record(b, off)
+            parsed = parse_column_record(b, fields - 1) or fixed_column_record(b, off)
             if parsed is None or ids.get(cid) != (book, parsed[0]):
                 continue
             recs.append((off, cid))

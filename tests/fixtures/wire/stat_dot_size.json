@@ -1,0 +1,25 @@
+{
+  "note": "The screen's dot radii (px) and the plot width they are measured against; the export draws a dot whose diameter is the same fraction of the axes width (calc/figure_stat_dots.py), clamped to min_pt..max_pt.",
+  "reference_plot_px": 700,
+  "flier_radius_px": 2.5,
+  "point_radius_px": 2,
+  "min_pt": 1.5,
+  "max_pt": 8,
+  "cases": [
+    {
+      "axes_width_pt": 360,
+      "flier_pt": 2.5714285714,
+      "point_pt": 2.0571428571
+    },
+    {
+      "axes_width_pt": 100,
+      "flier_pt": 1.5,
+      "point_pt": 1.5
+    },
+    {
+      "axes_width_pt": 5000,
+      "flier_pt": 8,
+      "point_pt": 8
+    }
+  ]
+}

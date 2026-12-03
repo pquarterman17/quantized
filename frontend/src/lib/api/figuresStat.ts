@@ -94,6 +94,11 @@ export interface StatplotFigureSpec {
   // Significance brackets / compact letters, laid out (lib/statComparisons
   // `ComparisonMarks`; calc.figure_stat_comparisons draws them).
   comparisons?: ComparisonMarks | null;
+  /** An Origin box page's colour legend (entry k names colour k) and significance stars (`calc.figure_stat_page_marks`), flat panel only. */
+  color_legend?: string[] | null;
+  /** Where the colour legend stands (`legendCorner`): the corner covering fewest stars and boxes, one rule for screen and figure. */
+  legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | null;
+  page_stars?: { x: number; y: number; text: string; anchor: "tc" | "bc" }[] | null;
   // P2.6 box 1 (calc.figure_stat_marks / calc.figure_category_axis): raw
   // points, jitter width, summary marker, error bars, label options.
   points?: "all" | "outliers" | "none" | null;
