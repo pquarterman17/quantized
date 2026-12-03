@@ -166,6 +166,10 @@ class PagePanel:
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
     page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
     origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
+    # A statistics panel (an Origin violin layer, F-564): ``draw_statplot_axes``'s arguments (kind,
+    # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
+    # function the statplot figure route uses (``figure_page_panel.draw_panel``).
+    stat: Mapping[str, Any] | None = None
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:

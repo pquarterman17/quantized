@@ -41,6 +41,9 @@ def draw_panel(
     branch is handled entirely by ``calc.figure_page_facets.
     draw_facet_panel_cell`` in ``_build_page_figure``'s own loop above,
     which draws a real vector sub-grid instead of a single Axes."""
+    if p.stat is not None:
+        _draw_stat_panel(fig, ax, p, st, f)
+        return
     # Rich-text guard (GOTO #5) on every user string; see figure.py.
     series = [(safe_mathtext_label(label), y) for label, y in p.series]
     ov = dict(p.overrides or {})
@@ -101,3 +104,16 @@ def draw_panel(
     )
     if f is not None:  # before the page's band scale, which shrinks the tick labels with the titles
         fps.apply_ticks(fig, ax, p.origin_text, f)
+
+
+def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None) -> None:
+    """A statistics panel: the statplot figure's own drawing (``draw_statplot_axes``) in its
+    axes, under the page's style (text and line sizes are the page's, scaled with it)."""
+    with heavy_imports("quantized.calc.figure_statplots"):
+        from quantized.calc.figure_statplots import draw_statplot_axes
+
+    args = dict(p.stat or {})
+    draw_statplot_axes(ax, args.pop("kind"), args.pop("data"), args.pop("labels", None), st, **args)
+    if f is not None:
+        fps.apply_ticks(fig, ax, p.origin_text, f)
+
