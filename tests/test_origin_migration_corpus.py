@@ -33,7 +33,8 @@ _PROJECTS = {
     # references in Origin) holds no decodable cell, so the Library omits it.
     "Moke.opj": {
         "books": 6,
-        "lazy_books": 5,
+        # F-590: the sheets whose channels the importer moved come loaded, never as a preview
+        "lazy_books": 3,
         "actionable": 17,
         "total": 17,
         "filtered": 0,
@@ -41,7 +42,7 @@ _PROJECTS = {
     },
     "XMCD.opj": {
         "books": 171,
-        "lazy_books": 170,
+        "lazy_books": 169,  # F-590: one sheet moved, sent loaded
         # #780 (12-byte curve names, F-070): 60 more GraphT* panels bind, 166 -> 239 drawn
         # curves (COM lists 245 plots: 239 drawn + 5 hidden; Graph25 has no anchor, F-096).
         "actionable": 127,
