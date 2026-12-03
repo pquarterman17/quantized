@@ -27,12 +27,13 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
-from quantized.calc.figure import _apply_fill, _plot_kwargs, draw_series_axes
+from quantized.calc.figure import _plot_kwargs, draw_series_axes
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_bars import stacked_series
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
 from quantized.calc.figure_decor import _apply_region_shades, _split_region_shades_by_axis
 from quantized.calc.figure_errorbars import apply_error_bars
+from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_inset import apply_inset
 from quantized.calc.figure_layers import apply_layers
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots

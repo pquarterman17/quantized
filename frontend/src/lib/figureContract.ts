@@ -263,6 +263,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   svg_text_as_paths: unsupported(
     "PR #492: a per-request transport choice made by Copy Figure for its clipboard SVG (glyphs as outlines so the paste needs no installed font). Not a figure property and never stored on the document -- file exports keep editable SVG text.",
   ),
+  origin_page: derived(null, "F-530: from SeriesStyle.originPt.page at request time."),
 } satisfies FieldContractMap<FigureSpec>;
 
 export const FIGURE_FIELD_CONTRACTS = {

@@ -36,6 +36,7 @@ import {
   mergeFigureOverrides,
   type FigureOverrides,
 } from "./figureOverrides";
+import { withOriginFigure } from "./originPageScale";
 import type { PlotView } from "./plotview";
 import { canvasGroupCol } from "./plotGroupSplit";
 import { encodingSplits, windowEncoding, type FigureEncoding } from "./plotEncodingBinding";
@@ -415,10 +416,10 @@ function buildFigureSpecForView(
   // matplotlib's own styling, so it keeps the preset's line width too.
   // Item 24: per-point texts, read from the sheet's rows (lazy: the marks chunk the canvas loaded to draw them).
   const texted = marks()?.withSpecTexts(spec, st, data, textSrc, extras.liveDataset, encoding !== null, !!facetYKeys && (encoding !== null || groupCol !== null), Boolean(o.greyExcluded) && !!extras.liveDataset && dropped.size > 0) ?? spec;
-  const traced = withCanvasLineWidth(
+  const traced = withOriginFigure(withCanvasLineWidth(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
-  );
+  ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
   return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet) : traced;
 }
 
