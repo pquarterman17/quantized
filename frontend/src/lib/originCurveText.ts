@@ -11,6 +11,24 @@ const MARKER_SHAPES: ReadonlySet<string> = new Set([
   "circle", "square", "triangle", "downtriangle", "diamond", "plus", "cross", "star",
 ]);
 
+/** The dash, symbol interior and symbol colours of a decoded curve (F-430 on), as `SeriesStyle` keys.
+ *  A dash goes on a line only; the symbol keys only on a curve that draws symbols (`out.marker`),
+ *  so a line the record says has no symbols never gets an open or filled marker. */
+function originLookFields(
+  curve: Pick<OriginCurve, "style" | "lineStyle" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor">,
+  out: SeriesStyle,
+): SeriesStyle {
+  const look: SeriesStyle = {};
+  if (curve.lineStyle && curve.style !== "scatter") look.line = curve.lineStyle;
+  if (!out.marker) return look;
+  if (curve.markerFill) look.markerFill = curve.markerFill;
+  if (typeof curve.markerAlpha === "number") look.markerAlpha = curve.markerAlpha;
+  const hex = (c?: string) => (c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : undefined);
+  if (hex(curve.markerEdge)) look.markerEdge = curve.markerEdge;
+  if (hex(curve.markerFillColor)) look.markerFillColor = curve.markerFillColor;
+  return look;
+}
+
 /** Translate a decoded Origin curve's style fields into a plot SeriesStyle.
  *  "scatter" → markers, no connecting line (width 0); "line" → a solid line at
  *  the default width (set explicitly so the figure looks like Origin even if
@@ -20,7 +38,7 @@ const MARKER_SHAPES: ReadonlySet<string> = new Set([
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "plotType" | "errBand" | "histBins"> | undefined,
+  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins"> | undefined,
 ): SeriesStyle | null {
   if (!curve) return null;
   const out: SeriesStyle = {};
@@ -46,6 +64,7 @@ export function originCurveSeriesStyle(
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
     out.markerSize = curve.symbolSize;
   }
+  Object.assign(out, originLookFields(curve, out));
   if (curve.plotType === "histogram" && curve.histBins) {
     // Proven bins (F-255): edge-to-edge bars binned from the column; `bars` so every reader of the style treats it as a bar series.
     return { ...(out.color ? { color: out.color } : {}), bars: true, hist: curve.histBins };
@@ -65,7 +84,7 @@ export function originCurveSeriesStyle(
     // step_pre = Origin's "step vertical" (line.connect 8): the rise at each point's own X.
     // step_mid = "step horizontal centre" (line.connect 9): the riser at the x-midpoint (steps-mid); on a line+symbol plot (style kept) its symbols too.
     const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : curve.plotType === "step_mid" ? ("mid" as const) : ("post" as const) };
-    return { ...(curve.plotType === "step_mid" && curve.style === "line_symbol" ? out : {}), ...(out.color ? { color: out.color } : {}), width: out.width ?? 1.5, ...kind };
+    return { ...(curve.plotType === "step_mid" && curve.style === "line_symbol" ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), width: out.width ?? 1.5, ...kind };
   }
   if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {
     // Several stacked plots of one layer (io/origin_project/opju_stack_series.py): each series sits

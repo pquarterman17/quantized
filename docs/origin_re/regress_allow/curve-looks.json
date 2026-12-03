@@ -1,0 +1,49 @@
+{
+  "*": [
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle None -> 'solid'",
+      "reason": "A line plot whose dash byte (record offset 18) is 0 is stated solid (F-430). A curve without a line style takes part in the app's automatic dash cycle, so a curve Origin draws solid could be drawn dashed or dotted. COM `get %C -d`: the byte equals the read-back for 5,497 of 5,497 line plots, 1,930 of them group members with a zero."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle None -> 'dashed'",
+      "reason": "Dash 1, 3, 4, 5 or 7 of the record's dash byte (F-430) is drawn dashed; the figure used to draw it solid. COM `get %C -d` equals the byte for every non-zero dash (200 dashed curves equal over the compared plots, 0 different); PREV falcon `resaccommodation`, `fig_analysis` panel a (dashed lines in Origin's own picture) drawn dashed on screen and in both exports."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle None -> 'dotted'",
+      "reason": "Dash 2 or 6 (dot, short dot) is drawn dotted (F-430); the figure used to draw it solid. COM `get %C -d` equals the byte (27 dotted curves equal over the compared plots, 0 different); PREV falcon `fig_pipelinesimulation` (one of two black curves is dotted in Origin's picture, now dotted on screen and in Export page)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill None -> 'solid'",
+      "reason": "Symbol interior byte 0 (record offset 24) is a solid symbol (F-432): drawn filled on screen and in the export, which used to differ (uPlot white-filled circle against a filled export marker). COM Symbol/Interior equals the byte for 617 of 617 plots with shown symbols (574 solid); curve_style_compare: marker fill 600 equal, 0 different."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill None -> 'hollow'",
+      "reason": "Symbol interior byte 1 is an open symbol (F-432): drawn open on screen, in both exports and in the legend. COM Symbol/Interior equals the byte for all 27 open symbols with a read-back; PREV falcon `resaccommodation` (small open markers on the two dashed curves)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerAlpha",
+      "reason": "The symbol fill's opacity from record byte 313 in the default layout (byte 310 = 0xff, neighbours zero), 1 - byte / 255 (F-433). COM Symbol/Transparency: 15 of 15 plots in that layout (51, 128, 179, 242 read back as 20, 50, 70, 95 percent); curve_style_compare: 14 equal, 0 different."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerEdge",
+      "reason": "A line + symbol plot whose line colour (offset 362) and symbol colour (offset 306) are both explicit and differ keeps the symbol colour as the marker's edge colour and takes the line colour for the line (F-434). COM `get %C -c` equals offset 362 for 262 of 262 decodable plots; 20 ungrouped plots equal the read-back on both colours (curve_style_compare: marker edge 20 equal, 0 different); 49 members of a group hold both, their line colour equals the read-back, their edge colour is the old symbol-colour reading (the read-back is the group's)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '",
+      "reason": "The curve colour of a line + symbol plot with a different symbol colour is its LINE colour, the symbol colour moving to `markerEdge` (F-434): the same 111 curves as the markerEdge changes, one for one. COM `get %C -c` equals the new colour for every plot the read-back matches (62 of 62 ungrouped, 49 of 49 members); curve_style_compare: colour 3,186 equal, 0 different. PREV Origin's saved pictures of JV-Study, RunTime_TEP, stunnerx fig5, Trust_based, Degree of impact and the auto template, each looked at beside the screen (line and symbol colours agree)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "style 'line_symbol' -> 'line'",
+      "reason": "A line + symbol plot with symbol shape 0 and a size whose role byte is not a group member's draws no symbols (F-431): falcon `resaccommodation` plot 1 and `fig_analysis` panel c, the only two such records of the corpus. PREV Origin's saved pictures draw a plain line for both. NEG: a member's shape 0 stays a symbol plot (generated double-Y specimen draws circles)."
+    }
+  ]
+}
