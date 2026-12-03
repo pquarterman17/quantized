@@ -162,6 +162,21 @@ def decode_file(path: Path) -> dict[tuple[str, int], list[dict[str, Any]]]:
     return out
 
 
+def _same_sheet(
+    cands: list[dict[str, Any]], names: set[str], dataset: str
+) -> list[dict[str, Any]]:
+    """The curves of ``cands`` on the plot's own sheet: a curve's ``book`` is the book, or
+    ``<book>@<n>`` for its sheet n, and Origin's dataset names the sheet the same way
+    (``Cusch3vac_B@2``). Book names do not depend on case. Only when no curve is on that exact
+    sheet, any sheet of the book is taken (F-430: without the exact sheet two sheets with one
+    column name were compared crosswise)."""
+    sheet = dataset.partition("@")[2]
+    want = {(n + (f"@{sheet}" if sheet else "")).lower() for n in names}
+    exact = [c for c in cands if str(c.get("book")).lower() in want]
+    books = {n.lower() for n in names}
+    return exact or [c for c in cands if str(c.get("book")).split("@")[0].lower() in books]
+
+
 def compare_file(
     row: dict[str, Any], figs: dict[tuple[str, int], list[dict[str, Any]]]
 ) -> tuple[Counter[tuple[str, str]], list[dict[str, Any]], Counter[str]]:
@@ -190,8 +205,7 @@ def compare_file(
                 ox = parse_x_dataset(plot.get("x_dataset"))
                 if ox is not None:  # the same Y against another X is another plot
                     cands = [c for c in cands if c.get("x") in (ox, None)]
-                # a curve's "book" is the book, or "<book>@<n>" for a re-bound sheet
-                cands = [c for c in cands if str(c.get("book")).split("@")[0] in names]
+                cands = _same_sheet(cands, names, str(plot.get("dataset", "")))
                 if len(layer_figs) != 1 or len(cands) != 1:
                     skips[
                         "no unique decoded curve" if not cands else "ambiguous decoded curve"

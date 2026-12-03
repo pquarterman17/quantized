@@ -74,13 +74,12 @@ def test_dash_byte_maps_to_the_apps_three_styles(byte: int, want: str) -> None:
     assert style_fields(record(dash=byte, style=LINE))["lineStyle"] == want
 
 
-def test_zero_dash_is_solid_except_for_a_group_member() -> None:
-    """A group that increments the dash writes 0 into every member (Absorption-D3 reads back 0, 1,
-    3, 4, 7, 0 from six zero bytes): a member's zero says nothing, any other plot's is solid."""
-    assert line_style(record(dash=0, role=STANDALONE)) == "solid"
-    assert line_style(record(dash=0, role=HEAD)) == "solid"
-    assert line_style(record(dash=0, role=MEMBER)) is None
-    assert line_style(record(dash=0, role=0x10)) is None
+def test_zero_dash_is_stated_solid_for_every_plot() -> None:
+    """A group that steps its dash writes the stepped value into every member (Absorption-D3 `Cu`:
+    0, 1, 3, 4, 7, 0 in the records and in the read-back), so a member's zero is solid as well. It
+    must be stated: a curve without a line style takes part in the app's dash cycle."""
+    for role in (STANDALONE, HEAD, MEMBER, 0x10, 0x11, 0x20, 0x21):
+        assert line_style(record(dash=0, role=role)) == "solid"
     assert line_style(record(dash=3, role=MEMBER)) == "dashed"  # an explicit member dash is read
 
 

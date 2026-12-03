@@ -3,7 +3,7 @@
     {
       "kind": "line_style_changed",
       "contains": "lineStyle None -> 'solid'",
-      "reason": "A line plot whose dash byte (record offset 18) is 0 and whose role byte is not a group member's is stated solid (F-430), so the curve no longer depends on the app's default or an auto dash cycle. COM `get %C -d`: the byte equals the read-back for 3,048 of 3,048 plots in no group; curve_style_compare: dash 3,075 equal, 0 different. Drawing: unchanged (solid was the default)."
+      "reason": "A line plot whose dash byte (record offset 18) is 0 is stated solid (F-430). A curve without a line style takes part in the app's automatic dash cycle, so a curve Origin draws solid could be drawn dashed or dotted. COM `get %C -d`: the byte equals the read-back for 5,497 of 5,497 line plots, 1,930 of them group members with a zero."
     },
     {
       "kind": "line_style_changed",
