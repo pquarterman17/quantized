@@ -74,6 +74,11 @@ def imported(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
                     "head": head,
                     "report": group is r.report_books and key not in r.books,
                 }
+    for key, kinds in r.losses.items():  # the columns the import SAYS it lost, per sheet key
+        for dataset in kinds.get("undecoded", []):  # (other kinds keep the column: a caveat)
+            col = dataset.rpartition("_")[2].partition("@")[0]
+            if col not in out.get(key, {}):
+                out.setdefault(key, {})[col] = {"rows": 0, "head": [], "said": True}
     for key, meta in r.books_meta.items():
         for name, cm in meta.columns.items():
             if name in out.get(key, {}):
@@ -87,7 +92,9 @@ def imported(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
 
 
 def match_sheets(
-    sheets: list[dict[str, Any]], keys: dict[str, dict[str, dict[str, Any]]]
+    sheets: list[dict[str, Any]],
+    keys: dict[str, dict[str, dict[str, Any]]],
+    book_name: str = "",
 ) -> dict[int, str]:
     """Pair each Origin sheet with the import key holding it. The import's ``Book@N`` suffix is the
     dataset's own serial, not the sheet's position (a deleted or moved sheet shifts it), so sheets
@@ -106,7 +113,8 @@ def match_sheets(
                 if a is not None and a == b
             )
             if common:  # what a sheet HOLDS outweighs its names and row counts
-                scored.append((len(common) + same + 4 * held, -i, key, i))
+                place = 2 if key == sheet_key(book_name, i) else 0  # ties: the same position
+                scored.append((len(common) + same + 4 * held + place, -i, key, i))
     pairs: dict[int, str] = {}
     for _score, _neg, key, i in sorted(scored, reverse=True):
         if i not in pairs and key not in pairs.values():
@@ -124,7 +132,7 @@ def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list
     for book in oracle["books"]:
         name = book["book"]
         keys = {k: v for k, v in got.items() if k == name or k.startswith(name + "@")}
-        pairs = match_sheets(book["sheets"], keys)
+        pairs = match_sheets(book["sheets"], keys, name)
         for i, sheet in enumerate(book["sheets"]):
             key = pairs.get(i)
             label = sheet_key(name, i)
@@ -137,8 +145,9 @@ def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list
             report = " (report sheet)" if any(c.get("report") for c in mine.values()) else ""
             for col in sheet["columns"]:
                 have = mine.get(col["name"])
-                if have is None:
+                if have is None or have.get("said"):
                     kind = "missing, data" if col["rows"] > 0 else "missing, empty"
+                    kind += ", said" if have else ", SILENT"  # does the import name the loss?
                     kind += report
                     rows.append([rel, label, col["name"], kind, col["long_name"]])
                     continue
@@ -171,7 +180,7 @@ def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list
                         )
             names = {c["name"] for c in sheet["columns"]}
             for cname in mine:
-                if cname not in names:
+                if cname not in names and not mine[cname].get("said"):
                     rows.append([rel, label, cname, "extra", ""])
         for key in keys:
             if key not in pairs.values():
@@ -192,7 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     index: dict[str, Path] = {}
     for folder in args.oracle:
         for rel, key in json.loads((folder / "index.json").read_text("utf-8")).items():
-            index[rel] = folder / f"{key}.json"
+            path = folder / f"{key}.json"
+            if rel in index and json.loads(path.read_text("utf-8")).get("status") != "ok":
+                continue  # a later run that failed or timed out does not replace a good one
+            index[rel] = path
     jobs = []
     status: Counter[str] = Counter()
     for rel, path in sorted(index.items()):
