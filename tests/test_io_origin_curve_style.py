@@ -165,7 +165,7 @@ def test_style_fields_fail_closed_gates() -> None:
     assert "color" not in style_fields(_record(kind=2, style=0xC9, symbol_color=24))
     # Official Origin plot:=202 / record 0xca is line+symbol. The unknown
     # symbol kind remains omitted independently.
-    out = style_fields(_record(kind=9, style=0xCA, symbol_color=1))
+    out = style_fields(_record(kind=9, style=0xCA, symbol_color=1, size500=3500))
     assert out["style"] == "line_symbol" and "symbol" not in out
     assert "symbol" not in style_fields(_record(kind=9, style=0xC8, symbol_color=1))
     # a record too short to hold the line-color field decodes nothing
@@ -180,9 +180,9 @@ def test_auto_symbol_colour_follows_an_explicit_line_colour(
     """A symbol plot whose symbol colour is ``auto`` draws in its line colour
     (saved previews: 657 of 660 hue-unique predictions present, public
     UNTITLED.opju Graph3/5/6/7 black; docs/origin_re/curve_colors.md)."""
-    assert style_fields(_record(kind=2, style=style, line_color=line))["color"] == rgb
+    assert style_fields(_record(kind=2, style=style, line_color=line, size500=3500))["color"] == rgb
     # an explicit symbol colour still wins over the line colour
-    rec = _record(kind=2, style=style, symbol_color=1, line_color=line)
+    rec = _record(kind=2, style=style, symbol_color=1, line_color=line, size500=3500)
     assert style_fields(rec)["color"] == "#FF0000"
 
 
