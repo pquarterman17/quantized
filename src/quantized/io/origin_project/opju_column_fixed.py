@@ -49,6 +49,7 @@ marker the field walk anchors on. Everything else is ``None``: fail closed.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
 __all__ = [
     "DESIGNATION_CODES",
@@ -152,11 +153,28 @@ def record_name(buf: bytes, lit: bytes) -> str | None:
     return name if _NAME_RE.match(name) else None
 
 
-def fixed_column_record(b: bytes, off: int) -> tuple[str, str, int | None] | None:
+def _dotted_name(buf: bytes, lit: bytes, dotted: Collection[str]) -> str | None:
+    """The one dotted column name the record's name field can be: equal to it, or (an 11-character
+    field, Origin cuts a longer name there) its beginning. Two candidates, or none: ``None``."""
+    end = buf.find(b"\x00", 18, 30)
+    if not dotted or end <= 18 or not all(lit[18:end]) or any(buf[end:30]):
+        return None
+    try:
+        raw = buf[18:end].decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    found = [c for c in dotted if c == raw or (len(raw) == 11 and c.startswith(raw))]
+    return found[0] if len(found) == 1 else None
+
+
+def fixed_column_record(
+    b: bytes, off: int, dotted: Collection[str] = ()
+) -> tuple[str, str, int | None] | None:
     """``(short name, designation, associated id)`` of the column record
     whose first chunk is at ``off``, or ``None`` (module docstring). The
     associated id is returned for a Y column only (its X partner), as the
-    field walk does."""
+    field walk does. ``dotted``: the dotted column names of the record's book (F-511), which a
+    name this reader cannot read (cut at 11 characters, or ending in a dot) is resolved against."""
     got = record_prefix(b, off)
     if got is None:
         return None
@@ -166,7 +184,7 @@ def fixed_column_record(b: bytes, off: int) -> tuple[str, str, int | None] | Non
         return None
     if buf[37] & ~0x31 or buf[38] & 0x0E:
         return None
-    name = record_name(buf, lit)
+    name = record_name(buf, lit) or _dotted_name(buf, lit, dotted)
     if name is None:
         return None
     partner = int.from_bytes(buf[35:37], "little") if code == 0 else None

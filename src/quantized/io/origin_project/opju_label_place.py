@@ -75,7 +75,14 @@ def parse_label_record(b: bytes, p: int) -> bytes | None:
     data = rle_expand(b, p + off, length, _MAX_LABEL)
     if not data or data[-1] != 0:
         return None
-    return data[:-1]
+    # The text ends at its NUL. The record's length can also cover the next fields when they are
+    # empty (`0a 00`: tag, length 0; "Leff\r\nmm", NUL, `0a 00` sit under one length of 12), so a
+    # rest of only NUL and newline bytes is no part of the label. Any other byte after the NUL
+    # means this is not a label record.
+    nul = data.index(0)
+    if data[nul + 1 :].strip(b"\x00\x0a"):
+        return None
+    return data[:nul]
 
 
 @last_call

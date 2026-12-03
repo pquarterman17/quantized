@@ -26,7 +26,7 @@ import pytest
 from quantized.io.origin_project.opju import _bind_by_record
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_column_fixed import record_name, record_prefix
-from quantized.io.origin_project.opju_label_place import structural_label
+from quantized.io.origin_project.opju_label_place import parse_label_record, structural_label
 from quantized.io.origin_project.windows_opju import _find_label, opju_window_metadata
 from test_io_origin_figures_opju import _opju_page_header
 from test_io_origin_opju_numeric_columns import _MAGIC, _numeric_record
@@ -341,3 +341,12 @@ def test_a_link_table_book_takes_no_label_from_the_next_book() -> None:
     for book in ("Table56", "Table63"):
         if book in meta:
             assert all(not c.long_name for c in meta[book].columns.values()), book
+
+
+def test_empty_fields_under_the_same_length_are_not_part_of_the_label() -> None:
+    """``0c 0b Leff CR LF mm 00 0a 00``: the length covers the NUL and the next (empty) field."""
+    rec = bytes([0x0C, 0x0B]) + b"Leff\r\nmm\x00\x0a\x00"
+    blob = b"\x00" * 16 + _block() + b"\x01\x00\x0a" + rec + b"\x00" * 9
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == "Leff\r\nmm"
+    stray = bytes([0x0C, 0x0B]) + b"Leff\x00mm\x00\x0a\x00 "
+    assert parse_label_record(b"\x00" + stray[:-1] + b"\x00", 1) is None
