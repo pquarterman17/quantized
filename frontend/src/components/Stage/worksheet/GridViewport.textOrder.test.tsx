@@ -86,4 +86,20 @@ describe("GridViewport text-column file order (worksheet audit)", () => {
     render(grid(data, text));
     expect(headerNames()).toEqual(["x", "A", "B", "Note"]);
   });
+
+  it("places an Origin sheet's text columns from its recorded order (F-570), through the real grid", () => {
+    const data: DataStruct = {
+      time: [0, 1],
+      values: [[1, 2], [3, 4]],
+      labels: ["A", "B"],
+      units: ["", ""],
+      metadata: {
+        x_column_name: "x",
+        origin_column_names: ["Y1", "Y2"],
+        origin_column_order: ["x", "Note", "Y1", "Y2"],
+      },
+    };
+    render(grid(data, [{ shortName: "Note", rows: ["n0", "n1"] }]));
+    expect(headerNames()).toEqual(["x", "Note", "A", "B"]);
+  });
 });

@@ -82,6 +82,7 @@ ROW_INDEXED_SIDECARS = (
     "origin_text_columns",
     "origin_report_sheets",
     "origin_complex_imaginary",
+    "origin_masked_cells",
 )
 
 

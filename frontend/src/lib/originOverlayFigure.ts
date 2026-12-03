@@ -20,6 +20,7 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
+import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
 import { windowOverlay } from "./originOverlayWindow";
 import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
 import type { AxisFormat, TopAxis } from "./axisFormat";
@@ -244,6 +245,8 @@ export function buildOverlayDataset(
   topX?: TopXMap,
   /** F-480: Origin's plot range (0-based, inclusive) of every curve of the layer; rows outside it are blanked. */
   window?: { from: number; to: number },
+  /** F-550: draw no point for a masked cell. Off for a Stat page, which draws its own view of the sheet. */
+  masks = true,
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   const rightRaw = y2Figure
@@ -252,10 +255,14 @@ export function buildOverlayDataset(
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure);
   const allBound = [...main.bound, ...right.bound];
-  const stacked = assembleOverlay(allBound, figure.name || "", own);
-  if (!stacked) return stacked;
+  // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
+  const masked = masks && hasMaskedCells(allBound);
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked;
+  const assembled = assembleOverlay(allBound, figure.name || "", own);
+  if (!assembled) return assembled;
+  const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
+  if (Object.keys(hidden).length) stacked.metadata = { ...stacked.metadata, origin_masked_hidden: hidden };
   const out = window ? windowOverlay(stacked, allBound, window) : stacked;
   // Error-bar columns (#778) for BOTH layers; the right layer's indices sit
   // after the main layer's, so they shift by main.bound.length.

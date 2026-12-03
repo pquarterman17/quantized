@@ -92,6 +92,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     yKeys: view.yKeys,
     xKey: view.xKey,
     seriesOrder: view.seriesOrder,
+    errKeys: view.errKeys,
     seed: null,
     onSeedConsumed: noSeedConsumed,
     hideEmptyLevels: view.statHideEmptyLevels,

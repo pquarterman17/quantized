@@ -20,7 +20,12 @@
 static bool qz_cs_keep(string strP, string strV)
 {
 	if (strP.Find("/Global/") == 0)
-		return strV.GetLength() <= 80;
+		return strV.GetLength() <= 80 || (strP.Find("List") >= 0 && strV.GetLength() <= 600);
+	// the group's increment settings and its own colour / style lists (wave 47, group-members)
+	if (strP.Find("/Groups/All/Increment/") >= 0 && strV.GetLength() <= 300)
+		return true;
+	if (strP.Find("/Groups/All/Line/ColorListValues") >= 0 && strV.GetLength() <= 600)
+		return true;
 	if (strP.Find("/Font/") >= 0)
 		return false;
 	if (strP.Find("/Symbol/") >= 0 && strP.Find("/Centroid/") < 0)
@@ -103,4 +108,17 @@ int qz_cs_file(string gname, int il, string strFile)
 	}
 	f.Close();
 	return ip;
+}
+
+// Ungroups every plot group of layer il of graph gname IN MEMORY (the caller loaded a copy and
+// never saves it). Each member keeps the look the group gave it, so LabTalk ``get %C -c`` and the
+// format tree of the ungrouped plot then read the member's OWN drawn colour, dash, shape and size
+// (a grouped plot reports its group's). Returns 1 done, 0 refused, <0 error.
+int qz_cs_ungroup(string gname, int il)
+{
+	GraphPage gp(gname);
+	if (!gp) return -2;
+	GraphLayer gl = gp.Layers(il);
+	if (!gl) return -3;
+	return gl.UngroupPlots(-1) ? 1 : 0;
 }
