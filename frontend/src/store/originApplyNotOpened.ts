@@ -1,4 +1,4 @@
-// An Origin page that CANNOT be opened says why (F-375). A Library open of a page whose first layer is bound to no
+// An Origin page that CANNOT be opened says why. A Library open of a page whose first layer is bound to no
 // imported sheet (SOP_meas `Graph47`, `Graph46`, `fig_SOPsearchProcess`: every curve is left out because its sheet is
 // not proven, `curve_sheet_omitted`) used to do nothing at all, so the plot that was on screen before stayed there
 // looking like the page the user had asked for. This names the page, counts the curves with no proven sheet, and says

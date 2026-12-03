@@ -1,4 +1,4 @@
-// F-375: a page that cannot be opened says why, and the plot that was on screen is not touched. SOP_meas `Graph47`
+// A page that cannot be opened says why, and the plot that was on screen is not touched. SOP_meas `Graph47`
 // (18 layers, every curve left out because its sheet is not proven) did nothing at all on a Library open.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

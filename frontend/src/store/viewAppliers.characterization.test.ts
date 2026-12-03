@@ -906,7 +906,7 @@ describe("applyOriginFigure — single-layer branch", () => {
     expect(changedSince(before)).toEqual([]);
   });
 
-  it("an entry with no resolved datasetId changes NOTHING of the plot, and says so (F-375)", () => {
+  it("an entry with no resolved datasetId changes NOTHING of the plot, and says so", () => {
     useApp.setState({ originFigures: [{ ...singleLayer, datasetId: null }] });
     const before = snapshot();
     useApp.getState().applyOriginFigure("fig-single");
