@@ -237,3 +237,31 @@ def test_very_long_names_are_shortened_in_a_few_redraws(monkeypatch: pytest.Monk
     assert draws <= 14
     assert [n[0] for n in names] == ["a", "b", "c"] and all(n.endswith("…") for n in names)
     assert len(names[0]) > 8  # as long as the slot holds, not the shortest cut
+
+
+def test_long_names_with_room_below_are_broken_at_word_breaks_and_stay_whole() -> None:
+    """Origin's names wrap over two or three lines: with room under the frame the names are
+    broken at their word breaks (upright, none cut); a word wider than a slot shrinks them."""
+    from quantized.calc.figure_page_stat import fit_stat_labels, mark_stat_axes
+    from quantized.calc.figure_render import new_figure, render_scope
+
+    names = [
+        "Hyperspectral optical sensors",
+        "Multispectral / visible sensors",
+        "Radar or radar-assisted sensors",
+        "Thermal infrared sensors",
+    ]
+    with render_scope({}):
+        fig = new_figure(figsize=(6.2, 2.5), dpi=100)
+        ax = fig.add_axes((0.1, 0.4, 0.8, 0.55))
+        ax.set_xlim(0.5, 4.5)
+        ax.set_xticks(range(1, 5), names, rotation=45, ha="right")
+        mark_stat_axes(ax)
+        fit_stat_labels(fig)
+        fig.canvas.draw()
+        texts = [t.get_text() for t in ax.get_xticklabels()]
+        assert [" ".join(t.split("\n")) for t in texts] == names  # whole, nothing cut or dropped
+        assert any("\n" in t or len(t) == len(n) for t, n in zip(texts, names, strict=True))
+        assert {t.get_rotation() for t in ax.get_xticklabels()} == {0.0}
+        renderer = fig._get_renderer()
+        assert all(t.get_window_extent(renderer).y0 >= 0 for t in ax.get_xticklabels())

@@ -1,9 +1,11 @@
 """A statistics panel's category labels on an Origin page: fitted, never cut (F-565).
 
 An Origin page leaves its own room under a panel's frame, for its own (narrower, smaller) labels.
-The category names of a statistics panel ("Hyperspectral optical sensors", often with a group
-prefix) are longer than that room at our size, and the page edge cut them. They are drawn smaller,
-down to ``MIN_SCALE`` of their size, and only names still too long are cut with an ellipsis, none
+The category names of a statistics panel ("Hyperspectral optical sensors") are longer than that
+room at our size, and the page edge cut them. They are broken at their word breaks to the slot's
+width first (``figure_label_fit.wrap_to_width``, at most three lines), drawn smaller (down to the
+last of ``LABEL_SCALES``) when a word is wider than the slot, else drawn smaller on one line down
+to ``MIN_SCALE`` of their size, and only names still too long are cut with an ellipsis, none
 dropped. The generic tick thinning of ``figure_page_polish`` is not applied to a statistics axis
 (it blanks a name that touches its neighbour; the category axis has its own rule). A panel that
 already fits is not touched.
@@ -16,8 +18,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from matplotlib.font_manager import FontProperties
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_label_fit import LABEL_SCALES, wrap_to_width
 from quantized.calc.figure_page_bands import ellipsize
 
 __all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes", "scale_glyphs"]
@@ -27,6 +31,8 @@ MIN_SCALE = 0.6
 _PAD_PT = 2.0
 _STEP = 0.05
 _MIN_CHARS = 4  # the shortest a name is cut to
+_PAGE_SCALES = (*LABEL_SCALES, 0.7, 0.65, 0.6, 0.55, 0.5)  # a page tick font is large
+_SLOT_FILL = 0.94  # a wrapped line fills this much of its slot: neighbours never touch
 
 
 def mark_stat_axes(ax: Any) -> None:
@@ -63,6 +69,45 @@ def _fits(fig: Any, renderer: Any, ax: Any) -> bool:
     return _inside(fig, renderer, kept) and _apart(renderer, kept)
 
 
+def _slot_pitch_px(ax: Any, renderer: Any) -> float:
+    """One category slot's width in pixels: the axes width over the tick spacing."""
+    ticks = sorted(float(t) for t in ax.get_xticks())
+    gaps = [b - a for a, b in zip(ticks, ticks[1:], strict=False) if b - a > 1e-9]
+    lo, hi = sorted(ax.get_xlim())
+    step = min(gaps) if gaps else (hi - lo)
+    return float(ax.get_window_extent(renderer).width * step / max(hi - lo, 1e-9))
+
+
+def _wrapped(fig: Any, renderer: Any, ax: Any, every: list[str], base: list[float]) -> bool:
+    """Break the names at their word breaks to the slot's width, at the largest size of
+    ``LABEL_SCALES`` at which every name does and the whole fits the page. True when it does."""
+    pitch = _slot_pitch_px(ax, renderer)
+    ax.tick_params(axis="x", labelrotation=0)  # broken names stand upright, centred on their tick
+    for t in ax.get_xticklabels():
+        t.set_ha("center")
+    plain = [t.replace("\n", " ") for t in every]
+    size = max(base) if base else 10.0
+    for scale in _PAGE_SCALES:
+        prop = FontProperties(size=size * scale)
+
+        def width(text: str, prop: FontProperties = prop) -> float:
+            return float(renderer.get_text_width_height_descent(text, prop, False)[0])
+
+        lines = [wrap_to_width(t, width, pitch * _SLOT_FILL) if t else [""] for t in plain]
+        if any(ln is None for ln in lines):
+            continue
+        ax.set_xticklabels(["\n".join(ln) for ln in lines if ln is not None])
+        for t, b in zip(ax.get_xticklabels(), base, strict=False):
+            t.set_fontsize(b * scale)
+        fig.canvas.draw()
+        if _fits(fig, renderer, ax):
+            return True
+    ax.set_xticklabels(plain)  # no wrap fits: back to one line for the shrink and shorten steps
+    for t, b in zip(ax.get_xticklabels(), base, strict=False):
+        t.set_fontsize(b)
+    return False
+
+
 def fit_stat_labels(fig: Any) -> None:
     """Fit the x tick labels of every statistics axes of ``fig`` inside the page."""
     axes = [a for a in fig.axes if is_stat_axes(a)]
@@ -75,6 +120,10 @@ def fit_stat_labels(fig: Any) -> None:
         if not labels or _inside(fig, renderer, labels):
             continue
         base = [t.get_fontsize() for t in labels]
+        every_base = [t.get_fontsize() for t in ax.get_xticklabels()]
+        if _wrapped(fig, renderer, ax, [t.get_text() for t in ax.get_xticklabels()], every_base):
+            continue
+        labels = _labels(ax)
         scale = 1.0
         while scale > MIN_SCALE + 1e-9 and not _inside(fig, renderer, labels):
             scale = max(MIN_SCALE, scale - _STEP)
