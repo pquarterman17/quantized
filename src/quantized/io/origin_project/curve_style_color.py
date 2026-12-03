@@ -352,15 +352,15 @@ def raw_color(record: bytes) -> int | None:
 
 
 def _restyled_unset_scatter(record: bytes) -> bool:
-    """A restyled scatter record (byte 310 is not ``0xff``) whose symbol colour is the zero index.
-    Origin's read-back of the one such plot (``cleaned_data`` Graph9 ``B``) is another shape, size 0
-    and another colour than the record's, whose width is also another plot's: nothing is read from
-    it (ledger F-542)."""
-    return (
-        record[_STYLE_BYTE_OFF] == 0xC9
-        and record[_COLOR_TERM_OFF] != 0xFF
-        and struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0
-    )
+    """A restyled scatter record (byte 310 is not ``0xff``) whose symbol colour is the zero index
+    while its line colour is another, explicit one. Origin's read-back of the one such plot
+    (``cleaned_data`` Graph9 ``B``) is another shape, size 0 and another colour than the record's,
+    whose width is also another plot's: nothing is read from it (ledger F-542). A zero beside a
+    zero line colour (Hc2 data Graph27 to Graph40, black by their saved previews) is read."""
+    if record[_STYLE_BYTE_OFF] != 0xC9 or record[_COLOR_TERM_OFF] == 0xFF:
+        return False
+    line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
+    return struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0 and line not in (0, _AUTO)
 
 
 def style_fields(record: bytes) -> dict[str, str | float]:

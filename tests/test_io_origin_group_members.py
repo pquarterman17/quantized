@@ -179,6 +179,13 @@ def test_a_restyled_line_record_with_an_explicit_fill_stays_unread() -> None:
     assert "color" not in style_fields(bytes(rec))
 
 
+def test_a_restyled_scatter_with_a_zero_symbol_beside_a_zero_line_is_black() -> None:
+    """Hc2 data Graph27 to Graph40: a restyled scatter whose colours are both the zero index is
+    black by the saved previews; only a zero beside an EXPLICIT other line colour is withheld."""
+    rec = record(style=SCATTER, kind=1, role=0, symbol_color=0, line_color=0, term=0x1E)
+    assert style_fields(rec)["color"] == "#000000"
+
+
 def test_a_restyled_scatter_with_an_unset_symbol_colour_is_not_read() -> None:
     """``cleaned_data`` Graph9 ``B``: Origin's read-back has another shape, size 0 and another
     colour than its record; only the plot type is stated."""
