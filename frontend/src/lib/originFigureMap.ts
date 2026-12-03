@@ -13,7 +13,7 @@
 // workshop with Origin's A, B, C columns in that order (`lib/ternaryPending`).
 
 import { defaultMapKeys } from "./mapdataFetch";
-import { requestPie } from "./piePending";
+import { dropPagePie, requestPie } from "./piePending";
 import { requestTernaryPicks } from "./ternaryPending";
 import type { Dataset, OriginFigure } from "./types";
 
@@ -70,13 +70,19 @@ export function queueFigureTernary(figure: OriginFigure, ds: Dataset | undefined
  *  draws none of its curves (a pie's values are no X/Y line). */
 export function queueFigurePie(figure: OriginFigure, ds: Dataset | undefined): boolean {
   const p = figure.pie;
-  if (!p || !ds || bookOf(ds) !== p.book) return false;
+  if (!p || !ds || bookOf(ds) !== p.book) {
+    dropPagePie(); // this page is no pie: the Pie window of the page before it goes
+    return false;
+  }
   // The importer requires the sheet's own X (opju_bar_kinds._is_book_x): its X
   // column, or a text X that never became numeric (no x_column_name).
   const textX = !String(ds.data.metadata?.x_column_name ?? "") && columnIndex(ds, p.x) === null;
   const labels = textX ? -1 : columnIndex(ds, p.x);
   const values = p.y.map((l) => columnIndex(ds, l));
-  if (labels === null || values.some((v) => v === null || v < 0)) return false;
+  if (labels === null || values.some((v) => v === null || v < 0)) {
+    dropPagePie();
+    return false;
+  }
   requestPie({ datasetId: ds.id, labels, values: values as number[], hole: p.hole });
   return true;
 }

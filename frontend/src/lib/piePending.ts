@@ -5,7 +5,7 @@
 // LAZY: imported only by those two lazy modules, never by eager code (the
 // workshop opens through `ternaryPending.openAuxFigure`, already eager).
 
-import { openAuxFigure } from "./ternaryPending";
+import { closeAuxFigure, openAuxFigure } from "./ternaryPending";
 
 export interface PendingPie {
   datasetId: string;
@@ -18,11 +18,22 @@ export interface PendingPie {
 }
 
 let pending: PendingPie | null = null;
+let ofPage = false; // the Pie window was opened by an Origin page (not by hand)
 
 /** Queue `pie` and open the pie workshop. */
 export function requestPie(pie: PendingPie): void {
   pending = pie;
+  ofPage = true;
   openAuxFigure("pieOpen");
+}
+
+/** Another page is shown: a Pie window that a page opened goes with it (it would draw the NEW page's columns under the old page's
+ *  name). A window opened by hand, or a pie the user already closed, is left alone. */
+export function dropPagePie(): void {
+  if (!ofPage) return;
+  ofPage = false;
+  pending = null;
+  closeAuxFigure("pieOpen");
 }
 
 /** The pending pie for `datasetId` (consumed), else null. */
