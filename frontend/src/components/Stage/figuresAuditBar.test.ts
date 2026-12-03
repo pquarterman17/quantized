@@ -32,6 +32,11 @@ describe("Column / Bar from a Sample,Value,SD table (#8)", () => {
     expect(barSeriesChannels([0, 1, 2], 0, [2, null], bar.errorRoles)).toEqual([0]);
   });
 
+  it("a column the plot itself pairs as an error is no bar either", () => {
+    expect(barSeriesChannels([0, 1], 0, [2, null], undefined, { 0: 1 })).toEqual([0]);
+    expect(barSeriesChannels([0, 1], 0, [2, null], undefined)).toEqual([0, 1]);
+  });
+
   it("the bound SD column becomes each one-row category's error bar, named in the note", () => {
     const bd = withColumnErrors(buildBarMatrix(bar.data, 2, [0], ["Value"]), bar.data, 2, [0], [1]);
     expect(bd.groups.map((g) => g.series[0].err)).toEqual([0.3, 0.4, 0.2, 0.6]);
