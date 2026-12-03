@@ -287,15 +287,13 @@ def _axis_scales(
 
 def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]:
     """``{"tick_label_divide": ...}`` for a graph-page layer that sets one."""
-    d = opju_tick_divide(b, anchor, end) if graph else {}
-    return {"tick_label_divide": d} if d else {}
+    return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
 
 
 def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
     """Every decodable graph layer in a CPYUA project as a plot-state snapshot.
 
-    ``row_windows`` (the import passes it) keeps a curve Origin plots rows i to j of when one
-    ``row_range`` gives every curve of its layer its points (``opju_curve_window``).
+    ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``).
 
     Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
     dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
