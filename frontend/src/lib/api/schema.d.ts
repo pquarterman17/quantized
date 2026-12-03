@@ -13643,6 +13643,11 @@ export interface components {
             format?: "general" | "fixed" | "scientific";
             native?: components["schemas"]["MapNativeCells"] | null;
             /**
+             * Outer
+             * @default false
+             */
+            outer?: boolean;
+            /**
              * Precision
              * @default 3
              */
@@ -13793,6 +13798,7 @@ export interface components {
              * @default
              */
             note?: string;
+            page?: components["schemas"]["MapPageStyle"] | null;
             /** Polygon */
             polygon?: number[][] | null;
             /** Sc Color */
@@ -14137,6 +14143,39 @@ export interface components {
             ymin?: number | null;
             /** Z Col */
             z_col?: number | string | null;
+        };
+        /**
+         * MapPageNote
+         * @description A text object of the page: the box's top-left corner at a data position.
+         */
+        MapPageNote: {
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * MapPageStyle
+         * @description What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).
+         */
+        MapPageStyle: {
+            /** Contour Levels */
+            contour_levels?: number[] | null;
+            /** Frame */
+            frame?: number[] | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes?: components["schemas"]["MapPageNote"][];
+            /** Palette */
+            palette?: string[] | null;
+            /** X Step */
+            x_step?: number | null;
+            /** Y Step */
+            y_step?: number | null;
         };
         /**
          * MapRequest

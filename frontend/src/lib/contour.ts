@@ -139,11 +139,13 @@ export function ringToCanvas(
   xAxis: number[],
   yAxis: number[],
   rect: { x: number; y: number; w: number; h: number },
+  /** The axis ends the rectangle shows (an imported page's frame, possibly reversed); default the grid's own ends. */
+  ext?: { xmin: number; xmax: number; ymin: number; ymax: number },
 ): Point[] {
-  const xmin = xAxis[0];
-  const xmax = xAxis[xAxis.length - 1];
-  const ymin = yAxis[0];
-  const ymax = yAxis[yAxis.length - 1];
+  const xmin = ext ? ext.xmin : xAxis[0];
+  const xmax = ext ? ext.xmax : xAxis[xAxis.length - 1];
+  const ymin = ext ? ext.ymin : yAxis[0];
+  const ymax = ext ? ext.ymax : yAxis[yAxis.length - 1];
   const dx = xmax - xmin || 1;
   const dy = ymax - ymin || 1;
   return ring.map(([x, y]) => [rect.x + ((x - xmin) / dx) * rect.w, rect.y + rect.h - ((y - ymin) / dy) * rect.h]);

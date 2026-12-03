@@ -22,6 +22,7 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import { clampShift, closeProblem, edgeAt, insertVertex, moveVertex, pointInPolygon, polygonToPx, removeVertex, translatePolygon, vertexAt, type RoiPolygon, type Vertex } from "../../lib/roiPolygon";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { extentRanges } from "./mapPageDraw";
 import { dataToPx } from "./mapRender";
 import { polygonKey, type PolygonKey } from "./polygonKeys";
 import { pxToData, type GenericMapAxes } from "./useMapRoi";
@@ -168,7 +169,7 @@ export function useMapPolygon(active: Dataset | null, cutSpace: CutSpace | null,
         return;
       }
       // Whole polygon: one common shift from the PRE-drag vertices, held inside the map.
-      const [dx, dy] = clampShift(d.pre.points, at.x - d.start.x, at.y - d.start.y, [payload.xAxis[0]!, payload.xAxis[payload.xAxis.length - 1]!], [payload.yAxis[0]!, payload.yAxis[payload.yAxis.length - 1]!]);
+      const [dx, dy] = clampShift(d.pre.points, at.x - d.start.x, at.y - d.start.y, ...extentRanges(payload));
       setMapPolygon(translatePolygon(d.pre, dx, dy));
       return;
     }

@@ -64,6 +64,8 @@ export interface MapPayload {
   fallback?: MapFallback;
   /** Backend: the source points were scattered (not gridded) and interpolated. */
   interpolated?: { nPoints: number };
+  /** An imported Origin page's axis ends, tick steps and notes (`lib/mapPageView.ts`); absent = the data's own. */
+  page?: { frame: [number, number, number, number] | null; steps: [number | null, number | null]; notes: { x: number; y: number; text: string }[] };
 }
 
 /** Resolve a channel index from an int index or a label string. */

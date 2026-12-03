@@ -6,6 +6,7 @@
 import { BAR_PX, resolveScaleBar, scaleBarLayout } from "../../lib/mapScaleBar";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import type { MapPayload } from "../../lib/mapdataFetch";
+import { mapExtent } from "./mapPageDraw";
 
 export const SCALE_BAR_FONT_PX = 11;
 
@@ -15,7 +16,8 @@ export function drawMapScaleBar(
   rect: { x: number; y: number; w: number; h: number },
   bar: MapScaleBar,
 ): void {
-  const span = Math.abs(p.xAxis[p.xAxis.length - 1] - p.xAxis[0]);
+  const e = mapExtent(p); // the X span the frame shows, a page's frame included
+  const span = Math.abs(e.xmax - e.xmin);
   const r = resolveScaleBar(bar, span, p.xUnit);
   if (!r) return;
   ctx.save();

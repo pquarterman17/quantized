@@ -13,6 +13,13 @@ export interface OriginMapSpec {
   z?: string;
 }
 
+/** A heatmap's decoded colour scale (`opju_map_scale.py`): its z range and its
+ *  evenly spaced colours, `colors[k]` at `lo + k * (hi - lo) / (n - 1)`. */
+export interface OriginMapScale {
+  range: [number, number];
+  colors: string[];
+}
+
 /** An Origin ternary plot: its A, B, C column letters, in axis order. */
 export interface OriginTernarySpec {
   book: string;

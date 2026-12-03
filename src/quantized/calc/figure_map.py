@@ -47,6 +47,7 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
+from quantized.calc.figure_map_page import apply_page, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
 from quantized.calc.figure_map_scalebar import check_scale_bar, draw_scale_bar
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -134,6 +135,7 @@ def render_map_figure(
     scale_bar: Mapping[str, Any] | None = None,
     polygon: Sequence[Sequence[float]] | None = None,
     ext: Mapping[str, Any] | None = None,
+    page: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Render a 2-D map to image bytes in the chosen ``kind``.
 
@@ -220,6 +222,7 @@ def render_map_figure(
         check_zoom(view_zoom)
     curve_list: list[Any] = []
     clim = _z_limits(z_limits)
+    colors: Any = page_cmap(page) or cmap  # an imported Origin page's own colour scale
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
 
@@ -305,7 +308,7 @@ def render_map_figure(
         else:
             ax = fig.subplots()
         mappable = _draw(
-            ax, kind, x, y, z, z_min, z_max, cmap, levels, level_scale,
+            ax, kind, x, y, z, z_min, z_max, colors, levels, level_scale,
             label_contours, contour_source=contour_source,
             max_lines=max_lines, curve_list=curve_list,
         )
@@ -318,6 +321,8 @@ def render_map_figure(
         if kind == "heatmap":
             ax.set_xlim(x[0], x[-1])
             ax.set_ylim(y[0], y[-1])
+            span = clim or (z_min, z_max)
+            apply_page(ax, page, x=x, y=y, z=z, cmap=colors, clim=span, font_size=st.font_size)
         if equal_aspect and kind not in _3D_KINDS:
             ax.set_aspect("equal", adjustable="box")
         if kind not in _3D_KINDS:

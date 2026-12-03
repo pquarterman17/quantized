@@ -7,8 +7,10 @@
 // (`calc/figure_cell_labels.py`).
 import { cellLabelFits, contrastTextColor, formatCellValue } from "../../lib/cellLabels";
 import { type CellLabelPaint, nativeCellSpots } from "../../lib/cellLabelsNative";
-import { COLORMAPS, type ColormapName, normalize, sampleColormap } from "../../lib/colormap";
+import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
+import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
+import { mapExtent } from "./mapPageDraw";
 
 export const CELL_LABEL_FONT_PX = 10;
 
@@ -20,7 +22,7 @@ export function drawCellLabels(
   lo: number,
   hi: number,
   logZ: boolean,
-  cmap: ColormapName,
+  cmap: CmapSpec,
 ): void {
   const nx = p.xAxis.length;
   const ny = p.yAxis.length;
@@ -29,11 +31,17 @@ export function drawCellLabels(
     drawNativeLabels(ctx, p, rect, opts, lo, hi, logZ, cmap, opts.native);
     return;
   }
-  // Each cell is centred on its axis value, as the heatmap blit places it.
-  const cw = rect.w / (nx - 1);
-  const ch = rect.h / (ny - 1);
+  // Each cell is centred on its axis value, as the heatmap blit places it: with the data's own ends that is
+  // one cell per index step; with a page's frame the cell is placed by its data position inside the frame.
+  const framed = p.page?.frame != null;
+  const e = mapExtent(p);
+  const pitch = (axis: readonly number[]) => Math.abs(axis[axis.length - 1] - axis[0]) / (axis.length - 1);
+  const cw = framed ? (pitch(p.xAxis) / Math.abs(e.xmax - e.xmin)) * rect.w : rect.w / (nx - 1);
+  const ch = framed ? (pitch(p.yAxis) / Math.abs(e.ymax - e.ymin)) * rect.h : rect.h / (ny - 1);
+  const cx = (i: number) => (framed ? rect.x + ((p.xAxis[i] - e.xmin) / (e.xmax - e.xmin)) * rect.w : rect.x + i * cw);
+  const cy = (j: number) => (framed ? rect.y + rect.h - ((p.yAxis[j] - e.ymin) / (e.ymax - e.ymin)) * rect.h : rect.y + rect.h - j * ch);
   if (cw < CELL_LABEL_FONT_PX || ch < CELL_LABEL_FONT_PX * 1.2) return; // no label could fit: skip the sweep
-  const stops = COLORMAPS[cmap];
+  const stops = stopsOf(cmap);
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
@@ -51,7 +59,7 @@ export function drawCellLabels(
       if (!cellLabelFits(cw, ch, text, CELL_LABEL_FONT_PX)) continue;
       const [r, g, b] = sampleColormap(stops, t);
       ctx.fillStyle = contrastTextColor(r, g, b);
-      ctx.fillText(text, rect.x + i * cw, rect.y + rect.h - j * ch);
+      ctx.fillText(text, cx(i), cy(j));
     }
   }
   ctx.restore();
@@ -66,16 +74,13 @@ function drawNativeLabels(
   lo: number,
   hi: number,
   logZ: boolean,
-  cmap: ColormapName,
+  cmap: CmapSpec,
   native: NonNullable<CellLabelPaint["native"]>,
 ): void {
-  const x0 = p.xAxis[0];
-  const x1 = p.xAxis[p.xAxis.length - 1];
-  const y0 = p.yAxis[0];
-  const y1 = p.yAxis[p.yAxis.length - 1];
-  const spots = nativeCellSpots(native, [x0, x1, y0, y1], [rect.w, rect.h], opts, CELL_LABEL_FONT_PX);
+  const { xmin: x0, xmax: x1, ymin: y0, ymax: y1 } = mapExtent(p);
+  const spots = nativeCellSpots(native, [x0, x1, y0, y1], [rect.w, rect.h], opts, CELL_LABEL_FONT_PX, p.page?.frame != null);
   if (!spots.length) return;
-  const stops = COLORMAPS[cmap];
+  const stops = stopsOf(cmap);
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);

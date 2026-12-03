@@ -15,6 +15,7 @@ import { hasQSpace, rsmAxisKeys } from "../../lib/mapdataFetch";
 import type { Dataset } from "../../lib/types";
 import { askAnnotationText } from "../../store/annotationTextDialog";
 import { useActiveDataset, useApp } from "../../store/useApp";
+import MapDragLine from "./MapDragLine";
 import MapRoiOverlay from "./MapRoiOverlay";
 import MapSliceOverlay from "./MapSliceOverlay";
 import MapToolbar from "./MapToolbar";
@@ -24,6 +25,7 @@ import { useMapPaint } from "./useMapPaint";
 import { useMapCellNative } from "./useMapCellNative";
 import { useMapColumnPicks } from "./useMapColumnPicks";
 import { useMapPayload } from "./useMapPayload";
+import { useMapPage, usePagePayload } from "./useMapPage";
 import { useDockClearance } from "./useDockClearance";
 import { useStageSize } from "./useCompactStage";
 import { dockFits } from "./map3dDockFit";
@@ -54,7 +56,7 @@ export interface MapStageProps {
 
 export default function MapStage({ dataset, windowId }: MapStageProps) {
   const storeActive = useActiveDataset();
-  const active = dataset !== undefined ? dataset : storeActive;
+  const raw = dataset !== undefined ? dataset : storeActive;
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const rsmPeaks = useApp((s) => s.rsmPeaks);
@@ -75,8 +77,11 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   // project. The selector is narrowed to THIS map's entry (round 3, finding 10):
   // `mapViewFor` returns a reference-stable object, so other maps' edits do not
   // re-render this one.
-  const dsId = active?.id ?? null;
+  const dsId = raw?.id ?? null;
   const mapView = useApp((s) => mapViewFor(s.mapViews, dsId));
+  // An imported Origin heat-map page: cells, the page's axes, notes and colour scale (useMapPage.ts).
+  const page = useMapPage(raw, mapView.colormap, mapView.colorLimits);
+  const active = page.active;
   const setMapColormap = useApp((s) => s.setMapColormap);
   const setMapLogZ = useApp((s) => s.setMapLogZ), setMapView3d = useApp((s) => s.setMapView3d);
   const addMapSlice = useApp((s) => s.addMapSlice), removeMapSlice = useApp((s) => s.removeMapSlice);
@@ -101,7 +106,8 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   const labels = mapActive?.data.labels ?? [];
   const enoughChannels = labels.length >= 3;
   // Fetch + regrid on dataset/channel changes; `fresh` gates the export.
-  const { payload, fresh: payloadFresh, error: mapError } = useMapPayload(mapActive, enoughChannels, keys, method, res, setStatus, gridOpts);
+  const { payload: fetched, fresh: payloadFresh, error: mapError } = useMapPayload(mapActive, enoughChannels, keys, method, res, setStatus, gridOpts);
+  const payload = usePagePayload(fetched, page.view);
 
   // RSM (XRDML 2D) datasets carry Qx/Qz columns -> offer an angular⇄Q toggle.
   const axis1Name = String(active?.data.metadata?.axis1_name ?? "Omega");
@@ -138,9 +144,9 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     canvasRef,
     payload,
     dsId,
-    cmap,
+    cmap: page.cmap,
     logZ,
-    colorLimits: mapView.colorLimits,
+    colorLimits: page.colorLimits,
     rsmPeaks,
     // A native grid (image, Igor wave) is drawn as crisp cells, never smoothed.
     antialias: antialias && active?.data.metadata?.map_grid !== "native",
@@ -194,7 +200,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       payload,
       loading: !payloadFresh,
       view: {
-        cmap, logZ, colorLimits: mapView.colorLimits, contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
+        cmap, palette: typeof page.cmap === "string" ? undefined : page.cmap, logZ, colorLimits: page.colorLimits, contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
         cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points,
         marks: { slices: mapView.slices, annotations: mapView.annotations, space: cutSpace }, view3d: mapView.view3d, source: mapActive ? { data: mapActive.data, keys } : undefined,
       },
@@ -257,19 +263,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
             polygon.onKeyDown(ev, payload);
           }}
         />
-        {dragPx && (
-          <svg style={{ position: "absolute", inset: 0, pointerEvents: "none" }} width="100%" height="100%">
-            <line
-              x1={dragPx.a[0]}
-              y1={dragPx.a[1]}
-              x2={dragPx.b[0]}
-              y2={dragPx.b[1]}
-              stroke="var(--accent)"
-              strokeWidth={1.5}
-              strokeDasharray="5 4"
-            />
-          </svg>
-        )}
+        {dragPx && <MapDragLine a={dragPx.a} b={dragPx.b} />}
         {payload && hostSize.w > 0 && hostSize.h > 0 && (
           <MapSliceOverlay
             payload={payload}

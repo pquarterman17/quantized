@@ -1,0 +1,14 @@
+{
+  "public:jiahehu2000-lgtm_origin-scientific-plotting/docs/*/*.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "F-375: the heatmap plot record's colour table (257 entries of R G B 01 + an f64 level) is now read, so the layer no longer says its scale is undecoded. All 8 changed layers are the 4 projects' matrix heatmaps (Figure L1 and the colour-bar layer L2 of 01_ten_actions_light, 02_ten_actions_dark, 04_confusion_matrix, 06_reservoir_state_map): their saved previews draw only the table's white-to-navy hues and the table's first and last level equal the colour-bar layer's Y axis (0..1, 0..3) on every page. The stunnerx heatmaps (no table) and the TJCSGAO contour keep the omission and are not in this list"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "F-375: the same four projects' manifest-level omission list loses map_scale_not_decoded for the reason above; no other omission, curve, figure or book changed (3,990 figures and 10,134 curves on both sides)"
+    }
+  ]
+}
