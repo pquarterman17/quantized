@@ -99,6 +99,7 @@ import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.opju_short_record import ShortRecord, short_record_ends
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -292,6 +293,8 @@ def _color_fields_aligned(record: bytes) -> bool:
     data, is not a drawn curve), so a line colour at 362 stays gated."""
     if record[_COLOR_TERM_OFF] == 0xFF:
         return True
+    if isinstance(record, ShortRecord):
+        return False  # not proven for the 515-byte layout (opju_short_record)
     if record[_SYMBOL_KIND_OFF] == 0:
         return False
     fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
@@ -338,18 +341,20 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
     hidden = symbols_hidden(record)
+    # a scatter of the 515-byte layout: its symbol is not proven (the one compared one differs)
+    unproven = isinstance(record, ShortRecord) and style == "scatter"
     if style == "line_symbol" and hidden:
         style = "line"  # Origin draws no symbols (size 0): a plain line
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
-    if shape and not hidden:
+    if shape and not hidden and not unproven:
         out["symbol"] = shape
     width500 = struct.unpack_from("<H", record, _LINE_WIDTH_OFF)[0]
     if 0 < width500 <= _PT500_MAX:
         out["lineWidth"] = width500 / 500.0
     size500 = struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0]
-    if 0 < size500 <= _PT500_MAX and not hidden:
+    if 0 < size500 <= _PT500_MAX and not hidden and not unproven:
         out["symbolSize"] = size500 / 500.0
     raw = raw_color(record)
     if raw is not None:
@@ -441,7 +446,8 @@ def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
 
     Follows the chunk grammar in the module docstring. Returns ``None``
     unless the stream demonstrably completes the record (reaches offset
-    519 exactly, as every validated real stream does) -- a partial
+    519 exactly, as every validated real stream does, or the 515-byte record
+    of an older build, ``opju_short_record``) -- a partial
     reconstruction could misread an unreached zero region as palette black,
     which is exactly the wrong-color failure this gate forbids."""
     buf = bytearray(_RECORD_LEN)
@@ -481,5 +487,5 @@ def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
             pos += t
             p += 1 + t
         else:  # 0x00 / unknown escape: the stream ended before the record did
-            return None
+            return ShortRecord(buf) if short_record_ends(b, p, pos) else None
     return bytes(buf) if pos >= _RECORD_LEN else None

@@ -1,0 +1,69 @@
+{
+  "*": [
+    {
+      "kind": "color_changed",
+      "contains": "color None ->",
+      "reason": "A curve record of the 515-byte layout (F-520) was unreadable, so its colour was absent; it now reads. COM: curve_style_compare over the 14,125-plot curve_style_oracle: colour 3,770 equal and 0 different (it was 3,705 equal, 0 different), 160 not decoded (the 3 restyled symbol colours that read black against Origin's red are withheld on this layout, ShortRecord). Every changed value here is None -> a colour; no colour that was drawn before changed."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle None ->",
+      "reason": "The dash of a 515-byte curve record (F-520) was absent with the record. COM: dash 5,815 equal and 0 different over the curve_style_oracle (it was 5,509 equal, 0 different), 303 more plots now judged equal. Only None -> a style."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill None ->",
+      "reason": "The marker fill of a 515-byte curve record (F-520) was absent with the record. COM: marker_fill 838 equal and 0 different over the curve_style_oracle (it was 794 equal, 0 different). Only None -> a fill."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "style None ->",
+      "reason": "The plot type (record byte 76) of a 515-byte curve record (F-520) was unread, so the curve had no style. COM: plot_type 6,968 equal and 0 different over the curve_style_oracle (it was 6,868 equal, 0 different): 100 plots of this layout now equal Origin's read-back, 0 differ."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None ->",
+      "reason": "The symbol shape of a line + symbol plot of a 515-byte curve record (F-520) was unread with the record. COM: symbol 2,425 equal and 0 different over the curve_style_oracle (it was 2,336 equal, 0 different). A scatter of this layout keeps no shape or size (the one compared one differed), so no scatter symbol is added here."
+    },
+    {
+      "kind": "error_role_changed",
+      "contains": "Err None ->",
+      "reason": "An error-bar plot (231 / 233) of a 515-byte layout (F-520) is now recognised and attached to the curve it decorates: it was drawn as a line (or left out as x_not_imported / x_token_differs). COM: errjudge over the curve_style_oracle: of 2,363 attached error columns, the oracle's error plot names the decorated column as its X dataset in 2,363 and differs in 0, among them the 40 newly attached (tilapia 36, Swicano 4)."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": " X=A Y=",
+      "reason": "The 36 curves that left the list are the error columns C, E, G of the tilapia 生化指标非线性 and 水质指标CML pages (and the 2x glass Epoxy O, Q): they were drawn as lines because their error-bar record was unreadable; they now ride their curves as error bars (error_role_changed: 36 attached, each equal to the COM read-back, F-520)."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_token_differs",
+      "reason": "Two error-bar plots of 2x glass Epoxy 160mW (O and Q of Graph2 and Graph5) were left out because their record was unreadable; they now attach as the X and Y bars of their curve, equal to the COM read-back (errjudge: 0 different)."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "error_bar_plot",
+      "reason": "The 9 error columns of gucao, putaotang and zongdanguchun were left out as x_not_imported (read as data curves on a text X); their 231 record now reads and they are error-bar plots, as the read-back says (plot type 231, errjudge 0 different)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "some_curve_colors / some_curve_styles are reported for a curve whose colour or style is not decoded; the 515-byte curve records decode now (F-520), so the report no longer says so for them (evidence: the colour, dash and plot-type rows above)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "The project-level roll-up of the same fidelity note: no curve of these projects lacks a decoded colour for this reason now (F-520)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "plotType None -> 'column'",
+      "reason": "Three column plots grouped on one X (tilapia 生化指标非线性 gubing, niaosudan, zongdanbai: head + 2 members, the read-back says 203 for each) kept no plot type because their 515-byte record was unreadable (F-520); the read byte 76 is 203 as the COM read-back says (plot_type 0 different over the curve_style_oracle), and the existing grouped-column rule (F-104) now opens them as the Stage bar chart. Judged by eye beside Origin's saved pictures in the lane report."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "error_bar_plots",
+      "reason": "gucao, putaotang and zongdanguchun now carry their three error-bar plots as left-out error-bar plots (231 read, F-520) instead of three x_not_imported data curves; the fidelity note names them."
+    }
+  ]
+}
