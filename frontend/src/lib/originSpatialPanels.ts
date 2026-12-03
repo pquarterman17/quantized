@@ -103,6 +103,10 @@ export function resolveFigurePanels(
       // rendering plumbing for the already-proven Rect* decode, not a new
       // graphic-object interpretation.
       regionShades: originRegionShades([fig], entry.id),
+      // The lines drawn on this layer, in its data units (id prefix as `originDataMarks`: a panel has no user shapes).
+      ...(fig.drawn_shapes?.length
+        ? { shapes: fig.drawn_shapes.map(({ kind, x1, y1, x2, y2 }, i) => ({ id: `figmark-${entry.id}-${i}`, kind, x1, y1, x2, y2, anchor: "data" as const })) }
+        : {}),
     });
   }
   return out.every((p) => p.emptyNote) ? null : out;

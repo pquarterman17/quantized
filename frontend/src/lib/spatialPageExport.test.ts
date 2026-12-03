@@ -173,6 +173,13 @@ describe("buildSpatialPageRequest", () => {
     ]);
   });
 
+  it("a Figure Page panel carries the lines drawn on its layer, in data units, and none when it has none", () => {
+    const line = { id: "figmark-k-0", kind: "line" as const, x1: 0.5, y1: 0, x2: 0.5, y2: 1, anchor: "data" as const };
+    const req = buildSpatialPageRequest([panel({ shapes: [line] }), panel({ col: 1 })], new Map([["ds1", ds()]]), defaultPageSetup())!;
+    expect(req.panels[0].figure.overrides?.shapes).toEqual([{ kind: "line", x1: 0.5, y1: 0, x2: 0.5, y2: 1 }]);
+    expect(req.panels[1].figure.overrides?.shapes).toBeUndefined();
+  });
+
   it("a Figure Page panel carries a text box's dot:false and its size converted from canvas px to pt", () => {
     const fig = buildSpatialPageRequest(
       [panel({ annotations: [{ id: "t", x: 0.2, y: 0.4, text: "box", dot: false, size: 14 }, { id: "p", x: 0.3, y: 0.5, text: "pk" }] })],

@@ -14,7 +14,9 @@ export const FIGURE_MARK_PREFIX = "figmark-";
 export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: string): Shape[] {
   const kept = current.filter((s) => !s.id.startsWith(FIGURE_MARK_PREFIX));
   const marks: Shape[] = [];
-  (fig.data_marks ?? []).forEach((m, i) => {
+  // The lines the user drew on the page (`figure.drawn_shapes`, io/origin_project/opju_drawn_shapes), after the marks.
+  const drawn: NonNullable<OriginFigure["data_marks"]> = fig.drawn_shapes ?? [];
+  [...(fig.data_marks ?? []), ...drawn].forEach((m, i) => {
     if (![m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)) return;
     marks.push({
       id: `${FIGURE_MARK_PREFIX}${key}-${i}`,
@@ -35,5 +37,5 @@ export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: s
  *  has no marks and none are left over from an earlier figure. */
 export function originDataMarkPatch(current: Shape[], fig: OriginFigure, key: string): { shapes?: Shape[] } {
   const stale = current.some((s) => s.id.startsWith(FIGURE_MARK_PREFIX));
-  return fig.data_marks?.length || stale ? { shapes: originDataMarkShapes(current, fig, key) } : {};
+  return fig.data_marks?.length || fig.drawn_shapes?.length || stale ? { shapes: originDataMarkShapes(current, fig, key) } : {};
 }
