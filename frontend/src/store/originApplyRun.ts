@@ -219,6 +219,8 @@ export function runOriginFigureApply(
   if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
   const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
   if (overlay) {
+    const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
+    if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");
     const targetId = existing?.id ?? nextDatasetId();
     const refreshed = originOverlayDataset(targetId, overlayName, overlay, overlaySource, entry.id, existing);
     if (existing) {
