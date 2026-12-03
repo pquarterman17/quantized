@@ -59,11 +59,18 @@ export interface OriginCurve {
   plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "step_mid" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "marginal" | "qq" | "pareto" | "pie";
   /** F-255: a histogram layer of a multi-layer page whose bins are PROVEN (opju_layer_hist_bins.py): drawn as a histogram series (`SeriesStyle.hist`) on its panel. */
   histBins?: import("./seriesStyleTypes").HistBins;
+  /** F-483: Origin draws this curve against the row number 1..n (record X id 0); `x` is empty. Only the overlay draws it (`lib/originRowNumbers`). */
+  xRows?: true;
+  /** F-484: the column carries a sampling interval; the X is `xStart + i * xStep` (row i, 0-based) instead of the row number (absent = 1, 1). */
+  xStart?: number;
+  xStep?: number;
   rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
 }
 
 export interface OriginFigure {
   name: string;
+  /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
+  row_range?: { from: number; to: number };
   x_from: number;
   x_to: number;
   x_log: boolean;

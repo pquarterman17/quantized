@@ -9,11 +9,15 @@ check the decoded binding against what Origin 2026b COM reported plotted
 
 from __future__ import annotations
 
+import json
+import os
+import struct
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from opju_fixture import block, header
 from quantized.io.origin_project.fidelity import assess_origin_figures
 from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.opju_curve_token_x import (
@@ -140,10 +144,50 @@ def test_curve_flags_an_x_its_record_names_and_only_then() -> None:
     assert fallback["x"] == "A" and "xRecorded" not in fallback
 
 
-def test_curve_with_no_x_column_is_omitted_not_drawn_against_a_column() -> None:
-    figs = extract_figures_opju(_blob(_token(3, 0)))
-    assert figs[0]["curves"] == []
-    assert figs[0]["curve_sheet_omitted"][0]["reason"] == "x_not_a_column"
+def _with_column(x0: float, dx: float) -> bytes:
+    """``_blob`` plus the storage header of column ``WBook_C`` carrying the interval (x0, dx)."""
+    h = bytearray(header("WBook_C", kind=0x10, total=3, used=3, size=8))
+    struct.pack_into("<d", h, 37, x0)
+    struct.pack_into("<d", h, 45, dx)
+    return bytes(1) + block(bytes(h))
+
+
+_LINE = bytes.fromhex("8f01c883")  # the plot-type tag: 200 = line
+
+
+def test_curve_with_no_x_column_is_drawn_against_row_numbers_not_a_column() -> None:
+    """Record X id 0 = Origin's "Row Numbers" X (1..n, COM-read, F-483) for a column with the
+    default interval (1, 1): the plain XY curve (plot type 200 line) is bound with an empty `x` and
+    `xRows`, never against the designated partner column."""
+    blob = _blob(_token(3, 0) + _LINE) + _with_column(1.0, 1.0)
+    (curve,) = extract_figures_opju(blob)[0]["curves"]
+    assert (curve["book"], curve["x"], curve["y"], curve["xRows"]) == ("WBook", "", "C", True)
+    assert "xRecorded" not in curve and "xStart" not in curve and "xStep" not in curve
+
+
+def test_curve_of_a_column_with_a_sampling_interval_carries_x0_and_dx() -> None:
+    """F-484: the same plot of a column with an interval is drawn against x0 + i * dx (COM)."""
+    blob = _blob(_token(3, 0) + _LINE) + _with_column(0.5, 0.25)
+    (curve,) = extract_figures_opju(blob)[0]["curves"]
+    assert (curve["xRows"], curve["xStart"], curve["xStep"]) == (True, 0.5, 0.25)
+
+
+def test_curve_whose_interval_cannot_be_read_is_never_drawn_on_row_numbers() -> None:
+    """No storage header for the column (or an unusable pair): left out with its own reason."""
+    fig = extract_figures_opju(_blob(_token(3, 0) + _LINE))[0]
+    assert fig["curves"] == []
+    assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["x_interval_unread"]
+    zero = extract_figures_opju(_blob(_token(3, 0) + _LINE) + _with_column(1.0, 0.0))[0]
+    assert zero["curves"] == []
+    assert [n["reason"] for n in zero["curve_sheet_omitted"]] == ["x_interval_unread"]
+
+
+def test_row_number_curve_of_no_proven_line_type_stays_left_out() -> None:
+    """A plot type this does not read as line / scatter / line + symbol (here: no style tag at all,
+    as Graph32 layer 2's plot type 219) is not drawn as a line on row numbers."""
+    fig = extract_figures_opju(_blob(_token(3, 0)) + _with_column(1.0, 1.0))[0]
+    assert fig["curves"] == []
+    assert fig["curve_sheet_omitted"][0]["reason"] == "x_not_a_column"
 
 
 def test_curve_whose_x_column_is_unknown_is_omitted() -> None:
@@ -189,8 +233,13 @@ def test_hidden_plot_is_left_out_and_diagnosed_not_dropped() -> None:
     )
     layer = _layer_bytes(0.0, 9.0, 0.0, 1000.0, 200.0, 0x03, r"\l(1) %(1)")
     blob = (
-        _MAGIC + _opju_page_header("WBook") + recs + _opju_page_header("Graph1") + layer
-        + _hide(_token(3, 2)) + _token(4, 2)
+        _MAGIC
+        + _opju_page_header("WBook")
+        + recs
+        + _opju_page_header("Graph1")
+        + layer
+        + _hide(_token(3, 2))
+        + _token(4, 2)
     )
     fig = extract_figures_opju(blob)[0]
     assert [(c["book"], c["x"], c["y"]) for c in fig["curves"]] == [("WBook", "B", "D")]
@@ -308,10 +357,10 @@ def test_realdata_resonator_rawandfit_plots_against_k_and_l(corpus_dir: Path) ->
 
 
 @pytest.mark.realdata
-def test_realdata_row_number_plot_is_omitted(corpus_dir: Path) -> None:
-    fig = _layer(corpus_dir, _SOP, "Graph72", 1)  # Origin: X = Row Numbers
-    assert fig["curves"] == []
-    assert {r for _b, _y, r in _omitted(fig)} == {"x_not_a_column"}
+def test_realdata_row_number_plot_is_drawn_against_row_numbers(corpus_dir: Path) -> None:
+    fig = _layer(corpus_dir, _SOP, "Graph72", 1)  # Origin: X = Row Numbers (F-483)
+    assert [(c["x"], c["xRows"]) for c in fig["curves"]] == [("", True)] * len(fig["curves"]) != []
+    assert not _omitted(fig)
     g73 = _layer(corpus_dir, _SOP, "Graph73", 1)  # token X = A@5, as Origin
     assert {c["x"] for c in g73["curves"]} == {"A"}
 
@@ -324,7 +373,10 @@ def test_realdata_numeric_x_column_now_binds(corpus_dir: Path) -> None:
     and every curve binds Origin's own X."""
     fig = _layer(corpus_dir, _FIG4, "Graph1", 1)
     assert {(c["y"], c["x"]) for c in fig["curves"]} == {
-        ("C", "B"), ("E", "B"), ("F", "B"), ("H", "B")
+        ("C", "B"),
+        ("E", "B"),
+        ("F", "B"),
+        ("H", "B"),
     }
     assert _omitted(fig) == []
 
@@ -347,3 +399,116 @@ def test_realdata_hc2_hidden_raw_lockin_plots_are_left_out(corpus_dir: Path) -> 
     g1 = _layer(corpus_dir, _HC2, "Graph1", 1)  # COM-identical: every plot shown
     assert [c["y"] for c in g1["curves"]] == ["E", "G", "I"]
     assert _omitted_all(g1) == []
+
+
+_XVALS = (
+    Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W46", str(Path.home() / "origin_specimens_w46")))
+    / "plot_xvals"
+    / "plot_xvals.json"
+)
+
+
+@pytest.mark.realdata
+def test_realdata_row_number_x_is_one_to_n_as_origin_reads_it(corpus_dir: Path) -> None:
+    """COM (`DataPlot::GetDataPoints`, tools/plot_corpus/plot_xvals_oracle.py): the plot of 6C_CC
+    draws x = 1, 2, ..., n for the n rows of its column -- the number the apply gives it
+    (`lib/originRowNumbers`), not the 0-based index the importer keeps as the book's X."""
+    if not _XVALS.is_file():
+        pytest.skip("plot_xvals read-back not present")
+    got = json.loads(_XVALS.read_text(encoding="utf-8"))["SOP_meas.opju:6C_CC"]
+    fig = _layer(corpus_dir, _SOP, "6C_CC", 1)
+    (curve,) = fig["curves"]
+    assert curve["x"] == "" and curve["xRows"] is True
+    (plot,) = got
+    assert (plot["x0"], plot["x1"]) == ("1", "2")
+    assert int(plot["xn"]) == int(plot["n"])
+    assert plot["dataset"] == f"{curve['book']}_{curve['y']}"
+
+
+@pytest.mark.realdata
+def test_realdata_every_row_number_curve_matches_origins_read_back(corpus_dir: Path) -> None:
+    """All 59 curves bound against row numbers (SOP_meas, BET), each read back from Origin with
+    ``GetDataPoints`` (n, first two, last X): x = 1..n, or the layer's range, and no interval."""
+    from quantized.io.origin_project import read_origin_books
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+    from quantized.io.origin_project.opju_blocks import find_headers
+    from quantized.io.origin_project.opju_column_interval import column_interval
+
+    if not _XVALS.is_file():
+        pytest.skip("plot_xvals read-back not present")
+    readback = json.loads(_XVALS.read_text(encoding="utf-8"))
+    files = {
+        "SOP_meas.opju": corpus_dir / _SOP,
+        "BET.opju": next(
+            (corpus_dir / "origin" / "public").glob("**/reference_opju/BET.opju"), None
+        ),
+    }
+    checked = 0
+    for key, project in files.items():
+        if project is None or not project.is_file():
+            continue
+        raw = project.read_bytes()
+        figs, _ = origin_figures_and_fidelity(raw, ".opju", read_origin_books(project))
+        headers = {h.name: h for h in find_headers(raw)}
+        pages = [v for k, v in readback.items() if k.startswith(key + ":") and isinstance(v, list)]
+        for fig in figs:
+            for c in fig["curves"]:
+                if not c.get("xRows"):
+                    continue
+                base, _, sheet = c["book"].partition("@")
+                name = f"{base}_{c['y']}" + (f"@{sheet}" if sheet else "")
+                h = headers[name]
+                assert column_interval(raw, h) == (1.0, 1.0) and "xStart" not in c
+                win = fig.get("row_range")
+                first = win["from"] + 1 if win else 1
+                last = win["to"] + 1 if win else h.used_rows
+                plots = [
+                    p
+                    for page in pages
+                    for p in page
+                    if p["layer"] == (fig.get("layer") or 1) - 1
+                    and p["dataset"] == name
+                    and p.get("xof", "").startswith("_")
+                    and "n" in p
+                ]
+                if not plots:
+                    continue  # a page this read-back did not cover
+                assert any(
+                    (float(p["x0"]), float(p["x1"]), float(p["xn"]), int(p["n"]))
+                    == (first, first + 1, last, last - first + 1)
+                    for p in plots
+                ), (fig["name"], c["book"], c["y"])
+                checked += 1
+    if not checked:
+        pytest.skip("no row-number curve covered by the read-back")
+    assert checked == 59
+
+
+def _unknown_x_blob(with_dotted_column: bool) -> bytes:
+    """A curve whose record X id (77) and designated partner (77) name NO column of the id table."""
+    recs = _column_id_record(1, "A", "Y") + _column_id_record(3, "C", "Y", partner=77)
+    layer = _layer_bytes(0.0, 9.0, 0.0, 1000.0, 200.0, 0x03, r"\l(1) %(1)")
+    dotted = bytes(1) + block(header("WBook_Wavelengthnm.", kind=0x10, total=3, used=3, size=8))
+    return (
+        _MAGIC
+        + _opju_page_header("WBook")
+        + recs
+        + (dotted if with_dotted_column else b"")
+        + _opju_page_header("Graph1")
+        + layer
+        + _token(3, 77)
+    )
+
+
+def test_curve_whose_x_is_a_column_the_reader_cannot_import_is_left_out() -> None:
+    """F-485: ``reaction kinetics 500mM.opju`` Graph2: the X (``Wavelength nm.``, a name the header
+    grammar rejects) is not imported, and the fallback X (the book's first column) is a wrong X."""
+    fig = extract_figures_opju(_unknown_x_blob(True))[0]
+    assert fig["curves"] == []
+    assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["x_column_not_imported"]
+
+
+def test_an_unknown_x_id_without_a_skipped_dotted_column_keeps_its_old_binding() -> None:
+    """The rule needs the evidence (a skipped dotted column of the book): nothing else moves."""
+    (curve,) = extract_figures_opju(_unknown_x_blob(False))[0]["curves"]
+    assert (curve["book"], curve["y"]) == ("WBook", "C")
