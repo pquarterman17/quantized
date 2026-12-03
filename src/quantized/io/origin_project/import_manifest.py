@@ -34,6 +34,7 @@ from quantized.io.origin_project.integrity import apply_container_integrity
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
+from quantized.io.origin_project.opju_category_bars import refuse_rich_errors
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
@@ -136,6 +137,8 @@ def origin_figures_and_fidelity(
             raw_figs = mark_colorbars(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven
             raw_figs = attach_error_bars(raw_figs, books)
+            # a text-category chart whose error bars the Stat Stage cannot draw: left out whole
+            raw_figs = refuse_rich_errors(raw_figs)
             # a filtered book's curves: drawn with the rows its proven filter keeps
             raw_figs = apply_row_filters(raw_figs, books, raw)
             # an automatic axis title (%(?X) / %(?Y)): the first curve's name (opju_auto_titles)

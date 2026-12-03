@@ -58,12 +58,47 @@
     {
       "kind": "plot_type_changed",
       "contains": "plotType None -> 'column'",
-      "reason": "Three column plots grouped on one X (tilapia 生化指标非线性 gubing, niaosudan, zongdanbai: head + 2 members, the read-back says 203 for each) kept no plot type because their 515-byte record was unreadable (F-520); the read byte 76 is 203 as the COM read-back says (plot_type 0 different over the curve_style_oracle), and the existing grouped-column rule (F-104) now opens them as the Stage bar chart. Judged by eye beside Origin's saved pictures in the lane report."
+      "reason": "mobilebandwidth Figure_19 Graph1 (two column plots, one plot group, over the text X A; the read-back says 203 for both) kept no plot type because its curve record needed the skip-then-RLE reading (F-521); it is now the text-category chart (F-522, bar_categories). COM: plot_type 0 different over the curve_style_oracle; catjudge 60 of 60 equal. The tilapia pages gubing / niaosudan / zongdanbai (a numeric-less X column that did not import) stay as before: `_bar_layout` asks for a numeric own X or a Text X, so no new category labels are shown there."
     },
     {
       "kind": "fidelity_omissions_changed",
       "contains": "error_bar_plots",
       "reason": "gucao, putaotang and zongdanguchun now carry their three error-bar plots as left-out error-bar plots (231 read, F-520) instead of three x_not_imported data curves; the fidelity note names them."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "X=A Y=",
+      "reason": "Column plots over a Text X on a sheet N (Figure4 Graph3, 6, 8, 10 and RSOS_SC_BAR: grouped, one plot group) were left out as x_not_imported and are now bound to their sheet, the text column and their Y (F-522); the Stat Stage draws them as the category chart. COM: tools catjudge over the curve_style_oracle: the 13 layers the import now draws as a text-category chart hold 60 oracle column plots (203 / 213), every one matched by one curve of the same sheet, Y column, X column and plot type (60 equal, 0 different, 0 missing, 0 extra)."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_not_imported",
+      "reason": "The same curves, no longer left out (F-522). COM: tools catjudge over the curve_style_oracle: the 13 layers the import now draws as a text-category chart hold 60 oracle column plots (203 / 213), every one matched by one curve of the same sheet, Y column, X column and plot type (60 equal, 0 different, 0 missing, 0 extra)."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "text_x_bars_not_drawn",
+      "reason": "A column plot over a text X that the category chart does not cover (a layer of a multi-layer page: Figure4 Graph7 / Graph9, TEA Graph6; a turned 215: TEA Graph19) was left out as x_not_imported, which says the X is missing; it is imported, so the reason is now text_x_bars_not_drawn (F-522). Nothing is drawn that was not."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "plot_type_not_drawn",
+      "reason": "A 215 plot over a text X (TEA Graph13, Degree of impact Graph278) is read as a bar plot of a turned layer and left out by the existing turned-layer rule (F-108) before the text X is asked about: the reason names the plot type, not a missing X. Nothing is drawn that was not."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "bar_marks_not_decoded",
+      "reason": "A page that now opens as the category chart says what that chart lacks: bar_marks_not_decoded (Origin's colours, patterns, widths and gaps, F-104), as every Stat Stage bar chart does."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_not_a_column",
+      "reason": "Two curves of SOP_meas SOPvsHPPC (plot type 206, a box plot) whose curve record is read now (the skip-then-RLE variant, F-521) are left out for a decoded reason (stat_layer_in_multi_layer_page, below) instead of an unread X; both were left out before and after."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "stat_layer_in_multi_layer_page",
+      "reason": "The same two box-plot curves of SOPvsHPPC, now with a read plot type (F-521): a box layer of a multi-layer page is left out by the existing rule. Both were left out before; nothing is drawn that was not."
     }
   ]
 }
