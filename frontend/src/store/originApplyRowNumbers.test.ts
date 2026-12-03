@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset, DataStruct, OriginCurve, OriginFigure } from "../lib/types";
+import { resolveAxisTitleCodes } from "../lib/originAxisTitles";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
@@ -105,5 +106,48 @@ describe("applyOriginFigure: a layer's own plot range on a page of panels", () =
     expect(s.datasets.filter((d) => d.data.metadata?.origin_overlay_panel)).toHaveLength(0);
     const alone = s.datasets.find((d) => d.data.metadata?.origin_overlay);
     expect(alone?.data.values.map((r, i) => (Number.isFinite(r[0]) ? i : -1)).filter((i) => i >= 0)).toEqual([1, 2, 3]);
+  });
+});
+
+// F-484: a column with a sampling interval is drawn against x0 + i * dx (COM: GetDataPoints of Origin's own plots).
+describe("applyOriginFigure: a sampling interval", () => {
+  const withIv = (y: string, xStart: number, xStep: number): OriginCurve => ({ ...rows(y), xStart, xStep });
+  beforeEach(() => {
+    useApp.setState({
+      originFigures: [
+        entry("iv", [withIv("C", 0.5, 0.25)]),
+        entry("iv2", [withIv("A", 0.5, 0.25), withIv("B", 10, 2)]),
+        entry("ivwin", [withIv("C", 0.5, 0.25)], { row_range: { from: 2, to: 4 } }),
+      ],
+    });
+  });
+
+  it("draws x = x0 + i * dx, not the row number", () => {
+    useApp.getState().applyOriginFigure("iv");
+    const { data } = overlay();
+    expect(data.time).toEqual(Array.from({ length: N }, (_, i) => 0.5 + i * 0.25));
+    expect(data.values.map((r) => r[0])).toEqual(Array.from({ length: N }, (_, i) => 300 + i));
+  });
+
+  it("two columns with different intervals in one layer are two blocks, each with its own X", () => {
+    useApp.getState().applyOriginFigure("iv2");
+    const { data } = overlay();
+    expect(data.time).toHaveLength(2 * N);
+    expect(data.time.slice(0, 3)).toEqual([0.5, 0.75, 1]);
+    expect(data.time.slice(N, N + 3)).toEqual([10, 12, 14]);
+  });
+
+  it("composes with a plot range", () => {
+    useApp.getState().applyOriginFigure("ivwin");
+    const { data } = overlay();
+    expect(data.time.map((v) => (Number.isFinite(v) ? v : null))).toEqual([null, null, 1, 1.25, 1.5, null, null, null]);
+  });
+});
+
+describe("axis title of a plot with no X column", () => {
+  const fig = (curve: OriginCurve): OriginFigure => entry("t", [curve]).figure;
+  it("is Origin's own 'Row Numbers' without an interval and stays unresolved with one", () => {
+    expect(resolveAxisTitleCodes("%(?X)", fig(rows("C")), [ds])).toBe("Row Numbers");
+    expect(resolveAxisTitleCodes("%(?X)", fig({ ...rows("C"), xStart: 0, xStep: 1e-4 }), [ds])).toBe("");
   });
 });

@@ -15,15 +15,20 @@ export function hasRowNumbers(...figures: (OriginFigure | undefined)[]): boolean
   return figures.some((fig) => (fig?.curves ?? []).some((c: OriginCurve) => !!c.xRows));
 }
 
-const views = new WeakMap<Dataset, Dataset>();
+const views = new WeakMap<Dataset, Map<string, Dataset>>();
 
-/** `book` with its X (the time channel) replaced by the 1-based row number; one copy per book object. */
-export function rowNumberView(book: Dataset): Dataset {
-  let view = views.get(book);
+/** `book` with its X (the time channel) replaced by Origin's X for a plot with no X column: the 1-based row number, or
+ *  `start + i * step` for a column with a sampling interval (F-484; row `i` 0-based, so 1 and 1 are the row numbers). One
+ *  copy per book object and interval. */
+export function rowNumberView(book: Dataset, start = 1, step = 1): Dataset {
+  let byInterval = views.get(book);
+  if (!byInterval) views.set(book, (byInterval = new Map()));
+  const key = `${start}:${step}`;
+  let view = byInterval.get(key);
   if (!view) {
-    // a distinct id: the overlay keys its blocks by (dataset id, X channel)
-    view = { ...book, id: `${book.id}#rows`, data: { ...book.data, time: book.data.time.map((_, i) => i + 1) } };
-    views.set(book, view);
+    // a distinct id per interval: the overlay keys its blocks by (dataset id, X channel)
+    view = { ...book, id: `${book.id}#rows:${key}`, data: { ...book.data, time: book.data.time.map((_, i) => start + i * step) } };
+    byInterval.set(key, view);
   }
   return view;
 }

@@ -160,7 +160,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     // A worksheet-filtered curve draws from a copy holding only the rows the
     // filter keeps; one it cannot evaluate is skipped, never drawn with all rows.
     if (c.xRows && c.rowFilter) return; // two views of one book do not compose: not drawn, never guessed
-    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book) : book;
+    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book;
     if (!ds) return;
     const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
     const yCh = channelOf(meta, c.y);

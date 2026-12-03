@@ -44,6 +44,16 @@
       "kind": "omission_reason_changed",
       "contains": "x_not_a_column",
       "reason": "F-480: the curve plots a range of its row numbers (Graph46 and the like); a plot range is stated per layer and drawn per panel."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "X=A Y=",
+      "reason": "F-485: a curve whose X id (record and designated partner) names no column of the id table, in a book that owns a column the header grammar skips (a short name ending in a dot: `Wavelength nm.`, `Abs.`), was drawn against the book's first column, a Y. Origin's read-back (curve_style.json `x_dataset`): every plot of `reaction kinetics 500mM` Graph2 (7) and of the `500 mM 3 mL-min` Graph2 (8) is drawn against `<book>_Wavelengthnm.`, never against column A; the page's own axis is Origin's 200-800 nm view, so the old plot was blank. The curves are left out with a reason instead (the same wrong-X curves; the 5 mL-min file has no read-back of that page). "
+    },
+    {
+      "kind": "omission_added",
+      "contains": "x_column_not_imported",
+      "reason": "F-485: a curve whose X id (record and designated partner) names no column of the id table, in a book that owns a column the header grammar skips (a short name ending in a dot: `Wavelength nm.`, `Abs.`), was drawn against the book's first column, a Y. Origin's read-back (curve_style.json `x_dataset`): every plot of `reaction kinetics 500mM` Graph2 (7) and of the `500 mM 3 mL-min` Graph2 (8) is drawn against `<book>_Wavelengthnm.`, never against column A; the page's own axis is Origin's 200-800 nm view, so the old plot was blank. The curves are left out with a reason instead (the same wrong-X curves; the 5 mL-min file has no read-back of that page). "
     }
   ]
 }

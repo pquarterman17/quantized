@@ -69,18 +69,22 @@ def main(argv: list[str] | None = None) -> int:
     if target.exists():
         result = json.loads(target.read_text(encoding="utf-8"))
     try:
+        by_file: dict[Path, list[tuple[str, str]]] = {}
         for spec in args.page:
             part, _, page = spec.rpartition(":")
             hits = [p for p in files if part in p.relative_to(root).as_posix()]
             if len(hits) != 1:
                 print(f"{spec}: {len(hits)} files match; skipped")
                 continue
+            by_file.setdefault(hits[0], []).append((spec, page))
+        for src, specs in by_file.items():  # a project is loaded ONCE for all its pages
             dst = tmp / "copy.opju"
-            shutil.copyfile(hits[0], dst)
+            shutil.copyfile(src, dst)
             with s.deadline(args.deadline):
                 s.app.NewProject()
                 ok = bool(s.app.Load(str(dst.resolve())))
-                result[spec] = read_page(s, page, tmp) if ok else "Load failed"
+                for spec, page in specs:
+                    result[spec] = read_page(s, page, tmp) if ok else "Load failed"
                 s.app.NewProject()
             dst.unlink(missing_ok=True)
     finally:

@@ -117,6 +117,7 @@ from quantized.io.origin_project.curve_style_color import (
 )
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
+from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
 from quantized.io.origin_project.opju_column_records import X_ERROR_CODE, parse_column_record
 from quantized.io.origin_project.opju_curve_range import range_reason
 from quantized.io.origin_project.opju_curve_sheets import (
@@ -152,6 +153,11 @@ from quantized.io.origin_project.opju_plot_kinds import (
     token_modifiers,
 )
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
+from quantized.io.origin_project.opju_unread_x import (
+    X_COLUMN_NOT_IMPORTED,
+    dotted_datasets,
+    has_unread_column,
+)
 from quantized.io.origin_project.tree_opju import iter_opju_windows
 
 __all__ = ["ColumnIdTable", "column_id_table", "extract_curves_by_id", "opju_pages"]
@@ -324,6 +330,7 @@ def extract_curves_by_id(
     the curves it frees are then kept instead of left out as ``plot_row_range``.
     """
     off = off_sheet or {}
+    dotted = dotted_datasets(b)
     out: list[dict[str, str | float]] = []
     records: list[bytes | None] = []
     notes: list[dict[str, str]] = []  # per curve: its sheet note (reason "" = kept)
@@ -362,6 +369,7 @@ def extract_curves_by_id(
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
         recorded_x = token_x_id(b, m.start() + 3)  # the record's own X id, if written
         partner_info = table.ids.get(partner) if partner is not None else None
+        x_unread = partner is not None and partner_info is None and has_unread_column(book, dotted)
         if partner_info is not None and partner_info[0] == book:
             x_col = partner_info[1]
         else:
@@ -389,6 +397,8 @@ def extract_curves_by_id(
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
         rows_x = x_reason == X_NOT_A_COLUMN and not stat
         reason = reason or ("" if stat or rows_x else x_reason) or stat_x_reason(stat, stat_record)
+        if not reason and x_unread:  # its X is a column the reader cannot import (F-485)
+            reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
@@ -420,7 +430,12 @@ def extract_curves_by_id(
         curve: dict[str, str | float] = {"book": sheet or book, "x": x_col, "y": y_col}
         if rows_x:
             curve["x"] = ""
-            curve["xRows"] = True  # drawn against the row number, never a column
+            curve["xRows"] = True  # drawn against the row number, or x0 + i * dx (F-483, F-484)
+            ivf = interval_fields(b, sheet or book, y_col)
+            if ivf is None:  # an interval that cannot be read: never row numbers for it
+                reason = reason or INTERVAL_UNREAD
+            else:
+                curve.update(ivf)
         elif partner is not None and partner == recorded_x:
             # the X is the one the curve record itself names (COM-checked
             # decode): the frontend lets it win over nearest-preceding-X (A2)
