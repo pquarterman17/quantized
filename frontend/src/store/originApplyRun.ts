@@ -125,7 +125,8 @@ export function runOriginFigureApply(
   // A heat-map page is one window, the map (originApplyMapPage.ts): none of the XY stage below applies to it, and
   // its undo step is the map window's own, so it records none before that.
   if (applyMapPage(set, get, entry, libs, label)) return;
-  get().recordHistory(label);  // Item 9: open a NEW window for this figure instead of overwriting the
+  get().recordHistory(label);
+  // Item 9: open a NEW window for this figure instead of overwriting the
   // focused one. Creating (bound to the figure's dataset) then focusing
   // BEFORE any of the apply logic below runs means every `setActive`/
   // singleton `set()` call further down — already scoped to "the focused
