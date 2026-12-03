@@ -27,7 +27,7 @@ CORNER_LINE_SPACING = 1.3  # line height as a multiple of the font size, the can
 
 def is_corner(ann: Any) -> bool:
     """Whether the annotation is an imported text box: ``corner`` is ``true`` (the point is the
-    top-left corner) or ``"tc"`` / ``"bc"`` (the top / bottom centre, Origin's anchor 4 / 6, F-365)."""
+    top-left corner) or ``"tc"`` / ``"bc"`` (top / bottom centre: Origin's anchor 4 / 6, F-365)."""
     return bool(ann.get("corner") is True or ann.get("corner") in _CENTRED)
 
 

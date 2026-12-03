@@ -23,6 +23,7 @@ from typing import Any
 from matplotlib import ticker as mticker
 
 from quantized.calc import figure_page_bands as fpb
+from quantized.calc.figure_page_labels import draw_page_labels
 
 GAP_EM_X = 0.5  # the space (in font sizes) two x labels keep between them
 GAP_EM_Y = 0.15  # y labels are stacked: their boxes already hold a line of leading
@@ -156,3 +157,4 @@ def polish_page_axes(
     s = min(plan.scale, 1.0) if plan is not None else 1.0
     scale_legend(ax, s, fpb.marker_scale(r[2] * w_in * px, r[3] * h_in * px) * s)
     thin_tick_labels(ax)
+    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None))

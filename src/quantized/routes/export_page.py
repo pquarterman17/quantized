@@ -54,6 +54,12 @@ router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSO
 _FACET_OVERRIDE_KEYS = ("x_lim", "grid", "spines", "text_fonts")
 
 
+class PageLabelSpec(BaseModel):
+    text: str
+    u: float
+    v: float
+
+
 class PagePanelSpec(BaseModel):
     """One panel: a single-figure export payload plus its grid placement.
     The nested figure's own ``fmt`` / ``style`` / ``dpi`` / ``filename`` are
@@ -83,6 +89,9 @@ class PagePanelSpec(BaseModel):
     # The x axis is shared with the panel below (the screen's `suppressedXIndices`): no x numbers
     # and no x title. Sent by the frontend from that same function. False = drawn, as before.
     hide_x: bool = False
+    # Origin page labels pinned to this panel (calc.figure_page_labels): the corner as fractions of
+    # the panel's frame. Empty = none, byte-identical to before.
+    page_labels: list[PageLabelSpec] = []
 
 
 class FigurePageRequest(BaseModel):
@@ -216,6 +225,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     # facet branch above sets it as well, since U2).
                     greyscale=f.greyscale,
                     hide_x=spec.hide_x,
+                    page_labels=[lb.model_dump() for lb in spec.page_labels] or None,
                 )
             )
         data = render_figure_page(

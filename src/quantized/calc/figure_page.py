@@ -102,9 +102,8 @@ class PagePanel:
     # are the back-compat fallback (see figure_scale.resolve_axis_scale).
     x_scale: str | None = None
     y_scale: str | None = None
-    # MAIN #24: tick-label number format ({"mode": ..., "digits": ...},
-    # AxisFormat-shaped) -- each panel carries its OWN, mirroring the screen
-    # (a figure page composes several independently-configured plot views).
+    # MAIN #24: tick-label number format ({"mode": ..., "digits": ...}, AxisFormat-shaped) -- each
+    # panel carries its OWN, mirroring the screen (a page composes independently-configured views).
     x_fmt: Mapping[str, Any] | None = None
     y_fmt: Mapping[str, Any] | None = None
     x_step: float | None = None
@@ -112,10 +111,10 @@ class PagePanel:
     series_styles: Sequence[Mapping[str, Any] | None] | None = None
     overrides: Mapping[str, Any] | None = None
     label: str | None = None
-    # #54 residual: page-normalized (x, y, w, h), TOP-LEFT origin. When every
-    # panel on the page sets this, render_figure_page places panels at their
-    # true page coordinates instead of the rows/cols grid -- see the module
-    # docstring. None (the default) keeps the grid path byte-identical.
+    # #54 residual: page-normalized (x, y, w, h), TOP-LEFT origin. When every panel on the page
+    # sets this, render_figure_page places panels at their true page coordinates instead of the
+    # rows/cols grid -- see the module docstring. None (the default) keeps the grid path
+    # byte-identical.
     page_rect: tuple[float, float, float, float] | None = None
     # Secondary (right) Y axis, matplotlib twinx (GUI_INTERACTION #12 slice
     # 4c) -- mirrors calc.figure._render_impl's y2 params verbatim (see its
@@ -166,6 +165,7 @@ class PagePanel:
     # greys the facet series' styles grid-wide (`greyscale_facet_panels`).
     greyscale: bool = False
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
+    page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
