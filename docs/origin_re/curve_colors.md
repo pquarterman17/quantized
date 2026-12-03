@@ -175,3 +175,10 @@ Previews check 20 of 26 member predictions, 6 miss, and the head and
 standalone colours are grey, which a 200 px preview cannot tell from black.
 Not proven, so not applied. COM: for Graph2ABA, `type $(layer.plot1.color)`
 and the group membership `layer.plot1.group`.
+
+**Update (2026-12-03, lane plain-curves; ledger F-400 to F-403).** The COM read-back of every plot of every
+`.opju` (`tools/plot_corpus/curve_style_oracle.py`, 14,125 plots) settles part of the open question above:
+a line plot with the increment placeholder and role byte `0x00`, `0x01`, `0x02` (no group) or `0x20` / `0x21`
+(a head) reads back `#515151` (`get %C -c`, 38 of 38 plots in no group), so those roles resolve to the list's first
+colour. Members (`0x10`, `0x11`) are still open: Origin reports the group's colour for every member, so COM cannot
+say. A line + symbol plot whose symbol size is 0 draws no symbols and in its LINE colour (offset 362).
