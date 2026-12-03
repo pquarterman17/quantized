@@ -51,6 +51,8 @@ interface Props {
   selected: boolean;
   /** True for the single tile carrying the grid's tab stop. */
   tabStop: boolean;
+  /** Set on a page tile (a multi-layer Origin page): its layer count. */
+  layers?: number;
   setSize: number;
   posInSet: number;
   /** The grid's ONE set of drag/drop store subscriptions, made once by
@@ -73,6 +75,7 @@ export default function LibraryTile({
   node,
   selected,
   tabStop,
+  layers,
   setSize,
   posInSet,
   dndContext,
@@ -138,10 +141,10 @@ export default function LibraryTile({
           ⠿
         </span>
       )}
-      <TilePreview node={node} />
+      <TilePreview node={node} page={layers != null} />
       <div className="qzk-library-tile-copy">
         <strong title={node.name}>{node.name}</strong>
-        <span>{KIND_LABEL[node.kind]} · {summary.primary}</span>
+        <span>{KIND_LABEL[node.kind]} · {layers != null ? `${layers} layers` : summary.primary}</span>
         {summary.secondary && <span>{summary.secondary}</span>}
         {summary.warning && <em>{summary.warning}</em>}
       </div>

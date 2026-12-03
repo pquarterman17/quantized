@@ -227,7 +227,7 @@ export function focusedRebindPatch(s: AppState, id: string): Partial<AppState> {
   // Figures audit B1: a default title follows the new dataset (never a stale
   // "xyz_idx.csv" over decay2); a title the user typed is kept.
   const focused = s.plotWindows.find((w) => w.id === s.focusedWindowId);
-  const title = focused && s.activeId !== id ? reboundWindowTitle(s.plotWindows, s.datasets, focused, ds?.name) : undefined;
+  const title = focused && s.activeId !== id ? reboundWindowTitle(s.plotWindows, s.datasets, focused, ds?.name, s.originFigures) : undefined;
   return {
     activeId: id,
     ...workbookDisclosurePatch(s, ds), // PR C: activation discloses the sheet's workbook

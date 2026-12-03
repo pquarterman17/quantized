@@ -120,7 +120,7 @@ export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppli
       if (deferOriginFigureApply(get, id, sourceIds, opts)) return;
       // Past every preflight: the body (store/originApplyRun.ts, bundle
       // headroom slice 18) came with `libs`, so it runs now, synchronously.
-      libs.runOriginFigureApply(set, get, ORIGIN_APPLY_LABEL, entry as OriginFigureEntry & { datasetId: string }, id, opts, libs);
+      libs.runOriginFigureApplyTitled(set, get, ORIGIN_APPLY_LABEL, entry as OriginFigureEntry & { datasetId: string }, id, opts, libs);
     },
     // Facet-by-column (gap #21 residual): see `lib/composition.ts` for why a
     // facet panel is a different shape from a spatial one.

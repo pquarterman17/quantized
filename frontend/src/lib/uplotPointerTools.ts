@@ -265,6 +265,27 @@ function nearestValue(col: ArrayLike<number | null | undefined> | undefined, idx
   return null;
 }
 
+/** The cursor MARKERS of a plot whose x is in no order (a loop, a stick plot), in every tool: uPlot finds the row under
+ *  the cursor by a binary search, which names a wrong one there, or a point outside the axis. The nearest row WITH an x,
+ *  by a scan; uPlot asks once per series on each move, so the scan is kept for the x it was made at. */
+export function unsortedCursorPlugin(): uPlot.Plugin {
+  return {
+    hooks: {
+      init: (u: uPlot) => {
+        const own = u.cursor.dataIdx;
+        if (!own) return;
+        let xs: unknown;
+        let at: number;
+        let row: number | null;
+        u.cursor.dataIdx = (self, si, ci, vx) => {
+          if (xs !== self.data[0] || at !== vx) row = nearestIndex((xs = self.data[0]) as number[], (at = vx));
+          return own(self, si, row ?? ci, vx);
+        };
+      },
+    },
+  };
+}
+
 /** Report every visible series' value at the nearest-x cursor index (or null when
  *  off-plot / no visible series have a value there). The cursor index is shared
  *  across the aligned data, so one lookup per column gives a full readout.
@@ -283,10 +304,12 @@ export function readoutPlugin(
   return {
     hooks: {
       setCursor: (u: uPlot) => {
-        // An x that STARTS with a missing value is not sorted for uPlot's binary-search cursor (a
-        // null reads as 0): the nearest row WITH an x, by a scan. Its index is still the source row.
-        const lead = !Number.isFinite(u.data[0][0] ?? NaN) && u.cursor.left != null && u.cursor.left >= 0;
-        const idx = lead ? nearestIndex(u.data[0] as number[], u.posToVal(u.cursor.left!, "x")) : u.cursor.idx;
+        // uPlot's cursor index is a binary search over x. It is wrong when x is in no order (`series[0].sorted` 0: a
+        // loop, a stick plot) and when x starts blank (a null reads as 0). Both take the nearest row WITH an x, by a
+        // scan. Its index is still the source row.
+        const lead = !Number.isFinite(u.data[0][0] ?? NaN);
+        const scan = ((u.series[0].sorted as number | undefined) === 0 || lead) && u.cursor.left != null && u.cursor.left >= 0;
+        const idx = scan ? nearestIndex(u.data[0] as number[], u.posToVal(u.cursor.left!, "x")) : u.cursor.idx;
         if (idx == null) {
           onReadout(null);
           return;

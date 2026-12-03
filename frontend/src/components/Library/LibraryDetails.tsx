@@ -9,9 +9,12 @@ import {
   detailsNavIndex,
   libraryDetailsRows,
   sortLibraryDetailsRows,
+  type LibraryDetailsRow,
   type LibraryDetailsSortDirection,
   type LibraryDetailsSortKey,
 } from "../../lib/libraryDetails";
+import { detailsPageIndex, flattenPagedDetails, pageDetailsRows, pageLeadKey } from "../../lib/libraryPagesViews";
+import { useRevealHiddenLayer } from "./usePageRows";
 import { LIBRARY_DETAILS_COLUMNS } from "../../lib/libraryDetailsColumns";
 import type { LibraryHierarchy, LibraryNode } from "../../lib/libraryHierarchy";
 import { libraryNodeMatches } from "../../lib/librarySearch";
@@ -81,15 +84,23 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
     [visibleColumns],
   );
   const searching = searchQuery != null && searchQuery.trim() !== "";
-  const rows = useMemo(() => {
-    let projected = libraryDetailsRows(hierarchy);
-    if (searching) {
-      const terms = parseQuery(searchQuery);
-      projected = projected.filter((row) => libraryNodeMatches(row.node, terms));
-    }
-    return sortLibraryDetailsRows(projected, sortKey, direction);
-  }, [hierarchy, searching, searchQuery, sortKey, direction]);
-  const colSpan = columns.length + (searching ? 1 : 0);
+  // One entry per Origin PAGE (lib/libraryPagesViews.ts): the grouping is built once per hierarchy, expansion
+  // is the Tree's own list. A search matches a page by its name or by any layer, and lists the layers that matched.
+  const open = useLibraryStore((s) => s.expandedOriginGroupIds);
+  const allRows = useMemo(() => libraryDetailsRows(hierarchy), [hierarchy]);
+  const pageIndex = useMemo(() => detailsPageIndex(allRows), [allRows]);
+  const paged = useMemo(() => {
+    const terms = searching ? parseQuery(searchQuery) : null;
+    return pageDetailsRows(allRows, pageIndex, new Set(open), terms ? (node) => libraryNodeMatches(node, terms) : undefined);
+  }, [allRows, pageIndex, open, searching, searchQuery]);
+  useRevealHiddenLayer(paged.hidden);
+  const rows = useMemo(
+    () => flattenPagedDetails(sortLibraryDetailsRows(paged.heads, sortKey, direction), paged.layers),
+    [paged, sortKey, direction],
+  );
+  const rowSelected = (row: LibraryDetailsRow): boolean =>
+    isSelected(row.node, selectedIdSet, selection) && !paged.pages.get(row.node.key)?.expanded;
+  const nestedKeys = useMemo(() => new Set([...paged.layers.values()].flatMap((l) => l.map((r) => r.node.key))), [paged]);
 
   // Roving tabindex (plan follow-up 4a): exactly ONE row is in the Tab order
   // at a time — the last-focused row, else the current-item row, else the
@@ -127,7 +138,7 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   };
   const prevRowsRef = useRef(rows);
   const keyIndex = (key: string | null): number => (key == null ? -1 : rows.findIndex((r) => r.node.key === key));
-  const selectedRow = rows.find((r) => isSelected(r.node, selectedIdSet, selection));
+  const selectedRow = rows.find(rowSelected);
   const rovingKey = (focusKey != null && keyIndex(focusKey) >= 0 ? focusKey : null) ?? selectedRow?.node.key ?? rows[0]?.node.key ?? null;
   // E-c3 large-Library safeguard: windowed rendering above VIRTUALIZE_ABOVE,
   // the fallback tab stop when the model one scrolls out, and the
@@ -257,7 +268,7 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   return (
     <div className="qzk-details-wrap">
       <div className="qzk-details-tools">
-        <span>{rows.length.toLocaleString()} {searching ? "matches" : "items"}</span>
+        <span>{paged.heads.length.toLocaleString()} {searching ? "matches" : "items"}</span>
         <div className="qzk-details-tools-actions">
           {/* PR L (L0.56): multi-select rows -> edit a metadata field/tags
            *  once -> applies to all selected. selectedIds IS the worksheet
@@ -315,10 +326,13 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
           />
           <tbody>
             {/* E-c3: leading spacer — see useListVirtualization's header.
+             *  ONE cell: spanning every column counted the ones a narrow panel
+             *  hides (display: none), and the fixed layout then gave each of 8
+             *  columns 31 px of a 245 px table.
              *  aria-hidden keeps it out of getAllByRole("row") the same way
              *  it's kept out of a screen reader's row count. */}
             {virt.padTop > 0 && (
-              <tr aria-hidden="true" style={{ height: virt.padTop }}><td colSpan={colSpan} /></tr>
+              <tr aria-hidden="true" style={{ height: virt.padTop }}><td /></tr>
             )}
             {rendered.map((row, i) => (
               <DetailsRow
@@ -332,17 +346,18 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
                 selectedIds={selectedIds}
                 selection={selection}
                 rovingKey={effectiveRovingKey}
-                indent={!searching && sortKey === "manual" ? 8 + row.node.depth * 10 : 8}
+                indent={(!searching && sortKey === "manual" ? 8 + row.node.depth * 10 : 8) + (nestedKeys.has(row.node.key) && (searching || sortKey !== "manual") ? 10 : 0)}
+                page={paged.pages.get(row.node.key)}
                 searching={searching}
                 renameDraft={rename?.key === row.node.key ? rename.draft : null}
                 onRenameChange={setRename}
                 dndContext={dndContext}
                 onFocusRow={setFocusKey}
-                onShowInLibrary={onShowInLibrary}
+                onShowInLibrary={onShowInLibrary && ((n) => onShowInLibrary(paged.pages.has(n.key) ? { ...n, key: pageLeadKey(n.key) as LibraryNode["key"] } : n))}
               />
             ))}
             {virt.padBottom > 0 && (
-              <tr aria-hidden="true" style={{ height: virt.padBottom }}><td colSpan={colSpan} /></tr>
+              <tr aria-hidden="true" style={{ height: virt.padBottom }}><td /></tr>
             )}
           </tbody>
         </table>

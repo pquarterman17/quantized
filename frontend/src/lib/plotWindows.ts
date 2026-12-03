@@ -4,6 +4,7 @@
 // changed) and the persisted plot-window list sanitizer (`.dwk` / autosave
 // restore). Pure — the record TYPES stay in lib/plotview.ts.
 
+import { figureLabel, type OriginFigureEntry } from "./originFigures";
 import { sanitizePanelDatasetIds, sanitizePanelLayout } from "./panelWindowModel";
 import { sanitizeFrozenBundle } from "./plotsnapshot";
 import { num, sanitizePlotView, snapshotView, strOrDefault, type PlotBg, type PlotView, type PlotWindow, type WindowGeometry, type WindowKind, type WinState } from "./plotview";
@@ -232,11 +233,12 @@ export function newGraphWindowView(source: PlotView): PlotView {
 
 /** True for the computed default title of a window bound to `datasetName`:
  *  blank, the name itself, or its " (n)" dedupe ("Untitled graph" likewise
- *  for an unbound window). Anything else is a title the user typed. */
-export function isDefaultWindowTitle(title: string, datasetName: string | undefined): boolean {
-  if (title === "") return true;
-  const base = datasetName || "Untitled graph";
-  return title === base || (title.startsWith(`${base} (`) && /^ \(\d+\)$/.test(title.slice(base.length)));
+ *  for an unbound window). With `pages` (the store's `originFigures`) the
+ *  label of an imported Origin page counts too: a window opened for a page
+ *  is named after it. Anything else is a title the user typed. */
+export function isDefaultWindowTitle(title: string, datasetName: string | undefined, pages: readonly OriginFigureEntry[] = []): boolean {
+  const bare = title.replace(/ \(\d+\)$/, "");
+  return !title || [datasetName || "Untitled graph", ...pages.map(figureLabel)].some((base) => base === title || base === bare);
 }
 
 /** The title `win` carries once rebound to a dataset named `nextName`
@@ -245,15 +247,17 @@ export function isDefaultWindowTitle(title: string, datasetName: string | undefi
  *  already displays the bound dataset's name); a title the user typed is
  *  kept. Before this, a window created for "xyz_idx.csv" kept that title
  *  while showing decay2, and a figure saved from it was named after the
- *  wrong data. */
+ *  wrong data. `pages` (the store's `originFigures`): a page's label is
+ *  computed too, so a worksheet opened over a page does not keep its name. */
 export function reboundWindowTitle(
   windows: readonly Pick<PlotWindow, "id" | "title" | "datasetId">[],
   datasets: readonly { id: string; name: string }[],
   win: Pick<PlotWindow, "id" | "title" | "datasetId">,
   nextName: string | undefined,
+  pages?: readonly OriginFigureEntry[],
 ): string {
   const prevName = datasets.find((d) => d.id === win.datasetId)?.name;
-  if (win.title === "" || !isDefaultWindowTitle(win.title, prevName)) return win.title;
+  if (win.title === "" || !isDefaultWindowTitle(win.title, prevName, pages)) return win.title;
   const others = windows.filter((w) => w.id !== win.id).map((w) => displayedWindowTitle(w, datasets));
   return dedupeWindowTitle(nextName || "Untitled graph", others);
 }
