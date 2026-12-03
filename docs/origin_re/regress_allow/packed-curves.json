@@ -1,0 +1,58 @@
+{
+ "*": [
+  {
+   "kind": "color_changed",
+   "contains": "color None -> '#",
+   "reason": "A colour that was lost to the packing is read: three equal bytes are ONE packed token (c0 xx), so the colour field 0x01XXXXXX of a grey (and of the list's first colour #515151) was rebuilt as 0x810101XX by the old chunk grammar and read as no colour (F-580). All 193 changes are None -> value, in 46 projects. Judged against Origin's read-back (curve_style_compare over the 14,125-plot curve_style_oracle): colour 3,880 equal and 0 different without the member read-back (3,804 before, not decoded 125 -> 49), 5,617 equal and 0 different with it (5,528 before, not decoded 149 -> 60). A column, bar or area plot gets no grey except the list's first colour (F-582)."
+  },
+  {
+   "kind": "color_changed",
+   "contains": "-> None",
+   "reason": "4 curves of 3 projects (Figure_19 Graph1 B and D, bar-column.opj Graph1 and Graph2): a column plot whose symbol colour is automatic read #515151 from its LINE colour field, which for a column is its edge, not its fill. Origin's own saved picture of Figure_19 Graph1 draws purple pattern fills and its LSA_fig6 sibling orange ones: #515151 was a wrong value there (F-582)."
+  },
+  {
+   "kind": "fidelity_omissions_changed",
+   "contains": "some_curve_colors",
+   "reason": "Derived from the colour changes above: a curve whose colour is decoded no longer carries the note some_curve_colors (68 layers), and the 4 layers of the column plots above gain it again because their colour is no longer claimed."
+  },
+  {
+   "kind": "project_omissions_changed",
+   "contains": "some_curve_colors",
+   "reason": "Derived from the colour changes above (F-580, F-582), as the layer-level notes."
+  },
+  {
+   "kind": "curve_gained",
+   "contains": "SOPvsHPPC3",
+   "reason": "SOP_meas Graph32 layer 2: six histogram plots (plot type 219, X dataset `_A`) that Origin's read-back lists (curve_style_oracle: layer 1 holds six type 219 plots on the same sheet). The old chunk grammar read two of their records with another plot type and the other four as plots with no X column, so the layer drew nothing (F-580)."
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "SOPvsHPPC3",
+   "reason": "The six histogram plots of SOP_meas Graph32 layer 2 are drawn (see curve_gained): their old omissions (stat_layer_in_multi_layer_page, x_not_a_column) came from records the old grammar misread."
+  }
+ ],
+ "Hc2 data.opju": [
+  {
+   "kind": "omission_added",
+   "contains": "x_token_differs",
+   "reason": "FitLine pages (embedded fit-report graphs, LZ4-packed in the host): the 14 omitted curves keep their reason; the X named in the note changes from the column F to the designated partner A because the token's record no longer expands to a record (the half-copied stream read X = F by luck) and so names no X (F-580, F-583). Nothing is drawn either way."
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "x_token_differs",
+   "reason": "The same 14 omissions as the added ones, with the old, luck-read X = F in the note (F-580, F-583)."
+  }
+ ],
+ "specimens/converted/Hc2 data.opju": [
+  {
+   "kind": "omission_added",
+   "contains": "x_token_differs",
+   "reason": "Same file as Hc2 data.opju (a converted copy): see there."
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "x_token_differs",
+   "reason": "Same file as Hc2 data.opju: see there."
+  }
+ ]
+}

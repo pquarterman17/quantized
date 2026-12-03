@@ -480,7 +480,7 @@ grouped columns over text categories draw as columns. Guards:
 nothing, and the reason was not the X: the plot type was never read. The curve record of an older Origin build is 515
 bytes, not 519 (about 790 of 12,600 records in 13 projects: `cropsinsilico` Figure4, `shawxgf` tilapia,
 `ericmuckley` cleaned_data), and 11 more records hold a skip tag followed by an RLE code. Both were `None`: no plot
-type, group role, colour or width. `opju_short_record` / `opju_record_walk` read them; the read-back (`curve_style_oracle`,
+type, group role, colour or width. `opju_short_record` / `opju_record_walk` (now `opju_style_record`, F-580) read them; the read-back (`curve_style_oracle`,
 14,125 plots) judges every decoded style field: 0 different (plot type 6,968 equal, it was 6,868). Two fields of the 515
 layout the read-back contradicts are withheld (restyled symbol colour 3 of 3, scatter symbol 1 of 1).
 
