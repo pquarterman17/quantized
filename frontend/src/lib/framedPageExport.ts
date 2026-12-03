@@ -21,6 +21,13 @@ export const FRAMED_BANDS_IN = { l: 0.8, t: 0.25, r: 0.55, b: 0.7 };
 /** Width per grid column when the user leaves the size blank. */
 export const FRAMED_COLUMN_IN = 3;
 
+/** The least height of a panel's plot (its frame) in inches, insets apart: below it a wide panel's y title and legend
+ *  have no room (falcon `fig_data`, two panels three times as wide as high, got 1 in each). A derived size grows, its
+ *  aspect kept, until the lowest plot has it. */
+export const LEAST_PLOT_IN = 1.8;
+/** The most a derived size grows to: a page of eight rows stays a page, not a poster. A size already past it stays. */
+export const FRAMED_MAX_IN = { w: 12, h: 10 };
+
 const good = (v: number | undefined): v is number => v != null && Number.isFinite(v) && v > 0;
 
 /** True when every panel has a trusted decoded frame and all agree on the layout aspect. */
@@ -54,7 +61,12 @@ export function readablePage(panels: readonly SpatialPanel[], pageSetup: PageSet
   const columns = (spatialGridSize(panels).cols * FRAMED_COLUMN_IN) / (right - left);
   const labels = Math.max(FRAMED_BANDS_IN.l / Math.max(left, 1e-6), (FRAMED_BANDS_IN.b * aspect) / Math.max(below, 1e-6));
   const width = Math.max(pageSetup.width, columns, Math.min(labels, columns * 1.5));
-  return { ...pageSetup, width, height: width / aspect };
+  // the least plot height, within the cap (a derived page only: the user's own size never comes through here)
+  const lowest = Math.min(...rects.filter((_, i) => !panels[i].inset).map((r) => r.height), 1);
+  const cap = Math.max(width, Math.min(FRAMED_MAX_IN.w, FRAMED_MAX_IN.h * aspect));
+  const tall = Math.min(cap, (LEAST_PLOT_IN * aspect) / lowest);
+  const grown = Math.max(width, tall);
+  return { ...pageSetup, width: grown, height: grown / aspect };
 }
 
 /** The panels with `pageRect` laid on a `widthIn` x `heightIn` figure (blank = derived from the frames), and the
@@ -69,9 +81,20 @@ export function framedPage(
   const { l, t, r, b } = FRAMED_BANDS_IN;
   let w = good(widthIn ?? undefined) ? (widthIn as number) : null;
   let h = good(heightIn ?? undefined) ? (heightIn as number) : null;
+  const derived = w === null && h === null;
   if (w === null && h === null) w = spatialGridSize(panels).cols * FRAMED_COLUMN_IN + l + r;
   if (w === null) w = Math.max(0.01, (h as number) - t - b) * aspect + l + r;
   if (h === null) h = Math.max(0.01, w - l - r) / aspect + t + b;
+  if (derived) {
+    // grow, the aspect kept, until the lowest plot has its least height (insets do not count), within the cap
+    const lowest = Math.min(...panels.filter((p) => !p.inset).map((p) => p.frameRect!.height), 1);
+    const inner = { w: w - l - r, h: h - t - b };
+    const want = LEAST_PLOT_IN / (lowest * inner.h);
+    const room = Math.min((FRAMED_MAX_IN.w - l - r) / inner.w, (FRAMED_MAX_IN.h - t - b) / inner.h);
+    const k = Math.max(1, Math.min(want, room));
+    w = inner.w * k + l + r;
+    h = inner.h * k + t + b;
+  }
   const inner = fittedLayoutRect(aspect, Math.max(0.01, w - l - r), Math.max(0.01, h - t - b));
   const placed = panels.map((p) => {
     const f = p.frameRect!;
