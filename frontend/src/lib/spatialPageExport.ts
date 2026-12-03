@@ -123,7 +123,7 @@ function panelOverrides(
       ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" ? ann.corner : (true as const) } : {}),
     }));
   // The lines drawn on this panel's layer (always finite data units): the window export's wire shape.
-  const shapes = panel.shapes?.map(({ kind, x1, y1, x2, y2 }) => ({ kind, x1, y1, x2, y2 }));
+  const shapes = panel.shapes?.map(({ id: _id, anchor: _anchor, groupId: _group, ...wire }) => wire);
   return compactOverrides({
     shapes,
     legend: hasLegend

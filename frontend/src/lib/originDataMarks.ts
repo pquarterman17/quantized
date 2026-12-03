@@ -3,6 +3,7 @@
 // become plot shapes: the screen draw and the matplotlib export already
 // paint shapes, so no new renderer ships. Only reached from the lazy apply
 // body (`store/originApplyRun`).
+import { drawnShape } from "./originSpatialPanels";
 import type { OriginFigure, Shape } from "./types";
 
 /** Id prefix of the shapes an apply creates; a later apply replaces exactly these. */
@@ -14,9 +15,7 @@ export const FIGURE_MARK_PREFIX = "figmark-";
 export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: string): Shape[] {
   const kept = current.filter((s) => !s.id.startsWith(FIGURE_MARK_PREFIX));
   const marks: Shape[] = [];
-  // The lines the user drew on the page (`figure.drawn_shapes`, io/origin_project/opju_drawn_shapes), after the marks.
-  const drawn: NonNullable<OriginFigure["data_marks"]> = fig.drawn_shapes ?? [];
-  [...(fig.data_marks ?? []), ...drawn].forEach((m, i) => {
+  (fig.data_marks ?? []).forEach((m, i) => {
     if (![m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)) return;
     marks.push({
       id: `${FIGURE_MARK_PREFIX}${key}-${i}`,
@@ -29,6 +28,11 @@ export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: s
       ...(m.stroke ? { stroke: m.stroke } : {}),
       ...(m.width !== undefined ? { width: m.width } : {}),
     });
+  });
+  // The objects the user drew on the page (`figure.drawn_shapes`, io/origin_project/opju_drawn_shapes), after the marks.
+  const n = fig.data_marks?.length ?? 0;
+  (fig.drawn_shapes ?? []).forEach((m, i) => {
+    if ([m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)) marks.push(drawnShape(m, `${FIGURE_MARK_PREFIX}${key}-${n + i}`));
   });
   return [...kept, ...marks];
 }

@@ -1,40 +1,36 @@
-"""Where a ``.opju`` drawn ``Line*`` / ``Rect*`` / ``Circle*`` object sits (F-410 to F-414).
+"""The drawn Line / Arrow / Rect / Circle objects of a .opju layer, unpacked (F-410 to F-415).
 
 Pure library: bytes in, numbers out. ``opju_drawn_shapes`` decides what is drawn.
 
-**The field run (F-410).** After the object's name field every ``Line`` / ``Arrow`` record carries a
-run of ``<tag> <len> <payload>`` fields that ends at the marker ``<tag> 06|09 <w> 00 00 <h>``
-(a size, 2500 x 5000 or 2050 x 4100, that the record repeats a few bytes later) and starts after a
-``<tag> 01 01`` field. The run holds the two end points as ``x1 x2`` then ``y1 y2``. Each
-coordinate pair is a 16-byte little-endian blob ``[x1:f64][x2:f64]`` whose LEADING zero bytes
-(the low mantissa bytes of ``x1``) were dropped, so a field of ``n`` bytes is the blob's last
-``n``. Three shapes are read, all verified against Origin's own boxes
-(``tools/plot_corpus/page_size_oracle``) and nothing else:
+**Unpack first.** Every drawn object is two run-length packed blocks (``opju_blocks.rle_expand``: a
+token 01-7f is that many literal bytes, 80|n is n + 3 zero bytes, c0|n <b> is n + 3 copies of b),
+each introduced by ``80 <clen varint>``. Read as packed bytes the same field shows as three
+different forms and the attach mode as no byte at all; unpacked, every object of the corpus reads
+at fixed offsets.
 
-- ``<tag> 10 <x1 x2>  8d 10 <y1 y2>``: both pairs in full. The tag of the x field names the
-  coordinate system: ``82`` data units (Origin's ``attach`` 2), ``86`` fractions of the PAGE (1),
-  ``88`` / ``89`` fractions of the layer frame, y from the top (0);
-- ``<c1> <c2>  8d 10 <y1 y2>``: ``x1`` and ``x2`` in two short fields, each the last ``n`` (2 to 8)
-  bytes of one f64; data units;
-- ``<tag> <n> <x1 x2>  8d 10 <y1 y2>`` with one x field of 3 to 15 bytes (right-aligned in the
-  16-byte blob, so ``x1`` has a short mantissa, usually 0); data units.
+**The header** (the .opj 133-byte object header plus a tail that depends on the file version: 133,
+137, 138, 159 or 161 bytes; it starts 00 00):
 
-Any other run (a y pair that is a single value, a coordinate in a one-byte field, a run that
-does not end at the marker) reads as ``None``: the object is refused, never guessed.
+========  ==================================================================================
+offset    field
+========  ==================================================================================
+2         object type: 22 / 32 line or arrow, 21 / 31 rect or circle (23 is a bracket)
+3 5 7 9   Origin's page box left, top, right, bottom as i16 (wrapped for an object off the page)
+40 & 0f   ATTACH: 0 layer fractions, 1 page fractions, 2 data units
+70        the name, NUL terminated
+107       u32 colour, the ``curve_style_color`` ocolor (01 00 00 00 palette 1, ef 00 00 01 RGB)
+111       u8, 60 / 68 / 70 / 90 on a filled box: the fill's transparency in percent
+========  ==================================================================================
 
-**Which end is which (F-411).** The record gives ``(x1, y1)`` and ``(x2, y2)``; Origin's box is the
-bounding box of the two points and cannot say which diagonal a SLOPED line runs along, and the
-corpus holds no Origin picture of a sloped line or arrow. So the reader returns the points in
-record order and the caller draws only the line whose answer does not depend on the order: one
-that is horizontal or vertical. A sloped line, and every arrow (whose head end is not decoded),
-is refused.
+**The body** follows the header after a few bytes, as the next packed block: 120 bytes for a line
+or arrow, 130 for a rect or circle. Line / arrow: low nibble of byte 0 = number of points (2; 4 is
+a curved arrow); u8 at 18 = line style; u16 at 19 = width in 1/500 pt; x[4] f64 at 32 and y[4] f64
+at 64, in DRAWING order (point 1 is x[0], y[0]); u8 at 96 = head at the START, u8 at 108 = head at
+the END (0 none). Rect / circle: f64 left, top, width, height at 10, 18, 26, 34; u32 fill colour at
+66 (fc ff ff ff = none); u16 at 5 = border width in 1/500 pt.
 
-**Rectangles and ellipses (F-412).** The record holds four f64 ``left top width height`` directly
-before the ``00 00 80 3f 87 02 80 3f`` run (a float 1.0 and a field), in the fractions of the layer
-frame (attach 0; y from the top) or of the page (attach 1). A box has no order to get wrong.
-
-Pure library: bytes in, tuples out.
-"""
+Strict on the lengths: a header that is not one of the five sizes, a body that is not 120 / 130
+bytes reads as nothing."""
 
 from __future__ import annotations
 
@@ -43,120 +39,160 @@ import re
 import struct
 from typing import NamedTuple
 
-__all__ = ["BoxRecord", "LineRecord", "box_record", "line_record"]
+from quantized.io.origin_project.opju_blocks import rle_expand
 
-# the marker: a size <w:u16> 00 00 <h:u16> the record repeats soon after
-_MARK = re.compile(rb"[\x80-\xff][\x06\x09](..)\x00\x00(..)(?=.{0,8}?\1\x00\x00\2)", re.DOTALL)
-_START = re.compile(rb"[\x80-\xff]\x01\x01")
-_ATTACH_BY_TAG = {0x82: 2, 0x86: 1, 0x88: 0, 0x89: 0}
-_Y_TAG = 0x8D
-_WINDOW = 260
+__all__ = [
+    "BoxBody",
+    "LineBody",
+    "ShapeObject",
+    "box_body",
+    "line_body",
+    "shape_objects",
+]
+
+HEADER_LENGTHS = (133, 137, 138, 159, 161)
+LINE_TYPES = (0x22, 0x32)
+BOX_TYPES = (0x21, 0x31)
+_BODY_REACH = 14  # bytes between the header block and the body block
+_NAME = re.compile(rb"[A-Za-z][A-Za-z0-9_]{0,30}\Z")
 _BOUND = 1.0e12
-_BOX_TAIL = bytes([0x00, 0x00, 0x80, 0x3F, 0x87, 0x02, 0x80, 0x3F])
-_BOX_WINDOW = 240
 
 
-class LineRecord(NamedTuple):
-    attach: int  # 0 layer fractions, 1 page fractions, 2 data units
-    x1: float
-    x2: float
-    y1: float
-    y2: float
-    form: str  # "pair", "short" or "blob": which shape of the field run was read
+class ShapeObject(NamedTuple):
+    name: str
+    type: int  # header byte 2
+    attach: int  # low nibble of header byte 40
+    box: tuple[int, int, int, int]  # Origin's page box: left, top, right, bottom
+    colour: int  # u32 at 107
+    shade: int  # header byte 111 (60, 70, 90 on boxes: read as a percentage by nobody yet)
+    body: bytes  # the unpacked body block
+    where: int  # offset of the header block in the stream
 
 
-class BoxRecord(NamedTuple):
-    attach: int  # 0 layer fractions (y from the top), 1 page fractions
+class LineBody(NamedTuple):
+    xs: tuple[float, ...]  # drawing order, 2 points (4 for a curve)
+    ys: tuple[float, ...]
+    style: int
+    width: float  # points
+    head_start: int
+    head_end: int
+
+
+class BoxBody(NamedTuple):
     left: float
     top: float
     width: float
     height: float
+    fill: int  # u32; 0xFFFFFFFC = none
+    border: float  # points
 
 
-def _name_end(b: bytes, pos: int, name_len: int) -> int:
-    return pos + 2 + b[pos + 1] + 2 + name_len
+def _varint(b: bytes, p: int) -> tuple[int, int]:
+    v = s = 0
+    while p < len(b) and s < 35:
+        c = b[p]
+        p += 1
+        v |= (c & 0x7F) << s
+        s += 7
+        if not c & 0x80:
+            return v, p
+    return -1, p
 
 
-def _fields(seg: bytes, start: int, stop: int) -> list[tuple[int, bytes]] | None:
-    """The ``(tag, payload)`` fields tiling ``seg[start:stop]`` exactly, else ``None``."""
-    out: list[tuple[int, bytes]] = []
+def _block(b: bytes, p: int, stop: int, lo: int, hi: int) -> tuple[bytes, int] | None:
+    """The unpacked block of the ``80 <clen> <tokens>`` at ``p`` when its size is in ``lo..hi``."""
+    if p >= stop or b[p] != 0x80:
+        return None
+    n, q = _varint(b, p + 1)
+    if n < 1 or q + n > stop or n > 4 * hi:
+        return None
+    e = rle_expand(b, q, n, hi)
+    if e is None or not lo <= len(e) <= hi:
+        return None
+    return e, q + n
+
+
+def _header(b: bytes, p: int, stop: int) -> tuple[bytes, int] | None:
+    got = _block(b, p, stop, min(HEADER_LENGTHS), max(HEADER_LENGTHS))
+    if got is None or len(got[0]) not in HEADER_LENGTHS:
+        return None
+    e = got[0]
+    if e[0] != 0 or e[1] != 0 or e[2] not in (*LINE_TYPES, *BOX_TYPES):
+        return None
+    return got
+
+
+def shape_objects(b: bytes, start: int, end: int) -> list[ShapeObject]:
+    """Every drawn line, arrow, rect and circle packed in ``b[start:end)``, in stream order."""
+    out: list[ShapeObject] = []
     p = start
-    while p < stop:
-        if p + 2 > stop or seg[p] < 0x80:
-            return None
-        n = seg[p + 1]
-        if n > 16 or p + 2 + n > stop:
-            return None
-        out.append((seg[p], seg[p + 2 : p + 2 + n]))
-        p += 2 + n
-    return out if p == stop else None
+    while True:
+        p = b.find(b"\x80", p, end)
+        if p < 0:
+            return out
+        got = _header(b, p, end)
+        if got is None:
+            p += 1
+            continue
+        e, after = got
+        z = e.find(b"\x00", 70)
+        raw = e[70:z] if z > 70 else b""
+        body = None
+        if _NAME.match(raw):
+            size = 120 if e[2] in LINE_TYPES else 130
+            for d in range(_BODY_REACH):
+                body = _block(b, after + d, end, size, size)
+                if body is not None:
+                    break
+        if body is not None:
+            left, top, right, bottom = struct.unpack_from("<4h", e, 3)
+            out.append(
+                ShapeObject(
+                    raw.decode("ascii"),
+                    e[2],
+                    e[40] & 0x0F,
+                    (left, top, right, bottom),
+                    struct.unpack_from("<I", e, 107)[0],
+                    e[111],
+                    body[0],
+                    p,
+                )
+            )
+            p = body[1]
+        else:
+            p += 1
 
 
-def _double(payload: bytes) -> float | None:
-    """The f64 whose last ``len(payload)`` little-endian bytes are ``payload`` (rest zero)."""
-    if not 2 <= len(payload) <= 8:
+def line_body(body: bytes) -> LineBody | None:
+    """The two end points, style, width and heads of a 120-byte line / arrow body, or ``None``.
+
+    ``None`` for another length and for a curve (a point count other than 2).
+    """
+    if len(body) != 120 or body[0] & 0x0F != 2:
         return None
-    v = struct.unpack("<d", bytes(8 - len(payload)) + payload)[0]
-    return v if math.isfinite(v) and abs(v) <= _BOUND else None
+    xs = struct.unpack_from("<2d", body, 32)
+    ys = struct.unpack_from("<2d", body, 64)
+    if not all(math.isfinite(v) and abs(v) <= _BOUND for v in (*xs, *ys)):
+        return None
+    return LineBody(
+        xs, ys, body[18], struct.unpack_from("<H", body, 19)[0] / 500.0, body[96], body[108]
+    )
 
 
-def _blob(payload: bytes) -> tuple[float, float] | None:
-    """``(a, b)`` of a 16-byte ``[a:f64][b:f64]`` blob whose leading zero bytes were dropped."""
-    if not 3 <= len(payload) <= 16:
+def box_body(body: bytes) -> BoxBody | None:
+    """``left top width height``, fill and border of a 130-byte rect / circle body, or ``None``."""
+    if len(body) != 130:
         return None
-    a, b = struct.unpack("<2d", bytes(16 - len(payload)) + payload)
-    if not (math.isfinite(a) and math.isfinite(b)) or max(abs(a), abs(b)) > _BOUND:
+    left, top, width, height = struct.unpack_from("<4d", body, 10)
+    if not all(math.isfinite(v) and abs(v) <= _BOUND for v in (left, top, width, height)):
         return None
-    return a, b
-
-
-def line_record(b: bytes, pos: int, name_len: int) -> LineRecord | None:
-    """The end points of the ``Line`` / ``Arrow`` whose name header is at ``pos`` (docstring)."""
-    ne = _name_end(b, pos, name_len)
-    seg = b[ne : ne + _WINDOW]
-    mark = _MARK.search(seg)
-    if mark is None:
+    if width <= 0 or height <= 0:
         return None
-    runs: list[list[tuple[int, bytes]]] = []
-    for start in _START.finditer(seg, 0, mark.start()):
-        fields = _fields(seg, start.end(), mark.start())
-        if fields is not None:
-            runs.append(fields)
-    if not runs:
-        return None
-    fields = runs[0]
-    if not fields or fields[-1][0] != _Y_TAG or len(fields[-1][1]) != 16:
-        return None
-    y = _blob(fields[-1][1])
-    head = fields[:-1]
-    if y is None or not head:
-        return None
-    if len(head) == 1:
-        tag, payload = head[0]
-        x = _blob(payload)
-        if x is None:
-            return None
-        if len(payload) == 16:
-            attach = _ATTACH_BY_TAG.get(tag)
-            return None if attach is None else LineRecord(attach, x[0], x[1], y[0], y[1], "pair")
-        return LineRecord(2, x[0], x[1], y[0], y[1], "blob")
-    if len(head) == 2:
-        x1, x2 = _double(head[0][1]), _double(head[1][1])
-        if x1 is None or x2 is None:
-            return None
-        return LineRecord(2, x1, x2, y[0], y[1], "short")
-    return None
-
-
-def box_record(b: bytes, pos: int, name_len: int) -> BoxRecord | None:
-    """``left top width height`` of the ``Rect`` / ``Circle`` at ``pos`` (module docstring)."""
-    ne = _name_end(b, pos, name_len)
-    seg = b[ne : ne + _BOX_WINDOW]
-    j = seg.find(_BOX_TAIL)
-    if j < 32:
-        return None
-    left, top, width, height = struct.unpack("<4d", seg[j - 32 : j])
-    vals = (left, top, width, height)
-    if not all(math.isfinite(v) and abs(v) <= 50.0 for v in vals) or width <= 0 or height <= 0:
-        return None
-    return BoxRecord(-1, left, top, width, height)
+    return BoxBody(
+        left,
+        top,
+        width,
+        height,
+        struct.unpack_from("<I", body, 66)[0],
+        struct.unpack_from("<H", body, 5)[0] / 500.0,
+    )

@@ -25,7 +25,7 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
-import type { Dataset, OriginFigure } from "./types";
+import type { Dataset, OriginFigure, Shape } from "./types";
 
 /** Per-layer dataset + channel selection + fixed axis state for a spatial
  *  multi-panel apply (decode-plan #36), WITHOUT grid placement — pair the
@@ -104,12 +104,16 @@ export function resolveFigurePanels(
       // graphic-object interpretation.
       regionShades: originRegionShades([fig], entry.id),
       // The lines drawn on this layer, in its data units (id prefix as `originDataMarks`: a panel has no user shapes).
-      ...(fig.drawn_shapes?.length
-        ? { shapes: fig.drawn_shapes.map(({ kind, x1, y1, x2, y2 }, i) => ({ id: `figmark-${entry.id}-${i}`, kind, x1, y1, x2, y2, anchor: "data" as const })) }
-        : {}),
+      ...(fig.drawn_shapes?.length ? { shapes: fig.drawn_shapes.map((m, i) => drawnShape(m, `figmark-${entry.id}-${i}`)) } : {}),
     });
   }
   return out.every((p) => p.emptyNote) ? null : out;
+}
+
+/** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */
+export function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
+  const { name: _name, ...rest } = m;
+  return { id, ...rest, anchor: "data" };
 }
 
 /** A layer whose recorded curves all stay undrawn: no channel (fail closed). */

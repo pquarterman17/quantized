@@ -174,9 +174,9 @@ describe("buildSpatialPageRequest", () => {
   });
 
   it("a Figure Page panel carries the lines drawn on its layer, in data units, and none when it has none", () => {
-    const line = { id: "figmark-k-0", kind: "line" as const, x1: 0.5, y1: 0, x2: 0.5, y2: 1, anchor: "data" as const };
+    const line = { id: "figmark-k-0", kind: "arrow" as const, x1: 0.5, y1: 0, x2: 0.9, y2: 1, anchor: "data" as const, stroke: "#EF0000", width: 1.5, dash: true, fill: "#00000000", opacity: 0.4 };
     const req = buildSpatialPageRequest([panel({ shapes: [line] }), panel({ col: 1 })], new Map([["ds1", ds()]]), defaultPageSetup())!;
-    expect(req.panels[0].figure.overrides?.shapes).toEqual([{ kind: "line", x1: 0.5, y1: 0, x2: 0.5, y2: 1 }]);
+    expect(req.panels[0].figure.overrides?.shapes).toEqual([{ kind: "arrow", x1: 0.5, y1: 0, x2: 0.9, y2: 1, stroke: "#EF0000", width: 1.5, dash: true, fill: "#00000000", opacity: 0.4 }]);
     expect(req.panels[1].figure.overrides?.shapes).toBeUndefined();
   });
 

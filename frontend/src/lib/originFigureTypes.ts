@@ -166,12 +166,16 @@ export interface OriginFigure {
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
   /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
   data_marks?: {
-    kind: "rect" | "arrow" | "line"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;
+    kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;
     head?: { length: number; angle: number; open: boolean };
   }[];
-  /** Horizontal and vertical lines drawn on the page, in this layer's data units (`opju_drawn_shapes`). */
-  drawn_shapes?: { kind: "line"; x1: number; y1: number; x2: number; y2: number; name?: string }[];
-  /** Drawn objects left out, by reason (`sloped`, `arrow`, `box`, `outside`, ...): never drawn, never guessed. */
+  /** Lines, arrows, rectangles and ellipses drawn on the page, in this layer's data units, with the style the
+   *  file states (`opju_drawn_shapes`); an arrow's head is at its end (x2, y2). */
+  drawn_shapes?: {
+    kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
+    stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+  }[];
+  /** Drawn objects left out, by reason (`outside`, `double_head`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally

@@ -406,7 +406,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
-        shapes, shapes_refused = drawn_shapes(b, anchor, text_end, geometry, size)  # F-410
+        shapes, shapes_refused = drawn_shapes(b, anchor, window_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
             curves = extract_curves(
