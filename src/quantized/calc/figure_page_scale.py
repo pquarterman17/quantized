@@ -106,7 +106,7 @@ def tick_pt(text: Mapping[str, float] | None) -> float | None:
     t = _text(text)
     if "tick" in t:
         return t["tick"]
-    title = t.get("x_title") or t.get("y_title")
+    title = t.get("x_title") or t.get("y_title") or t.get("y2_title")
     return title * TICK_RATIO if title else None
 
 

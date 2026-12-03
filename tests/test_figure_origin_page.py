@@ -137,3 +137,32 @@ def test_a_legend_wider_than_its_frame_shrinks_inside_it() -> None:
     assert isinstance(svg, bytes)
     sizes = [float(s) for s in re.findall(r"font-size: ([\d.]+)px[^>]*>a very long", svg.decode())]
     assert sizes and sizes[0] < 14 * 6 / PAGE_IN  # smaller than Origin's 14 pt times f
+
+
+def test_a_page_that_states_only_a_right_title_still_sizes_its_ticks() -> None:
+    from quantized.calc import figure_page_scale as fps
+
+    assert fps.tick_pt({"y2_title": 22}) == 22
+
+
+def test_notes_follow_the_page_only_when_they_are_origins() -> None:
+    notes = [
+        {"x": 1.0, "y": 0.0, "text": "AAAA", "size": 12, "origin_pt": True},
+        {"x": 2.0, "y": 0.0, "text": "BBBB"},
+        {"x": 3.0, "y": 0.0, "text": "CCCC", "size": 12},
+    ]
+    svg = _svg(6.0, overrides={"annotations": notes})
+    sizes = {t: float(s) for s, t in re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)}
+    assert sizes["AAAA"] == pytest.approx(12 * 6 / PAGE_IN, rel=0.01)  # Origin's, times f
+    assert sizes["BBBB"] == pytest.approx(10.0, rel=0.01)  # no size: the preset's note size
+    assert sizes["CCCC"] == pytest.approx(12.0, rel=0.01)  # typed: as typed
+
+
+def test_a_title_beyond_the_page_edge_pulls_the_tick_labels_in() -> None:
+    page = {**PAGE, "text": {"x_title": 40, "y_title": 40}, "frame": [0.05, 0.1, 0.95, 0.8]}
+    big = _shares(_svg(6.0, page, series_styles=STYLES))
+    assert big["xtitle"] * 6 * 72 == pytest.approx(40 * 6 / PAGE_IN, rel=0.02)
+    svg = _svg(6.0, page)
+    found = re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)
+    ticks = [float(s) for s, t in found if t in ("0", "5", "10")]
+    assert ticks and max(ticks) < 40 * 6 / PAGE_IN  # smaller than the title's size they started at

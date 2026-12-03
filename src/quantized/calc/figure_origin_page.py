@@ -95,6 +95,11 @@ def prepare(
     # text the user sized is theirs: no text follows the page then
     text = {} if typed else dict(og.text)
     out = fps.panel_overrides(ov, text, f)
+    # a note with no size of its own keeps the plot's note size (the preset's), not the tick text's
+    base = float(ov.get("font_size", st.font_size))
+    if out.get("annotations"):
+        notes = out["annotations"]
+        out["annotations"] = [n if n.get("size") else {**n, "size": base} for n in notes]
     rc_ov = {**out, **page_ov}
     if og.frame and not ov.get("margins") and not ov.get("page_pad"):
         left, top, right, bottom = og.frame  # the axes stand where Origin's frame stood on the page
@@ -112,5 +117,33 @@ def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
     if pg.ticks:
         fps.apply_ticks(fig, ax, og.text, pg.f)
     if og.frame and "margins" in pg.ov:  # a frame at Origin's place: titles and legend fit in
+        if pg.ticks:
+            _keep_on_page(fig)
         fpf.fit_titles(fig, fig.axes)
         fpf.fit_legends(fig)
+
+
+#: Tick labels are not decoded (they take the axis title's size) and our face is wider than
+#: Origin's: at a frame near the page edge the y title can end up beyond it.
+_TICK_SHRINK = 0.9
+_TICK_MIN = 0.65
+
+
+def _keep_on_page(fig: Any) -> None:
+    """Shrink the tick labels (not below ``_TICK_MIN``) until every title is on the page."""
+    renderer = fig.canvas.get_renderer()
+    width, height = fig.get_size_inches()
+    first = {
+        id(a): a.xaxis.get_ticklabels()[0].get_fontsize()
+        for a in fig.axes
+        if a.xaxis.get_ticklabels()
+    }
+    scale = 1.0
+    while scale * _TICK_SHRINK >= _TICK_MIN:
+        box = fig.get_tightbbox(renderer)
+        if min(box.x0, box.y0, width - box.x1, height - box.y1) >= -0.01:
+            return
+        scale *= _TICK_SHRINK
+        for ax in fig.axes:
+            if id(ax) in first:
+                ax.tick_params(axis="both", which="both", labelsize=first[id(ax)] * scale)

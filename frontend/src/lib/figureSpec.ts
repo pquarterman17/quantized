@@ -419,7 +419,7 @@ function buildFigureSpecForView(
   const traced = withOriginFigure(withCanvasLineWidth(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
-  ), st.seriesStyles, plotted); // an imported Origin page at its own sizes (F-530)
+  ), st.seriesStyles, plotted, st.annotations); // an imported Origin page at its own sizes (F-530)
   return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet) : traced;
 }
 

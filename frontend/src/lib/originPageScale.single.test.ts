@@ -7,7 +7,7 @@ import type { FigureSpec } from "./api/figures";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { originPageInfo, withOriginPage } from "./originPageInfo";
-import { originPageFromFields, originSeedPage, withOriginFigure } from "./originPageScale";
+import { originPageFromFields, originPageOf, originSeedPage, withOriginFigure } from "./originPageScale";
 import { defaultPlotView, type PlotWindow } from "./plotview";
 import type { Dataset, SeriesStyle } from "./types";
 import { parseWorkspace } from "./workspace";
@@ -86,6 +86,32 @@ describe("single-panel Origin page figure export", () => {
     const back = loaded.plotWindows[0].view.seriesStyles;
     expect(specOf(back)).toEqual(specOf(imported()));
     expect(specOf(back).origin_page).toBeDefined();
+  });
+
+  it("a double-Y page's text sizes are every layer's (the first to state one wins)", () => {
+    const left = withOriginPage({ width: 1, originPt: { width: 1 } }, { ...FIG, text_pt: { x_title: 22, y_title: 22 } });
+    const right = withOriginPage({ width: 1, originPt: { width: 1 } }, { ...FIG, text_pt: { y2_title: 20, y_title: 99 } });
+    expect(originPageOf({ 0: left, 1: right })?.text).toEqual({ x_title: 22, y_title: 22, y2_title: 20 });
+  });
+
+  it("an imported note goes at Origin's size; a note the user sized is drawn as typed", () => {
+    const document = createFigureDocument({
+      id: "f", name: "f", datasetId: "d1",
+      view: {
+        ...defaultPlotView(), xKey: null, yKeys: [0], seriesStyles: imported(),
+        annotations: [
+          { id: "a", x: 1, y: 2, text: "Delay", look: { pt: 14 } },
+          { id: "b", x: 2, y: 2, text: "mine", look: { pt: 14 }, size: 20 },
+          { id: "c", x: 3, y: 2, text: "plain" },
+        ],
+      },
+    });
+    const spec = buildFigureSpecFromDocument(document, dataset, "f", { fmt: "svg", style: "default", dpi: 100 });
+    const [a, b, c] = (spec.overrides?.annotations ?? []) as { size?: number; origin_pt?: boolean }[];
+    expect(a).toMatchObject({ size: 14, origin_pt: true });
+    expect(b.origin_pt).toBeUndefined();
+    expect(b.size).toBe(15); // 20 canvas px = 15 pt, as typed
+    expect(c.origin_pt).toBeUndefined();
   });
 
   it("the size dialog: Origin's size untouched is no page of the window; a typed width keeps Origin's shape", () => {
