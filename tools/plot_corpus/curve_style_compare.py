@@ -93,6 +93,11 @@ def effective_color(plot: dict[str, Any]) -> str | None:
     line = ocolor_to_rgb(int(plot.get("get_color") or 0))
     if symbols_shown(plot):
         edge = tree_color(plot.get("tree", {}).get("/Global/SymbolEdgeColor"))
+        if plot.get("_own") and plot["plot_type"] == 201:
+            # a member's symbol colour is its ``get %C -c``: the legend swatch of Origin's own
+            # picture shows it (SOP_meas Graph1); the tree edge colour is the group's
+            auto = int(plot.get("get_color") or 0) == 18  # index 18 reads back for "auto"
+            return None if auto else line
         if edge is None and plot["plot_type"] == 201:
             # an automatic edge on a symbol-only plot reads back as palette 18 (white), though
             # Origin's own picture draws dark symbols (Catchment A Graph5): no colour to compare
@@ -121,7 +126,17 @@ def offset_list(plot: dict[str, Any]) -> tuple[float, ...] | None:
     return struct.unpack(f"<{len(blob) // 8}d", blob[: len(blob) // 8 * 8])
 
 
+def own_plot(plot: dict[str, Any]) -> dict[str, Any]:
+    """The plot as Origin draws IT: a group member's own read-back (``group_member_oracle``: the
+    layer ungrouped in memory), else the plot's. ``group`` stays what it was."""
+    member = plot.get("member")
+    return {**plot, **member, "group": plot.get("group", False), "_own": True} if member else plot
+
+
 def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, Any]:
+    offs = offset_list(plot)  # the group's list lives in the grouped read-back's tree
+    own = plot.get("member") is not None
+    plot = own_plot(plot)
     ptype = plot["plot_type"]
     tree = plot.get("tree", {})
     shown = symbols_shown(plot)
@@ -147,7 +162,8 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     out["line_width"] = (
         (plot["get_width"] / 500.0) if has_line(ptype) and plot.get("get_width") else None
     )
-    out["color"] = None if (plot.get("group") and not INCLUDE_GROUPS) else effective_color(plot)
+    ungrouped = INCLUDE_GROUPS or own or not plot.get("group")
+    out["color"] = effective_color(plot) if ungrouped else None
     dash = int(plot.get("get_dash") or 0)
     out["dash"] = DASH_NAMES.get(dash) if has_line(ptype) else None
     pct = float(tree.get("/Global/SymbolTransparency", 0) or 0)
@@ -156,10 +172,42 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     out["marker_edge"] = edge_color(plot)
     # the plot's own Y offset: its entry of the group's list (0 where the list is shorter or the
     # plot is in no group), in data units
-    offs = offset_list(plot)
     out["y_offset"] = float(offs[rank]) if offs and rank is not None and rank < len(offs) else 0.0
     out["connect"] = "spline" if int(plot.get("get_connect") or 0) == SPLINE_BYTE else "other"
     return out
+
+
+def page_proven(proof: dict[str, Any] | None) -> bool:
+    """Ungrouping a page kept what its picture draws: the pictures before and after are pixel
+    identical. Anything less proves nothing (a first rule that compared sets of colours let a page
+    pass whose curves all turned one colour: thin light lines have too few exact pixels), so a page
+    whose picture changes, a stacked column group that unstacks included, keeps its members
+    UNJUDGED."""
+    return bool(proof) and proof.get("different") == 0
+
+
+def overlay_members(data: dict[str, Any], members: dict[str, Any]) -> None:
+    """Attach each ``member`` read-back of a ``group_member_oracle`` run to the plot of the same
+    file, page, layer and index in ``data`` (``curve_style.json``)."""
+    for rel, mrow in members.items():
+        row = data.get(rel)
+        if rel == "_meta" or not row or row.get("status") != "ok":
+            continue
+        by_page = {p["name"]: p for p in row["pages"]}
+        for mpage in mrow.get("pages", []):
+            if not page_proven(mpage.get("proof")):
+                continue
+            page = by_page.get(mpage["name"])
+            for mlayer in mpage["layers"] if page else []:
+                layer = next((x for x in page["layers"] if x["index"] == mlayer["index"]), None)
+                if layer is None or "member_count" not in mlayer:
+                    continue
+                for mplot in mlayer["plots"]:
+                    if "member" not in mplot:
+                        continue
+                    plot = next((q for q in layer["plots"] if q["index"] == mplot["index"]), None)
+                    if plot is not None and plot.get("ref") == mplot.get("ref"):
+                        plot["member"] = mplot["member"]
 
 
 def verdict(field: str, got: Any, want: Any) -> str:
@@ -275,7 +323,7 @@ def compare_file(
                     case["plot"] = plot
                 for f in FIELDS:
                     v = verdict(f, got[f], want[f])
-                    if plot["group"] and f in EXTRA_FIELDS:
+                    if plot["group"] and f in EXTRA_FIELDS and "member" not in plot:
                         v = "origin n/a"  # Origin reads a group's colours back, not the member's
                     counts[(f, v)] += 1
                     case[f] = v
@@ -288,12 +336,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--oracle", type=Path, required=True)
     ap.add_argument("--corpus", type=Path, default=None)
     ap.add_argument("--only", default="")
+    ap.add_argument(
+        "--members",
+        type=Path,
+        default=None,
+        help="group_member_oracle JSON: judge group members against their OWN read-back",
+    )
     ap.add_argument("--examples", type=int, default=3)
     ap.add_argument("--json", type=Path, default=None, help="write every compared case here")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
     root = args.corpus or find_corpus()
     data = json.loads(args.oracle.read_text(encoding="utf-8"))
+    if args.members:
+        overlay_members(data, json.loads(args.members.read_text(encoding="utf-8")))
     counts: Counter[tuple[str, str]] = Counter()
     skips: Counter[str] = Counter()
     all_cases: list[dict[str, Any]] = []
