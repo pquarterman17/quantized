@@ -7,15 +7,15 @@
 import type { CutSpace } from "../../lib/mapcuts";
 import type { MapAnnotation, MapSliceDef } from "../../lib/mapView";
 import type { MapPayload } from "../../lib/mapdataFetch";
+import { extentRanges, mapExtent } from "./mapPageDraw";
 
 type Span = [number, number];
 type Pt = [number, number];
 
-const axisSpan = (axis: readonly number[]): Span | null => {
-  const lo = axis[0];
-  const hi = axis[axis.length - 1];
-  if (lo == null || hi == null) return null;
-  return [Math.min(lo, hi), Math.max(lo, hi)];
+/** The axis ends a map shows (a page's frame, else the data's own) as ascending spans. */
+const spansOf = (p: MapPayload): [Span, Span] | null => {
+  if (p.xAxis.length === 0 || p.yAxis.length === 0) return null;
+  return extentRanges(p);
 };
 
 const inSpan = (v: number, s: Span): boolean => v >= s[0] && v <= s[1];
@@ -27,13 +27,10 @@ const inSpan = (v: number, s: Span): boolean => v >= s[0] && v <= s[1];
  *  other one is kept only to say where the cut was taken); a `seg` needs both
  *  ends on the map. */
 export function sliceDataEnds(def: MapSliceDef, p: MapPayload): [Pt, Pt] | null {
-  const xs = axisSpan(p.xAxis);
-  const ys = axisSpan(p.yAxis);
-  if (!xs || !ys) return null;
-  const x0 = p.xAxis[0];
-  const x1 = p.xAxis[p.xAxis.length - 1];
-  const y0 = p.yAxis[0];
-  const y1 = p.yAxis[p.yAxis.length - 1];
+  const spans = spansOf(p);
+  if (!spans) return null;
+  const [xs, ys] = spans;
+  const { xmin: x0, xmax: x1, ymin: y0, ymax: y1 } = mapExtent(p);
   if (def.kind === "seg") {
     if (!def.b) return null;
     const ok = (q: { x: number; y: number }) => inSpan(q.x, xs) && inSpan(q.y, ys);
@@ -45,8 +42,7 @@ export function sliceDataEnds(def: MapSliceDef, p: MapPayload): [Pt, Pt] | null 
 
 /** Is this annotation on the map: recorded in the space shown, inside the axes? */
 export function annotationOnMap(ann: MapAnnotation, p: MapPayload, space: CutSpace | null): boolean {
-  const xs = axisSpan(p.xAxis);
-  const ys = axisSpan(p.yAxis);
+  const [xs, ys] = spansOf(p) ?? [null, null];
   return ann.space === space && xs !== null && ys !== null && inSpan(ann.x, xs) && inSpan(ann.y, ys);
 }
 

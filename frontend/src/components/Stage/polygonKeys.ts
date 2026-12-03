@@ -9,6 +9,7 @@
 import { isDeleteKey } from "../../lib/deleteKey";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { clampShift, insertVertex, moveVertex, removeVertex, translatePolygon, type RoiPolygon } from "../../lib/roiPolygon";
+import { extentRanges } from "./mapPageDraw";
 import { dataToPx } from "./mapRender";
 
 export interface PolygonKey {
@@ -27,12 +28,10 @@ export interface PolygonKeyResult {
 }
 
 const cell = (axis: number[]): number => (axis.length >= 2 ? Math.abs(axis[1]! - axis[0]!) : 1);
-const range = (axis: number[]): [number, number] => [axis[0]!, axis[axis.length - 1]!];
 
 /** +1 when increasing `axis` data moves right (x) / up (y) on screen, else -1 (a reversed axis). */
 function screenSign(payload: MapPayload, which: "x" | "y"): number {
-  const [x0, x1] = range(payload.xAxis);
-  const [y0, y1] = range(payload.yAxis);
+  const [[x0, x1], [y0, y1]] = extentRanges(payload);
   const mx = (x0 + x1) / 2;
   const my = (y0 + y1) / 2;
   const d = which === "x" ? (x1 - x0) / 100 : (y1 - y0) / 100;
@@ -51,8 +50,7 @@ export function polygonKey(ev: PolygonKey, poly: RoiPolygon, selected: number, p
     const k = ev.shiftKey ? 10 : 1;
     const dx = dir[0] * k * cell(payload.xAxis) * screenSign(payload, "x");
     const dy = dir[1] * k * cell(payload.yAxis) * screenSign(payload, "y");
-    const xr = range(payload.xAxis);
-    const yr = range(payload.yAxis);
+    const [xr, yr] = extentRanges(payload);
     if (selected >= 0) {
       const [sx, sy] = clampShift([poly.points[selected]!], dx, dy, xr, yr);
       return { polygon: moveVertex(poly, selected, poly.points[selected]![0] + sx, poly.points[selected]![1] + sy) };

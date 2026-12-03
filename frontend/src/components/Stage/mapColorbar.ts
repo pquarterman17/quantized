@@ -2,7 +2,8 @@
 // module ceiling). Painted by `mapRender.draw` over the SAME [lo, hi] pair the
 // heatmap uses, so the bar cannot disagree with the pixels it labels.
 
-import { type ColormapName, colormapCss, normalize } from "../../lib/colormap";
+import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
+import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
@@ -43,7 +44,7 @@ export function drawColorbar(
   p: MapPayload,
   rect: { x: number; y: number; w: number; h: number },
   bx: number, // the bar's left edge (CSS px)
-  cmap: ColormapName,
+  cmap: CmapSpec,
   lo: number | null,
   hi: number | null,
   logZ: boolean,
@@ -52,7 +53,7 @@ export function drawColorbar(
 ) {
   const bw = 14;
   const grad = ctx.createLinearGradient(0, rect.y + rect.h, 0, rect.y);
-  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, colormapCss(cmap, s / 8));
+  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${sampleColormap(stopsOf(cmap), s / 8).join(", ")})`);
   ctx.fillStyle = grad;
   ctx.fillRect(bx, rect.y, bw, rect.h);
   ctx.strokeStyle = muted;

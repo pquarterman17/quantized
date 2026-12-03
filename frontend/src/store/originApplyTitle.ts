@@ -6,6 +6,7 @@
 
 import { figureLabel } from "../lib/originFigures";
 import { dedupeWindowTitle, displayedWindowTitle, isDefaultWindowTitle } from "../lib/plotWindows";
+import { mapPageTarget } from "./originApplyMapPage";
 import type { runOriginFigureApply } from "./originApplyRun"; // type only: the body is reached through `libs`
 
 type Args = Parameters<typeof runOriginFigureApply>;
@@ -14,6 +15,8 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   const [set, get, , entry, , , libs] = a;
   const before = get();
   libs.runOriginFigureApply(...a);
+  // A heat-map page lands in its own map window, never in the focused plot window: none is renamed for it.
+  if (mapPageTarget(get, entry, libs)) return;
   const s = get();
   const id = s.focusedWindowId;
   const was = before.plotWindows.find((w) => w.id === id); // none: the apply made this window
