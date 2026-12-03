@@ -31,6 +31,8 @@ export interface UseStatStageParams {
   yKeys: number[] | null;
   xKey: number | null;
   seriesOrder: number[] | null;
+  /** The plot's own error columns (`PlotView.errKeys`, value -> error channel): a bar's whisker, over the dataset's roles. */
+  errKeys?: Readonly<Record<number, number>>;
   /** The plot's row window: only these worksheet rows are read (`useStatRows`); absent = every row. */
   rowRange?: RowRange | null;
   /** Graph Builder "send to stage" cross-panel seed — a FOCUSED-stage
