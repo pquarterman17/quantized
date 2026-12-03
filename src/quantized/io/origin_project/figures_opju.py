@@ -292,8 +292,8 @@ def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]
 def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
     """Every decodable graph layer in a CPYUA project as a plot-state snapshot.
 
-    ``row_windows`` (the import passes it; ``opju_figure_window.resolve_windows`` must follow) keeps
-    a curve Origin plots rows i to j of when one ``row_range`` gives every curve its points.
+    ``row_windows`` (the import passes it) keeps a curve Origin plots rows i to j of when one
+    ``row_range`` gives every curve of its layer its points (``opju_curve_window``).
 
     Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
     dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,

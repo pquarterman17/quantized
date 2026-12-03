@@ -1,8 +1,8 @@
-"""One row window for the curves of a single-figure page (F-480; ``opju_curve_window``).
+"""One row window for the curves of a layer (F-480; ``opju_curve_window``).
 
-Origin plots rows i to j of a column. The app has ONE window per plot, so a ranged curve is bound
-only when that window gives every drawn curve exactly Origin's points, and only on a page that
-stays one figure. Synthetic shapes (the column reader is the seam) plus ``realdata`` anchors whose
+Origin plots rows i to j of a column. The app has ONE window per plot (or per panel of a page),
+so a ranged curve is bound only when that window gives every drawn curve of its layer exactly
+Origin's points. Synthetic shapes (the column reader is the seam) plus ``realdata`` anchors whose
 expectation is Origin's own read-back (``tools/plot_corpus/plot_range_oracle.py``) when that folder
 is present, else the column's own values.
 """
@@ -20,7 +20,6 @@ import pytest
 from quantized.io.origin_project import opju_curve_window as W
 from quantized.io.origin_project import read_origin_books
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
-from quantized.io.origin_project.opju_figure_window import resolve_windows
 
 RANGED = W.RANGED
 
@@ -160,55 +159,6 @@ def test_a_curve_omitted_for_another_reason_does_not_count(cols: dict) -> None:
     assert got == (0, 4)
 
 
-def _fig(name: str, ranged: bool, **extra: Any) -> dict[str, Any]:
-    curves = [
-        {"book": "Book1", "x": "A", "y": "B", **({W.WINDOWED: True} if ranged else {})},
-        {"book": "Book1", "x": "A", "y": "C", **({W.WINDOWED: True} if ranged else {})},
-    ]
-    fig: dict[str, Any] = {
-        "name": name,
-        "curves": curves,
-        "legend_labels": ["one", "two"],
-        **({"row_range": {"from": 0, "to": 9}} if ranged else {}),
-    }
-    fig.update(extra)
-    return fig
-
-
-def test_a_single_figure_page_keeps_its_window_and_loses_the_mark() -> None:
-    (out,) = resolve_windows([_fig("Graph1", True)], [])
-    assert out["row_range"] == {"from": 0, "to": 9}
-    assert len(out["curves"]) == 2
-    assert not any(W.WINDOWED in c for c in out["curves"])
-
-
-def test_a_page_of_several_figures_puts_the_ranged_curves_back_out() -> None:
-    """A multi-layer page opens as panels, which take no window from an import."""
-    figs = resolve_windows([_fig("Graph1", True), _fig("Graph1", False)], [])
-    first, second = figs
-    assert "row_range" not in first
-    assert first["curves"] == []
-    assert first["legend_labels"] == []
-    assert [(n["y"], n["reason"], n["recorded"]) for n in first["curve_sheet_omitted"]] == [
-        ("B", RANGED, "Book1"),
-        ("C", RANGED, "Book1"),
-    ]
-    assert len(second["curves"]) == 2  # the plain layer is untouched
-
-
-def test_a_layer_assess_would_drop_does_not_make_the_page_several() -> None:
-    """Etna Graph1's empty second layer: no curves, no omitted curves, no source."""
-    empty = {"name": "Graph1", "curves": [], "source_hint": ""}
-    (out, _empty) = resolve_windows([_fig("Graph1", True), empty], [])
-    assert out["row_range"] == {"from": 0, "to": 9}
-
-
-def test_an_unnamed_figure_never_keeps_a_window() -> None:
-    (out,) = resolve_windows([_fig("", True)], [])
-    assert "row_range" not in out
-    assert out["curves"] == []
-
-
 # ---- the corpus (realdata) --------------------------------------------------------------------
 
 _PUB = "origin/public/"
@@ -282,3 +232,32 @@ def test_realdata_text_x_page_stays_omitted_with_its_reason(corpus_dir: Path) ->
     assert f["curves"] == []
     assert "row_range" not in f
     assert {n["reason"] for n in f["curve_sheet_omitted"]} == {RANGED}
+
+
+_SOP_REL = "Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+
+
+@pytest.mark.realdata
+def test_realdata_every_layer_of_a_panel_page_has_its_own_window(corpus_dir: Path) -> None:
+    """SOP_meas Graph47: 18 layers, each a zoom on 14 rows of one cycle's column, plotted against
+    row numbers. Each layer's ``row_range`` is the range Origin reports for ITS plot."""
+    project = corpus_dir / (_PUB + _SOP_REL)
+    if not project.is_file():
+        pytest.skip("SOP_meas.opju not present")
+    if not _ORACLE.is_file():
+        pytest.skip("plot_range_oracle read-back not present")
+    oracle = json.loads(_ORACLE.read_text(encoding="utf-8")).get("public/" + _SOP_REL)
+    if oracle is None:
+        pytest.skip("SOP_meas not in the plot_range_oracle read-back")
+    figs, _man = origin_figures_and_fidelity(
+        project.read_bytes(), ".opju", read_origin_books(project)
+    )
+    layers = [f for f in figs if f["name"] == "Graph47"]
+    (page,) = [p for p in oracle["pages"] if p["name"] == "Graph47"]
+    assert len(layers) == len(page["layers"]) == 18
+    for fig, lay in zip(layers, page["layers"], strict=True):
+        rows = {(pl["b"], pl["e"]) for pl in lay["plots"]}
+        assert len(rows) == 1, "one range for every plot of the layer"
+        ((b, e),) = rows
+        assert fig["row_range"] == {"from": int(b) - 1, "to": int(e) - 1}
+        assert all(c.get("xRows") for c in fig["curves"])

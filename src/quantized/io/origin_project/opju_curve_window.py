@@ -26,10 +26,9 @@ import numpy as np
 from quantized.io.origin_project.opju_curve_range import column_header, plot_row_range
 from quantized.io.origin_project.opju_records import decode_record
 
-__all__ = ["RANGED", "WINDOWED", "layer_window", "row_range_field"]
+__all__ = ["RANGED", "layer_window", "row_range_field"]
 
 RANGED = "plot_row_range"
-WINDOWED = "_windowed"  # marks a curve the window freed (internal; stripped by ``resolve_windows``)
 
 
 def _finite(b: bytes, sheet: str, col: str) -> np.ndarray | None:
@@ -45,11 +44,13 @@ def _points(b: bytes, curve: Mapping[str, object]) -> np.ndarray | None:
     category column) decodes to no numbers, so such a curve proves nothing here."""
     sheet = str(curve["book"])
     y = _finite(b, sheet, str(curve["y"]))
+    if y is not None and curve.get("xRows"):
+        return np.asarray(y, dtype=bool)  # the row number is a number in every row
     x = _finite(b, sheet, str(curve.get("x", "")))
     if y is None or x is None:
         return None
     n = min(len(y), len(x))
-    return y[:n] & x[:n]
+    return np.asarray(y[:n] & x[:n], dtype=bool)
 
 
 def layer_window(

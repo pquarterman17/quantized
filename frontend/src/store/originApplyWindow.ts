@@ -23,6 +23,14 @@ function hasX(ds: Dataset, range: RowRange): boolean {
   return ds.data.time.slice(range.from, range.to + 1).some((v) => Number.isFinite(v));
 }
 
+/** The one window of a double-Y / top-X pair: its layers draw as ONE overlay, so they must state the same window (or none). */
+export function pairWindow(figs: OriginFigure[], ds: Dataset | undefined): FigureWindow {
+  const [first, ...rest] = figs;
+  if (!first) return {};
+  const same = rest.every((f) => JSON.stringify(f.row_range ?? null) === JSON.stringify(first.row_range ?? null));
+  return same ? figureWindow(first, ds, false) : { refusal: `${first.name}: the layers of this page plot different row ranges, which one overlay cannot draw — showing one layer, not guessed` };
+}
+
 /** The window `fig` states and whether it can be applied to `ds`, the dataset the plain apply stages.
  *  `ownX`: a curve draws against its recorded X through the overlay, which has no window. */
 export function figureWindow(fig: OriginFigure, ds: Dataset | undefined, ownX: boolean): FigureWindow {

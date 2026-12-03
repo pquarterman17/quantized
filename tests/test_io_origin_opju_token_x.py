@@ -9,6 +9,8 @@ check the decoded binding against what Origin 2026b COM reported plotted
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -140,10 +142,21 @@ def test_curve_flags_an_x_its_record_names_and_only_then() -> None:
     assert fallback["x"] == "A" and "xRecorded" not in fallback
 
 
-def test_curve_with_no_x_column_is_omitted_not_drawn_against_a_column() -> None:
-    figs = extract_figures_opju(_blob(_token(3, 0)))
-    assert figs[0]["curves"] == []
-    assert figs[0]["curve_sheet_omitted"][0]["reason"] == "x_not_a_column"
+def test_curve_with_no_x_column_is_drawn_against_row_numbers_not_a_column() -> None:
+    """Record X id 0 = Origin's "Row Numbers" X (1..n, COM-read, F-483): the plain XY curve (plot
+    type 200 line, the ``8f 01 c8 83`` tag) is bound with an empty `x` and `xRows`, never against
+    the designated partner column."""
+    (curve,) = extract_figures_opju(_blob(_token(3, 0) + bytes.fromhex("8f01c883")))[0]["curves"]
+    assert (curve["book"], curve["x"], curve["y"], curve["xRows"]) == ("WBook", "", "C", True)
+    assert "xRecorded" not in curve
+
+
+def test_row_number_curve_of_no_proven_line_type_stays_left_out() -> None:
+    """A plot type this does not read as line / scatter / line + symbol (here: no style tag at all,
+    as Graph32 layer 2's plot type 219) is not drawn as a line on row numbers."""
+    fig = extract_figures_opju(_blob(_token(3, 0)))[0]
+    assert fig["curves"] == []
+    assert fig["curve_sheet_omitted"][0]["reason"] == "x_not_a_column"
 
 
 def test_curve_whose_x_column_is_unknown_is_omitted() -> None:
@@ -308,10 +321,10 @@ def test_realdata_resonator_rawandfit_plots_against_k_and_l(corpus_dir: Path) ->
 
 
 @pytest.mark.realdata
-def test_realdata_row_number_plot_is_omitted(corpus_dir: Path) -> None:
-    fig = _layer(corpus_dir, _SOP, "Graph72", 1)  # Origin: X = Row Numbers
-    assert fig["curves"] == []
-    assert {r for _b, _y, r in _omitted(fig)} == {"x_not_a_column"}
+def test_realdata_row_number_plot_is_drawn_against_row_numbers(corpus_dir: Path) -> None:
+    fig = _layer(corpus_dir, _SOP, "Graph72", 1)  # Origin: X = Row Numbers (F-483)
+    assert [(c["x"], c["xRows"]) for c in fig["curves"]] == [("", True)] * len(fig["curves"]) != []
+    assert not _omitted(fig)
     g73 = _layer(corpus_dir, _SOP, "Graph73", 1)  # token X = A@5, as Origin
     assert {c["x"] for c in g73["curves"]} == {"A"}
 
@@ -347,3 +360,25 @@ def test_realdata_hc2_hidden_raw_lockin_plots_are_left_out(corpus_dir: Path) -> 
     g1 = _layer(corpus_dir, _HC2, "Graph1", 1)  # COM-identical: every plot shown
     assert [c["y"] for c in g1["curves"]] == ["E", "G", "I"]
     assert _omitted_all(g1) == []
+
+
+_XVALS = Path(
+    os.environ.get("QZ_ORIGIN_SPECIMENS_W46", str(Path.home() / "origin_specimens_w46"))
+) / "plot_xvals" / "plot_xvals.json"
+
+
+@pytest.mark.realdata
+def test_realdata_row_number_x_is_one_to_n_as_origin_reads_it(corpus_dir: Path) -> None:
+    """COM (`DataPlot::GetDataPoints`, tools/plot_corpus/plot_xvals_oracle.py): the plot of 6C_CC
+    draws x = 1, 2, ..., n for the n rows of its column -- the number the apply gives it
+    (`lib/originRowNumbers`), not the 0-based index the importer keeps as the book's X."""
+    if not _XVALS.is_file():
+        pytest.skip("plot_xvals read-back not present")
+    got = json.loads(_XVALS.read_text(encoding="utf-8"))["SOP_meas.opju:6C_CC"]
+    fig = _layer(corpus_dir, _SOP, "6C_CC", 1)
+    (curve,) = fig["curves"]
+    assert curve["x"] == "" and curve["xRows"] is True
+    (plot,) = got
+    assert (plot["x0"], plot["x1"]) == ("1", "2")
+    assert int(plot["xn"]) == int(plot["n"])
+    assert plot["dataset"] == f"{curve['book']}_{curve['y']}"

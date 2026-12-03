@@ -40,13 +40,13 @@ import { originFigureWithSourceMappings } from "../lib/originSources";
 import { originDirection } from "../lib/originAxisDirection";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
 import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
-import type { Dataset } from "../lib/types";
+import type { Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
 import { stageStatTextDataset } from "./originApplyStatText";
-import { figureWindow } from "./originApplyWindow";
+import { figureWindow, pairWindow } from "./originApplyWindow";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -204,7 +204,8 @@ export function runOriginFigureApply(
   const leftOut = statFold ? [] : recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
   if (leftOut.length) toast(`${fig.name}: left out — ${leftOut.join("; ")}`, "info");
   // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
-  const bookWin = figureWindow(fig, bookDs, false);
+  const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
+  if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
   const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
   if (overlay) {
     const targetId = existing?.id ?? nextDatasetId();
@@ -360,7 +361,10 @@ export function runOriginFigureApply(
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
   const family = figureLayerFamily(entry, get().originFigures).map(prepare);
-  if (family.length >= 2) {
+  // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
+  if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
+    toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");
+  } else if (family.length >= 2) {
     if (applySpatialPanels(set, get, entry, id, fig.name, family, libs)) return;
     toast(
       "multi-panel layout: not every layer resolved a dataset — showing this layer only",

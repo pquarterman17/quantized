@@ -34,9 +34,7 @@ def export_page(s: Any, src: Path, page: str, dest: Path, tmp: Path) -> bool:
             return False
         s.lt(f"win -a {page};")
         fwd = str(dest.parent.resolve()).replace("\\", "/")
-        s.lt(
-            f'expGraph type:=png path:="{fwd}" filename:="{dest.stem}" overwrite:=replace;'
-        )
+        s.lt(f'expGraph type:=png path:="{fwd}" filename:="{dest.stem}" overwrite:=replace;')
         return dest.exists()
     finally:
         try:

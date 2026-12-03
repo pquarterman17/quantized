@@ -111,7 +111,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.only or any(o in p.relative_to(root).as_posix() for o in args.only)
     ]
     target = odir / ("plot_range_partial.json" if args.only else "plot_range.json")
-    data: dict[str, Any] = {}
+    # a partial run ADDS to what earlier partial runs read (keyed by path)
+    data: dict[str, Any] = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
     session: OriginSession | None = None
     try:
         for i, src in enumerate(files, 1):

@@ -136,7 +136,7 @@ from quantized.io.origin_project.opju_curve_token_x import (
     token_x,
     token_x_id,
 )
-from quantized.io.origin_project.opju_curve_window import RANGED, WINDOWED, layer_window
+from quantized.io.origin_project.opju_curve_window import RANGED, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
@@ -386,7 +386,9 @@ def extract_curves_by_id(
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         if z_col and stat not in _Z_PLOTS:
             continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
-        reason = reason or ("" if stat else x_reason) or stat_x_reason(stat, stat_record)
+        # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
+        rows_x = x_reason == X_NOT_A_COLUMN and not stat
+        reason = reason or ("" if stat or rows_x else x_reason) or stat_x_reason(stat, stat_record)
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
@@ -416,7 +418,10 @@ def extract_curves_by_id(
         if cid in newly or partner in newly:
             placed.add(len(out))
         curve: dict[str, str | float] = {"book": sheet or book, "x": x_col, "y": y_col}
-        if partner is not None and partner == recorded_x:
+        if rows_x:
+            curve["x"] = ""
+            curve["xRows"] = True  # drawn against the row number, never a column
+        elif partner is not None and partner == recorded_x:
             # the X is the one the curve record itself names (COM-checked
             # decode): the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
@@ -437,6 +442,9 @@ def extract_curves_by_id(
             curve["style"] = style
         # area / step / column, or a row-less box / histogram; step style withheld
         apply_plot_kind(curve, record, stat)
+        # row numbers draw a line / scatter only: a bar, area, error bar or histogram stays left out
+        if rows_x and ("plotType" in curve or "style" not in curve) and not reason:
+            reason = unhidden[-1] = X_NOT_A_COLUMN
         if token_starts is None:  # the token's record runs to the next token
             token_starts = [t.start() for t in tokens] + [end]
         nxt = token_starts[bisect_right(token_starts, m.start())]
@@ -462,10 +470,9 @@ def extract_curves_by_id(
         )
         if rows is not None:
             window.append(rows)
-            for curve, n in zip(out, notes, strict=True):
+            for n in notes:
                 if n["reason"] == RANGED:
                     n["reason"] = ""
-                    curve[WINDOWED] = True  # `resolve_windows` undoes it off a one-figure page
     kept: list[dict[str, str | float]] = []
     for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
         if not note["reason"]:
