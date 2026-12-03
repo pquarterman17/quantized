@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+
+// F-430 on: the dash, the open or solid symbol and the symbol colours of a decoded Origin curve reach
+// the series style of the plot, through the same apply path as the colour and the shape.
+import { originCurveSeriesStyle } from "./originCurveText";
+import { figureChannelSelection } from "./originFigureSelection";
+import { buildExportStyles } from "./exportStyles";
+import type { Dataset, OriginFigure } from "./types";
+
+const figure = (curves: NonNullable<OriginFigure["curves"]>): OriginFigure => ({
+  name: "Graph1",
+  x_from: 0,
+  x_to: 1,
+  x_log: false,
+  y_from: 0,
+  y_to: 1,
+  y_log: false,
+  n_curves: curves.length,
+  annotations: [],
+  curves,
+});
+
+const ds: Dataset = {
+  id: "b1",
+  name: "Co",
+  data: {
+    time: [0],
+    values: [[1, 2, 3]],
+    labels: ["B", "C", "D"],
+    units: ["", "", ""],
+    metadata: { origin_book: "Co", x_column_name: "A", origin_column_names: ["B", "C", "D"] },
+  },
+};
+
+describe("originCurveSeriesStyle: how a curve looks", () => {
+  it("draws a decoded dash on a line, never on a scatter", () => {
+    expect(originCurveSeriesStyle({ style: "line", lineStyle: "dotted" })).toEqual({
+      width: 1.5,
+      line: "dotted",
+    });
+    expect(originCurveSeriesStyle({ style: "scatter", lineStyle: "dashed" })).toEqual({
+      marker: true,
+      width: 0,
+    });
+  });
+
+  it("keeps the dash of a step line", () => {
+    const st = originCurveSeriesStyle({ style: "line", plotType: "step", lineStyle: "dashed" });
+    expect(st).toMatchObject({ step: "post", line: "dashed" });
+  });
+
+  it("passes the interior, opacity and edge colour of a symbol curve", () => {
+    const st = originCurveSeriesStyle({
+      style: "line_symbol",
+      symbol: "circle",
+      color: "#0000FF",
+      markerFill: "hollow",
+      markerAlpha: 0.5,
+      markerEdge: "#FF0000",
+    });
+    expect(st).toMatchObject({
+      marker: true,
+      markerFill: "hollow",
+      markerAlpha: 0.5,
+      markerEdge: "#FF0000",
+      color: "#0000FF",
+    });
+  });
+
+  it("gives a plain line (no symbols) no marker keys, and rejects a junk colour", () => {
+    const st = originCurveSeriesStyle({ style: "line", markerFill: "solid", markerEdge: "#FF0000" });
+    expect(st).toEqual({ width: 1.5 });
+    const bad = originCurveSeriesStyle({ style: "line_symbol", symbol: "circle", markerEdge: "red" });
+    expect(bad?.markerEdge).toBeUndefined();
+  });
+});
+
+describe("the apply path: two curves told apart by their look", () => {
+  it("keeps a dotted and a solid black curve different in the channel styles", () => {
+    const fig = figure([
+      { book: "Co", x: "A", y: "B", style: "line", color: "#000000", lineStyle: "solid" },
+      { book: "Co", x: "A", y: "C", style: "line", color: "#000000", lineStyle: "dotted" },
+    ]);
+    const sel = figureChannelSelection(fig, ds);
+    expect(sel?.styles[0]?.line).toBe("solid");
+    expect(sel?.styles[1]?.line).toBe("dotted");
+  });
+
+  it("tells an open marker from a solid one and a line without symbols from both", () => {
+    const fig = figure([
+      { book: "Co", x: "A", y: "B", style: "line", color: "#000000" },
+      { book: "Co", x: "A", y: "C", style: "line_symbol", symbol: "circle", markerFill: "hollow" },
+      { book: "Co", x: "A", y: "D", style: "line_symbol", symbol: "circle", markerFill: "solid" },
+    ]);
+    const sel = figureChannelSelection(fig, ds);
+    expect(sel?.styles[0]?.marker).toBeUndefined();
+    expect(sel?.styles[1]).toMatchObject({ marker: true, markerFill: "hollow" });
+    expect(sel?.styles[2]).toMatchObject({ marker: true, markerFill: "solid" });
+  });
+
+  it("reaches the export wire: dash, interior and opacity", () => {
+    const fig = figure([
+      {
+        book: "Co",
+        x: "A",
+        y: "B",
+        style: "line_symbol",
+        symbol: "circle",
+        lineStyle: "dashed",
+        markerFill: "hollow",
+        markerAlpha: 0.4,
+      },
+    ]);
+    const sel = figureChannelSelection(fig, ds);
+    const wire = buildExportStyles(sel!.yKeys, sel!.styles);
+    expect(wire?.[0]).toMatchObject({ line: "dashed", marker_fill: "hollow", marker_alpha: 0.4 });
+  });
+});

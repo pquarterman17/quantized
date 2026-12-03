@@ -34,8 +34,13 @@ from quantized.io.origin_project.curve_style_color import (  # noqa: E402
     _SYMBOL_SHAPES,
     ocolor_to_rgb,
 )
+from quantized.io.origin_project.curve_style_look import (  # noqa: E402
+    DASH_STYLE,
+    INTERIOR_FILL,
+)
 
 INCLUDE_GROUPS = False
+KEEP_RAW = False  # census runs: keep the curve's record (``_rec``) and Origin's raw plot per case
 FIELDS = (
     "plot_type",
     "symbol",
@@ -44,7 +49,14 @@ FIELDS = (
     "color",
     "dash",
     "symbol_transparency",
+    "marker_fill",
+    "marker_edge",
 )
+# Origin's PlotLineStyle onto the app's line styles, from the decoder's own table (0: solid).
+DASH_NAMES = {0: "solid", **DASH_STYLE}
+INTERIOR_NAMES = {str(k): v for k, v in INTERIOR_FILL.items()}
+EXTRA_FIELDS = frozenset({"marker_edge"})
+SYM_KEY = "/Page/Layers/All/Curves/All/Symbol/Interior"
 TYPE_NAMES = {200: "line", 201: "scatter", 202: "line_symbol"}
 
 
@@ -79,8 +91,19 @@ def effective_color(plot: dict[str, Any]) -> str | None:
             # an automatic edge on a symbol-only plot reads back as palette 18 (white), though
             # Origin's own picture draws dark symbols (Catchment A Graph5): no colour to compare
             return None
+        if plot["plot_type"] == 202 and edge is not None and edge != line:
+            return line  # a line + symbol plot draws the line in its own colour (markerEdge)
         return edge or line
     return line
+
+
+def edge_color(plot: dict[str, Any]) -> str | None:
+    """The symbol edge colour where it is not the line's (``markerEdge``)."""
+    if not symbols_shown(plot) or plot["plot_type"] != 202:
+        return None
+    edge = tree_color(plot.get("tree", {}).get("/Global/SymbolEdgeColor"))
+    line = ocolor_to_rgb(int(plot.get("get_color") or 0))
+    return edge if edge is not None and edge != line else None
 
 
 def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
@@ -92,6 +115,11 @@ def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
         "plot_type": "line" if ptype == 202 and not shown else TYPE_NAMES.get(ptype)
     }
     kind = int(plot.get("get_kind") or 0)
+    if ptype == 202 and shown and kind == 0:
+        # shape none with a size: the read-back cannot say whether symbols are drawn (a group
+        # member takes the group's shape, any other plot draws none; F-431, judged by Origin's
+        # own picture of falcon ``resaccommodation`` and ``fig_analysis``): nothing to compare
+        out["plot_type"] = None
     out["symbol"] = (
         _SYMBOL_SHAPES.get(kind, f"kind {kind}")
         if ptype in (201, 202) and (shown or ptype == 201)
@@ -105,18 +133,20 @@ def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
         (plot["get_width"] / 500.0) if has_line(ptype) and plot.get("get_width") else None
     )
     out["color"] = None if (plot.get("group") and not INCLUDE_GROUPS) else effective_color(plot)
-    out["dash"] = plot.get("get_dash")
-    out["symbol_transparency"] = float(tree.get("/Global/SymbolTransparency", 0) or 0)
+    dash = int(plot.get("get_dash") or 0)
+    out["dash"] = DASH_NAMES.get(dash) if has_line(ptype) else None
+    pct = float(tree.get("/Global/SymbolTransparency", 0) or 0)
+    out["symbol_transparency"] = round(1 - pct / 100.0, 3) if shown and pct else None
+    out["marker_fill"] = INTERIOR_NAMES.get(str(tree.get(SYM_KEY))) if shown else None
+    out["marker_edge"] = edge_color(plot)
     return out
 
 
 def verdict(field: str, got: Any, want: Any) -> str:
     if want is None:
+        if (field in EXTRA_FIELDS or field == "symbol_transparency") and got is not None:
+            return "different"  # a claim where Origin has none
         return "origin n/a"
-    if field == "dash":
-        return "not decoded"  # OriginCurve has no dash field
-    if field == "symbol_transparency":
-        return "not decoded" if float(want) else "origin n/a"
     if got is None:
         return "not decoded"
     if isinstance(want, (int, float)) and isinstance(got, (int, float)):
@@ -130,6 +160,21 @@ def decode_file(path: Path) -> dict[tuple[str, int], list[dict[str, Any]]]:
     for fig in figs:
         out[(str(fig.get("name")), int(fig.get("layer") or 1))].append(fig)
     return out
+
+
+def _same_sheet(
+    cands: list[dict[str, Any]], names: set[str], dataset: str
+) -> list[dict[str, Any]]:
+    """The curves of ``cands`` on the plot's own sheet: a curve's ``book`` is the book, or
+    ``<book>@<n>`` for its sheet n, and Origin's dataset names the sheet the same way
+    (``Cusch3vac_B@2``). Book names do not depend on case. Only when no curve is on that exact
+    sheet, any sheet of the book is taken (F-430: without the exact sheet two sheets with one
+    column name were compared crosswise)."""
+    sheet = dataset.partition("@")[2]
+    want = {(n + (f"@{sheet}" if sheet else "")).lower() for n in names}
+    exact = [c for c in cands if str(c.get("book")).lower() in want]
+    books = {n.lower() for n in names}
+    return exact or [c for c in cands if str(c.get("book")).split("@")[0].lower() in books]
 
 
 def compare_file(
@@ -160,8 +205,7 @@ def compare_file(
                 ox = parse_x_dataset(plot.get("x_dataset"))
                 if ox is not None:  # the same Y against another X is another plot
                     cands = [c for c in cands if c.get("x") in (ox, None)]
-                # a curve's "book" is the book, or "<book>@<n>" for a re-bound sheet
-                cands = [c for c in cands if str(c.get("book")).split("@")[0] in names]
+                cands = _same_sheet(cands, names, str(plot.get("dataset", "")))
                 if len(layer_figs) != 1 or len(cands) != 1:
                     skips[
                         "no unique decoded curve" if not cands else "ambiguous decoded curve"
@@ -175,8 +219,10 @@ def compare_file(
                     "symbol_size": curve.get("symbolSize"),
                     "line_width": curve.get("lineWidth"),
                     "color": curve.get("color"),
-                    "dash": None,
-                    "symbol_transparency": None,
+                    "dash": curve.get("lineStyle"),
+                    "symbol_transparency": curve.get("markerAlpha"),
+                    "marker_fill": curve.get("markerFill"),
+                    "marker_edge": curve.get("markerEdge"),
                 }
                 case = {
                     "page": page["name"],
@@ -191,8 +237,13 @@ def compare_file(
                     "symbols_shown": symbols_shown(plot),
                     "group": plot["group"],
                 }
+                if KEEP_RAW:
+                    case["rec"] = curve.get("_rec")
+                    case["plot"] = plot
                 for f in FIELDS:
                     v = verdict(f, got[f], want[f])
+                    if plot["group"] and f in EXTRA_FIELDS:
+                        v = "origin n/a"  # Origin reads a group's colours back, not the member's
                     counts[(f, v)] += 1
                     case[f] = v
                 cases.append(case)

@@ -75,7 +75,7 @@ def test_shape_zero_is_not_shape_none() -> None:
     """A grouped plot takes its shape from the group's increment: the generated double-Y specimen
     (Origin's own picture draws circles) holds a record with shape 0 and a size. Only the size
     hides the symbols; a shape of 0 stays a symbol plot (colour = the line colour)."""
-    rec = record(style=LINE_SYMBOL, kind=0, size500=3000)
+    rec = record(style=LINE_SYMBOL, kind=0, size500=3000, role=0x19)
     assert not symbols_hidden(rec) and not symbols_drawn(rec)
     out = style_fields(rec)
     assert out["style"] == "line_symbol" and out["symbolSize"] == 6.0
@@ -103,7 +103,8 @@ def test_a_line_symbol_with_symbols_is_unchanged() -> None:
     )
     assert out["style"] == "line_symbol"
     assert out["symbol"] == "circle" and out["symbolSize"] == 7.0
-    assert out["color"] == "#EF0000"  # the symbol colour where symbols are drawn
+    # the symbols are drawn in their own colour, the line in its (black) one
+    assert out["color"] == "#000000" and out["markerEdge"] == "#EF0000"
 
 
 def test_the_colour_of_a_plot_without_symbols_is_its_line_colour() -> None:
@@ -114,7 +115,8 @@ def test_the_colour_of_a_plot_without_symbols_is_its_line_colour() -> None:
     with_symbols = record(
         style=LINE_SYMBOL, kind=9, size500=3500, symbol_color=0x010000EF, line_color=0x01515151
     )
-    assert style_fields(with_symbols)["color"] == "#EF0000"
+    out = style_fields(with_symbols)
+    assert out["color"] == "#515151" and out["markerEdge"] == "#EF0000"
 
 
 def test_the_increment_colour_of_a_plain_line_reads_the_line_field() -> None:
@@ -168,7 +170,8 @@ def test_the_tool_reads_a_size_zero_line_symbol_as_a_line() -> None:
 
 def test_the_tool_compares_the_edge_colour_and_an_auto_edge_is_no_colour() -> None:
     shown = plot(202, size=4.0, kind=2.0, edge="16777455", color=1.0)  # line black, edge 0x010000EF
-    assert ccmp.origin_values(shown)["color"] == "#EF0000"
+    want = ccmp.origin_values(shown)
+    assert want["color"] == "#000000" and want["marker_edge"] == "#EF0000"
     auto_scatter = plot(201, size=4.0, kind=2.0, edge="-9", color=18.0)
     assert ccmp.origin_values(auto_scatter)["color"] is None
 

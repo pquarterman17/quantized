@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.io.origin_project.curve_style_color import _SYMBOL_SHAPES, ocolor_to_rgb
+from quantized.io.origin_project.curve_style_look import DASH_STYLE
 
 __all__ = [
     "EXPECTED_KIND",
@@ -279,15 +280,16 @@ def compare_styles(
     if "w" in req:
         fields.append(("line_width", "w", plot.get("line_width"), "lineWidth"))
     if "d" in req:
-        # OriginCurve has no dash field: quantized never imports it.
-        fields.append(("dash", "d", plot.get("get_dash"), None))
+        # the dash is the curve's ``lineStyle`` (a zero is solid; a custom list has no name)
+        dash = int(plot.get("get_dash") or 0)
+        fields.append(("dash", "d", {0: "solid", **DASH_STYLE}.get(dash), "lineStyle"))
     if "k" in req:
         kind = int(plot.get("symbol_kind") or 0)
         fields.append(("symbol", "k", _SYMBOL_SHAPES.get(kind, f"kind {kind}"), "symbol"))
     if "z" in req:
         fields.append(("symbol_size", "z", plot.get("symbol_size"), "symbolSize"))
     for name, _code, want, key in fields:
-        if key is None:
+        if key is None or want is None:
             out[name] = verdict("omitted", origin=want, reason="no_field_in_OriginCurve")
             continue
         got = None if decoded is None else decoded.get(key)

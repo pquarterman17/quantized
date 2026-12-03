@@ -1242,6 +1242,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         {
             "book": "FBook",
@@ -1252,6 +1253,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         # the deliberate A-C diff
         {
@@ -1263,6 +1265,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         # graph4's line plot is a standalone auto/increment placeholder ->
         # resolves to SYSTEM_COLOR_LIST[0] (render-pixel-verified rule)
@@ -1272,6 +1275,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "y": "B",
             "xRecorded": True,
             "style": "line",
+            "lineStyle": "solid",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
             "color": "#515151",
@@ -1316,6 +1320,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         {
             "book": "MBook",
@@ -1326,6 +1331,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         {
             "book": "MBook",
@@ -1336,6 +1342,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
     ]
 
@@ -1361,6 +1368,7 @@ def test_realdata_curves_2books_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
         {
             "book": "BookTwo",
@@ -1371,6 +1379,7 @@ def test_realdata_curves_2books_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "markerFill": "solid",
         },
     ]
 
