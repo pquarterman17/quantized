@@ -12,6 +12,8 @@ import type { PagePanelSpec } from "./api/figurePage";
 import type { ExportSeriesStyle } from "./exportStyles";
 import type { SpatialPanel } from "./multipanel";
 import { pageValidRects } from "./panelLayout";
+import { toInches } from "./pageGeometry";
+import type { PageUnit } from "./pagesetup";
 import type { SeriesStyle } from "./types";
 
 /** Text below this many points is hard to read; the dialog warns, nothing is enlarged silently (`calc.figure_page_scale`). */
@@ -89,4 +91,23 @@ export function smallestTextPt(panels: readonly SpatialPanel[], ref: OriginPageR
   }
   const valid = sizes.filter((s) => s > 0);
   return valid.length ? Math.min(...valid) * f : null;
+}
+
+const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+
+/** The page size the dialog's answers mean, in inches. Its width and height open at Origin's `size`; a side that is blank or
+ *  still holds that number follows the other side, so typing a column width alone keeps Origin's shape. A user who types
+ *  both gets both. Neither typed = Origin's size (its numbers in the chosen unit). */
+export function chosenPageSize(size: { width: number; height: number }, v: Record<string, unknown>): { w: number; h: number } {
+  const unit = (v.unit as PageUnit | undefined) ?? "in";
+  const read = (key: "width" | "height"): number | null => {
+    const n = v[key] === "" || v[key] == null ? NaN : Number(v[key]);
+    return n > 0 && Number.isFinite(n) && n !== r3(size[key]) ? toInches(n, unit) : null;
+  };
+  const [w, h] = [read("width"), read("height")];
+  const shape = size.height / size.width;
+  if (w != null) return { w, h: h ?? w * shape };
+  if (h != null) return { w: h / shape, h };
+  const blank = v.width === "" || v.width == null;
+  return unit === "in" || blank ? { w: size.width, h: size.height } : { w: toInches(size.width, unit), h: toInches(size.height, unit) };
 }

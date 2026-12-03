@@ -7,7 +7,7 @@ import { annotationLayout, noteLookPx } from "./annotationGeometry";
 import { originFigureAnnotations } from "./originFigureSelection";
 import type { OriginFigure } from "./types";
 import type { SpatialPanel } from "./multipanel";
-import { originFactor, originPageRef, originSizedKeys, originWidthIn, smallestTextPt, withOriginSized } from "./originPageScale";
+import { chosenPageSize, originFactor, originPageRef, originSizedKeys, originWidthIn, smallestTextPt, withOriginSized } from "./originPageScale";
 import type { Annotation } from "./types";
 
 const panel = (extra: Partial<SpatialPanel> = {}): SpatialPanel => ({
@@ -104,5 +104,29 @@ describe("the apply path of an imported note", () => {
     const [red, plain] = originFigureAnnotations([fig], "k");
     expect(red.look).toEqual({ pt: 18, fw: 360, color: "#FF0000" }); // 3000 units / 600 per inch x 72
     expect(plain.look).toBeUndefined();
+  });
+});
+
+describe("chosenPageSize", () => {
+  const page = { width: 11.41, height: 7.9733 }; // falcon: the dialog opens at 11.41 x 7.973 in
+  const at = (v: Record<string, unknown>) => chosenPageSize(page, v);
+  it("is Origin's size when nothing is typed", () => {
+    expect(at({ width: 11.41, height: 7.973, unit: "in" })).toEqual({ w: 11.41, h: 7.9733 });
+    expect(at({ width: "", height: "", unit: "cm" })).toEqual({ w: 11.41, h: 7.9733 });
+  });
+  it("lets the height follow a width typed alone, over the number the dialog opened with", () => {
+    const c = at({ width: 3.445, height: 7.973, unit: "in" });
+    expect(c.w).toBe(3.445);
+    expect(c.h / c.w).toBeCloseTo(page.height / page.width, 9);
+    expect(at({ width: "8.75", height: 7.973, unit: "cm" }).h).toBeCloseTo(((8.75 / 2.54) * page.height) / page.width, 9);
+  });
+  it("lets the width follow a height typed alone", () => {
+    const c = at({ width: 11.41, height: 4, unit: "in" });
+    expect(c.h).toBe(4);
+    expect(c.w).toBeCloseTo((4 * page.width) / page.height, 9);
+  });
+  it("takes both when both are typed, and the opening numbers in another unit as that size", () => {
+    expect(at({ width: 6, height: 6, unit: "in" })).toEqual({ w: 6, h: 6 });
+    expect(at({ width: 11.41, height: 7.973, unit: "cm" }).w).toBeCloseTo(11.41 / 2.54, 9);
   });
 });

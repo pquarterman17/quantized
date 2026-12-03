@@ -35,7 +35,7 @@ import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsCho
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
 import type { SpatialPanel } from "./multipanel";
-import { originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
+import { chosenPageSize, originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
 import { pageSizeFields } from "./pageSizeFields";
 import type { PageUnit } from "./pagesetup";
@@ -126,7 +126,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
   const layout = framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
   // the chosen page (true size by default) of an Origin page of proven size: its width in inches
-  const chosen = trueSize ? { w: inches(params.width) ?? trueSize.width, h: inches(params.height) ?? ((inches(params.width) ?? trueSize.width) * trueSize.height) / trueSize.width } : null;
+  const chosen = trueSize ? chosenPageSize(trueSize, params) : null;
   const controller = new AbortController();
   const opId = beginOp("Exporting page…", () => controller.abort());
   try {
@@ -226,6 +226,6 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
 function sizeHint(panels: readonly SpatialPanel[], size: { width: number }): string {
   const ref = originPageRef(panels, null);
   const small = ref ? smallestTextPt(panels, ref, size.width) : null;
-  const base = "Origin's own page size; every mark and letter keeps its size relative to the page at any size";
+  const base = "Origin's own page size; every mark and letter keeps its size relative to the page at any size. Change the width or the height alone and the other follows";
   return small != null && small < SMALL_TEXT_PT ? `${base}. The smallest text is ${small.toFixed(1)} pt here` : base;
 }
