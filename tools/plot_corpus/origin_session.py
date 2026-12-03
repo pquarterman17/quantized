@@ -34,6 +34,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -62,6 +63,32 @@ class OwnedProcess:
             return OwnedProcess(int(raw["pid"]), int(raw["created"]))
         except (ValueError, KeyError, TypeError):
             return None
+
+
+@dataclass(frozen=True)
+class Intent:
+    """What a session wrote BEFORE it dispatched: the Origin PIDs that existed and the time
+    (FILETIME ticks). A run killed between the dispatch and the PID record leaves only this, and
+    the new process is still provable from it (:func:`stale_candidates`)."""
+
+    before: tuple[int, ...]
+    started: int
+
+    def to_json(self) -> str:
+        return json.dumps({"intent": {"before": list(self.before), "started": self.started}})
+
+    @staticmethod
+    def from_json(text: str) -> Intent | None:
+        try:
+            raw = json.loads(text)["intent"]
+            return Intent(tuple(int(p) for p in raw["before"]), int(raw["started"]))
+        except (ValueError, KeyError, TypeError):
+            return None
+
+
+def filetime_now() -> int:
+    """The current time as FILETIME ticks (100 ns since 1601), like ``process_created``."""
+    return int((time.time() + 11644473600) * 10_000_000)
 
 
 def origin_pids() -> set[int]:
@@ -130,11 +157,35 @@ def kill_owned(owned: OwnedProcess) -> bool:
     return True
 
 
+def stale_candidates(intent: Intent) -> list[OwnedProcess]:
+    """The Origin processes an unfinished start can have left: not running before the dispatch,
+    created at or after it, and an ``-Embedding`` COM server. Several, or none, prove nothing."""
+    out = []
+    for pid in sorted(origin_pids() - set(intent.before)):
+        created = process_created(pid)
+        if (
+            created is not None
+            and created >= intent.started
+            and "-embedding" in command_line(pid).lower()
+        ):
+            out.append(OwnedProcess(pid, created))
+    return out
+
+
 def kill_stale(sidecar: Path) -> bool:
-    """Kill an instance a PREVIOUS (hard-killed) run recorded, then forget it."""
+    """Kill an instance a PREVIOUS (hard-killed) run left, then forget it: the PID it recorded, or,
+    when it died between the dispatch and the record, the ONE new ``-Embedding`` process its
+    written intent identifies. Two candidates are never guessed between: nothing is killed."""
     if not sidecar.exists():
         return False
-    owned = OwnedProcess.from_json(sidecar.read_text(encoding="utf-8"))
+    text = sidecar.read_text(encoding="utf-8")
+    owned = OwnedProcess.from_json(text)
+    if owned is None:
+        intent = Intent.from_json(text)
+        found = stale_candidates(intent) if intent else []
+        owned = found[0] if len(found) == 1 else None
+        if len(found) > 1:
+            return False  # ambiguous: keep the sidecar, the caller's assert_no_origin refuses
     killed = kill_owned(owned) if owned else False
     sidecar.unlink(missing_ok=True)
     return killed
@@ -180,6 +231,12 @@ class OriginSession:
         kill_stale(self.sidecar)
         assert_no_origin()
         before = origin_pids()
+        self.sidecar.parent.mkdir(parents=True, exist_ok=True)
+        # the intent goes to disk BEFORE the dispatch: a run killed in between leaves a process
+        # that kill_stale can still identify by this PID set and time
+        self.sidecar.write_text(
+            Intent(tuple(sorted(before)), filetime_now()).to_json(), encoding="utf-8"
+        )
         self.app = win32com.client.Dispatch(PROGID)
         new = sorted(origin_pids() - before)
         if len(new) != 1:
