@@ -2,7 +2,7 @@
 // inside any panel's canvas. Each sits at `lib/pageLabels.pageLabelXY` of its own panel's frame (`frames`, in host pixels,
 // from `placeFramedPanels`), so it stays beside its panel in every fit mode and after a resize. A label can be selected
 // (click), moved (drag), edited (double-click or Enter) and deleted (Delete), each one undo step (`lib/pageLabelEdit`).
-import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { editPageLabel } from "../../lib/pageLabelEdit";
 import { pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
@@ -20,6 +20,7 @@ const keyOf = (l: PageLabel) => `${l.figureId}:${l.index}`;
 export default function PageTextLayer({ panels, frames, inkColor, fontSize }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const dropped = useRef(false); // Escape: the blur that follows must not keep the text
   const [drag, setDrag] = useState<{ key: string; x0: number; y0: number; dx: number; dy: number } | null>(null);
 
   const commitDrag = (l: PageLabel, frame: FrameRect, d: { dx: number; dy: number }) => {
@@ -72,12 +73,16 @@ export default function PageTextLayer({ panels, frames, inkColor, fontSize }: Pr
                 style={{ ...style, width: Math.max(48, l.text.length * fontSize), userSelect: "text" }}
                 onKeyDown={(e) => {
                   e.stopPropagation();
-                  if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                    editPageLabel(l.figureId, l.index, { text: e.currentTarget.value });
-                    setEditing(null);
-                  } else if (e.key === "Escape") setEditing(null);
+                  if (e.key !== "Enter" && e.key !== "Escape") return;
+                  dropped.current = e.key === "Escape";
+                  e.currentTarget.blur(); // one way out: the blur below keeps the text or drops it
                 }}
-                onBlur={() => setEditing(null)}
+                onBlur={(e) => {
+                  const text = e.currentTarget.value;
+                  if (!dropped.current && text.trim()) editPageLabel(l.figureId, l.index, { text });
+                  dropped.current = false;
+                  setEditing(null);
+                }}
               />
             );
           }

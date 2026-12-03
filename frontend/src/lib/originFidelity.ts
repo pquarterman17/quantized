@@ -25,6 +25,7 @@ const LABELS: Record<string, string> = {
   line_symbol_mode: "line + symbol mode",
   line_width: "line widths",
   no_graph_records: "no graph records found",
+  off_page_layer: "off the page in Origin: not drawn as a panel",
   rich_text_run_formatting: "per-run rich-text formatting",
   saved_graph_preview: "saved Origin preview",
   some_curve_colors: "some curve colors",

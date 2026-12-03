@@ -164,11 +164,34 @@ def test_a_one_layer_page_keeps_its_notes_listed() -> None:
     assert "page_notes" not in figs[0] and "_page_cands" not in figs[0]
 
 
-def test_a_note_a_layer_already_drew_is_not_repeated() -> None:
+def test_a_note_its_own_layer_already_drew_is_not_repeated() -> None:
     figs = _page(_cand(0.55, 0.06))
-    figs[1]["annotation_marks"] = [{"text": "(b)", "x": 1, "y": 1}]
+    host = next(f for f in figs if f.get("_page_cands"))
+    host["annotation_marks"] = [{"text": "(b)", "x": 1, "y": 1}]
     assign_page_notes(figs)
-    assert "page_notes" not in figs[1]
+    assert all("page_notes" not in f for f in figs)
+
+
+def test_the_same_words_drawn_by_another_layer_do_not_hide_a_label() -> None:
+    figs = _page(_cand(0.55, 0.06))
+    other = next(f for f in figs if not f.get("_page_cands"))
+    other["annotation_marks"] = [{"text": "(b)", "x": 1, "y": 1}]
+    assign_page_notes(figs)
+    assert sum(len(f.get("page_notes", ())) for f in figs) == 1
+
+
+def test_a_layer_off_the_page_owns_no_label_and_its_own_label_goes_to_a_panel() -> None:
+    figs = _page(_cand(0.55, 0.06))
+    parked = {
+        **figs[0],
+        "layer": 9,
+        "off_page": True,
+        "frame": {"left": -900, "top": 60, "right": -100, "bottom": 400},
+        "_page_cands": (_cand(0.002, 0.06),),  # at the page's left edge, beside the parked frame
+    }
+    assign_page_notes([*figs, parked])
+    assert "page_notes" not in parked
+    assert sum(len(f.get("page_notes", ())) for f in figs) == 2
 
 
 # ---------------------------------------------------------------- the real corpus

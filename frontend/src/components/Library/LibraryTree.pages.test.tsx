@@ -145,6 +145,19 @@ describe("one Library row per Origin page", () => {
     expect(names()).toEqual(["Graph4"]); // collapsed by the user; the selection stays, no re-open
   });
 
+  it("a layer wholly off its page is its own row, with the reason, and the page counts the rest", () => {
+    const off = layer("p4c", "Graph4", 3, "dA", "third");
+    off.figure.off_page = true;
+    off.figure.curves = [];
+    off.figure.fidelity = { status: "best_effort", recovered: [], omissions: ["off_page_layer"] };
+    seed([page4[0], page4[1], off]);
+    render(<Harness />);
+    expect(names()).toEqual(["Graph4", "Graph4 — third · layer 3"]);
+    expect(screen.getByText("2 layers")).toBeInTheDocument();
+    const row = document.querySelector("[data-lib-row='origin-figure:p4c']") as HTMLElement;
+    expect(row.querySelector(".qzk-fig-item")?.getAttribute("title")).toContain("off the page in Origin");
+  });
+
   it("layers filed under different parents stay separate rows", () => {
     // Two unresolved entries gather in the Unresolved group; layer 1 of Graph4 is bound, so it sits in its book.
     seed([layer("p4a", "Graph4", 1), layer("p4b", "Graph4", 2, null), layer("z1", "Zed", 1, null)]);

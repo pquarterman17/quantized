@@ -157,7 +157,7 @@ from __future__ import annotations
 from typing import Any
 
 from quantized.io.origin_project.container import walk_blocks
-from quantized.io.origin_project.figure_geometry import opj_page_size
+from quantized.io.origin_project.figure_geometry import layer_off_page, opj_page_size
 from quantized.io.origin_project.figure_layers import _build_layer, _is_layer_block
 from quantized.io.origin_project.figure_text import distribute_legend_layers
 from quantized.io.origin_project.opj_curve_sheets import curve_sheet_keys, layer_sheet_notes
@@ -219,6 +219,12 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
             # Page size (u16 pair @35 of the window header): with the layer
             # frame quad this places every panel of a multi-panel page.
             fig["page"] = page
+            fr = fig["frame"]
+            if fr and layer_off_page(
+                (fr["left"], fr["top"], fr["right"], fr["bottom"]),
+                (page["width"], page["height"]) if page else None,
+            ):
+                fig["off_page"] = True  # wholly outside the page (F-370)
             notes = layer_sheet_notes(
                 blocks, layer_start, layer_end, id_map, sheet_keys, fig["curves"]
             )

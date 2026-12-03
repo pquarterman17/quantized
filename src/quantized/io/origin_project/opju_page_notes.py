@@ -14,10 +14,14 @@ above and left of a panel is at a small negative ``u`` and ``v``. A renderer pla
 ``frame.left + u * frame.width`` whatever the frame's size, which keeps the label beside its own
 panel when the stage is stretched, letterboxed or exported at another size.
 
-**Fail closed.** A page of one layer has no panels to pin to: its notes stay listed (the corpus has
+A layer parked wholly off the page (``off_page``, F-370) is no panel and owns no label; a label it
+hosts itself is still on the page and goes to the nearest panel.
+
+**Fail closed.** A page of one panel has no panels to pin to: its notes stay listed (the corpus has
 no proven one-layer case). A note whose nearest frame is further than ``_REACH`` of the page away,
-or whose owner frame is degenerate, stays listed. A candidate whose text a drawn mark already
-carries (the same layer drew it inside its frame) is not repeated.
+or whose owner frame is degenerate, stays listed. A candidate whose text a mark of its OWN
+layer already carries is not repeated; another layer's mark says nothing about it (a page often
+repeats one label on every panel).
 
 Pure library: figure dicts in, figure dicts out.
 """
@@ -66,18 +70,18 @@ def assign_page_notes(figures: list[dict[str, Any]]) -> None:
         pages.setdefault(f["name"], []).append(f)
     for layers in pages.values():
         cands = [(f, c) for f in layers for c in f.get("_page_cands", ())]
-        usable = [f for f in layers if f.get("frame")]
+        panels = [f for f in layers if not f.get("off_page")]
+        frames = [f["frame"] for f in panels if f.get("frame")]
         page = layers[0].get("page")
-        if len(usable) < 2 or not page or len(usable) != len(layers):
+        if len(frames) < 2 or not page or len(frames) != len(panels):
             continue
-        frames = [f["frame"] for f in layers]
-        for _host, c in cands:
-            drawn = {m["text"] for g in layers for m in g.get("annotation_marks", ())}
+        for host, c in cands:
+            drawn = {m["text"] for m in host.get("annotation_marks", ())}
             pinned = pin_to_panel(c, frames, page)
             if pinned is None or c["text"] in drawn:
                 continue
             i, u, v = pinned
-            layers[i].setdefault("page_notes", []).append(
+            panels[i].setdefault("page_notes", []).append(
                 {"text": c["text"], "u": round(u, 6), "v": round(v, 6)}
             )
     for f in figures:

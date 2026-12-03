@@ -314,7 +314,7 @@ export function resolveSpatialPanels(
 } | null {
   const all = resolveFigurePanels(family, datasets);
   if (!all) return null;
-  const allEntries = family;
+  const everyLayer = family; // a folded overlay's labels still belong to its host panel
   const { family: kept, resolved } = foldEmptyOverlays(family, all);
   family = kept;
   const groups = coincidentOverlayGroups(family);
@@ -340,17 +340,20 @@ export function resolveSpatialPanels(
     });
   }
   const page = family[0].figure.page ?? null;
-  const everyLayer = allEntries; // a folded overlay's labels still belong to its host panel
-  const layout = computePanelLayout(
-    reducedIndices.map((i) => family[i].figure.frame ?? null),
-    page,
-  );
+  const frames = reducedIndices.map((i) => family[i].figure.frame ?? null);
+  // A layer may stand PARTLY off its page (F-370: the page size now decodes for such a page, and a layer
+  // wholly off it has left the family). `computePanelLayout` reads a frame past its page as a mismatched
+  // decode and stacks every panel in one column, so it gets no page then, as it had none before the size
+  // decoded: the frames tile as they stand, and the page fit stays refused (`pageNormalizedRect`).
+  const overshoots = page != null && frames.some((f) => f != null && (f.right > page.width * 1.1 || f.bottom > page.height * 1.1));
+  const layout = computePanelLayout(frames, overshoots ? null : page);
   // The full-PAGE aspect + per-panel page-normalized rect for the "page" fit
   // (#54 Stage 2) — distinct from `frameRect`/`layoutAspect`, which discard the
   // page's margins by normalizing to the frames' bounding box (PR #47).
   const pageAspect = page && page.width > 0 && page.height > 0 ? page.width / page.height : undefined;
   const panels: SpatialPanel[] = reducedPanels.map((p, pos) => {
     const pageRect = pageNormalizedRect(family[reducedIndices[pos]]?.figure.frame, page);
+    const pageLabels = pageLabelsFor(p.sourceFigureIds, everyLayer);
     return {
       ...p,
       row: layout.placements[pos]?.row ?? pos,
@@ -360,7 +363,7 @@ export function resolveSpatialPanels(
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
-      ...(labels(p, everyLayer).length ? { pageLabels: labels(p, everyLayer) } : {}),
+      ...(pageLabels.length ? { pageLabels } : {}),
     };
   });
   // Overlap is invalid for the tiled-frame clusterer but valid (and required)
@@ -379,8 +382,6 @@ export function resolveSpatialPanels(
   if (layoutKind === "ordinal" && panels.some((p) => p.emptyNote)) return null;
   return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays };
 }
-
-const labels = (p: Pick<SpatialPanel, "sourceFigureIds">, entries: OriginFigureEntry[]) => pageLabelsFor(p.sourceFigureIds, entries);
 
 /** An EMPTY layer (`emptyNote`) drawn in the SAME frame as a layer that
  *  draws is an overlay of it (SOP_meas Graph14 L6 / Graph40 L5, L9: sideways
