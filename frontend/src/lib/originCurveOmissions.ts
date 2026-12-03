@@ -20,7 +20,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   y_is_x_column: () => "it plots an X column, against an X stored in a form not decoded yet",
   x_token_differs: () => "the graph stores another X for it, in a form not decoded yet",
   worksheet_filter: () => "its workbook has a data filter whose condition is not proven yet; Origin plots only the rows it keeps",
-  plot_type_not_drawn: () => "Origin draws it as a plot type not rebuilt here (e.g. a histogram)",
+  plot_type_not_drawn: () => "Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)",
   hidden_in_origin: () => "hidden in the Origin graph (Origin does not draw it); its column is still imported",
   x_not_a_column: () => "Origin plots it against row numbers or bins, not an X column",
   x_column_unknown: () => "its X column could not be found in the project",
