@@ -47,6 +47,7 @@ import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
 import { stageStatTextDataset } from "./originApplyStatText";
+import { figureWindow, pairWindow } from "./originApplyWindow";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -213,7 +214,10 @@ export function runOriginFigureApply(
     && !!bookDs && !statFold && recordedXConflicts(fig, bookDs, bookSel);
   const leftOut = statFold ? [] : recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
   if (leftOut.length) toast(`${fig.name}: left out — ${leftOut.join("; ")}`, "info");
-  const overlay = buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top));
+  // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
+  const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
+  if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
+  const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
   if (overlay) {
     const targetId = existing?.id ?? nextDatasetId();
     const refreshed = originOverlayDataset(targetId, overlayName, overlay, overlaySource, entry.id, existing);
@@ -370,7 +374,10 @@ export function runOriginFigureApply(
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
   const family = figureLayerFamily(entry, get().originFigures).map(prepare);
-  if (family.length >= 2) {
+  // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
+  if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
+    toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");
+  } else if (family.length >= 2) {
     if (applySpatialPanels(set, get, entry, id, fig.name, family, libs)) return;
     toast(
       "multi-panel layout: not every layer resolved a dataset — showing this layer only",
@@ -392,6 +399,8 @@ export function runOriginFigureApply(
   // A3: curves recorded but none resolved -> an empty plot, never every channel
   // (a Stat Stage figure reads its own column, so it is not that case).
   const failClosed = !pie && !selection && !statState.statMode && libs.figureHasCurveEvidence(fig);
+  const win = figureWindow(fig, ds, ownX);
+  if (win.refusal) toast(win.refusal, "info");
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
@@ -407,6 +416,8 @@ export function runOriginFigureApply(
     ...marks(fig), // floating columns / vectors
     ...libs.originLegendState(fig),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
+    ...(win.refusal ? { yKeys: [] } : {}),
+    rowRange: win.rowRange, // Origin's plot range, or none (F-480)
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,
     ...libs.figurePolarState(fig),

@@ -16,6 +16,7 @@ import type { Dataset } from "../lib/types";
 import { lit } from "../lib/macro";
 import { duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
+import { figureWindow } from "./originApplyWindow";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { forwardDirection } from "../lib/originAxisDirection";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
@@ -42,8 +43,12 @@ export function layerOverlays(
   datasets: Dataset[],
 ): { family: OriginFigureEntry[]; datasets: Dataset[] } | null {
   const staged: Dataset[] = [];
+  let refused = false;
   const mapped = family.map((member) => {
-    const data = buildOverlayDataset(member.figure, siblings);
+    // F-480: each layer's own plot range, blanked on its own overlay; a range the sheet cannot hold refuses the page
+    const win = figureWindow(member.figure, datasets.find((d) => d.id === member.datasetId), false);
+    if (win.refusal) refused = true;
+    const data = win.refusal ? null : buildOverlayDataset(member.figure, siblings, undefined, !!win.rowRange, undefined, win.rowRange);
     if (!data) return member;
     const existing = datasets.find((d) => {
       const meta = d.data.metadata ?? {};
@@ -57,7 +62,7 @@ export function layerOverlays(
     staged.push(ds);
     return { ...member, datasetId: ds.id };
   });
-  return staged.length ? { family: mapped, datasets: staged } : null;
+  return staged.length && !refused ? { family: mapped, datasets: staged } : null;
 }
 
 /** Apply `family` (>= 2 resolved layers) as spatial panels; false when any

@@ -117,6 +117,7 @@ from quantized.io.origin_project.curve_style_color import (
 )
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
+from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
 from quantized.io.origin_project.opju_column_records import X_ERROR_CODE, parse_column_record
 from quantized.io.origin_project.opju_curve_range import range_reason
 from quantized.io.origin_project.opju_curve_sheets import (
@@ -136,6 +137,7 @@ from quantized.io.origin_project.opju_curve_token_x import (
     token_x,
     token_x_id,
 )
+from quantized.io.origin_project.opju_curve_window import RANGED, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
@@ -151,6 +153,11 @@ from quantized.io.origin_project.opju_plot_kinds import (
     token_modifiers,
 )
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
+from quantized.io.origin_project.opju_unread_x import (
+    X_COLUMN_NOT_IMPORTED,
+    dotted_datasets,
+    has_unread_column,
+)
 from quantized.io.origin_project.tree_opju import iter_opju_windows
 
 __all__ = ["ColumnIdTable", "column_id_table", "extract_curves_by_id", "opju_pages"]
@@ -284,6 +291,7 @@ def extract_curves_by_id(
     off_sheet: Mapping[int, str] | None = None,
     omitted: list[tuple[int, dict[str, str]]] | None = None,
     gates: SheetGates | None = None,
+    window: list[tuple[int, int]] | None = None,
 ) -> list[dict[str, str | float]]:
     """Every curve binding in ``b[start:end)`` via the unified id token.
 
@@ -317,8 +325,12 @@ def extract_curves_by_id(
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
     A plot Origin HIDES (``opju_curve_token_x.token_hidden``) is omitted the
     same way with reason ``hidden_in_origin``, whatever else is true of it.
+    ``window`` (a list the caller passes for a single-layer page only) receives ``(first row, last
+    row)`` when ONE row window gives every drawn curve its Origin points (``opju_curve_window``);
+    the curves it frees are then kept instead of left out as ``plot_row_range``.
     """
     off = off_sheet or {}
+    dotted = dotted_datasets(b)
     out: list[dict[str, str | float]] = []
     records: list[bytes | None] = []
     notes: list[dict[str, str]] = []  # per curve: its sheet note (reason "" = kept)
@@ -357,6 +369,7 @@ def extract_curves_by_id(
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
         recorded_x = token_x_id(b, m.start() + 3)  # the record's own X id, if written
         partner_info = table.ids.get(partner) if partner is not None else None
+        x_unread = partner is not None and partner_info is None and has_unread_column(book, dotted)
         if partner_info is not None and partner_info[0] == book:
             x_col = partner_info[1]
         else:
@@ -381,7 +394,11 @@ def extract_curves_by_id(
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         if z_col and stat not in _Z_PLOTS:
             continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
-        reason = reason or ("" if stat else x_reason) or stat_x_reason(stat, stat_record)
+        # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
+        rows_x = x_reason == X_NOT_A_COLUMN and not stat
+        reason = reason or ("" if stat or rows_x else x_reason) or stat_x_reason(stat, stat_record)
+        if not reason and x_unread:  # its X is a column the reader cannot import (F-485)
+            reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
@@ -411,7 +428,15 @@ def extract_curves_by_id(
         if cid in newly or partner in newly:
             placed.add(len(out))
         curve: dict[str, str | float] = {"book": sheet or book, "x": x_col, "y": y_col}
-        if partner is not None and partner == recorded_x:
+        if rows_x:
+            curve["x"] = ""
+            curve["xRows"] = True  # drawn against the row number, or x0 + i * dx (F-483, F-484)
+            ivf = interval_fields(b, sheet or book, y_col)
+            if ivf is None:  # an interval that cannot be read: never row numbers for it
+                reason = reason or INTERVAL_UNREAD
+            else:
+                curve.update(ivf)
+        elif partner is not None and partner == recorded_x:
             # the X is the one the curve record itself names (COM-checked
             # decode): the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
@@ -432,6 +457,9 @@ def extract_curves_by_id(
             curve["style"] = style
         # area / step / column, or a row-less box / histogram; step style withheld
         apply_plot_kind(curve, record, stat)
+        # row numbers draw a line / scatter only: a bar, area, error bar or histogram stays left out
+        if rows_x and ("plotType" in curve or "style" not in curve) and not reason:
+            reason = unhidden[-1] = X_NOT_A_COLUMN
         if token_starts is None:  # the token's record runs to the next token
             token_starts = [t.start() for t in tokens] + [end]
         nxt = token_starts[bisect_right(token_starts, m.start())]
@@ -451,6 +479,15 @@ def extract_curves_by_id(
     # every token id of the layer, so a skipped plot is not taken for an absent one
     layer_ids = {i for t in tokens if (i := token_id(b, t)) is not None}
     link_error_plots(notes, cids, [error_link(r) for r in records], layer_ids)
+    if window is not None and gates is not None:
+        rows = layer_window(
+            b, out, records, [n["reason"] for n in notes], gates.filtered_books
+        )
+        if rows is not None:
+            window.append(rows)
+            for n in notes:
+                if n["reason"] == RANGED:
+                    n["reason"] = ""
     kept: list[dict[str, str | float]] = []
     for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
         if not note["reason"]:
