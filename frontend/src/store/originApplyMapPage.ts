@@ -12,6 +12,8 @@
 import { lit } from "../lib/macro";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { dedupeWindowTitle, displayedWindowTitle } from "../lib/plotWindows";
+import type { Dataset } from "../lib/types";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 
@@ -27,14 +29,31 @@ export function mapPageLayer(entry: OriginFigureEntry, all: OriginFigureEntry[])
   return bars.every((b) => b.figure.map_colorbar_of === maps[0].figure.layer) ? maps[0] : null;
 }
 
-/** Apply the heat-map page `entry` belongs to; false (nothing done) when it is not one. */
-export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEntry, libs: OriginApplyLibs): boolean {
+function nameMapWindow(set: SliceSet, get: SliceGet, id: string, name: string): void {
+  const s = get();
+  const title = dedupeWindowTitle(name, s.plotWindows.filter((w) => w.id !== id).map((w) => displayedWindowTitle(w, s.datasets)));
+  if (s.plotWindows.some((w) => w.id === id && w.title !== title)) set((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, title } : w)) }));
+}
+
+/** The map layer and dataset a heat-map page `entry` opens, or null when `entry` is not such a page. */
+export function mapPageTarget(get: SliceGet, entry: OriginFigureEntry, libs: OriginApplyLibs): { layer: OriginFigureEntry; ds: Dataset } | null {
   const layer = mapPageLayer(entry, get().originFigures);
   const ds = layer && get().datasets.find((d) => d.id === layer.datasetId);
-  if (!layer || !ds || libs.figureMapState(layer.figure, ds).stageTab !== "map") return false;
+  return layer && ds && libs.figureMapState(layer.figure, ds).stageTab === "map" ? { layer, ds } : null;
+}
+
+/** Apply the heat-map page `entry` belongs to; false (nothing done) when it is not one. The one undo step is the
+ *  map window's own (`createDocumentWindow` records "create map window", as the menu's Open map window does): this
+ *  records nothing in a windows layout, so a first Ctrl+Z never does nothing. Classic layout changes the active
+ *  dataset and the stage tab, which is a step of its own. */
+export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEntry, libs: OriginApplyLibs, label: string): boolean {
+  const target = mapPageTarget(get, entry, libs);
+  if (!target) return false;
+  const { layer, ds } = target;
   const kind = layer.figure.map?.kind;
   set({ contourOn: kind === "contour" });
   if (get().layoutMode !== "windows") {
+    get().recordHistory(label);
     get().setActive(ds.id); // classic: the one stage shows the Map tab
     set({ stageTab: "map" });
     return true;
@@ -45,7 +64,11 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
   void import("./windowLayoutMap")
     .then(async (m) => {
       const result = await m.openMapWindowFor(ds.id);
-      if (result && !("refused" in result) && plot) m.hidePlotPane(plot.id);
+      if (!result || "refused" in result) return;
+      if (plot) m.hidePlotPane(plot.id);
+      // A map window this open made carries the page's name (its title came from the dataset); one that was
+      // already open keeps its own, and no plot window is ever renamed for a map page.
+      if (!result.existed) nameMapWindow(set, get, result.id, layer.figure.name || figureLabel(layer));
     })
     .catch(() => toast(`${figureLabel(layer)}: the map window did not open`, "info"));
   get().recordMacro(`Apply figure ${figureLabel(layer)}`, `qz.applyFigure(${lit(entry.id)})`);

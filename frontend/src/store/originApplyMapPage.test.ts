@@ -104,8 +104,40 @@ describe("applying a heat-map page", () => {
     expect(openMapWindowFor).not.toHaveBeenCalled();
   });
 
-  it("is one undo step", () => {
+  it("records no undo step of its own in a windows layout: the map window's own is the step", () => {
+    useApp.getState().applyOriginFigure("L1");
+    expect(useApp.getState().history.length).toBe(0); // createDocumentWindow records "create map window"
+  });
+
+  it("is one undo step in classic layout, where it changes the active dataset and the tab", () => {
+    useApp.setState({ layoutMode: "classic", activeId: null } as never);
     useApp.getState().applyOriginFigure("L1");
     expect(useApp.getState().history.length).toBe(1);
+    expect(useApp.getState().activeId).toBe("d1");
+  });
+
+  it("renames no plot window for a map page, and names the map window it opened after the page", async () => {
+    // the focused plot window shows OTHER data under a computed title: the page must not rename it
+    useApp.setState({
+      datasets: [matrix("d1", "Matrix01"), matrix("d2", "Matrix02"), matrix("d9", "Other")],
+      plotWindows: [
+        { id: "w1", kind: "plot", datasetId: "d9", z: 1, title: "P:Other" },
+        { id: "map-d1", kind: "map", datasetId: "d1", z: 2, title: "P:Matrix01" },
+      ],
+      focusedWindowId: "w1",
+    } as never);
+    useApp.getState().applyOriginFigure("L1");
+    await flush();
+    const titles = Object.fromEntries(useApp.getState().plotWindows.map((w) => [w.id, w.title]));
+    expect(titles.w1).toBe("P:Other");
+    expect(titles["map-d1"]).toBe("Figure");
+  });
+
+  it("leaves the title of a map window that was already open", async () => {
+    openMapWindowFor.mockResolvedValueOnce({ id: "map-d1", name: "d1", existed: true });
+    useApp.setState({ plotWindows: [{ id: "w1", kind: "plot", datasetId: "d1", z: 1, title: "" }, { id: "map-d1", kind: "map", datasetId: "d1", z: 2, title: "mine" }] } as never);
+    useApp.getState().applyOriginFigure("L1");
+    await flush();
+    expect(useApp.getState().plotWindows.find((w) => w.id === "map-d1")?.title).toBe("mine");
   });
 });
