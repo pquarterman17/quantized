@@ -1,7 +1,7 @@
-"""Where a worksheet column's label record sits: after its property block (F-510).
+"""Where a column's label record sits: after its property block (F-510).
 
-A column's property block is ``80 <clen> <tokens>`` whose unpacked bytes are 519 long (515 in an older
-build; ``10 00 00 00 <id> ...``). Its label record (``<varint length><packed tokens>`` unpacking to
+A column's property block is ``80 <clen> <tokens>`` whose unpacked bytes are 519 long (515 in an
+older build) and start with ``10``. Its label record (``<varint length><packed tokens>`` unpacking to
 ``<long name>\\r\\n<unit>\\r\\n<comment><NUL>``) follows it at a FIXED place, in one of three shapes
 that the whole corpus uses for a column without a storage blob (21,626 of 35,892 blocks):
 
@@ -36,7 +36,9 @@ __all__ = ["parse_label_record", "property_blocks", "structural_label"]
 _MAX_LABEL = 1 << 16  # the longest unpacked label read (a label is <= 4096 packed bytes)
 _BLOCK = 519
 _SIZES = (515, 519)  # the older build writes 4 bytes less (1,370 + 388 blocks of the corpus)
-_LEAD = re.compile(rb"\x80(?:[\x10-\x7f]|[\x80-\xff][\x01-\x7f])\x01\x10", re.DOTALL)
+# the block's first token is a literal run that starts with the 0x10 byte: `01 10` when the bytes
+# after it are zeros, `07 10 01 00 ..` when they are not (20 and 31 blocks of one corpus project)
+_LEAD = re.compile(rb"\x80(?:[\x10-\x7f]|[\x80-\xff][\x01-\x7f])[\x01-\x7f]\x10", re.DOTALL)
 
 
 def parse_label_record(b: bytes, p: int) -> bytes | None:
@@ -88,7 +90,7 @@ def property_blocks(b: bytes) -> list[tuple[int, int]]:
         tokens = s + 2 if b[s + 1] < 0x80 else s + 3
         clen = b[s + 1] if tokens == s + 2 else (b[s + 1] & 0x7F) | (b[s + 2] << 7)
         raw = rle_expand(b, tokens, clen, _BLOCK)
-        if raw is None or len(raw) not in _SIZES or raw[0] != 0x10 or any(raw[1:4]):
+        if raw is None or len(raw) not in _SIZES or raw[0] != 0x10:
             continue
         out.append((tokens, tokens + clen))
         cursor = tokens + clen

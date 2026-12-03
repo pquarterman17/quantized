@@ -131,7 +131,10 @@ def record_column_metadata(
             continue
         group = groups[0]
         names = [name for _o, _c, name, _d in group]
-        if len(set(names)) != len(names) or not set(cols) <= set(names):
+        # a column whose short name ends in a dot has a record whose name is cut or dotted, so it
+        # cannot be named (F-511): it gets no label here and does not stop the others getting theirs
+        unnameable = {c for c in cols if c.endswith(".")}
+        if len(set(names)) != len(names) or not set(cols) - unnameable <= set(names):
             continue
         if any(d not in _LABELLED for _o, _c, name, d in group if name in cols):
             continue
@@ -144,7 +147,7 @@ def record_column_metadata(
             label = _find_label(b, off, nxt)
             meta[name] = ColumnMeta(name, desig, *label_rows(label))
         base = sheet.partition("@")[0]
-        out[sheet] = BookMeta(base, base, {c: meta[c] for c in cols})
+        out[sheet] = BookMeta(base, base, {c: meta[c] for c in cols if c in meta})
     return out
 
 
