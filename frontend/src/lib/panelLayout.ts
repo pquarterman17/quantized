@@ -24,6 +24,7 @@
 
 import type { SpatialPanel } from "./multipanel";
 import type { NormalizedFrameRect } from "./originPanels";
+import { visiblePageRect } from "./pageEdgeCut";
 import type { PanelFit } from "./panelFit";
 
 // `PanelFit` / `PANEL_FITS` / `nextPanelFit` live in the leaf lib/panelFit.ts
@@ -71,6 +72,22 @@ export function fittedLayoutRect(aspectRatio: number, totalWidth: number, totalH
   return { left: 0, top: (totalHeight - height) / 2, width: totalWidth, height };
 }
 
+/** The page's own box inside a `totalWidth` x `totalHeight` host: the page letterboxed by its aspect (`pageSetup`, else
+ *  the decoded `pageAspect`), or null without one. The "page" fit places every panel in it, and the stage cuts a panel
+ *  that stands past its edge there (lib/pageEdgeCut). */
+export function pagePixelBox(
+  panels: readonly Pick<SpatialPanel, "pageAspect">[],
+  totalWidth: number,
+  totalHeight: number,
+  pageSetup?: { width: number; height: number } | null,
+): PixelRect | null {
+  const aspect =
+    pageSetup && pageSetup.width > 0 && pageSetup.height > 0
+      ? pageSetup.width / pageSetup.height
+      : panels[0]?.pageAspect;
+  return aspect != null && Number.isFinite(aspect) && aspect > 0 ? fittedLayoutRect(aspect, totalWidth, totalHeight) : null;
+}
+
 /** Scale trusted normalized frame rectangles into the current stage. Returns
  *  null as an all-or-nothing fail-closed signal if any panel lacks a valid
  *  rectangle, keeping ordinal/non-Origin layouts on the equal-grid path.
@@ -96,12 +113,8 @@ export function spatialPixelRects(
   // otherwise fall through to frame-based placement below.
   if (mode === "page") {
     const pageRects = pageValidRects(panels);
-    const aspect =
-      pageSetup && pageSetup.width > 0 && pageSetup.height > 0
-        ? pageSetup.width / pageSetup.height
-        : panels[0]?.pageAspect;
-    if (pageRects && aspect != null && Number.isFinite(aspect) && aspect > 0) {
-      const page = fittedLayoutRect(aspect, totalWidth, totalHeight);
+    const page = pagePixelBox(panels, totalWidth, totalHeight, pageSetup);
+    if (pageRects && page) {
       return pageRects.map((rect) => ({
         left: Math.round(page.left + rect.left * page.width),
         top: Math.round(page.top + rect.top * page.height),
@@ -135,8 +148,8 @@ export function spatialPixelRects(
   }));
 }
 
-/** Every panel's `pageRect` as a plain list when ALL are present and in-bounds
- *  ([0,1], positive extent) — else null (fail-closed, mirrors the frame-rect
+/** Every panel's `pageRect` as a plain list when ALL are present and on the page
+ *  (positive extent; one partly past the edge counts while `visiblePageRect` keeps it) — else null (fail-closed, mirrors the frame-rect
  *  guard). Keeps the "page" branch readable; also the shared "can this
  *  spatial view export at true page coordinates?" check (lib/spatialPageExport,
  *  #54 residual) — the fit mode and the export command must never disagree
@@ -147,11 +160,8 @@ export function pageValidRects(
   if (panels.length === 0) return null;
   const out: NormalizedFrameRect[] = [];
   for (const { pageRect: rect } of panels) {
-    if (!rect || ![rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
-      || rect.left < 0 || rect.top < 0 || rect.width <= 0 || rect.height <= 0
-      || rect.left + rect.width > 1 + 1e-6 || rect.top + rect.height > 1 + 1e-6) {
-      return null;
-    }
+    // A panel may stand partly off the page: it is drawn at its true place and cut at the edge (lib/pageEdgeCut).
+    if (!rect || !visiblePageRect(rect)) return null;
     out.push(rect);
   }
   return out;
