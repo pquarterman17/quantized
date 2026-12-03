@@ -90,6 +90,7 @@ def _record(
     buf[23] = kind
     struct.pack_into("<H", buf, 25, size500)  # symbol size, 1/500 pt
     buf[76] = style
+    buf[17] = 0 if style == 0xC9 else 1  # line.connect: a joined line (0 = no line, F-542)
     struct.pack_into("<I", buf, 302, 0xFFFFFFF7)  # the constant auto sentinel
     struct.pack_into("<I", buf, 306, 0xFFFFFFF7 if symbol_color is None else symbol_color)
     buf[310] = term

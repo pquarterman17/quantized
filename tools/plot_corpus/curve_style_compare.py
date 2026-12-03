@@ -87,6 +87,23 @@ def tree_color(raw: str | None) -> str | None:
     return ocolor_to_rgb(v if v >> 24 else v + 1)
 
 
+def no_line(plot: dict[str, Any]) -> bool:
+    """A line + symbol plot whose line connect is "No Line" (0): Origin draws its symbols alone
+    (F-542), so it is compared as a scatter, in its symbols' colour."""
+    connect = plot.get("get_connect")
+    return plot["plot_type"] == 202 and connect is not None and int(connect) == 0
+
+
+def labtalk_read_another_plot(plot: dict[str, Any]) -> bool:
+    """``get %C`` names a plot by its dataset; on one plot of the corpus (``cleaned_data`` Graph9
+    ``B``, whose symbol size, connect and width read back as those of ``E``) it answered for
+    another. The format tree is read from the plot itself: a symbol size that differs says so."""
+    tree, size = plot.get("tree", {}).get("/Global/SymbolSize"), plot.get("get_size")
+    if plot["plot_type"] not in (201, 202) or tree is None or size is None:
+        return False
+    return abs(float(tree) - float(size)) > 0.02
+
+
 def effective_color(plot: dict[str, Any]) -> str | None:
     """The colour our single ``color`` field stands for: the symbol edge colour where Origin shows
     symbols (auto edge follows the plot colour), the line colour (``get %C -c``) otherwise."""
@@ -102,7 +119,7 @@ def effective_color(plot: dict[str, Any]) -> str | None:
             # an automatic edge on a symbol-only plot reads back as palette 18 (white), though
             # Origin's own picture draws dark symbols (Catchment A Graph5): no colour to compare
             return None
-        if plot["plot_type"] == 202 and edge is not None and edge != line:
+        if plot["plot_type"] == 202 and edge is not None and edge != line and not no_line(plot):
             return line  # a line + symbol plot draws the line in its own colour (markerEdge)
         return edge or line
     return line
@@ -110,7 +127,7 @@ def effective_color(plot: dict[str, Any]) -> str | None:
 
 def edge_color(plot: dict[str, Any]) -> str | None:
     """The symbol edge colour where it is not the line's (``markerEdge``)."""
-    if not symbols_shown(plot) or plot["plot_type"] != 202:
+    if not symbols_shown(plot) or plot["plot_type"] != 202 or no_line(plot):
         return None
     edge = tree_color(plot.get("tree", {}).get("/Global/SymbolEdgeColor"))
     line = ocolor_to_rgb(int(plot.get("get_color") or 0))
@@ -144,6 +161,8 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     out: dict[str, Any] = {
         "plot_type": "line" if ptype == 202 and not shown else TYPE_NAMES.get(ptype)
     }
+    if shown and no_line(plot):
+        out["plot_type"] = "scatter"
     kind = int(plot.get("get_kind") or 0)
     if ptype == 202 and shown and kind == 0:
         # shape none with a size: the read-back cannot say whether symbols are drawn (a group
@@ -165,7 +184,7 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     ungrouped = INCLUDE_GROUPS or own or not plot.get("group")
     out["color"] = effective_color(plot) if ungrouped else None
     dash = int(plot.get("get_dash") or 0)
-    out["dash"] = DASH_NAMES.get(dash) if has_line(ptype) else None
+    out["dash"] = DASH_NAMES.get(dash) if has_line(ptype) and not no_line(plot) else None
     pct = float(tree.get("/Global/SymbolTransparency", 0) or 0)
     out["symbol_transparency"] = round(1 - pct / 100.0, 3) if shown and pct else None
     out["marker_fill"] = INTERIOR_NAMES.get(str(tree.get(SYM_KEY))) if shown else None
@@ -269,6 +288,9 @@ def compare_file(
                 ref = parse_ref(plot.get("ref", ""))
                 if plot["plot_type"] not in TYPE_NAMES or ref is None:
                     skips["not an XY line/symbol plot"] += 1
+                    continue
+                if labtalk_read_another_plot(plot):
+                    skips["the LabTalk read-back is another plot's"] += 1
                     continue
                 if len(by_y[f"{ref['book']}!{ref['sheet']}!{ref['col']}"]) != 1:
                     skips["Y column plotted twice in the layer"] += 1

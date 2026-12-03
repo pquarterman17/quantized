@@ -83,6 +83,7 @@ def _record(kind: int, plot: int) -> bytes:
     restyled-symbol terminator, an explicit line colour (red)."""
     buf = bytearray(519)
     buf[23], buf[76] = kind, plot
+    buf[17] = 0 if plot == 201 else 1  # line.connect (0 = no line, F-542)
     struct.pack_into("<H", buf, 21, 250)
     struct.pack_into("<H", buf, 25, 3000)
     struct.pack_into("<I", buf, 302, 0xFFFFFFF7)  # the fill: auto
@@ -92,16 +93,10 @@ def _record(kind: int, plot: int) -> bytes:
     return bytes(buf)
 
 
-def test_a_restyled_line_symbol_with_an_unset_symbol_colour_draws_its_line_colour() -> None:
-    """``cleaned_data`` Graph10 and Graph11 (515-byte records): the zero symbol colour read black
-    where Origin shows the line's red (F-542); no record is withheld for its length any more."""
-    assert style_fields(_record(2, 202))["color"] == "#EF0000"
-
-
-def test_a_restyled_scatter_with_an_unset_symbol_colour_has_no_decoded_symbol() -> None:
-    """``cleaned_data`` Graph9 ``B``: Origin's read-back is another shape, size 0 and colour."""
+def test_a_restyled_symbol_colour_of_zero_is_black_in_a_short_record_too() -> None:
+    """No record is withheld for its length any more (F-542)."""
     out = style_fields(_record(2, 201))
-    assert out == {"style": "scatter"}
+    assert out["color"] == "#000000" and out["symbol"] == "circle" and out["symbolSize"] == 6.0
 
 
 def test_a_line_symbol_plot_of_a_short_record_keeps_its_symbol_and_width() -> None:

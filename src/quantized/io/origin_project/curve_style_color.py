@@ -100,8 +100,8 @@ import struct
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
 from quantized.io.origin_project.curve_style_unset import (
+    draws_no_line,
     follows_line_placeholder,
-    restyled_unset_scatter,
     zero_symbol_on_placeholder_line,
 )
 from quantized.io.origin_project.opju_record_walk import walk_record
@@ -319,19 +319,6 @@ def raw_color(record: bytes) -> int | None:
     if off == _SYMBOL_COLOR_OFF and follows_line_placeholder(record):
         return None  # drawn in the group's list colour: ``apply_increment_colors`` resolves it
     field = struct.unpack_from("<I", record, off)[0]
-    if (
-        off == _SYMBOL_COLOR_OFF
-        and field == 0
-        and record[_STYLE_BYTE_OFF] == _LINE_SYMBOL_BYTE
-        and record[_COLOR_TERM_OFF] != 0xFF
-    ):
-        # a restyled line + symbol record keeps the zero index where the symbol colour is unset:
-        # the plot is drawn in its line colour (ledger F-542; cleaned_data Graph10 and Graph11,
-        # 2 of 2 read back the line colour, where the zero would say black)
-        line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
-        if line >> 24 not in (0, 1) or line == _AUTO:
-            return None
-        field = line
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
         # explicit (palette / RGB); a placeholder or auto line stays None.
@@ -359,11 +346,10 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
     hidden = symbols_hidden(record)
-    if restyled_unset_scatter(record):
-        # not proven: the record's shape, size and colour are not the plot's (F-542)
-        return {"style": "scatter"}
     if style == "line_symbol" and hidden:
         style = "line"  # Origin draws no symbols (size 0): a plain line
+    elif style == "line_symbol" and draws_no_line(record):
+        style = "scatter"  # symbols only (F-542)
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
@@ -382,12 +368,12 @@ def style_fields(record: bytes) -> dict[str, str | float]:
             out["color"] = rgb
     shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
     # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
-    out.update(look_fields(record, symbols=shown, line=True))
+    out.update(look_fields(record, symbols=shown, line=style != "scatter"))
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
         if style == "line_symbol" and zero_symbol_on_placeholder_line(record):
-            out["markerEdge"] = ORIGIN_PALETTE[0]  # an explicit black edge (F-541)
+            _own_symbol_color(record, out, ORIGIN_PALETTE[0])  # explicitly black (F-541)
     return out
 
 
@@ -398,6 +384,16 @@ def _explicit_rgb(record: bytes, off: int) -> str | None:
     if kind == 0 and field < len(ORIGIN_PALETTE):
         return ORIGIN_PALETTE[field]  # disk is 0-based
     return ocolor_to_rgb(field) if kind == 1 else None
+
+
+def _own_symbol_color(record: bytes, out: dict[str, str | float], sym: str) -> None:
+    """The symbols are drawn in ``sym``, not in the line's colour: their edge and, for a solid
+    symbol whose own fill colour (302) is automatic, the fill too, as Origin fills it (F-542;
+    ``RunTime_TEP`` Graph1: a blue line with triangles that are green all over in its picture)."""
+    out["markerEdge"] = sym
+    fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
+    if out.get("markerFill") == "solid" and fill in _FILL_SENTINELS:
+        out["markerFillColor"] = sym
 
 
 def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
@@ -416,7 +412,8 @@ def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
         return
     line = _explicit_rgb(record, _LINE_COLOR_OFF)
     if line and line != sym:
-        out["color"], out["markerEdge"] = line, sym
+        out["color"] = line
+        _own_symbol_color(record, out, sym)
 
 
 def _effective_color_field(record: bytes) -> int | None:

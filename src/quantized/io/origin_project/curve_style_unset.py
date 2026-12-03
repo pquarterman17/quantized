@@ -1,4 +1,4 @@
-"""Symbol colours a curve record leaves unset (ledger F-541, F-542).
+"""Symbol colours a curve record leaves unset, and a line it does not draw (ledger F-541, F-542).
 
 Split out of ``curve_style_color``, whose docstring names the record's offsets: 76 plot type, 306
 symbol colour, 310 the terminator byte (``0xff`` on a default record), 362 line colour.
@@ -8,16 +8,24 @@ from __future__ import annotations
 
 import struct
 
-__all__ = ["follows_line_placeholder", "restyled_unset_scatter", "zero_symbol_on_placeholder_line"]
+__all__ = ["draws_no_line", "follows_line_placeholder", "zero_symbol_on_placeholder_line"]
 
+_CONNECT_OFF = 17
 _STYLE_BYTE_OFF = 76
 _SYMBOL_COLOR_OFF = 306
-_COLOR_TERM_OFF = 310
 _LINE_COLOR_OFF = 362
 _LINE_SYMBOL_BYTE = 0xCA
-_SCATTER_BYTE = 0xC9
 _AUTO = 0xFFFFFFF7
 _INCREMENT_PLACEHOLDER = 0x81010151
+
+
+def draws_no_line(record: bytes) -> bool:
+    """A line + symbol plot whose connect byte (17, ``get %C -l``) is 0: no line joins its points,
+    Origin shows the symbols alone (F-542). Byte 17 equals Origin's own value in 7,000 of 7,000
+    plots of ``curve_style_oracle``: 0 for every scatter (1,157) and for 10 line + symbol plots
+    (``cleaned_data`` Graph10 to Graph13, ``SpecGraph1``). Read for this one value only: any other
+    line or line + symbol plot stays continuous (ledger R-01)."""
+    return record[_STYLE_BYTE_OFF] == _LINE_SYMBOL_BYTE and record[_CONNECT_OFF] == 0
 
 
 def follows_line_placeholder(record: bytes) -> bool:
@@ -29,6 +37,8 @@ def follows_line_placeholder(record: bytes) -> bool:
         return False  # a scatter's automatic symbol colour reads back "auto" and is drawn dark
     line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
     sym = int(struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0])
+    if sym == 0 and draws_no_line(record):
+        return False  # symbols alone, and they are black
     return line == _INCREMENT_PLACEHOLDER and sym in (_AUTO, 0)
 
 
@@ -39,15 +49,3 @@ def zero_symbol_on_placeholder_line(record: bytes) -> bool:
         follows_line_placeholder(record)
         and struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0
     )
-
-
-def restyled_unset_scatter(record: bytes) -> bool:
-    """A restyled scatter record (byte 310 is not ``0xff``) whose symbol colour is the zero index
-    while its line colour is another, explicit one. Origin's read-back of the one such plot
-    (``cleaned_data`` Graph9 ``B``) is another shape, size 0 and another colour than the record's,
-    whose width is also another plot's: nothing is read from it (ledger F-542). A zero beside a
-    zero line colour (Hc2 data Graph27 to Graph40, black by their saved previews) is read."""
-    if record[_STYLE_BYTE_OFF] != _SCATTER_BYTE or record[_COLOR_TERM_OFF] == 0xFF:
-        return False
-    line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
-    return struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0 and line not in (0, _AUTO)

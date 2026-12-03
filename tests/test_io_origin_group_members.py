@@ -42,9 +42,11 @@ def record(
     symbol_color: int = AUTO,
     line_color: int = PLACEHOLDER,
     term: int = 0xFF,
+    connect: int = 1,
 ) -> bytes:
     buf = bytearray(519)
     buf[6] = role
+    buf[17] = 0 if style == SCATTER else connect
     struct.pack_into("<H", buf, 21, 750)
     buf[23] = kind
     struct.pack_into("<H", buf, 25, 2500 if kind else 0)
@@ -121,17 +123,39 @@ def test_a_member_form_0x10_is_not_resolved_by_its_place() -> None:
 # ----------------- a restyled line + symbol record, a restyled line (F-542, F-543)
 
 
-def test_a_restyled_line_symbol_record_with_an_unset_symbol_colour_draws_its_line_colour() -> None:
-    """``cleaned_data`` Graph10 and Graph11: byte 310 is 0x28, the symbol colour the zero index and
-    the line colour #EF0000; Origin reads back the line colour."""
-    rec = record(role=HEAD, symbol_color=0, line_color=0x010000EF, term=0x28)
-    assert style_fields(rec)["color"] == "#EF0000"
+def test_a_line_symbol_plot_without_a_line_is_its_symbols_in_their_own_colour() -> None:
+    """``cleaned_data`` Graph10 and Graph11: line connect 0 (no line), symbol colour the index 0
+    (black), line colour #EF0000. Origin's picture shows a thick black curve, not a red one."""
+    rec = record(role=0, symbol_color=0, line_color=0x010000EF, term=0x28, connect=0)
+    out = style_fields(rec)
+    assert out["style"] == "scatter" and out["color"] == "#000000"
+    assert "markerEdge" not in out and "lineStyle" not in out
+    joined = style_fields(record(role=0, symbol_color=0, line_color=0x010000EF, connect=1))
+    assert joined["style"] == "line_symbol"
 
 
-def test_a_restyled_line_symbol_record_with_no_explicit_line_colour_says_nothing() -> None:
-    for line in (AUTO, PLACEHOLDER):
-        rec = record(role=HEAD, symbol_color=0, line_color=line, term=0x28)
-        assert "color" not in style_fields(rec)
+@pytest.mark.parametrize("connect", [1, 7, 8, 9, 10, 13])
+def test_every_other_connect_keeps_the_line(connect: int) -> None:
+    assert style_fields(record(symbol_color=2, connect=connect))["style"] == "line_symbol"
+
+
+def test_symbols_alone_on_a_placeholder_line_are_black_when_the_record_says_black() -> None:
+    rec = record(role=HEAD, symbol_color=0, connect=0)
+    assert layer_colours([rec]) == ["#000000"]
+
+
+def test_a_solid_symbol_is_filled_with_its_own_colour() -> None:
+    """``RunTime_TEP`` Graph1 ``G``: a blue line with triangles that are green all over. An open
+    symbol has no fill, and a fill colour of its own (offset 302) is not read as the symbol's."""
+    rec = record(role=0, symbol_color=2, line_color=0x01DF6F1A)
+    out = style_fields(rec)
+    assert out["color"] == "#1A6FDF"
+    assert out["markerEdge"] == out["markerFillColor"] == "#00FF00"
+    own_fill = bytearray(rec)
+    struct.pack_into("<I", own_fill, 302, 0x01E87D46)
+    assert "markerFillColor" not in style_fields(bytes(own_fill))
+    black = style_fields(record(role=HEAD, symbol_color=0))
+    assert black["markerEdge"] == black["markerFillColor"] == "#000000"
 
 
 @pytest.mark.parametrize("index", [0, 1, 7, 23])
@@ -151,18 +175,13 @@ def test_a_restyled_line_record_with_an_explicit_fill_stays_unread() -> None:
     assert "color" not in style_fields(bytes(rec))
 
 
-def test_a_restyled_scatter_with_a_zero_symbol_beside_a_zero_line_is_black() -> None:
-    """Hc2 data Graph27 to Graph40: a restyled scatter whose colours are both the zero index is
-    black by the saved previews; only a zero beside an EXPLICIT other line colour is withheld."""
-    rec = record(style=SCATTER, kind=1, role=0, symbol_color=0, line_color=0, term=0x1E)
-    assert style_fields(rec)["color"] == "#000000"
-
-
-def test_a_restyled_scatter_with_an_unset_symbol_colour_is_not_read() -> None:
-    """``cleaned_data`` Graph9 ``B``: Origin's read-back has another shape, size 0 and another
-    colour than its record; only the plot type is stated."""
-    rec = record(style=SCATTER, kind=2, role=0, symbol_color=0, line_color=0x010000EF, term=0x28)
-    assert style_fields(rec) == {"style": "scatter"}
+@pytest.mark.parametrize("line", [0, 0x010000EF])
+def test_a_restyled_scatter_with_the_zero_symbol_colour_is_black(line: int) -> None:
+    """Hc2 data Graph27 to Graph40 (line colour 0) and ``cleaned_data`` Graph6 and Graph9 ``B``
+    (another line colour): black by their saved pictures and by the format tree (edge 0)."""
+    rec = record(style=SCATTER, kind=2, role=0, symbol_color=0, line_color=line, term=0x28)
+    out = style_fields(rec)
+    assert out["color"] == "#000000" and out["symbol"] == "circle" and out["symbolSize"] == 5.0
 
 
 # ------------------------------------------------------------------ realdata
