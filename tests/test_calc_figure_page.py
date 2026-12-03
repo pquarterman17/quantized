@@ -237,7 +237,7 @@ def test_free_placement_mixed_rect_and_no_rect_raises() -> None:
 
 def test_free_placement_out_of_bounds_rect_raises() -> None:
     panels = [_rect_panel((0.8, 0.1, 0.5, 0.4))]
-    with pytest.raises(ValueError, match="page_rect must fit"):
+    with pytest.raises(ValueError, match="page_rect must start on the page"):
         render_figure_page(panels, rows=1, cols=1)
 
 

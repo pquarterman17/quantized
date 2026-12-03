@@ -6,6 +6,7 @@
 // layer's resolved dataset/channel selection (see `originFigures.ts`'s
 // `resolveFigurePanels`) to build the drawn multi-panel view.
 
+import { visiblePageRect } from "./panelLayout";
 import { area, isDegenerate, overlapArea, type FrameQuad } from "./frameGeometry";
 import { insetParents } from "./originInsets";
 
@@ -129,9 +130,9 @@ const PAGE_SLOP_FACTOR = 1.1;
  *  the page/frame is missing or degenerate. Unlike `computePanelLayout`'s
  *  bounding-box normalization (which discards the page's margins/whitespace so
  *  the frames tile edge-to-edge — PR #47), this keeps each frame's TRUE page
- *  position, for the "page" fit (#54 Stage 2). Frames that slightly overshoot
- *  the page bound (page-unit rounding) still normalize; a wildly out-of-page
- *  frame yields null (fail-closed). */
+ *  position, for the "page" fit (#54 Stage 2). A frame that overshoots the page
+ *  still normalizes while `visiblePageRect` keeps it (lib/originPanels); one that
+ *  would lose its y axis or over half its plot yields null (fail-closed). */
 export function pageNormalizedRect(
   frame: FrameQuad | null | undefined,
   page: PageSize | null | undefined,
@@ -144,12 +145,9 @@ export function pageNormalizedRect(
     width: (frame.right - frame.left) / page.width,
     height: (frame.bottom - frame.top) / page.height,
   };
-  // Fail closed if the frame lands well outside the page (a mismatched decode)
-  // — a small overshoot from page-unit rounding is tolerated by the slop.
-  const slop = 1.1;
-  if (rect.left < -0.05 || rect.top < -0.05 || rect.left + rect.width > slop || rect.top + rect.height > slop) {
-    return null;
-  }
+  // A frame may stand partly off the page (F-373): it is cut at the edge. `visiblePageRect` decides, and fails closed
+  // when the cut would take its y axis or over half of its plot (a mismatched decode).
+  if (!visiblePageRect(rect)) return null;
   return rect;
 }
 

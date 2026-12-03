@@ -5,7 +5,7 @@
 // (`lib/panelBandScale.ts`, which must ask "does it fit in the layout AT THAT scale"), and the tests.
 import type { SpatialPanel } from "./multipanel";
 import type { PanelFit } from "./panelFit";
-import { spatialPixelRects, type PixelRect } from "./panelLayout";
+import { pagePixelBox, pageValidRects, spatialPixelRects, type PixelRect } from "./panelLayout";
 
 export interface Outsets {
   l: number;
@@ -16,7 +16,8 @@ export interface Outsets {
 
 /** The frame rects inside a `w` x `h` host once `out` (each panel's axis bands) is reserved around the outermost
  *  tiled frames, and the host's offset `{ml, mt}`; null when the frames are untrusted. An inset sits inside its
- *  parent and reserves nothing. */
+ *  parent and reserves nothing. `page` is the page's own box in the same host pixels (offset `{ml, mt}` still to add)
+ *  when the "page" fit is in force and every panel has its page position, else null: the stage cuts a panel at it. */
 export function framedRects(
   w: number,
   h: number,
@@ -24,7 +25,7 @@ export function framedRects(
   fit: PanelFit,
   pageSetup: { width: number; height: number } | null | undefined,
   out: readonly Outsets[],
-): { rects: PixelRect[]; ml: number; mt: number } | null {
+): { rects: PixelRect[]; ml: number; mt: number; page: PixelRect | null } | null {
   const rectsFor = (fw: number, fh: number) => spatialPixelRects(panels, fw, fh, fit, pageSetup);
   const inset = panels.map((p) => !!p.inset);
   const base = rectsFor(w, h);
@@ -40,5 +41,9 @@ export function framedRects(
   const mt = edge((r) => r.top, minT, "t");
   const mr = edge((r) => r.left + r.width, maxR, "r");
   const mb = edge((r) => r.top + r.height, maxB, "b");
-  return { rects: rectsFor(Math.max(1, w - ml - mr), Math.max(1, h - mt - mb)) ?? base, ml, mt };
+  const fw = Math.max(1, w - ml - mr);
+  const fh = Math.max(1, h - mt - mb);
+  const rects = rectsFor(fw, fh) ?? base;
+  const onPage = fit === "page" && pageValidRects(panels) !== null;
+  return { rects, ml, mt, page: onPage ? pagePixelBox(panels, fw, fh, pageSetup) : null };
 }

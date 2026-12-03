@@ -34,6 +34,7 @@ import {
 } from "./originSpatialPanels";
 import { NO_RESOLVED_CURVES_REASON } from "./linkedCurvesLite";
 import { spatialPlottedChannels } from "./multipanel";
+import { pageValidRects } from "./panelLayout";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
 const figure = (overrides: Partial<OriginFigure> = {}): OriginFigure => ({
@@ -1101,7 +1102,7 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result!.droppedOverlays).toBe(0);
     });
 
-    it("a layer standing partly off its page keeps the tiled grid, and the page fit stays refused (F-370)", () => {
+    it("a layer standing partly off its page keeps the tiled grid, and the page fit cuts it at the edge (F-370, F-373)", () => {
       // SOP_meas Graph30: the right-hand layers pass the page edge by 10.6 percent. The page now decodes,
       // and a frame past it by more than 10 percent must not stack every panel in one column.
       const page110 = { width: 100, height: 100 };
@@ -1112,7 +1113,9 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result!.spatial).toBe(true);
       expect(result!.layout).toBe("tiled");
       expect(result!.panels.map((p) => [p.row, p.col])).toEqual([[0, 0], [0, 1], [1, 0]]);
-      expect(result!.panels[1].pageRect).toBeUndefined();
+      // F-373: it keeps its true page position, past the edge; the stage and the export cut it there
+      expect(result!.panels[1].pageRect!.left + result!.panels[1].pageRect!.width).toBeCloseTo(1.106, 6);
+      expect(pageValidRects(result!.panels)).not.toBeNull();
     });
 
     it("generalizes past 2: THREE frame-coincident layers merge host+first-partner and DROP the third, counted", () => {

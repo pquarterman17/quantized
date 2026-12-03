@@ -16,6 +16,7 @@ import uPlot from "uplot";
 
 import { framedRects, type Outsets } from "../../lib/framedLayout";
 import { labelOutsets } from "../../lib/framedLabelOutsets";
+import { pageCutPx } from "../../lib/panelLayout";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
@@ -67,7 +68,7 @@ export function placeFramedPanels(
     if (!grown) break;
     placed = grown;
   }
-  const { rects, ml, mt } = placed;
+  const { rects, ml, mt, page } = placed;
   rects.forEach((rect, i) => {
     const div = divs[i];
     const u = plots[i];
@@ -80,6 +81,9 @@ export function placeFramedPanels(
       height: rect.height + o.t + o.b,
     };
     placeSpatialPanel(div, outer, !!inset[i], bg);
+    // a panel standing past the page edge is cut there, axis bands and all (lib/panelLayout)
+    const cut = page ? pageCutPx(outer, { left: page.left + ml, top: page.top + mt, width: page.width, height: page.height }) : null;
+    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(0px ${cut.r}px ${cut.b}px 0px)` : "";
     if (inset[i]) {
       // An inset hides its parent only behind its OWN plot area: its axis bands are transparent, or the opaque
       // face would also wipe the parent's tick labels and axis line that run past the inset's frame.
