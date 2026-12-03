@@ -160,19 +160,19 @@ def test_a_whole_figure_renders_histograms_and_says_what_it_refused() -> None:
 def test_a_page_draws_the_strip_under_the_scatter(monkeypatch: pytest.MonkeyPatch) -> None:
     """The page export (``figure_page.render_figure_page``) draws a two-panel page's strip
     through the same ``figure_hist`` as a single figure: the fixture's bars, scatter untouched."""
-    from quantized.calc import figure_page
+    from quantized.calc import figure_page_panel
     from quantized.calc.figure_page import PagePanel, render_figure_page
 
     page = FX["page"]
     seen: list[Any] = []
-    real = figure_page.draw_series_axes
+    real = figure_page_panel.draw_series_axes
 
     def spy(*a: Any, **kw: Any) -> Any:
         out = real(*a, **kw)
         seen.append(a[1] if len(a) > 1 else kw["ax"])
         return out
 
-    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    monkeypatch.setattr(figure_page_panel, "draw_series_axes", spy)
     strip = page["strip"]
     panels = [
         PagePanel(page["time"], [("B", page["columns"]["B"])], row=0, col=0),
@@ -207,21 +207,21 @@ def test_a_page_axis_clips_the_full_bins(
 ) -> None:
     """F-266: the strip's panel keeps the layer's own x range (``overrides.x_lim``) and the bars
     past it are clipped, not rescaled; the visible spans and heights are the fixture's."""
-    from quantized.calc import figure_page
+    from quantized.calc import figure_page_panel
     from quantized.calc.figure_page import PagePanel, render_figure_page
 
     clip = FX["clip"]
     case = next(c for c in CASES if c["name"] == clip["case"])
     vals = [v for v in FX["values"] if v is not None]
     seen: list[Any] = []
-    real = figure_page.draw_series_axes
+    real = figure_page_panel.draw_series_axes
 
     def spy(*a: Any, **kw: Any) -> Any:
         out = real(*a, **kw)
         seen.append(a[1] if len(a) > 1 else kw["ax"])
         return out
 
-    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    monkeypatch.setattr(figure_page_panel, "draw_series_axes", spy)
     panel = PagePanel(
         list(range(len(vals))),
         [("A", vals)],

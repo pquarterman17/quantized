@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from quantized.calc import figure_page
+from quantized.calc import figure_page_panel
 from quantized.calc.figure_page import PagePanel, render_figure_page
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "strip_layout.json"
@@ -25,14 +25,14 @@ FX = json.loads(FIXTURE.read_text("utf-8"))
 
 def _render(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     seen: list[Any] = []
-    real = figure_page.draw_series_axes
+    real = figure_page_panel.draw_series_axes
 
     def spy(*a: Any, **kw: Any) -> Any:
         out = real(*a, **kw)
         seen.append(a[1] if len(a) > 1 else kw["ax"])
         return out
 
-    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    monkeypatch.setattr(figure_page_panel, "draw_series_axes", spy)
     sc, st = FX["scatter"], FX["strip"]
     hist = {
         "begin": st["begin"],

@@ -110,6 +110,13 @@ export interface Annotation {
    *  the same point as it always did, lines flattened. A plainer figure, never a wrong value or a wider range:
    *  SAFE-DROP (workspaceForwardCompat.ts), so no new rung. */
   corner?: true | "tc" | "bc";
+  /** An imported Origin note's look (F-471), in ONE key so the eager sanitizer needs one line: `pt` is its font size in
+   *  points of Origin's page (an export draws it at Origin's size times the page scale, `calc/figure_page_scale.py`; the
+   *  screen at that size over the frame's width, never below the plot's own note size) and `color` its text colour
+   *  (`#RRGGBB`, absent = the plot's text colour); `fw` the width of Origin's frame in points of its page, which `pt` is scaled by on screen. Absent = a note of the plot's own size and colour, as before.
+   *  rc3 reads no `look` and drops it on open + save: it draws the note at the plot's size in the plot's colour, a
+   *  plainer figure, never a wrong value or a wider range (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  look?: { pt?: number; color?: string; fw?: number };
 }
 
 /** A drawn shape pinned on the plot (MAIN #27): mark Hc2 with an arrow, box a
@@ -154,4 +161,7 @@ export interface Shape {
   opacity?: number;
   width?: number;
   dash?: boolean;
+  /** An imported Origin line's `width` as imported, in points of its page (F-472): the page export draws `width` times the
+   *  page scale while it still equals this, and as typed once the user changed it. */
+  originWidth?: number;
 }

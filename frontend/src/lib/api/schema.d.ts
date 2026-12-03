@@ -11839,6 +11839,7 @@ export interface components {
              * @default false
              */
             link_y?: boolean;
+            origin_page?: components["schemas"]["OriginPageSpec"] | null;
             /** Panels */
             panels: components["schemas"]["PagePanelSpec"][];
             /**
@@ -14823,6 +14824,20 @@ export interface components {
              */
             y_log?: boolean;
         };
+        /**
+         * OriginPageSpec
+         * @description The extent of an imported Origin page this export reproduces (calc.figure_page_scale): its
+         *     width in inches on Origin's page and its share of the export's width (1 = the whole page).
+         */
+        OriginPageSpec: {
+            /**
+             * Ref Frac
+             * @default 1
+             */
+            ref_frac?: number;
+            /** Ref Width In */
+            ref_width_in: number;
+        };
         /** OriginRequest */
         OriginRequest: {
             /** Dataset */
@@ -14916,6 +14931,10 @@ export interface components {
         };
         /** PageLabelSpec */
         PageLabelSpec: {
+            /** Color */
+            color?: string | null;
+            /** Pt */
+            pt?: number | null;
             /** Text */
             text: string;
             /** U */
@@ -14950,6 +14969,10 @@ export interface components {
             hide_x?: boolean;
             /** Label */
             label?: string | null;
+            /** Origin Text */
+            origin_text?: {
+                [key: string]: number;
+            } | null;
             /**
              * Page Labels
              * @default []

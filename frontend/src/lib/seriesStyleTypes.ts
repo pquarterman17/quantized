@@ -189,6 +189,11 @@ export interface SeriesStyle {
   /** A histogram series (F-255): the series bins its OWN Y column on these explicit edges and draws edge-to-edge
    *  bars from zero (`lib/histSeries.ts`, export `calc/figure_hist.py`; one rule, `calc/hist_bins.py`). */
   hist?: HistBins;
+  /** The sizes an imported Origin curve was drawn with, in points of ITS page (F-472), kept beside the live ones so an
+   *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
+   *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
+   *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
+  originPt?: { width?: number; markerSize?: number };
 }
 
 /** The bin spec of a histogram series, as Origin's histogram layer stores it (begin, end, width) plus what its file

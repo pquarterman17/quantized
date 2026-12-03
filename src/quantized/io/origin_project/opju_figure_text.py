@@ -74,7 +74,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _parse_legend_title,
 )
-from quantized.io.origin_project.opju_text_records import record_at, text_records
+from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = ["FigureText", "routed_figure_text"]
@@ -234,7 +234,7 @@ def routed_figure_text(
                 record_fractions(rec) if rec else None, lines, *axes, x_log, y_log
             )
             if mark is not None:
-                marks.append(mark)
+                marks.append(mark | (text_look(rec) if rec else {}))
         if bucket == "legend" and header_pos is not None and axes is not None:
             rec = record_at(records, header_pos, pending_name)
             fracs = record_fractions(rec) if rec else None

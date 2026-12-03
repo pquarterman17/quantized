@@ -60,10 +60,21 @@ def pack(raw: bytes) -> bytes:
 
 
 def header(
-    name: str, w: int, h: int, *, kind: int = 0x10, x: int = 74, y: int = 74, pad: bool = False
+    name: str,
+    w: int,
+    h: int,
+    *,
+    kind: int = 0x10,
+    x: int = 74,
+    y: int = 74,
+    pad: bool = False,
+    res: tuple[int, int] | None = None,
 ) -> bytes:
-    """A packed window header: name at 2, ``x`` / ``y`` at 27, the size at 35, the kind at 50."""
+    """A packed window header: name at 2, ``x`` / ``y`` at 27, the size at 35, the kind at 50 and,
+    when ``res`` is given, the resolution pair at 87."""
     raw = bytearray(195)
+    if res is not None:
+        struct.pack_into("<2H", raw, 87, *res)
     raw[2 : 2 + min(len(name.encode()), 24)] = name.encode()[:24]
     struct.pack_into("<6H", raw, 27, x, y, 16, 140, w, h)
     struct.pack_into("<2H", raw, 46, 19, 19)
@@ -125,6 +136,21 @@ def test_a_header_that_does_not_expand_exactly_reads_no_size() -> None:
     struct.pack_into("<2H", named, 35, 6432, 4923)
     tokens = pack(bytes(named))
     assert opju_page_size_record(b"\x0a\x80" + bytes([len(tokens)]) + tokens, 0) is None
+
+
+@pytest.mark.parametrize("res", [600, 720, 72, 4800, 300])
+def test_the_resolution_is_the_windows_own_pair_at_87(res: int) -> None:
+    b = header("Graph5", 6432, 4923, res=(res, res))
+    assert opju_page_size_record(b, 0) == {"width": 6432, "height": 4923, "resx": res, "resy": res}
+    assert page_dims(b, 0) == (6432, 4923)
+
+
+@pytest.mark.parametrize("res", [(0, 0), (600, 720), (71, 71), (4801, 4801), (65535, 65535)])
+def test_a_resolution_that_is_absent_or_implausible_keeps_the_size_without_it(
+    res: tuple[int, int],
+) -> None:
+    b = header("Graph5", 6432, 4923, res=res)
+    assert opju_page_size_record(b, 0) == {"width": 6432, "height": 4923}
 
 
 @pytest.mark.parametrize("wh", [(0, 4923), (6432, 0)])
@@ -276,7 +302,7 @@ def test_realdata_every_decoded_page_size_is_origins_and_most_pages_decode() -> 
     oracle = _oracle("page_size.json", "page_size_oracle")
     if not oracle:
         pytest.skip("page size oracle absent")
-    right = wrong = none = 0
+    right = wrong = none = resolved = 0
     for _rel, row, raw in _projects(oracle):
         starts: dict[str, int] = {}
         for off, name in opju_pages(raw):
@@ -294,11 +320,15 @@ def test_realdata_every_decoded_page_size_is_origins_and_most_pages_decode() -> 
                 none += 1
             elif (got["width"], got["height"]) == (int(want[n]["width"]), int(want[n]["height"])):
                 right += 1
+                res = (int(want[n]["resx"]), int(want[n]["resy"]))
+                assert (got.get("resx"), got.get("resy")) in (res, (None, None)), (_rel, n)
+                resolved += got.get("resx") is not None
             else:
                 wrong += 1
     assert wrong == 0
     assert right > 1900
     assert none == 0  # every graph page Origin read back decodes
+    assert resolved == right  # and so does its resolution, equal to page.resx / page.resy (F-470)
 
 
 def _object_texts(legends: dict[str, Any], rel: str) -> dict[tuple[str, int, str], str]:

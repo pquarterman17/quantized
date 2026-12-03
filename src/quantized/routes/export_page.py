@@ -58,6 +58,17 @@ class PageLabelSpec(BaseModel):
     text: str
     u: float
     v: float
+    # Origin's size (points of its page) and colour (calc.figure_page_labels), when stated.
+    pt: float | None = None
+    color: str | None = None
+
+
+class OriginPageSpec(BaseModel):
+    """The extent of an imported Origin page this export reproduces (calc.figure_page_scale): its
+    width in inches on Origin's page and its share of the export's width (1 = the whole page)."""
+
+    ref_width_in: float = Field(gt=0, le=1000)
+    ref_frac: float = Field(default=1.0, gt=0, le=1)
 
 
 class PagePanelSpec(BaseModel):
@@ -92,6 +103,9 @@ class PagePanelSpec(BaseModel):
     # Origin page labels pinned to this panel (calc.figure_page_labels): the corner as fractions of
     # the panel's frame. Empty = none, byte-identical to before.
     page_labels: list[PageLabelSpec] = []
+    # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn
+    # times the page's scale when the request has `origin_page` (calc.figure_page_scale).
+    origin_text: dict[str, float] | None = None
 
 
 class FigurePageRequest(BaseModel):
@@ -120,6 +134,9 @@ class FigurePageRequest(BaseModel):
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
     # The Stage's per-channel stack (one column, x on the bottom panel only).
     stack: bool = False
+    # Imported Origin page: every size that is Origin's is drawn at its points times
+    # width / true width (calc.figure_page_scale). None = a page that is not Origin's, as before.
+    origin_page: OriginPageSpec | None = None
 
 
 @router.post("/figure-page")
@@ -225,7 +242,9 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     # facet branch above sets it as well, since U2).
                     greyscale=f.greyscale,
                     hide_x=spec.hide_x,
-                    page_labels=[lb.model_dump() for lb in spec.page_labels] or None,
+                    page_labels=[lb.model_dump(exclude_none=True) for lb in spec.page_labels]
+                    or None,
+                    origin_text=spec.origin_text,
                 )
             )
         data = render_figure_page(
@@ -247,6 +266,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
             resize_mode=req.resize_mode,
             svg_text_as_paths=req.svg_text_as_paths,
             stack=req.stack,
+            origin_page=req.origin_page.model_dump() if req.origin_page else None,
         )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

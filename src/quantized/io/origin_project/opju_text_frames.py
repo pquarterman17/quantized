@@ -76,7 +76,7 @@ from quantized.io.origin_project.opju_text_marks import (
     framed_position,
     page_candidate,
 )
-from quantized.io.origin_project.opju_text_records import record_at, text_records
+from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["layer_text", "with_framed_text"]
@@ -250,10 +250,11 @@ def _framed(
                 marks.append(
                     {"text": text, "x": where[0], "y": where[1]}
                     | ({"anchor": where[2]} if where[2] != "tl" else {})
+                    | (text_look(rec) if rec is not None else {})
                 )
             elif where is None and text and len(page_notes) < _MAX_NOTES:
                 if rec is not None and (cand := page_candidate(rec, page)) is not None:
-                    page_notes.append({"text": text, **cand})
+                    page_notes.append({"text": text, **cand, **text_look(rec)})
     if not found:
         # The window's object table was walked to its end (it lists the layer's own axis or 3D
         # objects) and holds no readable Legend or text box: the layer has no text object, so
