@@ -309,6 +309,15 @@ def _follows_line_placeholder(record: bytes) -> bool:
     return line == _INCREMENT_PLACEHOLDER and sym in (_AUTO, 0)
 
 
+def _zero_symbol_on_placeholder_line(record: bytes) -> bool:
+    """The line colour is the placeholder and the symbol colour is the explicit zero index: the
+    line takes the list's colour and the symbol's EDGE is black (4 of 4 read back ``#000000``)."""
+    return (
+        _follows_line_placeholder(record)
+        and struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0
+    )
+
+
 def raw_color(record: bytes) -> int | None:
     """The plot's effective ocolor from a curve-anchor record, in ORACLE
     (1-based-palette) form, or ``None`` (auto on disk / gates failed).
@@ -403,6 +412,8 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
+        if style == "line_symbol" and _zero_symbol_on_placeholder_line(record):
+            out["markerEdge"] = ORIGIN_PALETTE[0]  # an explicit black edge (F-541)
     return out
 
 

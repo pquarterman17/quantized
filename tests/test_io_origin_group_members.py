@@ -118,6 +118,14 @@ def test_a_symbol_with_no_own_colour_takes_its_placeholder_line_colour(symbol_co
     assert layer_colours(recs) == list(SYSTEM_COLOR_LIST[:3])
 
 
+def test_a_zero_symbol_on_a_placeholder_line_has_a_black_edge() -> None:
+    """``RPRA`` Graph1 ``E``: the line is the list's first colour and the symbol edge reads back
+    ``#000000``; an ``auto`` symbol colour states no edge."""
+    zero = style_fields(record(role=HEAD, symbol_color=0))
+    assert zero["markerEdge"] == "#000000"
+    assert "markerEdge" not in style_fields(record(role=HEAD, symbol_color=AUTO))
+
+
 def test_a_symbol_with_its_own_explicit_colour_keeps_it() -> None:
     explicit = record(role=HEAD, symbol_color=0x01DF6F1A)
     assert layer_colours([explicit]) == ["#1A6FDF"]
