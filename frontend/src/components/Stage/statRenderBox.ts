@@ -40,6 +40,7 @@ import {
   type StatDrawData,
 } from "./statRender";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
 
@@ -296,6 +297,7 @@ export function drawBoxesWithMarks(
   if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
 
 // ── Strip (points-only, JMP_GAP J5 #3) ──────────────────────────────────────
@@ -333,4 +335,5 @@ export function drawStrip(
   // jittered points.
   if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }

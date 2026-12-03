@@ -17410,6 +17410,40 @@
         "title": "PagePanelSpec",
         "type": "object"
       },
+      "PageStar": {
+        "description": "One of an Origin page's significance marks, on the box axis (box k at ``x = k``; the client\nhas already checked it still belongs to the drawn boxes, ``calc.figure_stat_page_marks``).",
+        "properties": {
+          "anchor": {
+            "enum": [
+              "tc",
+              "bc"
+            ],
+            "title": "Anchor",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 8,
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text",
+          "anchor"
+        ],
+        "title": "PageStar",
+        "type": "object"
+      },
       "PairedOptions": {
         "description": "``kind=\"paired\"`` (``data = [before, after]``): ``ci`` adds each side's mean and 95 % CI;\n``direction`` colours each subject's line up / down / same, with ``direction_colors`` (one\nper direction, the client's theme tokens as hex) and a legend row each.",
         "properties": {
@@ -26641,6 +26675,21 @@
               }
             ]
           },
+          "color_legend": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Legend"
+          },
           "color_levels": {
             "anyOf": [
               {
@@ -26881,6 +26930,21 @@
                 "type": "null"
               }
             ]
+          },
+          "page_stars": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageStar"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Stars"
           },
           "palette": {
             "anyOf": [

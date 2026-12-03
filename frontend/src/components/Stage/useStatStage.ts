@@ -57,6 +57,7 @@ import { figureErrorNote } from "./statErrorNote";
 import { applyLevels, levelAxes } from "./statStageLevels";
 import { needsPoints, stageMarks, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
 import { withLiveText } from "./statLiveText";
+import { withXBox } from "./statXColumnBox";
 import {
   computeBarData,
   computeBoxDraw,
@@ -113,8 +114,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const levelCols = useMemo(() => levelChannels(active), [active]); // columns the colour / size pickers read as levels
   const plotted = useMemo(
     () =>
-      active ? effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder) : [],
-    [active, yKeys, xKey, seriesOrder],
+      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode, params.picks?.dist2Extra) : [],
+    [active, yKeys, xKey, seriesOrder, params.picks?.mode, params.picks?.dist2Extra],
   );
 
   // The picks (persisted per window) + the columns' defaults/seed/staleness
@@ -415,7 +416,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     () => applyLevels(axes, { hideEmpty: hideEmpty || effectiveGroupCol === -1, showN, color }, drawData, drawFacets, { draw: freshDraw, facets: freshFacets }),
     [axes, hideEmpty, showN, color, drawData, drawFacets, freshDraw, freshFacets, effectiveGroupCol],
   );
-  const live = useMemo(() => withLiveText(levels.draw, data, axes, dist2.extra), [levels.draw, data, axes, dist2.extra]); // an Origin page's tick rule, read off the drawn columns
+  const live = useMemo(() => withLiveText(levels.draw, data, axes, dist2.extra, active?.id), [levels.draw, data, axes, dist2.extra, active?.id]); // an Origin page's tick rule, read off the drawn columns
   const marked = useMemo(() => withMarks(live, levels.drawFacets, rm), [live, levels, rm]);
   // Gap audit 8 lane SIG: significance brackets / letters (opt-in; useStatComparisons.ts).
   const cmp = useStatComparisons({

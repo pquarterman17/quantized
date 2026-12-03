@@ -28,8 +28,9 @@ def _ax(width_pt: float) -> Any:
 
 def test_the_constants_are_the_fixtures() -> None:
     assert dots.REFERENCE_PLOT_PX == WIRE["reference_plot_px"]
-    assert dots.FLIER_FRACTION == pytest.approx(2 * WIRE["flier_radius_px"] / WIRE["reference_plot_px"])
-    assert dots.POINT_FRACTION == pytest.approx(2 * WIRE["point_radius_px"] / WIRE["reference_plot_px"])
+    ref = WIRE["reference_plot_px"]
+    assert dots.FLIER_FRACTION == pytest.approx(2 * WIRE["flier_radius_px"] / ref)
+    assert dots.POINT_FRACTION == pytest.approx(2 * WIRE["point_radius_px"] / ref)
     assert (dots.MIN_PT, dots.MAX_PT) == (WIRE["min_pt"], WIRE["max_pt"])
 
 

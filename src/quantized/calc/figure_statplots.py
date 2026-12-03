@@ -45,6 +45,7 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
+from quantized.calc.figure_stat_page_marks import draw_page_marks
 from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -97,6 +98,7 @@ def render_statplot_figure(
     dist2: dict[str, Any] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
+    page_marks: dict[str, Any] | None = None,  # an Origin page's legend + stars
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -187,6 +189,8 @@ def render_statplot_figure(
         raise ValueError(f"kind must be one of {STATPLOT_KINDS}")
     if comparisons and kind not in _GROUPED:
         raise ValueError(f"significance marks apply to {_GROUPED}, not {kind!r}")
+    if page_marks and kind not in _GROUPED:
+        raise ValueError(f"an Origin page's legend and stars apply to {_GROUPED}, not {kind!r}")
     if inset is not None:  # the one predicate the screen's note and the route's 422 call too
         why = inset_refusal(
             kind, nested=bool((axis_style or {}).get("tiered")),
@@ -256,6 +260,7 @@ def render_statplot_figure(
                 show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
                 axis_style=axis_style, raw_labels=raw_labels, colors=colors,
                 comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
+                page_marks=None if magnifier else page_marks,
             )
 
         outer = draw_on(ax)
@@ -302,6 +307,7 @@ def _draw_statplot(
     cdf: dict[str, Any] | None = None,
     rug: dict[str, Any] | None = None,
     hist_opts: dict[str, Any] | None = None,
+    page_marks: dict[str, Any] | None = None,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -401,6 +407,7 @@ def _draw_statplot(
                 ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
             )
         draw_comparisons(ax, comparisons, all_ticks)
+        draw_page_marks(ax, len(all_ticks), page_marks)
         mark_empty_slots(ax, all_ticks, empty)
         if show_n:
             captions = [f"n={int(g.size)}" for g in all_groups]

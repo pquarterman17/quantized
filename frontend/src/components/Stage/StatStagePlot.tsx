@@ -85,7 +85,7 @@ const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filt
 
 /** A draw told whether to paint its legend: a bar's series (off unless told), and the split histogram's, split violin's,
  *  paired, lollipop and ridgeline legends (on unless told off; the ridgeline draws one only when its own option is on). Every other mode is returned as it is. */
-const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop", "ridgeline"];
+const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop", "ridgeline", "box", "violin", "strip"];
 const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && LEGEND_MODES.includes(d.mode) ? { ...d, showLegend } : d);
 
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {

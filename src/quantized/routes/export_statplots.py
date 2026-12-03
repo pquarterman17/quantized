@@ -55,6 +55,7 @@ from quantized.routes.export_statplots_dist3 import (
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
 from quantized.routes.export_statplots_inset import StatInsetFields
+from quantized.routes.export_statplots_marks import ComparisonMarks, PageStar, page_marks_of
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -94,32 +95,6 @@ def _note(c: ComparisonMarks | None) -> str | None:
 
 def _axis_style(style: CategoryAxisStyle | None) -> dict[str, Any] | None:
     return style.model_dump() if style is not None else None
-
-
-class ComparisonBracket(BaseModel):
-    a: int = Field(ge=0)
-    b: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    label: str = Field(max_length=40)
-
-
-class ComparisonLetter(BaseModel):
-    slot: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    text: str = Field(max_length=40)
-
-
-class ComparisonMarks(BaseModel):
-    """Significance brackets / compact letters, ALREADY laid out by the client
-    (``lib/statComparisons.ComparisonMarks``): the figure draws them and names
-    the test in ``note`` (``calc.figure_stat_comparisons``). Slots are axis
-    category slots; ``y`` / ``tick`` / ``top`` are value-axis units."""
-
-    note: str = Field(max_length=300)
-    brackets: list[ComparisonBracket] = Field(default=[], max_length=400)
-    letters: list[ComparisonLetter] = Field(default=[], max_length=400)
-    tick: float = Field(default=0.0, allow_inf_nan=False)
-    top: float | None = Field(default=None, allow_inf_nan=False)
 
 
 class StatplotFigureRequest(StatInsetFields):
@@ -174,6 +149,10 @@ class StatplotFigureRequest(StatInsetFields):
     error_note: str | None = Field(default=None, max_length=200)
     # Gap audit 8 lane SIG: significance brackets / letters (flat panel only).
     comparisons: ComparisonMarks | None = None
+    # An Origin box page's colour legend (entry k names colour k, in the request's palette) and
+    # significance stars (flat panel only): `calc.figure_stat_page_marks`.
+    color_legend: list[str] | None = Field(default=None, max_length=12)
+    page_stars: list[PageStar] | None = Field(default=None, max_length=400)
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
     # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
     connect_breaks: list[bool] | None = None
@@ -236,6 +215,10 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         raise HTTPException(status_code=422, detail="CDF and rug marks are not drawn on facets")
     if req.comparisons and req.facets:
         raise HTTPException(status_code=422, detail="significance marks are not drawn on facets")
+    if (req.color_legend or req.page_stars) and req.facets:
+        raise HTTPException(
+            status_code=422, detail="an Origin page's legend and stars are not drawn on facets",
+        )
     try:
         if req.facets and req.kind in FACET_KINDS:
             img = render_facets(
@@ -317,6 +300,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 svg_text_as_paths=req.svg_text_as_paths, cdf=_dump(req.cdf), rug=_dump(req.rug),
                 dist2=_dump(req.marginal or req.ridgeline or req.dist3),
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
+                page_marks=page_marks_of(req.color_legend, req.page_stars, req.palette),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)
