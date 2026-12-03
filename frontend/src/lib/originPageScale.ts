@@ -9,12 +9,14 @@
 // Lazy only: the page export and its dialog import it, never an eager module.
 
 import type { PagePanelSpec } from "./api/figurePage";
+import type { FigureSpec } from "./api/figures";
 import type { ExportSeriesStyle } from "./exportStyles";
 import type { SpatialPanel } from "./multipanel";
 import { pageValidRects } from "./panelLayout";
-import { toInches } from "./pageGeometry";
-import type { PageUnit } from "./pagesetup";
+import { defaultPageSetup, fromInches, toInches } from "./pageGeometry";
+import type { PageSetup, PageUnit } from "./pagesetup";
 import type { SeriesStyle } from "./types";
+import type { OriginPageInfo } from "./seriesStyleTypes";
 
 /** Text below this many points is hard to read; the dialog warns, nothing is enlarged silently (`calc.figure_page_scale`). */
 export const SMALL_TEXT_PT = 5;
@@ -110,4 +112,62 @@ export function chosenPageSize(size: { width: number; height: number }, v: Recor
   if (h != null) return { w: h / shape, h };
   const blank = v.width === "" || v.width == null;
   return unit === "in" || blank ? { w: size.width, h: size.height } : { w: toInches(size.width, unit), h: toInches(size.height, unit) };
+}
+
+/** The page any series style of the plot carries (`lib/originPageInfo.ts` put it there at the import). */
+export const originPageOf = (own: Record<number, SeriesStyle>): OriginPageInfo | null =>
+  Object.values(own).find((s) => s?.originPt?.page)?.originPt?.page ?? null;
+
+/** The page an imported single-panel Origin figure opens with in a size dialog: its true size in inches (null = not Origin's). */
+export function originSeedPage(own: Record<number, SeriesStyle>): PageSetup | null {
+  const o = originPageOf(own);
+  return o ? { ...defaultPageSetup(), width: o.w, height: o.h, unit: "in", aspectDerived: true } : null;
+}
+
+/** The window's page after the size dialog of an Origin page opened at `seed`: still Origin's own size (nothing typed) = no
+ *  page of the window (null: the export keeps Origin's size and shape); else the typed size, the other side following Origin's shape. */
+export function originPageFromFields(v: Record<string, unknown>, seed: PageSetup): PageSetup | null {
+  const { w, h } = chosenPageSize(seed, v);
+  if (Math.abs(w - seed.width) < 1e-6 && Math.abs(h - seed.height) < 1e-6) return null;
+  const unit = (v.unit as PageUnit | undefined) ?? "in";
+  return { ...seed, width: fromInches(w, unit), height: fromInches(h, unit), unit, aspectDerived: false };
+}
+
+/** The wire styles of a SINGLE figure with `origin_sized` set: a field is Origin's while the wire entry still holds the
+ *  imported value its plot style keeps (`originPt`), so a width the user typed in the Figure Builder (a pinned entry) or on
+ *  the plot is drawn as typed. Entries align with `plotted`. */
+function sizedEntries(
+  styles: NonNullable<FigureSpec["series_styles"]>,
+  plotted: readonly number[],
+  own: Record<number, SeriesStyle>,
+): NonNullable<FigureSpec["series_styles"]> {
+  return styles.map((entry, i) => {
+    const o = own[plotted[i]]?.originPt;
+    const e = entry as Record<string, unknown> | null;
+    if (!e || !o) return entry;
+    const keys = [
+      ...(o.width != null && e.width === o.width ? ["width"] : []),
+      ...(o.markerSize != null && e.marker_size === o.markerSize ? ["marker_size"] : []),
+    ];
+    return keys.length ? ({ ...e, origin_sized: keys } as typeof entry) : entry;
+  });
+}
+
+/** `spec` of an imported single-panel Origin figure with the page it came from: `origin_page`, the series sizes that are still
+ *  Origin's, and, when the window has no page of its own, the page's true size as the figure's size (the user's own page
+ *  setup wins). A plot that is not from Origin (no series carries a page) comes back as it is. */
+export function withOriginFigure(
+  spec: FigureSpec,
+  own: Record<number, SeriesStyle>,
+  plotted: readonly number[],
+): FigureSpec {
+  const page = spec.facets || spec.group_col != null || spec.encoding ? null : originPageOf(own);
+  if (!page) return spec;
+  const size = spec.width_in == null && spec.height_in == null ? { width_in: page.w, height_in: page.h } : {};
+  return {
+    ...spec,
+    ...size,
+    ...(spec.series_styles ? { series_styles: sizedEntries(spec.series_styles, plotted, own) } : {}),
+    origin_page: { ref_width_in: page.w, ref_frac: 1, ...(page.text ? { text: page.text as Record<string, number> } : {}), ...(page.frame ? { frame: page.frame } : {}) },
+  };
 }

@@ -144,6 +144,11 @@ def fit_legends(fig: Any) -> None:
         starts_inside = frame.x0 - 1 <= box.x0 < frame.x1 and frame.y0 < box.y1 <= frame.y1 + 1
         if not starts_inside:
             continue
+        room = frame.width - 2 * gap
+        if box.width > room > 0:  # wider than its frame: smaller letters, not over the axis
+            for text in legend.get_texts():
+                text.set_fontsize(float(text.get_fontsize()) * max(MIN_SCALE, room / box.width))
+            box = legend.get_window_extent(renderer)
         left = max(min(0.0, frame.x1 - gap - box.x1), min(0.0, frame.x0 - box.x0))
         up = min(max(0.0, frame.y0 + gap - box.y0), max(0.0, frame.y1 - box.y1))
         if left or up:

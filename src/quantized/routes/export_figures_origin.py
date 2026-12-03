@@ -14,6 +14,8 @@ class OriginFigureSpec(BaseModel):
     ref_frac: float = Field(default=1.0, gt=0, le=1)
     # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend)
     text: dict[str, float] | None = None
+    # the layer's frame as fractions of the page: [left, top, right, bottom]
+    frame: list[float] | None = Field(default=None, min_length=4, max_length=4)
 
 
 class OriginFigureFields(BaseModel):

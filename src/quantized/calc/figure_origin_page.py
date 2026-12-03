@@ -25,6 +25,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure_styles import FigureStyle
 
@@ -40,6 +41,8 @@ class OriginFigure:
 
     scale: fps.PageScale
     text: Mapping[str, float]
+    #: the layer's frame as fractions of the page: (left, top, right, bottom); None = not decoded
+    frame: tuple[float, float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -61,7 +64,17 @@ def parse_origin_figure(spec: Mapping[str, Any] | None) -> OriginFigure | None:
     if scale is None or spec is None:
         return None
     text = spec.get("text")
-    return OriginFigure(scale, text if isinstance(text, Mapping) else {})
+    return OriginFigure(scale, text if isinstance(text, Mapping) else {}, _frame(spec.get("frame")))
+
+
+def _frame(raw: Any) -> tuple[float, float, float, float] | None:
+    """The frame when it is four fractions that leave a frame inside the page, else None."""
+    try:
+        left, top, right, bottom = (float(v) for v in raw)
+    except (TypeError, ValueError):
+        return None
+    ok = 0.0 <= left < right <= 1.0 and 0.0 <= top < bottom <= 1.0
+    return (left, top, right, bottom) if ok else None
 
 
 def prepare(
@@ -83,6 +96,9 @@ def prepare(
     text = {} if typed else dict(og.text)
     out = fps.panel_overrides(ov, text, f)
     rc_ov = {**out, **page_ov}
+    if og.frame and not ov.get("margins") and not ov.get("page_pad"):
+        left, top, right, bottom = og.frame  # the axes stand where Origin's frame stood on the page
+        rc_ov["margins"] = {"left": left, "right": 1 - right, "top": top, "bottom": 1 - bottom}
     for key in ("label_size", "tick_size"):
         if key in ov:
             rc_ov[key] = ov[key]
@@ -92,6 +108,9 @@ def prepare(
 
 
 def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
-    """After the axes are drawn: the tick labels at Origin's size times ``f`` (unless typed)."""
+    """After the axes are drawn: the tick labels at Origin's size times ``f``; titles fitted."""
     if pg.ticks:
         fps.apply_ticks(fig, ax, og.text, pg.f)
+    if og.frame and "margins" in pg.ov:  # a frame at Origin's place: titles and legend fit in
+        fpf.fit_titles(fig, fig.axes)
+        fpf.fit_legends(fig)

@@ -1,0 +1,102 @@
+// A single-panel Origin page exports at Origin's sizes (F-530): the numbers an apply found live on the series styles
+// (`originPt.page`, the pattern `originPt` already uses), the figure export sends them, and a reopened project sends the same.
+
+import { describe, expect, it } from "vitest";
+
+import type { FigureSpec } from "./api/figures";
+import { createFigureDocument } from "./figureDocument";
+import { buildFigureSpecFromDocument } from "./figureSpec";
+import { originPageInfo, withOriginPage } from "./originPageInfo";
+import { originPageFromFields, originSeedPage, withOriginFigure } from "./originPageScale";
+import { defaultPlotView, type PlotWindow } from "./plotview";
+import type { Dataset, SeriesStyle } from "./types";
+import { parseWorkspace } from "./workspace";
+import { serializeWorkspace } from "./workspaceSerialize";
+
+const FIG = {
+  page: { width: 6432, height: 4923, resx: 600, resy: 600 },
+  frame: { left: 1152, top: 570, right: 5536, bottom: 4106 },
+  text_pt: { x_title: 22, y_title: 22, legend: 20 },
+};
+const dataset: Dataset = {
+  id: "d1",
+  name: "book",
+  data: { time: [0, 1, 2], values: [[1], [2], [3]], labels: ["y"], units: [""], metadata: {} },
+};
+const imported = (): Record<number, SeriesStyle> => ({
+  0: withOriginPage({ color: "#008000", width: 1.5, marker: true, markerSize: 9, originPt: { width: 1.5, markerSize: 9 } }, FIG),
+});
+const specOf = (seriesStyles: Record<number, SeriesStyle>, pageSetup: ReturnType<typeof defaultPlotView>["pageSetup"] = null, pinned?: Record<string, unknown>[]): FigureSpec => {
+  const document = createFigureDocument({
+    id: "f", name: "f", datasetId: "d1",
+    view: { ...defaultPlotView(), xKey: null, yKeys: [0], seriesStyles, pageSetup },
+    ...(pinned ? { publication: { overrides: null, seriesStyles: pinned as never } } : {}),
+  });
+  return buildFigureSpecFromDocument(document, dataset, "f", { fmt: "svg", style: "default", dpi: 100 });
+};
+
+describe("single-panel Origin page figure export", () => {
+  it("reads the page's true size, frame and text sizes from the import", () => {
+    const info = originPageInfo(FIG)!;
+    expect(info.w).toBeCloseTo(10.72, 6);
+    expect(info.h).toBeCloseTo(8.205, 6);
+    expect(info.frame![0]).toBeCloseTo(0.1791, 3);
+    expect(info.text).toEqual(FIG.text_pt);
+    expect(originPageInfo({ page: { width: 100, height: 100 }, text_pt: undefined, frame: undefined })).toBeNull(); // no resolution: no size
+  });
+
+  it("sends Origin's page, the sizes that are still Origin's, and the true size as the default", () => {
+    const spec = specOf(imported());
+    expect(spec.origin_page).toEqual({ ref_width_in: 10.72, ref_frac: 1, text: FIG.text_pt, frame: expect.any(Array) });
+    expect(spec.series_styles?.[0]).toMatchObject({ origin_sized: ["width", "marker_size"] });
+    expect(spec.width_in).toBeCloseTo(10.72, 6);
+    expect(spec.height_in).toBeCloseTo(8.205, 6);
+  });
+
+  it("a plot that is not Origin's is byte for byte as before", () => {
+    const plain = { 0: { color: "#008000", width: 1.5, marker: true, markerSize: 9 } };
+    const spec = specOf(plain);
+    expect(spec.origin_page).toBeUndefined();
+    expect(JSON.stringify(spec.series_styles)).not.toContain("origin_sized");
+    expect(spec.width_in).toBeUndefined();
+    expect(withOriginFigure(spec, plain, [0])).toBe(spec);
+  });
+
+  it("a width the user set on the plot or in a pinned entry is drawn as typed", () => {
+    const edited = imported();
+    edited[0] = { ...edited[0], width: 3 };
+    expect(specOf(edited).series_styles?.[0]).toMatchObject({ origin_sized: ["marker_size"] });
+    const pinned = specOf(imported(), null, [{ color: "#008000", width: 4, marker: true, marker_size: 9, colorDerived: false }]);
+    expect(pinned.series_styles?.[0]).toMatchObject({ width: 4, origin_sized: ["marker_size"] });
+  });
+
+  it("the user's own page setup wins over Origin's size", () => {
+    const own = { width: 6, height: 4, unit: "in" as const, margins: { left: 0, right: 0, top: 0, bottom: 0 }, aspectDerived: false };
+    const spec = specOf(imported(), own);
+    expect(spec.width_in).toBe(6);
+    expect(spec.origin_page?.ref_width_in).toBeCloseTo(10.72, 6); // still scaled: 6 / 10.72
+  });
+
+  it("is the same after saving and reopening the project", () => {
+    const win: PlotWindow = {
+      id: "w1", kind: "plot", title: "g", datasetId: "d1", geometry: { x: 0, y: 0, w: 400, h: 300 }, z: 1, winState: "normal",
+      view: { ...defaultPlotView(), xKey: null, yKeys: [0], seriesStyles: imported() }, bg: "theme", linkGroup: null, pinned: false,
+    };
+    const loaded = parseWorkspace(serializeWorkspace({ datasets: [dataset], plotWindows: [win], focusedWindowId: "w1" }));
+    const back = loaded.plotWindows[0].view.seriesStyles;
+    expect(specOf(back)).toEqual(specOf(imported()));
+    expect(specOf(back).origin_page).toBeDefined();
+  });
+
+  it("the size dialog: Origin's size untouched is no page of the window; a typed width keeps Origin's shape", () => {
+    const seed = originSeedPage(imported())!;
+    expect(seed.width).toBeCloseTo(10.72, 6);
+    const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+    expect(originPageFromFields({ width: r3(seed.width), height: r3(seed.height), unit: "in" }, seed)).toBeNull();
+    const typed = originPageFromFields({ width: 6, height: r3(seed.height), unit: "in" }, seed)!;
+    expect(typed.width).toBe(6);
+    expect(typed.height).toBeCloseTo(6 * (8.205 / 10.72), 6);
+    expect(typed.aspectDerived).toBe(false);
+    expect(originSeedPage({ 0: { color: "#000" } })).toBeNull();
+  });
+});

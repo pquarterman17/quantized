@@ -105,3 +105,35 @@ def test_typed_text_stays_as_typed() -> None:
 def test_malformed_page_refused() -> None:
     with pytest.raises(ValueError):
         _svg(6.0, {"ref_width_in": -1})
+
+
+def _prepared(frame: Any, ov: dict[str, Any] | None = None) -> dict[str, Any]:
+    from quantized.calc.figure_origin_page import parse_origin_figure, prepare
+    from quantized.calc.figure_styles import figure_style
+
+    og = parse_origin_figure({**PAGE, "frame": frame})
+    assert og
+    return prepare(og, figure_style("default"), ov or {}, STYLES, 6.0).ov
+
+
+def test_the_axes_stand_where_origins_frame_stood() -> None:
+    m = _prepared([0.2, 0.1, 0.9, 0.8])["margins"]
+    assert m == pytest.approx({"left": 0.2, "right": 0.1, "top": 0.1, "bottom": 0.2})
+
+
+def test_a_frame_outside_the_page_or_a_typed_margin_is_not_used() -> None:
+    assert "margins" not in _prepared([0.2, 0.1, 1.4, 0.8])
+    assert "margins" not in _prepared([0.5, 0.1, 0.4, 0.8])
+    assert _prepared([0.2, 0.1, 0.9, 0.8], {"margins": {"left": 0.3}})["margins"] == {"left": 0.3}
+
+
+def test_a_legend_wider_than_its_frame_shrinks_inside_it() -> None:
+    long_series = [("a very long legend entry " * 3, np.sin(X)), ("another one " * 9, np.cos(X))]
+    page = {**PAGE, "frame": [0.2, 0.1, 0.9, 0.8]}
+    svg = render_figure(
+        X, long_series, fmt="svg", width_in=6.0, height_in=4.5, origin_page=page,
+        series_styles=STYLES, overrides={"legend": {"show": True, "loc": "upper left"}},
+    )
+    assert isinstance(svg, bytes)
+    sizes = [float(s) for s in re.findall(r"font-size: ([\d.]+)px[^>]*>a very long", svg.decode())]
+    assert sizes and sizes[0] < 14 * 6 / PAGE_IN  # smaller than Origin's 14 pt times f
