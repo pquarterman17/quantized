@@ -20,7 +20,7 @@ from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_page_bands import ellipsize
 
-__all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes"]
+__all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes", "scale_glyphs"]
 
 STAT_ATTR = "_qz_stat_panel"
 MIN_SCALE = 0.6
@@ -91,3 +91,23 @@ def fit_stat_labels(fig: Any) -> None:
             chars -= 1
             ax.set_xticklabels([ellipsize(text, chars) for text in every])  # the formatter owns it
             fig.canvas.draw()
+
+
+def scale_glyphs(ax: Any, fig_width_in: float, ref_width_in: float) -> float:
+    """Shrink the glyphs of a statistics panel (outline widths, summary markers, whiskers) with the
+    panel's width: they are drawn in points for a ``ref_width_in`` figure, and on a small page of
+    several panels they would stand out of their frame (soil deep Graph4: 3 in, two panels).
+    Never enlarges. Returns the factor used."""
+    width = float(ax.get_position().width) * fig_width_in
+    k = min(1.0, width / (0.8 * ref_width_in))
+    if k >= 1.0:
+        return 1.0
+    for line in ax.get_lines():
+        line.set_linewidth(line.get_linewidth() * k)
+        line.set_markersize(line.get_markersize() * k)
+        line.set_markeredgewidth(line.get_markeredgewidth() * k)
+    for coll in ax.collections:
+        coll.set_linewidth([w * k for w in coll.get_linewidth()])
+    for patch in ax.patches:
+        patch.set_linewidth(patch.get_linewidth() * k)
+    return k

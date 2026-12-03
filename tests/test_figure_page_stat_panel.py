@@ -192,3 +192,18 @@ def test_a_panel_that_already_fits_is_not_touched() -> None:
     assert [t.get_fontsize() for t in ax.get_xticklabels()] == sizes
     assert [t.get_text() for t in ax.get_xticklabels()] == ["a", "b", "c"]
     scope.__exit__(None, None, None)
+
+
+def test_glyphs_shrink_with_a_small_panel_and_never_grow() -> None:
+    from quantized.calc.figure_page_stat import scale_glyphs
+
+    with render_scope({}):
+        fig = new_figure(figsize=(3, 2))
+        small = fig.add_axes((0.1, 0.2, 0.3, 0.6))  # 0.9 in wide
+        (line,) = small.plot([0, 1], [0, 1], lw=2.0, marker="o", ms=8.0)
+        assert 0.3 < scale_glyphs(small, 3.0, 3.4) < 0.5
+        assert line.get_linewidth() < 1.0 and line.get_markersize() < 4.0
+        fig2 = new_figure(figsize=(12, 4))
+        big = fig2.add_axes((0.1, 0.2, 0.4, 0.6))  # 4.8 in wide
+        (line2,) = big.plot([0, 1], [0, 1], lw=2.0)
+        assert scale_glyphs(big, 12.0, 3.4) == 1.0 and line2.get_linewidth() == 2.0
