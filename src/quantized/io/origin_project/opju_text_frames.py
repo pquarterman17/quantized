@@ -45,11 +45,12 @@ left empty.
 **A legend that reads no labels** draws nothing, so the lines of its own frame that the flat
 scrape had listed as notes stay, once each (F-299).
 
-**Position.** A framed object gets a position only when ``opju_text_marks.framed_position``
-proves it
-(F-335 to F-339): attach mode 0, a left anchor, a recognised rotation of 0, a box inside the layer's
-frame. Every other object stays a listed note (no ``annotation_marks`` entry) and a legend stays
-without ``legend_pos``, as before (F-293).
+**Position.** A framed object gets a position only when ``opju_text_marks.framed_mark`` (a note) or
+``framed_position`` (a legend) proves it (F-335 to F-339, F-365): attach mode 0, a left anchor or
+a proven centre anchor, a recognised rotation of 0, a box inside the layer's frame. Every other
+object stays a listed note (no ``annotation_marks`` entry) and a legend stays without
+``legend_pos``, as before (F-293). A note pinned to the PAGE that no frame holds is also handed up
+as a ``page_notes`` candidate (F-366), which ``opju_page_notes`` pins to a panel.
 
 Pure library: bytes in, strings out.
 """
@@ -69,7 +70,12 @@ from quantized.io.origin_project.figure_text import (
 )
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
-from quantized.io.origin_project.opju_text_marks import Geometry, framed_position
+from quantized.io.origin_project.opju_text_marks import (
+    Geometry,
+    framed_mark,
+    framed_position,
+    page_candidate,
+)
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["layer_text", "with_framed_text"]
@@ -208,6 +214,7 @@ def _framed(
     notes: list[str] = []
     legend_lines: list[str] = []
     marks: list[dict[str, Any]] = []
+    page_notes: list[dict[str, Any]] = []
     legend_pos: dict[str, float] | None = None
     found = False
     for i, (pos, name) in enumerate(headers):
@@ -228,16 +235,22 @@ def _framed(
             labels = _legend_labels(lines, layer)
             if not labels:
                 legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
-            elif (where := framed_position(b, pos, name, True, geometry)) is not None:
-                legend_pos = {"x": where[0], "y": where[1]}
+            elif (spot := framed_position(b, pos, name, True, geometry)) is not None:
+                legend_pos = {"x": spot[0], "y": spot[1]}
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             kept = [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
             notes += kept
-            where = framed_position(b, pos, name, False, geometry, page)
+            where = framed_mark(b, pos, name, geometry, page)
             shown = [clean_richtext(t) for t in _clean_annotations(kept)]
             text = "\n".join(t for t in shown if t.strip())
             if where is not None and text and len(marks) < _MAX_NOTES:
-                marks.append({"text": text, "x": where[0], "y": where[1]})
+                marks.append(
+                    {"text": text, "x": where[0], "y": where[1]}
+                    | ({"anchor": where[2]} if where[2] != "tl" else {})
+                )
+            elif where is None and text and len(page_notes) < _MAX_NOTES:
+                if (cand := page_candidate(b, pos, name, page)) is not None:
+                    page_notes.append({"text": text, **cand})
     if not found:
         # The window's object table was walked to its end (it lists the layer's own axis or 3D
         # objects) and holds no readable Legend or text box: the layer has no text object, so
@@ -247,7 +260,9 @@ def _framed(
             return None
         return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
-    return FigureText("", "", "", labels, "", notes, marks, legend_pos), legend_lines
+    return FigureText(
+        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes)
+    ), legend_lines
 
 
 def with_framed_text(
@@ -288,6 +303,7 @@ def with_framed_text(
         legend_labels=routed.legend_labels or framed.legend_labels,
         annotations=routed.annotations or framed.annotations,
         annotation_marks=routed.annotation_marks if routed.annotations else framed.annotation_marks,
+        page_notes=routed.page_notes if routed.annotations else framed.page_notes,
         legend_pos=routed.legend_pos if routed.legend_labels else framed.legend_pos,
     )
 
