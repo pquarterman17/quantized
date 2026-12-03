@@ -196,6 +196,7 @@ def test_a_panel_that_already_fits_is_not_touched() -> None:
 
 def test_glyphs_shrink_with_a_small_panel_and_never_grow() -> None:
     from quantized.calc.figure_page_stat import scale_glyphs
+    from quantized.calc.figure_render import new_figure, render_scope
 
     with render_scope({}):
         fig = new_figure(figsize=(3, 2))
