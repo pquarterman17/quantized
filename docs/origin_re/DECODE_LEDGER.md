@@ -269,7 +269,7 @@ Guards: F-049, F-100 rows. Other codes (232, 241, 249, ...) are unmapped.
 | F-491 | A column's comment is every label row from the third on, joined with a newline (`windows_opju.label_rows`), as the `.opj` reader keeps it (`windows._label_rows`): Origin's Comments cell is multi-line ("curve translate:" + "D is moved vertically by ...", Altaxo `WksDifferentNumericFormattings` "UserDefined" + a format string). The `.opju` reader kept the third row only. 19 comments get their second line | SPEC (the same projects saved as `.opj`: equal) + DIST (19 distinct four-row labels, none longer) | `test_io_origin_opju_label_runs.py::test_paired_opj_and_opju_agree_on_every_label` |
 | F-500 to F-505 | Automatic axis titles, legend presence and listing, log-axis notes: see [ledger/auto_titles.md](ledger/auto_titles.md). |
 
-Rows F-373 to F-391, F-410 to F-429, F-440 to F-447 and F-460 to F-473 (box pages, heat-map pages, drawn objects, notes and legends,
+Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473 and F-530 to F-533 (box pages, heat-map pages, drawn objects, notes and legends,
 page size and sizes) live in [ledger/page_object_rows.md](ledger/page_object_rows.md). Add new rows of those areas there.
 
 ### 2.10 Plot kinds: columns, bars, stacks, histograms (#787)
