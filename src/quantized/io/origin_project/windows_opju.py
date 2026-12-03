@@ -65,11 +65,12 @@ import re
 from collections.abc import Mapping, Sequence
 
 from quantized.io.origin_project.opju_anchor_index import AnchorSearcher
+from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_codec import tail_start
 from quantized.io.origin_project.opju_marker_designations import marker_designations
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
-__all__ = ["opju_window_metadata"]
+__all__ = ["label_rows", "opju_window_metadata"]
 
 _X_MARK = b"\x21\x51"
 _Y_MARK = b"\x21\x61"
@@ -120,6 +121,7 @@ _KNOWN_TOKENS = (
     b"History",
     b"PConst",
 )
+_MAX_LABEL = 1 << 16  # the longest unpacked label read (a label is <= 4096 packed bytes)
 _MAX_GAP = 600  # max byte spacing between one column-property record and the next
 
 
@@ -240,16 +242,21 @@ def _gap_text_span(b: bytes, start: int, end: int) -> int:
 
 
 def _parse_label_record(b: bytes, p: int) -> bytes | None:
-    """One label record at ``p``: ``<LEB128 length><chunks>`` where each chunk
-    is ``<len:1><data>``, non-final chunks are exactly 127 bytes, and the
-    concatenated data is ``<text><NUL>``.
+    """One label record at ``p``: ``<LEB128 length><tokens>``, the ``length``
+    bytes being a run-length packed block (``opju_blocks.rle_expand``) whose
+    UNPACKED bytes are ``<text><NUL>``.
 
-    The common short label is the single-chunk case (the old fixed-shape
-    read). A >127-byte label — a long column comment — stores a 2-byte
-    varint length and 127-byte chunking; the old single-byte read silently
-    dropped that column's WHOLE label (long-name included), the §13.2 #13
-    residual, pinned by the ``long_comment.opju`` specimen (record:
-    varint ``e8 05`` = 744, chunks 127×5 + 103, text 737)."""
+    The label is read from its unpacked bytes. The tokens are not all
+    literals: three equal characters in a row ("2000", "III", "...", the
+    ``0`` of "mu = -0.000000") pack as ``c0|k <fill>``, which a reader that
+    walks literal chunks only never matches, so that column lost its whole
+    label (``Mott_Schottky`` columns F, J and N: 2000, 3000 and 4000 Hz).
+    A literal chunk is at most 127 bytes, so a >127-byte label has a 2-byte
+    varint length and 127-byte chunks (``long_comment.opju``: ``e8 05`` =
+    744, chunks 127×5 + 103, text 737); the unpacker reads both.
+
+    A zero-run token puts a NUL INSIDE the text, which no label holds (the
+    ``_decode_cell_text`` control-character rule then rejects the record)."""
     length = b[p]
     off = 1
     if length & 0x80:  # LEB128 continuation bit -> 2-byte varint
@@ -261,22 +268,21 @@ def _parse_label_record(b: bytes, p: int) -> bytes | None:
             return None
     elif length < 2:
         return None
-    end_rec = p + off + length
-    if end_rec > len(b):
+    if p + off + length > len(b):
         return None
-    payload = b[p + off : end_rec]
-    data = bytearray()
-    i = 0
-    while i < len(payload):
-        clen = payload[i]
-        last = i + 1 + clen == len(payload)
-        if clen == 0 or (not last and clen != 0x7F) or i + 1 + clen > len(payload):
-            return None
-        data += payload[i + 1 : i + 1 + clen]
-        i += 1 + clen
+    data = rle_expand(b, p + off, length, _MAX_LABEL)
     if not data or data[-1] != 0:
         return None
-    return bytes(data[:-1])
+    return data[:-1]
+
+
+def label_rows(label: str | None) -> tuple[str, str, str]:
+    """``(long name, unit, comment)`` of an unpacked label. The comment is every row from the
+    third on, joined with a newline: Origin's Comments cell is multi-line, and the ``.opj`` reader
+    (``windows._label_rows``) keeps all of it (Altaxo ``WksDifferentNumericFormattings``, Moke
+    "curve translate:" columns). Reading only the third row cut the second line off."""
+    rows = (label.split("\r\n") if label else []) + ["", "", ""]
+    return rows[0], rows[1], "\n".join(rows[2:]).rstrip("\n")
 
 
 def _find_label(b: bytes, start: int, end: int) -> str | None:
@@ -397,7 +403,6 @@ def opju_window_metadata(
             ordinal = run.index(letter_map[col])
             next_pos = run[ordinal + 1][0] if ordinal + 1 < len(run) else pos + 3000
             label = _find_label(b, pos + 2, min(next_pos, pos + 3000))
-            rows = (label.split("\r\n") if label else []) + ["", "", ""]
-            columns[col] = ColumnMeta(col, desig, rows[0], rows[1], rows[2])
+            columns[col] = ColumnMeta(col, desig, *label_rows(label))
         books[book] = BookMeta(book, long_name, columns)
     return books
