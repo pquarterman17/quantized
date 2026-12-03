@@ -131,7 +131,14 @@ def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list
         return rel, [], f"import failed: {type(exc).__name__}"
     for book in oracle["books"]:
         name = book["book"]
-        keys = {k: v for k, v in got.items() if k == name or k.startswith(name + "@")}
+        # Origin compares names without case: a book renamed only in case keeps its datasets' old
+        # spelling (window ``CuSCH3vac`` owns the datasets of ``Cusch3vac``)
+        folded = name.casefold()
+        keys = {
+            k: v
+            for k, v in got.items()
+            if k.casefold() in (folded, *(f"{folded}@{n}" for n in range(1, 400)))
+        }
         pairs = match_sheets(book["sheets"], keys, name)
         for i, sheet in enumerate(book["sheets"]):
             key = pairs.get(i)
