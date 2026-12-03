@@ -8,6 +8,7 @@ import type uPlot from "uplot";
 
 import { useFigureDialog } from "../../store/figureDialogs";
 import { plotDoubleClick } from "./curveDoubleClick";
+import { CURVE_PICK_PX, pickAt } from "./plotPick";
 import { usePlotStageActions } from "./usePlotStageActions";
 
 // Plot rect [100,100]→[500,400]; posToVal / valToPos are identity, so a
@@ -17,6 +18,7 @@ function fakePlot(over: HTMLElement | null = null): uPlot {
     over: over ?? { getBoundingClientRect: () => ({ left: 100, top: 100, right: 500, bottom: 400 }) },
     data: [[0, 100, 200, 300], [10, 20, 150, 40], [10, 20, 300, 40]],
     series: [{}, { scale: "y" }, { scale: "y" }],
+    scales: { x: {}, y: {} },
     posToVal: (px: number) => px,
     valToPos: (v: number) => v,
   } as unknown as uPlot;
@@ -35,6 +37,30 @@ describe("plotDoubleClick", () => {
   it("on empty plot area re-fits the view", () => {
     const reset = vi.fn();
     plotDoubleClick(fakePlot(), 300, 330, [4, 7], reset); // local y 230: 80 px from either curve
+    expect(useFigureDialog.getState().open).toBeNull();
+    expect(reset).toHaveBeenCalledOnce();
+  });
+
+  // Pass 30 U1: a click on the line BETWEEN two sparse markers reset the view (the old test probed the height at the
+  // nearest data row, 150 px from this steep segment) while the single click did select the curve.
+  it("on the line between two markers opens Plot Details, as the single click selects it", () => {
+    const u = {
+      over: { getBoundingClientRect: () => ({ left: 100, top: 100, right: 500, bottom: 400 }), contains: () => true },
+      data: [[0, 400], [0, 300]],
+      series: [{}, { scale: "y" }],
+      scales: { x: {}, y: {} },
+      posToVal: (px: number) => px,
+      valToPos: (v: number) => v,
+    } as unknown as uPlot;
+    const reset = vi.fn();
+    // local (200, 150) is the middle of the segment, 175 px from either marker
+    expect(pickAt(u, document.body.appendChild(document.createElement("i")), 300, 250, [4], false)).toEqual({ kind: "series", channel: 4 });
+    plotDoubleClick(u, 300, 250, [4], reset);
+    expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 4 });
+    expect(reset).not.toHaveBeenCalled();
+    // the same tolerance on both sides: just past it on the segment's normal, empty plot area re-fits
+    useFigureDialog.setState({ open: null });
+    plotDoubleClick(u, 300, 250 + CURVE_PICK_PX * 1.5 * Math.SQRT2 + 10, [4], reset);
     expect(useFigureDialog.getState().open).toBeNull();
     expect(reset).toHaveBeenCalledOnce();
   });
