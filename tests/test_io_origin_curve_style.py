@@ -119,19 +119,23 @@ def test_style_fields_width_size_fail_closed_bounds() -> None:
 
 def test_style_fields_symbol_plot_reads_symbol_color() -> None:
     rec = _record(kind=2, style=0xC9, symbol_color=0x014040F1)
-    assert style_fields(rec) == {"style": "scatter", "symbol": "circle", "color": "#F14040"}
+    assert style_fields(rec) == {
+        "style": "scatter", "symbol": "circle", "color": "#F14040", "markerFill": "solid",
+    }  # fmt: skip
 
 
 def test_style_fields_line_plot_reads_line_color() -> None:
     # disk palette is 0-BASED: 14 -> LabTalk 15 -> orange
     rec = _record(kind=0, style=0xC8, line_color=14)
-    assert style_fields(rec) == {"style": "line", "color": "#FF8000"}
+    assert style_fields(rec) == {"style": "line", "color": "#FF8000", "lineStyle": "solid"}
 
 
 def test_style_fields_palette_black_is_the_zero_field() -> None:
     # an all-zero color field is disk palette 0 = LabTalk 1 = black
     rec = _record(kind=1, style=0xC9, symbol_color=0)
-    assert style_fields(rec) == {"style": "scatter", "symbol": "square", "color": "#000000"}
+    assert style_fields(rec) == {
+        "style": "scatter", "symbol": "square", "color": "#000000", "markerFill": "solid",
+    }  # fmt: skip
 
 
 @pytest.mark.parametrize("connect", [0, 1, 8, 11, 12, 97])
@@ -181,9 +185,14 @@ def test_auto_symbol_colour_follows_an_explicit_line_colour(
     (saved previews: 657 of 660 hue-unique predictions present, public
     UNTITLED.opju Graph3/5/6/7 black; docs/origin_re/curve_colors.md)."""
     assert style_fields(_record(kind=2, style=style, line_color=line, size500=3500))["color"] == rgb
-    # an explicit symbol colour still wins over the line colour
+    # an explicit symbol colour still wins over the line colour on a scatter; a line + symbol plot
+    # draws the line in its own colour and the symbol in the explicit one (``markerEdge``)
     rec = _record(kind=2, style=style, symbol_color=1, line_color=line, size500=3500)
-    assert style_fields(rec)["color"] == "#FF0000"
+    out = style_fields(rec)
+    if style == 0xCA:
+        assert out["color"] == rgb and out["markerEdge"] == "#FF0000"
+    else:
+        assert out["color"] == "#FF0000" and "markerEdge" not in out
 
 
 @pytest.mark.parametrize("term", [0x1E, 0x28, 0x19, 0x32, 0x3C])
@@ -209,7 +218,9 @@ def test_style_fields_515_byte_variant_reads_the_same_offsets() -> None:
     """The 4-byte-smaller CPYA anchor variant (XMCD) differs only past offset
     492 -- all style fields sit at identical offsets."""
     rec = _record(kind=3, style=0xC9, symbol_color=0x01515151, size=515)
-    assert style_fields(rec) == {"style": "scatter", "symbol": "triangle", "color": "#515151"}
+    assert style_fields(rec) == {
+        "style": "scatter", "symbol": "triangle", "color": "#515151", "markerFill": "solid",
+    }  # fmt: skip
 
 
 # ── synthetic: auto/increment colour resolution (§13.2 #2) ────────────────────
@@ -314,7 +325,9 @@ def test_opju_style_record_reconstructs_the_opj_layout() -> None:
     assert rec is not None
     assert struct.unpack_from("<H", rec, 4)[0] == 7
     assert struct.unpack_from("<I", rec, 302)[0] == 0xFFFFFFF7
-    assert style_fields(rec) == {"style": "scatter", "symbol": "circle", "color": "#F14040"}
+    assert style_fields(rec) == {
+        "style": "scatter", "symbol": "circle", "color": "#F14040", "markerFill": "solid",
+    }  # fmt: skip
 
 
 def test_opju_style_record_incomplete_stream_is_none() -> None:

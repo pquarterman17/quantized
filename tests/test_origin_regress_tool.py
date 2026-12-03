@@ -98,6 +98,20 @@ def test_attribute_changes_are_classified() -> None:
     }
 
 
+def test_the_look_keys_are_fingerprinted_and_classified() -> None:
+    """Dash, open or solid symbols, opacity and the symbol edge colour change what a figure draws,
+    so the gate sees them (and not as a generic error-role change)."""
+    for key in ("lineStyle", "markerFill", "markerAlpha", "markerEdge"):
+        assert key in fpl.curve_fp({"book": "B", "x": "A", "y": "B", key: "v"})
+    base = _snap(p=_proj([_curve()]))
+    head = _snap(
+        p=_proj(
+            [_curve(lineStyle="dotted", markerFill="hollow", markerAlpha=0.5, markerEdge="#f00")]
+        )
+    )
+    assert _kinds(dfl.diff_snapshots(base, head)) == {"line_style_changed", "marker_look_changed"}
+
+
 def test_omission_axis_fidelity_and_book_changes() -> None:
     b = _proj()
     h = copy.deepcopy(b)

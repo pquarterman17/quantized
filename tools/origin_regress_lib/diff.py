@@ -32,6 +32,10 @@ _ATTR_KINDS = {
     "symbol": "plot_type_changed",
     "color": "color_changed",
     "hidden": "hidden_changed",
+    "lineStyle": "line_style_changed",
+    "markerFill": "marker_look_changed",
+    "markerAlpha": "marker_look_changed",
+    "markerEdge": "marker_look_changed",
 }
 
 

@@ -164,7 +164,10 @@ def test_styles_score_only_planted_fields() -> None:
     v = ic.compare_styles(plot, req, dec, "")
     assert v["color"]["status"] == "match"  # palette index 2 = red, case-insensitive
     assert v["line_width"]["status"] == "match"
-    assert v["dash"] == {"status": "omitted", "origin": 1.0, "reason": "no_field_in_OriginCurve"}
+    assert v["dash"] == {"status": "omitted", "origin": "dashed", "reason": "not_decoded"}
+    for style, status in (("dashed", "match"), ("solid", "wrong")):  # F-430: the dash is decoded
+        got = ic.compare_styles(plot, req, {**dec, "lineStyle": style}, "")
+        assert got["dash"]["status"] == status
     assert v["symbol"]["status"] == "wrong"  # kind 2 is a circle
     assert v["symbol_size"]["status"] == "match"
     assert ic.compare_styles(plot, {"c": 2}, None, "gone")["color"]["reason"] == "gone"
