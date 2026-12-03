@@ -32,13 +32,20 @@ layers; no COM):
   ``map_scale_not_decoded``.
 
 Only a table that is complete, ascending and EVENLY spaced is read (a level
-list the app could not draw as a continuous scale is refused, not rounded).
+list the app could not draw as a continuous scale is refused, not rounded). "Complete"
+is proven, not assumed: the first level is not floored (a -5 .. 5 scale is read from -5),
+and a run that ends with the expansion window or the stream, or whose neighbouring 64 bytes
+still look like an entry of the table, is refused whole rather than shortened. The token
+expansion repeats the grammar of ``opju_layer_record.expand_sparse`` (it stops at a ``00``
+token there; here a ``00`` is a record boundary and the stream goes on past it, which the
+unbounded record cannot do through ``opju_blocks.rle_expand``, whose length is known).
 
 Pure library: bytes in, a plain dict out.
 """
 
 from __future__ import annotations
 
+import math
 import struct
 from typing import Any
 
@@ -46,7 +53,8 @@ __all__ = ["decode_map_scale", "expand_tokens"]
 
 _ENTRY = 64
 _MIN_ENTRIES = 16
-_EXPAND = 24_000  # 257 entries of 64 bytes and the record before them
+# room for ~2,000 entries of 64 bytes after the record before them; a longer table is refused
+_EXPAND = 130_000
 _START = 3  # the curve token is ``<id chunk>``: its sparse stream starts 3 bytes in
 
 
@@ -79,18 +87,38 @@ def expand_tokens(b: bytes, p: int, length: int) -> bytes:
     return bytes(out)
 
 
-def _entries(e: bytes, o: int) -> list[tuple[float, bytes]]:
-    """The run of consecutive 64-byte entries starting at ``o``: (level, rgb)."""
+def _entry(e: bytes, o: int) -> tuple[float, bytes] | None:
+    """The (level, rgb) of the 64-byte entry at ``o``, or ``None`` when ``e[o:o+64]`` does not look
+    like one: its type byte is not ``01`` or its level is not a finite number."""
+    if o < 1 or o + _ENTRY > len(e) or e[o + 3] != 1:
+        return None
+    level = struct.unpack_from("<d", e, o + 8)[0]
+    return (level, e[o : o + 3]) if math.isfinite(level) else None
+
+
+def _run(e: bytes, o: int) -> list[tuple[float, bytes]] | None:
+    """The WHOLE table that starts at ``o``: consecutive entries with non-decreasing levels, ended
+    by 64 bytes that are plainly no entry. ``None`` when the run may be a part of a table: it stops
+    with the expansion (a window or a stream that ended), the entry before it still looks like one
+    of its entries, or the entry after it does (a level that goes back down)."""
+    first = _entry(e, o)
+    if first is None:
+        return None
+    before = _entry(e, o - _ENTRY)
+    if before is not None and before[0] <= first[0]:
+        return None  # the table goes on upwards in the buffer
     run: list[tuple[float, bytes]] = []
-    last = -1.0
-    while o + _ENTRY <= len(e) and e[o + 3] == 1:
-        level = struct.unpack_from("<d", e, o + 8)[0]
-        if level != level or level < last or abs(level) > 1e300:
-            break
-        run.append((level, e[o : o + 3]))
-        last = level
+    last = -math.inf  # a scale may start below any number: minus one is not a floor
+    while True:
+        got = _entry(e, o)
+        if got is None:
+            # an entry that is cut off by the end of the buffer is not "plainly not an entry"
+            return run if o + _ENTRY <= len(e) and e[o + 3] != 1 else None
+        if got[0] < last:
+            return None
+        run.append(got)
+        last = got[0]
         o += _ENTRY
-    return run
 
 
 def _hex(rgb: bytes) -> str:
@@ -103,16 +131,12 @@ def decode_map_scale(b: bytes, token_pos: int) -> dict[str, Any] | None:
     or ``None`` when its record holds no complete, even, ascending colour table."""
     e = expand_tokens(b, token_pos + _START, _EXPAND)
     best: list[tuple[float, bytes]] = []
-    # an entry begins with its colour; scan every offset for a run (the table is
-    # the longest one, and a run starting inside it is a suffix of it)
     for o in range(1, len(e) - _ENTRY):
-        if e[o + 3] != 1 or o + _MIN_ENTRIES * _ENTRY > len(e):
+        if e[o + 3] != 1:
             continue
-        run = _entries(e, o)
-        if len(run) > len(best):
+        run = _run(e, o)
+        if run is not None and len(run) > len(best):
             best = run
-        if len(best) >= _MIN_ENTRIES and len(run) < len(best):
-            break
     if len(best) < _MIN_ENTRIES:
         return None
     levels: list[float] = []

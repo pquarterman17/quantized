@@ -23,18 +23,21 @@ def _entry(rgb: tuple[int, int, int], level: float) -> bytes:
     return body + bytes(64 - len(body))
 
 
-def _stream(entries: list[bytes]) -> bytes:
+_AFTER = bytes([64]) + bytes(64)  # what follows a real table: 64 bytes that are no entry
+
+
+def _stream(entries: list[bytes], end: bool = True) -> bytes:
     out = b"\x03\x00\x00\x1f"  # a few unrelated literals first
     for e in entries:
         out += bytes([len(e)]) + e
-    return out
+    return out + (_AFTER if end else b"")
 
 
 def _table(n: int = 257, lo: float = 0.0, hi: float = 3.0) -> list[bytes]:
     head = _entry((0xF1, 0xF1, 0xF1), lo)  # the grey head shares the first level
     first = [_entry((0xF7, 0xFB, 0xFF), lo)] * 2
     ramp = [
-        _entry((0xF7 - k // 2, 0xFB - k // 3, 0xFF - k // 4), lo + k * (hi - lo) / (n - 1))
+        _entry((0xF7 - k % 120, 0xFB - k % 90, 0xFF - k % 60), lo + k * (hi - lo) / (n - 1))
         for k in range(1, n)
     ]
     return [head, *first, *ramp]
@@ -46,12 +49,20 @@ def test_a_sparse_table_reads_its_range_and_colours() -> None:
     assert got["range"] == [0.0, 3.0]
     assert len(got["colors"]) == 257
     assert got["colors"][0] == "#F7FBFF"  # the grey head is not a level colour
-    assert got["colors"][-1] == "#" + bytes((0xF7 - 128, 0xFB - 85, 0xFF - 64)).hex().upper()
+    assert (
+        got["colors"][-1]
+        == "#" + bytes((0xF7 - 256 % 120, 0xFB - 256 % 90, 0xFF - 256 % 60)).hex().upper()
+    )
 
 
 def test_a_zero_token_between_records_is_skipped() -> None:
     entries = _table(33)
-    stream = _stream(entries[:10]) + b"\x00" + b"".join(bytes([64]) + e for e in entries[10:])
+    stream = (
+        _stream(entries[:10], end=False)
+        + b"\x00"
+        + b"".join(bytes([64]) + e for e in entries[10:])
+        + _AFTER
+    )
     got = decode_map_scale(_PREFIX + stream, 0)
     assert got is not None and got["range"] == [0.0, 3.0] and len(got["colors"]) == 33
     assert expand_tokens(b"\x01\x07\x00\x01\x08", 0, 10) == b"\x00\x07\x08"
@@ -64,6 +75,42 @@ def test_an_uneven_or_short_or_descending_table_is_refused() -> None:
     assert decode_map_scale(_PREFIX + _stream(_table(8)), 0) is None
     assert decode_map_scale(_PREFIX + _stream(list(reversed(_table(33)))), 0) is None
     assert decode_map_scale(_PREFIX + b"\x00" * 40, 0) is None  # no table at all
+
+
+@pytest.mark.parametrize(
+    ("lo", "hi"), [(-5.0, 5.0), (-3.0, -2.0), (-1.0, 1.0), (-0.5, 0.5), (10.0, 1e6)]
+)
+def test_a_scale_that_starts_below_minus_one_is_read_whole(lo: float, hi: float) -> None:
+    """The first level is not floored: a -5 .. 5 scale used to be cut at its first level >= -1 and
+    accepted as a different, even, ascending range with the wrong colours."""
+    got = decode_map_scale(_PREFIX + _stream(_table(257, lo, hi)), 0)
+    assert got is not None
+    assert got["range"] == pytest.approx([lo, hi]) and len(got["colors"]) == 257
+
+
+def test_a_table_of_many_levels_is_read_whole_and_one_the_window_cannot_hold_is_refused() -> None:
+    got = decode_map_scale(_PREFIX + _stream(_table(600, -2.0, 2.0)), 0)
+    assert (
+        got is not None and len(got["colors"]) == 600 and got["range"] == pytest.approx([-2.0, 2.0])
+    )
+    # 3,000 entries do not fit the expansion window: a part of the table is never accepted for it
+    assert decode_map_scale(_PREFIX + _stream(_table(3000, -2.0, 2.0)), 0) is None
+
+
+def test_a_stream_cut_inside_the_table_is_refused_not_shortened() -> None:
+    full = _PREFIX + _stream(_table(257, -5.0, 5.0), end=False)
+    whole_entries = len(_PREFIX) + 4 + 100 * 65  # 100 entries in, on an entry boundary
+    for cut in (whole_entries, whole_entries + 30):  # on a boundary, and in the middle of an entry
+        assert decode_map_scale(full[:cut], 0) is None
+    assert decode_map_scale(full, 0) is None  # even the whole table, with nothing after it
+
+
+def test_a_table_whose_neighbour_is_still_an_entry_is_refused() -> None:
+    entries = _table(33, 0.0, 3.0)
+    lower = _entry((1, 2, 3), 0.5)  # an entry after the table whose level goes back down
+    assert decode_map_scale(_PREFIX + _stream([*entries, lower]), 0) is None
+    before = _entry((9, 9, 9), -7.0)  # an entry before it that is lower still: the table is longer
+    assert decode_map_scale(_PREFIX + _stream([before, *entries]), 0) is None
 
 
 # -- the colour-bar layer ------------------------------------------------------
