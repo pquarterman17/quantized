@@ -87,6 +87,7 @@ export default function StatStage() {
   const yKeys = useApp((s) => s.yKeys);
   const xKey = useApp((s) => s.xKey);
   const seriesOrder = useApp((s) => s.seriesOrder);
+  const errKeys = useApp((s) => s.errKeys);
   const statStageSeed = useApp((s) => s.statStageSeed);
   const clearStatStageSeed = useApp((s) => s.clearStatStageSeed);
   // P2.6 box 2: persisted with the plot (PlotView), so they ride the .dwk.
@@ -105,6 +106,7 @@ export default function StatStage() {
     yKeys,
     xKey,
     seriesOrder,
+    errKeys,
     rowRange,
     seed: statStageSeed,
     onSeedConsumed: clearStatStageSeed,

@@ -79,7 +79,7 @@ function drawn(id: string) {
   useApp.getState().applyOriginFigure(id);
   const s = useApp.getState();
   const active = s.datasets.find((d) => d.id === s.activeId) as Dataset;
-  const props = { active, yKeys: s.yKeys, xKey: null, seriesOrder: null, seed: null, onSeedConsumed: vi.fn(), picks: s.statPicks };
+  const props = { active, yKeys: s.yKeys, errKeys: s.errKeys, xKey: null, seriesOrder: null, seed: null, onSeedConsumed: vi.fn(), picks: s.statPicks };
   return renderHook(() => useStatStage(props)).result;
 }
 
@@ -145,6 +145,26 @@ describe("applyOriginFigure opens a text-category chart on the joined dataset", 
     const s = useApp.getState();
     expect(s.statMode).toBeFalsy();
     expect(s.yKeys).toEqual([]);
+  });
+});
+
+describe("a column chart over a numeric X whose sheet states no column roles (tilapia gucao)", () => {
+  it("draws the error column its curve records as the whisker, not as a bar", async () => {
+    const plain = sheet("Bk@5", [], { B: [60, 102, 105], C: [5, 10, 14], D: [51, 113, 122], E: [6, 18, 20] });
+    const data = { ...plain, time: [0, 28, 56], metadata: { origin_book: "Bk@5", x_column_name: "A", origin_column_names: ["B", "C", "D", "E"] } };
+    const curves = [curve("Bk@5", "B", { yErr: "C" }), curve("Bk@5", "D", { yErr: "E" })];
+    useApp.setState({
+      datasets: [{ id: "d1", name: "P:Bk@5", data }],
+      originFigures: [{ ...entry("numeric", curves, { bar_categories: undefined, y_to: 200 }), siblingIds: ["d1"] }],
+    });
+    const r = drawn("numeric");
+    await waitFor(() => expect(r.current.draw?.mode).toBe("bar"));
+    const d = r.current.draw;
+    if (d?.mode !== "bar") throw new Error("bar draw expected");
+    expect(d.data.seriesLabels).toEqual(["B", "D"]);
+    expect(d.data.groups.map((g) => g.series.map((c) => c.err))).toEqual([[5, 6], [10, 18], [14, 20]]);
+    expect(useApp.getState().datasets[0].errorRoles).toBeUndefined(); // the sheet keeps its own roles
+    expect(r.current.errorNote).toMatch(/error column/); // "from column", as on a sheet with roles
   });
 });
 
