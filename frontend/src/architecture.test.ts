@@ -3989,7 +3989,8 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/lib/rowSidecars.ts", half: "/lib/rowSidecarsConcat.ts" },
     { parent: "/lib/datafilter.ts", half: "/lib/datafilterSanitize.ts" },
     // SLICE 32 (2026-11-23).
-    { parent: "/store/collapsedWorkbookActions.ts", half: "/store/collapsedWorkbookMoves.ts" },
+    // (collapsedWorkbookActions -> collapsedWorkbookMoves left this list 2026-12-03: the Delete key now reaches the
+    // dataset removal through lib/deleteSelection, a lazy chunk, so no eager module imports the parent at all.)
     { parent: "/lib/api.ts", half: "/lib/apiLazy.ts" },
     { parent: "/lib/autosaveGenerations.ts", half: "/lib/autosaveGenerationRules.ts" },
     { parent: "/lib/nonFiniteCells.ts", half: "/lib/nonFiniteCellsStruct.ts" },

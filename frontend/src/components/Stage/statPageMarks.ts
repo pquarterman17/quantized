@@ -18,6 +18,7 @@
 //    5. the user has not hidden them.
 //  A star whose y is outside the drawn value axis is not painted (never clipped into a wrong place).
 
+import { joinSentences } from "../../lib/joinSentences";
 import type { AxisSlot } from "../../lib/groupAxis";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
 import { fitLegend, leastCovered, outsideRowsPx, type Corner, type LegendPlace, type Obstacle } from "./statLegendFit";
@@ -158,7 +159,7 @@ export function starsNoteOf(d: StatDrawData | null, live: Dist2Extra, facets: bo
   if (facets) return live.stars && !live.starsHidden ? "Origin's significance marks are not drawn on facet panels" : null;
   if (!d || !("pageMarks" in d) || !d.pageMarks) return null;
   const stars = d.pageMarks.note ?? (d.comparisons && (d.pageMarks.stars.length || d.pageMarks.brackets.length) ? OVERPRINT_NOTE : null);
-  return [stars, d.pageMarks.legendNote].filter(Boolean).join(" ") || null;
+  return joinSentences([stars, d.pageMarks.legendNote]);
 }
 
 /** The stars the painter and the export draw: none while the stage's own comparisons are on. */

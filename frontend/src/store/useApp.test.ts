@@ -3018,7 +3018,7 @@ describe("useApp applyOriginFigure (item 18)", () => {
           },
         },
       ],
-      annotations: [{ id: "stale", x: 0, y: 0, text: "from a previous figure" }],
+      annotations: [{ id: "figann-prev-0-0", x: 0, y: 0, text: "from a previous figure" }],
     });
     useApp.getState().applyOriginFigure("fig-XRD-0");
     const anns = useApp.getState().annotations;
@@ -3047,10 +3047,35 @@ describe("useApp applyOriginFigure (item 18)", () => {
 
   it("a figure without marks clears previously pinned annotations", () => {
     useApp.setState({
-      annotations: [{ id: "old", x: 5, y: 5, text: "left over" }],
+      annotations: [{ id: "figann-old-0-0", x: 5, y: 5, text: "left over" }],
     });
     useApp.getState().applyOriginFigure("fig-XRD-0"); // figureEntry has no marks
     expect(useApp.getState().annotations).toEqual([]);
+  });
+
+  // Pass 30 W3: applying a page again deleted the user's own notes (their lines survived).
+  it("keeps the user's own notes and region shades, replaces only the page's own", () => {
+    useApp.getState().setActive("d2"); // the page's own dataset: a genuine switch would drop data-anchored objects (windowDefaults)
+    useApp.setState({
+      originFigures: [
+        { ...figureEntry, figure: { ...figureEntry.figure, annotation_marks: [{ text: "page note", x: 1, y: 2 }] } },
+      ],
+      annotations: [
+        { id: "ann-mine", x: 3, y: 4, text: "MYNOTE" },
+        { id: "figann-fig-XRD-0-0-0", x: 9, y: 9, text: "page note, moved and edited by the user" },
+      ],
+      regionShades: [
+        { id: "shade-mine", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#336699" },
+        { id: "figshade-old-0-0", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ff0000" },
+      ],
+    });
+    useApp.getState().applyOriginFigure("fig-XRD-0");
+    useApp.getState().applyOriginFigure("fig-XRD-0");
+    const s = useApp.getState();
+    expect(s.annotations.map((a) => a.text).sort()).toEqual(["MYNOTE", "page note"]); // the page's own is back
+    expect(s.annotations.find((a) => a.text === "page note")).toMatchObject({ x: 19.64, y: 2 }); // the page's own corner, clamped into the axis
+    expect(s.annotations.find((a) => a.id === "ann-mine")).toMatchObject({ x: 3, y: 4 });
+    expect(s.regionShades.map((r) => r.id)).toEqual(["shade-mine"]);
   });
 });
 

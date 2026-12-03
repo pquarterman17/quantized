@@ -64,7 +64,10 @@ export function resolveShapeStroke(shape: Pick<Shape, "stroke">, inkColor: strin
  *  stored color (fill is only ever meaningful for rect/ellipse; callers
  *  simply don't apply it to arrow/line). */
 export function resolveShapeFill(shape: Pick<Shape, "fill" | "stroke">, inkColor: string): string {
-  return shape.fill ?? resolveShapeStroke(shape, inkColor);
+  // "none" and "" are not canvas colours (an invalid fillStyle is IGNORED, so the shape kept its previous
+  // fill): they mean no fill. A colour with its own alpha (#rrggbbaa, rgba()) the canvas scales natively.
+  const f = shape.fill;
+  return f === undefined ? resolveShapeStroke(shape, inkColor) : f === "none" || f === "" ? "transparent" : f;
 }
 
 export const DEFAULT_SHAPE_WIDTH = 1.5;

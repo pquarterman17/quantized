@@ -186,7 +186,7 @@ describe("R15 — background shortcuts do nothing while a modal is open", () => 
     expect(toastText()).toEqual([]);
   });
 
-  it("a lazy dialog still loading (pending guard) counts as open, and releasing it restores the keys", () => {
+  it("a lazy dialog still loading (pending guard) counts as open, and releasing it restores the keys", async () => {
     const { rerender } = render(<Shell pending />);
     expect(isModalOpen()).toBe(true);
     act(() => screen.getByRole("button", { name: "background control" }).focus());
@@ -197,8 +197,9 @@ describe("R15 — background shortcuts do nothing while a modal is open", () => 
 
     rerender(<Shell />);
     expect(isModalOpen()).toBe(false);
+    // The key loads its resolver on demand (lib/deleteSelection), so the removal lands a tick later.
     press({ key: "Delete" });
-    expect(useApp.getState().datasets).toHaveLength(1);
+    await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
   });
 
   it("closing the dialog gives the keys back", async () => {

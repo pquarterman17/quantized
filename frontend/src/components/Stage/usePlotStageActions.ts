@@ -241,9 +241,14 @@ export function usePlotStageActions(
   // empty space. The axes keep their Axis dialog (outside `u.over`). Re-bound
   // every render (no deps): it reads this render's `plotted` and `resetView`.
   useEffect(() => {
+    // The press an object plugin (note, shape, reference line) claimed with preventDefault is the gesture's owner, by its
+    // own geometric hit test: the cursor alone is not proof (a note's own handler has already changed it by now).
+    let press: MouseEvent | null = null;
+    const onPress = (e: MouseEvent) => { press = e; };
     const onDbl = (e: MouseEvent) => {
       const u = plotRef.current;
       if (!u?.over?.contains(e.target as Node)) return;
+      if (press?.defaultPrevented) return;
       // An annotation, text box, shape or reference line under the pointer owns
       // the gesture (its plugin shows a move / resize cursor on hover and edits
       // on its own double-mousedown): leave this double-click to it, even when
@@ -256,8 +261,12 @@ export function usePlotStageActions(
         onLoadFailure,
       );
     };
+    document.addEventListener("mousedown", onPress, true);
     document.addEventListener("dblclick", onDbl, true);
-    return () => document.removeEventListener("dblclick", onDbl, true);
+    return () => {
+      document.removeEventListener("mousedown", onPress, true);
+      document.removeEventListener("dblclick", onDbl, true);
+    };
   });
 
   // P2.8 residual (b): a half-open limit crossed the data, so the axis is on auto;

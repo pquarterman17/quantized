@@ -24,6 +24,7 @@ from quantized.calc.figure_measure_shapes import (
     default_measure_width,
     validate_measure,
 )
+from quantized.calc.figure_shape_paint import parse_css_color, shape_paint
 
 __all__ = ["_apply_shapes", "_validate_shapes"]
 
@@ -53,6 +54,13 @@ def _validate_shapes(shapes: Sequence[Mapping[str, Any]] | None) -> None:
             if not isinstance(v, (int, float)) or isinstance(v, bool):
                 raise ValueError(f"shape {key} must be a number")
         validate_measure(sh)
+        for ckey in ("stroke", "fill"):
+            cv = sh.get(ckey)
+            if cv is not None:
+                try:
+                    parse_css_color(str(cv))
+                except ValueError as exc:
+                    raise ValueError(f"shape {ckey} must be a colour") from exc
 
 
 def _shape_endpoints(
@@ -119,7 +127,7 @@ def _apply_shapes(
         dash: Literal["-", "--"] = "--" if sh.get("dash") else "-"
         opacity = sh.get("opacity")
         opacity = float(opacity) if opacity is not None else _DEFAULT_OPACITY[kind]
-        fill = sh.get("fill") or stroke
+        edge_rgba, face_rgba = shape_paint(stroke, sh.get("fill"), opacity)
         patch: Any
 
         if kind == "arrow":
@@ -163,11 +171,10 @@ def _apply_shapes(
                 x1v - x0,
                 y1v - y0,
                 transform=transform,
-                edgecolor=stroke,
-                facecolor=fill,
+                edgecolor=edge_rgba,
+                facecolor=face_rgba if face_rgba is not None else "none",
                 linewidth=width,
                 linestyle=dash,
-                alpha=opacity,
             )
             patch.set_gid(gid)
             ax.add_patch(patch)
@@ -179,11 +186,10 @@ def _apply_shapes(
                 w,
                 h,
                 transform=transform,
-                edgecolor=stroke,
-                facecolor=fill,
+                edgecolor=edge_rgba,
+                facecolor=face_rgba if face_rgba is not None else "none",
                 linewidth=width,
                 linestyle=dash,
-                alpha=opacity,
             )
             patch.set_gid(gid)
             ax.add_patch(patch)

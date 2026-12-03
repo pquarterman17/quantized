@@ -34,6 +34,7 @@ function fakePlot(over: HTMLElement): uPlot {
     over,
     data: [[0, 100, 200, 300], [10, 20, 150, 40], [10, 20, 300, 40]],
     series: [{}, { scale: "y" }, { scale: "y" }],
+    scales: { x: {}, y: {} },
     posToVal: (px: number) => px,
     valToPos: (v: number) => v,
   } as unknown as uPlot;

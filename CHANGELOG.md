@@ -6,6 +6,106 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-03
+
+This is the final 0.46.0 release. It also contains everything described in the sections 0.46.0-rc1, 0.46.0-rc2 and 0.46.0-rc3 below, which users of the last stable release (v0.45.0) never saw: the window layout as the default and a welcome screen at start; many more of Origin's fit functions, clustering, wavelets and power analysis; new statistical plots (CDF, marginal, ridgeline, half violin, paired, Pareto, Q-Q and more); a subset range for Curve Fit and every analysis tool, named ranges and per-panel row windows; one popup that edits each axis, curve and legend; a much wider read of Origin `.opju` projects, including fit sessions; and a desktop installer that carries the analysis extras. Two changes alter what an update shows at first start or in old numbers: the window layout is now the default, and kurtosis is the bias-corrected excess kurtosis everywhere.
+
+Since rc3 this release covers PRs #1368-#1443, almost all of them about Origin import: pages of several panels (histogram strips and insets, readable in small windows and in exports, panel labels, page sizes), box and violin pages with their group names, legend, significance stars and brackets, notes and legends drawn where Origin puts them, lines, arrows and shapes drawn on a page, dashed lines, open markers and smooth curves, heat map pages, reversed axes, hidden titles, and one Library row per Origin page. It also lets Time series and Fit model results replace themselves, reopens a Map analysis result on its saved polygon, and fixes several stale or wrong results found after rc3. Two fixes matter to everyone: the Delete key no longer removes a dataset while a note or shape is selected on the plot, and worksheet labels of Origin files are no longer lost when they hold three equal characters in a row.
+
+**Workspace files.** v0.45.0 reads and writes `.dwk` versions up to 8. This build reads and writes up to version 10, exactly like v0.46.0-rc3: the version 10 step was closed after rc3 and nothing in this release opens version 11. A workspace is written as version 10 or 9 only when it uses a feature that needs it (for example ternary figures, the new statistical-plot options, plot row windows, cell notes, named ranges, a recorded subset range, picked rows in a recorded range, an X window on a Time series or Fit model result, the Pareto and Q-Q options); any other workspace is still written as an older version. v0.45.0 refuses a version 9 or 10 file as unsupported rather than silently losing those features. A file that needs neither still opens in v0.45.0, which silently drops display details it does not know, among them each window's saved Origin page layout (those windows reopen on the per-channel stack of their first sheet) and the corner placement of imported notes (they reopen as a dot with a label). v0.46.0-rc3 opens every file this build saves and refuses none. It drops, without a message and without changing any value or the rows used, only display details new in this release: an Origin Stat page's axis titles and Y range, the Pareto bar and line colours, the ridgeline value window, extension, opacity and outline, a box page's group names, colour legend, stars, brackets and X-column box, imported notes' corner placement, panel labels and a heat map page's axes and colours (the page then opens as before, plainer), the flag that keeps a layer parked off its page out of the panels, and a signal recipe's moved row range (it replays its recorded rows). Histogram strips drawn from Origin's bins open in rc3 as ordinary series of the raw values.
+
+### Added
+
+**Origin import**
+
+- **Pages of several panels** (#1389, #1391, #1394, #1401, #1409, #1416, #1419, #1424, #1425, #1427, #1430)
+  - A strip of histograms on a multi-layer page opens as bars drawn from Origin's own bin edges, in count, probability or density, cut at the panel's own axis. Small histograms placed inside a larger panel (insets) open in their place on top of it. On the large test project 225 of 252 histogram curves now draw (208 before the last step); layers whose bins the file does not prove stay out, each with its reason.
+  - A layer that mixes histogram bars with a cumulative-percent step line draws its bars; the line is left out with a reason, because it needs a second axis.
+  - Strips are readable: each panel's plot area is laid on the frame Origin saved, so short strips no longer collapse to a few pixels, and the page can be exported as one figure even when its size was never decoded.
+  - In a small window or a default-size export the whole page is redrawn at one smaller scale, down to a readable floor: tick labels, titles and markers shrink together, a title that is too long is shortened, tick labels that touch are thinned, and a shared x axis prints once. The legend in a page export scales with the page.
+  - Every graph page's size is now read, so "Export page" opens for pages that refused it before. "Export figure" keeps what the screen shows and uses the true page only when you set a page size or no frame is trusted. Wide pages export with at least 1.8 in of height per plot (up to 12 x 10 in); a size you type is never changed.
+  - A layer a scientist dragged off its page is no longer drawn as a panel; it stays in the Library as its own row. A layer partly off the page is cut at the page edge, as in Origin. A multi-panel page whose size still cannot be read says why "Export page" is refused and points to "Export figure".
+  - "Export page" and "Export figure" draw a page of several panels at Origin's sizes: markers, lines, notes, titles and legend keep their size relative to the page at any size you choose, and the dialog opens at the page's true size. Type the width alone and the height follows. Text that comes out under 5 pt is announced. A size you change yourself is drawn as typed. Single-panel pages and `.opj` files do not have this yet (#1440).
+  - Pages whose curves plot only some rows of a column, or have no X column, open: against Origin's row numbers 1 to n, or against start + step when the column has a sampling interval (#1441). When one row range cannot serve every curve of a panel, the page says so and leaves them out.
+  - Panel labels such as "a", "b" and "(c)" are drawn beside their panels on screen and in both exports. You can select, move, edit and delete one (one undo step each), and it is saved with the project.
+- **Box, violin and bar pages** (#1399, #1403, #1417, #1431, #1434, #1439)
+  - A box page shows Origin's group names (for example five clips of three boxes instead of fifteen boxes named B to P), their repeating colours and merged group labels, with the `n=` captions thinned so none touch.
+  - The colour legend, the significance stars and the brackets over them are drawn on screen and in "Export figure". A star or bracket is drawn only while the plot still shows the columns it was written for; otherwise a short notice says why. You can hide or delete them (one undo step). The 286 stars of the test project were all judged equal to Origin's own text boxes.
+  - Boxes stand at Origin's spacing inside a group, but only on a page whose own brackets prove it; any other plot keeps even slots.
+  - A box page that plots the sheet's X column, or a Z column, as a box now draws it.
+  - Axis titles and the Y range saved on the page are shown instead of the generic labels, for box, violin, strip, half violin, paired, histogram, ridgeline and bar pages. A title of several lines is joined into one.
+  - Exported outliers and points are drawn at the same small size as on screen.
+- **Ridgeline, Pareto and other Stat pages** (#1386, #1412, #1414)
+  - A ridgeline page opens with Origin's fills, overlap, legend and x title, and with the value window saved on the page. A hidden legend on a ridgeline, marginal or Q-Q page stays hidden.
+  - Ridgeline plots in the Stat workshop get an optional value window, density extension, fill opacity and outline (all off by default, refused with a reason beside the field when out of range).
+  - Pareto bar and line colours can be chosen and are read from imported Pareto pages. Crowded category labels on every categorical Stat axis are thinned instead of overlapping, and the axis title says "1 in k labels shown".
+- **Notes, legends and titles** (#1383, #1407, #1410, #1420, #1424, #1427, #1436)
+  - Files saved by Origin 2026b keep axis titles, legend captions and text boxes in a form the importer did not read; they now open with their axis titles, legend captions and notes, and a hidden object stays hidden.
+  - Legends and notes are drawn where Origin puts them: attached to the layer, to the page (inside a layer's frame) or to the data, with a top-left, top-centre or bottom-centre anchor. A note is drawn in its own colour and size (#1440).
+  - Origin's maths titles (`\q(B_\text{E})` style: sub- and superscripts, `\text`, Greek letters, `\log` and similar) read as text instead of losing their formatting; any other macro is left as it was.
+  - A legend that names its own layer's curves (`\l(1.1)`) now shows them.
+- **Lines, arrows and shapes drawn on a page** (#1433): lines, arrows, rectangles and ellipses open at the place Origin put them, in its direction and style, as editable shapes (select, edit, delete, one undo step per apply), in single plots, double-Y plots, every panel and both exports.
+- **Curve looks** (#1432, #1435, #1438)
+  - Dashed and dotted lines open dashed and dotted; open (hollow) markers open open; marker opacity is read; a line + symbol curve whose line and symbol colours differ draws each in its own colour.
+  - A curve joined by Origin's cubic spline opens smooth, on screen and in both exports; markers stay on the data points.
+- **Column, area and step plots** (#1384, #1385)
+  - A floating column plot of two or more plots draws its bars from one plot's Y to the next, on a one-layer upright page with uniform ascending X.
+  - A line with Origin's centred step opens as a centred step (symbols draw on the steps for line + symbol plots), and a single stacked bar opens as a plain horizontal bar.
+- **Heat map and contour map pages** (#1428): an Origin heat map page opens as ONE window, the map, with Origin's axis ends and direction, tick steps, axis titles, colour-bar title, notes and its own colour scale; cells are drawn as cells. The tools (readout, box, polygon, slice, labels, scale bar, contour lines) follow the page's frame, so a reversed Y is never mirrored. "Export map" draws the same page. A contour page keeps its contours and gains its titles and notes. A colour scale the file does not hold is not guessed (the app's colours stay, and the page says so).
+- **Left out on purpose or not yet drawn** (#1384, #1385, #1386, #1409, #1431, #1433, #1434, #1435, #1436, #1438, #1439)
+  - Waterfall plots (the offsets are decoded, but Origin draws a 3-D box the app does not); stacked curves with a per-curve Y offset such as the XRD stack (the offset is read and the page says it is not drawn); floating-bar fill colours, horizontal floating bars and XYAM vectors; arrowhead length, angle and open or closed (read, not drawn).
+  - Smooth curves other than the cubic spline (the other kinds draw straight); dash-dot patterns draw dashed; a custom dash list draws solid.
+  - Origin's box colours, mean marker and whether outliers show; a bracket's middle tick.
+  - Notes anchored at other corners, rotated notes, notes that hang over the frame, objects in the page margin, double and curved arrows, drawn shapes on box pages and on the upper layer of a double-Y page.
+  - A cumulative-percent line over histogram bars, Origin's violin tick labels from a text column, and mixed pages whose sheets are not proven. About 80 of 1,831 public pages still open nothing, and a column whose short name ends in a dot is not imported (curves that need it are left out with that reason).
+
+**Results and reopening**
+
+- **Reopen a Map analysis result** (#1374, #1396): a peaks or ROI-volume result has "Open in Map analysis" in the result workspace and the Library menu. A volume result over a drawn polygon reopens with exactly its recorded vertices ("Region: polygon of N vertices"), with Replace as the default so Apply re-runs on the same pixels. If the map in front has other channel names, axes or grid, the tool opens without the settings and says why. A result run with typed bounds and no column picks now records the columns the backend chose, so it reopens too.
+- **Time series and Fit model can replace their output** (#1397, #1404): "Open in tool" on a Time series output or a Fit model "Save as worksheet" output offers Replace or Add as a new output, with the button label following your choice. A replaced output keeps its X window, and the Fit model "Save columns" options come back when the output is reopened.
+
+### Changed
+
+- **Replaying a saved X-window result** (#1372, #1373): "Go to source rows" and "Open in tool" refuse only when the window's own rows changed. An edit outside the window, an exclusion or a Data Filter change no longer refuses, and the Library's "Out of date" badge and menu follow the same rule as the result panel, so the two cannot disagree. Results saved without the record keep the old whole-view rule.
+- **The Stat Export button opens File > Export** (#1402): the same dialog as Plot > Export figure, in place of an inline format list. The dialog's resolution defaults to 300, so a PNG at the defaults has more pixels than before; typing 200 gives the old PNG.
+- **Imported Origin notes are plain text boxes at their corner** (#1420): no dot, the lines kept, positioned by the text's top-left corner. Notes you add and peak or point labels keep the dot.
+- **One Library row per Origin page** (#1413, #1423): a page of two or more layers is one row named for the Origin window, with "N layers" and a caret that lists the layers; Details and Tiles do the same (one tile with Origin's saved picture), and "figures: N" counts pages. Single-layer pages are unchanged.
+- **A row edit marks a saved fit out of date only when something it read changed** (#1418): an edit of another row or column, an insert or delete elsewhere, or excluding a row outside the fit leaves the fit Current. Any doubt keeps the mark.
+- **Delete acts on what you selected** (#1443): a note or shape selected on the plot is deleted, with one undo step. With a curve, the legend or an axis selected nothing is removed and the status line says so. The Delete key and Edit > Delete follow the same rule, and the Library's datasets are removed only when you last worked in the Library or nothing is selected on the plot.
+- **Applying an Origin page again keeps your own notes, shades, lines and reference lines** (#1443) when the window already shows that page. Over another page or plot they are cleared with the old plot; Undo brings them back.
+- **Development tools updated** (#1368, #1378-#1380): npm packages cross-spawn, minimatch, ws and cookie.
+
+### Fixed
+
+- **Lost labels and data**
+  - Columns of `.opju` files lost their long name, unit and comment when one of them held three equal characters in a row ("2000", "III", "mu = 0.000"): over the public test files 354 long names, 151 units and 40 comments are back, and a comment keeps all its lines (#1442).
+  - The Delete key removed the whole dataset while a note or a shape was selected on the plot (#1443).
+- **Wrong or stale results**
+  - Compare datasets shows each fit's own warnings, and a fit that hit its iteration limit withholds the verdict and F-test instead of reporting a confident one (#1375).
+  - A Peaks result's recorded inputs follow a row insert or delete (#1375). A signal-transform recipe saved on rows 11 to 40 keeps reading those same rows after rows are inserted above them; before, it silently read the new rows 11 to 40 (#1411).
+  - Undo and redo of a row edit now put the Library's out-of-date mark back as it was (#1398).
+  - A Curve Fit curve that clears after a row edit says why, and Undo draws it again; the same for a large fit's display curve (#1375, #1398).
+  - Q-Q R-squared on a sample with no spread is blank with the reason "no spread", not NaN or 0 (#1400).
+- **Plots**
+  - Bars, stacked bars, steps and histograms vanished after a zoom on an unsorted x column, and the cursor readout and dots sat on the wrong row; both now follow the data (#1422). A window opened for an Origin page took that page's name for a typed title and kept it over the next page; it now follows what it shows (#1422).
+  - A marker whose point lies outside the axis range was painted over the frame, ticks and labels (#1426). An exported centred step line lost its last half step, and on a log x axis the screen jumped at the wrong midpoint (#1426).
+  - A double-click on a line between two markers reset the view; it now opens Plot details, as on a marker (#1443). A drawn shape whose fill is none or transparent could export solid black (#1443).
+  - The Insert tools (arrow, line, text box and others) armed on pages they cannot draw on, and the drag then zoomed; they now refuse with the reason (#1443).
+- **Stat plots** (#1376, #1400)
+  - Comparison brackets on a box page with a fixed value range were drawn out of view; the axis now grows to fit them while they are on (#1443).
+  - A marginal export said nothing about points below the bin start; it now carries the note, and a faceted marginal lists the facets with counts. The last marginal bin is drawn whole, on screen and in export.
+  - A Pareto export centres its table cells and no longer clips the cumulative line's end markers. The Q-Q reference line stops at the data's range on screen as it did in export.
+  - A faceted ridgeline draws one legend and one centred x title. A refusal reason clears when focus leaves the field. The marginal bin-rule label says which axis a width applies to.
+  - Marginal and ridgeline exports are named from the plot kind and the column names, and a ridgeline name keeps the unit.
+- **Origin import**
+  - 26 layers that Origin draws with a reversed axis were mirrored (for example a State of charge axis running 100 to 0, an NMR ppm axis 13 to 3); they now run as Origin draws them and stay reversed through zoom, wheel, pan, Back, Autoscale and Reset (#1420). A stat page with a reversed axis says it draws forward.
+  - Curves Origin draws as thin lines opened as thick bands of symbols, and some drew in the wrong colour (#1432). Two layers whose frames do not coincide were forced into one panel with a right axis; they now open as separate panels (#1406).
+  - An axis title Origin hides was drawn as a column-name label, and a multi-line title was refused whole (#1415, #1417). Titles with maths such as `\q(B_\text{E})` read "B_text{E}" (#1410).
+  - A heat map page opened as a zigzag line beside a map window (#1428). A violin page that plots a text column opened as a line plot of the other columns (#1399). A ridgeline page silently lost its second ridge in five variants (#1386).
+  - Notes imported from the flat text of a file listed junk lines (axis object names, identifiers) that Origin does not draw; they are gone (#1407, #1410). A wrong-place class of notes (page and data notes read as layer positions, rotated notes) is now listed instead of drawn (#1424).
+  - A quick double-click in the Library opened a source workbook instead of the page; a Library page that cannot open now sets the status line and a message instead of leaving the previous plot looking like it (#1413, #1430). Details and Tiles were unusable on a big project: the view switch was 2 px high, the Details columns 31 px wide, and a badge covered each tile's picture (#1423).
+  - A multi-panel export printed the shared x numbers of upper panels, drew markers several times larger than on screen, and drew box outliers as blobs (#1416, #1419, #1434).
+
 ## [0.46.0-rc3] - 2026-12-01
 
 This release covers PRs #1323-#1367: more Origin pages read on import (half violin, paired, ternary contour, marginal histogram, ridgeline, Q-Q and Pareto), new Pareto, Q-Q, marginal and ridgeline options on the Stat plots, ranges that follow row edits and can be dragged on the plot, an X window for Time series and Fit model results, each window's Origin page saved with the workspace, and hold control for global fits. It also fixes a run of wrong values and stale results found by acceptance passes 23-28.

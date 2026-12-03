@@ -34,6 +34,7 @@ import type { AnalysisResult } from "../../lib/analysisResult";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { alignGroups, isCategorical, layoutComparisons } from "./statCompareLayout";
 import type { StatDrawData } from "./statRender";
+import { joinSentences } from "../../lib/joinSentences";
 
 export interface StatComparisonsParams {
   mode: StatMode;
@@ -150,7 +151,14 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
     const idx = alignGroups(draw, tested);
     if (!idx) return { draw, note: null, error: "The plotted groups changed; comparison skipped", labels };
     const comparisons = layoutComparisons(draw, out, idx);
-    return { draw: { ...draw, comparisons }, note: out.note, error: null, labels };
+    // An Origin page's fixed value range (`view.y`) would hold the brackets outside the window, drawing nothing (pass 30
+    // U2). While they are on the window grows to take them, and the footnote says so; `draw` itself keeps the page's range,
+    // so switching comparisons off gives it back. The export reads `view.y` too (`canvasYDomain`), so it grows with it.
+    const [lo, hi] = draw.mode !== "bar" && draw.view?.y ? draw.view.y : [NaN, NaN];
+    const grown = Number.isFinite(comparisons.top) && comparisons.top > hi;
+    const view = grown ? { view: { ...draw.view, y: [lo, comparisons.top] as [number, number] } } : {};
+    const grownNote = grown ? `Value axis extended to ${comparisons.top.toPrecision(3)} to fit them (off restores the page's).` : null;
+    return { draw: { ...draw, comparisons, ...view } as StatDrawData, note: joinSentences([out.note, grownNote]), error: null, labels };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets]);
 }
