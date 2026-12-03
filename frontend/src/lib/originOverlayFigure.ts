@@ -19,6 +19,8 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
+import { windowOverlay } from "./originOverlayWindow";
+import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
 import type { AxisFormat, TopAxis } from "./axisFormat";
 import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
 
@@ -157,7 +159,8 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     const book = bookOf(c);
     // A worksheet-filtered curve draws from a copy holding only the rows the
     // filter keeps; one it cannot evaluate is skipped, never drawn with all rows.
-    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book;
+    if (c.xRows && c.rowFilter) return; // two views of one book do not compose: not drawn, never guessed
+    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book;
     if (!ds) return;
     const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
     const yCh = channelOf(meta, c.y);
@@ -238,6 +241,8 @@ export function buildOverlayDataset(
   /** B2: `y2Figure` is instead a TOP-X layer (`overlayTopXPair`): its curves
    *  share the main Y axis, and their X is mapped onto the main layer's X. */
   topX?: TopXMap,
+  /** F-480: Origin's plot range (0-based, inclusive) of every curve of the layer; rows outside it are blanked. */
+  window?: { from: number; to: number },
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   const rightRaw = y2Figure
@@ -246,9 +251,11 @@ export function buildOverlayDataset(
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
-  const own = ownX || hasRowFilter(figure, y2Figure);
-  const out = assembleOverlay([...main.bound, ...right.bound], figure.name || "", own);
-  if (!out) return out;
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure);
+  const allBound = [...main.bound, ...right.bound];
+  const stacked = assembleOverlay(allBound, figure.name || "", own);
+  if (!stacked) return stacked;
+  const out = window ? windowOverlay(stacked, allBound, window) : stacked;
   // Error-bar columns (#778) for BOTH layers; the right layer's indices sit
   // after the main layer's, so they shift by main.bound.length.
   const n = main.bound.length;

@@ -96,7 +96,7 @@ def origin_figures_and_fidelity(
             # curves of a book whose data the file does not hold: omitted with
             # that reason first (opju_no_data), before the sheet check below
             raw_figs = omit_unsaved_curves(
-                extract_figures_opju(raw), books, _connector_books(primary)
+                extract_figures_opju(raw, row_windows=True), books, _connector_books(primary)
             )
             # a proven Origin Pareto page (two layers over a derived sheet) is
             # one Pareto-tagged figure, before its text-X curve is dropped below

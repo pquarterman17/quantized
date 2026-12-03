@@ -86,6 +86,8 @@ export function resolveAxisTitleCodes(title: string, figure: OriginFigure, datas
   const out = title
     .replace(AUTO_CODE, (raw, axis: string, option: string | undefined) => {
       if (!first || !ds) return raw;
+      // a plot with no X column and no sampling interval: Origin's own automatic title (COM, exported picture)
+      if (axis === "X" && first.xRows && first.xStart === undefined && !option) return "Row Numbers";
       const col = columnText(ds, axis === "X" ? (first.x ?? "") : first.y);
       return (col && substitute(col, option)) ?? raw;
     })

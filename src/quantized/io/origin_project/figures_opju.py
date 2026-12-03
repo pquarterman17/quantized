@@ -147,6 +147,7 @@ from quantized.io.origin_project.opju_axis_specimen_form import (
     parse_hybrid_record,
 )
 from quantized.io.origin_project.opju_curve_sheets import without_captions
+from quantized.io.origin_project.opju_curve_window import row_range_field
 from quantized.io.origin_project.opju_curves import (
     allocated_columns_from_bytes,
     book_columns_from_bytes,
@@ -290,8 +291,11 @@ def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]
     return {"tick_label_divide": d} if d else {}
 
 
-def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
+def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
     """Every decodable graph layer in a CPYUA project as a plot-state snapshot.
+
+    ``row_windows`` (the import passes it) keeps a curve Origin plots rows i to j of when one
+    ``row_range`` gives every curve of its layer its points (``opju_curve_window``).
 
     Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
     dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
@@ -410,12 +414,16 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
         shapes, shapes_refused = drawn_shapes(b, anchor, window_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
+        win: list[tuple[int, int]] = []  # the layer's one row window (F-480)
         if legacy:
             curves = extract_curves(
                 b, anchor, window_end, book_columns, books_meta, book_counts_all
             )
         else:
-            curves = extract_curves_by_id(b, anchor, window_end, table, off_sheet, omitted, gates)
+            curves = extract_curves_by_id(
+                b, anchor, window_end, table, off_sheet, omitted, gates,
+                win if row_windows else None,
+            )
         figures.append(
             {
                 "name": name,
@@ -487,6 +495,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                     pages[page_idx] if is_graph_page and not legacy else None,
                 ),
                 **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
+                **row_range_field(win),
             }
         )
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
