@@ -1,0 +1,24 @@
+{
+  "*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "layer_geometry",
+      "reason": "the layer's frame and its page size now both decode where one of them was refused (ledger F-370, F-371): a page was refused its size because one layer's frame lay outside it (a layer dragged off the page has a negative edge, read as unsigned it lay far right; or a layer stands partly off the page). The page sizes are Origin's page.width / page.height on every page that decodes (1,952 right, 0 wrong over the 2,330-page read-back, 1,947 before) and every decoded frame equals Origin's layer.left / .top / .width / .height (2,577 layers of unit 1, 3 and 4, 0 wrong, 8 with a negative edge: all 8 of Origin's). The only change is the removal of layer_geometry from those layers' omissions; figures, curves, axes and bindings are unchanged (3,990 figures, 10,134 curves before and after)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "off_page_layer",
+      "reason": "a layer that lies wholly outside its page now says so (F-370): SOP_meas Graph54 layers 13 and 14 and PALS Graph4 layers 1 to 3 have frames with a negative edge that equal Origin's layer.left / .top / .width / .height (COM read-back), and Origin's page.width / page.height put each wholly outside the page, where its author parked it. Origin shows and prints nothing of such a layer; the Library keeps it as its own row and opens it alone. The omission replaces layer_geometry on exactly those 5 layers; no other omission changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "layer_geometry",
+      "reason": "as the fidelity entry: the project-level omission list drops layer_geometry once every graph page of the project has a decoded size and frame (F-370, F-371); no other omission changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "off_page_layer",
+      "reason": "as the fidelity entry: a project holding a layer wholly off its page (PALS_10_585_v2 Graph4, SOP_meas Graph54) lists off_page_layer; no other omission changes"
+    }
+  ]
+}
