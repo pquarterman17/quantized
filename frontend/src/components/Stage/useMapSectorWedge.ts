@@ -33,6 +33,7 @@ import { useApp } from "../../store/useApp";
 import type { MapSectorState } from "../../store/rois";
 import { DEFAULT_MAP_SECTOR, effectivePhiBounds, polarBranch, sectorDefaultsFor, sectorPreviewFor } from "../workshops/roicuts/useRoiCuts";
 import type { WedgeMode } from "./MapToolbar";
+import { mapExtent } from "./mapPageDraw";
 import { plotRect } from "./mapRender";
 import { mapCutCommit, useCutLanding } from "./useCutLanding";
 import { pxToData } from "./useMapRoi";
@@ -69,7 +70,8 @@ function polarColsFor(ds: DataStruct): PolarCols | null {
  *  makes the polar hit-test valid). */
 function qPxScale(payload: MapPayload, w: number, h: number): number {
   const rect = plotRect(payload, w, h);
-  const xSpan = Math.abs(payload.xAxis[payload.xAxis.length - 1]! - payload.xAxis[0]!);
+  const e = mapExtent(payload);
+  const xSpan = Math.abs(e.xmax - e.xmin);
   return xSpan > 0 ? rect.w / xSpan : 1;
 }
 

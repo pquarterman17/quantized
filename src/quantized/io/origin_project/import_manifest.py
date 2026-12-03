@@ -44,6 +44,7 @@ from quantized.io.origin_project.opju_graph_pages import (
 )
 from quantized.io.origin_project.opju_hist_cumulative import pair_histogram_cumulative
 from quantized.io.origin_project.opju_layer_kind import apply_layer_kinds
+from quantized.io.origin_project.opju_map_colorbar import mark_colorbars
 from quantized.io.origin_project.opju_map_plots import bind_map_books
 from quantized.io.origin_project.opju_marginal import apply_marginal
 from quantized.io.origin_project.opju_marginal_bins import apply_marginal_bins
@@ -126,6 +127,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_pareto_colors(raw_figs, raw)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
+            # a heatmap page's second layer, when it is the scale's colour bar (opju_map_colorbar)
+            raw_figs = mark_colorbars(raw_figs, books)
             # an error-bar plot's bars drawn on the curve it decorates, if proven
             raw_figs = attach_error_bars(raw_figs, books)
             # a filtered book's curves: drawn with the rows its proven filter keeps

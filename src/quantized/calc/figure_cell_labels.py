@@ -44,6 +44,10 @@ def check_cell_labels(spec: Mapping[str, Any] | None) -> None:
             raise ValueError("native cell values must be (len(y_axis), len(x_axis))")
 
 
+def _step(axis: NDArray[np.float64]) -> float:
+    return abs(float(axis[-1] - axis[0])) / max(1, axis.size - 1)
+
+
 def draw_cell_labels(
     fig: Any,
     ax: Any,
@@ -82,9 +86,10 @@ def draw_cell_labels(
     fig.canvas.draw()
     box = ax.get_window_extent()
     pt = 72.0 / fig.dpi
-    cell_w = box.width * pt / max(1, x.size - 1)
-    cell_h = box.height * pt / max(1, y.size - 1)
     xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    # one grid step as a share of the frame: 1 / (n - 1) with the data's own ends, less in a page's
+    cell_w = box.width * pt * _step(x) / abs(xlim[1] - xlim[0])
+    cell_h = box.height * pt * _step(y) / abs(ylim[1] - ylim[0])
     cmap, norm = mappable.get_cmap(), mappable.norm
     for j in range(y.size):
         for i in range(x.size):
@@ -122,7 +127,7 @@ def _draw_native(
         native["x_axis"], native["y_axis"], values, (*xlim, *ylim),
         (box.width * pt, box.height * pt),
         str(spec.get("format", "general")), int(spec.get("precision", DEFAULT_PRECISION)),
-        font_size,
+        font_size, bool(spec.get("outer")),
     )
     cmap, norm = mappable.get_cmap(), mappable.norm
     for s in spots:

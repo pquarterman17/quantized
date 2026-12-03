@@ -78,12 +78,18 @@ def cell_label_fits(cell_w: float, cell_h: float, text: str, font_size: float) -
     return cell_w >= need_w and cell_h >= font_size * _LINE_EM
 
 
-def _cell_bounds(axis: Sequence[float], k: int, lo: float, hi: float) -> tuple[float, float]:
+def _cell_bounds(
+    axis: Sequence[float], k: int, lo: float, hi: float, outer: bool = False
+) -> tuple[float, float]:
     """The part of cell ``k`` (centred on ``axis[k]``, edges halfway to its
     neighbours) that lies inside the frame ``[lo, hi]``: the first and last
-    cells are cut in half by the frame, exactly as the heatmap draws them."""
-    left = (axis[k - 1] + axis[k]) / 2 if k > 0 else axis[0]
-    right = (axis[k] + axis[k + 1]) / 2 if k < len(axis) - 1 else axis[-1]
+    cells are cut in half by the frame, exactly as the heatmap draws them.
+    ``outer``: an imported page's frame reaches the end cells' OUTER edges, so
+    they are as wide as their inner neighbour and whole."""
+    n = len(axis)
+    half = 0.5 if outer else 0.0
+    left = (axis[k - 1] + axis[k]) / 2 if k > 0 else axis[0] - (axis[1] - axis[0]) * half
+    right = (axis[k] + axis[k + 1]) / 2 if k < n - 1 else axis[-1] + (axis[-1] - axis[-2]) * half
     return max(min(lo, hi), left), min(max(lo, hi), right)
 
 
@@ -96,6 +102,7 @@ def native_cell_spots(
     fmt: str = "general",
     precision: int = DEFAULT_PRECISION,
     font: float = 10.0,
+    outer: bool = False,
 ) -> list[dict[str, Any]]:
     """The labels for the MEASURED cells of a map: one per finite value of the
     ``(ny, nx)`` native lattice ``values`` over the ascending axes ``x`` / ``y``,
@@ -109,20 +116,21 @@ def native_cell_spots(
     not fit it (:func:`cell_label_fits`). Each spot is ``{i, j, text, x, y}`` with
     ``(x, y)`` in data units and the text of the RAW value. The screen
     (``lib/cellLabelsNative.ts``) applies the same rules, pinned by
-    ``tests/fixtures/wire/annotation_measures.json`` (``cell_native``)."""
+    ``tests/fixtures/wire/annotation_measures.json`` (``cell_native``). ``outer``: the frame
+    is an imported page's, reaching the end cells' outer edges (:func:`_cell_bounds`)."""
     x0, x1, y0, y1 = frame
     span_x, span_y = abs(x1 - x0), abs(y1 - y0)
     if len(x) < 2 or len(y) < 2 or span_x == 0 or span_y == 0:
         return []
     spots: list[dict[str, Any]] = []
     for j in range(len(y)):
-        bottom, top = _cell_bounds(y, j, y0, y1)
+        bottom, top = _cell_bounds(y, j, y0, y1, outer)
         cell_h = size[1] * (top - bottom) / span_y
         for i in range(len(x)):
             v = values[j][i]
             if v is None or not math.isfinite(v):
                 continue
-            left, right = _cell_bounds(x, i, x0, x1)
+            left, right = _cell_bounds(x, i, x0, x1, outer)
             text = format_cell_value(float(v), fmt, precision)
             if not cell_label_fits(size[0] * (right - left) / span_x, cell_h, text, font):
                 continue

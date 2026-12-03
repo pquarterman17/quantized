@@ -43,6 +43,7 @@ import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/pl
 import type { Dataset } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { applyMapPage } from "./originApplyMapPage";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
@@ -122,6 +123,9 @@ export function runOriginFigureApply(
 ): void {
   // Past every preflight: the apply happens now, as ONE undo step (the
   // wrapper below folds a new window's and a new overlay's own entries in).
+  // A heat-map page is one window, the map (originApplyMapPage.ts): none of the XY stage below applies to it, and
+  // its undo step is the map window's own, so it records none before that.
+  if (applyMapPage(set, get, entry, libs, label)) return;
   get().recordHistory(label);
   // Item 9: open a NEW window for this figure instead of overwriting the
   // focused one. Creating (bound to the figure's dataset) then focusing
