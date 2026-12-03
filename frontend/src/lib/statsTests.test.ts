@@ -131,7 +131,7 @@ describe("buildTestRequest", () => {
         id: "dunnett",
         body: { groups: [[1.5, 2.5, 2.0], [4.5, 3.0, 6.5]], control: 0, alpha: 0.05, alternative: "two-sided" },
       },
-      labels: ["lot = L1", "lot = L2"],
+      labels: ["L1", "L2"],
     });
   });
 

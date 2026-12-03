@@ -47,7 +47,7 @@ COLORS = ["#7c5cff", "#e8a33d", "#8a8a96"]
 LABELS = ["site", "grp", "value", "before", "after"]
 LEVELS = {"site": ["S1", "S2"], "grp": ["A", "B"]}
 EXCLUDED = [39]
-GRP = ["grp = A", "grp = B"]
+GRP = ["A", "B"]
 TOL = 0.5
 
 
@@ -120,7 +120,7 @@ SPECS: dict[str, tuple[str, Any, dict[str, Any]]] = {
                         {"x_label": "mean of value", "filename": "lollipop_value"}),
     "stackPercent": ("histogram", _percent, {"bins": "sturges", "x_label": "value",
                                              "y_label": "percent",
-                                             "filename": "histogram_grp = A_grp = B"}),
+                                             "filename": "histogram_A_B"}),
 }
 FACET_SPECS: dict[str, tuple[str, Any, dict[str, Any]]] = {
     "facet" + n[0].upper() + n[1:]: (k, b, {**x, "filename": x["filename"] + "_faceted"})

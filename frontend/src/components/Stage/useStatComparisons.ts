@@ -77,6 +77,16 @@ export function groupsRefusal(groups: readonly GroupSpec[]): string | null {
 }
 
 /** Run the test and return the drawn-independent result, or `{ error }`. */
+/** The plotted group a saved Dunnett control names: its label, or - for a workspace saved when a group read "col = level" - the
+ *  level text after the column name, when exactly one group has it. */
+function controlIndex(groups: readonly GroupSpec[], control: string): number {
+  const exact = groups.findIndex((g) => g.label === control);
+  const cut = control.indexOf(" = ");
+  if (exact >= 0 || cut < 0) return exact;
+  const hits = groups.flatMap((g, i) => (g.label === control.slice(cut + 3) ? [i] : []));
+  return hits.length === 1 ? hits[0] : -1;
+}
+
 export async function runComparisons(
   groups: readonly GroupSpec[], marks: ResolvedStatMarks, signal?: { cancelled: boolean },
 ): Promise<StatComparisonsResult | { error: string }> {
@@ -88,7 +98,7 @@ export async function runComparisons(
     const r = (await statsTukey(values, COMPARE_ALPHA)) as { pairs?: { i: number; j: number; p: number }[] };
     pairs = (r.pairs ?? []).map((q) => ({ a: q.i, b: q.j, p: q.p }));
   } else {
-    const at = marks.compareControl === null ? 0 : groups.findIndex((g) => g.label === marks.compareControl);
+    const at = marks.compareControl === null ? 0 : controlIndex(groups, marks.compareControl);
     if (at < 0) return { error: `Dunnett control "${marks.compareControl}" is not a plotted group` };
     control = groups[at].label;
     const r = await statsDunnett({ groups: values, control: at, alpha: COMPARE_ALPHA, alternative: "two-sided" });

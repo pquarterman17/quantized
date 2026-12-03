@@ -56,6 +56,10 @@ export const columnDisplayName = (data: DataStruct, col: number): string =>
  *  Using the narrower accessor made Stat Stage print "batch = 0" for the same
  *  column Data Filter and Tabulate label "Reference".
  *
+ *  THE NAME OF A GROUP is its level TEXT, alone: the author's "0-10 cm", not "A = 0-10 cm" (`groupLevelNames`); the
+ *  column is named once, by the axis title (`groupLabel`). A level that is only a number keeps `column = value`, and a
+ *  nested axis names both factors (`nestedLabel`).
+ *
  *  Resolves the whole level set in ONE call rather than per group: the Origin
  *  text-column source scans the column to prove it covers every level, so
  *  per-level resolution would re-walk it once per group. */
@@ -63,10 +67,12 @@ const categoryGroupLabels = (
   data: DataStruct,
   byCol: number,
   levels: readonly number[],
-): string[] => {
-  const byLabel = columnDisplayName(data, byCol);
-  return resolveCategoryLabels(data, byCol, levels).map((text) => `${byLabel} = ${text}`);
-};
+): string[] => groupLevelNames(data, byCol, levels);
+
+/** The names of `byCol`'s `levels` as a group is called: the level's TEXT alone (the level table, an Origin text column, else
+ *  the number formatted), as a bar chart's categories have always read. The column is named once, by the axis title. */
+export const groupLevelNames = (data: DataStruct, byCol: number, levels: readonly number[]): string[] =>
+  resolveCategoryLabels(data, byCol, levels);
 
 /** Columns mode: each picked column (-1 = x, 0.. = channels) is one group. */
 export function groupsFromColumns(data: DataStruct, cols: readonly number[]): GroupSpec[] {
@@ -153,7 +159,7 @@ export function groupsByNestedCategory(
 }
 
 /** `lot = 1 / wafer = 3` — the single-factor convention
- *  (`categoryGroupLabels`' `"{column} = {level}"`) applied to both factors and
+ *  (the form a flat group had before it took its level's text) applied to both factors and
  *  joined, so a nested tick reads the same way a flat one does and names both
  *  columns. Deliberately NOT just `"1 / 3"`: a nested box axis is the one place
  *  a bare code is most ambiguous, since the same B code under two A levels is a

@@ -114,10 +114,10 @@ describe("Stat Stage missing levels — screen and export describe the same axis
         "4 rows dropped (2 non-finite, 2 excluded/filtered)",
     );
     expect(result.current.groupNotice?.detail.split("\n")).toEqual([
-      "small groups: grp = B: n=2",
-      "grp = C: n=0 (never occurs)",
-      "grp = D: n=0, 2 non-finite",
-      "grp = E: n=0, 2 excluded/filtered",
+      "small groups: B: n=2",
+      "C: n=0 (never occurs)",
+      "D: n=0, 2 non-finite",
+      "E: n=0, 2 excluded/filtered",
     ]);
   });
 
@@ -138,8 +138,8 @@ describe("Stat Stage missing levels — screen and export describe the same axis
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     const draw = result.current.draw;
     if (draw?.mode !== "box") throw new Error("expected a box draw");
-    expect(draw.slots?.map((s) => s.label)).toEqual(["grp = A", "grp = B"]);
-    expect(spec.labels).toEqual(["grp = A", "grp = B"]);
+    expect(draw.slots?.map((s) => s.label)).toEqual(["A", "B"]);
+    expect(spec.labels).toEqual(["A", "B"]);
     expect(spec.show_n).toBe(false);
     // The caveat is about the plotted groups, so it survives hiding the empties.
     expect(spec.caveat).toContain("unbalanced groups (n 2-12)");
@@ -215,12 +215,12 @@ describe("Stat Stage missing levels — review round 2", () => {
     const draw = result.current.draw;
     if (draw?.mode !== "box" || !draw.slots) throw new Error("expected a slotted box draw");
     // Screen: C is hidden, and B carries the gap it left.
-    expect(draw.slots.map((s) => [s.label, s.gapBefore === true])).toEqual([["grp = A", false], ["grp = B", true]]);
+    expect(draw.slots.map((s) => [s.label, s.gapBefore === true])).toEqual([["A", false], ["B", true]]);
     await act(async () => {
       await result.current.exportFigure("svg");
     });
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
-    expect(spec.labels).toEqual(["grp = A", "grp = B"]);
+    expect(spec.labels).toEqual(["A", "B"]);
     // Export: the same break, where the backend's connect_segments reads it.
     expect(spec.connect_breaks).toEqual(draw.slots.map((s) => s.gapBefore === true));
   });
@@ -245,7 +245,7 @@ describe("Stat Stage missing levels — review round 2", () => {
     // The previous grouping's draw is still on screen — undecorated, with no
     // notice claiming anything about the new column's levels.
     const d = result.current.draw;
-    expect(d?.mode === "box" && d.boxes.map((b) => b.label)).toEqual(["grp = A", "grp = B"]);
+    expect(d?.mode === "box" && d.boxes.map((b) => b.label)).toEqual(["A", "B"]);
     expect(d?.mode === "box" && d.slots).toBeFalsy();
     expect(result.current.groupNotice).toBeNull();
   });
@@ -287,7 +287,7 @@ describe("review finding 1: violin's raw-point groups are relabeled like box/str
   const slot = (label: string, n: number): AxisSlot => (
     { label, group: null, n, nonFinite: 0, excluded: 0, absent: false }
   );
-  const axis: GroupAxis = { slots: [slot("grp = Alpha", 2), slot("grp = Beta", 2)], hiddenAbsent: 0, unassigned: 0 };
+  const axis: GroupAxis = { slots: [slot("Alpha", 2), slot("Beta", 2)], hiddenAbsent: 0, unassigned: 0 };
   const draw: StatDrawData = {
     mode: "violin",
     violins: [
@@ -307,7 +307,7 @@ describe("review finding 1: violin's raw-point groups are relabeled like box/str
     expect(aligned).not.toBeNull();
     if (decorated.mode !== "violin") throw new Error("expected a violin draw");
     // The group glyphs (`violins`) got the axis's ONE label resolution...
-    expect(decorated.violins.map((v) => v.label)).toEqual(["grp = Alpha", "grp = Beta"]);
+    expect(decorated.violins.map((v) => v.label)).toEqual(["Alpha", "Beta"]);
     // ...and BEFORE this fix, `points` kept the raw pre-axis label ("A"/"B"),
     // so the canvas's jitter (`deterministicJitter(rowIndex, group.label)`,
     // statRenderBox.ts) hashed a different category string than the export's

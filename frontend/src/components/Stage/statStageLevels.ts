@@ -108,7 +108,7 @@ export function levelAxes(p: LevelsInput): LevelAxes | null {
   const full = p.active.data;
   const plan = planGroupAxis(
     full, p.groupCol, bar ? null : p.group2Col,
-    bar ? p.barValueChannels : p.plotted.length ? p.plotted : [p.valueCol], !bar,
+    bar ? p.barValueChannels : p.plotted.length ? p.plotted : [p.valueCol],
   );
   const valueCols = bar ? p.barValueChannels : [p.valueCol];
   const flatRows: number[][] = [];
