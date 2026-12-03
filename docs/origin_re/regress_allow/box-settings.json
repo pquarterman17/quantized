@@ -1,0 +1,14 @@
+{
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "Graph124 is the one corpus page whose box layer is read (opju_stat_box_settings) AND proven to draw whiskers at another rule than 1.5 x IQR: WhiskerRange 4 (standard deviation) with coefficient 1, the 4 plots of that layer, read back by COM (box_settings_oracle: Histogram/BoxChart/WhiskerRange 4, WhiskerCoeff 1) and equal to the decoder's read (box_settings_judge: whisker ok, coefficient ok, 0 wrong). The app draws 1.5 x IQR whiskers there, so the page now says so (ledger F-600, F-604). Curves, bindings, axes and every other fidelity field are unchanged: this is the only difference."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "The project-level list of the one change above (Graph124 of the same project): the code is added to the union of the figures' omissions, nothing else in it changes."
+    }
+  ]
+}
