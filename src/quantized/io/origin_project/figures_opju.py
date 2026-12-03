@@ -153,6 +153,7 @@ from quantized.io.origin_project.opju_curves import (
     book_metadata_from_bytes,
     extract_curves,
 )
+from quantized.io.origin_project.opju_drawn_shapes import REFUSED_KEY, SHAPES_KEY, drawn_shapes
 from quantized.io.origin_project.opju_figure_curves import (
     column_id_table,
     extract_curves_by_id,
@@ -405,6 +406,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
+        shapes, shapes_refused = drawn_shapes(b, anchor, text_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
             curves = extract_curves(
@@ -448,6 +450,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                     text_end,
                     (routed.x_title, routed.y_title, routed.y2_title) if routed else None,
                 ),
+                **({SHAPES_KEY: shapes} if shapes else {}),
+                **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
                 "legend_labels": without_captions(  # one caption per KEPT curve
                     routed.legend_labels if routed else [], {i for i, _ in omitted}
                 ),
