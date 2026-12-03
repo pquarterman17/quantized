@@ -10,5 +10,17 @@
       "contains": "box_whisker_rule_differs",
       "reason": "The project-level list of the one change above (Graph124 of the same project): the code is added to the union of the figures' omissions, nothing else in it changes."
     }
+  ],
+  "public:2021555811-hub_UAV-Soil-Moisture-Systematic-Review/origin/soil deep.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "Graph1 (3 plots, one layer) is read from its _BCO2 block (opju_box_options) and proven to draw whiskers at the standard deviation (WhiskerRange 4, coefficient 1.5), COM read-back Histogram/BoxChart/WhiskerRange 4 and equal to the decoder on all 670 corpus plots (box_settings_judge: 0 different); the app draws 1.5 x IQR there, so the page now says so (ledger F-600 to F-602, F-604). Curves, bindings, axes and every other fidelity field are unchanged."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "The project-level list of the one change above (Graph1 of soil deep): the code joins the union of the figures' omissions, nothing else in it changes."
+    }
   ]
 }
