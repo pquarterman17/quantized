@@ -263,8 +263,9 @@ def test_synthetic_opju_positioned_text_object_emits_mark() -> None:
     routed = routed_figure_text(b, 0, len(b), axes=(-6.0, 6.0, -0.05, 0.45))
     assert routed is not None
     assert routed.annotation_marks == [
-        {"text": "Field applied in-plane\nT = 1.3 K", "x": 0.0, "y": 0.325}
+        {"text": "Field applied in-plane\nT = 1.3 K", "x": 0.0, "y": 0.325, "font": 22}
     ]
+    # + the record's own font, in points of the page (F-471)
     # the flat annotations list still splits per line, exactly as before
     assert routed.annotations == ["Field applied in-plane", "T = 1.3 K"]
 

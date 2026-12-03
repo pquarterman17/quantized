@@ -18,12 +18,15 @@ Pure layer: mapping in, matplotlib text out.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
 
 __all__ = ["draw_page_labels", "page_label_xy"]
+
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def page_label_xy(rect: Sequence[float], u: float, v: float) -> tuple[float, float]:
@@ -34,11 +37,20 @@ def page_label_xy(rect: Sequence[float], u: float, v: float) -> tuple[float, flo
 
 
 def draw_page_labels(
-    fig: Any, ax: Any, rect: Sequence[float], labels: Sequence[Mapping[str, Any]] | None
+    fig: Any,
+    ax: Any,
+    rect: Sequence[float],
+    labels: Sequence[Mapping[str, Any]] | None,
+    f: float | None = None,
 ) -> None:
-    """Draw each label of one panel (``rect`` its page-normalised frame, top-left origin)."""
-    size = float(ax.xaxis.label.get_fontsize())
+    """Draw each label of one panel (``rect`` its page-normalised frame, top-left origin). On an
+    Origin page (``f`` the page scale, ``calc.figure_page_scale``) a label that states its size
+    ``pt`` in points of Origin's page is drawn at ``pt * f`` and in its own ``color``."""
+    base = float(ax.xaxis.label.get_fontsize())
     for label in labels or ():
+        pt = label.get("pt")
+        size = float(pt) * f if f is not None and isinstance(pt, (int, float)) and pt > 0 else base
+        colour = label.get("color")
         u, v = float(label["u"]), float(label["v"])
         text = str(label.get("text", ""))
         if not (math.isfinite(u) and math.isfinite(v)) or not text.strip():
@@ -51,5 +63,6 @@ def draw_page_labels(
             ha="left",
             va="top",
             fontsize=size,
+            **({"color": colour} if isinstance(colour, str) and _HEX.fullmatch(colour) else {}),
             gid="page_label",
         )

@@ -694,6 +694,7 @@ describe("forward compatibility with v0.34.0", () => {
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       symbolGap: 3, lineFront: true, doubleLine: 2, markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
+      originPt: { width: 1.5, markerSize: 7 }, // F-472
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -763,7 +764,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Annotation.corner", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Workspace.windowPages"]);
+    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -884,11 +885,11 @@ function classify(path: string): string | null {
 const FULL_FRAME: Required<NonNullable<Annotation["frame"]>> = { fill: "#fff", stroke: "#000", opacity: 0.5, pad: 3 };
 function populate(ws: LoadedWorkspace): void {
   const annotation: Required<Annotation> = {
-    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false, corner: true,
+    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false, corner: true, look: { pt: 18, color: "#ff0000" },
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2,
   };
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",

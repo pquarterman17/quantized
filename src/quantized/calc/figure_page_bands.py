@@ -284,12 +284,14 @@ def scale_axes(
     x: tuple[int, int | None],
     y: tuple[int, int | None],
     frame_px: tuple[float, float],
+    markers: bool = True,
 ) -> None:
     """Shrink one panel's texts and markers: ``s`` for the page scale, the panel's own size for the
-    markers. ``x`` and ``y`` are what each axis drops (``DROP_*`` bits) and the most characters its
+    markers (``markers`` False leaves them: an Origin page keeps its marker sizes). ``x`` and ``y``
+    are what each axis drops (``DROP_*`` bits) and the most characters its
     title may keep (None = all of it)."""
     m = marker_scale(*frame_px) * (s if s < 1.0 else 1.0)
-    if m < 1.0:
+    if markers and m < 1.0:
         for line in ax.get_lines():
             if line.get_marker() not in (None, "None", "", " "):
                 line.set_markersize(max(2.0, line.get_markersize() * m))
@@ -360,18 +362,24 @@ def _measure(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[
 
 
 def scale_page_axes(
-    ax: Any, plan: BandPlan | None, idx: int, page_rect: Rect | None, w_in: float, h_in: float
+    ax: Any,
+    plan: BandPlan | None,
+    idx: int,
+    page_rect: Rect | None,
+    w_in: float,
+    h_in: float,
+    markers: bool = True,
 ) -> None:
     """:func:`scale_axes` for panel ``idx`` of a free-placement page (``plan`` None = no band
     scale)."""
     assert page_rect is not None
     frame_px = (page_rect[2] * w_in * _PX_PER_IN, page_rect[3] * h_in * _PX_PER_IN)
     if plan is None:
-        scale_axes(ax, 1.0, (0, None), (0, None), frame_px)
+        scale_axes(ax, 1.0, (0, None), (0, None), frame_px, markers)
     else:
         x = (plan.x_drop[idx], plan.x_chars[idx])
         y = (plan.y_drop[idx], plan.y_chars[idx])
-        scale_axes(ax, plan.scale, x, y, frame_px)
+        scale_axes(ax, plan.scale, x, y, frame_px, markers)
 
 
 def settle_page_figure(

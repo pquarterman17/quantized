@@ -376,6 +376,7 @@ export function annotationPlugin(
           const layout = annotationLayout(u, a, font);
           if (!layout) continue;
           const { px, py, tx, ty, align } = layout;
+          const ink = typeof a.look?.color === "string" ? a.look.color : color; // an imported note's own colour (F-471)
           // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
           // anchor is tested in CANVAS pixels (the view's transform is its own inverse, `canvasToView`), never against the
           // canvas's width, which culled an anchor near the top of a tall canvas early.
@@ -404,13 +405,14 @@ export function annotationPlugin(
                 // labels. Wrapped in its own save/restore: drawRich mutates
                 // fillStyle/textAlign/textBaseline/font on the SHARED canvas
                 // context, which would leak into the next fillText call.
-                const richFont = annotationRichFont(font, a.size);
+                const richFont = annotationRichFont(font, layout.size ?? a.size);
                 const drawX = align === "right" ? tx - row.width : tx;
                 ctx.save();
-                drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, color);
+                drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, ink);
                 ctx.restore();
               } else {
-                ctx.font = annotationFont(font, a.size);
+                ctx.font = annotationFont(font, layout.size ?? a.size);
+                ctx.fillStyle = ink;
                 ctx.textAlign = align;
                 ctx.fillText(row.text, tx, lineY);
               }

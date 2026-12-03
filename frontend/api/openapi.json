@@ -9209,6 +9209,16 @@
             "title": "Link Y",
             "type": "boolean"
           },
+          "origin_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginPageSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "panels": {
             "items": {
               "$ref": "#/components/schemas/PagePanelSpec"
@@ -17166,6 +17176,29 @@
         "title": "OriginGraphSpec",
         "type": "object"
       },
+      "OriginPageSpec": {
+        "description": "The extent of an imported Origin page this export reproduces (calc.figure_page_scale): its\nwidth in inches on Origin's page and its share of the export's width (1 = the whole page).",
+        "properties": {
+          "ref_frac": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Ref Frac",
+            "type": "number"
+          },
+          "ref_width_in": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Ref Width In",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ref_width_in"
+        ],
+        "title": "OriginPageSpec",
+        "type": "object"
+      },
       "OriginRequest": {
         "properties": {
           "dataset": {
@@ -17347,6 +17380,28 @@
       },
       "PageLabelSpec": {
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "pt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pt"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -17398,6 +17453,20 @@
               }
             ],
             "title": "Label"
+          },
+          "origin_text": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Text"
           },
           "page_labels": {
             "default": [],

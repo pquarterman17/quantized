@@ -167,6 +167,7 @@ from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_text_frames import with_framed_text
+from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 
 __all__ = ["extract_figures_opju"]
@@ -459,6 +460,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
                 "legend_pos": routed.legend_pos if routed else None,
+                **layer_text_pt(b, p, text_end),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
                 "frame": (

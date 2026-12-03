@@ -83,6 +83,7 @@ def assign_page_notes(figures: list[dict[str, Any]]) -> None:
             i, u, v = pinned
             panels[i].setdefault("page_notes", []).append(
                 {"text": c["text"], "u": round(u, 6), "v": round(v, 6)}
+                | {k: c[k] for k in ("font", "color") if k in c}
             )
     for f in figures:
         f.pop("_page_cands", None)

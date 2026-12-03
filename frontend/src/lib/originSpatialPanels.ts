@@ -87,6 +87,7 @@ export function resolveFigurePanels(
       hiddenChannels: sel.hiddenChannels,
       xStep: fig.x_step ?? null,
       yStep: fig.y_step ?? null,
+      ...(fig.text_pt ? { originText: fig.text_pt } : {}),
       // This layer's own tick-label "Divide by" (lib/originTickDivide).
       ...(originPanelFmt(fig) ? { fmt: originPanelFmt(fig) } : {}),
       // Each panel's OWN layer's marks, in that layer's own data coords —
@@ -113,7 +114,7 @@ export function resolveFigurePanels(
 /** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */
 function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
   const { name: _name, ...rest } = m;
-  return { id, ...rest, anchor: "data" };
+  return { id, ...rest, anchor: "data", ...(m.width ? { originWidth: m.width } : {}) };
 }
 
 /** A layer whose recorded curves all stay undrawn: no channel (fail closed). */
@@ -372,6 +373,7 @@ export function resolveSpatialPanels(
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
+      ...(page?.resx ? { originWidthIn: page.width / page.resx } : {}),
       ...(pageLabels.length ? { pageLabels } : {}),
     };
   });
