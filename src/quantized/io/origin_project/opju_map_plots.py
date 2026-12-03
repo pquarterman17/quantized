@@ -34,9 +34,10 @@ The figure gets ``map`` (``{"book", "kind"[, "x", "y", "z"]}``) or
 ``ternary`` (``{"book", "a", "b", "c"}``) only when that plot is the layer's
 ONLY token: a map with XY overlays, a second map, a matrix book with more
 than one matrix object, or a column on another sheet fails closed (the layer
-keeps what it had). Colour levels / palette are not decoded: such a figure
-carries ``map_scale_not_decoded`` (quantized draws its own colormap over the
-data's own Z range). A map plot type whose dataset does not resolve is never
+keeps what it had). A matrix map's colour scale (levels and colours) is read by ``opju_map_scale``
+into ``map_scale``; a map whose record holds no complete table carries
+``map_scale_not_decoded`` (quantized draws its own colormap over the data's own
+Z range). A map plot type whose dataset does not resolve is never
 drawn as an XY line: ``map_plot_not_decoded`` names it instead.
 """
 
@@ -51,10 +52,12 @@ from quantized.io.origin_project.curve_style_color import opju_style_record
 from quantized.io.origin_project.opju_column_fixed import record_prefix
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, column_id_records, token_id
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
+from quantized.io.origin_project.opju_map_scale import decode_map_scale
 from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 
 __all__ = [
     "MAP_NOT_DECODED",
+    "MAP_SCALE",
     "MAP_SCALE_NOT_DECODED",
     "MapIds",
     "bind_map_books",
@@ -66,6 +69,8 @@ MATRIX_KINDS = {105: "heatmap", 226: "contour", 220: "image"}
 XYZ_CONTOUR = 243
 _XY_TYPES = frozenset({200, 201, 202})  # a ternary layer's curves
 MAP_SCALE_NOT_DECODED = "map_scale_not_decoded"
+MAP_SCALE = "map_scale"
+_TOKEN_POS = "_token_pos"  # internal: the matrix plot's curve token, never returned
 MAP_NOT_DECODED = "map_plot_not_decoded"
 _TERNARY = ((re.compile(rb"(?i)ternary"), "ternary"),)
 _Z_CODE = 5
@@ -201,7 +206,8 @@ def layer_map(
         pt = rec[PLOT_TYPE_OFF] if rec is not None and len(rec) > PLOT_TYPE_OFF else None
         if pt in MATRIX_KINDS:
             if cid in ids.matrix:
-                found.append({"map": {"book": ids.matrix[cid], "kind": MATRIX_KINDS[pt]}})
+                spec = {"book": ids.matrix[cid], "kind": MATRIX_KINDS[pt]}
+                found.append({"map": spec, _TOKEN_POS: m.start()})
             else:
                 undecoded = True
         elif pt == XYZ_CONTOUR and page is not None and _is_ternary_page(b, page, cache):
@@ -229,6 +235,12 @@ def layer_map(
         else:
             plain += 1
     if len(found) == 1 and not plain and not undecoded:
+        pos = found[0].pop(_TOKEN_POS, None)
+        # a contour's level table is not proven to be this one: heatmaps only
+        heat = found[0].get("map", {}).get("kind") == "heatmap"
+        scale = decode_map_scale(b, pos) if pos is not None and heat else None
+        if scale is not None:  # the colour scale: its levels and colours (opju_map_scale, F-375)
+            return {**found[0], MAP_SCALE: scale}
         return {**found[0], MAP_SCALE_NOT_DECODED: True}
     if found or undecoded:
         return {MAP_NOT_DECODED: True}
@@ -255,6 +267,7 @@ def bind_map_books(figs: list[dict[str, Any]], books: Sequence[Any]) -> list[dic
         if kinds.get(str(spec.get("book"))) is want_matrix:
             out.append(fig)
             continue
-        rest = {k: v for k, v in fig.items() if k not in ("map", "ternary", MAP_SCALE_NOT_DECODED)}
+        gone = ("map", "ternary", MAP_SCALE, MAP_SCALE_NOT_DECODED)
+        rest = {k: v for k, v in fig.items() if k not in gone}
         out.append({**rest, MAP_NOT_DECODED: True})
     return out

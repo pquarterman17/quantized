@@ -172,6 +172,10 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.extend(("curve_bindings", "curve_order"))
     if fig.get("map") or fig.get("ternary"):  # opju_map_plots
         recovered.append("map_binding")
+    if fig.get("map_scale"):  # opju_map_scale: levels and colours
+        recovered.append("map_scale")
+    if fig.get("map_colorbar_of"):  # opju_map_colorbar: the layer is the bar of its page's map
+        recovered.append("map_colorbar")
     if fig.get("x_title") is not None or fig.get("y_title") is not None:
         recovered.append("axis_titles")
     if fig.get("legend_labels"):
