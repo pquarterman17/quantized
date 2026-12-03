@@ -4,12 +4,12 @@ A label Origin pins to the page ("(a)" above and left of a panel) arrives as ``{
 top-left corner as fractions of its OWN panel's frame (``u`` from the frame's left edge, ``v`` down
 from its top edge; negative above / left of it). The frame is the panel's plot area, so the corner
 is at ``frame.left + u * frame.width`` whatever the frame's size: the label stays beside its panel
-at any export size, as on the screen (``frontend/src/lib/pageLabels.ts``).
+at any export size, as on the screen (``frontend/src/lib/panelLayout.ts``).
 
 ``page_label_xy`` is the ONE position function. The screen's is the same arithmetic on pixels; both
 are pinned by ``tests/fixtures/wire/page_labels.json``, asserted by
-``tests/test_figure_page_labels.py`` and ``frontend/src/lib/pageLabels.test.ts``. The text is drawn
-on the figure, not on the axes, so it is never clipped and a label outside the plot area stays
+``tests/test_figure_page_labels.py`` and ``frontend/src/lib/panelLayout.pageLabels.test.ts``. The text is
+drawn on the figure, not on the axes, so it is never clipped and a label outside the plot area stays
 visible.
 
 Pure layer: mapping in, matplotlib text out.

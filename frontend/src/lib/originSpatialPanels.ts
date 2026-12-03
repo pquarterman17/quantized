@@ -24,8 +24,7 @@ import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./ori
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
-import { pageLabelsFor } from "./pageLabels";
-import { pageValidRects } from "./panelLayout";
+import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import type { Dataset, OriginFigure } from "./types";
 
 /** Per-layer dataset + channel selection + fixed axis state for a spatial

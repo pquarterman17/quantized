@@ -5,7 +5,7 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { editPageLabel } from "../../lib/pageLabelEdit";
-import { pageLabelXY, type FrameRect, type PageLabel } from "../../lib/pageLabels";
+import { pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 
 interface Props {

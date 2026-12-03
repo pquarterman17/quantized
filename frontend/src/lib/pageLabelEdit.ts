@@ -3,7 +3,7 @@
 // export sends). One undo step covers both, since the history snapshots the figure entries and the spatial composition.
 // Lazy: reached only from the stage's page text layer.
 import { spatialPanelsOf } from "./composition";
-import { pageLabelsFor } from "./pageLabels";
+import { pageLabelsFor } from "./panelLayout";
 import { useApp } from "../store/useApp";
 
 export type PageLabelPatch = { text?: string; u?: number; v?: number };

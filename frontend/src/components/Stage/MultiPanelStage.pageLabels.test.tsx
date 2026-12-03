@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
-import { pageLabelXY } from "../../lib/pageLabels";
+import { pageLabelXY } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 import { resolveSpatialPanels } from "../../lib/originSpatialPanels";
 import type { Dataset, OriginFigure } from "../../lib/types";

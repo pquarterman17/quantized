@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { spatialPanelsOf } from "./composition";
 import { editPageLabel } from "./pageLabelEdit";
-import { pageLabelsFor, pageLabelXY } from "./pageLabels";
+import { pageLabelsFor, pageLabelXY } from "./panelLayout";
 import type { SpatialPanel } from "./multipanel";
 import type { OriginFigureEntry } from "./originFigures";
 import { useApp } from "../store/useApp";

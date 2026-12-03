@@ -144,7 +144,7 @@ export interface SpatialPanel {
   pageAspect?: number;
   /** Origin page labels pinned to this panel (`lib/pageLabels`): drawn by the stage's page text layer and sent to the page
    *  export. Absent = none. */
-  pageLabels?: import("./pageLabels").PageLabel[];
+  pageLabels?: import("./panelLayout").PageLabel[];
 }
 
 /** The channels a spatial panel actually plots: its `yKeys` minus any
