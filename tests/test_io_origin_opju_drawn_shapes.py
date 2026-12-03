@@ -107,20 +107,8 @@ def _box_body(
     return bytes(e)
 
 
-def _obj(header: bytes, body: bytes, *, hidden: bool = False) -> bytes:
-    rect = b"\x88\x00\x2c\x00\x00" + bytes([0x10 if hidden else 0x20]) + b"\x01"
-    name = header[70 : header.index(b"\x00", 70)]
-    raw = bytes([0x8A, 1, 0x10, 0x83, len(name)]) + name  # the name as the raw scan sees it
-    return (
-        b"\x00" * 4
-        + rect
-        + b"\x00" * 6
-        + raw
-        + _block(header)
-        + b"\x01\x01\x01"
-        + _block(body)
-        + b"\x00" * 8
-    )
+def _obj(header: bytes, body: bytes) -> bytes:
+    return b"\x00" * 4 + _block(header) + b"\x01\x01\x01" + _block(body) + b"\x00" * 8
 
 
 def _line(name: str, xs, ys, attach: int = 2, **kw: Any) -> bytes:
@@ -362,9 +350,14 @@ def test_a_page_rect_goes_through_the_page() -> None:
 
 def test_a_hidden_object_and_a_repeated_name_and_no_axes_draw_nothing() -> None:
     one = _line("Line", (10.0, 60.0), (2.0, 8.0))
-    assert _read(
-        _obj(_header("Line", 0x22, 2), _line_body((10.0, 60.0), (2.0, 8.0)), hidden=True)
-    ) == ([], {})
+    for flag in (0x12, 0x32):  # bit 10 of byte 40 = hidden; 02 and 22 are shown
+        hidden = _obj(_header("Line", 0x22, flag), _line_body((10.0, 60.0), (2.0, 8.0)))
+        assert _read(hidden) == ([], {})
+    for flag in (0x02, 0x22):
+        shown = _obj(_header("Line", 0x22, flag), _line_body((10.0, 60.0), (2.0, 8.0)))
+        assert len(_read(shown)[0]) == 1
+    cover = _obj(_header("Rect", 0x31, 0x10), _box_body(0.0, 0.0, 1.0, 1.0, fill=0x14))
+    assert _read(cover) == ([], {})  # the gadget region that hid a whole plot (Mott_Schottky)
     assert _read(one, one) == ([], {"ambiguous": 2})
     assert _read(one, geometry=None) == ([], {"axes": 1})
     other = _line("Polyline", (10.0, 60.0), (2.0, 8.0))

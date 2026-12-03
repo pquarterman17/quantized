@@ -16,7 +16,8 @@ offset    field
 ========  ==================================================================================
 2         object type: 22 / 32 line or arrow, 21 / 31 rect or circle (23 is a bracket)
 3 5 7 9   Origin's page box left, top, right, bottom as i16 (wrapped for an object off the page)
-40 & 0f   ATTACH: 0 layer fractions, 1 page fractions, 2 data units
+40        low nibble = ATTACH: 0 layer fractions, 1 page fractions, 2 data units; bit 10 = HIDDEN
+          (the flag F-214 read from the packed bytes, COM-checked there on 2,271 titles)
 70        the name, NUL terminated
 107       u32 colour, the ``curve_style_color`` ocolor (01 00 00 00 palette 1, ef 00 00 01 RGB)
 111       u8, 60 / 68 / 70 / 90 on a filled box: the fill's transparency in percent
@@ -62,6 +63,7 @@ class ShapeObject(NamedTuple):
     name: str
     type: int  # header byte 2
     attach: int  # low nibble of header byte 40
+    hidden: bool  # bit 10 of the same byte (F-214, F-415)
     box: tuple[int, int, int, int]  # Origin's page box: left, top, right, bottom
     colour: int  # u32 at 107
     shade: int  # header byte 111 (60, 70, 90 on boxes: read as a percentage by nobody yet)
@@ -151,6 +153,7 @@ def shape_objects(b: bytes, start: int, end: int) -> list[ShapeObject]:
                     raw.decode("ascii"),
                     e[2],
                     e[40] & 0x0F,
+                    bool(e[40] & 0x10),
                     (left, top, right, bottom),
                     struct.unpack_from("<I", e, 107)[0],
                     e[111],

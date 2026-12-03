@@ -9,21 +9,24 @@ reason (``drawn_shapes_refused``), never drawn as something else:
   arrow has ONE head in the app: a head at the end is drawn as is, a head at the start is drawn
   with the two points swapped, a head at both ends is refused as ``double_head``, no head is a
   line, and a curved arrow (four points) is refused as ``curve``. The head's TYPE is not carried
-  (one filled head). - **Attach.** Data units pass through; layer fractions (attach 0, y from the
+  (one filled head).
+- **Attach.** Data units pass through; layer fractions (attach 0, y from the
   top) go through the layer's axes (a log axis in log10 space); page fractions (attach 1) go
-  through the page size and the layer's frame, and are refused as ``page`` without them. - **The
-  frame.** Origin draws an object unclipped, the plot clips at the frame. A line is cut to the
+  through the page size and the layer's frame, and are refused as ``page`` without them.
+- **The frame.** Origin draws an object unclipped, the plot clips at the frame. A line is cut to the
   frame, keeping its direction; an arrow whose HEAD lies outside it is refused (``head_outside``: a
   cut-off head is no arrow), one whose tail is outside is cut at the frame with the head intact; a
   rectangle is cut to the frame; an ellipse is drawn only whole (``ellipse_cut``); anything wholly
-  outside is refused as ``outside``. - **Style.** Colour (the header's ocolor), width (points) and
+  outside is refused as ``outside``.
+- **Style.** Colour (the header's ocolor), width (points) and
   dash (any line style but solid is drawn dashed: dotted and dashed are not told apart) are drawn.
   A rectangle or ellipse takes its fill colour (a clear colour when the file says none, as a
   shape's default fill is its stroke), its border width and colour, and the fill's transparency
   (header byte 111, a percentage). The app's one opacity covers the border too, so a translucent
-  fill with a border draws the border as translucent. - **Hidden objects** (the rectangle record's
-  hidden flag, F-214) are skipped; a name that occurs twice in the window is refused as
-  ``ambiguous``.
+  fill with a border draws the border as translucent.
+- **Hidden objects** (bit 10 of header byte 40, F-415) are skipped: the hidden yellow box of a
+  gadget covered the whole plot of ``Mott_Schottky`` ``Graph1`` and its data.
+- A name that occurs twice in the window is refused as ``ambiguous``.
 
 Pure library: bytes in, dicts out.
 """
@@ -41,7 +44,6 @@ from quantized.io.origin_project.opju_shape_records import (
     line_body,
     shape_objects,
 )
-from quantized.io.origin_project.opju_text_frames import _visible
 from quantized.io.origin_project.opju_text_marks import Geometry
 
 __all__ = ["REFUSED_KEY", "SHAPES_KEY", "drawn_shapes", "ocolor"]
@@ -266,7 +268,7 @@ def drawn_shapes(
     for o in objs:
         seen[o.name] = seen.get(o.name, 0) + 1
     for o in objs:
-        if not _shown(b, o):
+        if o.hidden:
             continue
         if seen[o.name] > 1:
             refuse("ambiguous")
@@ -287,10 +289,3 @@ def drawn_shapes(
         else:
             shapes.append(shape)
     return shapes, refused
-
-
-def _shown(b: bytes, obj: ShapeObject) -> bool:
-    """Whether the object is not hidden: the rectangle record before its raw name header."""
-    nm = obj.name.encode()
-    at = b.find(bytes([len(nm)]) + nm, max(0, obj.where - 40), obj.where + 200)
-    return at < 4 or _visible(b, at - 4)
