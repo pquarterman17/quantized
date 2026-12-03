@@ -50,6 +50,7 @@ import type { Dataset } from "./types";
  *  is possible. */
 export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promise<void>): Promise<void> {
   const panels = spatialPanelsOf(s().composition);
+  if (panels?.some((p) => p.stat)) return runExportSpatialPageCommand(s, { figure: true }); // says why it cannot, never the flat plot of one sheet
   return canExportSpatialPage(panels, s().pageSetup) || canExportFramedPage(panels)
     ? runExportSpatialPageCommand(s, { figure: true })
     : flat(s);
@@ -72,6 +73,12 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   // it needs the true page.
   const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
   const what = opts.figure ? "export figure" : "export page";
+  if (panels?.some((p) => p.stat)) {
+    const msg = `${what}: this page has a statistics panel (a violin layer), and the page export does not draw those yet: export that layer from its own full-page Statistics view`;
+    st.setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
   if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
     const msg = opts.figure
       ? "export figure: the page's panels have no decoded frame positions"

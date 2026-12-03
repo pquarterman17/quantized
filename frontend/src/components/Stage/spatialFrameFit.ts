@@ -28,6 +28,10 @@ import { placeSpatialPanel } from "./spatialPanelDiv";
 
 export type { Outsets };
 
+/** The bands a statistics panel (no uPlot: the Stat stage draws its own axes in the cell) keeps around its frame, in CSS px:
+ *  the canvas's own margins (`statRender` MARGIN, and a category axis's bottom band). */
+export const STAT_OUTSETS: Outsets = { l: 60, t: 20, r: 20, b: 64 };
+
 /** The axis bands around a panel's plot area, in CSS px. */
 export function plotOutsets(u: uPlot): Outsets {
   const bb = u.bbox;
@@ -56,7 +60,7 @@ export function placeFramedPanels(
   bg?: PlotBg,
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
-  const out = plots.map((u) => (u ? plotOutsets(u) : { l: 0, t: 0, r: 0, b: 0 }));
+  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? STAT_OUTSETS : { l: 0, t: 0, r: 0, b: 0 }));
   let placed = framedRects(w, h, panels, fit, pageSetup, out);
   if (!placed) return null;
   // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
@@ -72,7 +76,7 @@ export function placeFramedPanels(
   rects.forEach((rect, i) => {
     const div = divs[i];
     const u = plots[i];
-    if (!div || !u) return;
+    if (!div || (!u && !panels[i].stat)) return;
     const o = out[i];
     const outer = {
       left: rect.left + ml - o.l,
@@ -90,7 +94,7 @@ export function placeFramedPanels(
       const face = resolvePlotBg(bg).axesBg;
       div.style.background = `linear-gradient(${face}, ${face}) ${o.l}px ${o.t}px / ${rect.width}px ${rect.height}px no-repeat`;
     }
-    u.setSize({ width: outer.width, height: outer.height });
+    u?.setSize({ width: outer.width, height: outer.height });
   });
   // each plot area in HOST pixels: where the page text layer anchors a label to its panel (lib/pageLabels)
   return rects.map((r) => ({ left: r.left + ml, top: r.top + mt, width: r.width, height: r.height }));

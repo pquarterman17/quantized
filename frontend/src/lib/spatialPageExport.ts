@@ -303,7 +303,8 @@ export function canExportSpatialPage(
   panels: readonly SpatialPanel[] | null,
   pageSetup: PageSetup | null,
 ): boolean {
-  return !!panels && panels.length > 0 && !!pageSetup && pageValidRects(panels) !== null;
+  // a statistics panel has no page export yet: never a page with an empty frame
+  return !!panels && panels.length > 0 && !panels.some((p) => p.stat) && !!pageSetup && pageValidRects(panels) !== null;
 }
 
 /** Assemble a figure-page export request straight from the decoded spatial

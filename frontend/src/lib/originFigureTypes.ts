@@ -82,6 +82,9 @@ export interface OriginFigure {
   coordinates?: "polar"; map?: import("./originMapSpec").OriginMapSpec; ternary?: import("./originMapSpec").OriginTernarySpec; bar_layout?: "grouped" | "stacked" | "percent"; pie?: import("./originMapSpec").OriginPieSpec; // bar_layout: Origin's several column series side by side / stacked (to 100 %) per X, the Stat Stage bar chart (opju_bar_kinds.py)
   /** A heatmap's colour scale, its colour-bar layer (`map_colorbar_of`: the layer number of the map it is the bar of) and the
    *  bar's title (`map_colorbar_title`, on the map's layer); `opju_map_scale.py` / `opju_map_colorbar.py`. */
+  /** A violin layer of a multi-layer page (`opju_stat_layer.py`, F-560): the page draws it as a statistics panel. Its curves stay in
+   *  `curve_sheet_omitted`, so a reader without the panel draws the layer left out, as before. */
+  stat_layer?: { kind: "violin"; book: string; ys: string[] };
   map_scale?: import("./originMapSpec").OriginMapScale; map_colorbar_of?: number; map_colorbar_title?: string;
   annotations: string[];
   /** Positioned floating text (Origin Text objects) at DATA coordinates —

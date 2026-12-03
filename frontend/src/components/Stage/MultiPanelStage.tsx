@@ -99,6 +99,7 @@ import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
 const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
+const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -186,7 +187,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
-  const { hostRef, hostStyle, readout, tool, spatialLegends, pageText } = useMultiPanelStage({
+  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
@@ -244,6 +245,10 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
+      {statCells.map((c) => {
+        const sheet = datasets.find((d) => d.id === c.panel.datasetId);
+        return sheet ? createPortal(<StatPanelCell panel={c.panel} dataset={sheet} />, c.target, c.key) : null;
+      })}
       {showLegend
         ? spatialLegends.map((legend) =>
             createPortal(
