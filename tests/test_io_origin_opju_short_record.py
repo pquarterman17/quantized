@@ -112,6 +112,34 @@ def test_a_line_symbol_plot_of_a_short_record_keeps_its_symbol_and_width() -> No
     assert out["symbolSize"] == 6.0 and out["lineWidth"] == 0.5
 
 
+def _skip_then_rle_stream(*, broken: bool) -> bytes:
+    """``80 c0 cb``: a skip of 3 then an RLE code (three ``cb``), so offsets 76-78 hold the plot
+    type. The strict grammar reads ``c0`` as a literal length of 192 and loses the stream."""
+    chunks = [bytes([0x80, 0x03, 0x07, 0x00, 0x21]), bytes([0xBF, 0x00]), bytes([0x80, 0xC0, 0xCB])]
+    chunks += [bytes([0xBF, 0x00])] * 6 + [bytes([0xA9, 0x00])]  # 79 + 396 + 44 = 519
+    return b"".join(chunks) + (bytes(1) if broken else b"") + _BODY
+
+
+def test_a_skip_tag_followed_by_an_rle_code_is_read_when_the_grammar_fails() -> None:
+    rec = opju_style_record(_skip_then_rle_stream(broken=False), 0)
+    assert rec is not None and rec[76] == 203 and rec[77] == 203 and rec[78] == 203
+    assert isinstance(
+        rec, ShortRecord
+    )  # marked unproven: its colour and scatter symbol are withheld
+
+
+def test_the_variant_is_not_tried_where_the_grammar_succeeds() -> None:
+    """``80 c0 <192 bytes>`` is a legitimate literal of 192 bytes when the stream then completes."""
+    stream = bytes([0x80, 0x03, 0x07, 0x00, 0x21, 0x88, 0xC0]) + bytes(range(1, 193))
+    stream += bytes([0xBF, 0x00]) * 3 + bytes([0xB8, 0x00])  # 7 + 11 + 192 = 210; + 198 + 59 = 467
+    stream += bytes([0xBF, 0x00]) + bytes([0xAC, 0x00])  # to 519
+    rec = opju_style_record(stream, 0)
+    assert rec is not None and not isinstance(rec, ShortRecord)
+    assert rec[18 : 18 + 4] == bytes(
+        [1, 2, 3, 4]
+    )  # the 192 bytes landed where the grammar puts them
+
+
 # ── realdata: the corpus projects that hold 515-byte records ──────────────────
 
 _TILAPIA = "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生化指标非线性.opju"
