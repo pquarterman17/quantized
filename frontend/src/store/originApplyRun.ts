@@ -264,6 +264,7 @@ export function runOriginFigureApply(
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
         regionShades: libs.originRegionShades(layers, entry.id, [0, 1]),
+        ...originDataMarkPatch(get().shapes, main, entry.id), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         ...libs.originLegendState(main),
@@ -331,6 +332,7 @@ export function runOriginFigureApply(
         annotations: libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1]),
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
         regionShades: libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1]),
+        ...originDataMarkPatch(get().shapes, lower.figure, entry.id), // the lower layer's own lines
         ...libs.originLegendState(lower.figure),
       });
       const meta = dsForPartner.data.metadata ?? {};

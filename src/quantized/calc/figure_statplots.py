@@ -36,6 +36,8 @@ from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
 from quantized.calc.figure_stat_comparisons import draw_comparisons
+from quantized.calc.figure_stat_dots import flier_props
+from quantized.calc.figure_stat_groups import clean_groups_with_indices
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import (
     draw_violin_inner,
@@ -43,6 +45,7 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
+from quantized.calc.figure_stat_page_marks import draw_page_marks
 from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -59,17 +62,6 @@ _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 STATPLOT_KINDS = ("box", "violin", "qq", "probability", "histogram", "strip", "cdf",
                   *DIST2_KINDS, *DIST3_KINDS)
 _GROUPED = ("box", "violin", "strip")
-
-
-def _clean_groups(groups: list[ArrayLike]) -> list[np.ndarray]:
-    out = []
-    for g in groups:
-        v = np.asarray(g, dtype=float).ravel()
-        v = v[np.isfinite(v)]
-        if v.size == 0:
-            raise ValueError("every group must have at least one finite value")
-        out.append(v)
-    return out
 
 
 def render_statplot_figure(
@@ -106,6 +98,7 @@ def render_statplot_figure(
     dist2: dict[str, Any] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
+    page_marks: dict[str, Any] | None = None,  # an Origin page's legend + stars
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -196,6 +189,8 @@ def render_statplot_figure(
         raise ValueError(f"kind must be one of {STATPLOT_KINDS}")
     if comparisons and kind not in _GROUPED:
         raise ValueError(f"significance marks apply to {_GROUPED}, not {kind!r}")
+    if page_marks and kind not in _GROUPED:
+        raise ValueError(f"an Origin page's legend and stars apply to {_GROUPED}, not {kind!r}")
     if inset is not None:  # the one predicate the screen's note and the route's 422 call too
         why = inset_refusal(
             kind, nested=bool((axis_style or {}).get("tiered")),
@@ -265,6 +260,7 @@ def render_statplot_figure(
                 show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
                 axis_style=axis_style, raw_labels=raw_labels, colors=colors,
                 comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
+                page_marks=None if magnifier else page_marks,
             )
 
         outer = draw_on(ax)
@@ -285,37 +281,6 @@ def render_statplot_figure(
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         fig.tight_layout(rect=layout_rect)  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
-
-
-def _clean_groups_with_indices(
-    data: list[ArrayLike], row_indices: list[list[int]] | None,
-) -> tuple[list[np.ndarray], list[list[int]]]:
-    """Like ``_clean_groups`` but keeps each surviving value's row index
-    aligned (masks both by the SAME finite mask) -- ``show_points``'s jitter
-    needs the ORIGINAL dataset row index, not a point's position after
-    dropping non-finite values. A missing/length-mismatched ``row_indices``
-    entry degrades to a plain ``0..n-1`` sequence for that group (never
-    raises -- jitter identity with the screen is best-effort, not load-
-    bearing for the plot to render).
-
-    A group with no finite value is kept, EMPTY, at its position (P2.6 box
-    2: its slot stays on the axis with an ``n=0`` marker); only a request in
-    which EVERY group is empty is refused."""
-    groups: list[np.ndarray] = []
-    idxs: list[list[int]] = []
-    for i, g in enumerate(data):
-        v = np.asarray(g, dtype=float).ravel()
-        mask = np.isfinite(v)
-        groups.append(v[mask])
-        raw_idx = row_indices[i] if row_indices is not None and i < len(row_indices) else None
-        if raw_idx is not None and len(raw_idx) == v.size:
-            idx_arr = np.asarray(raw_idx, dtype=int)[mask]
-            idxs.append([int(x) for x in idx_arr])
-        else:
-            idxs.append(list(range(int(mask.sum()))))
-    if not any(g.size for g in groups):
-        raise ValueError("at least one group must have a finite value")
-    return groups, idxs
 
 
 def _draw_statplot(
@@ -342,6 +307,7 @@ def _draw_statplot(
     cdf: dict[str, Any] | None = None,
     rug: dict[str, Any] | None = None,
     hist_opts: dict[str, Any] | None = None,
+    page_marks: dict[str, Any] | None = None,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -354,7 +320,7 @@ def _draw_statplot(
     if kind in _GROUPED:
         if not isinstance(data, list) or not data:
             raise ValueError(f"{kind} needs a non-empty list of groups")
-        all_groups, all_idx = _clean_groups_with_indices(data, point_row_indices)
+        all_groups, all_idx = clean_groups_with_indices(data, point_row_indices)
         check_aligned(colors, len(all_groups), "group")
         all_ticks = list(range(1, len(all_groups) + 1))
         cat_labels = labels or [f"group {i + 1}" for i in range(len(all_groups))]
@@ -376,7 +342,7 @@ def _draw_statplot(
             # mean-triangle (showmeans) -- one mean glyph, not two.
             box_kw: dict[str, Any] = {
                 "showmeans": mk.box_showmeans, "showfliers": mk.fliers,
-                "patch_artist": tint is not None,
+                "patch_artist": tint is not None, "flierprops": flier_props(ax),
             }
             if mk.box_width is not None:
                 box_kw["widths"] = mk.box_width
@@ -441,6 +407,7 @@ def _draw_statplot(
                 ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
             )
         draw_comparisons(ax, comparisons, all_ticks)
+        draw_page_marks(ax, len(all_ticks), page_marks)
         mark_empty_slots(ax, all_ticks, empty)
         if show_n:
             captions = [f"n={int(g.size)}" for g in all_groups]

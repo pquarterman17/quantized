@@ -1,0 +1,74 @@
+{
+  "note": "A star at box-axis position x (box k at x = k, the axis 0.5 .. n + 0.5) sits at fraction (x - 0.5) / n of the plot width: the screen's starFraction and the export's axes transform. The legend entry k is colour k: palette[k % len].",
+  "cases": [
+    {
+      "n": 15,
+      "x": 0.5,
+      "fraction": 0.0
+    },
+    {
+      "n": 15,
+      "x": 8.002,
+      "fraction": 0.5001333333333334
+    },
+    {
+      "n": 15,
+      "x": 15.5,
+      "fraction": 1.0
+    },
+    {
+      "n": 3,
+      "x": 2.0,
+      "fraction": 0.5
+    },
+    {
+      "n": 24,
+      "x": 1.594,
+      "fraction": 0.04558333333333334
+    },
+    {
+      "n": 12,
+      "x": 11.532,
+      "fraction": 0.9193333333333333
+    }
+  ],
+  "legend": {
+    "labels": [
+      "5 m",
+      "15 m",
+      "25 m"
+    ],
+    "palette": [
+      "#111111",
+      "#222222",
+      "#333333",
+      "#444444"
+    ],
+    "colors": [
+      "#111111",
+      "#222222",
+      "#333333"
+    ]
+  },
+  "legend_wrap": {
+    "labels": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+    ],
+    "palette": [
+      "#111111",
+      "#222222",
+      "#333333"
+    ],
+    "colors": [
+      "#111111",
+      "#222222",
+      "#333333",
+      "#111111",
+      "#222222"
+    ]
+  }
+}

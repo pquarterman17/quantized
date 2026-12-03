@@ -30,6 +30,8 @@ import StatFacetPicker from "./StatFacetPicker";
 import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
+import StatPageMarksControls from "./StatPageMarksControls";
+import { starsNoteOf } from "./statPageMarks";
 import StatStagePlot from "./StatStagePlot";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
@@ -115,6 +117,7 @@ export default function StatStage() {
     onPicksChange: setStatPicks,
   });
   useRegisterStatStageExporter(st.exportFigure); // the app's Export / Copy / Send figure route here
+  const starsNote = starsNoteOf(st.draw, st.dist2.extra, !!st.drawFacets);
   const insetWhy = insetMode ? statInsetRefusalOf(st.mode, st.draw, !!st.drawFacets) : null;
   const categorical = st.mode === "box" || st.mode === "violin" || st.mode === "bar" || st.mode === "strip";
   const ridge = isDistGroupMode(st.mode); // ridgeline, half / split violin, lollipop: groups like a violin, but no marks, facets or summary table
@@ -287,6 +290,8 @@ export default function StatStage() {
           />
         )}
 
+        {categorical && <StatPageMarksControls st={st} />}
+
         {/* P2.6 box 2: an empty level keeps its slot (n=0) unless hidden;
             the per-group n captions are optional. Both persist (PlotView). */}
         {categorical && (
@@ -345,11 +350,12 @@ export default function StatStage() {
           {st.error}
         </div>
       )}
-      {(st.note || st.groupNotice || hasXBreaks || insetWhy) && (
+      {(st.note || st.groupNotice || hasXBreaks || insetWhy || starsNote) && (
         <div className="qzk-glass qzk-readout" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", maxWidth: "70%" }}>
           {st.note && <div>{st.note}</div>}
           {hasXBreaks && <div role="note" data-testid="stat-x-break-note">{xBreakRefusal(st.mode)}</div>}
           {insetWhy && <div role="note" data-testid="stat-inset-note">{insetWhy}</div>}
+          {starsNote && <div role="note" data-testid="stat-stars-note">{starsNote}</div>}
           {/* One line; the per-level breakdown (dropped rows per level) is its tooltip. */}
           {st.groupNotice && (
             <div data-testid="stat-group-notice" title={st.groupNotice.detail}>
