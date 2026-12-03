@@ -97,6 +97,8 @@ from __future__ import annotations
 
 import struct
 
+from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
+
 __all__ = [
     "ORIGIN_PALETTE",
     "SYSTEM_COLOR_LIST",
@@ -249,20 +251,24 @@ _FILL_COLOR_OFF = 302
 
 
 def symbols_hidden(record: bytes) -> bool:
-    """True when Origin draws NO symbols for this line + symbol record: its symbol SIZE is 0.
+    """True when Origin draws NO symbols for this line + symbol record.
 
-    The shape alone does not say. A line + symbol plot (``0xca``) whose size (offset 25) is 0 is a
-    plain line: Origin's ``layer.plotN.symbol.size`` and ``get %C -z`` read 0 for every one of the
-    275 such plots of the corpus's 1,856 ``plot:=202`` ones, and its pictures draw thin lines
-    (falcon ``fig_pipelinesimulation``; ledger F-400 to F-402). A shape of 0 does NOT say it: a
-    grouped plot takes its shape from the group's increment (a generated double-Y specimen draws
-    circles for a record whose shape is 0), so that stays a symbol plot.
+    Two shapes of record say so. (1) Its symbol SIZE (offset 25) is 0: Origin's
+    ``layer.plotN.symbol.size`` and ``get %C -z`` read 0 for every one of the 275 such plots of the
+    corpus's 1,856 ``plot:=202`` ones, and its pictures draw thin lines (falcon
+    ``fig_pipelinesimulation``; ledger F-400 to F-402). (2) Its shape (offset 23) is 0 and the plot
+    is NOT a group member (record byte 6 not 0x10 / 0x11 / 0x19): its own shape is "none" whatever
+    the size (falcon ``resaccommodation`` plot 1 and ``fig_analysis`` panel c, the only two such
+    records of every ``.opju`` of the corpus, both read back shape 0 and both drawn without symbols
+    in Origin's own picture). A group MEMBER's shape 0 is "take the group's shape": a generated
+    double-Y specimen (6 members, byte 6 = 0x19) draws circles for it, so that stays a symbol plot
+    (ledger F-431).
     """
-    return (
-        len(record) > _SYMBOL_SIZE_OFF + 1
-        and record[_STYLE_BYTE_OFF] == _LINE_SYMBOL_BYTE
-        and struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0] == 0
-    )
+    if len(record) <= _SYMBOL_SIZE_OFF + 1 or record[_STYLE_BYTE_OFF] != _LINE_SYMBOL_BYTE:
+        return False
+    if struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0] == 0:
+        return True
+    return record[_SYMBOL_KIND_OFF] == 0 and record[_GROUP_ROLE_OFF] not in MEMBER_ROLES
 
 
 def symbols_drawn(record: bytes) -> bool:
@@ -349,7 +355,40 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         rgb = ocolor_to_rgb(raw)
         if rgb:
             out["color"] = rgb
+    shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
+    # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
+    out.update(look_fields(record, symbols=shown, line=True))
+    if shown:
+        _split_symbol_colors(record, out)
     return out
+
+
+def _explicit_rgb(record: bytes, off: int) -> str | None:
+    """The colour at ``off`` when it is an explicit ocolor (palette or direct), else ``None``."""
+    field = int(struct.unpack_from("<I", record, off)[0])
+    kind = field >> 24
+    if kind == 0 and field < len(ORIGIN_PALETTE):
+        return ORIGIN_PALETTE[field]  # disk is 0-based
+    return ocolor_to_rgb(field) if kind == 1 else None
+
+
+def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
+    """A symbol colour that is not the line's: ``color`` becomes the LINE colour (offset 362) and
+    ``markerEdge`` the symbol's (306), where both are explicit and differ (20 of the 287 ungrouped
+    line + symbol plots with a read-back; every line colour read equals Origin's ``get %C -c``,
+    262 of 262). The symbol FILL colour (302) is NOT read: no solid symbol of the corpus has a fill
+    that differs from its edge (the 5 plots whose fill does are open symbols, which ignore it).
+    A group member is split too: the read-back of its LINE colour is its own (49 of 49 members that
+    hold both equal ``get %C -c``), but the edge colour read back is the group's, so its
+    ``markerEdge`` is the old symbol-colour reading, not proven by the read-back (as in F-403)."""
+    sym = out.get("color")
+    if out.get("style") != "line_symbol" or not isinstance(sym, str):
+        return
+    if record[_COLOR_TERM_OFF] != 0xFF or out.get("markerFill") == "hollow":
+        return
+    line = _explicit_rgb(record, _LINE_COLOR_OFF)
+    if line and line != sym:
+        out["color"], out["markerEdge"] = line, sym
 
 
 def _effective_color_field(record: bytes) -> int | None:
