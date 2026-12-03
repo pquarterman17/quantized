@@ -9,7 +9,7 @@ different forms and the attach mode as no byte at all; unpacked, every object of
 at fixed offsets.
 
 **The header** (the .opj 133-byte object header plus a tail that depends on the file version: 133,
-137, 138, 159 or 161 bytes; it starts 00 00):
+137, 138, 155, 159 or 161 bytes; it starts 00 00):
 
 ========  ==================================================================================
 offset    field
@@ -30,7 +30,7 @@ at 64, in DRAWING order (point 1 is x[0], y[0]); u8 at 96 = head at the START, u
 the END (0 none). Rect / circle: f64 left, top, width, height at 10, 18, 26, 34; u32 fill colour at
 66 (fc ff ff ff = none); u16 at 5 = border width in 1/500 pt.
 
-Strict on the lengths: a header that is not one of the five sizes, a body that is not 120 / 130
+Strict on the lengths: a header that is not one of those sizes, a body that is not 120 / 130
 bytes reads as nothing."""
 
 from __future__ import annotations

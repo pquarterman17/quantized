@@ -4,10 +4,9 @@ F-449).
 Pure library: bytes in, records out. ``opju_text_marks`` decides what is drawn.
 
 **Unpack first.** A text object is two run-length packed blocks (``opju_blocks.rle_expand``), each
-introduced by ``80 <clen varint>``, then its text: a HEADER that expands to 133, 137, 138, 159 or
-161 bytes (the drawn-object header of ``opju_shape_records``, object type 0), one ``00`` byte, a
-BODY
-of 103 bytes (the 133 / 137 / 138 headers) or 111 (159 / 161), and the text as ``<tlen> <text> 00``
+introduced by ``80 <clen varint>``, then its text: a HEADER of 133, 137, 138, 155, 159 or 161 bytes
+(the drawn-object header of ``opju_shape_records``, object type 0), one ``00`` byte, a BODY of 103
+bytes (after the short headers) or 111 (after the long ones), and the text as ``<tlen> <text> 00``
 (``tlen`` one byte below 0x80, two above: ``lo & 7f | hi << 7``; NUL counted). Read as packed bytes
 the same field showed as six lengths, three rotation shapes, three anchor codes and a size record
 in two widths (F-335 to F-338): every packing nobody listed was a note that was missing.
@@ -31,7 +30,7 @@ body      field
 102       the anchor code: 00 = Origin's anchor 1 (top-left), 06 = 4, 0e = 6, 08 = 3, 80 = 0 ...
 ========  ====================================================================================
 
-Strict on every length: a header that is not one of the five sizes, a body that is not 103 / 111
+Strict on every length: a header that is not one of those sizes, a body that is not 103 / 111
 bytes, a name that is not an identifier, or a text that is not a valid string reads as nothing.
 """
 

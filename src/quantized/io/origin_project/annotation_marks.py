@@ -28,9 +28,8 @@ on a LOG axis is unverified — the linear formula above is applied regardless
   header (``opju_text_records``, F-441); the packed bytes show them behind five different tags at
   different distances, which is why the fixed-distance read of 2026-07-05 missed most objects.
 
-The oracle's ``attach`` mode is decoded for ``.opj`` (2026-11-20): attach 1 = PAGE fractions,
-header byte
-40 bit 0 (:func:`opj_page_attached`); ``.opju`` reads it from the same byte of the unpacked header.
+The oracle's ``attach`` mode is decoded for ``.opj`` (2026-11-20): attach 1 = PAGE fractions, header
+byte 40 bit 0 (:func:`opj_page_attached`); ``.opju`` reads the same byte of the unpacked header.
 
 Pure library: bytes in → dicts out. No fastapi/pydantic/routes imports.
 """

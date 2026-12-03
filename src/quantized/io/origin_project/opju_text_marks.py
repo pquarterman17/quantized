@@ -42,10 +42,8 @@ Geometry = tuple[tuple[float, float, float, float], bool, bool, Sequence[int] | 
 _MARGIN = 1.02  # the box may end this far past the frame (rounding of the stored size)
 # Origin's anchor -> which point of the box the field is, as the census of F-441 measured it on
 # 2,973 objects: 1 and 0 (with a left ``halign``) the top-left, 4 the top-centre, 6 the
-# bottom-centre
-# (3 bottom-left, 5 centre, 7 top-right, 9 bottom-right and 0 with a centre ``halign`` the centre
-# are
-# decoded and not drawn: the text box has no such corner yet)
+# bottom-centre (3 bottom-left, 5 centre, 7 top-right, 9 bottom-right, and the centre for 0 with a
+# centred ``halign``, are decoded and not drawn: the text box has no such corner yet)
 _KIND = {1: "tl", 4: "tc", 6: "bc"}
 
 
@@ -119,8 +117,7 @@ def framed_position(
 
     ``page`` is the page's ``(width, height)`` in page units: with it a note attached to the PAGE
     (mode 1) whose corner and box lie inside this layer's frame is placed like a mode-0 note
-    (F-358). A note attached to the data (mode 2) is placed like one on the axes (F-360). A page
-    note
+    (F-358). A note attached to the data (mode 2) is placed like one on the axes (F-360). A page note
     outside the frame, or on a page without a size, is not drawn. A note whose anchor is a centre
     (``framed_mark``) is not a corner and returns ``None`` here.
     """
