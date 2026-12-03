@@ -302,8 +302,10 @@ def _color_fields_aligned(record: bytes) -> bool:
 def _follows_line_placeholder(record: bytes) -> bool:
     """A symbol plot whose LINE colour is the increment placeholder and whose symbol colour is
     unset (``auto`` or the zero index) is drawn in the colour the placeholder resolves to, the
-    group list's (ledger F-541). Measured on the member read-back: 4 of 4 records with symbol
-    colour 0 and 19 with ``auto`` (``group_member_oracle``)."""
+    group list's (ledger F-541), on a line + symbol plot only. Measured on the member read-back:
+    4 of 4 records with symbol colour 0 and 19 with ``auto`` (``group_member_oracle``)."""
+    if record[_STYLE_BYTE_OFF] != _LINE_SYMBOL_BYTE:
+        return False  # a scatter's automatic symbol colour reads back "auto" and is drawn dark
     line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
     sym = int(struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0])
     return line == _INCREMENT_PLACEHOLDER and sym in (_AUTO, 0)

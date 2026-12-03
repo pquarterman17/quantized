@@ -126,6 +126,12 @@ def test_a_zero_symbol_on_a_placeholder_line_has_a_black_edge() -> None:
     assert "markerEdge" not in style_fields(record(role=HEAD, symbol_color=AUTO))
 
 
+def test_a_scatter_with_an_automatic_symbol_colour_is_not_given_the_list_colour() -> None:
+    """Origin draws a scatter's automatic symbols dark and reads back "auto"; no read-back says
+    the list's colour, so the rule is for line + symbol plots only."""
+    assert layer_colours([record(style=SCATTER, role=HEAD)]) == [None]
+
+
 def test_a_symbol_with_its_own_explicit_colour_keeps_it() -> None:
     explicit = record(role=HEAD, symbol_color=0x01DF6F1A)
     assert layer_colours([explicit]) == ["#1A6FDF"]

@@ -3,7 +3,7 @@
     {
       "kind": "color_changed",
       "contains": "color None -> '#",
-      "reason": "A colour that was not decoded now is, on records that were unreadable or gated (F-540 to F-544): the 515-byte curve records of the older build (789 tokens of the corpus: members of groups and plain curves), a symbol drawn in the group list's colour, a restyled line record's palette index, a head with the 0x83010151 placeholder. Judged against Origin's own read-back of every member (group_member_oracle: the layer ungrouped in memory, pages whose picture did not change): curve_style_compare over 6,999 plots, colour 5,526 equal and 0 different (3,705 equal and 0 different before, 3,069 of them not judged at all); the .opj oracle 964 equal, 0 different."
+      "reason": "A colour that was not decoded now is, on records that were unreadable or gated (F-540 to F-544): the 515-byte curve records of the older build (789 tokens of the corpus: members of groups and plain curves), a symbol drawn in the group list's colour, a restyled line record's palette index, a head with the 0x83010151 placeholder. Judged against Origin's own read-back of every member (group_member_oracle: the layer ungrouped in memory, pages whose picture did not change): curve_style_compare over 6,999 plots, colour 5,523 equal and 0 different (3,705 equal and 0 different before, 3,069 of them not judged at all); the .opj oracle 964 equal, 0 different."
     },
     {
       "kind": "color_changed",
