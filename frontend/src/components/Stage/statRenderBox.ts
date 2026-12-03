@@ -23,6 +23,7 @@ import {
 import { glyphColor } from "../../lib/statColor";
 import {
   axisStyleOf,
+  axisTextOf,
   boxValueDomain,
   comparisonExtent,
   drawMarks,
@@ -208,7 +209,7 @@ function drawGroupAxis(
   muted: string,
 ): SlotPlan {
   const plan = slotPlan(d.slots, labels);
-  drawCategoryAxis(ctx, rect, plan.slots, plan.labels, d.groupLabel, ink, muted, axisStyleOf(d));
+  drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
   drawEmptySlotMarkers(ctx, rect, plan.slots, plan.empty, muted);
   if (d.showN !== false) drawSlotCounts(ctx, rect, plan, groupN, muted);
   return plan;

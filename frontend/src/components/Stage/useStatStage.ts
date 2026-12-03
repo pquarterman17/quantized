@@ -56,6 +56,7 @@ import { useStatBarSeries } from "./useStatBarSeries";
 import { figureErrorNote } from "./statErrorNote";
 import { applyLevels, levelAxes } from "./statStageLevels";
 import { needsPoints, stageMarks, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
+import { withLiveText } from "./statLiveText";
 import {
   computeBarData,
   computeBoxDraw,
@@ -414,7 +415,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     () => applyLevels(axes, { hideEmpty: hideEmpty || effectiveGroupCol === -1, showN, color }, drawData, drawFacets, { draw: freshDraw, facets: freshFacets }),
     [axes, hideEmpty, showN, color, drawData, drawFacets, freshDraw, freshFacets, effectiveGroupCol],
   );
-  const marked = useMemo(() => withMarks(levels.draw, levels.drawFacets, rm), [levels, rm]);
+  const live = useMemo(() => withLiveText(levels.draw, data, axes, dist2.extra), [levels.draw, data, axes, dist2.extra]); // an Origin page's tick rule, read off the drawn columns
+  const marked = useMemo(() => withMarks(live, levels.drawFacets, rm), [live, levels, rm]);
   // Gap audit 8 lane SIG: significance brackets / letters (opt-in; useStatComparisons.ts).
   const cmp = useStatComparisons({
     mode, marks: rm, draw: marked.draw, faceted: effectiveFacetCol != null && !!marksMode, groups, data,

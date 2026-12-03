@@ -44,19 +44,26 @@ export function drawMarks(d: Categorical): DrawMarks {
  *  `statRenderAxes` header) — the same request `axisStyleWire` posts. */
 export function axisStyleOf(d: StatDrawData | null): CategoryAxisStyle {
   const nestLabel = d && "nestLabel" in d ? d.nestLabel : null;
-  if (!d || !("marks" in d) || !d.marks) return { nestLabel };
+  const cells = d && "tickMerge" in d && d.tickMerge && "tickText" in d ? d.tickText : null;
+  if (!d || !("marks" in d) || !d.marks) return { nestLabel, cells };
   const auto = d.marks.labelRotation === 0 && !d.marks.labelWrap;
-  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, ...(auto ? { fit: "auto" as const } : {}) };
+  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}) };
 }
 
 /** The tick labels `d` draws, one per AXIS slot (empty slots included). */
 export function axisLabelsOf(d: StatDrawData | null): string[] {
   if (!d) return [];
   if (d.mode === "bar") return d.data.groups.map((g) => g.label);
-  if (d.mode === "box") return slotPlan(d.slots, d.boxes.map((b) => b.label)).labels;
-  if (d.mode === "strip") return slotPlan(d.slots, d.points.map((g) => g.label)).labels;
-  if (d.mode === "violin") return slotPlan(d.slots, d.violins.map((v) => v.label)).labels;
+  if (d.mode === "box") return axisTextOf(d, slotPlan(d.slots, d.boxes.map((b) => b.label)).labels);
+  if (d.mode === "strip") return axisTextOf(d, slotPlan(d.slots, d.points.map((g) => g.label)).labels);
+  if (d.mode === "violin") return axisTextOf(d, slotPlan(d.slots, d.violins.map((v) => v.label)).labels);
   return [];
+}
+
+/** The tick text of a categorical draw: Origin's own (`StatDrawData.tickText`) when it names every axis slot, else the labels given. */
+export function axisTextOf(d: StatDrawData, labels: string[]): string[] {
+  const t = "tickText" in d ? d.tickText : null;
+  return t && t.length === labels.length ? [...t] : labels;
 }
 
 /** The top of the significance brackets / letters (`statCompareLayout`), as a
