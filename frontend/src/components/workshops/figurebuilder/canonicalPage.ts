@@ -12,19 +12,21 @@
 import type { FigureSpec } from "../../../lib/api/figures";
 import type { FigureViewState } from "../../../lib/figureDocument";
 import { compactOverrides } from "../../../lib/figureOverrides";
+import { originPageOf } from "../../../lib/originPageScale";
 import { marginFractions, pageSizeInches } from "../../../lib/pageGeometry";
 import type { PageSetup } from "../../../lib/pagesetup";
 import type { AxisFormat } from "../../../lib/types";
 
-/** `pageSetup` + its setter for the preview's Canvas group. */
+/** `pageSetup` + its setter for the preview's Canvas group, and the Origin page the edited figure came from (F-530; read from
+ *  the DRAFT's styles, never in a store selector: it is a fresh object each time). A legacy session exports without it. */
 export function pageSetupBinding(
   canonicalView: FigureViewState | null,
   setCanonicalView: (patch: Partial<FigureViewState>) => void,
   live: { pageSetup: PageSetup | null; setPageSetup: (next: PageSetup | null) => void },
 ) {
   return canonicalView
-    ? { pageSetup: canonicalView.pageSetup, setPageSetup: (next: PageSetup) => setCanonicalView({ pageSetup: next }) }
-    : { pageSetup: live.pageSetup, setPageSetup: (next: PageSetup) => live.setPageSetup(next) };
+    ? { pageSetup: canonicalView.pageSetup, originPage: originPageOf(canonicalView.seriesStyles), setPageSetup: (next: PageSetup) => setCanonicalView({ pageSetup: next }) }
+    : { pageSetup: live.pageSetup, originPage: null, setPageSetup: (next: PageSetup) => live.setPageSetup(next) };
 }
 
 /** A legacy preview/export request sized by the live window's page, exactly

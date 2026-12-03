@@ -15,6 +15,7 @@
 import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
+import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
 export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
@@ -351,7 +352,7 @@ export function figureChannelSelection(
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
     if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
-    const st = withMarkerColumns(originCurveSeriesStyle(curve), curve, letters);
+    const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
     if (!defaultX && requestedX >= 0) xKey = requestedX; // plot against a non-default x channel
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);

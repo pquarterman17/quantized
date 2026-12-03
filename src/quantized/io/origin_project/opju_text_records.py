@@ -43,6 +43,7 @@ from typing import Any, NamedTuple
 
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, ocolor_to_rgb
 from quantized.io.origin_project.opju_shape_records import object_blocks
+from quantized.io.origin_project.opju_text_colour import inline_colour
 
 __all__ = ["TextRecord", "layer_text_pt", "record_at", "text_look", "text_records"]
 
@@ -160,6 +161,8 @@ def text_look(r: TextRecord) -> dict[str, Any]:
         if kind == 1
         else None
     )
+    # a colour written in the text itself is the one Origin draws (F-534)
+    rgb = inline_colour(r.text) or rgb
     if rgb is not None and rgb != "#000000":
         out["color"] = rgb
     return out

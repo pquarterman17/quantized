@@ -94,6 +94,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       y: a.y,
       text: a.text,
       ...(a.size ? { size: annotationSizePt(a.size) } : {}),
+      ...(a.look?.color ? { color: a.look.color } : {}), // an imported note's own colour, as on screen (F-471): on the wire only, never a saved override
       ...(a.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(a.frame ? { frame: a.frame } : {}),
       ...(a.dot === false ? { dot: false as const } : {}),
