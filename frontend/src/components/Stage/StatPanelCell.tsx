@@ -1,8 +1,8 @@
 // A statistics panel of a multi-panel Origin page (F-560): the cell of a violin layer, drawn by the Stat stage's own
 // pipeline (`useStatStage` + `StatStagePlot`, the pair the full-page Statistics view and a background window use) over the
-// layer's picks, so a panel and the full-page view of the same layer cannot differ. Not interactive beyond what the page's
-// cells give every panel (a double-click opens the sheet): no zoom, no tools, no picks of its own, and the stage says so
-// in the cell's tooltip. Loaded on demand (`lazyRegion`) by `MultiPanelStage`.
+// layer's picks, so a panel and the full-page view of the same layer cannot differ. NOT interactive: no zoom, no tools, no
+// picks of its own, no curve popup (a double-click does nothing here), and the cell's tooltip says so. Loaded on demand
+// (`lazyRegion`) by `MultiPanelStage`.
 
 import { useMemo } from "react";
 
@@ -15,7 +15,7 @@ import { useStatStage } from "./useStatStage";
 
 const noSeedConsumed = () => {};
 
-export const STAT_PANEL_TIP = "A statistics panel of the Origin page: it draws what the full-page Statistics view draws for this layer. No zoom or tools here; double-click opens its sheet.";
+export const STAT_PANEL_TIP = "A statistics panel of the Origin page: it draws what the full-page Statistics view draws for this layer. It has no zoom, tools or popup of its own.";
 
 export default function StatPanelCell({ panel, dataset }: { panel: SpatialPanel; dataset: Dataset }) {
   const ds = useMemo(() => withTextGroupChannels(dataset), [dataset]);

@@ -1,7 +1,7 @@
 // F-560: a violin layer on a multi-panel page is hosted by the stage as a statistics panel: no uPlot of its own, the Stat
 // stage's drawing (the same `StatStagePlot` a background window uses) in its cell, beside an ordinary XY panel, and the
 // page's exports refuse by name rather than draw an empty frame.
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
@@ -11,6 +11,7 @@ import { resolveFigurePanels } from "../../lib/originSpatialPanels";
 import { canExportSpatialPage } from "../../lib/spatialPageExport";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import type { Dataset, OriginFigure } from "../../lib/types";
+import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import MultiPanelStage from "./MultiPanelStage";
 
@@ -79,6 +80,20 @@ describe("a violin layer beside an XY panel", () => {
     expect(cell.closest(".qzk-spatial-panel")).not.toBeNull();
     await waitFor(() => expect(cell.querySelector("canvas")).not.toBeNull());
     expect(cell.title).toMatch(/full-page Statistics view/);
+  });
+
+  it("a double-click opens the XY panel's curve popup and nothing on a statistics panel", async () => {
+    await loadMarks();
+    const ps = panels();
+    useApp.setState({ datasets: [ds], activeId: "d1", composition: spatialComposition(ps) });
+    render(<MultiPanelStage composition={spatialComposition(ps)} />);
+    const cell = await screen.findByTestId("stat-panel-cell", {}, { timeout: 5000 });
+    const [xy, stat] = [...document.querySelectorAll(".qzk-spatial-panel")];
+    fireEvent.doubleClick(cell);
+    expect(stat.contains(cell)).toBe(true);
+    expect(useFigureDialog.getState().open).toBeNull();
+    fireEvent.doubleClick(xy);
+    expect(useFigureDialog.getState().open).toMatchObject({ kind: "panelCurve", index: 0 });
   });
 
   it("the page's exports refuse by name: no export button, and the command says why", async () => {
