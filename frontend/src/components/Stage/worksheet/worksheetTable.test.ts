@@ -95,4 +95,43 @@ describe("textColumnAnchors (worksheet grid — same file order as Copy/Export)"
   it("returns [] for no text columns", () => {
     expect(textColumnAnchors(mixed().data, [])).toEqual([]);
   });
+
+  describe("an Origin sheet's recorded order (F-570)", () => {
+    // Origin: A (X), B text, C, D, E text, F; channels C D F
+    const origin = (extra: Partial<Dataset> = {}): Dataset => ({
+      id: "o1",
+      name: "Book1",
+      data: {
+        time: [1, 2],
+        values: [[1, 2, 3], [4, 5, 6]],
+        labels: ["c", "d", "f"],
+        units: ["", "", ""],
+        metadata: {
+          x_column_name: "A",
+          origin_column_names: ["C", "D", "F"],
+          origin_column_order: ["A", "B", "C", "D", "E", "F"],
+          origin_text_columns: { E: ["e0", "e1"], B: ["b0", "b1"] },
+        },
+      },
+      ...extra,
+    }) as Dataset;
+
+    it("Copy and Export put each text column where Origin has it, channels unrenumbered", () => {
+      const ds = origin();
+      expect(worksheetTableColumns(ds).map((c) => c.name)).toEqual(["A", "B", "c", "d", "E", "f"]);
+      expect(worksheetTableColumns(ds).filter((c) => c.channel !== undefined).map((c) => c.channel)).toEqual([-1, 0, 1, 2]);
+      expect(textColumnAnchors(ds.data, [{ shortName: "B", rows: [] }, { shortName: "E", rows: [] }])).toEqual([-1, 1]);
+    });
+
+    it("keeps a text column after a channel the Export leaves out", () => {
+      const ds = origin({ columnDesignations: { 1: "disregard" } });
+      expect(worksheetTableColumns(ds, true).map((c) => c.name)).toEqual(["A", "B", "c", "E", "f"]);
+    });
+
+    it("is today's layout for a book that recorded no order", () => {
+      const ds = origin();
+      delete (ds.data.metadata as Record<string, unknown>)["origin_column_order"];
+      expect(worksheetTableColumns(ds).map((c) => c.name)).toEqual(["A", "c", "d", "f", "B", "E"]);
+    });
+  });
 });
