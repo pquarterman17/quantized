@@ -8,7 +8,8 @@ import { spatialComposition } from "../../lib/composition";
 import { loadMarks } from "../../lib/marksLoader";
 import type { SpatialPanel } from "../../lib/multipanel";
 import { resolveFigurePanels } from "../../lib/originSpatialPanels";
-import { canExportSpatialPage } from "../../lib/spatialPageExport";
+import { buildSpatialPageRequest } from "../../lib/spatialPageExport";
+import { collectStatPanelSpecs, statPanelKey } from "../../lib/statPanelExport";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import type { Dataset, OriginFigure } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
@@ -96,11 +97,34 @@ describe("a violin layer beside an XY panel", () => {
     expect(useFigureDialog.getState().open).toMatchObject({ kind: "panelCurve", index: 0 });
   });
 
-  it("the page's exports refuse by name: no export button, and the command says why", async () => {
-    const ps = panels().map((p) => ({ ...p, pageRect: { left: 0, top: 0, width: 0.5, height: 1 } }));
-    expect(canExportSpatialPage(ps, { width: 4, height: 2, unit: "in" } as never)).toBe(false);
+  it("the page export asks the mounted cell for the request the full-page view sends, and sends it as `stat`", async () => {
+    await loadMarks();
+    const ps = panels().map((p) => ({ ...p, pageRect: { left: p.col / 2, top: 0, width: 0.5, height: 1 } }));
     useApp.setState({ datasets: [ds], activeId: "d1", composition: spatialComposition(ps) });
+    render(<MultiPanelStage composition={spatialComposition(ps)} />);
+    await screen.findByTestId("stat-panel-cell", {}, { timeout: 5000 });
+    const got = await collectStatPanelSpecs(ps);
+    if ("refusal" in got) throw new Error(got.refusal);
+    const spec = got.specs.get(statPanelKey(ps[1]))!;
+    expect(spec.data).toEqual([[0.8, 0.7, 0.9], [0.2, 0.3, 0.4, 0.5]]); // the groups, in the screen's order
+    expect(spec.labels?.[0]).toMatch(/a$/);
+    const page = buildSpatialPageRequest(ps, new Map([["d1", ds.data]]), { width: 4, height: 2, unit: "in" } as never, { xFmt: {} as never, yFmt: {} as never, showGrid: false, showAxisBox: true, statSpecs: got.specs });
+    expect(page?.panels[1].stat).toBe(spec);
+    expect(page?.panels[0].stat).toBeUndefined();
+    // without its request a statistics panel makes no page: never an empty frame
+    expect(buildSpatialPageRequest(ps, new Map([["d1", ds.data]]), { width: 4, height: 2, unit: "in" } as never, { xFmt: {} as never, yFmt: {} as never, showGrid: false, showAxisBox: true })).toBeNull();
+  });
+
+  it("a panel that is not on screen cannot be exported, and says so", async () => {
+    const ps = panels();
+    const got = await collectStatPanelSpecs(ps);
+    expect(got).toMatchObject({ refusal: expect.stringMatching(/not on screen/) });
+  });
+
+  it("a page with a layer it cannot draw (a pie) is refused by name, never written with an empty frame", async () => {
+    const ps = panels().map((p, i) => ({ ...p, emptyNote: i === 0 ? "Left out of this page: Book1 column B: a pie" : undefined, pageRect: { left: p.col / 2, top: 0, width: 0.5, height: 1 } }));
+    useApp.setState({ datasets: [ds], activeId: "d1", composition: spatialComposition(ps), pageSetup: { width: 4, height: 2, unit: "in" } as never });
     await runExportSpatialPageCommand(() => useApp.getState());
-    expect(useApp.getState().status).toMatch(/statistics panel \(a violin layer\)/);
+    expect(useApp.getState().status).toMatch(/empty frame is never written\. Left out of this page: Book1 column B: a pie/);
   });
 });
