@@ -53,3 +53,27 @@ def test_reaction_kinetics_imports_its_wavelength_column() -> None:
     assert list(cols)[:2] == ["Wavelengthnm.", "Abs."]
     assert len(cols["Wavelengthnm."]) == len(cols["Abs."]) == len(cols["A"]) == 601
     assert (min(cols["Wavelengthnm."]), max(cols["Wavelengthnm."])) == (200.0, 800.0)
+
+
+@pytest.mark.realdata
+def test_reaction_kinetics_graph2_draws_its_spectra_against_the_wavelength() -> None:
+    """Origin's plot list of Graph2 (COM, ``column_values plots``): X ``Wavelengthnm.``, Y
+    ``Abs.``, ``A`` .. ``F``. The record stores the X's name cut at 11 characters (F-511), which
+    the id table now resolves against the book's dotted columns; before, the curves were left
+    out (``x_column_not_imported``)."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "plot_corpus"))
+    from score_import import import_specimen
+
+    from origin_corpus import origin_corpus_dir
+
+    found = sorted(origin_corpus_dir().rglob("reaction kinetics 500mM.opju"))
+    if not found:
+        pytest.skip("reaction kinetics 500mM.opju not present")
+    _books, figures, _fidelity = import_specimen(found[0])
+    graph = next(f for f in figures if f["name"] == "Graph2")
+    assert [c["y"] for c in graph["curves"]] == ["Abs.", "A", "B", "C", "D", "E", "F"]
+    assert {c["x"] for c in graph["curves"]} == {"Wavelengthnm."}
+    assert {c["book"] for c in graph["curves"]} == {"A10"}

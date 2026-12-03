@@ -61,6 +61,43 @@ def export(out: Path, corpus: Path, rels: list[str]) -> int:
     return 0
 
 
+def plots(out: Path, corpus: Path, rels: list[str]) -> int:
+    """The plots of every layer of every graph page, as Origin lists them (``range -w``)."""
+    from origin_session import OriginSession
+
+    with tempfile.TemporaryDirectory(prefix="qz_colp_", ignore_cleanup_errors=True) as tmp:
+        for rel in rels:
+            src = corpus / rel
+            copy = Path(tmp) / f"p{key_of(rel)}{src.suffix}"
+            shutil.copyfile(src, copy)
+            result: dict[str, list[list[str]]] = {}
+            with OriginSession(Path(tmp) / "origin.pid") as s, s.deadline(300):
+                s.lt("doc -n;")
+                if not s.app.Load(str(copy).replace("/", "\\")):
+                    print("load failed", rel)
+                    continue
+                s.lt('string __acc$ = ""; doc -e P { __acc$ = "%(__acc$)%H|"; }')
+                for page in (w for w in str(s.app.LTStr("__acc$")).split("|") if w):
+                    s.lt(f"win -a {page}; double __n = page.nlayers;")
+                    layers = []
+                    for li in range(1, int(float(s.app.LTVar("__n"))) + 1):
+                        s.lt(f"page.active = {li};")
+                        refs: list[str] = []
+                        for pi in range(1, 61):
+                            s.lt(f"range -w __rp = {pi};")
+                            ref = s.lts('"%(__rp)"')
+                            if not ref or "###" in ref or (refs and ref == refs[-1]):
+                                break
+                            refs.append(ref)
+                        layers.append(refs)
+                    result[page] = layers
+            (out / f"plots_{key_of(rel)}.json").write_text(
+                json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
+            print("plots", rel, {k: [len(x) for x in v] for k, v in result.items()}, flush=True)
+    return 0
+
+
 def _cell_equal(mine: object, theirs: str) -> bool:
     if isinstance(mine, str):
         return mine == theirs
@@ -145,7 +182,7 @@ def compare(out: Path, corpus: Path, rels: list[str], limit: int, oracle: Path |
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("mode", choices=["export", "compare"])
+    ap.add_argument("mode", choices=["export", "compare", "plots"])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--corpus", type=Path, default=corpus_root())
     ap.add_argument("--limit", type=int, default=50)
@@ -154,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.mode == "export":
         return export(args.out, args.corpus, args.rels)
+    if args.mode == "plots":
+        return plots(args.out, args.corpus, args.rels)
     return compare(args.out, args.corpus, args.rels, args.limit, args.oracle)
 
 
