@@ -112,9 +112,8 @@ export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppli
       const libs = originApplyLibs();
       if (!libs) return deferOriginApplyLibs(get, id, opts);
       if (!entry.datasetId) {
-        if (!entry.sourceOverrides) return;
-        entry = libs.originFigureWithSourceMappings(entry, get().datasets);
-        if (!entry.datasetId) return;
+        if (entry.sourceOverrides) entry = libs.originFigureWithSourceMappings(entry, get().datasets);
+        if (!entry.datasetId) return libs.reportOriginNotOpened(get, entry);
       }
       const sourceIds = libs.originFigureSourceDatasetIds(entry, get().originFigures, get().datasets);
       if (deferOriginFigureApply(get, id, sourceIds, opts)) return;
