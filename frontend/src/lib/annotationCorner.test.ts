@@ -122,15 +122,23 @@ describe("selecting a corner note (no dot)", () => {
 });
 
 describe("what is saved and exported", () => {
-  it("round-trips the saved-view sanitizer; absent or not exactly true stays absent", () => {
+  it("round-trips the saved-view sanitizer; absent or false stays absent, a stray truthy value is read as the plain corner", () => {
     const out = sanitizeAnnotations(JSON.parse(JSON.stringify([
       { id: "a", x: 1, y: 2, text: "n", corner: true },
       { id: "b", x: 1, y: 2, text: "n" },
-      { id: "c", x: 1, y: 2, text: "n", corner: 1 },
-      { id: "d", x: 1, y: 2, text: "n", corner: false },
+      { id: "c", x: 1, y: 2, text: "n", corner: false },
     ])));
     expect(out[0].corner).toBe(true);
     expect(out.slice(1).some((a) => "corner" in a)).toBe(false);
+    // F-365: the eager sanitizer keeps any truthy value (the bundle has no room for a value check); every reader that
+    // draws or exports one treats all but "tc" / "bc" as the top-left corner, so a stray value is never a new look
+    const stray = sanitizeAnnotations([{ id: "c", x: 50, y: 30, text: "n", corner: 1 }])[0];
+    const s = stub();
+    // @ts-expect-error — a minimal stub stands in for a real uPlot instance
+    annotationPlugin([stray], "#fff", "11px mono").hooks.draw?.(s.u);
+    expect(s.dots).toHaveLength(0);
+    expect(s.texts[0].x).toBe(50);
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [stray] } as never)?.annotations?.[0]?.corner).toBe(true);
   });
 
   it("rides the export request only when set, and survives the stored-override sanitizer", () => {
@@ -139,7 +147,7 @@ describe("what is saved and exported", () => {
     expect(ann?.[0]).toMatchObject({ corner: true });
     expect(ann?.[1] && "corner" in ann[1]).toBe(false);
     expect(mergeFigureOverrides(viewOverrides(v), undefined)?.annotations?.[0]).toMatchObject({ corner: true });
-    const kept = sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "a", corner: true }, { x: 1, y: 2, text: "b", corner: 1 }] });
+    const kept = sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "a", corner: true }, { x: 1, y: 2, text: "b", corner: false }] });
     expect(kept?.annotations?.[0]).toMatchObject({ corner: true });
     expect(kept?.annotations?.[1] && "corner" in kept.annotations[1]).toBe(false);
   });
