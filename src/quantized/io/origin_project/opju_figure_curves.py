@@ -356,8 +356,6 @@ def extract_curves_by_id(
         # the token's own X (record offset 35) outranks the Y's designated X
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
         recorded_x = token_x_id(b, m.start() + 3)  # the record's own X id, if written
-        if z_col and not x_reason and recorded_x is None:
-            x_reason = X_NOT_A_COLUMN  # a Z column has no X partner (COM x_dataset `_A`)
         partner_info = table.ids.get(partner) if partner is not None else None
         if partner_info is not None and partner_info[0] == book:
             x_col = partner_info[1]
@@ -374,6 +372,11 @@ def extract_curves_by_id(
         # the token IS the sparse form of the .opj curve-anchor record; the
         # id chunk's 0x80 tag sits 3 bytes into the regex match
         stat_record = opju_style_record(b, m.start() + 3)
+        if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
+            # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
+            # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
+            if rowless_kind(X_NOT_A_COLUMN, stat_record, b, m.start() + 3) == "box":
+                x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         if z_col and stat not in _Z_PLOTS:

@@ -3,9 +3,9 @@
 ``OverallError`` ``Graph6`` to ``Graph9`` plot columns A, B and C of their book as three boxes
 (COM plot list: plot type 206, x dataset ``_A``), and C is designated Z: its id record carries the
 offset-17 code 5 with the ``20 61`` marker, which the field walk did not admit, so the third curve
-was never decoded. The id table now keeps a Z id APART from the other ids (``z_ids``) and only a box-family
-token resolves one. Synthetic bytes use invented names; the realdata test computes its expectation
-at run time from the book.
+was never decoded. The id table now keeps a Z id APART from the other ids (``z_ids``) and only a
+box-family token resolves one. Synthetic bytes use invented names; the realdata tests compute
+their expectation at run time.
 """
 
 from __future__ import annotations
@@ -66,3 +66,20 @@ def test_realdata_overallerror_pages_draw_the_z_column_as_the_third_box() -> Non
         ys = [c["y"] for c in pages[name]["curves"]]
         assert ys == ["A", "B", "C"], name  # X column, then Y B, then the Z column
         assert {c["plotType"] for c in pages[name]["curves"]} == {"box"}
+
+
+_PENGUINS = "public/TJCSGAO_origin-publication-figures/assets/opju/fig04_box_raw_penguins.opju"
+
+
+@pytest.mark.realdata
+def test_realdata_penguins_plots_the_x_column_as_the_first_box() -> None:
+    """Graph9 plots A (the book's X, no X field written), B and C (COM: 206, x dataset ``_A``)."""
+    path = origin_corpus_dir() / _PENGUINS
+    if not has_project(path):
+        pytest.skip("penguins project not present")
+    from quantized.routes.parsers import _import_with_books
+
+    payload, _ = _import_with_books(path)
+    page = next(f for f in payload["figures"] if f["name"] == "Graph9")
+    assert [c["y"] for c in page["curves"]] == ["A", "B", "C"]
+    assert not page.get("curve_sheet_omitted")  # nothing is left out any more

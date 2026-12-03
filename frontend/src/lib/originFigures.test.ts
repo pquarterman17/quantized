@@ -1669,6 +1669,8 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
         statPicks: {
           mode,
           cols: { group: null, group2: null, value: [0, "Height"], facet: null, color: null },
+          // the second curve is the book's X column "A": Origin draws it as a box, in its place (F-425)
+          dist2Extra: { xBoxAt: 1 },
         },
       });
     }
