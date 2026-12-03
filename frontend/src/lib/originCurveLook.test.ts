@@ -116,3 +116,29 @@ describe("the apply path: two curves told apart by their look", () => {
     expect(wire?.[0]).toMatchObject({ line: "dashed", marker_fill: "hollow", marker_alpha: 0.4 });
   });
 });
+
+describe("the cubic Spline connect (F-451)", () => {
+  it("maps a decoded spline connect to the series style, on a line and a line + symbol curve only", () => {
+    expect(originCurveSeriesStyle({ style: "line", connect: "spline" })).toEqual({ width: 1.5, connect: "spline" });
+    expect(originCurveSeriesStyle({ style: "line_symbol", symbol: "circle", connect: "spline" })).toMatchObject({
+      marker: true,
+      connect: "spline",
+    });
+    expect(originCurveSeriesStyle({ style: "scatter", connect: "spline" })?.connect).toBeUndefined();
+    expect(originCurveSeriesStyle({ style: "line" })?.connect).toBeUndefined();
+  });
+
+  it("reaches the channel styles and the export wire, and a step line stays a step line", () => {
+    const fig = figure([
+      { book: "Co", x: "A", y: "B", style: "line", connect: "spline" },
+      { book: "Co", x: "A", y: "C", style: "line", plotType: "step", connect: "spline" },
+      { book: "Co", x: "A", y: "D", style: "line" },
+    ]);
+    const sel = figureChannelSelection(fig, ds);
+    expect(sel?.styles[0]?.connect).toBe("spline");
+    expect(sel?.styles[1]?.connect).toBeUndefined();
+    expect(sel?.styles[2]?.connect).toBeUndefined();
+    const wire = buildExportStyles(sel!.yKeys, sel!.styles);
+    expect(wire?.[0]).toMatchObject({ connect: "spline" });
+  });
+});

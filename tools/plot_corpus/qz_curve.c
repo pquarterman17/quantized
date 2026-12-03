@@ -33,7 +33,18 @@ static bool qz_cs_keep(string strP, string strV)
 		return true;
 	if (strP.Find("/Panel/Increment") >= 0)
 		return true;
+	// the plot's own offsets live in the group's lists (X, Y, XScaler, YScaler: base64 f64 arrays)
+	if (strP.Find("/Groups/All/Offset/") >= 0)
+		return true;
 	return false;
+}
+
+// The layer-level leaves that can move a curve: the stack settings and the waterfall offsets.
+static bool qz_cs_keep_layer(string strP, string strV)
+{
+	if (strV.GetLength() > 200)
+		return false;
+	return strP.Find("/Stack/") >= 0 || strP.Find("/Waterfall/") >= 0;
 }
 
 static void qz_cs_walk(TreeNode& trn, string strPath, string& strOut)
@@ -51,6 +62,21 @@ static void qz_cs_walk(TreeNode& trn, string strPath, string& strOut)
 	}
 }
 
+static void qz_cs_walk_layer(TreeNode& trn, string strPath, string& strOut)
+{
+	foreach (TreeNode ch in trn.Children)
+	{
+		string strP = strPath + "/" + ch.tagName;
+		if (ch.Children.Count() > 0)
+		{
+			qz_cs_walk_layer(ch, strP, strOut);
+			continue;
+		}
+		if (qz_cs_keep_layer(strP, ch.strVal))
+			strOut += strP + "=" + ch.strVal + "\n";
+	}
+}
+
 // Dumps every data plot of layer il of graph gname to strFile; returns the plot count (<0: error).
 int qz_cs_file(string gname, int il, string strFile)
 {
@@ -61,6 +87,11 @@ int qz_cs_file(string gname, int il, string strFile)
 	stdioFile f;
 	if (!f.Open(strFile, file::modeCreate | file::modeWrite)) return -4;
 	int ip = 0;
+	string strLayer = "#layer\n";
+	Tree trLay;
+	trLay = gl.GetFormat(FPB_ALL, FOB_ALL, TRUE, FALSE);
+	qz_cs_walk_layer(trLay.Root, "", strLayer);
+	f.WriteString(strLayer);
 	foreach (DataPlot dp in gl.DataPlots)
 	{
 		Tree trFmt;

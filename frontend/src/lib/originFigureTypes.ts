@@ -46,6 +46,8 @@ export interface OriginCurve {
    *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
    *  `SeriesStyle` field of the same name (`line` for `lineStyle`). */
   lineStyle?: "solid" | "dashed" | "dotted";
+  /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
+  connect?: "spline";
   markerFill?: "solid" | "hollow";
   markerAlpha?: number;
   markerEdge?: string;
