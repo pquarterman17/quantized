@@ -41,6 +41,15 @@ export interface OriginCurve {
    *  fields (92/92 exact across both containers). */
   lineWidth?: number;
   symbolSize?: number;
+  /** How the curve looks beyond colour, width and shape (io/origin_project/curve_style_look.py,
+   *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
+   *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
+   *  `SeriesStyle` field of the same name (`line` for `lineStyle`). */
+  lineStyle?: "solid" | "dashed" | "dotted";
+  markerFill?: "solid" | "hollow";
+  markerAlpha?: number;
+  markerEdge?: string;
+  markerFillColor?: string;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
