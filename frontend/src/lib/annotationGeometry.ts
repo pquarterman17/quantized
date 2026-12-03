@@ -222,7 +222,10 @@ export function annotationLayout(
     const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, a.size));
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
-    return { px, py, tx: px, ty: py + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows };
+    // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
+    const left = a.corner === "tc" || a.corner === "bc" ? px - textWidth / 2 : px;
+    const top = a.corner === "bc" ? py - lineHeight * rows.length : py;
+    return { px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows };
   }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis
   // labels (GOTO #5) — richLabelAst is the one gate (hasMarkup fast-path +

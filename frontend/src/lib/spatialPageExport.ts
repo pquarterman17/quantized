@@ -120,7 +120,7 @@ function panelOverrides(
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
-      ...(ann.corner ? { corner: true as const } : {}),
+      ...(ann.corner ? { corner: ann.corner } : {}),
     }));
   return compactOverrides({
     legend: hasLegend

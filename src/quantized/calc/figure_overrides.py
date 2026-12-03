@@ -309,7 +309,7 @@ def _apply_overrides(
         if corner:
             note_text = corner_text(note_text)
         place: dict[str, Any] = (
-            corner_kwargs()
+            corner_kwargs(ann.get("corner"))
             if corner
             else {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
         )
