@@ -125,4 +125,28 @@ describe("single-panel Origin page figure export", () => {
     expect(typed.aspectDerived).toBe(false);
     expect(originSeedPage({ 0: { color: "#000" } })).toBeNull();
   });
+
+  it("sends an imported note in its own colour and a drawn line as Origin's, the user's own as they are", () => {
+    const view = {
+      ...defaultPlotView(), xKey: null, yKeys: [0], seriesStyles: imported(),
+      annotations: [
+        { id: "figann-f-0", x: 1, y: 2, text: "Delay", look: { pt: 18, color: "#ff0000" } },
+        { id: "a1", x: 1, y: 3, text: "mine" },
+      ],
+      shapes: [
+        { id: "figmark-f-0", kind: "line" as const, x1: 0, y1: 1, x2: 2, y2: 3, anchor: "data" as const, width: 3, originWidth: 3 },
+        { id: "figmark-f-1", kind: "line" as const, x1: 0, y1: 1, x2: 1, y2: 1, anchor: "data" as const, width: 5, originWidth: 3 }, // edited
+        { id: "s1", kind: "line" as const, x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data" as const, width: 3 },
+      ],
+    };
+    const spec = buildFigureSpecFromDocument(createFigureDocument({ id: "f", name: "f", datasetId: "d1", view }), dataset, "f", { fmt: "svg", style: "default", dpi: 100 });
+    expect(spec.overrides?.annotations?.[0]).toMatchObject({ text: "Delay", color: "#ff0000", size: 18, origin_pt: true });
+    expect(spec.overrides?.annotations?.[1]).toEqual({ x: 1, y: 3, text: "mine" });
+    expect(spec.overrides?.shapes?.map((x) => (x as { origin_pt?: boolean }).origin_pt ?? false)).toEqual([true, false, false]);
+    // a page whose size did not decode scales nothing, and its note keeps its colour
+    const plain = buildFigureSpecFromDocument(createFigureDocument({ id: "g", name: "g", datasetId: "d1", view: { ...view, seriesStyles: {} } }), dataset, "g", { fmt: "svg", style: "default", dpi: 100 });
+    expect(plain.origin_page).toBeUndefined();
+    expect(plain.overrides?.annotations?.[0]).toEqual({ x: 1, y: 2, text: "Delay", color: "#ff0000" });
+    expect(JSON.stringify(plain.overrides?.shapes)).not.toContain("origin_pt");
+  });
 });

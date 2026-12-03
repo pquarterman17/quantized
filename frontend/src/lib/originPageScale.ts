@@ -15,7 +15,7 @@ import type { SpatialPanel } from "./multipanel";
 import { pageValidRects } from "./panelLayout";
 import { defaultPageSetup, fromInches, toInches } from "./pageGeometry";
 import type { PageSetup, PageUnit } from "./pagesetup";
-import type { Annotation, SeriesStyle } from "./types";
+import type { Annotation, SeriesStyle, Shape } from "./types";
 import type { OriginPageInfo } from "./seriesStyleTypes";
 
 /** Text below this many points is hard to read; the dialog warns, nothing is enlarged silently (`calc.figure_page_scale`). */
@@ -170,6 +170,18 @@ function sizedNotes(
   });
 }
 
+/** The drawn lines of the request whose width is still Origin's (`Shape.originWidth`) marked `origin_pt`: they follow the page
+ *  as the curves do. Matched by kind and ends, since the request holds the view's shapes minus the ones without a place. */
+function sizedShapes(
+  wire: NonNullable<NonNullable<FigureSpec["overrides"]>["shapes"]>,
+  shapes: readonly Shape[],
+): NonNullable<NonNullable<FigureSpec["overrides"]>["shapes"]> {
+  return wire.map((w) => {
+    const s = shapes.find((v) => v.kind === w.kind && v.x1 === w.x1 && v.y1 === w.y1 && v.x2 === w.x2 && v.y2 === w.y2);
+    return s?.originWidth != null && w.width === s.originWidth ? ({ ...w, origin_pt: true } as typeof w) : w;
+  });
+}
+
 /** `spec` of an imported single-panel Origin figure with the page it came from: `origin_page`, the series sizes that are still
  *  Origin's, and, when the window has no page of its own, the page's true size as the figure's size (the user's own page
  *  setup wins). A plot that is not from Origin (no series carries a page) comes back as it is. */
@@ -178,6 +190,7 @@ export function withOriginFigure(
   own: Record<number, SeriesStyle>,
   plotted: readonly number[],
   notes: readonly Annotation[] = [],
+  shapes: readonly Shape[] = [],
 ): FigureSpec {
   const page = spec.facets || spec.group_col != null || spec.encoding ? null : originPageOf(own);
   if (!page) return spec;
@@ -186,7 +199,11 @@ export function withOriginFigure(
     ...spec,
     ...size,
     ...(spec.series_styles ? { series_styles: sizedEntries(spec.series_styles, plotted, own) } : {}),
-    ...(spec.overrides?.annotations ? { overrides: { ...spec.overrides, annotations: sizedNotes(spec.overrides.annotations, notes) } } : {}),
+    ...(spec.overrides ? { overrides: {
+      ...spec.overrides,
+      ...(spec.overrides.annotations ? { annotations: sizedNotes(spec.overrides.annotations, notes) } : {}),
+      ...(spec.overrides.shapes ? { shapes: sizedShapes(spec.overrides.shapes, shapes) } : {}),
+    } } : {}),
     origin_page: { ref_width_in: page.w, ref_frac: 1, ...(page.text ? { text: page.text as Record<string, number> } : {}), ...(page.frame ? { frame: page.frame } : {}) },
   };
 }
