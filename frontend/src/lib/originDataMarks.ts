@@ -3,8 +3,15 @@
 // become plot shapes: the screen draw and the matplotlib export already
 // paint shapes, so no new renderer ships. Only reached from the lazy apply
 // body (`store/originApplyRun`).
-import { drawnShape } from "./originSpatialPanels";
 import type { OriginFigure, Shape } from "./types";
+
+/** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states.
+ *  (`originSpatialPanels` builds the panels' own the same way: sharing the function would make the apply body and the
+ *  panel resolver import one another's chunk, which costs eager bytes for the preload map.) */
+function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
+  const { name: _name, ...rest } = m;
+  return { id, ...rest, anchor: "data" };
+}
 
 /** Id prefix of the shapes an apply creates; a later apply replaces exactly these. */
 export const FIGURE_MARK_PREFIX = "figmark-";

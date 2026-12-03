@@ -111,7 +111,7 @@ export function resolveFigurePanels(
 }
 
 /** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */
-export function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
+function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
   const { name: _name, ...rest } = m;
   return { id, ...rest, anchor: "data" };
 }
