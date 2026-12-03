@@ -132,7 +132,6 @@ from bisect import bisect_right
 from typing import Any
 
 from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
-from quantized.io.origin_project.annotation_marks import _clean_annotations as _drop_internal_noise
 from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
@@ -161,6 +160,7 @@ from quantized.io.origin_project.opju_figure_curves import (
     opju_pages,
 )
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
+from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
 from quantized.io.origin_project.opju_legend_presence import legend_presence
@@ -197,45 +197,6 @@ _OptF = float | None
 _OptB = bool | None
 _RealRecord = tuple[float, float, float, float, _OptB, _OptB, _OptF, _OptF]
 _MAX_FLAT_ANNOTATIONS = 64  # flat-scrape cap (routed text uncapped; XRD peak labels)
-
-# A graph window's embedded PNG thumbnail decodes as junk "text": these chunk
-# names open that blob, so they mark where real annotation text ends.
-_PNG_MARKERS = (
-    "IHDR",
-    "IDAT",
-    "IEND",
-    "PLTE",
-    "pHYs",
-    "tEXt",
-    "zTXt",
-    "iTXt",
-    "sRGB",
-    "gAMA",
-    "cHRM",
-    "bKGD",
-)
-
-
-def _clean_annotations(titles: list[str]) -> list[str]:
-    """Drop non-title noise from a layer's recovered text.
-
-    Two kinds of junk pollute the raw scan: (1) the embedded-PNG thumbnail's image
-    bytes decoded as text, and (2) internal Origin storage/style markers. Truncate
-    at the first PNG chunk marker (image bytes are a contiguous trailing blob) --
-    a concern ``.opj`` doesn't have, so this truncation stays local -- then drop
-    internal markers and bare sheet references via ``figures.py``'s shared
-    ``_clean_annotations`` (``.opj``'s own scan needs the exact same internal-
-    marker filter, see its module docstring's 2026-07-05 note; imported here as
-    ``_drop_internal_noise`` rather than duplicated). What remains is the real
-    graph title(s) — so a figure labels as e.g. "dR/dB", not "SYSTEM".
-    """
-    truncated: list[str] = []
-    for t in titles:
-        if any(t.strip().startswith(m) for m in _PNG_MARKERS):
-            break  # PNG image data begins here; the rest of the list is binary junk
-        truncated.append(t)
-    return _drop_internal_noise(truncated)
-
 
 # ── specimen-form value spans (item 14) ───────────────────────────────────────
 
@@ -402,7 +363,7 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
             text_end = min(text_end, dropped[k])
         window = b[anchor:text_end]
         texts = _texts_in(window)
-        titles = _clean_annotations(
+        titles = clean_flat_annotations(
             [t for t in texts if not _AUTO_TITLE.match(t) and "\\l(" not in t]
         )
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
