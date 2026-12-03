@@ -54,7 +54,10 @@ export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, 
   let prevY = 0;
   let x0 = 0;
   const close = () => {
-    if (fill && pen) fill.lineTo(prevX, base), fill.lineTo(x0, base), fill.closePath();
+    if (!fill || !pen) return;
+    fill.lineTo(prevX, base);
+    fill.lineTo(x0, base);
+    fill.closePath();
   };
   for (let i = idx0; i <= idx1; i++) {
     const xv = dataX[i];
@@ -69,7 +72,11 @@ export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, 
     const py = u.valToPos(yv, scaleKey, true);
     if (pen) {
       const midX = u.valToPos((prevV + xv) / 2, "x", true);
-      for (const p of fill ? [stroke, fill] : [stroke]) p.lineTo(midX, prevY), p.lineTo(midX, py), p.lineTo(px, py);
+      for (const p of fill ? [stroke, fill] : [stroke]) {
+        p.lineTo(midX, prevY);
+        p.lineTo(midX, py);
+        p.lineTo(px, py);
+      }
     } else {
       stroke.moveTo(px, py);
       fill?.moveTo(px, py);
