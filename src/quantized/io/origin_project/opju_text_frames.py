@@ -190,7 +190,12 @@ def _lines(raw: str) -> list[str]:
 
 
 def _framed(
-    b: bytes, start: int, end: int, layer: int = 0, geometry: Geometry | None = None
+    b: bytes,
+    start: int,
+    end: int,
+    layer: int = 0,
+    geometry: Geometry | None = None,
+    page: tuple[int, int] | None = None,
 ) -> tuple[FigureText, list[str]] | None:
     """The framed text of one layer window and the plain lines of a legend that read no labels.
 
@@ -228,7 +233,7 @@ def _framed(
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             kept = [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
             notes += kept
-            where = framed_position(b, pos, name, False, geometry)
+            where = framed_position(b, pos, name, False, geometry, page)
             shown = [clean_richtext(t) for t in _clean_annotations(kept)]
             text = "\n".join(t for t in shown if t.strip())
             if where is not None and text and len(marks) < _MAX_NOTES:
@@ -253,6 +258,7 @@ def with_framed_text(
     flat: Sequence[str] = (),
     layer: int = 0,
     geometry: Geometry | None = None,
+    page: tuple[int, int] | None = None,
 ) -> FigureText | None:
     """``routed`` with framed Legend / Text text filling its empty buckets (module docstring).
 
@@ -260,7 +266,7 @@ def with_framed_text(
     it (``*.otpu``) stay in ``annotations`` after the read notes: ``opju_marginal`` and the other
     Stat-page folds recognise a page by them (F-297).
     """
-    read = _framed(b, start, end, layer, geometry)
+    read = _framed(b, start, end, layer, geometry, page)
     if read is None:
         return routed
     framed, legend_lines = read

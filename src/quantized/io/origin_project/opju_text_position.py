@@ -15,8 +15,8 @@ Over the 2,577 Text and Legend objects with a unique header: ``85 1f`` 1,038, ``
 no such tail (``n`` = 13) is attach 0 on all 934 oracle objects. Mode 0 is the box's corner as
 fractions of the layer's axis range (x from the left, y from the TOP; a log axis takes the
 fraction of the decade span, as ``annotation_marks.frac_to_data``); mode 2 is the same corner in
-DATA units; mode 1 is a fraction of the PAGE, which a layer window cannot place (no page size),
-so it is not returned.
+DATA units; mode 1 is a fraction of the PAGE (the box's top-left as ``left / width`` and
+``top / height`` of the page: F-358); it needs the page size to reach a layer (``opju_text_marks``).
 
 **The box and the oracle (F-337).** Origin's ``x`` / ``y`` of an object is its box CENTRE. The size
 record ``84 04 <w:u16> <h:u16>`` (or ``84 03 <w:u16> <h:u8>``), in unrotated page units, follows the
@@ -65,15 +65,19 @@ _ANCHOR = re.compile(
 _LEFT_TEXT = frozenset({0x28, 0x68, 0xE8})
 _LEFT_LEGEND = frozenset({0x48, 0x68, 0x08})
 _ANCHOR_WINDOW = 40
+# the text-box style run, and the field after it that names Origin's ``anchor`` (F-360)
+_STYLE_RUN = bytes([0x98, 0x07, 0x7C, 0, 0x7C, 0, 0x7C, 0, 0x7C])
+_STYLE_WINDOW = 160
 
 
 class Placement(NamedTuple):
-    attach: int  # 0 layer fractions, 2 data units (1, page fractions, is not returned)
+    attach: int  # 0 layer fractions, 1 page fractions (F-358), 2 data units
     a: float
     b: float
     rotation: int | None  # tenths of a degree, None when the record shape is not recognised
     size: tuple[int, int] | None  # page units, unrotated box
     anchor: int | None  # the anchor byte (module comment), None when absent
+    corner: bool | None = None  # True: the field is the box's top-left corner (F-360)
 
 
 def _field(b: bytes, pos: int) -> tuple[float, float, int, bytes] | None:
@@ -128,19 +132,33 @@ def _size_and_rotation(b: bytes, name_end: int) -> tuple[tuple[int, int] | None,
 def text_placement(b: bytes, pos: int, name_len: int) -> Placement | None:
     """The placement of the object whose name header is at ``pos`` (module docstring), or ``None``.
 
-    ``None`` for no field, a page-attached object (mode 1) or an unknown attach flag.
+    ``None`` for no field or an unknown attach flag.
     """
     found = _field(b, pos)
     if found is None:
         return None
     a, c, n, tail = found
     attach = _attach(n, tail)
-    if attach not in (0, 2):
+    if attach not in (0, 1, 2):
         return None
     name_end = pos + 2 + b[pos + 1] + 2 + name_len
     size, rotation = _size_and_rotation(b, name_end)
     m = _ANCHOR.search(b, name_end, name_end + _ANCHOR_WINDOW)
-    return Placement(attach, a, c, rotation, size, m.group(1)[0] if m else None)
+    corner = _top_left(b, name_end)
+    return Placement(attach, a, c, rotation, size, m.group(1)[0] if m else None, corner)
+
+
+def _top_left(b: bytes, name_end: int) -> bool | None:
+    """Whether Origin's ``anchor`` of the object is 1 (top-left): the field names the box's corner.
+
+    F-360. After the text-box style run an object either has no further field (anchor 1, Origin's
+    default) or ``86 01 <code>``: ``06`` is anchor 4 (the field is the top-centre), ``0e`` anchor 6
+    (the bottom-centre), ``08`` anchor 3, ``80`` anchor 0. ``None`` when the run is not found.
+    """
+    j = b.find(_STYLE_RUN, name_end, name_end + _STYLE_WINDOW)
+    if j < 0:
+        return None
+    return b[j + len(_STYLE_RUN) : j + len(_STYLE_RUN) + 2] != bytes([0x86, 0x01])
 
 
 def left_anchored(p: Placement, legend: bool) -> bool:

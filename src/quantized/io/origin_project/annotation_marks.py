@@ -50,6 +50,7 @@ import re
 import struct
 from typing import Any
 
+from quantized.io.origin_project.opju_text_position import _attach, _field, text_placement
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = [
@@ -322,9 +323,29 @@ def opju_text_fractions(b: bytes, header_pos: int) -> tuple[float, float] | None
             continue
         frac_a = float(struct.unpack_from("<d", b, q + 2)[0])
         frac_b = float(struct.unpack_from("<d", b, q + 10)[0])
-        if _plausible(frac_a) and _plausible(frac_b):
+        if _plausible(frac_a) and _plausible(frac_b) and not _not_layer_fractions(b, header_pos):
             return frac_a, frac_b
     return None
+
+
+def _not_layer_fractions(b: bytes, header_pos: int) -> bool:
+    """Whether the object's own records say its pair is NOT an unrotated layer-fraction corner.
+
+    F-359. A ``85 1f`` field with a page flag (attach 1: page fractions) or a data flag (attach 2)
+    sits at the same fixed distance as the layer-fraction one; read as layer fractions it put 9
+    oracle notes 0.05 to 0.13 of the page from where Origin draws them, and 16 data-attached ones
+    far off. A rotated object's field is the corner of a box that runs up or down from it, which
+    a horizontal label does not follow (F-338; one oracle note, 0.14 of the page too high).
+    An unrecognised record keeps the read.
+    """
+    found = _field(b, header_pos)
+    if found is None:
+        return False
+    if _attach(found[2], found[3]) in (1, 2):
+        return True
+    name_len = b[header_pos + 2 + b[header_pos + 1] + 1]
+    p = text_placement(b, header_pos, name_len)
+    return p is not None and p.rotation not in (0, None)
 
 
 def build_mark(

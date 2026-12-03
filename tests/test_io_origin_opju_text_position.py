@@ -41,6 +41,7 @@ def _obj(
     anchor: int = 0x68,
     rot: bytes = PLAIN,
     size: tuple[int, int] | None = (900, 300),
+    style_code: bytes = b"",
 ) -> bytes:
     tail = (
         b"\x88\x00\x0d"
@@ -66,6 +67,7 @@ def _obj(
         + after
         + b"\x00" * 8
         + STYLE
+        + style_code
         + b"\x8f"
         + bytes([len(raw)])
         + raw
@@ -120,7 +122,7 @@ def test_a_multi_line_note_is_one_mark() -> None:
 
 
 @pytest.mark.parametrize("flag", [0x21, 0x22, 0x01, 0x02])
-def test_a_page_or_data_attached_object_is_listed_not_drawn(flag: int) -> None:
+def test_a_page_or_data_attached_object_without_a_page_size_is_listed_not_drawn(flag: int) -> None:
     got = _read(_obj("Text", "Peak", flag=flag))
     assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
 
@@ -279,7 +281,9 @@ def test_realdata_every_new_position_sits_where_origin_puts_the_object(
             m.setattr(
                 figures_opju,
                 "with_framed_text",
-                lambda r, b, s, e, fl=(), ly=0, geometry=None: real(r, b, s, e, fl, ly, None),
+                lambda r, b, s, e, fl=(), ly=0, geometry=None, page=None: real(
+                    r, b, s, e, fl, ly, None
+                ),
             )
             base = figures_opju.extract_figures_opju(raw)
         pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
@@ -305,6 +309,11 @@ def test_realdata_every_new_position_sits_where_origin_puts_the_object(
                     dy = _frac(mark["y"], ax[2], ax[3], yl) - _frac(o["y"], ax[2], ax[3], yl)
                     if best is None or abs(dx - 0.07) + abs(dy - 0.03) < best[0]:
                         best = (abs(dx - 0.07) + abs(dy - 0.03), i, dx, dy)
+                if best is None and any(
+                    o.get("attach") == 1 and _key(mark["text"]) == _key(o.get("text") or "")
+                    for o in layer["objects"]
+                ):
+                    continue  # a page-attached note: judged against the page oracle (F-358)
                 assert best is not None, (rel, fig["name"], mark["text"])
                 used.add(best[1])
                 if best[2] <= -0.002 or best[3] <= -0.002:
