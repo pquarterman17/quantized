@@ -21,7 +21,7 @@ export type DeleteTarget =
   | { kind: "cells" }
   | { kind: "note"; id: string }
   | { kind: "shape"; id: string }
-  | { kind: "refused"; what: string }
+  | { kind: "refused"; what: string; hint: string }
   | { kind: "datasets"; ids: string[] }
   | { kind: "none" };
 
@@ -51,16 +51,23 @@ function inLibrary(): boolean {
 export function deleteTarget(s: State): DeleteTarget {
   if (sheetBlockOps()) return { kind: "cells" };
   const ids = s.selectedIds.length ? s.selectedIds : s.activeId ? [s.activeId] : [];
-  if (s.plotTool === "pointer" && !inLibrary()) {
-    if (s.selectedAnnotationId && s.annotations.some((a) => a.id === s.selectedAnnotationId)) return { kind: "note", id: s.selectedAnnotationId };
-    if (s.selectedShapeId && s.shapes.some((x) => x.id === s.selectedShapeId)) return { kind: "shape", id: s.selectedShapeId };
-    const { sel, onCanvas } = usePlotSelection.getState();
-    if (sel && onCanvas) return { kind: "refused", what: sel.kind === "series" ? "a curve" : sel.kind === "legend" ? "the legend" : "an axis" };
+  if (!inLibrary()) {
+    const noteId = s.selectedAnnotationId && s.annotations.some((a) => a.id === s.selectedAnnotationId) ? s.selectedAnnotationId : null;
+    const shapeId = !noteId && s.selectedShapeId && s.shapes.some((x) => x.id === s.selectedShapeId) ? s.selectedShapeId : null;
+    if (s.plotTool === "pointer") {
+      if (noteId) return { kind: "note", id: noteId };
+      if (shapeId) return { kind: "shape", id: shapeId };
+      const { sel, onCanvas } = usePlotSelection.getState();
+      if (sel && onCanvas) return { kind: "refused", what: sel.kind === "series" ? "a curve" : sel.kind === "legend" ? "the legend" : "an axis", hint: "it cannot be deleted; hide it from the Inspector instead" };
+    } else if (noteId || shapeId) {
+      // The selection is not drawn while another tool is active, so it is not what the user sees: never read as "the dataset".
+      return { kind: "refused", what: noteId ? "a note" : "a shape", hint: "the Pointer tool is not active; switch to it to delete it" };
+    }
   }
   return ids.length ? { kind: "datasets", ids } : { kind: "none" };
 }
 
-const refusal = (what: string) => `${what[0].toUpperCase()}${what.slice(1)} is selected: it cannot be deleted. Nothing was removed (hide it from the Inspector instead)`;
+const refusal = (what: string, hint: string) => `${what[0].toUpperCase()}${what.slice(1)} is selected: nothing was removed (${hint})`;
 
 export function deleteLabel(t: DeleteTarget): string {
   if (t.kind === "cells") return "Clear selected cells";
@@ -71,7 +78,7 @@ export function deleteLabel(t: DeleteTarget): string {
 }
 
 export function deleteDisabledReason(t: DeleteTarget): string | undefined {
-  if (t.kind === "refused") return refusal(t.what);
+  if (t.kind === "refused") return refusal(t.what, t.hint);
   return t.kind === "none" ? "Nothing selected to delete" : undefined;
 }
 
@@ -86,6 +93,6 @@ export function deleteSelection(s: State): void {
     }, onLoadFailure);
     return;
   }
-  if (t.kind === "refused") return s.setStatus(refusal(t.what));
+  if (t.kind === "refused") return s.setStatus(refusal(t.what, t.hint));
   if (t.kind === "datasets") requestDatasetRemoval(t.ids);
 }

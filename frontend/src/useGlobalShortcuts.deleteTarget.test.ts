@@ -71,7 +71,7 @@ describe.each(["Delete", "Backspace"])("%s with a plot object selected", (key) =
     expect(label()).toContain("not available");
     expect(editDelete().disabled && (editDelete().disabled as () => boolean)()).toBe(true);
     press(key);
-    await vi_waitFor(() => expect(useApp.getState().status).toMatch(/cannot be deleted/));
+    await vi_waitFor(() => expect(useApp.getState().status).toMatch(/nothing was removed/));
     expect(names()).toEqual(["d1", "d2"]);
     expect(useApp.getState().annotations).toHaveLength(1);
     void what;
@@ -97,12 +97,20 @@ describe("Delete when the plot object is not what the user is looking at", () =>
     expect(useApp.getState().annotations).toHaveLength(1);
   });
 
-  it("a tool other than Pointer hides the selection: the label and the key both name the dataset", async () => {
-    useApp.setState({ selectedAnnotationId: "a1", plotTool: "zoom" });
+  it.each(["zoom", "select", "lasso"])("a selected note with the %s tool: nothing is removed, the status says to use the Pointer", async (tool) => {
+    useApp.setState({ selectedAnnotationId: "a1", plotTool: tool as never });
+    expect(label()).toContain("not available");
+    press("Delete");
+    await vi_waitFor(() => expect(useApp.getState().status).toMatch(/Pointer tool/));
+    expect(names()).toEqual(["d1", "d2"]);
+    expect(useApp.getState().annotations).toHaveLength(1);
+  });
+
+  it("another tool with NO selected object: the Library's datasets, as before", async () => {
+    useApp.setState({ plotTool: "zoom" });
     expect(label()).toBe("Delete 1 dataset");
     press("Delete");
     await vi_waitFor(() => expect(names()).toEqual(["d2"]));
-    expect(useApp.getState().annotations).toHaveLength(1);
   });
 
   it("a selection that names a deleted note is ignored (the dataset is the target)", () => {
