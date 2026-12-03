@@ -99,6 +99,7 @@ import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.opju_style_stream import opju_style_record
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -205,6 +206,7 @@ SYSTEM_COLOR_LIST: tuple[str, ...] = (
 )  # fmt: skip
 
 _INCREMENT_PLACEHOLDER = 0x81010151
+_HEAD_PLACEHOLDER = 0x83010151  # the same list colour on a head, a variant the member form lacks
 _GROUP_ROLE_OFF = 6
 # Role bytes. 0x09 / 0x29 / 0x19 are the pixel-verified specimen values. Files written by the newer
 # Origin carry 0x00 / 0x01 / 0x02 for a plot in no group and 0x20 / 0x21 for a group head: every
@@ -286,16 +288,25 @@ def _color_fields_aligned(record: bytes) -> bool:
     is the default ``0xff`` (the original gate), or the fill colour at 302 is
     one of the two sentinels Origin writes (``auto`` / ``-4``). An explicit
     fill colour with a non-default 310 stays unread: the edge colour at 306 is
-    then not what the plot visibly shows (the bubble specimens). The
-    read-through is limited to symbol plots (kind > 0), the only class the
-    evidence covers (the corpus's only line record that would pass, in Hc2
-    data, is not a drawn curve), so a line colour at 362 stays gated."""
+    then not what the plot visibly shows (the bubble specimens). A LINE record
+    (kind 0) passes the same way since F-543: the member read-back
+    (``group_member_oracle``) holds 64 of 64 restyled line plots of one project
+    (``2020_cupcts``, byte 310 ``0x28``, line colour a palette index 0..23) at the
+    index plus one, and the corpus census compares every other such record."""
     if record[_COLOR_TERM_OFF] == 0xFF:
         return True
-    if record[_SYMBOL_KIND_OFF] == 0:
-        return False
     fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
     return fill in _FILL_SENTINELS
+
+
+def _follows_line_placeholder(record: bytes) -> bool:
+    """A symbol plot whose LINE colour is the increment placeholder and whose symbol colour is
+    unset (``auto`` or the zero index) is drawn in the colour the placeholder resolves to, the
+    group list's (ledger F-541). Measured on the member read-back: 4 of 4 records with symbol
+    colour 0 and 19 with ``auto`` (``group_member_oracle``)."""
+    line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
+    sym = int(struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0])
+    return line == _INCREMENT_PLACEHOLDER and sym in (_AUTO, 0)
 
 
 def raw_color(record: bytes) -> int | None:
@@ -310,7 +321,22 @@ def raw_color(record: bytes) -> int | None:
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
+    if off == _SYMBOL_COLOR_OFF and _follows_line_placeholder(record):
+        return None  # drawn in the group's list colour: ``apply_increment_colors`` resolves it
     field = struct.unpack_from("<I", record, off)[0]
+    if (
+        off == _SYMBOL_COLOR_OFF
+        and field == 0
+        and record[_STYLE_BYTE_OFF] == _LINE_SYMBOL_BYTE
+        and record[_COLOR_TERM_OFF] != 0xFF
+    ):
+        # a restyled line + symbol record keeps the zero index where the symbol colour is unset:
+        # the plot is drawn in its line colour (ledger F-542; cleaned_data Graph10 and Graph11,
+        # 2 of 2 read back the line colour, where the zero would say black)
+        line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
+        if line >> 24 not in (0, 1) or line == _AUTO:
+            return None
+        field = line
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
         # explicit (palette / RGB); a placeholder or auto line stays None.
@@ -323,6 +349,18 @@ def raw_color(record: bytes) -> int | None:
     if kind == 0:
         return field + 1 if field < len(ORIGIN_PALETTE) else None  # disk is 0-based
     return field if kind == 1 else None
+
+
+def _restyled_unset_scatter(record: bytes) -> bool:
+    """A restyled scatter record (byte 310 is not ``0xff``) whose symbol colour is the zero index.
+    Origin's read-back of the one such plot (``cleaned_data`` Graph9 ``B``) is another shape, size 0
+    and another colour than the record's, whose width is also another plot's: nothing is read from
+    it (ledger F-542)."""
+    return (
+        record[_STYLE_BYTE_OFF] == 0xC9
+        and record[_COLOR_TERM_OFF] != 0xFF
+        and struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0
+    )
 
 
 def style_fields(record: bytes) -> dict[str, str | float]:
@@ -338,6 +376,9 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
     hidden = symbols_hidden(record)
+    if _restyled_unset_scatter(record):
+        # not proven: the record's shape, size and colour are not the plot's (F-542)
+        return {"style": "scatter"}
     if style == "line_symbol" and hidden:
         style = "line"  # Origin draws no symbols (size 0): a plain line
     if style:
@@ -398,6 +439,8 @@ def _effective_color_field(record: bytes) -> int | None:
     symbol plots, line colour otherwise), or ``None`` on a short record."""
     if len(record) < _LINE_COLOR_OFF + 4:
         return None
+    if symbols_drawn(record) and _follows_line_placeholder(record):
+        return _INCREMENT_PLACEHOLDER
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     return int(struct.unpack_from("<I", record, off)[0])
 
@@ -425,61 +468,16 @@ def apply_increment_colors(
             group_index = group_index + 1 if group_index is not None else None
         else:  # standalone or unrecognized: any open group ends here
             group_index = None
-        if "color" in curve or _effective_color_field(record) != _INCREMENT_PLACEHOLDER:
+        field = _effective_color_field(record)
+        if "color" in curve or field not in (_INCREMENT_PLACEHOLDER, _HEAD_PLACEHOLDER):
             continue
-        if role == "standalone":
+        if role in ("standalone", "head") and field == _HEAD_PLACEHOLDER:
+            curve["color"] = SYSTEM_COLOR_LIST[0]  # F-544: 7 of 7 heads read back the first colour
+        elif field == _HEAD_PLACEHOLDER:
+            continue  # no member of the 0x83 form was read back
+        elif role == "standalone":
             curve["color"] = SYSTEM_COLOR_LIST[0]
         elif role in ("head", "member") and group_index is not None:
             if group_index < len(SYSTEM_COLOR_LIST):
                 curve["color"] = SYSTEM_COLOR_LIST[group_index]
             # past the verified list: leave unresolved, never wrap-guess
-
-
-def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
-    """Reconstruct the 519-byte curve-anchor record from the CPYUA sparse
-    stream whose id chunk (``80 01/03 <id>``) starts at ``tag_pos``.
-
-    Follows the chunk grammar in the module docstring. Returns ``None``
-    unless the stream demonstrably completes the record (reaches offset
-    519 exactly, as every validated real stream does) -- a partial
-    reconstruction could misread an unreached zero region as palette black,
-    which is exactly the wrong-color failure this gate forbids."""
-    buf = bytearray(_RECORD_LEN)
-    pos = 1  # the id chunk's skip starts after the record's offset-0 byte
-    p = tag_pos
-    n = len(b)
-    while p < n and pos < _RECORD_LEN:
-        t = b[p]
-        if 0x80 <= t <= 0xBF:  # tagged chunk: skip zeros, then literal bytes
-            if p + 2 > n:
-                return None
-            ln = b[p + 1]
-            if p + 2 + ln > n:
-                return None
-            pos += (t - 0x80) + 3
-            payload = b[p + 2 : p + 2 + ln]
-            end = min(pos + ln, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = payload[: end - pos]
-            pos += ln
-            p += 2 + ln
-        elif 0xC0 <= t <= 0xC3:  # RLE run: (t-0xc0)+3 copies of the next byte
-            if p + 2 > n:
-                return None
-            run = (t - 0xC0) + 3
-            end = min(pos + run, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = bytes([b[p + 1]]) * (end - pos)
-            pos += run
-            p += 2
-        elif 0 < t < 0x80:  # bare literal continuation
-            if p + 1 + t > n:
-                return None
-            end = min(pos + t, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = b[p + 1 : p + 1 + (end - pos)]
-            pos += t
-            p += 1 + t
-        else:  # 0x00 / unknown escape: the stream ended before the record did
-            return None
-    return bytes(buf) if pos >= _RECORD_LEN else None
