@@ -286,7 +286,7 @@ export function runOriginFigureApply(
       });
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
-  get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
+      get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
   }
@@ -354,7 +354,7 @@ export function runOriginFigureApply(
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
-  get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
+      get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
     // Either layer's curves didn't map to a channel — fall back below.
