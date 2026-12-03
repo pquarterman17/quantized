@@ -171,6 +171,7 @@ _SYMBOL_SHAPES = {
 # https://docs.originlab.com/x-function/ref/plotxy/
 # 0xe7/0xe9 remain unmapped -- never guessed.
 _CONNECT_STYLE = {0xC8: "line", 0xC9: "scatter", 0xCA: "line_symbol"}
+_LINE_SYMBOL_BYTE = 0xCA
 
 # ── auto/increment colours (2026-07-06, §13.2 #2) ────────────────────────────
 #
@@ -202,7 +203,16 @@ SYSTEM_COLOR_LIST: tuple[str, ...] = (
 
 _INCREMENT_PLACEHOLDER = 0x81010151
 _GROUP_ROLE_OFF = 6
-_GROUP_ROLES = {0x09: "standalone", 0x29: "head", 0x19: "member"}
+# Role bytes. 0x09 / 0x29 / 0x19 are the pixel-verified specimen values. Files written by the newer
+# Origin carry 0x00 / 0x01 / 0x02 for a plot in no group and 0x20 / 0x21 for a group head: every
+# one of the 38 corpus plots with an auto line colour and these roles, in no group, reads back
+# #515151 (``curve_style_oracle``: ``get %C -c``), the list's first colour; ledger F-403. A member
+# (0x10 / 0x11 there) stays unresolved: Origin reports the GROUP's colour for every member.
+_GROUP_ROLES = {
+    0x09: "standalone", 0x00: "standalone", 0x01: "standalone", 0x02: "standalone",
+    0x29: "head", 0x20: "head", 0x21: "head",
+    0x19: "member",
+}  # fmt: skip
 
 
 def ocolor_to_rgb(raw: int) -> str | None:
@@ -238,6 +248,32 @@ _FILL_SENTINELS = frozenset({0xFFFFFFF7, 0xFFFFFFFC})
 _FILL_COLOR_OFF = 302
 
 
+def symbols_hidden(record: bytes) -> bool:
+    """True when Origin draws NO symbols for this line + symbol record: its symbol SIZE is 0.
+
+    The shape alone does not say. A line + symbol plot (``0xca``) whose size (offset 25) is 0 is a
+    plain line: Origin's ``layer.plotN.symbol.size`` and ``get %C -z`` read 0 for every one of the
+    275 such plots of the corpus's 1,856 ``plot:=202`` ones, and its pictures draw thin lines
+    (falcon ``fig_pipelinesimulation``; ledger F-400 to F-402). A shape of 0 does NOT say it: a
+    grouped plot takes its shape from the group's increment (a generated double-Y specimen draws
+    circles for a record whose shape is 0), so that stays a symbol plot.
+    """
+    return (
+        len(record) > _SYMBOL_SIZE_OFF + 1
+        and record[_STYLE_BYTE_OFF] == _LINE_SYMBOL_BYTE
+        and struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0] == 0
+    )
+
+
+def symbols_drawn(record: bytes) -> bool:
+    """Whether the plot's colour is its SYMBOL colour: a shape is set and symbols are not hidden."""
+    return (
+        len(record) > _SYMBOL_KIND_OFF
+        and record[_SYMBOL_KIND_OFF] > 0
+        and not symbols_hidden(record)
+    )
+
+
 def _color_fields_aligned(record: bytes) -> bool:
     """True when the colour group demonstrably sits at its offsets: byte 310
     is the default ``0xff`` (the original gate), or the fill colour at 302 is
@@ -266,7 +302,7 @@ def raw_color(record: bytes) -> int | None:
     """
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
-    off = _SYMBOL_COLOR_OFF if record[_SYMBOL_KIND_OFF] > 0 else _LINE_COLOR_OFF
+    off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     field = struct.unpack_from("<I", record, off)[0]
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
@@ -294,16 +330,19 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     if len(record) < _LINE_COLOR_OFF + 4:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
+    hidden = symbols_hidden(record)
+    if style == "line_symbol" and hidden:
+        style = "line"  # Origin draws no symbols (size 0): a plain line
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
-    if shape:
+    if shape and not hidden:
         out["symbol"] = shape
     width500 = struct.unpack_from("<H", record, _LINE_WIDTH_OFF)[0]
     if 0 < width500 <= _PT500_MAX:
         out["lineWidth"] = width500 / 500.0
     size500 = struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0]
-    if 0 < size500 <= _PT500_MAX:
+    if 0 < size500 <= _PT500_MAX and not hidden:
         out["symbolSize"] = size500 / 500.0
     raw = raw_color(record)
     if raw is not None:
@@ -318,7 +357,7 @@ def _effective_color_field(record: bytes) -> int | None:
     symbol plots, line colour otherwise), or ``None`` on a short record."""
     if len(record) < _LINE_COLOR_OFF + 4:
         return None
-    off = _SYMBOL_COLOR_OFF if record[_SYMBOL_KIND_OFF] > 0 else _LINE_COLOR_OFF
+    off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     return int(struct.unpack_from("<I", record, off)[0])
 
 
