@@ -27,7 +27,7 @@ import {
   type BoxStat,
   type IndexedGroupSpec,
 } from "../../lib/statstage";
-import type { PageMarks } from "./statPageMarks";
+import { legendBand, type PageMarks } from "./statPageMarks";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
@@ -271,11 +271,12 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length).bottom
     : pm.bottom;
+  const top = MARGIN.top + legendBand(data, rectW); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   return {
     x: left,
-    y: MARGIN.top,
+    y: top,
     w: rectW,
-    h: Math.max(1, h - MARGIN.top - bottom),
+    h: Math.max(1, h - top - bottom),
     maxBottom,
   };
 }

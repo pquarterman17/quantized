@@ -4,7 +4,9 @@
 
 import { glyphColor } from "../../lib/statColor";
 import { legendCtxFont, legendRowPitch } from "./statLegendFont";
-import { legendCorner, starsOf } from "./statPageMarks";
+import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
+import { labelWidth } from "./statLabelMetrics";
+import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
 import type { Rect, StatDrawData } from "./statRender";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
@@ -14,27 +16,42 @@ const SWATCH = 12;
 /** The fraction of the plot width a star at box-axis position `x` sits at, with `n` slots on the axis. */
 export const starFraction = (x: number, n: number): number => (x - 0.5) / n;
 
-/** The colour legend in `corner` (`legendCorner`: where it covers fewest stars and boxes): a swatch in colour `level` and its entry per row,
- *  boxed. Sets `ctx.font` itself. */
-function drawColorLegend(ctx: CanvasRenderingContext2D, rect: Rect, rows: readonly { label: string; level: number }[], ink: string, corner: string) {
+/** The colour legend in `place` (`legendPlace`: Origin's own place, a free corner, or the band above the plot the layout reserved): a swatch in
+ *  colour `level` and its entry per row, boxed; outside, the entries fill `place.rows` rows column by column. Sets `ctx.font` itself. */
+function drawColorLegend(
+  ctx: CanvasRenderingContext2D, rect: Rect, rows: readonly { label: string; level: number }[], ink: string, place: LegendPlace, slots: number, domain: readonly [number, number],
+) {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const pitch = legendRowPitch();
+  const outside = place.loc === "outside";
+  const pitch = outside ? OUTSIDE_ROW : legendRowPitch();
+  const labels = rows.map((r) => r.label);
   const widest = Math.max(0, ...rows.map((r) => ctx.measureText?.(r.label)?.width ?? 0));
-  const w = SWATCH + 12 + widest;
-  const h = rows.length * pitch + 4;
-  const x = corner.endsWith("right") ? rect.x + rect.w - 6 - w : rect.x + 6;
-  const y = corner.startsWith("lower") ? rect.y + rect.h - 6 - h : rect.y + 6;
+  // outside, the layout (`legendBand`) fixed the rows from the plot's width on its own estimate: the same columns here
+  const entryW = outside ? entryWidthPx(labels, labelWidth) : SWATCH + 12 + widest;
+  const nrows = outside ? outsideRowsPx(labels, rect.w, labelWidth) : rows.length;
+  const w = Math.ceil(rows.length / nrows) * entryW;
+  const h = nrows * pitch + 4;
+  let x = place.loc.endsWith("right") ? rect.x + rect.w - 6 - w : rect.x + 6;
+  let y = place.loc.startsWith("lower") ? rect.y + rect.h - 6 - h : rect.y + 6;
+  if (place.at) {
+    x = rect.x + starFraction(place.at.x, slots) * rect.w;
+    y = rect.y + (1 - (place.at.y - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  } else if (outside) {
+    x = rect.x;
+    y = 4;
+  }
   ctx.strokeStyle = ink;
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + 0.5, y + 0.5, w, rows.length * pitch + 4);
+  ctx.strokeRect(x + 0.5, y + 0.5, w, h);
   rows.forEach((r, k) => {
-    const cy = y + 2 + pitch / 2 + k * pitch;
+    const cx = x + Math.floor(k / nrows) * entryW;
+    const cy = y + 2 + pitch / 2 + (k % nrows) * pitch;
     ctx.fillStyle = glyphColor([r.level], 0);
-    ctx.fillRect(x + 4, cy - SWATCH / 2, SWATCH, SWATCH);
+    ctx.fillRect(cx + 4, cy - SWATCH / 2, SWATCH, SWATCH);
     ctx.fillStyle = ink;
-    ctx.fillText(r.label, x + SWATCH + 8, cy);
+    ctx.fillText(r.label, cx + SWATCH + 8, cy);
   });
 }
 
@@ -44,7 +61,9 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
   const pm = d.pageMarks;
   if (!pm) return;
   ctx.save();
-  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink, legendCorner(d, domain));
+  const where = legendDomain(d);
+  const place: LegendPlace = where ? legendPlace(d, where) : { loc: "upper left" }; // no known axis: the corner, as the export draws it
+  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink, place, pm.slots, where ?? [0, 1]);
   const stars = starsOf(d);
   if (stars.length && pm.slots > 0) {
     ctx.fillStyle = ink;
@@ -54,6 +73,20 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
       if (s.y < domain[0] || s.y > domain[1]) continue;
       ctx.textBaseline = s.anchor === "tc" ? "top" : "bottom";
       ctx.fillText(s.text, rect.x + starFraction(s.x, pm.slots) * rect.w, vy(s.y));
+    }
+  }
+  if (pm.slots > 0) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1;
+    const px = (x: number) => rect.x + starFraction(x, pm.slots) * rect.w;
+    for (const b of bracketsOf(d)) {
+      if ([b.y1, b.y2, b.bar].some((v) => v < domain[0] || v > domain[1])) continue; // never clamped into another place
+      ctx.beginPath();
+      ctx.moveTo(px(b.x1), vy(b.y1));
+      ctx.lineTo(px(b.x1), vy(b.bar));
+      ctx.lineTo(px(b.x2), vy(b.bar));
+      ctx.lineTo(px(b.x2), vy(b.y2));
+      ctx.stroke();
     }
   }
   ctx.restore();

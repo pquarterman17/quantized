@@ -12,7 +12,7 @@ import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, t
 import type { OriginFigure } from "./originFigureTypes";
 import type { Dataset } from "./types";
 
-type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k">;
+type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets" | "legend_pos">;
 
 interface Cols {
   meta: Record<string, unknown>;
@@ -36,7 +36,7 @@ function starSet(fig: MarksFig, ds: Dataset, chs: number[] | null): StarSet | un
   if (!fig.stat_boxes_at_k || !chs) return undefined;
   const notes = (fig.annotation_marks ?? []).flatMap((m) =>
     m.anchor && STAR_TEXT.test(m.text) ? [{ x: m.x, y: m.y, text: m.text, anchor: m.anchor }] : []);
-  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes });
+  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes, brackets: fig.stat_brackets });
 }
 
 /** Each curve's entry: its place in its run of equal comments, when every run has exactly as many columns as the page has entries. */
@@ -50,7 +50,9 @@ function legendBind(fig: MarksFig, ds: Dataset, c: Cols, labels: string[] | unde
     return i - start;
   });
   const whole = levels.length % labels.length === 0 && levels.every((l, i) => l === i % labels.length);
-  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels }, labels) : undefined;
+  // Origin's place for the legend rides only where the importer proved the box axis the position is measured on
+  const at = fig.stat_boxes_at_k && fig.legend_pos ? { at: fig.legend_pos } : {};
+  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels, ...at }, labels) : undefined;
 }
 
 /** The sheet's X column drawn as one of the page's boxes (Origin plots column A of a sheet as the first box; the Y list cannot hold it):

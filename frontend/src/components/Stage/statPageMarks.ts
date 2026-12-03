@@ -20,16 +20,23 @@
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
-import { channelsOf, type PageStar } from "../../lib/statPageMarks";
+import { fitLegend, leastCovered, outsideRowsPx, type Corner, type LegendPlace, type Obstacle } from "./statLegendFit";
+import { channelsOf, type PageBracket, type PageStar } from "../../lib/statPageMarks";
+import { labelWidth } from "./statLabelMetrics";
+import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 
 export interface PageMarks {
   /** One entry per colour level, in level order; null = no legend. */
   legend: { label: string; level: number }[] | null;
   stars: PageStar[];
+  /** The page's brackets: drawn under the same conditions as the stars. */
+  brackets: PageBracket[];
   /** Why saved stars are not drawn (a one-line notice), or null; and why a saved legend is not drawn. */
   note: string | null;
   legendNote?: string | null;
+  /** Origin's place for the legend (its top-left, data units on the box axis), only while the drawn boxes are the ones it was written for. */
+  legendAt?: { x: number; y: number } | null;
   /** The slot count the stars' x is measured on (`x = 0.5 .. n + 0.5`). */
   slots: number;
 }
@@ -58,56 +65,89 @@ export function boundLegend(
   return { levels, legend: labels.map((label, level) => ({ label, level })), note: null };
 }
 
-type Corner = "upper left" | "upper right" | "lower left" | "lower right";
-const CORNERS: Corner[] = ["upper left", "upper right", "lower left", "lower right"];
-const EDGE = 0.012;
-
-/** The corner of the plot where a legend of `rows` covers fewest stars and boxes (fractions of the plot; the first of the four on a tie).
- *  `domain` is the drawn value axis. Screen and export call this one function, so they put the legend in the same corner. */
-export function legendCorner(d: Kind, domain: readonly [number, number] | null): Corner {
+/** What a legend must not cover, as plot fractions: each star's text, each bracket's arms and bar, each box's body and whiskers (a box
+ *  page only); `cost` ranks them for `legendCorner` (a star or bracket 1000, a box body 10, a whisker 1). */
+function legendObstacles(d: Kind, domain: readonly [number, number]): (Obstacle & { cost: number })[] {
   const pm = d.pageMarks;
-  if (!pm?.legend || !domain || pm.slots < 1 || !(domain[1] > domain[0])) return "upper left";
-  // sized for the larger of the two drawings (the export's legend is the bigger): a corner that fits there fits on screen
-  const w = Math.min(0.5, 0.09 + 0.012 * Math.max(...pm.legend.map((r) => r.label.length)));
-  const h = Math.min(0.9, 0.03 + 0.11 * pm.legend.length);
+  const slots = pm?.slots ?? 0;
   const fy = (v: number) => (v - domain[0]) / (domain[1] - domain[0]);
-  // what a legend must not cover, by cost: a star 1000, a box body 10, a whisker 1
-  const things: { x0: number; x1: number; y0: number; y1: number; cost: number }[] = starsOf(d).map((s) => {
-    const x = (s.x - 0.5) / pm.slots;
+  const fx = (x: number) => (x - 0.5) / slots;
+  const out: (Obstacle & { cost: number })[] = starsOf(d).map((s) => {
+    const x = fx(s.x);
     const y = fy(s.y);
     return { x0: x - 0.025, x1: x + 0.025, y0: s.anchor === "tc" ? y - 0.05 : y, y1: s.anchor === "tc" ? y : y + 0.05, cost: 1000 };
   });
-  if (d.mode === "box" && d.boxes.length === pm.slots) {
+  for (const b of bracketsOf(d)) {
+    const [a, c] = [fx(Math.min(b.x1, b.x2)), fx(Math.max(b.x1, b.x2))];
+    out.push({ x0: a, x1: c, y0: fy(b.bar) - 0.006, y1: fy(b.bar) + 0.006, cost: 1000 });
+    for (const [x, y] of [[b.x1, b.y1], [b.x2, b.y2]]) out.push({ x0: fx(x) - 0.004, x1: fx(x) + 0.004, y0: Math.min(fy(y), fy(b.bar)), y1: Math.max(fy(y), fy(b.bar)), cost: 1000 });
+  }
+  if (d.mode === "box" && d.boxes.length === slots) {
     d.boxes.forEach((b, i) => {
       if (!Number.isFinite(b.whislo) || !Number.isFinite(b.whishi)) return;
-      const x = (i + 0.5) / pm.slots;
+      const x = (i + 0.5) / slots;
       const top = Math.max(b.whishi, ...(b.fliers ?? []));
       const bottom = Math.min(b.whislo, ...(b.fliers ?? []));
-      things.push({ x0: x - 0.02, x1: x + 0.02, y0: fy(bottom), y1: fy(top), cost: 1 });
-      if (Number.isFinite(b.q1) && Number.isFinite(b.q3)) things.push({ x0: x - 0.3 / pm.slots, x1: x + 0.3 / pm.slots, y0: fy(b.q1), y1: fy(b.q3), cost: 10 });
+      out.push({ x0: x - 0.02, x1: x + 0.02, y0: fy(bottom), y1: fy(top), cost: 1 });
+      if (Number.isFinite(b.q1) && Number.isFinite(b.q3)) out.push({ x0: x - 0.3 / slots, x1: x + 0.3 / slots, y0: fy(b.q1), y1: fy(b.q3), cost: 10 });
     });
   }
-  const rects: Record<Corner, { x0: number; y0: number }> = {
-    "upper left": { x0: EDGE, y0: 1 - EDGE - h }, "upper right": { x0: 1 - EDGE - w, y0: 1 - EDGE - h },
-    "lower left": { x0: EDGE, y0: EDGE }, "lower right": { x0: 1 - EDGE - w, y0: EDGE },
-  };
-  const hits = (c: Corner) => things.filter((t) => t.x0 < rects[c].x0 + w && t.x1 > rects[c].x0 && t.y0 < rects[c].y0 + h && t.y1 > rects[c].y0).reduce((n, t) => n + t.cost, 0);
-  return CORNERS.reduce((best, c) => (hits(c) < hits(best) ? c : best), CORNERS[0]);
+  return out;
 }
+
+const legendLabels = (d: Kind): string[] => (d.pageMarks?.legend ?? []).map((r) => r.label);
+const legendReady = (d: Kind, domain: readonly [number, number] | null): domain is readonly [number, number] =>
+  !!d.pageMarks?.legend && !!domain && d.pageMarks.slots >= 1 && domain[1] > domain[0];
+
+/** The corner of the plot where a legend covers least (the first of the four on a tie). `domain` is the drawn value axis. */
+export function legendCorner(d: Kind, domain: readonly [number, number] | null): Corner {
+  return legendReady(d, domain) ? leastCovered(legendLabels(d), legendObstacles(d, domain)) : "upper left";
+}
+
+/** WHERE the legend goes: Origin's own place, a free corner, or outside the plot (`statLegendFit`). Screen layout, screen painter and export
+ *  all call this with the same `domain` (`legendDomain`), so they cannot disagree. */
+export function legendPlace(d: Kind, domain: readonly [number, number] | null): LegendPlace {
+  if (!legendReady(d, domain)) return { loc: "upper left" };
+  const pm = d.pageMarks;
+  const at = pm?.legendAt;
+  const spot = at ? { fx: (at.x - 0.5) / pm.slots, fy: (at.y - domain[0]) / (domain[1] - domain[0]), x: at.x, y: at.y } : null;
+  return fitLegend(legendLabels(d), legendObstacles(d, domain), spot);
+}
+
+/** The value axis the legend's place is judged on: the canvas's own range (the export posts the same, `canvasYDomain`), null where none is known. */
+export function legendDomain(d: StatDrawData | null): [number, number] | null {
+  if (!d) return null;
+  if ((d.mode === "box" || d.mode === "violin") && d.view?.y) return d.view.y;
+  if (d.mode === "box") return boxValueDomain(d.boxes, drawMarks(d), comparisonExtent(d));
+  return d.mode === "strip" ? stripValueDomain(d) : null;
+}
+
+/** The row pitch and padding of a legend placed outside the plot (fixed: the layout is computed outside a paint, where no legend font is held). */
+export const OUTSIDE_ROW = 16;
+/** The rows a legend that goes outside the plot takes on a plot `plotW` px wide (`outsideRowsPx`), or 0 for any other place or plot. */
+export function legendOutsideRows(d: StatDrawData | null, plotW: number): number {
+  if (!d || (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") || !d.pageMarks?.legend || d.showLegend === false) return 0;
+  return legendPlace(d, legendDomain(d)).loc === "outside" ? outsideRowsPx(legendLabels(d), plotW, labelWidth) : 0;
+}
+/** The pixels the layout reserves above a plot `plotW` px wide for a legend that goes outside it (0 for any other place or plot). */
+export const legendBand = (d: StatDrawData | null, plotW: number): number => {
+  const rows = legendOutsideRows(d, plotW);
+  return rows ? rows * OUTSIDE_ROW + 8 : 0;
+};
 
 /** The saved stars that still hold for the drawn axis (`drawn`: its slots, `empty`: which have no data), or why not. */
 export function liveStars(
   live: Dist2Extra, dsId: string | undefined, drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
-): { stars: PageStar[]; note: string | null } {
+): { stars: PageStar[]; brackets: PageBracket[]; note: string | null } {
   const set = live.stars;
-  if (!set || live.starsHidden) return { stars: [], note: null };
-  const none = (why: string) => ({ stars: [], note: `Origin's significance marks are not drawn: ${why}` });
+  if (!set || live.starsHidden) return { stars: [], brackets: [], note: null };
+  const none = (why: string) => ({ stars: [], brackets: [], note: `Origin's significance marks are not drawn: ${why}` });
   if (dsId !== set.ds) return none("another dataset is showing");
   const chs = channelsOf(metadata, set.cols);
   const same = drawn.length === chs.length && drawn.every((s, i) => channelOf(s.key) === chs[i]);
   if (!same) return none("the columns are not the ones, in the order, they were written for");
   if (empty.some(Boolean)) return none("a column has no data");
-  return { stars: set.notes, note: null };
+  return { stars: set.notes, brackets: set.brackets ?? [], note: null };
 }
 
 /** The note under the plot when saved stars are on but the stage's own comparisons hide them. */
@@ -117,12 +157,15 @@ export const OVERPRINT_NOTE = "Origin's significance marks are hidden while comp
 export function starsNoteOf(d: StatDrawData | null, live: Dist2Extra, facets: boolean): string | null {
   if (facets) return live.stars && !live.starsHidden ? "Origin's significance marks are not drawn on facet panels" : null;
   if (!d || !("pageMarks" in d) || !d.pageMarks) return null;
-  const stars = d.pageMarks.note ?? (d.comparisons && d.pageMarks.stars.length ? OVERPRINT_NOTE : null);
+  const stars = d.pageMarks.note ?? (d.comparisons && (d.pageMarks.stars.length || d.pageMarks.brackets.length) ? OVERPRINT_NOTE : null);
   return [stars, d.pageMarks.legendNote].filter(Boolean).join(" ") || null;
 }
 
 /** The stars the painter and the export draw: none while the stage's own comparisons are on. */
-export const starsOf = (d: Kind): PageStar[] => (d.comparisons && (d.comparisons.brackets.length || d.comparisons.letters.length) ? [] : d.pageMarks?.stars ?? []);
+const comparing = (d: Kind) => !!d.comparisons && (d.comparisons.brackets.length > 0 || d.comparisons.letters.length > 0);
+export const starsOf = (d: Kind): PageStar[] => (comparing(d) ? [] : d.pageMarks?.stars ?? []);
+/** The page's brackets the painter and the export draw: none while the stage's own comparisons are on (they would overprint). */
+export const bracketsOf = (d: Kind): PageBracket[] => (comparing(d) ? [] : d.pageMarks?.brackets ?? []);
 
 /** `draw` with its page marks (legend entries, stars, the notice), or `draw` itself when the page has none. */
 export function withPageMarks(
@@ -130,16 +173,27 @@ export function withPageMarks(
   drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
 ): StatDrawData {
   if (draw.mode !== "box" && draw.mode !== "violin" && draw.mode !== "strip") return draw;
-  const { stars, note } = liveStars(live, dsId, drawn, empty, metadata);
-  if (!legend.legend && !stars.length && !note && !legend.legendNote) return draw;
-  return { ...draw, pageMarks: { legend: legend.legend, legendNote: legend.legendNote, stars, note, slots: drawn.length } } as StatDrawData;
+  const { stars, brackets, note } = liveStars(live, dsId, drawn, empty, metadata);
+  if (!legend.legend && !stars.length && !brackets.length && !note && !legend.legendNote) return draw;
+  // Origin's place for the legend means something only on the axis it was written for: the same columns, in order, every box with data
+  const b = live.legendBind;
+  const chs = b && b.ds === dsId && b.at ? channelsOf(metadata, b.cols) : [];
+  const same = chs.length === drawn.length && drawn.every((s, i) => channelOf(s.key) === chs[i]) && !empty.some(Boolean);
+  const legendAt = legend.legend && same ? b?.at ?? null : null;
+  return { ...draw, pageMarks: { legend: legend.legend, legendNote: legend.legendNote, legendAt, stars, brackets, note, slots: drawn.length } } as StatDrawData;
 }
 
 /** The export request's fields for a draw's page marks (`color_legend`: the entries in colour-level order; `page_stars`), only those drawn.
  *  Facet panels never carry them. The stage's own comparisons win over the stars (`starsOf`). */
-export function pageMarksWire(d: StatDrawData | null, domain: readonly [number, number] | null = null): { color_legend?: string[]; legend_loc?: string; page_stars?: PageStar[] } {
+export function pageMarksWire(d: StatDrawData | null, domain: readonly [number, number] | null = null): {
+  color_legend?: string[]; legend_loc?: string; legend_at?: { x: number; y: number }; legend_rows?: number; page_stars?: PageStar[]; page_brackets?: PageBracket[];
+} {
   if (!d || (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") || !d.pageMarks) return {};
   const stars = starsOf(d);
-  const legend = d.pageMarks.legend ? { color_legend: d.pageMarks.legend.map((r) => r.label), legend_loc: legendCorner(d, domain) } : {};
-  return { ...legend, ...(stars.length ? { page_stars: stars } : {}) };
+  const place = legendPlace(d, domain);
+  const legend = d.pageMarks.legend ? {
+    color_legend: d.pageMarks.legend.map((r) => r.label), legend_loc: place.loc, ...(place.at ? { legend_at: place.at } : {}), ...(place.rows ? { legend_rows: place.rows } : {}),
+  } : {};
+  const brackets = bracketsOf(d);
+  return { ...legend, ...(stars.length ? { page_stars: stars } : {}), ...(brackets.length ? { page_brackets: brackets } : {}) };
 }

@@ -13298,6 +13298,16 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * LegendAt
+         * @description Origin's place for the legend: the box's top-left, data units on the box axis.
+         */
+        LegendAt: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** LevelCrossingRequest */
         LevelCrossingRequest: {
             /**
@@ -14886,6 +14896,23 @@ export interface components {
              * @default false
              */
             scale?: boolean;
+        };
+        /**
+         * PageBracket
+         * @description One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
+         *     the level ``bar``, and the bar between them), data units on the box axis.
+         */
+        PageBracket: {
+            /** Bar */
+            bar: number;
+            /** X1 */
+            x1: number;
+            /** X2 */
+            x2: number;
+            /** Y1 */
+            y1: number;
+            /** Y2 */
+            y2: number;
         };
         /** PageLabelSpec */
         PageLabelSpec: {
@@ -18532,9 +18559,14 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: string[] | null;
+            legend_at?: components["schemas"]["LegendAt"] | null;
             /** Legend Loc */
-            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside") | null;
+            /** Legend Rows */
+            legend_rows?: (1 | 2) | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
+            /** Page Brackets */
+            page_brackets?: components["schemas"]["PageBracket"][] | null;
             /** Page Stars */
             page_stars?: components["schemas"]["PageStar"][] | null;
             /** Palette */
@@ -18600,6 +18632,8 @@ export interface components {
              * @default
              */
             x_label?: string;
+            /** X Positions */
+            x_positions?: number[] | null;
             /** Y Domain */
             y_domain?: [
                 number,

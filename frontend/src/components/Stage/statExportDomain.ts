@@ -5,6 +5,7 @@ import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
+import { positionsWire } from "../../lib/statGroupPositions";
 import { pageMarksWire } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 
@@ -30,7 +31,7 @@ export function canvasYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | 
 /** `{ comparisons }` (and the page marks, `pageMarksWire`) for the request when `draw` carries brackets or letters
  *  (the laid-out geometry itself, posted verbatim: screen and figure share
  *  ONE layout), else nothing. */
-export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> {
+export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> & ReturnType<typeof positionsWire> {
   const c = draw && !isPlainDraw(draw) ? draw.comparisons : null;
-  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)) }; // + an Origin page's legend and stars
+  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)), ...positionsWire(draw && "slots" in draw ? draw.slots : null) }; // + an Origin page's legend and stars
 }

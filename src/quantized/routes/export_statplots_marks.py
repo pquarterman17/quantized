@@ -9,7 +9,14 @@ from pydantic import BaseModel, Field
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "PageStar", "page_marks_of"]
+__all__ = [
+    "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt", "LegendLoc",
+    "PageBracket", "PageStar", "page_marks_of",
+]
+
+# where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
+# the plot, above the ``n=`` captions (``legend_rows`` rows): ``lib`` ``statLegendFit.legendPlace``
+LegendLoc = Literal["upper left", "upper right", "lower left", "lower right", "at", "outside"]
 
 
 class ComparisonBracket(BaseModel):
@@ -48,18 +55,40 @@ class PageStar(BaseModel):
     anchor: Literal["tc", "bc"]
 
 
+class PageBracket(BaseModel):
+    """One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
+    the level ``bar``, and the bar between them), data units on the box axis."""
+
+    x1: float = Field(allow_inf_nan=False)
+    y1: float = Field(allow_inf_nan=False)
+    x2: float = Field(allow_inf_nan=False)
+    y2: float = Field(allow_inf_nan=False)
+    bar: float = Field(allow_inf_nan=False)
+
+
+class LegendAt(BaseModel):
+    """Origin's place for the legend: the box's top-left, data units on the box axis."""
+
+    x: float = Field(allow_inf_nan=False)
+    y: float = Field(allow_inf_nan=False)
+
+
 def page_marks_of(
     legend: list[str] | None, stars: list[PageStar] | None, palette: list[str] | None,
-    legend_loc: str | None = None,
+    legend_loc: str | None = None, brackets: list[PageBracket] | None = None,
+    legend_at: LegendAt | None = None, legend_rows: int | None = None,
 ) -> dict[str, Any] | None:
     """The request's legend (coloured from its palette) and stars as ``render_statplot_figure``'s
     ``page_marks``, or None."""
-    if not (legend or stars):
+    if not (legend or stars or brackets):
         return None
     with heavy_imports("quantized.calc.figure_stat_page_marks"):
-        from quantized.calc.figure_stat_page_marks import legend_rows  # lazy
+        from quantized.calc.figure_stat_page_marks import legend_rows as entries  # lazy
     return {
-        "legend": legend_rows(legend or [], palette),
+        "legend": entries(legend or [], palette),
         **({"legend_loc": legend_loc} if legend_loc else {}),
+        **({"legend_at": legend_at.model_dump()} if legend_at else {}),
+        **({"legend_rows": legend_rows} if legend_rows else {}),
         "stars": [s.model_dump() for s in stars or []],
+        "brackets": [x.model_dump() for x in brackets or []],
     }

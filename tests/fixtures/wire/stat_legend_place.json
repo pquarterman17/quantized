@@ -1,0 +1,62 @@
+{
+  "note": "Where an Origin box page's colour legend goes (statLegendFit.legendPlace): Origin's own place, else the first corner that covers nothing, else outside the plot in one row (two when the entries do not fit one). The same result is posted as legend_loc / legend_at / legend_rows and drawn by figure_stat_page_marks. Boxes are [whislo, q1, q3, whishi] on the value axis; stars and brackets are as on the wire.",
+  "domain": [0, 10],
+  "cases": [
+    {
+      "name": "origin's place is free",
+      "labels": ["5 m", "15 m", "25 m"],
+      "slots": 6,
+      "boxes": [[3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]],
+      "stars": [],
+      "brackets": [],
+      "at": {"x": 3.6, "y": 9.5},
+      "expect": {"loc": "at", "at": {"x": 3.6, "y": 9.5}}
+    },
+    {
+      "name": "a bracket under origin's place sends the legend to a free corner",
+      "labels": ["5 m", "15 m", "25 m"],
+      "slots": 6,
+      "boxes": [[3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]],
+      "stars": [],
+      "brackets": [{"x1": 1, "y1": 8.6, "x2": 6, "y2": 8.6, "bar": 8.8}],
+      "at": {"x": 3.6, "y": 9.5},
+      "expect": {"loc": "lower left"}
+    },
+    {
+      "name": "a star under every corner puts the legend outside, in one row",
+      "labels": ["5 m", "15 m", "25 m"],
+      "slots": 6,
+      "boxes": [[3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]],
+      "stars": [
+        {"x": 1, "y": 9.8, "text": "***", "anchor": "tc"}, {"x": 6, "y": 9.8, "text": "***", "anchor": "tc"},
+        {"x": 1, "y": 0.2, "text": "***", "anchor": "bc"}, {"x": 6, "y": 0.2, "text": "***", "anchor": "bc"}
+      ],
+      "brackets": [],
+      "at": null,
+      "expect": {"loc": "outside", "rows": 1}
+    },
+    {
+      "name": "long entries that do not fit one row take two",
+      "labels": ["Lateral velocity of the ego vehicle", "Lateral velocity of the lead vehicle", "Fragmented lane change", "Aborted lane change"],
+      "slots": 6,
+      "boxes": [[3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]],
+      "stars": [
+        {"x": 1, "y": 9.8, "text": "***", "anchor": "tc"}, {"x": 6, "y": 9.8, "text": "***", "anchor": "tc"},
+        {"x": 1, "y": 0.2, "text": "***", "anchor": "bc"}, {"x": 6, "y": 0.2, "text": "***", "anchor": "bc"}
+      ],
+      "brackets": [],
+      "at": null,
+      "expect": {"loc": "outside", "rows": 2}
+    },
+    {
+      "name": "origin's place that leaves the plot is not used",
+      "labels": ["5 m", "15 m", "25 m"],
+      "slots": 6,
+      "boxes": [[3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]],
+      "stars": [],
+      "brackets": [],
+      "at": {"x": 6.2, "y": 9.5},
+      "expect": {"loc": "upper left"}
+    }
+  ]
+}
