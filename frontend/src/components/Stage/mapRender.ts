@@ -17,7 +17,7 @@ import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import { drawMapScaleBar } from "./mapScaleBarDraw";
 import { withUnit } from "../../lib/unitDisplay";
 import { contrastTextColor } from "../../lib/cellLabels";
-import { axisTicks, drawPageNotes, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
+import { axisTicks, contourClip, drawPageNotes, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
 
 // Homed here, NOT in lib/mapView.ts: this is a RENDERER decision, and
 // lib/mapView.ts is eagerly reachable (lib/workspaceSerialize.ts) while this
@@ -367,7 +367,8 @@ function drawContours(
   const lines = computeContours(p.xAxis, p.yAxis, p.zGrid, levels);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(rect.x, rect.y, rect.w, rect.h);
+  const keep = contourClip(p, rect); // a page's frame is wider than the data: no isoline lives in that margin
+  ctx.rect(keep.x, keep.y, keep.w, keep.h);
   ctx.clip();
   ctx.strokeStyle = ink;
   ctx.globalAlpha = 0.8;

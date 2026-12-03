@@ -22,6 +22,21 @@ export function extentRanges(p: MapPayload): [[number, number], [number, number]
   return [[Math.min(xmin, xmax), Math.max(xmin, xmax)], [Math.min(ymin, ymax), Math.max(ymin, ymax)]];
 }
 
+/** Where contour lines may be drawn: the plot rectangle, or with a page's frame the part of it the data's centres span
+ *  (d3-contour's rings overshoot the grid by half a cell, which a frame reaching the cells' outer edges would show as
+ *  fans at the corners; the export's contour stays inside the data too). */
+export function contourClip(p: MapPayload, rect: Rect): Rect {
+  if (!p.page?.frame) return rect;
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
+  const px = (v: number) => rect.x + ((v - xmin) / (xmax - xmin)) * rect.w;
+  const py = (v: number) => rect.y + ((ymax - v) / (ymax - ymin)) * rect.h;
+  const xa = px(p.xAxis[0]);
+  const xb = px(p.xAxis[p.xAxis.length - 1]);
+  const ya = py(p.yAxis[0]);
+  const yb = py(p.yAxis[p.yAxis.length - 1]);
+  return { x: Math.min(xa, xb), y: Math.min(ya, yb), w: Math.abs(xb - xa), h: Math.abs(yb - ya) };
+}
+
 /** Index of the grid value nearest to data `v` on a uniform axis (the cell the pointer is over). */
 export function nearestIndex(axis: readonly number[], v: number): number {
   const n = axis.length;

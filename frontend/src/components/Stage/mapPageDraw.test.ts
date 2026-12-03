@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MapPayload } from "../../lib/mapdataFetch";
-import { axisTicks, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
+import { axisTicks, contourClip, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
 import { dataToPx, hitTest, plotRect } from "./mapRender";
 
 const grid = (n: number): MapPayload => ({
@@ -63,5 +63,22 @@ describe("nearestIndex and axisTicks", () => {
   it("uses the page's increment, else the round ticks", () => {
     expect(axisTicks(framed(4), 0, 0.5, 4.5)).toEqual([1, 2, 3, 4]);
     expect(axisTicks(grid(4), 0, 1, 4).length).toBeGreaterThan(0);
+  });
+});
+
+describe("contourClip", () => {
+  it("is the plot rectangle without a page, and the span of the data's centres inside a page's frame (either direction)", () => {
+    const plain = grid(4);
+    const r0 = plotRect(plain, W, H);
+    expect(contourClip(plain, r0)).toEqual(r0);
+    for (const frame of [[0.5, 4.5, 0.5, 4.5], [0.5, 4.5, 4.5, 0.5]] as [number, number, number, number][]) {
+      const p: MapPayload = { ...grid(4), page: { frame, steps: [1, 1], notes: [] } };
+      const r = plotRect(p, W, H);
+      const c = contourClip(p, r);
+      expect(c.w).toBeCloseTo((r.w * 3) / 4); // the centres of 4 cells span 3 of the frame's 4 cell widths
+      expect(c.h).toBeCloseTo((r.h * 3) / 4);
+      expect(c.x).toBeCloseTo(r.x + r.w / 8);
+      expect(c.y).toBeCloseTo(r.y + r.h / 8);
+    }
   });
 });
