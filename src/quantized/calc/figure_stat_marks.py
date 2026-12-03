@@ -41,6 +41,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_stat_dots import point_area
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import deterministic_jitter as _jitter
 from quantized.calc.statplots import error_bar_bounds
@@ -217,7 +218,9 @@ def scatter_points(
         if not keep.any():
             continue
         xs = [tick + _jitter(i, lab) * spread for i, k in zip(idx, keep, strict=True) if k]
-        ax.scatter(xs, g[keep], s=10, color=tint or "0.25", alpha=0.6, zorder=4, linewidths=0)
+        ax.scatter(
+            xs, g[keep], s=point_area(ax), color=tint or "0.25", alpha=0.6, zorder=4, linewidths=0,
+        )
 
 
 def overlay_summary(
@@ -299,7 +302,9 @@ def _bar_cell_marks(
             keep = (vals < b["whislo"]) | (vals > b["whishi"])
         xs = [cx + _jitter(r, label) * spread for r, k in zip(rows, keep, strict=True) if k]
         if xs:
-            ax.scatter(xs, vals[keep], s=10, color="0.25", alpha=0.6, zorder=4, linewidths=0)
+            ax.scatter(
+                xs, vals[keep], s=point_area(ax), color="0.25", alpha=0.6, zorder=4, linewidths=0,
+            )
     if summary == "mean" and np.isfinite(mean):
         ax.plot([cx], [mean], marker="D", color="black", markersize=6, zorder=5)
     elif summary == "median" and b is not None:

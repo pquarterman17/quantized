@@ -12,6 +12,7 @@
 // spot on screen and in the exported figure.
 
 import { deterministicJitter } from "../../lib/jitter";
+import { FLIER_RADIUS, POINT_RADIUS } from "./statDotSize";
 import { isOutlier, type ResolvedStatMarks, type StatPointsMode } from "../../lib/statMarks";
 import {
   boxStatsClient,
@@ -74,7 +75,7 @@ export function drawJitteredPoints(
   const at = (p: { rowIndex: number }) => cx + deterministicJitter(p.rowIndex, group.label) * halfWidth * jitterFrac;
   for (const p of shown) {
     ctx.beginPath();
-    ctx.arc(at(p), vy(p.value), 2, 0, 2 * Math.PI);
+    ctx.arc(at(p), vy(p.value), POINT_RADIUS, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -278,7 +279,7 @@ export function drawBoxesWithMarks(
       ctx.fillStyle = color;
       for (const f of b.fliers) {
         ctx.beginPath();
-        ctx.arc(cx, vy(f), 2.5, 0, 2 * Math.PI);
+        ctx.arc(cx, vy(f), FLIER_RADIUS, 0, 2 * Math.PI);
         ctx.fill();
       }
     }
