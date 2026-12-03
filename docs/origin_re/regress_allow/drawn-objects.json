@@ -1,0 +1,14 @@
+{
+  "*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "a layer holding a drawn object the app cannot draw as Origin does now says so: drawn_shapes_refused counts the objects left out by reason (outside the frame, double-headed or curved arrow, arrow head cut off by the frame, repeated name, undecoded); the lines, arrows, rectangles and ellipses it does draw are checked against Origin's boxes in test_io_origin_opju_drawn_shapes.py"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "project-level roll-up of the same drawn_shapes_refused omission"
+    }
+  ]
+}

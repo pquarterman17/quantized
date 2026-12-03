@@ -43,3 +43,24 @@ describe("originDataMarkShapes", () => {
     expect(out).toEqual([]);
   });
 });
+
+describe("drawn lines of an Origin page (figure.drawn_shapes)", () => {
+  const drawn = (lines: OriginFigure["drawn_shapes"]): OriginFigure => ({ name: "G", drawn_shapes: lines }) as OriginFigure;
+  it("become data-anchored line shapes after the marks, the user's own kept", () => {
+    const fg = { name: "G", data_marks: [{ kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1 }], drawn_shapes: [{ kind: "line", name: "Line", x1: 5, y1: 0, x2: 5, y2: 9, stroke: "#112233", width: 2, dash: true }] } as OriginFigure;
+    const out = originDataMarkShapes([own], fg, "k");
+    expect(out[0]).toBe(own);
+    expect(out.slice(1)).toEqual([
+      { id: `${FIGURE_MARK_PREFIX}k-0`, kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data" },
+      { id: `${FIGURE_MARK_PREFIX}k-1`, kind: "line", x1: 5, y1: 0, x2: 5, y2: 9, anchor: "data", stroke: "#112233", width: 2, dash: true },
+    ]);
+  });
+  it("are replaced when the page is applied again, and cleared by a page with none", () => {
+    const a = originDataMarkPatch([own], drawn([{ kind: "line", x1: 1, y1: 0, x2: 1, y2: 2 }]), "k").shapes ?? [];
+    expect(a.map((s) => s.id)).toEqual(["shape-1", `${FIGURE_MARK_PREFIX}k-0`]);
+    const b = originDataMarkPatch(a, drawn([{ kind: "line", x1: 2, y1: 0, x2: 2, y2: 2 }]), "k").shapes ?? [];
+    expect(b).toHaveLength(2);
+    expect(b[1]).toMatchObject({ x1: 2 });
+    expect(originDataMarkPatch(b, drawn(undefined), "k")).toEqual({ shapes: [own] });
+  });
+});
