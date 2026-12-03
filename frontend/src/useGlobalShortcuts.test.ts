@@ -162,11 +162,11 @@ describe("useGlobalShortcuts — Delete does not steal a consumed keystroke", ()
       confirmRemove: false,
     });
 
-  it("removes the selected dataset when nothing else handled the key", () => {
+  it("removes the selected dataset when nothing else handled the key", async () => {
     withDataset();
     renderHook(() => useGlobalShortcuts());
     fireEvent.keyDown(window, { key: "Delete" });
-    expect(useApp.getState().datasets).toHaveLength(0);
+    await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0)); // the resolver is a lazy chunk
   });
 
   it.each([

@@ -10,20 +10,14 @@
 // Each is disabled WITH a reason when nothing applies. The menu is evaluated
 // when it opens, so the predicates read live state.
 
-import { requestDatasetRemoval } from "../lib/datasetRemoval";
+import { deleteDisabledReason, deleteLabel, deleteSelection, deleteTarget } from "../lib/deleteSelection";
 import { sheetBlockOps } from "../lib/editTargets";
 import type { StoreGet } from "../lib/exportActive";
-import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { Action } from "../store/commands";
 
 const NO_CELLS = "Select worksheet cells first (Copy figure copies the plot)";
 
 export function buildEditClipboardCommands(s: StoreGet): Action[] {
-  const deleteIds = (): string[] => {
-    const st = s();
-    return st.selectedIds.length ? st.selectedIds : st.activeId ? [st.activeId] : [];
-  };
-  const hasObject = (): boolean => Boolean(s().selectedAnnotationId || s().selectedShapeId);
   return [
     {
       id: "edit-cut",
@@ -51,32 +45,15 @@ export function buildEditClipboardCommands(s: StoreGet): Action[] {
       id: "edit-delete",
       group: "Edit",
       label: "Delete",
-      // The menu names what Delete will act on right now (UX10 P2-16).
-      labelFn: () => {
-        if (sheetBlockOps()) return "Clear selected cells";
-        if (hasObject()) return "Delete selected plot object";
-        const n = deleteIds().length;
-        return n === 0 ? "Delete" : n === 1 ? "Delete 1 dataset" : `Delete ${n} datasets`;
-      },
-      description: "Acts on the current selection (the menu label says which): worksheet cells are cleared, else the selected plot object is deleted, else the selected Library datasets are removed (undoable).",
+      // The menu names what Delete will act on right now (UX10 P2-16): the key runs the same resolver.
+      labelFn: () => deleteLabel(deleteTarget(s())),
+      description: "Acts on the current selection (the menu label says which): worksheet cells are cleared, else the selected plot object is deleted, else the selected Library datasets are removed (undoable). A selected curve, legend or axis has no delete and is never read as the dataset.",
       keywords: "delete remove clear cells annotation shape library selection",
       shortcut: "Delete",
       danger: true,
-      disabled: () => !sheetBlockOps() && !hasObject() && deleteIds().length === 0,
-      disabledReason: "Nothing selected to delete",
-      run: () => {
-        const ops = sheetBlockOps();
-        if (ops) return ops.clearBlock();
-        const { selectedAnnotationId: ann, selectedShapeId: shape } = s();
-        if (ann || shape) {
-          void runLazy("Loading…", () => import("../components/Stage/annotationShapeActions")).then((m) => {
-            if (ann) m.annotationDeleteAction.run({ id: ann, conv: null });
-            else if (shape) m.shapeDeleteAction.run({ id: shape, conv: null });
-          }, onLoadFailure);
-          return;
-        }
-        requestDatasetRemoval(deleteIds());
-      },
+      disabled: () => deleteDisabledReason(deleteTarget(s())) !== undefined,
+      disabledReason: () => deleteDisabledReason(deleteTarget(s())),
+      run: () => deleteSelection(s()),
     },
   ];
 }
