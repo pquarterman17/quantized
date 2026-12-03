@@ -1,0 +1,74 @@
+{
+  "*": [
+    {
+      "kind": "plot_type_changed",
+      "contains": "style 'line_symbol' -> 'line'",
+      "reason": "A line + symbol plot (record style byte 0xca) whose symbol SIZE (record offset 25) is 0 is drawn as a plain line (ledger F-400, F-401). COM: Origin's symbol.size / get %C -z read 0 for all 275 of the corpus's 1,856 plot:=202 plots (curve_style_oracle, 14,125 plots of 327 projects) and the full-import comparison (curve_style_compare) finds 0 of 1,136 compared line+symbol plots disagreeing, 99 of them without symbols (before: 88 plot types differed). PREV: Origin's saved picture of falcon fig_pipelinesimulation draws thin plain lines for these curves. NEG: the 2 plots with a shape of 0 and a size (falcon resaccommodation, fig_analysis) and a generated double-Y specimen whose record has shape 0 are NOT demoted (Origin draws circles there)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol 'square' -> None",
+      "reason": "The symbol shape of a plain line (symbol size 0) is dropped with the style: Origin draws no symbol (F-400, same evidence as the style change on the same curve)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol 'circle' -> None",
+      "reason": "The symbol shape of a plain line (symbol size 0) is dropped with the style: Origin draws no symbol (F-400, same evidence as the style change on the same curve)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol 'triangle' -> None",
+      "reason": "The symbol shape of a plain line (symbol size 0) is dropped with the style: Origin draws no symbol (F-400, same evidence as the style change on the same curve)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol 'downtriangle' -> None",
+      "reason": "The symbol shape of a plain line (symbol size 0) is dropped with the style: Origin draws no symbol (F-400, same evidence as the style change on the same curve)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol 'diamond' -> None",
+      "reason": "The symbol shape of a plain line (symbol size 0) is dropped with the style: Origin draws no symbol (F-400, same evidence as the style change on the same curve)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color None -> '#515151'",
+      "reason": "An auto line colour (placeholder 0x81010151) on a plot in no group, record role byte 0x00 / 0x01 / 0x02, or a group head 0x20 / 0x21, resolves to the colour list's first entry, #515151 (F-403). COM: all 38 corpus plots of these roles in no group that the comparison matched read back #515151 (get %C -c); the old role 0x09 rule says the same (13 of 13). A group MEMBER (0x10 / 0x11) stays unresolved: Origin reports the group's colour for every member, so no read-back proves the member rule."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#000000' -> '#515151'",
+      "reason": "falcon fig_pipelinesimulation layer 2 (AM, AN): a line + symbol plot of symbol size 0 draws in its LINE colour, the auto placeholder = #515151, not the symbol field (palette black). COM: get %C -c reads 22106449 = 0x01515151 for both (F-402, F-403)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#FEE0D2' -> '#A50F15'",
+      "reason": "SOP_meas figSOPdegrada plot E: symbol size 0, so the plot draws in its line colour (record offset 362 = #A50F15), not the symbol field's #FEE0D2 (F-402). COM: get %C -c reads 18157477 = 0x01A50F15 (curve_style_compare: 0 colours differ after the change, 10 before)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#FEE0D2' -> '#EF3B2C'",
+      "reason": "SOP_meas figSOPdegrada plot F: symbol size 0, so the plot draws in its line colour #EF3B2C, not the symbol field's #FEE0D2 (F-402). COM: get %C -c reads 19676143 = 0x01EF3B2C."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#FEE0D2' -> '#08306B'",
+      "reason": "SOP_meas Graph40 layer 8 plot E: symbol size 0, so the plot draws in its line colour #08306B, not the symbol field's #FEE0D2 (F-402). COM: get %C -c reads 23801864 = 0x016B3008."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#0062C4' -> '#000000'",
+      "reason": "SOP_meas Graph19 layer 2 RnP plot B: symbol size 0, so the plot draws in its line colour (palette black), not the symbol field's #0062C4 (F-402). COM: get %C -c reads 1 (black)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "The layer lists 'some_curve_colors' while a curve's colour is undecoded; the curves the roles rule (F-403) and the line-colour rule (F-402) now colour no longer leave a colour unread. Same changes as the color None -> '#515151' lines of the same layer."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "Project-level roll-up of the layer omission above: 'some_curve_colors' leaves the list once no curve of the project has an undecoded colour (F-403)."
+    }
+  ]
+}
