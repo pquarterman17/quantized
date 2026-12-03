@@ -49,6 +49,9 @@ export interface Dist2Extra {
    *  prefix and label row). Equal neighbours are drawn as ONE merged cell (`lib/statMarks.cellTiers`); a "group by" pick or a box count
    *  that no longer matches drops them. Absent = the column names. */
   tickLabels?: string[];
+  /** The same page's position of each box inside its sub-group (`OriginFigure.stat_groups`): the box colours repeat by it
+   *  (`colorLevels`), as Origin's do. Absent = one colour per box. */
+  subPos?: number[];
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -95,6 +98,8 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
   const tl = o.tickLabels;
   if (Array.isArray(tl) && tl.length >= 2 && tl.length <= 256 && tl.every((t) => typeof t === "string" && t !== "" && t.length <= 120)) out.tickLabels = tl as string[];
+  const sp = o.subPos;
+  if (Array.isArray(sp) && sp.length >= 2 && sp.length <= 256 && sp.every((k) => Number.isInteger(k) && k >= 0 && k < 64)) out.subPos = sp as number[];
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();

@@ -31,12 +31,14 @@ describe("Origin's merged tick-label cells", () => {
   });
 
   it("are stamped on a draw only when there is one per drawn group on a full axis", () => {
-    expect(withCells(box(6), CELLS)).toMatchObject({ cellLabels: CELLS });
-    expect(withCells(box(5), CELLS)).not.toHaveProperty("cellLabels");
+    const ex = { tickLabels: CELLS, subPos: [0, 1, 2, 0, 1, 2] };
+    expect(withCells(box(6), ex)).toMatchObject({ cellLabels: CELLS, colorLevels: [0, 1, 2, 0, 1, 2] });
+    expect(withCells(box(5), ex)).not.toHaveProperty("cellLabels");
+    expect(withCells(box(5), ex)).not.toHaveProperty("colorLevels");
     expect(withCells(box(6), undefined)).not.toHaveProperty("cellLabels");
     const gap = box(6, { slots: [{ group: null }, { group: 0 }] });
-    expect(withCells(gap, CELLS)).not.toHaveProperty("cellLabels");
-    expect(axisStyleOf(withCells(box(6), CELLS)).cells).toEqual(CELLS);
+    expect(withCells(gap, ex)).not.toHaveProperty("cellLabels");
+    expect(axisStyleOf(withCells(box(6), ex)).cells).toEqual(CELLS);
   });
 
   it("are kept by the saved-picks cleaner only when well formed", () => {
@@ -44,6 +46,8 @@ describe("Origin's merged tick-label cells", () => {
     expect(cleanDist2Extra({ tickLabels: ["a"] }).tickLabels).toBeUndefined();
     expect(cleanDist2Extra({ tickLabels: ["a", ""] }).tickLabels).toBeUndefined();
     expect(cleanDist2Extra({ tickLabels: ["a", 3] }).tickLabels).toBeUndefined();
+    expect(cleanDist2Extra({ subPos: [0, 1, 2] }).subPos).toEqual([0, 1, 2]);
+    expect(cleanDist2Extra({ subPos: [0, -1] }).subPos).toBeUndefined();
   });
 
   it("seed a box, violin and strip page's picks and no other kind's", () => {
@@ -51,5 +55,8 @@ describe("Origin's merged tick-label cells", () => {
     expect(statAxisSeed(fig, "box", undefined).dist2Extra?.tickLabels).toEqual(CELLS);
     expect(statAxisSeed(fig, "strip", undefined).dist2Extra?.tickLabels).toEqual(CELLS);
     expect(statAxisSeed(fig, "histogram", undefined).dist2Extra?.tickLabels).toBeUndefined();
+    const grouped = { ...(fig as object), stat_groups: [0, 0, 0, 1, 1, 1] } as never;
+    expect(statAxisSeed(grouped, "box", undefined).dist2Extra?.subPos).toEqual([0, 1, 2, 0, 1, 2]);
+    expect(statAxisSeed(fig, "box", undefined).dist2Extra?.subPos).toBeUndefined();
   });
 });

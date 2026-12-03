@@ -16,7 +16,7 @@ import type { OriginFigure } from "./originFigureTypes";
 import { titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_tick_labels">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_tick_labels" | "stat_groups">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
@@ -36,7 +36,9 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   const range = RANGE_KINDS.includes(mode) && linear;
   // A ridgeline's value axis is the layer's exchanged Y pair, never the X pair (the stacking axis, F-325): the same linear guard.
   // A box / violin / strip page's own tick labels: merged cells, only when the page names one per plotted column (the caller checks).
-  const ticks = TICK_KINDS.includes(mode) && fig.stat_tick_labels ? { tickLabels: fig.stat_tick_labels } : {};
+  const g = fig.stat_groups;
+  const subPos = g && g.length > 1 ? g.map((k, i) => i - g.indexOf(k)) : null; // position inside its group (runs are contiguous)
+  const ticks = TICK_KINDS.includes(mode) ? { ...(fig.stat_tick_labels ? { tickLabels: fig.stat_tick_labels } : {}), ...(subPos ? { subPos } : {}) } : {};
   const merged = { ...extra, ...titles, ...ticks, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {
     ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),

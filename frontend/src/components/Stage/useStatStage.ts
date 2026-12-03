@@ -285,7 +285,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // The marks themselves (summary, error bars, connect-means, ...) are
       // stamped on after the compute (`withMarks`), so toggling one never
       // re-fetches the box stats.
-      const cells = effectiveGroupCol == null ? dist2.extra.tickLabels : undefined; // a pick of the user's wins
+      const cells = effectiveGroupCol == null ? dist2.extra : undefined; // a pick of the user's wins
       setBusy(true);
       if (mode === "box") {
         void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)

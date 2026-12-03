@@ -8,6 +8,7 @@
 // the same object back off the draw), which is what makes "same options ->
 // same figure" structural rather than a promise.
 
+import type { Dist2Extra } from "../../lib/statDist2Extra";
 import { resolveStatMarks, type ResolvedStatMarks, type StatMarks } from "../../lib/statMarks";
 import type { StatMode } from "../../lib/statstage";
 import { isPlainDraw } from "./statDrawKinds";
@@ -69,10 +70,12 @@ export function withNestLabel(d: StatDrawData, nestLabel: string | null): StatDr
 
 /** Origin's merged tick-label cells (`Dist2Extra.tickLabels`) stamped on a box / strip / violin draw, only when there is one cell
  *  per drawn group on an axis with no empty slots: any other draw is returned as it was, never relabelled on a guess. */
-export function withCells(d: StatDrawData, cells: readonly string[] | undefined): StatDrawData {
+export function withCells(d: StatDrawData, extra: Pick<Dist2Extra, "tickLabels" | "subPos"> | undefined): StatDrawData {
   const n = d.mode === "box" ? d.boxes.length : d.mode === "strip" ? d.points.length : d.mode === "violin" ? d.violins.length : -1;
-  if (!cells || n !== cells.length || ("slots" in d && d.slots?.some((s) => s.group === null))) return d;
-  return { ...d, cellLabels: cells } as StatDrawData;
+  if (!extra || n < 0 || ("slots" in d && d.slots?.some((s) => s.group === null))) return d;
+  const cells = extra.tickLabels?.length === n ? { cellLabels: extra.tickLabels } : {};
+  const levels = extra.subPos?.length === n ? { colorLevels: extra.subPos } : {}; // colours repeat by the box's place in its group
+  return { ...d, ...cells, ...levels } as StatDrawData;
 }
 
 /** A facet panel's marks. Since the JMP_GAP J5 residual closed
