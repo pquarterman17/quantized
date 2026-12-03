@@ -22,11 +22,8 @@ positioned object — the full faithful-layout geometry chain.
   layer's axis-record anchor, immediately followed by the same u16 quad —
   30/30 oracle layers exact where the marker exists; absent on some
   composite/embedded layers (fail-closed ``None``);
-* page size: near the page-header start, a u16 (width, height) pair with
-  variable framing — recovered by scanning the first bytes of the page
-  span for a plausible pair that CONTAINS every decoded layer frame
-  (a structural validation, not a fixed offset); ``None`` when no
-  candidate or several disagree.
+* page size: the same window header, run-length packed, so the pair is at
+  the same offset once it is expanded (``opju_page_record``).
 
 **A frame edge may be negative (F-370).** Origin lets a layer be dragged off the page, and the
 quad is a signed 16-bit value read as unsigned: a right edge of 65,150 is -386, a layer wholly left
@@ -52,7 +49,6 @@ __all__ = [
     "opj_page_size",
     "opju_anchor_has_length_prefix",
     "opju_layer_frame",
-    "opju_page_size",
     "layer_off_page",
     "signed_quad",
 ]
@@ -61,7 +57,6 @@ _OPJ_FRAME_OFFSET = 113
 _OPJ_PAGE_SIZE_OFFSET = 35
 _OPJU_FRAME_MARK = b"\x12\x00\x20\x22"
 _OPJU_FRAME_SCAN = 300
-_OPJU_PAGE_SCAN = 80
 
 
 def _plausible_quad(q: tuple[int, int, int, int]) -> bool:
@@ -192,27 +187,3 @@ def opju_layer_frame(
     if not _plausible_quad(quad):
         return None
     return int(quad[0]), int(quad[1]), int(quad[2]), int(quad[3])
-
-
-def opju_page_size(
-    b: bytes, page_start: int, frames: list[tuple[int, int, int, int]]
-) -> dict[str, int] | None:
-    """The ``.opju`` graph page's (width, height): the unique plausible u16
-    pair near the page-header start that CONTAINS every decoded layer frame
-    (right <= width, bottom <= height, within 8x of the frames' extent so an
-    absurdly large accidental pair can't win). ``None`` without frames to
-    validate against, or when no/multiple distinct candidates pass."""
-    if not frames:
-        return None
-    max_r = max(f[2] for f in frames)
-    max_b = max(f[3] for f in frames)
-    found: set[tuple[int, int]] = set()
-    hi = min(len(b) - 4, page_start + _OPJU_PAGE_SCAN)
-    for off in range(page_start, hi):
-        w, h = struct.unpack_from("<2H", b, off)
-        if max_r <= w <= 8 * max_r and max_b <= h <= 8 * max_b:
-            found.add((int(w), int(h)))
-    if len(found) != 1:
-        return None  # ambiguous or absent: no page size, never guessed
-    w, h = next(iter(found))
-    return {"width": w, "height": h}

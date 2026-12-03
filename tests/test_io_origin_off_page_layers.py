@@ -26,6 +26,7 @@ from quantized.io.origin_project.figure_geometry import (
     signed_quad,
 )
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, opju_page_size_record
+from test_io_origin_opju_page_record import header
 
 MARK = b"\x12\x00\x20\x22"
 SCREEN_PAIRS = {(1920, 1080), (1024, 768), (2560, 1440), (1366, 768)}
@@ -91,10 +92,8 @@ def test_a_layer_is_off_the_page_only_when_wholly_outside(
 # ---------------------------------------------------------------- which header is a page
 
 
-def _header(name: str, w: int, h: int, flag: int) -> bytes:
-    head = b"\x0a\x80\x7a" + bytes([len(name) + 2, 0, 0]) + name.encode() + bytes([0x90, 12])
-    payload = struct.pack("<4H", 74, 74, 16, 140) + struct.pack("<2H", w, h)
-    return head + payload + b"\x84\x05\x13\x00\x13\x00" + bytes([flag]) + b"\x00" * 30
+def _header(name: str, w: int, h: int, kind: int) -> bytes:
+    return header(name, w, h, kind=kind)
 
 
 @pytest.mark.parametrize("flag", [0x10, 0x11, 0x12, 0x01])
@@ -108,6 +107,8 @@ def test_a_graph_page_header_reads_its_size(flag: int) -> None:
 @pytest.mark.parametrize("flag", [0x50, 0x51])
 def test_a_workbook_window_is_no_page_size(flag: int) -> None:
     assert opju_page_size_record(_header("Book2", 1920, 1080, flag), 0) is None
+    # ... wherever the header's zeros fall: the kind byte is at one place once it is expanded
+    assert opju_page_size_record(header("Book2", 1920, 1080, kind=flag, x=0, y=0), 0) is None
 
 
 def _fig(page_idx: int, frame: tuple[int, int, int, int], *, graph: bool = True) -> dict[str, Any]:

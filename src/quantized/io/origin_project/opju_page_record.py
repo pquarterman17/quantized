@@ -1,42 +1,28 @@
-"""The page size of a ``.opju`` graph page, read from its own header record (F-356).
+"""The page size of a ``.opju`` graph page, read from its own window header (F-371, F-372).
 
-``figure_geometry.opju_page_size`` scanned the first 80 bytes of a page for a unique u16 pair that
-contains every layer frame. Every byte offset is a candidate there, so the unaligned pairs made the
-set ambiguous and almost every 2026b page read ``None``. The size has a fixed place.
+A page's header is the ``.opj`` window header (``figure_geometry.opj_page_size``), packed with the
+run-length codec of ``opju_blocks.rle_expand``::
 
-**The record (F-356).** A page header is ``0a [00] 80 <id> <L> 00 00 <name...>``: ``id`` is a
-varint (one byte, or two when the first has bit 7 set) and ``L`` is the length of what follows the
-two zero bytes up to the end of the 12-byte (or 15-byte) record field, less the field's own tag and
-length byte. Two shapes:
+    0a [00] 80 <clen:varint> <clen bytes of tokens>
 
-* a name of at most 24 bytes: ``L = len(name) + 2`` and the name is followed by one tag byte
-  (``0x80..0x9f``, a running count) and a length byte ``0x0c`` or ``0x0f``, then the payload;
-* a longer name: the name is cut to its first 24 bytes and a NUL, ``L = 0x27``, and the 12-byte
-  payload follows with no tag (the tag and length are absent).
+Expanded, every field sits where ``.opj`` has it: the NUL-padded name in bytes 2 to 26, the page's
+``(width, height)`` as a u16 LE pair at 35, and the window's kind in the byte at 50. The stream is
+consumed exactly by its ``clen``, and over the 2,357 headers of the corpus it always is: 2,024
+expand to 195 bytes and 333 to 199. (F-356 read the same pair through two literal shapes, whose
+"tag" and "length byte" are the token of the name's zero padding and the next literal count. Any
+header with a zero or a repeated byte in the wrong place fell outside them.)
 
-The page's ``(width, height)`` are the u16 LE pair at payload offsets 8 and 10. Origin keeps the
-same pair again a few bytes later (``85 04 <w> <h>`` or ``82 04 <w> <h>``) in most pages; that copy
-is not needed.
+**Which header is a page (F-371).** A WORKBOOK has the same header, where the pair is the window's
+size on the screen (1920 x 1080, 1024 x 768, 2560 x 1440, 1366 x 768 in the corpus), and a graph
+embedded in a workbook is attributed to it. The size is read only when both tests say it is a page:
 
-Fail closed: any header that does not parse, a tag or length byte outside the shapes above, or a
-zero or implausible size returns ``None``. A header form this does not recognise (a length byte
-``0x0b``) is not read.
+* the layer table calls it a graph page (``_graph_page``, from ``LayerPages.is_graph_page``);
+* the kind byte has ``0x40`` clear: 2,308 of 2,308 graph pages against 48 workbook headers with it
+  set. Two of those 48 are workbooks the layer table calls graph pages, so both tests are needed.
 
-**Which header is a page (F-371).** The same field sits in the header of a WORKBOOK, where the pair
-is the window's size on the screen (1920 x 1080, 1024 x 768, 2560 x 1440, 1366 x 768 in the
-corpus), and a graph embedded in a workbook is attributed to that header. Its frames always lay
-outside such a pair, which is all that kept it refused. Two things tell it apart, and the size is
-read only when both agree it is a graph page:
-
-* the header is a graph page's own (``_graph_page`` on the figure, from
-  ``LayerPages.is_graph_page``);
-* the record that follows the payload, ``84 <n> a 00 a 00 <flag>``, has ``flag & 0x40`` clear:
-  ``0x10``, ``0x11``, ``0x12`` or ``0x01`` on 1,805 of 1,805 graph pages whose size is Origin's,
-  ``0x50`` or ``0x51`` on all 9 workbook headers with a screen pair (one workbook is flagged a
-  graph page by the layer table, so the first test alone is not enough).
-
-A frame outside the page is then no reason to refuse the size, because a layer may stand partly or
-wholly off its page (F-370).
+A frame outside the page is no reason to refuse the size: a layer may stand off its page (F-370).
+Fail closed: a header that does not expand exactly, is shorter than 195 bytes, has no NUL in its
+name field or has a zero side reads ``None``. There is no scan for a plausible pair.
 
 Pure library: bytes in, a dict out.
 """
@@ -47,61 +33,45 @@ import struct
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.io.origin_project.figure_geometry import layer_off_page, opju_page_size
+from quantized.io.origin_project.figure_geometry import layer_off_page
+from quantized.io.origin_project.opju_blocks import rle_expand
 
-__all__ = ["assign_page_sizes", "opju_page_size_record", "page_dims"]
+__all__ = ["assign_page_sizes", "opju_page_size_record", "page_dims", "window_header"]
 
-_NAME_CAP = 24  # a longer name is cut to this many bytes and a NUL
-_LONG_NAME_L = 0x27
-_PAYLOAD_LENS = (0x0C, 0x0F)
-_MAX_SIDE = 65535
-_WORKBOOK_FLAG = 0x40
+_NAME = slice(2, 27)
+_SIZE_AT = 35  # the `.opj` window header's own offset
+_KIND_AT = 50
+_WORKBOOK = 0x40
+_MIN_LEN, _LIMIT = 195, 512
 
 
-def _name_start(b: bytes, page_start: int) -> tuple[int, int] | None:
-    """``(L, offset of the first name byte)`` of the header at ``page_start``, or ``None``."""
-    i = page_start
-    if i + 8 > len(b) or b[i] != 0x0A:
+def window_header(b: bytes, start: int) -> bytes | None:
+    """The expanded window header whose ``0a`` lead is at ``start`` (module docstring), or
+    ``None``."""
+    lead = b[start : start + 5]
+    if len(lead) < 5 or lead[0] != 0x0A:
         return None
-    i += 1
-    if b[i] == 0x00:
-        i += 1
-    if b[i] != 0x80:
+    i = 2 if lead[1] == 0x00 else 1
+    if lead[i] != 0x80:
         return None
-    i += 1
-    if b[i] & 0x80:  # a two-byte varint id
-        i += 2
-    else:
-        i += 1
-    if i + 3 > len(b) or b[i + 1] != 0x00 or b[i + 2] != 0x00:
+    clen, at = lead[i + 1], start + i + 2
+    if clen & 0x80:  # a two-byte varint: 128 to 255
+        if b[at : at + 1] != b"\x01":
+            return None
+        at += 1
+    head = rle_expand(b, at, clen, _LIMIT)
+    if head is None or len(head) < _MIN_LEN or head[:2] != b"\x00\x00" or 0 not in head[_NAME]:
         return None
-    return b[i], i + 3
+    return head
 
 
 def opju_page_size_record(b: bytes, page_start: int) -> dict[str, int] | None:
     """The page's ``{"width", "height"}`` in page units (module docstring), or ``None``."""
-    head = _name_start(b, page_start)
-    if head is None:
+    head = window_header(b, page_start)
+    if head is None or head[_KIND_AT] & _WORKBOOK:
         return None
-    length, name = head
-    if length == _LONG_NAME_L:
-        if name + _NAME_CAP + 1 + 12 > len(b) or b[name + _NAME_CAP] != 0x00:
-            return None
-        payload = name + _NAME_CAP + 1
-    else:
-        end = name + length - 2
-        if end + 2 > len(b) or not 0x80 <= b[end] <= 0x9F or b[end + 1] not in _PAYLOAD_LENS:
-            return None
-        payload = end + 2
-    if payload + 12 > len(b):
-        return None
-    if b[payload + 12 : payload + 13] == b"\x84" and payload + 19 <= len(b):
-        if b[payload + 18] & _WORKBOOK_FLAG:
-            return None  # a workbook's window, not a page (module docstring)
-    w, h = struct.unpack_from("<2H", b, payload + 8)
-    if not 0 < w <= _MAX_SIDE or not 0 < h <= _MAX_SIDE:
-        return None
-    return {"width": int(w), "height": int(h)}
+    w, h = struct.unpack_from("<2H", head, _SIZE_AT)
+    return {"width": int(w), "height": int(h)} if w and h else None
 
 
 def page_dims(b: bytes, page_start: int) -> tuple[int, int] | None:
@@ -112,26 +82,17 @@ def page_dims(b: bytes, page_start: int) -> tuple[int, int] | None:
 
 
 def assign_page_sizes(figures: list[dict[str, Any]], b: bytes, starts: Sequence[int]) -> None:
-    """Set ``page`` on every figure from its graph page's own record (module docstring) and
-    ``off_page`` on every layer that lies wholly outside it (F-370). The old scan
-    (``figure_geometry.opju_page_size``, which needs every frame inside the page) stays as the
-    fallback for a header this does not read, over the layers that are not wholly off the page.
-    Pops the internal ``_page_idx`` and ``_graph_page`` keys."""
-    frames: dict[int, list[tuple[int, int, int, int]]] = {}
-    for f in figures:
-        fr = f.get("frame")
-        if fr and f["_page_idx"] >= 0 and not layer_off_page(_quad(fr)):
-            frames.setdefault(f["_page_idx"], []).append(_quad(fr))
+    """Set ``page`` on every figure from its graph page's own header (module docstring) and
+    ``off_page`` on every layer that lies wholly outside it (F-370). Pops the internal
+    ``_page_idx`` and ``_graph_page`` keys."""
     for f in figures:
         pi = f.pop("_page_idx")
         graph = f.pop("_graph_page", True)
-        rec = opju_page_size_record(b, starts[pi]) if pi >= 0 and graph else None
-        size = rec or (opju_page_size(b, starts[pi], frames.get(pi, [])) if pi >= 0 else None)
+        size = opju_page_size_record(b, starts[pi]) if pi >= 0 and graph else None
         f["page"] = size
         fr = f.get("frame")
-        if fr and layer_off_page(_quad(fr), (size["width"], size["height"]) if size else None):
+        if fr and layer_off_page(
+            (fr["left"], fr["top"], fr["right"], fr["bottom"]),
+            (size["width"], size["height"]) if size else None,
+        ):
             f["off_page"] = True
-
-
-def _quad(fr: dict[str, int]) -> tuple[int, int, int, int]:
-    return (fr["left"], fr["top"], fr["right"], fr["bottom"])

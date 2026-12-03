@@ -142,7 +142,7 @@ export interface OriginFigure {
    *  Origin shows and prints nothing of it, so it is no panel of the page. */
   off_page?: boolean;
   /** The graph page's (width, height) in the SAME page units as `frame`
-   *  (`figure_geometry.opj_page_size`/`opju_page_size`). null/absent = not
+   *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
   page?: { width: number; height: number } | null;
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
