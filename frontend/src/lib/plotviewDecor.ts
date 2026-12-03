@@ -126,7 +126,9 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       ...(anchor ? { anchor } : {}),
       ...(frame ? { frame } : {}),
       ...(o.dot === false ? { dot: false } : {}),
-      ...(o.corner === true && { corner: true as const }),
+      // true (a corner note) or "tc" / "bc" (F-365): a truthy value is kept as it is (kept this short on purpose: the eager
+      // bundle has no room), and every reader treats anything but those two as the top-left corner.
+      ...(o.corner ? { corner: o.corner as Annotation["corner"] } : {}),
     });
   }
   return out;

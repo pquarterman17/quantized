@@ -162,6 +162,7 @@ from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
+from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_text_frames import with_framed_text
@@ -438,6 +439,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 # objects whose fixed-distance position field decoded (see
                 # annotation_marks.py); the rest stay text-only above.
                 "annotation_marks": routed.annotation_marks if routed else [],
+                "_page_cands": routed.page_notes if routed else (),  # opju_page_notes, popped there
                 # axis titles: a routed title wins over the 2026b frame (F-210); a proven-hidden
                 # axis has none and says so (F-330)
                 **axis_title_fields(
@@ -480,4 +482,5 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         )
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
+    assign_page_notes(figures)
     return figures

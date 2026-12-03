@@ -24,7 +24,11 @@ beforeAll(() => regionDecorSettled);
 
 const F = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "note_corner.json"), "utf8"),
-) as { line_spacing: number; cases: { name: string; text: string; font_px: number; lines: number; rows: string[] }[] };
+) as {
+  line_spacing: number;
+  cases: { name: string; text: string; font_px: number; lines: number; rows: string[] }[];
+  centred: { name: string; corner: "tc" | "bc"; text: string; font_px: number; lines: number; top_lines: number }[];
+};
 
 /** A recording canvas stub: 6 px per character, y grows downward, `flip` mirrors x like a reversed axis. */
 function stub(flip = false) {
@@ -118,15 +122,23 @@ describe("selecting a corner note (no dot)", () => {
 });
 
 describe("what is saved and exported", () => {
-  it("round-trips the saved-view sanitizer; absent or not exactly true stays absent", () => {
+  it("round-trips the saved-view sanitizer; absent or false stays absent, a stray truthy value is read as the plain corner", () => {
     const out = sanitizeAnnotations(JSON.parse(JSON.stringify([
       { id: "a", x: 1, y: 2, text: "n", corner: true },
       { id: "b", x: 1, y: 2, text: "n" },
-      { id: "c", x: 1, y: 2, text: "n", corner: 1 },
-      { id: "d", x: 1, y: 2, text: "n", corner: false },
+      { id: "c", x: 1, y: 2, text: "n", corner: false },
     ])));
     expect(out[0].corner).toBe(true);
     expect(out.slice(1).some((a) => "corner" in a)).toBe(false);
+    // F-365: the eager sanitizer keeps any truthy value (the bundle has no room for a value check); every reader that
+    // draws or exports one treats all but "tc" / "bc" as the top-left corner, so a stray value is never a new look
+    const stray = sanitizeAnnotations([{ id: "c", x: 50, y: 30, text: "n", corner: 1 }])[0];
+    const s = stub();
+    // @ts-expect-error — a minimal stub stands in for a real uPlot instance
+    annotationPlugin([stray], "#fff", "11px mono").hooks.draw?.(s.u);
+    expect(s.dots).toHaveLength(0);
+    expect(s.texts[0].x).toBe(50);
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [stray] } as never)?.annotations?.[0]?.corner).toBe(true);
   });
 
   it("rides the export request only when set, and survives the stored-override sanitizer", () => {
@@ -135,7 +147,7 @@ describe("what is saved and exported", () => {
     expect(ann?.[0]).toMatchObject({ corner: true });
     expect(ann?.[1] && "corner" in ann[1]).toBe(false);
     expect(mergeFigureOverrides(viewOverrides(v), undefined)?.annotations?.[0]).toMatchObject({ corner: true });
-    const kept = sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "a", corner: true }, { x: 1, y: 2, text: "b", corner: 1 }] });
+    const kept = sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "a", corner: true }, { x: 1, y: 2, text: "b", corner: false }] });
     expect(kept?.annotations?.[0]).toMatchObject({ corner: true });
     expect(kept?.annotations?.[1] && "corner" in kept.annotations[1]).toBe(false);
   });
@@ -157,5 +169,39 @@ describe("an imported Origin note", () => {
     const rev = originFigureAnnotations([fig({ y_from: 100, y_to: 0, annotation_marks: [{ text: "below", x: 3, y: 109 }, { text: "above", x: 3, y: -12 }] })], "k");
     expect(rev[0].y).toBeCloseTo(92, 9); // 8% of the span above the screen bottom (data 100)
     expect(rev[1].y).toBeCloseTo(2, 9); // 2% below the screen top (data 0)
+  });
+});
+
+describe("a centred note (F-365), against the export's wire case", () => {
+  it.each(F.centred)("$name: the box is centred on the point and stands or hangs as the anchor says", (c) => {
+    const a: Annotation = { id: "n", x: 50, y: 30, text: c.text, size: c.font_px, corner: c.corner };
+    const s = draw([a]);
+    expect(s.dots).toHaveLength(0);
+    const lh = c.font_px * F.line_spacing;
+    const box = annotationBox(annotationLayout(s.u, a, "11px mono")!);
+    const width = Math.max(...c.text.split("\n").map((r) => r.length)) * 6;
+    expect(box.width).toBe(width);
+    expect(box.left + box.width / 2).toBeCloseTo(50, 9); // centred ON the point
+    expect(box.top).toBeCloseTo(70 + c.top_lines * lh, 9); // y px = 100 - 30
+    expect(s.texts.map((t) => t.x)).toEqual(c.text.split("\n").map(() => 50 - width / 2));
+  });
+
+  it("is kept by the three places that read an annotation back", () => {
+    const a: Annotation = { id: "n", x: 1, y: 2, text: "***", corner: "bc" };
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [a] } as never)?.annotations?.[0]?.corner).toBe("bc");
+    expect(sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "*", corner: "tc" }] })?.annotations?.[0].corner).toBe("tc");
+    expect(sanitizeAnnotations([{ ...a }])[0].corner).toBe("bc");
+    // a hand-edited value is kept by the (byte-tight) sanitizer and read as the plain corner note by every reader
+    expect(sanitizeAnnotations([{ ...a, corner: "tl" }])[0].corner).toBe("tl");
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [{ ...a, corner: "tl" as never }] } as never)?.annotations?.[0]?.corner).toBe(true);
+    expect(sanitizeAnnotations([{ ...a, corner: false }])[0].corner).toBeUndefined();
+  });
+
+  it("an Origin mark with an anchor becomes a centred note; one without stays a corner note", () => {
+    const fig = {
+      x_from: 0, x_to: 10, y_from: 0, y_to: 10, x_log: false, y_log: false,
+      annotation_marks: [{ text: "***", x: 5, y: 5, anchor: "tc" }, { text: "a", x: 5, y: 5 }],
+    } as unknown as OriginFigure;
+    expect(originFigureAnnotations([fig], "k").map((a) => a.corner)).toEqual(["tc", true]);
   });
 });

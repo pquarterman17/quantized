@@ -108,3 +108,28 @@ def test_a_page_anchored_corner_note_hangs_from_its_page_point() -> None:
     w, h = fig.get_size_inches() * fig.dpi
     assert box.x0 == pytest.approx(0.1 * w, abs=1.5)
     assert box.y1 <= 0.8 * h + 1 and box.y1 > 0.8 * h - 0.35 * 10 * fig.dpi / 72 * 2
+
+
+@pytest.mark.parametrize("c", F["centred"], ids=lambda c: c["name"])
+def test_a_centred_note_is_centred_on_its_point_and_hangs_or_stands_as_the_anchor_says(
+    c: dict[str, Any],
+) -> None:
+    """F-365: ``tc`` is the top-centre of the box, ``bc`` the bottom-centre."""
+    size = c["font_px"] * _DPI_PX
+    fig = _render([{"x": 5.0, "y": 15.0, "text": c["text"], "corner": c["corner"], "size": size}])
+    (note,) = _notes(fig)
+    assert _dots(fig) == []
+    assert (note.get_va(), note.get_ha()) == (c["va"], c["ha"])
+    px, py = fig.axes[0].transData.transform((5.0, 15.0))
+    box = note.get_window_extent(fig.canvas.get_renderer())
+    assert (box.x0 + box.x1) / 2 == pytest.approx(px, abs=1.5)
+    bearing = 0.35 * c["font_px"] * _DPI_PX * fig.dpi / 72.0
+    if c["corner"] == "tc":
+        assert 0 <= py - box.y1 <= bearing
+    else:
+        assert 0 <= box.y0 - py <= bearing * 2
+
+
+def test_an_unknown_corner_value_is_not_a_text_box() -> None:
+    fig = _render([{"x": 5.0, "y": 15.0, "text": "a", "corner": "tl"}])
+    assert len(_dots(fig)) == 1

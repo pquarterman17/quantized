@@ -40,6 +40,8 @@ export interface PagePanelSpec {
   page_rect?: [number, number, number, number];
   /** The x axis is shared with the panel below (`panelLayout.suppressedXIndices`): no x numbers, no x title. */
   hide_x?: boolean;
+  /** Origin page labels pinned to this panel: the corner as fractions of the panel's frame (`calc.figure_page_labels`). */
+  page_labels?: { text: string; u: number; v: number }[];
 }
 
 /** Multi-panel figure page request (GOTO #4): N plots -> ONE exported page. */

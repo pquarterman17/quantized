@@ -14887,6 +14887,15 @@ export interface components {
              */
             scale?: boolean;
         };
+        /** PageLabelSpec */
+        PageLabelSpec: {
+            /** Text */
+            text: string;
+            /** U */
+            u: number;
+            /** V */
+            v: number;
+        };
         /**
          * PagePanelSpec
          * @description One panel: a single-figure export payload plus its grid placement.
@@ -14914,6 +14923,11 @@ export interface components {
             hide_x?: boolean;
             /** Label */
             label?: string | null;
+            /**
+             * Page Labels
+             * @default []
+             */
+            page_labels?: components["schemas"]["PageLabelSpec"][];
             /** Page Rect */
             page_rect?: [
                 number,

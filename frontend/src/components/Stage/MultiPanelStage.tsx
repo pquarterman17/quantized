@@ -98,6 +98,7 @@ import PanelRowChips from "./PanelRowChips";
 import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
+const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -185,7 +186,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
-  const { hostRef, hostStyle, readout, tool, spatialLegends } = useMultiPanelStage({
+  const { hostRef, hostStyle, readout, tool, spatialLegends, pageText } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
@@ -226,6 +227,8 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     // exactly as before item 15 — see the item-18 note in MULTI_PLOT_PLAN.
     ensureBookData,
   });
+  // the panels the hook laid out (it drops one whose sheet is gone), in its order: `pageText.frames` index them
+  const labelled = (spatialPanelsOf(spatialWin?.composition ?? drawn) ?? []).filter((p) => spatialSheets.some((d) => d.id === p.datasetId));
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
   const isBreak = !!breakPanelsOf(composition);
 
@@ -235,6 +238,9 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
+      {pageText && labelled.some((p) => p.pageLabels?.length)
+        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} inkColor={inkColor} fontSize={template.fontSize} />, pageText.target)
+        : null}
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />

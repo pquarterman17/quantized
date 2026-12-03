@@ -120,7 +120,7 @@ function panelOverrides(
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
-      ...(ann.corner ? { corner: true as const } : {}),
+      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" ? ann.corner : (true as const) } : {}),
     }));
   return compactOverrides({
     legend: hasLegend
@@ -311,6 +311,7 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.pageLabels?.length ? { page_labels: p.pageLabels.map(({ text, u, v }) => ({ text, u, v })) } : {}),
     });
   }
   const { rows, cols } = spatialGridSize(panels);

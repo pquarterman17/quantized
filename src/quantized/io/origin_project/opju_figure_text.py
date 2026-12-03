@@ -112,6 +112,9 @@ class FigureText(NamedTuple):
     # read from the Legend name header. None when no legend, no axes, or
     # the position field didn't decode (omitted, never guessed).
     legend_pos: dict[str, float] | None
+    # Notes pinned to the PAGE that no layer frame holds (opju_text_frames, F-366): candidates the
+    # page pass pins to a panel (opju_page_notes). Empty on every other route.
+    page_notes: tuple[dict[str, Any], ...] = ()
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:

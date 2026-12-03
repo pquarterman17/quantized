@@ -71,7 +71,11 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" }[];
+  /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
+   *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
+   *  stage's page text layer. Absent = none. */
+  page_notes?: { text: string; u: number; v: number }[];
   /** Origin's real axis titles, decoded from the graph's title text objects
    *  (io/origin_project/figures.py). "" / absent = none decoded (the plot then
    *  falls back to the data-derived label). Applied by applyOriginFigure. */

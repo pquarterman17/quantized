@@ -97,7 +97,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       ...(a.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(a.frame ? { frame: a.frame } : {}),
       ...(a.dot === false ? { dot: false as const } : {}),
-      ...(a.corner ? { corner: true as const } : {}),
+      ...(a.corner ? { corner: a.corner === "tc" || a.corner === "bc" ? a.corner : (true as const) } : {}),
     }));
   // MAIN #27: drawn shapes, wire-shaped (no `id` — the render request needs no
   // identity, unlike the screen's editable list).

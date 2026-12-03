@@ -78,6 +78,7 @@ class Placement(NamedTuple):
     size: tuple[int, int] | None  # page units, unrotated box
     anchor: int | None  # the anchor byte (module comment), None when absent
     corner: bool | None = None  # True: the field is the box's top-left corner (F-360)
+    origin_anchor: int | None = None  # Origin's ``anchor``: 1, 4, 6 (F-360); None when not read
 
 
 def _field(b: bytes, pos: int) -> tuple[float, float, int, bytes] | None:
@@ -145,7 +146,16 @@ def text_placement(b: bytes, pos: int, name_len: int) -> Placement | None:
     size, rotation = _size_and_rotation(b, name_end)
     m = _ANCHOR.search(b, name_end, name_end + _ANCHOR_WINDOW)
     corner = _top_left(b, name_end)
-    return Placement(attach, a, c, rotation, size, m.group(1)[0] if m else None, corner)
+    return Placement(
+        attach,
+        a,
+        c,
+        rotation,
+        size,
+        m.group(1)[0] if m else None,
+        corner,
+        _anchor_code(b, name_end),
+    )
 
 
 def _top_left(b: bytes, name_end: int) -> bool | None:
@@ -159,6 +169,21 @@ def _top_left(b: bytes, name_end: int) -> bool | None:
     if j < 0:
         return None
     return b[j + len(_STYLE_RUN) : j + len(_STYLE_RUN) + 2] != bytes([0x86, 0x01])
+
+
+_ANCHOR_CODES = {0x06: 4, 0x0E: 6}  # the codes F-360 proved: 4 = top-centre, 6 = bottom-centre
+
+
+def _anchor_code(b: bytes, name_end: int) -> int | None:
+    """Origin's ``anchor`` of the object where the file proves it (F-360, F-365): 1 (no field after
+    the style run), 4 or 6. ``None`` for anchor 0 and 3 (mixed, unproven) or a run not found."""
+    j = b.find(_STYLE_RUN, name_end, name_end + _STYLE_WINDOW)
+    if j < 0:
+        return None
+    tail = b[j + len(_STYLE_RUN) : j + len(_STYLE_RUN) + 3]
+    if tail[:2] != bytes([0x86, 0x01]):
+        return 1
+    return _ANCHOR_CODES.get(tail[2]) if len(tail) == 3 else None
 
 
 def left_anchored(p: Placement, legend: bool) -> bool:

@@ -69,8 +69,9 @@ export interface FigureOverrides {
     /** `false` hides the anchor dot (absent = dot, the legacy look). */
     dot?: false;
     /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
-     *  (`calc.figure_note_text`); absent = the dot-and-label look. */
-    corner?: true;
+     *  (`calc.figure_note_text`); absent = the dot-and-label look. `"tc"` / `"bc"`: the point is the top /
+     *  bottom CENTRE of the box (Origin's anchor 4 / 6, F-365). */
+    corner?: true | "tc" | "bc";
   }[];
   /** Manual axis breaks (gap #21, export-side): elided `[lo, hi]` x-ranges,
    *  rendered as twinned panels with diagonal break glyphs
