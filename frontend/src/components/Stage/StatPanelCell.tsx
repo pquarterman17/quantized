@@ -4,9 +4,10 @@
 // picks of its own, no curve popup (a double-click does nothing here), and the cell's tooltip says so. Loaded on demand
 // (`lazyRegion`) by `MultiPanelStage`.
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { withTextGroupChannels } from "../../lib/groupableColumns";
+import { registerStatPanelExporter, statPanelKey } from "../../lib/statPanelExport";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -26,6 +27,9 @@ export default function StatPanelCell({ panel, dataset }: { panel: SpatialPanel;
     active: ds, yKeys: null, xKey: null, seriesOrder: null, seed: null, onSeedConsumed: noSeedConsumed,
     picks: panel.stat?.picks ?? null,
   });
+  // the page export asks this panel's own exporter for the request the full-page view would send (lib/statPanelExport)
+  const key = statPanelKey(panel);
+  useEffect(() => registerStatPanelExporter(key, st.exportFigure), [key, st.exportFigure]);
   return (
     <div data-testid="stat-panel-cell" title={STAT_PANEL_TIP} style={{ position: "absolute", inset: 0 }}>
       <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={showLegend} />

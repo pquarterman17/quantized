@@ -276,7 +276,7 @@ Guards: F-049, F-100 rows. Other codes (232, 241, 249, ...) are unmapped.
 | F-571 | A column's display FORMAT sits in the `.opju` column record at offset 30 (low nibble: 0 numeric, 1 text, 2 time, 3 date, 4 month, 5 day of week, 9 text and numeric), as the `.opj` property block does at 0x1E. Over the `.opju` corpus the 41 columns with format 3 all hold Julian day numbers, 0 of 34,000 others with a numeric format do (9 text-and-numeric columns hold day numbers: dates typed into a T&N column), and the time, month and day-of-week columns of the Altaxo specimens carry 2, 4, 5. The DISPLAY PATTERN (Epoxy shows `2/12/2018` and `6:02:06 PM`, Origin's CSV) is NOT decoded: no byte next to the format is proven to name it, and no specimen can be built without Origin. NOT SHOWN: the grid still shows the raw day number, so a date column and a date X axis read `2458161` | DIST (41 of 41 Julian) + NEG + COM (Epoxy CSV text only) | none | none (census only, `scratchpad`; no behaviour changed) |
 | F-500 to F-505 | Automatic axis titles, legend presence and listing, log-axis notes: see [ledger/auto_titles.md](ledger/auto_titles.md). |
 
-Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534 and F-600 to F-604 (box pages, heat-map pages, drawn objects, notes and legends,
+Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534 and F-600 to F-605 (box pages, heat-map pages, drawn objects, notes and legends,
 page size and sizes) live in [ledger/page_object_rows.md](ledger/page_object_rows.md). Add new rows of those areas there.
 
 ### 2.10 Plot kinds: columns, bars, stacks, histograms (#787)

@@ -14,7 +14,7 @@
 // api.ts itself, see api/figures.ts's own header).
 
 import { postBlob, postDownload } from "./http";
-import type { FigureSpec } from "./figures";
+import type { FigureSpec, StatplotFigureSpec } from "./figures";
 
 /** One figure-page panel (GOTO #4): a single-figure payload + its grid cell.
  *  The nested figure's own fmt/style/dpi/filename are ignored (page-level).
@@ -22,7 +22,10 @@ import type { FigureSpec } from "./figures";
  *  PANEL, since a page can mix a greyscale panel next to a coloured one --
  *  see `FigureSpec.greyscale`'s own doc. */
 export interface PagePanelSpec {
+  /** A statistics panel sends `{}` here: its `stat` is drawn and the figure is not read. */
   figure: FigureSpec;
+  /** A statistics panel (F-564): the request the full-page Statistics view sends for its own export (`lib/statPanelExport.ts`). */
+  stat?: StatplotFigureSpec;
   row: number;
   col: number;
   row_span?: number;

@@ -162,5 +162,6 @@ def polish_page_axes(
     s = min(plan.scale, 1.0) if plan is not None else 1.0
     marker = 1.0 if origin else fpb.marker_scale(r[2] * w_in * px, r[3] * h_in * px) * s
     scale_legend(ax, s, marker)
-    thin_tick_labels(ax)
+    if not getattr(ax, "_qz_stat_panel", False):  # a stat axis has its own rule (figure_page_stat)
+        thin_tick_labels(ax)
     draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f)

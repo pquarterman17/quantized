@@ -14,8 +14,10 @@ file (rather than joining ``routes/export_figures.py``) to respect the
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import CALC_ERRORS_WITH_LOCK, raise_calc_error
@@ -32,6 +34,8 @@ from quantized.routes.export_figures_axis_titles import facet_overrides, request
 from quantized.routes.export_figures_facets import _facet_panels
 from quantized.routes.export_figures_multi_y import refuse_multi_y
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC, _tick_fmt, _x_tick_fmt
+from quantized.routes.export_statplots import StatplotFigureRequest
+from quantized.routes.export_statplots_page import statplot_panel_args
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -81,7 +85,10 @@ class PagePanelSpec(BaseModel):
     own doc). No-op on a faceted panel, same as the standalone ``/figure``
     route (FigureRequest.greyscale's own doc)."""
 
-    figure: FigureRequest
+    figure: FigureRequest | None = None
+    # A statistics panel (F-564): the request the full-page Statistics view sends for its export,
+    # drawn in this panel's axes instead of a figure. Exactly one of `figure` and `stat`.
+    stat: StatplotFigureRequest | None = None
     row: int
     col: int
     row_span: int = 1
@@ -106,6 +113,24 @@ class PagePanelSpec(BaseModel):
     # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn
     # times the page's scale when the request has `origin_page` (calc.figure_page_scale).
     origin_text: dict[str, float] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _stat_panel_has_no_figure(cls, data: Any) -> Any:
+        """The typed client sends a figure with no data (`{}`, or `{greyscale: true}` after the grey
+        choice) beside `stat`, its panel type needing one: that placeholder is dropped, so "exactly
+        one of the two" below judges what was meant."""
+        fig = data.get("figure") if isinstance(data, dict) else None
+        if isinstance(data, dict) and data.get("stat") is not None and isinstance(fig, dict):
+            if not fig.get("dataset") and not fig.get("dataset_handle"):
+                return {k: v for k, v in data.items() if k != "figure"}
+        return data
+
+    @model_validator(mode="after")
+    def _one_kind_of_panel(self) -> PagePanelSpec:
+        if (self.figure is None) == (self.stat is None):
+            raise ValueError("a panel carries exactly one of `figure` and `stat`")
+        return self
 
 
 class FigurePageRequest(BaseModel):
@@ -158,6 +183,19 @@ def export_figure_page(req: FigurePageRequest) -> Response:
     try:
         panels = []
         for spec in req.panels:
+            if spec.stat is not None:  # a statistics panel: no figure, the statplot request
+                panels.append(
+                    PagePanel(
+                        x=[], series=(), row=spec.row, col=spec.col, row_span=spec.row_span,
+                        col_span=spec.col_span, label=spec.label, page_rect=spec.page_rect,
+                        hide_x=spec.hide_x, origin_text=spec.origin_text,
+                        page_labels=[lb.model_dump(exclude_none=True) for lb in spec.page_labels]
+                        or None,
+                        stat=statplot_panel_args(spec.stat, spec.title),
+                    )
+                )
+                continue
+            assert spec.figure is not None
             f = spec.figure
             refuse_multi_y(f, "a figure-page panel")  # its renderer has no Y3+ axes
             panel_title = spec.title if spec.title is not None else f.title
