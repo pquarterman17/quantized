@@ -41,7 +41,7 @@
 
 import { categoryLabelStep, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
 import {
-  fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
+  cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
 import { CHAR_W, LABEL_FONT, labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
@@ -56,6 +56,9 @@ export interface CategoryAxisStyle {
    *  structurally nested (`StatDrawData.nestLabel`), null/absent otherwise
    *  — never inferred from the label text itself. */
   nestLabel?: string | null;
+  /** Origin's merged label cells, one per slot (`Dist2Extra.tickLabels`): equal neighbours are one centred cell in the outer tier and
+   *  the slot labels are blank. Absent or of another length = the labels as given. */
+  cells?: readonly string[] | null;
   /** "auto": apply the wrap-or-rotate rule (module header) when neither
    *  `rotation` nor `wrap` is set. Absent = the options as given. */
   fit?: "auto";
@@ -136,7 +139,7 @@ function fitChars(maxBottom: number, rot: 0 | 45 | 90, tiered: boolean): number 
 function computeCategoryAxisLayout(
   labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined,
 ): CategoryAxisLayout {
-  const tiered = nestedTiers(labels, style.nestLabel);
+  const tiered = style.cells?.length === labels.length ? cellTiers(style.cells) : nestedTiers(labels, style.nestLabel);
   const texts = tiered ? tiered.inner : labels;
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
@@ -211,7 +214,7 @@ export function categoryAxisLayout(
   // The measured widths are inputs too: a font that finishes loading
   // between two paints changes the depth, and must change the key.
   const key = JSON.stringify([
-    labels, style.rotation, style.wrap, style.nestLabel, style.fit, maxBottom, pitch, labels.map(labelWidth),
+    labels, style.rotation, style.wrap, style.nestLabel, style.cells, style.fit, maxBottom, pitch, labels.map(labelWidth),
   ]);
   if (key === lastLayoutKey && lastLayoutResult) return lastLayoutResult;
   const result = computeCategoryAxisLayout(labels, style, maxBottom, pitch);

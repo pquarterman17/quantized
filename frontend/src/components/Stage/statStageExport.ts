@@ -236,8 +236,9 @@ function axisWire(
   m: ResolvedStatMarks | null | undefined,
   labels: readonly string[],
   nestLabel: string | null | undefined = null,
+  cells: readonly string[] | null | undefined = null,
 ) {
-  return m ? axisStyleWire(m, labels, nestLabel) : null;
+  return m ? axisStyleWire(m, labels, nestLabel, cells) : null;
 }
 
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
@@ -486,7 +487,7 @@ export async function exportStatStage(
     spec.caveat = caveat;
     if (o.errorNote) spec.error_note = o.errorNote;
     Object.assign(spec, comparisonWire(draw));
-    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw));
+    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw), draw && "cellLabels" in draw ? draw.cellLabels : null);
     // Review finding 2: send the canvas's own y-domain so matplotlib's
     // autoscale-to-drawn-artists can never disagree with it (points/fliers
     // hidden by the current marks would otherwise narrow the export's range).

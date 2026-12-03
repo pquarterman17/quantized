@@ -44,9 +44,10 @@ export function drawMarks(d: Categorical): DrawMarks {
  *  `statRenderAxes` header) — the same request `axisStyleWire` posts. */
 export function axisStyleOf(d: StatDrawData | null): CategoryAxisStyle {
   const nestLabel = d && "nestLabel" in d ? d.nestLabel : null;
-  if (!d || !("marks" in d) || !d.marks) return { nestLabel };
+  const cells = d && "cellLabels" in d ? d.cellLabels : null;
+  if (!d || !("marks" in d) || !d.marks) return { nestLabel, cells };
   const auto = d.marks.labelRotation === 0 && !d.marks.labelWrap;
-  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, ...(auto ? { fit: "auto" as const } : {}) };
+  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}) };
 }
 
 /** The tick labels `d` draws, one per AXIS slot (empty slots included). */

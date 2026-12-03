@@ -275,6 +275,18 @@ export function nestedTiers(
   return { pairs, inner, runs };
 }
 
+/** An Origin page's merged label cells as the nested axis's pairs: one outer cell per run of equal neighbours
+ *  (Origin's table labels), the inner tier blank. The twin of `nestedTiers` for `Dist2Extra.tickLabels`. */
+export function cellTiers(cells: readonly string[]): { pairs: [string, string][]; inner: string[]; runs: TierRun[] } {
+  const runs: TierRun[] = [];
+  cells.forEach((label, i) => {
+    const prev = runs[runs.length - 1];
+    if (prev && prev.label === label) prev.last = i;
+    else runs.push({ label, first: i, last: i });
+  });
+  return { pairs: cells.map((c): [string, string] => [c, ""]), inner: cells.map(() => ""), runs };
+}
+
 /** The export's `axis_style` for these marks, labels and nest column:
  *  `tiered` exactly when `nestLabel` says the axis IS nested (never sniffed
  *  off the label text — see `nestedTiers`), and `tiers` carries the actual
@@ -286,8 +298,9 @@ export function axisStyleWire(
   r: ResolvedStatMarks,
   labels: readonly string[],
   nestLabel: string | null | undefined,
+  cells?: readonly string[] | null,
 ): { rotation: 0 | 45 | 90; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto" } {
-  const tiers = nestedTiers(labels, nestLabel);
+  const tiers = cells?.length === labels.length ? cellTiers(cells) : nestedTiers(labels, nestLabel);
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
     rotation: r.labelRotation, wrap: r.labelWrap ? LABEL_WRAP_WIDTH : null, tiered: tiers !== null,

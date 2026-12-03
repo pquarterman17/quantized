@@ -16,10 +16,11 @@ import type { OriginFigure } from "./originFigureTypes";
 import { titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_tick_labels">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
+const TICK_KINDS: readonly string[] = ["box", "violin", "strip"];
 
 export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"]): Pick<StatPicks, "dist2Extra" | "valueRange"> {
   const hiddenX = mode === "ridgeline" && fig.ridge?.x_hidden === true;
@@ -34,7 +35,9 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   const linear = !fig.y_log && Number.isFinite(lo) && Number.isFinite(hi) && lo < hi;
   const range = RANGE_KINDS.includes(mode) && linear;
   // A ridgeline's value axis is the layer's exchanged Y pair, never the X pair (the stacking axis, F-325): the same linear guard.
-  const merged = { ...extra, ...titles, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
+  // A box / violin / strip page's own tick labels: merged cells, only when the page names one per plotted column (the caller checks).
+  const ticks = TICK_KINDS.includes(mode) && fig.stat_tick_labels ? { tickLabels: fig.stat_tick_labels } : {};
+  const merged = { ...extra, ...titles, ...ticks, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {
     ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),
     ...(range ? { valueRange: [lo, hi] as [number, number] } : {}),

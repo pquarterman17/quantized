@@ -69,6 +69,9 @@ def read_page(s: Any, page: str, tmp: Path, tag: str) -> dict[str, Any]:
         "x_from": s.ltn("layer.x.from"),
         "x_to": s.ltn("layer.x.to"),
         "x_inc": s.ltn("layer.x.inc"),
+        # LabTalk's own view of the bottom labels: present even where the tree has no node
+        "lt_label_type": s.ltn("layer.x.label.type"),
+        "lt_col_label": s.ltn("layer.x.label.colLabel"),
     }
     layer = dump_tree(s, page, "-1", tmp / f"{tag}_layer.txt")
     plot = dump_tree(s, page, "0", tmp / f"{tag}_plot.txt") if n_plots else {}

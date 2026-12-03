@@ -69,6 +69,12 @@ export interface OriginFigure {
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
   annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" }[];
+  /** A box / violin / strip page's tick labels, one per plotted column: the page's prefix and the label row it names (F-387). */
+  stat_tick_labels?: string[];
+  /** One group index per plotted column when the page groups its plots by the Comments row (F-388). */
+  stat_groups?: number[];
+  /** True when box k sits at x = k on this page, so notes in its units can be drawn on the box axis (F-386, F-389). */
+  stat_boxes_at_k?: boolean;
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
    *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
    *  stage's page text layer. Absent = none. */

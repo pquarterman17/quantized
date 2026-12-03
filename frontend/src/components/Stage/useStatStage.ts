@@ -55,7 +55,7 @@ import { needsBarRaw } from "./statBarMarks";
 import { useStatBarSeries } from "./useStatBarSeries";
 import { figureErrorNote } from "./statErrorNote";
 import { applyLevels, levelAxes } from "./statStageLevels";
-import { needsPoints, stageMarks, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
+import { needsPoints, stageMarks, withCells, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
 import {
   computeBarData,
   computeBoxDraw,
@@ -285,12 +285,13 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // The marks themselves (summary, error bars, connect-means, ...) are
       // stamped on after the compute (`withMarks`), so toggling one never
       // re-fetches the box stats.
+      const cells = effectiveGroupCol == null ? dist2.extra.tickLabels : undefined; // a pick of the user's wins
       setBusy(true);
       if (mode === "box") {
         void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withNestLabel(withValueRange(draw, valueRange), nestLabel));
+            setDrawData(withCells(withNestLabel(withValueRange(draw, valueRange), nestLabel), cells));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -298,7 +299,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withNestLabel(draw, nestLabel));
+            setDrawData(withCells(withNestLabel(draw, nestLabel), cells));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -318,7 +319,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
-            setDrawData(withNestLabel(withValueRange(withPoints, valueRange), nestLabel));
+            setDrawData(withCells(withNestLabel(withValueRange(withPoints, valueRange), nestLabel), cells));
             if (draw.mode === "box") setNote("violin (KDE) unavailable — showing box plot");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));

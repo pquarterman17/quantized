@@ -67,6 +67,14 @@ export function withNestLabel(d: StatDrawData, nestLabel: string | null): StatDr
   return { ...d, nestLabel };
 }
 
+/** Origin's merged tick-label cells (`Dist2Extra.tickLabels`) stamped on a box / strip / violin draw, only when there is one cell
+ *  per drawn group on an axis with no empty slots: any other draw is returned as it was, never relabelled on a guess. */
+export function withCells(d: StatDrawData, cells: readonly string[] | undefined): StatDrawData {
+  const n = d.mode === "box" ? d.boxes.length : d.mode === "strip" ? d.points.length : d.mode === "violin" ? d.violins.length : -1;
+  if (!cells || n !== cells.length || ("slots" in d && d.slots?.some((s) => s.group === null))) return d;
+  return { ...d, cellLabels: cells } as StatDrawData;
+}
+
 /** A facet panel's marks. Since the JMP_GAP J5 residual closed
  *  (2026-09-29) a panel carries its own ORIGINAL rows (`lib/facet.
  *  facetSliceRowIds`), so it draws what the flat plot draws — raw points,

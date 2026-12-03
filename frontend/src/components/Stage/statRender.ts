@@ -88,6 +88,8 @@ export interface CategoryAxisMarks {
    *  `NESTED_LABEL_SEP` in the string, so a NESTED outer level whose own
    *  text contains " / " groups correctly too. */
   nestLabel?: string | null;
+  /** Origin's merged tick-label cells (`Dist2Extra.tickLabels`), one per group; see `CategoryAxisStyle.cells`. */
+  cellLabels?: readonly string[] | null;
   /** P1.4 Color-by: each plotted group's colour LEVEL (`lib/statColor`; bar:
    *  each drawn category's), null/absent = coloured by position. */
   colorLevels?: (number | null)[] | null;
