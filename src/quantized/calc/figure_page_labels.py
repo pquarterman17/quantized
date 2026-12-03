@@ -8,9 +8,9 @@ at any export size, as on the screen (``frontend/src/lib/panelLayout.ts``).
 
 ``page_label_xy`` is the ONE position function. The screen's is the same arithmetic on pixels; both
 are pinned by ``tests/fixtures/wire/page_labels.json``, asserted by
-``tests/test_figure_page_labels.py`` and ``frontend/src/lib/panelLayout.pageLabels.test.ts``. The text is
-drawn on the figure, not on the axes, so it is never clipped and a label outside the plot area stays
-visible.
+``tests/test_figure_page_labels.py`` and ``frontend/src/lib/panelLayout.pageLabels.test.ts``.
+The text is drawn on the figure, not on the axes, so it is never clipped and a label outside the
+plot area stays visible.
 
 Pure layer: mapping in, matplotlib text out.
 """
