@@ -9,7 +9,7 @@ different forms and the attach mode as no byte at all; unpacked, every object of
 at fixed offsets.
 
 **The header** (the .opj 133-byte object header plus a tail that depends on the file version: 133,
-137, 138, 159 or 161 bytes; it starts 00 00):
+137, 138, 155, 159 or 161 bytes; it starts 00 00):
 
 ========  ==================================================================================
 offset    field
@@ -30,7 +30,7 @@ at 64, in DRAWING order (point 1 is x[0], y[0]); u8 at 96 = head at the START, u
 the END (0 none). Rect / circle: f64 left, top, width, height at 10, 18, 26, 34; u32 fill colour at
 66 (fc ff ff ff = none); u16 at 5 = border width in 1/500 pt.
 
-Strict on the lengths: a header that is not one of the five sizes, a body that is not 120 / 130
+Strict on the lengths: a header that is not one of those sizes, a body that is not 120 / 130
 bytes reads as nothing."""
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ from __future__ import annotations
 import math
 import re
 import struct
+from collections.abc import Iterator
 from typing import NamedTuple
 
 from quantized.io.origin_project.opju_blocks import rle_expand
@@ -51,7 +52,7 @@ __all__ = [
     "shape_objects",
 ]
 
-HEADER_LENGTHS = (133, 137, 138, 159, 161)
+HEADER_LENGTHS = (133, 137, 138, 155, 159, 161)
 LINE_TYPES = (0x22, 0x32)
 BOX_TYPES = (0x21, 0x31)
 _BODY_REACH = 14  # bytes between the header block and the body block
@@ -199,3 +200,35 @@ def box_body(body: bytes) -> BoxBody | None:
         struct.unpack_from("<I", body, 66)[0],
         struct.unpack_from("<H", body, 5)[0] / 500.0,
     )
+
+
+def object_blocks(
+    b: bytes, start: int, end: int, types: tuple[int, ...], body_sizes: tuple[int, ...]
+) -> Iterator[tuple[int, bytes, bytes, int]]:
+    """``(offset, header, body, body_end)`` of every object of header type ``types`` whose body
+    block expands to one of ``body_sizes``: the block walk ``shape_objects`` does, for any kind.
+
+    The header block starts in ``b[start:end)`` and the body follows within ``_BODY_REACH`` bytes.
+    """
+    p = start
+    while True:
+        p = b.find(b"\x80", p, end)
+        if p < 0:
+            return
+        got = _block(b, p, end, min(HEADER_LENGTHS), max(HEADER_LENGTHS))
+        if got is None or len(got[0]) not in HEADER_LENGTHS:
+            p += 1
+            continue
+        e = got[0]
+        z = e.find(b"\x00", 70)
+        if e[0] or e[1] or e[2] not in types or z <= 70 or not _NAME.match(e[70:z]):
+            p += 1
+            continue
+        for d in range(_BODY_REACH):
+            body = _block(b, got[1] + d, end, min(body_sizes), max(body_sizes))
+            if body is not None and len(body[0]) in body_sizes:
+                yield p, e, body[0], body[1]
+                p = body[1]
+                break
+        else:
+            p += 1

@@ -1,107 +1,163 @@
-"""Position of framed 2026b Text and Legend objects (ledger F-335 to F-339).
+"""Text and Legend objects of ``.opju`` pages, read from their unpacked records (F-440 to F-449).
 
-Synthetic shapes lock the decode and every fail-closed gate; the ``realdata`` test replays the
-whole import against Origin's own read-back (``legend_oracle/legends.json``, local only).
+Synthetic objects (``opju_text_builder``) pin the grammar, every header length, the strict refusals,
+and what is drawn per attach mode and anchor. The ``realdata`` test replays the whole corpus
+against Origin's own read-back (``page_size_oracle/page_size.json``, local only): every field of
+every matched object, then every placed point against the oracle's box.
 """
 
 from __future__ import annotations
 
+import collections
 import json
 import math
 import os
-import re
-import struct
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from opju_text_builder import ANCHOR_CODE, text_object
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project import figures_opju
+from quantized.io.origin_project.opju_page_titles import opju_pages
 from quantized.io.origin_project.opju_text_frames import with_framed_text
-from quantized.io.origin_project.opju_text_position import left_anchored, text_placement
-from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.opju_text_marks import framed_mark, framed_position, page_candidate
+from quantized.io.origin_project.opju_text_records import record_at, text_records
 
-STYLE = bytes([0x98, 0x07, 0x7C, 0, 0x7C, 0, 0x7C, 0, 0x7C])
 AXES = (0.0, 10.0, 100.0, 200.0)  # x_from, x_to, y_from, y_to
 FRAME = (1000, 500, 5400, 4000)  # 4400 x 3500 page units
 GEOM = (AXES, False, False, FRAME)
-PLAIN = b"\x81\x01\x1a"  # rotation record: no rotation field = 0
-ROT900 = b"\x05\x00\x00\x84\x03\x1a"
+PAGE = (6432, 4923)
+_OLD_STYLE = {
+    b"": 1,
+    b"\x86\x01\x06": 4,
+    b"\x86\x01\x0e": 6,
+    b"\x86\x01\x08": 3,
+    b"\x86\x01\x80": 0,
+}
 
 
-def _obj(
-    name: str,
-    text: str,
-    a: float = 0.25,
-    b: float = 0.5,
-    *,
-    n: int = 0x1F,
-    flag: int = 0x20,
-    anchor: int = 0x68,
-    rot: bytes = PLAIN,
-    size: tuple[int, int] | None = (900, 300),
-    style_code: bytes = b"",
-) -> bytes:
-    tail = (
-        b"\x88\x00\x0d"
-        if n == 0x13
-        else bytes([0x88, 0, 0x24, 0, 0, flag, 0x80, 5, 0, 0x1B, 0, 0xFB, 0xFF, 0xE5, 0xFF])
-    )
-    field = bytes([0x85, n]) + struct.pack("<dd", a, b) + tail
-    assert len(field) == 2 + n
-    sized = b"" if size is None else b"\x84\x04" + struct.pack("<HH", *size)
-    style = bytes([0x85, 0x01, anchor, 0x90, 0x00, 0x80, 0x26]) + rot + b"\x82\x01\x08"
-    head = bytes([0x8A, 0x01, 0x10, 0x83, len(name)]) + name.encode()
-    after = (
-        bytes([0x98, 0x02, 0xD5, 0x07])
-        + style
-        + sized
-        + bytes([0x80, 0x02, 0x80, 0xFC, 0xC0, 0xFF])
-    )
-    raw = text.encode() + b"\x00"
-    return (
-        field
-        + b"\x00\x00"
-        + head
-        + after
-        + b"\x00" * 8
-        + STYLE
-        + style_code
-        + b"\x8f"
-        + bytes([len(raw)])
-        + raw
-        + b"\x00" * 20
-    )
+def _obj(name: str, text: str, a: float = 0.25, b: float = 0.5, **kw: Any) -> bytes:
+    """``text_object`` with the keywords the page tests use: ``flag`` is the old rectangle flag
+    (attach in the low two bits, 0x10 hidden), ``style_code`` the old anchor bytes, ``rot`` bytes
+    or tenths of a degree."""
+    flag = kw.pop("flag", 0x20)
+    code = kw.pop("style_code", b"")
+    rot = kw.pop("rot", 0)
+    kw.setdefault("attach", flag & 3)
+    kw.setdefault("hidden", bool(flag & 0x10))
+    kw.setdefault("anchor", _OLD_STYLE[code])
+    kw["rot"] = 900 if isinstance(rot, bytes) and rot else (0 if isinstance(rot, bytes) else rot)
+    return text_object(name, text, a, b, **kw)
 
 
-def _read(*objs: bytes, geometry: Any = GEOM) -> Any:
+def _read(*objs: bytes, geometry: Any = GEOM, page: Any = None) -> Any:
     b = b"".join(objs)
-    return with_framed_text(None, b, 0, len(b), geometry=geometry)
+    return with_framed_text(None, b, 0, len(b), geometry=geometry, page=page)
 
 
-def _marks(*objs: bytes, geometry: Any = GEOM) -> list[dict[str, Any]]:
-    got = _read(*objs, geometry=geometry)
+def _marks(*objs: bytes, geometry: Any = GEOM, page: Any = None) -> list[dict[str, Any]]:
+    got = _read(*objs, geometry=geometry, page=page)
     return got.annotation_marks if got else []
 
 
-def test_a_left_anchored_note_is_drawn_at_its_corner_in_data_units() -> None:
+def _rec(**kw: Any) -> Any:
+    b = _obj("Text", "Peak", **kw)
+    (r,) = text_records(b, 0, len(b))
+    return r
+
+
+# ---- the reader ---------------------------------------------------------------------------------
+
+
+def test_every_field_of_a_text_record_is_read_from_the_unpacked_blocks() -> None:
+    r = _rec(attach=2, anchor=4, halign=1, rot=900, font=18, colour=0x010000FF, size=(712, 172))
+    assert (r.name, r.text, r.attach, r.hidden) == ("Text", "Peak", 2, False)
+    assert (r.anchor, r.halign, r.rotation, r.font, r.colour) == (4, 1, 900, 18, 0x010000FF)
+    assert (r.a, r.b, r.size) == (0.25, 0.5, (712, 172))
+
+
+@pytest.mark.parametrize("header_len", [133, 137, 138, 155, 159, 161])
+def test_every_header_length_is_read(header_len: int) -> None:
+    r = _rec(header_len=header_len, anchor=6)
+    assert (r.text, r.anchor, r.a, r.b) == ("Peak", 6, 0.25, 0.5)
+
+
+@pytest.mark.parametrize("anchor", sorted(ANCHOR_CODE))
+def test_every_anchor_code_reads_origins_anchor(anchor: int) -> None:
+    assert _rec(anchor=anchor).anchor == anchor
+
+
+def test_a_long_text_uses_the_two_byte_length() -> None:
+    text = "x" * 200
+    b = _obj("Text", text)
+    (r,) = text_records(b, 0, len(b))
+    assert r.text == text
+
+
+def test_a_box_that_wrapped_in_a_signed_16_bit_field_keeps_its_size() -> None:
+    r = _rec(size=(900, 300), box_left_top=(-300, 50))
+    assert r.box[0] == -300 and r.size == (900, 300)
+
+
+@pytest.mark.parametrize("body_len", [100, 102, 104, 110, 112])
+def test_a_body_that_is_not_103_or_111_bytes_reads_nothing(body_len: int) -> None:
+    b = _obj("Text", "Peak", body_len=body_len)
+    assert text_records(b, 0, len(b)) == []
+
+
+def test_a_text_without_its_nul_is_not_a_record_text() -> None:
+    b = _obj("Text", "Peak")
+    broken = b.replace(b"\x05Peak\x00", b"\x05Peak\x01")
+    (r,) = text_records(broken, 0, len(broken))
+    assert r.text is None
+
+
+def test_a_name_that_is_not_an_identifier_is_not_a_record() -> None:
+    b = _obj("Te xt", "Peak")
+    assert text_records(b, 0, len(b)) == []
+
+
+def test_record_at_needs_the_name_header_inside_the_object() -> None:
+    b = _obj("Text", "Peak")
+    (r,) = text_records(b, 0, len(b))
+    assert record_at([r], r.start + 5, "Text") is r
+    assert record_at([r], r.start + 5, "Other") is None
+    assert record_at([r], r.end + 1, "Text") is None
+
+
+# ---- what is drawn -----------------------------------------------------------------------------
+
+
+def test_a_top_left_note_is_drawn_at_its_corner_in_data_units() -> None:
     (m,) = _marks(_obj("Text", "Peak", 0.25, 0.5))
     assert m["text"] == "Peak"
     assert m["x"] == pytest.approx(2.5)  # 0 + 0.25 * 10
     assert m["y"] == pytest.approx(150.0)  # 200 - 0.5 * 100, y counts from the TOP
+    assert "anchor" not in m
 
 
-@pytest.mark.parametrize("anchor", [0x28, 0x68, 0xE8])
-def test_every_left_anchor_of_a_note_is_drawn(anchor: int) -> None:
-    (m,) = _marks(_obj("Text", "Peak", anchor=anchor))
-    assert m["text"] == "Peak"
+def test_anchor_zero_with_a_left_halign_is_a_corner_and_with_a_centred_one_is_not_drawn() -> None:
+    assert len(_marks(_obj("Text", "Peak", anchor=0, halign=0))) == 1
+    assert _marks(_obj("Text", "Peak", anchor=0, halign=1)) == []
 
 
-def test_the_position_field_is_found_at_every_tail_length() -> None:
-    for n in (0x13, 0x1F):
-        (m,) = _marks(_obj("Text", "Peak", 0.1, 0.2, n=n))
-        assert m["x"] == pytest.approx(1.0) and m["y"] == pytest.approx(180.0)
+@pytest.mark.parametrize("anchor", [3, 5, 7, 9])
+def test_an_anchor_the_text_box_cannot_draw_is_listed_not_drawn(anchor: int) -> None:
+    got = _read(_obj("Text", "Peak", anchor=anchor))
+    assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+
+
+@pytest.mark.parametrize(("anchor", "kind"), [(4, "tc"), (6, "bc")])
+def test_a_centre_anchored_note_is_drawn_centred(anchor: int, kind: str) -> None:
+    (m,) = _marks(_obj("Text", "***", 0.5, 0.5, anchor=anchor))
+    assert m["anchor"] == kind
+
+
+def test_a_centre_anchored_legend_gets_no_position() -> None:
+    got = _read(_obj("Legend", "\\l(1) %(1)", anchor=4))
+    assert got is not None and got.legend_pos is None
 
 
 def test_a_log_axis_takes_the_fraction_of_the_decade_span() -> None:
@@ -116,51 +172,51 @@ def test_a_reversed_axis_keeps_the_fraction_from_the_left_and_the_top() -> None:
     assert m["x"] == pytest.approx(7.5)
 
 
+def test_a_data_attached_note_is_placed_at_its_data_corner() -> None:
+    (m,) = _marks(_obj("Text", "Peak", 4.0, 120.0, attach=2))
+    assert (m["x"], m["y"]) == (pytest.approx(4.0), pytest.approx(120.0))
+
+
+def test_a_page_attached_note_inside_the_frame_goes_through_the_page_size() -> None:
+    # the corner at 0.5 of the page is 3216 units, inside the frame (1000..5400)
+    (m,) = _marks(_obj("Text", "Peak", 0.5, 0.5, attach=1, size=(300, 200)), page=PAGE)
+    assert 0.0 < m["x"] < 10.0
+    assert _marks(_obj("Text", "Peak", 0.5, 0.5, attach=1)) == []  # no page size
+
+
 def test_a_multi_line_note_is_one_mark() -> None:
     (m,) = _marks(_obj("Text", "T = 5 K\r\nB = 1 T"))
     assert m["text"] == "T = 5 K\nB = 1 T"
 
 
-@pytest.mark.parametrize("flag", [0x21, 0x22, 0x01, 0x02])
-def test_a_page_or_data_attached_object_without_a_page_size_is_listed_not_drawn(flag: int) -> None:
-    got = _read(_obj("Text", "Peak", flag=flag))
-    assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+def test_a_hidden_note_is_neither_drawn_nor_listed() -> None:
+    got = _read(_obj("Text", "Peak", hidden=True), _obj("Text2", "Shown"))
+    assert got is not None and got.annotations == ["Shown"]
+    assert [m["text"] for m in got.annotation_marks] == ["Shown"]
 
 
-@pytest.mark.parametrize("anchor", [0x08, 0xC8, 0xFC, 0x04, 0x48])
-def test_a_note_whose_field_is_not_its_left_edge_is_not_drawn(anchor: int) -> None:
-    # 0x48 is a legend's left anchor, but a note's census proved only 0x28 and 0x68
-    got = _read(_obj("Text", "Peak", anchor=anchor))
-    assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+def test_a_hidden_legend_has_no_labels_and_no_position() -> None:
+    got = _read(_obj("Legend", "\\l(1) %(1)", hidden=True))
+    assert got is None or (got.legend_labels == [] and got.legend_pos is None)
 
 
-@pytest.mark.parametrize("anchor", [0xC8, 0xFC, 0x28, 0x04])
-def test_a_legend_whose_field_is_not_its_left_edge_gets_no_position(anchor: int) -> None:
-    got = _read(_obj("Legend", "\\l(1) %(1)", anchor=anchor))
+def test_a_legend_gets_its_corner_whatever_its_width() -> None:
+    got = _read(_obj("Legend", "\\l(1) %(1)", 0.05, 0.1, size=(2500, 300)))
+    assert got is not None and got.legend_pos is not None
+    assert got.legend_pos["x"] == pytest.approx(0.5) and got.legend_pos["y"] == pytest.approx(190.0)
+
+
+def test_a_legend_anchored_at_its_right_edge_gets_no_position() -> None:
+    got = _read(_obj("Legend", "\\l(1) %(1)", anchor=7))
     assert got is not None and got.legend_labels == ["%(1)"] and got.legend_pos is None
 
 
-def test_a_left_anchored_legend_gets_its_corner() -> None:
-    got = _read(_obj("Legend", "\\l(1) %(1)", 0.1, 0.2, anchor=0x48))
-    assert got is not None and got.legend_pos is not None
-    assert got.legend_pos["x"] == pytest.approx(1.0) and got.legend_pos["y"] == pytest.approx(180.0)
-
-
 def test_a_rotated_note_is_not_drawn() -> None:
-    got = _read(_obj("Text", "Peak", rot=ROT900))
+    got = _read(_obj("Text", "Peak", rot=900))
     assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
 
 
-def test_the_rotation_field_is_read_in_tenths_of_a_degree() -> None:
-    b = _obj("Text", "Peak", rot=ROT900)
-    p = text_placement(b, b.index(b"\x8a\x01\x10\x83"), 4)
-    assert p is not None and p.rotation == 900 and p.size == (900, 300)
-    b = _obj("Text", "Peak")
-    p = text_placement(b, b.index(b"\x8a\x01\x10\x83"), 4)
-    assert p is not None and p.rotation == 0 and left_anchored(p, False)
-
-
-def test_a_note_without_a_decoded_box_size_is_not_drawn() -> None:
+def test_a_note_without_a_box_is_not_drawn() -> None:
     got = _read(_obj("Text", "Peak", size=None))
     assert got is not None and got.annotation_marks == []
 
@@ -175,14 +231,9 @@ def test_a_box_that_ends_past_the_frame_is_not_drawn() -> None:
     assert _marks(_obj("Text", "Peak", 0.5, 0.99, size=(900, 300))) == []
 
 
-def test_a_legend_wider_than_half_the_frame_gets_no_position() -> None:
-    got = _read(_obj("Legend", "\\l(1) %(1)", 0.05, 0.1, anchor=0x48, size=(2500, 300)))
-    assert got is not None and got.legend_pos is None
-
-
 def test_no_geometry_means_no_position() -> None:
     assert _marks(_obj("Text", "Peak"), geometry=None) == []
-    got = _read(_obj("Legend", "\\l(1) %(1)", anchor=0x48), geometry=None)
+    got = _read(_obj("Legend", "\\l(1) %(1)"), geometry=None)
     assert got is not None and got.legend_pos is None
 
 
@@ -191,11 +242,18 @@ def test_a_degenerate_axis_or_a_missing_frame_draws_nothing() -> None:
     assert _marks(_obj("Text", "Peak"), geometry=(AXES, False, False, None)) == []
 
 
-def test_an_object_with_no_field_is_not_drawn() -> None:
+def test_an_object_with_no_header_is_listed_and_not_drawn() -> None:
     b = _obj("Text", "Peak")
-    cut = b.index(b"\x8a\x01\x10\x83")
-    got = with_framed_text(None, b[cut:], 0, len(b) - cut, geometry=GEOM)
-    assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+    r = text_records(b, 0, len(b))[0]
+    got = with_framed_text(None, b[r.start + 40 :], 0, len(b), geometry=GEOM)
+    assert got is None or got.annotation_marks == []
+
+
+def test_the_placement_functions_take_the_record_alone() -> None:
+    r = _rec(anchor=6)
+    assert framed_mark(r, GEOM)[2] == "bc"  # type: ignore[index]
+    assert framed_position(r, False, GEOM) is None  # a centre is not a corner
+    assert page_candidate(r, PAGE) is None  # layer-attached
 
 
 def test_a_routed_note_set_keeps_its_own_marks() -> None:
@@ -232,9 +290,12 @@ def test_the_figure_import_hands_the_layer_geometry_to_the_framed_reader(
         assert (g[1], g[2]) == (fig["x_log"], fig["y_log"])
 
 
+# ---- the whole corpus against Origin's read-back -------------------------------------------------
+
+
 def _oracle() -> dict[str, Any] | None:
     root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
-    path = root / "legend_oracle" / "legends.json"
+    path = root / "page_size_oracle" / "page_size.json"
     if not path.is_file():
         return None
     try:
@@ -243,94 +304,103 @@ def _oracle() -> dict[str, Any] | None:
         return None
 
 
-def _frac(v: float, lo: float, hi: float, log: bool) -> float:
-    if log and lo > 0 and hi > 0 and v > 0:
+_NOT_TEXT = (
+    "line", "arrow", "rect", "circle", "bracket", "polyline", "style", "table", "latex", "hline",
+    "vline", "pie_",
+)
+
+
+def _inverse(v: float, lo: float, hi: float, log: bool) -> float:
+    if log:
         return (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
     return (v - lo) / (hi - lo)
 
 
-def _key(text: str) -> str:
-    first = clean_richtext(text or "").replace("\r", "\n").split("\n")[0]
-    return re.sub(r"[^A-Za-z0-9]", "", first)[:8]
-
-
 @pytest.mark.realdata
-def test_realdata_every_new_position_sits_where_origin_puts_the_object(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Origin's ``x`` / ``y`` of an object is its box CENTRE, so a corner we draw must lie left of
-    and above it, in axis fractions (log axes in decades): for every note and legend this reader
-    places that the oracle covers. Only marks the framed reader adds are judged (the geometry-less
-    run is the baseline); each is matched to the oracle object of the same text, once."""
+def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> None:
+    """Zero different on attach, anchor, halign and rotation of every object matched by name (in
+    file order within its page), and every placed point on Origin's box: the top-left of the box
+    (or, for anchor 0, of its text, inside the frame margin), the top or bottom centre."""
     oracle = _oracle()
     if not oracle:
-        pytest.skip("legend oracle absent")
+        pytest.skip("page oracle absent")
     corpus = origin_corpus_dir()
-    real = figures_opju.with_framed_text
-    judged = {"note": 0, "legend": 0}
-    wrong: list[tuple[str, str, int]] = []
-    for rel, entry in oracle.items():
+    diff: collections.Counter[str] = collections.Counter()
+    judged: collections.Counter[tuple[str, int, int]] = collections.Counter()
+    boxes: collections.Counter[str] = collections.Counter()
+    for rel, row in oracle.items():
         path = corpus / rel
-        if rel == "_meta" or entry.get("status") != "ok" or not rel.endswith(".opju"):
+        if rel == "_meta" or row.get("status") != "ok" or not rel.endswith(".opju"):
             continue
-        if not path.is_file() or "specimens" in Path(rel).parts[:1]:
+        if not path.is_file():
             continue
         raw = path.read_bytes()
-        figs = figures_opju.extract_figures_opju(raw)
-        with monkeypatch.context() as m:
-            m.setattr(
-                figures_opju,
-                "with_framed_text",
-                lambda r, b, s, e, fl=(), ly=0, geometry=None, page=None: real(
-                    r, b, s, e, fl, ly, None
-                ),
-            )
-            base = figures_opju.extract_figures_opju(raw)
-        pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
-        for fig, old in zip(figs, base, strict=True):
-            layers = pages.get(fig["name"], {}).get("layers", [])
-            if fig["layer"] - 1 >= len(layers):
+        pages = opju_pages(raw)
+        spans = {n: (o, pages[i + 1][0] if i + 1 < len(pages) else len(raw))
+                 for i, (o, n) in enumerate(pages)}
+        figs = {(f["name"], f["layer"]): f for f in figures_opju.extract_figures_opju(raw)}
+        for page in row["pages"]:
+            span = spans.get(page["name"])
+            if span is None:
                 continue
-            layer = layers[fig["layer"] - 1]
-            xl, yl = fig["x_log"], fig["y_log"]
-            ax = (fig["x_from"], fig["x_to"], fig["y_from"], fig["y_to"])
-            used: set[int] = set()
-            before = {json.dumps(x, sort_keys=True) for x in old["annotation_marks"]}
-            for mark in fig["annotation_marks"]:
-                if json.dumps(mark, sort_keys=True) in before:
+            recs = text_records(raw, *span)
+            wanted = [
+                (li, o)
+                for li, layer in enumerate(page["layers"])
+                for o in layer["objects"]
+                if not o["name"].lower().startswith(_NOT_TEXT)
+            ]
+            for name in {o["name"].lower() for _, o in wanted}:
+                ws = [(li, o) for li, o in wanted if o["name"].lower() == name]
+                rs = [r for r in recs if r.name.lower() == name]
+                if len(ws) != len(rs):
                     continue
-                best = None
-                for i, o in enumerate(layer["objects"]):
-                    if o.get("show") != 1 or i in used or o.get("attach") != 0:
+                for (li, o), r in zip(ws, rs, strict=True):
+                    if o.get("anchor") is None:
                         continue
-                    if _key(mark["text"]) != _key(o.get("text") or ""):
+                    diff["attach"] += r.attach != o["attach"]
+                    diff["anchor"] += r.anchor != o["anchor"]
+                    diff["halign"] += r.halign != o["halign"]
+                    diff["rotation"] += r.rotation / 10 != o["rotate"]
+                    if r.size is not None and name != "legend":
+                        boxes["all"] += 1
+                        boxes["near"] += -80 <= o["width"] - r.size[0] <= 60  # frame margin
+                    fig = figs.get((page["name"], li + 1))
+                    if not fig or not fig.get("frame") or page.get("width") is None:
                         continue
-                    dx = _frac(o["x"], ax[0], ax[1], xl) - _frac(mark["x"], ax[0], ax[1], xl)
-                    dy = _frac(mark["y"], ax[2], ax[3], yl) - _frac(o["y"], ax[2], ax[3], yl)
-                    if best is None or abs(dx - 0.07) + abs(dy - 0.03) < best[0]:
-                        best = (abs(dx - 0.07) + abs(dy - 0.03), i, dx, dy)
-                if best is None and any(
-                    o.get("attach") in (1, 2) and _key(mark["text"]) == _key(o.get("text") or "")
-                    for o in layer["objects"]
-                ):
-                    continue  # a page / data note: judged by the page oracle (F-358, F-360)
-                assert best is not None, (rel, fig["name"], mark["text"])
-                used.add(best[1])
-                if best[2] <= -0.002 or best[3] <= -0.002:
-                    wrong.append((Path(rel).name, fig["name"], fig["layer"]))
-                judged["note"] += 1
-            pos, was = fig["legend_pos"], old["legend_pos"]
-            legend = layer["legend"]
-            if pos and pos != was:
-                assert legend.get("exists") and legend.get("show") == 1, (rel, fig["name"])
-                assert legend.get("attach") == 0, (rel, fig["name"])
-                dx = _frac(legend["x"], ax[0], ax[1], xl) - _frac(pos["x"], ax[0], ax[1], xl)
-                dy = _frac(pos["y"], ax[2], ax[3], yl) - _frac(legend["y"], ax[2], ax[3], yl)
-                assert dx > -0.002 and dy > -0.002, (rel, fig["name"], dx, dy)
-                judged["legend"] += 1
-    assert any(judged.values())
-    # F-340: four SOP_meas notes (`old`, `fig_data_SOPvalid`, `fig_SOP_3to7`) once failed this:
-    # their layers' x axes are drawn REVERSED by Origin's switch, so Origin's x sat 0.4 to 0.7
-    # of the axis left of the corner. With the direction decoded, "left of Origin's centre"
-    # is judged in the axis's own direction.
-    assert not wrong, wrong
+                    fr = fig["frame"]
+                    geom = (
+                        (fig["x_from"], fig["x_to"], fig["y_from"], fig["y_to"]),
+                        fig["x_log"],
+                        fig["y_log"],
+                        (fr["left"], fr["top"], fr["right"], fr["bottom"]),
+                    )
+                    size = (int(page["width"]), int(page["height"]))
+                    legend = name == "legend"
+                    got = (
+                        framed_position(r, True, geom, size)
+                        if legend
+                        else framed_mark(r, geom, size)
+                    )
+                    if got is None:
+                        continue
+                    kind = "tl" if len(got) == 2 else got[2]
+                    fx = _inverse(got[0], fig["x_from"], fig["x_to"], fig["x_log"])
+                    fy = _inverse(got[1], fig["y_to"], fig["y_from"], fig["y_log"])
+                    px = fr["left"] + fx * (fr["right"] - fr["left"])
+                    py = fr["top"] + fy * (fr["bottom"] - fr["top"])
+                    ex = o["left"] + (0 if kind == "tl" else o["width"] / 2)
+                    ey = o["top"] + (o["height"] if kind == "bc" else 0)
+                    if r.anchor == 0:  # the field is the text's corner, inside the object's margin
+                        ex, ey = r.box[0], r.box[1]
+                    wrong = (
+                        abs(px - ex) / page["width"] > 0.003
+                        or abs(py - ey) / page["height"] > 0.004
+                    )
+                    diff["placed point"] += wrong
+                    judged[("legend" if legend else "note", r.attach, r.anchor)] += 1
+    assert sum(judged.values()) > 1000
+    assert not +diff, dict(diff)
+    # the header box is the text's own rectangle: the oracle's box adds the object's frame margin,
+    # and a stale box (a text edited since) is off by more: 98 % agree
+    assert boxes["near"] >= 0.95 * boxes["all"] > 0
