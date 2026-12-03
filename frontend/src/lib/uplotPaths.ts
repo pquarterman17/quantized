@@ -39,7 +39,7 @@ export const STEPPED_PATHS_PRE = uPlot.paths?.stepped?.({ align: -1 });
  *  (so on a log x axis the jump is at the mean of the two x, as in the export).
  *  A null x/y breaks the segment (pen-up) — the same visible effect as uPlot's
  *  own gap handling, just without a dedicated gaps-clip Path2D. A fill under
- *  the line (`series.fill`) closes each run down to the series' `fillTo`. */
+ *  the line (`series.fill`) closes each run down to zero (the `fillTo` every fill-under series sets, lib/uplotFill.ts). */
 export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) => {
   const s = u.series[seriesIdx];
   const scaleKey = s.scale ?? "y";
@@ -47,7 +47,7 @@ export const STEPPED_MID_PATHS: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, 
   const dataY = u.data[seriesIdx] as unknown as (number | null)[];
   const stroke = new Path2D();
   const fill = s.fill ? new Path2D() : null;
-  const base = fill ? u.valToPos(typeof s.fillTo === "function" ? s.fillTo(u, seriesIdx, s.min ?? 0, s.max ?? 0) : (s.fillTo ?? 0), scaleKey, true) : 0;
+  const base = fill ? u.valToPos(0, scaleKey, true) : 0;
   let pen = false;
   let prevV = 0;
   let prevX = 0;

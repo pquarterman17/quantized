@@ -46,7 +46,7 @@ function fakePlot(c: Case, fill: boolean) {
   const place = (v: number, scale: string) => ((scale === "x" ? xlog : ylog) ? Math.log10(v) : v);
   return {
     data: [c.x, c.y],
-    series: [{}, { scale: "y", fill: fill ? "#00f" : null, fillTo: 0 }],
+    series: [{}, { scale: "y", fill: fill ? "#00f" : null, }],
     scales: { x: { distr: xlog ? 3 : 1 }, y: { distr: ylog ? 3 : 1 } },
     valToPos: place,
     back: (p: number[]) => [xlog ? 10 ** p[0] : p[0], ylog ? 10 ** p[1] : p[1]],
@@ -69,7 +69,7 @@ function corners(poly: number[][]): number[][] {
 describe("STEPPED_MID_PATHS against the step_runs wire fixture", () => {
   it.each(FIXTURE.cases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
     const u = fakePlot(c, false);
-    const out = STEPPED_MID_PATHS(u as never, 1, 0, c.x.length - 1) as { stroke: Rec };
+    const out = STEPPED_MID_PATHS(u as never, 1, 0, c.x.length - 1) as unknown as { stroke: Rec };
     const got = out.stroke.polys.map((poly) => corners(poly.map(u.back)));
     expect(got.length).toBe(c.runs.mid.length);
     got.forEach((poly, k) => {
@@ -84,7 +84,7 @@ describe("STEPPED_MID_PATHS against the step_runs wire fixture", () => {
   it("a fill under the line closes each run down to the baseline, and a run of one point has no fill", () => {
     const c = FIXTURE.cases.find((k) => k.name === "a gap in the data")!;
     const u = fakePlot(c, true);
-    const out = STEPPED_MID_PATHS(u as never, 1, 0, c.x.length - 1) as { fill: Rec };
+    const out = STEPPED_MID_PATHS(u as never, 1, 0, c.x.length - 1) as unknown as { fill: Rec };
     expect(out.fill.polys.length).toBe(2);
     expect(out.fill.polys[0].slice(-2)).toEqual([[1, 0], [0, 0]]); // run 1: last point down to 0, back to the first x
     expect(out.fill.polys[1].slice(-2)).toEqual([[4, 0], [3, 0]]);
@@ -92,7 +92,7 @@ describe("STEPPED_MID_PATHS against the step_runs wire fixture", () => {
 
   it("no fill path without a series fill", () => {
     const c = FIXTURE.cases[0];
-    const out = STEPPED_MID_PATHS(fakePlot(c, false) as never, 1, 0, 3) as { fill: unknown };
+    const out = STEPPED_MID_PATHS(fakePlot(c, false) as never, 1, 0, 3) as unknown as { fill: unknown };
     expect(out.fill).toBeNull();
   });
 });
