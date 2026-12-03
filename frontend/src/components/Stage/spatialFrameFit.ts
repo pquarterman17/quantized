@@ -15,6 +15,7 @@
 import uPlot from "uplot";
 
 import { framedRects, type Outsets } from "../../lib/framedLayout";
+import { labelOutsets } from "../../lib/framedLabelOutsets";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
@@ -55,8 +56,17 @@ export function placeFramedPanels(
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
   const out = plots.map((u) => (u ? plotOutsets(u) : { l: 0, t: 0, r: 0, b: 0 }));
-  const placed = framedRects(w, h, panels, fit, pageSetup, out);
+  let placed = framedRects(w, h, panels, fit, pageSetup, out);
   if (!placed) return null;
+  // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
+  // frames shrink a little when the margin is taken, and a label's distance is a share of its frame)
+  for (let pass = 0; pass < 2; pass++) {
+    const { rects: r0, ml: l0, mt: t0 } = placed;
+    const room = labelOutsets(panels, r0.map((r) => ({ left: r.left + l0, top: r.top + t0, width: r.width, height: r.height })), out);
+    const grown = room === out ? null : framedRects(w, h, panels, fit, pageSetup, room);
+    if (!grown) break;
+    placed = grown;
+  }
   const { rects, ml, mt } = placed;
   rects.forEach((rect, i) => {
     const div = divs[i];

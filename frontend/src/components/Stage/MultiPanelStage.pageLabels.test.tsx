@@ -169,6 +169,20 @@ describe("a page label on the stage", () => {
     expect(useApp.getState().originFigures[1].figure.page_notes?.[1]).toEqual(notes[1]);
   });
 
+  it("leaves room for a label above the top panel and left of the first column, so the host's edge never hides it", async () => {
+    const top = family.map((e, i) => (i === 0 ? { ...e, figure: { ...e.figure, page_notes: [{ text: "(t)", u: -0.2, v: -0.12 }] } } : e));
+    const comp = spatialComposition(resolveSpatialPanels(top, [ds])!.panels);
+    useApp.setState({ datasets: [ds], activeId: "d1", originFigures: top as never, composition: comp });
+    const { container } = render(<Host />);
+    const el = await screen.findByLabelText("Page label (t)");
+    const frame = plotRects(container)[0];
+    const want = pageLabelXY(frame, { u: -0.2, v: -0.12 });
+    expect(at(el).left).toBeCloseTo(want.x, 6);
+    expect(at(el).top).toBeCloseTo(want.y, 6);
+    expect(at(el).left).toBeGreaterThanOrEqual(0);
+    expect(at(el).top).toBeGreaterThanOrEqual(0);
+  });
+
   it("a page without labels mounts no layer content", async () => {
     const panels = resolveSpatialPanels(family, [ds])!.panels;
     const comp = spatialComposition(panels);
