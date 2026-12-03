@@ -18,15 +18,15 @@ import pytest
 
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project import figures_opju
-from quantized.io.origin_project.annotation_marks import _not_layer_fractions
+from quantized.io.origin_project.annotation_marks import record_fractions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
-from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.opju_page_record import (
     assign_page_sizes,
     opju_page_size_record,
     page_dims,
 )
 from quantized.io.origin_project.opju_text_frames import with_framed_text
+from quantized.io.origin_project.opju_text_records import text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 from test_io_origin_opju_text_position import AXES, FRAME, GEOM, _obj
 
@@ -186,10 +186,13 @@ def test_a_page_or_data_note_whose_anchor_is_not_top_left_is_not_drawn(code: int
     # `86 01 <code>` after the style run is Origin's anchor 4 / 6 / 3 / 0 (F-360): the field is
     # the top-centre, bottom-centre, ... of the box, not its corner
     style = bytes([0x86, 0x01, code])
-    assert _page_note(0.25, 0.5, style_code=style) == []
+    if code != 0x80:
+        assert _page_note(0.25, 0.5, style_code=style) == []
     drawn = _data_note(5.0, 150.0, style_code=style)
     if code in (0x06, 0x0E):  # F-365: the centre anchors are drawn (test_io_origin_opju_page_notes)
         assert [m["anchor"] for m in drawn] == ["tc" if code == 0x06 else "bc"]
+    elif code == 0x80:  # F-441: anchor 0 with a left halign names the text's corner
+        assert [m.get("anchor") for m in drawn] == [None]
     else:
         assert drawn == []
 
@@ -227,21 +230,21 @@ def test_a_data_attached_note_on_a_log_axis_with_a_non_positive_value_is_not_dra
     assert got is not None and got.annotation_marks == []
 
 
-@pytest.mark.parametrize(("flag", "drawn"), [(0x20, False), (0x21, True), (0x22, True)])
-def test_the_fixed_distance_reader_refuses_a_page_or_data_attached_pair(
-    flag: int, drawn: bool
+@pytest.mark.parametrize(("flag", "layer_fractions"), [(0x20, True), (0x21, False), (0x22, False)])
+def test_the_direct_frame_reader_refuses_a_page_or_data_attached_pair(
+    flag: int, layer_fractions: bool
 ) -> None:
     raw = _obj("Text", "x", 0.25, 0.5, flag=flag)
-    (pos, _name) = _object_headers(raw, 0, len(raw))[0]
-    assert _not_layer_fractions(raw, pos) is drawn
+    (rec,) = text_records(raw, 0, len(raw))
+    assert (record_fractions(rec) is not None) is layer_fractions
 
 
-def test_the_fixed_distance_reader_refuses_a_rotated_note() -> None:
-    raw = _obj("Text", "x", 0.25, 0.5, rot=b"\x05\x00\x00\x84\x03\x1a")
-    (pos, _name) = _object_headers(raw, 0, len(raw))[0]
-    assert _not_layer_fractions(raw, pos)
+def test_the_direct_frame_reader_refuses_a_rotated_note() -> None:
+    raw = _obj("Text", "x", 0.25, 0.5, rot=900)
+    (rec,) = text_records(raw, 0, len(raw))
+    assert record_fractions(rec) is None
     plain = _obj("Text", "x", 0.25, 0.5)
-    assert not _not_layer_fractions(plain, _object_headers(plain, 0, len(plain))[0][0])
+    assert record_fractions(text_records(plain, 0, len(plain))[0]) == (0.25, 0.5)
 
 
 # ---------------------------------------------------------------- the real corpus

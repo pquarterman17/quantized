@@ -66,7 +66,7 @@ from quantized.io.origin_project.annotation_marks import (
     _clean_annotations,
     build_mark,
     frac_to_data,
-    opju_text_fractions,
+    record_fractions,
 )
 from quantized.io.origin_project.figure_text import (
     _first_title,
@@ -74,6 +74,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _parse_legend_title,
 )
+from quantized.io.origin_project.opju_text_records import record_at, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = ["FigureText", "routed_figure_text"]
@@ -187,7 +188,7 @@ def routed_figure_text(
 
     ``axes`` is the layer's ``(x_from, x_to, y_from, y_to)``; when given,
     every annotation-bucket text whose own name header carries the
-    fixed-distance position field (``annotation_marks.opju_text_fractions``)
+    layer-fraction top-left corner (``annotation_marks.record_fractions``)
     also emits a positioned ``annotation_marks`` entry — the whole
     multi-line object as ONE mark. Objects without the field (or an
     unpaired text, which has no header to read from) stay text-only.
@@ -196,6 +197,7 @@ def routed_figure_text(
     if not texts:
         return None
     headers = _object_headers(b, start, end)
+    records = text_records(b, start, end)
     buckets: dict[str, list[str]] = {
         "x_title": [],
         "y_title": [],
@@ -214,9 +216,11 @@ def routed_figure_text(
             pending = (pos, value)
             continue
         header_pos: int | None = None
+        pending_name = ""
         if pending is not None and pos - pending[0] <= _MAX_NAME_TO_TEXT:
             bucket = _object_bucket(pending[1])
             header_pos = pending[0]
+            pending_name = pending[1]
         else:
             bucket = "annotations"  # unpaired text: same default bucket .opj uses
         pending = None
@@ -225,13 +229,15 @@ def routed_figure_text(
         lines = [line for line in re.split(r"\r\n|[\r\n]", value) if line.strip()]
         buckets[bucket].extend(lines)
         if bucket == "annotations" and header_pos is not None and axes is not None:
+            rec = record_at(records, header_pos, pending_name)
             mark = build_mark(
-                opju_text_fractions(b, header_pos), lines, *axes, x_log, y_log
+                record_fractions(rec) if rec else None, lines, *axes, x_log, y_log
             )
             if mark is not None:
                 marks.append(mark)
         if bucket == "legend" and header_pos is not None and axes is not None:
-            fracs = opju_text_fractions(b, header_pos)
+            rec = record_at(records, header_pos, pending_name)
+            fracs = record_fractions(rec) if rec else None
             if fracs is not None and legend_pos is None:
                 lx, ly = frac_to_data(fracs[0], fracs[1], *axes, x_log, y_log)
                 legend_pos = {"x": lx, "y": ly}

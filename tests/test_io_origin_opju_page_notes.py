@@ -69,9 +69,10 @@ def test_a_centred_note_attached_to_the_page_is_not_drawn() -> None:
     assert _note(0.25, 0.5, 0x21, style_code=TC).annotation_marks == []
 
 
-@pytest.mark.parametrize("code", [bytes([0x86, 0x01, 0x08]), bytes([0x86, 0x01, 0x80])])
-def test_anchor_3_and_0_are_not_drawn(code: bytes) -> None:
-    assert _note(5.0, 150.0, 0x22, style_code=code).annotation_marks == []
+def test_anchor_3_is_not_drawn_and_anchor_0_is_a_corner() -> None:
+    assert _note(5.0, 150.0, 0x22, style_code=bytes([0x86, 0x01, 0x08])).annotation_marks == []
+    (m,) = _note(5.0, 150.0, 0x22, style_code=bytes([0x86, 0x01, 0x80])).annotation_marks
+    assert "anchor" not in m
 
 
 # ---------------------------------------------------------------- page labels
