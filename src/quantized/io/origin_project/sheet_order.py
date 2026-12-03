@@ -18,8 +18,8 @@ Where the order is proven:
 * ``.opju``: the marker run is read by position and mapped through Origin's lettering (A .. Z,
   AA ..), so for a sheet whose columns are all lettered the order is the lettering: COM, 3,301 of
   3,301 sheets equal (an ``.opju`` sheet whose author moved a column is not in the corpus; it
-  would be ordered by letter). A sheet with any other column name (a name the author typed) is not ordered:
-  the importer's own grouping stays for it, as before.
+  would be ordered by letter). A sheet with any other column name (a name the author typed) is
+  not ordered: the importer's own grouping stays for it, as before.
 
 Pure library: names in, names out.
 """
