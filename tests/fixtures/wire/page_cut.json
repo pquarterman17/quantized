@@ -1,0 +1,18 @@
+{
+ "_doc": "A panel standing partly off its Origin page is cut at the page edge (F-373). rect = the panel's frame as page fractions (x, y, w, h), top-left origin; visible = the part left on the page, or null when the panel is refused (its y axis would go: x < 0 or y < 0, or it starts at or past the right or bottom edge; or under half of its width or height stays on the page). Asserted by tests/test_figure_page_cut.py (the export's rule) and frontend/src/lib/pageEdgeCut.test.ts (the screen's page fit): one rule, two implementations.",
+ "cases": [
+  {"name": "wholly on the page", "rect": [0.1, 0.1, 0.5, 0.4], "visible": [0.1, 0.1, 0.5, 0.4]},
+  {"name": "touching the edge", "rect": [0.5, 0.1, 0.5, 0.4], "visible": [0.5, 0.1, 0.5, 0.4]},
+  {"name": "a hair of rounding past the edge", "rect": [0.5, 0.1, 0.5000000001, 0.4], "visible": [0.5, 0.1, 0.5000000001, 0.4]},
+  {"name": "10 percent past the right edge", "rect": [0.2, 0.1, 0.9, 0.4], "visible": [0.2, 0.1, 0.8, 0.4]},
+  {"name": "past the bottom edge", "rect": [0.1, 0.7, 0.5, 0.4], "visible": [0.1, 0.7, 0.5, 0.3]},
+  {"name": "past the corner", "rect": [0.6, 0.7, 0.5, 0.4], "visible": [0.6, 0.7, 0.4, 0.3]},
+  {"name": "exactly half stays", "rect": [0.5, 0.1, 1.0, 0.4], "visible": [0.5, 0.1, 0.5, 0.4]},
+  {"name": "under half stays", "rect": [0.6, 0.1, 1.0, 0.4], "visible": null},
+  {"name": "left of the page loses its y axis", "rect": [-0.05, 0.1, 0.5, 0.4], "visible": null},
+  {"name": "above the page", "rect": [0.1, -0.05, 0.5, 0.4], "visible": null},
+  {"name": "wholly past the right edge", "rect": [1.0, 0.1, 0.2, 0.4], "visible": null},
+  {"name": "wholly below the page", "rect": [0.1, 1.2, 0.2, 0.4], "visible": null},
+  {"name": "no width", "rect": [0.1, 0.1, 0.0, 0.4], "visible": null}
+ ]
+}
