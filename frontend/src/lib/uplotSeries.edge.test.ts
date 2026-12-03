@@ -5,10 +5,14 @@
 // builder's result the way uPlot's `strokeFill` does, on a real raster, and counts the ink.
 
 import { createCanvas } from "@napi-rs/canvas";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import type { PlotPayload } from "./plotdata";
+import { regionDecorSettled } from "./regionDecorLoader";
 import { buildOpts } from "./uplotOpts";
+
+// The clip rides the region-decor startup chunk.
+beforeAll(() => regionDecorSettled);
 
 const BOX = { left: 50, top: 20, width: 200, height: 100 };
 const W = 300;
