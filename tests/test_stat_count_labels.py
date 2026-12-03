@@ -27,7 +27,9 @@ def _top_labels(n: int, width_in: float) -> tuple[list[str], list[tuple[float, f
     fig, ax = plt.subplots(figsize=(width_in, 3))
     ticks = list(range(n))
     ax.set_xlim(-0.5, n - 0.5)
-    annotate_top_counts(ax, ticks, [2795, 2408, 2102] * (n // 3))
+    counts = [2795, 2408, 2102] * (n // 3)
+    captions = thinned_counts(ax, [f"n={c}" for c in counts])
+    annotate_top_counts(ax, ticks, counts, captions)
     fig.canvas.draw()
     sec = ax.child_axes[0]
     renderer = fig.canvas.get_renderer()

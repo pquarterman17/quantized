@@ -107,14 +107,17 @@ def mark_empty_slots(ax: Any, ticks: Sequence[float], empty: Sequence[bool]) -> 
             )
 
 
-def annotate_top_counts(ax: Any, ticks: Sequence[float], counts: Sequence[int]) -> None:
+def annotate_top_counts(
+    ax: Any, ticks: Sequence[float], counts: Sequence[int], shown: Sequence[str] | None = None,
+) -> None:
     """The optional ``n=K`` per-group annotation: tick labels on a secondary
-    top x-axis, one per category tick (empty slots read ``n=0``)."""
-    from quantized.calc.figure_count_labels import thinned_counts  # imports this module's sibling
-
+    top x-axis, one per category tick (empty slots read ``n=0``). ``shown``
+    (optional, parallel to ``counts``) is the text to draw instead, e.g. the
+    captions after ``figure_count_labels.thinned_counts`` blanked those that
+    would touch; ``None`` draws every ``n=K``."""
     sec = ax.secondary_xaxis("top")
     sec.set_xticks(list(ticks))
-    sec.set_xticklabels(thinned_counts(ax, [f"n={int(c)}" for c in counts]))
+    sec.set_xticklabels(list(shown) if shown is not None else [f"n={int(c)}" for c in counts])
     sec.tick_params(length=0, labelsize="small", colors=_MUTED)
 
 
