@@ -178,6 +178,14 @@ export interface OriginFigure {
     kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;
     head?: { length: number; angle: number; open: boolean };
   }[];
+  /** Lines, arrows, rectangles and ellipses drawn on the page, in this layer's data units, with the style the
+   *  file states (`opju_drawn_shapes`); an arrow's head is at its end (x2, y2). */
+  drawn_shapes?: {
+    kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
+    stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+  }[];
+  /** Drawn objects left out, by reason (`outside`, `double_head`, `head_outside`, `curve`, ...): never drawn, never guessed. */
+  drawn_shapes_refused?: Record<string, number>;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
    *  report `best_effort` with explicit omissions. */
