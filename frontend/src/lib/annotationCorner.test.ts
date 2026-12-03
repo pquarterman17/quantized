@@ -183,7 +183,10 @@ describe("a centred note (F-365), against the export's wire case", () => {
     expect(viewOverrides({ ...defaultPlotView(), annotations: [a] } as never)?.annotations?.[0]?.corner).toBe("bc");
     expect(sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "*", corner: "tc" }] })?.annotations?.[0].corner).toBe("tc");
     expect(sanitizeAnnotations([{ ...a }])[0].corner).toBe("bc");
-    expect(sanitizeAnnotations([{ ...a, corner: "tl" }])[0].corner).toBeUndefined();
+    // a hand-edited value is kept by the (byte-tight) sanitizer and read as the plain corner note by every reader
+    expect(sanitizeAnnotations([{ ...a, corner: "tl" }])[0].corner).toBe("tl");
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [{ ...a, corner: "tl" as never }] } as never)?.annotations?.[0]?.corner).toBe(true);
+    expect(sanitizeAnnotations([{ ...a, corner: false }])[0].corner).toBeUndefined();
   });
 
   it("an Origin mark with an anchor becomes a centred note; one without stays a corner note", () => {

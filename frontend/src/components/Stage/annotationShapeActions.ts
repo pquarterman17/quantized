@@ -133,7 +133,7 @@ export function duplicateAnnotation(a: Annotation): string {
     const id = s.addAnnotation(a.x, a.y, a.text);
     const patch: Parameters<typeof s.updateAnnotation>[1] = {};
     if (a.dot !== undefined) patch.dot = a.dot;
-    if (a.corner) patch.corner = a.corner;
+    if (a.corner) patch.corner = a.corner === "tc" || a.corner === "bc" ? a.corner : true;
     if (a.frame) patch.frame = { ...a.frame };
     if (a.size) patch.size = a.size;
     if (a.anchor) patch.anchor = a.anchor;

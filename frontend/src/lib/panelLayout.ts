@@ -23,7 +23,6 @@
 // `rowBoundaryGaps`/`columnWidths`/`rowHeights`/`cumulativeOffsets`.
 
 import type { SpatialPanel } from "./multipanel";
-import { hasMarkup } from "./richtext";
 import type { NormalizedFrameRect } from "./originPanels";
 import type { PanelFit } from "./panelFit";
 
@@ -291,13 +290,13 @@ export const pageLabelXY = (frame: FrameRect, l: Pick<PageLabel, "u" | "v">): { 
 
 type Source = { id: string; figure: { page_notes?: { text: string; u: number; v: number }[] } };
 
-/** The labels of one panel: the notes of every figure entry it stands for. A label whose text holds the `$...$` markup is
+/** The labels of one panel: the notes of every figure entry it stands for. A label whose text holds markup (a dollar sign or a backslash) is
  *  not drawn (the layer shows plain text), and neither is one with a non-finite position. */
 export function pageLabelsFor(figureIds: readonly string[] | undefined, entries: readonly Source[]): PageLabel[] {
   const out: PageLabel[] = [];
   for (const id of figureIds ?? []) {
     entries.find((e) => e.id === id)?.figure.page_notes?.forEach((n, index) => {
-      if (n.text.trim() && !hasMarkup(n.text) && Number.isFinite(n.u) && Number.isFinite(n.v)) {
+      if (n.text.trim() && !/[$\\]/.test(n.text) && Number.isFinite(n.u) && Number.isFinite(n.v)) {
         out.push({ text: n.text, u: n.u, v: n.v, figureId: id, index });
       }
     });
