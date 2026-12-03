@@ -17,6 +17,7 @@
 import { columnMetaList } from "../../lib/columnmeta";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
+import { groupPositions, withPositions } from "../../lib/statGroupPositions";
 import { boundLegend, withPageMarks } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 import type { LevelAxes } from "./statStageLevels";
@@ -25,7 +26,7 @@ import type { LevelAxes } from "./statStageLevels";
 const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : NaN);
 
 type Row = "comments" | "long_name";
-type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden">;
+type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch">;
 
 /** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
 function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
@@ -95,9 +96,14 @@ export function withLiveText(
       out.colorLevels = all.filter((_, i) => placed[i].filled);
     }
   }
+  // an Origin page with proven box positions: the boxes of a run of equal comments stand `groupPitch` apart about the run's middle
+  const slots0 = draw.slots ?? filled.map((s, i) => ({ ...s, group: i }));
+  const comments = slots0.map((s) => textOf(data, metas, "comments", channelOf(s.key)));
+  const xs = live.groupRow === "comments" && live.groupPitch ? groupPositions(comments, live.groupPitch) : null;
+  if (xs) out.slots = withPositions(slots0, xs);
   const shown = Object.keys(out).length ? ({ ...draw, ...out } as StatDrawData) : draw;
   // the page's legend and stars: the boxes sit on the drawn axis (`draw.slots`, hidden empty levels already out)
-  const onAxis = draw.slots ?? filled;
+  const onAxis = (shown as { slots?: typeof slots0 | null }).slots ?? filled;
   const legend = {
     legend: bound.levels && !pick ? bound.legend : null,
     legendNote: bound.note ?? (bound.levels && pick ? "The page's colour legend is not drawn: a colour-by pick colours the boxes" : null),

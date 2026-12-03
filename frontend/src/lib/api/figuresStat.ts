@@ -95,10 +95,17 @@ export interface StatplotFigureSpec {
   // `ComparisonMarks`; calc.figure_stat_comparisons draws them).
   comparisons?: ComparisonMarks | null;
   /** An Origin box page's colour legend (entry k names colour k) and significance stars (`calc.figure_stat_page_marks`), flat panel only. */
+  /** The x of every box (1-based slot units) on an Origin page with proven box positions (`lib/statGroupPositions`); absent = x = 1..N. */
+  x_positions?: number[] | null;
   color_legend?: string[] | null;
-  /** Where the colour legend stands (`legendCorner`): the corner covering fewest stars and boxes, one rule for screen and figure. */
-  legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | null;
+  /** Where the colour legend stands (`legendPlace`): Origin's own place ("at", with `legend_at`), a corner that covers nothing, or outside the
+   *  plot above the `n=` captions ("outside", in `legend_rows` rows): one rule for screen and figure. */
+  legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside" | null;
+  legend_at?: { x: number; y: number } | null;
+  legend_rows?: 1 | 2 | null;
   page_stars?: { x: number; y: number; text: string; anchor: "tc" | "bc" }[] | null;
+  /** Origin's significance brackets (two arms and a bar, data units), drawn under the stars' conditions. */
+  page_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[] | null;
   // P2.6 box 1 (calc.figure_stat_marks / calc.figure_category_axis): raw
   // points, jitter width, summary marker, error bars, label options.
   points?: "all" | "outliers" | "none" | null;

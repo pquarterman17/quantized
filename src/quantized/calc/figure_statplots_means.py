@@ -14,7 +14,7 @@ __all__ = ["draw_connect_means_line"]
 
 
 def draw_connect_means_line(
-    ax: Any, groups: list[np.ndarray], ticks: list[int], labels: list[str],
+    ax: Any, groups: list[np.ndarray], ticks: list[float], labels: list[str],
     breaks: list[bool] | None = None,
     tiers: list[tuple[str, str]] | None = None,
     box_stats: list[dict[str, Any] | None] | None = None,

@@ -45,7 +45,12 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
-from quantized.calc.figure_stat_page_marks import draw_page_marks
+from quantized.calc.figure_stat_page_marks import (
+    draw_page_marks,
+    hide_out_of_range_brackets,
+    outside_legend_pad,
+)
+from quantized.calc.figure_stat_positions import positions_or_slots
 from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -99,6 +104,7 @@ def render_statplot_figure(
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
     page_marks: dict[str, Any] | None = None,  # an Origin page's legend + stars
+    x_positions: list[float] | None = None,  # box x of an Origin page (figure_stat_positions)
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -260,17 +266,22 @@ def render_statplot_figure(
                 show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
                 axis_style=axis_style, raw_labels=raw_labels, colors=colors,
                 comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
-                page_marks=None if magnifier else page_marks,
+                page_marks=None if magnifier else page_marks, x_positions=x_positions,
             )
 
         outer = draw_on(ax)
         if y_domain is not None:
             ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+        hide_out_of_range_brackets(ax)
         if inset is not None:
             draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
         layout_rect = add_caveat(fig, caveat)
         if title:
-            ax.set_title(title)
+            pad = outside_legend_pad(page_marks)  # a legend outside the plot takes the title's row
+            if pad is None:
+                ax.set_title(title)
+            else:
+                ax.set_title(title, pad=pad)
         if x_label or label_hint(ax):  # a thinned category axis says so in its title
             (outer or ax).set_xlabel(hinted_label(ax, x_label))
         if y_label:
@@ -308,6 +319,7 @@ def _draw_statplot(
     rug: dict[str, Any] | None = None,
     hist_opts: dict[str, Any] | None = None,
     page_marks: dict[str, Any] | None = None,
+    x_positions: list[float] | None = None,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -322,7 +334,7 @@ def _draw_statplot(
             raise ValueError(f"{kind} needs a non-empty list of groups")
         all_groups, all_idx = clean_groups_with_indices(data, point_row_indices)
         check_aligned(colors, len(all_groups), "group")
-        all_ticks = list(range(1, len(all_groups) + 1))
+        all_ticks: list[float] = positions_or_slots(x_positions, len(all_groups))
         cat_labels = labels or [f"group {i + 1}" for i in range(len(all_groups))]
         empty = [g.size == 0 for g in all_groups]
         # Only FILLED slots get a glyph; an empty one keeps its tick (below).
@@ -346,12 +358,16 @@ def _draw_statplot(
             }
             if mk.box_width is not None:
                 box_kw["widths"] = mk.box_width
-            if any(empty):
+            if any(empty) or x_positions is not None:
                 # boxplot sizes boxes from the spread of the positions it is
                 # GIVEN (clip(0.15*ptp, 0.15, 0.5)); pass the width the full
                 # axis would get, so where the empty slots fall cannot change
                 # every box's width.
-                box_kw.setdefault("widths", float(np.clip(0.15 * (len(all_ticks) - 1), 0.15, 0.5)))
+                box_kw.setdefault(
+                    "widths",
+                    0.6 if x_positions is not None
+                    else float(np.clip(0.15 * (len(all_ticks) - 1), 0.15, 0.5)),
+                )
                 parts = ax.boxplot(groups, positions=ticks, **box_kw)
                 ax.set_xticks(all_ticks)
                 ax.set_xticklabels(labels or [str(t) for t in all_ticks])
@@ -377,7 +393,7 @@ def _draw_statplot(
         else:  # strip (JMP_GAP J5 #3): points-only, no box/violin glyph
             ax.set_xticks(all_ticks)
             ax.set_xticklabels(cat_labels)
-        if kind == "strip" or any(empty):
+        if kind == "strip" or any(empty) or x_positions is not None:
             ax.set_xlim(0.5, len(all_groups) + 0.5)
         # Review finding 10: `box_stats` (quantiles/whiskers/mean/sem/CI) is
         # the SAME expensive-ish per-group computation all three of these

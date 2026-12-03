@@ -59,6 +59,8 @@ export interface Dist2Extra {
   legendBind?: LegendBind;
   xBox?: XBox;
   xBoxHidden?: true;
+  /** An Origin page with proven box positions (`lib/statGroupPositions`): the pitch inside a group, in slots. */
+  groupPitch?: number;
   stars?: StarSet;
   starsHidden?: true;
 }
@@ -114,6 +116,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   const xBox = cleanXBox(o.xBox);
   if (xBox) out.xBox = xBox;
   if (xBox && o.xBoxHidden === true) out.xBoxHidden = true;
+  if (typeof o.groupPitch === "number" && o.groupPitch >= 0.3 && o.groupPitch <= 1) out.groupPitch = o.groupPitch;
   if (bind) out.legendBind = bind;
   if (legend) out.legendLabels = legend;
   if (stars) out.stars = stars;

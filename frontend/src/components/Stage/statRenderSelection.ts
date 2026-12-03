@@ -93,7 +93,11 @@ export function slotIndexAt(
   if (count <= 0) return null;
   const rect = plotRect(width, height, data);
   if (x < rect.x || x > rect.x + rect.w || y < rect.y || y > height) return null;
-  return Math.min(count - 1, Math.max(0, Math.floor(((x - rect.x) / rect.w) * count)));
+  const f = (x - rect.x) / rect.w;
+  // an Origin page with its own box positions (`AxisSlot.x`): the slot whose box stands nearest, not an even bucket
+  const own = data && "slots" in data && data.slots?.length === count && data.slots.every((sl) => typeof sl.x === "number") ? data.slots : null;
+  if (own) return own.reduce((best, sl, i) => (Math.abs(((sl.x as number) - 0.5) / count - f) < Math.abs(((own[best].x as number) - 0.5) / count - f) ? i : best), 0);
+  return Math.min(count - 1, Math.max(0, Math.floor(f * count)));
 }
 
 /** Slot `slotIndex`'s drawn content, as a [top, bottom] PIXEL y-range in
