@@ -39,6 +39,7 @@ BRIEF_ORDER = (
     "qq",
     "pareto",
     "hist_layer",
+    "box",  # wave 49: the box settings, one per specimen
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
@@ -116,7 +117,7 @@ def test_every_asked_property_is_read_back() -> None:
 def test_read_kinds_are_known() -> None:
     for fam in FAMILIES:
         for r in fam.reads:
-            assert r.kind in {"n", "s", "get", "fmt", "freq"}, (fam.name, r)
+            assert r.kind in {"n", "s", "get", "fmt", "freq", "lbox"}, (fam.name, r)
             if r.kind == "fmt":
                 tok, _, path = r.expr.partition("|")
                 assert path and re.fullmatch(r"-1|\d+|\d+:-?\d+", tok), r
@@ -434,3 +435,25 @@ def test_png_digest_ignores_stamped_chunks_but_not_pixels(tmp_path: Path) -> Non
 def test_only_named_controls_supersede_the_first_variant() -> None:
     names = {v.name for f in FAMILIES for v in f.variants}
     assert variant_build.CONTROL_NAMES <= names
+
+
+def test_box_settings_steps_are_layer_histogram_nodes_and_read_back() -> None:
+    """Every ``lbox`` step is ``Sub/Tag=number`` under the layer's Histogram node, and what it sets is read."""
+    box = next(f for f in FAMILIES if f.name == "box")
+    n = 0
+    for var in box.variants:
+        for step in var.steps:
+            n += 1
+            if step.startswith("fmt "):  # the plot-level quantile rule
+                assert step.split()[2].endswith("Computation/Interpolate"), step
+                continue
+            assert step.startswith("lbox "), step
+            path, _, value = step[5:].partition("=")
+            assert re.fullmatch(r"(BoxChart|Percentile)/[A-Za-z0-9]+", path), step
+            float(value)
+    assert n >= 30
+    assert {r.expr for r in box.reads if r.kind == "lbox"} >= {
+        "BoxChart/WhiskerRange",
+        "BoxChart/Outliers",
+        "Percentile/EnableMean",
+    }
