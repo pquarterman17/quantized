@@ -336,9 +336,9 @@ def test_a_rect_is_its_fractions_with_fill_border_and_colour() -> None:
     assert s["fill"] == ocolor(0x01FF8000)
 
 
-def test_no_fill_means_no_fill_key_and_an_ellipse_is_drawn_whole_only() -> None:
+def test_no_fill_is_a_clear_fill_and_an_ellipse_is_drawn_whole_only() -> None:
     shapes, _ = _read(_box("Circle", 0, (0.1, 0.1, 0.2, 0.2)))
-    assert shapes[0]["kind"] == "ellipse" and "fill" not in shapes[0]
+    assert shapes[0]["kind"] == "ellipse" and shapes[0]["fill"] == "#00000000"
     assert _read(_box("Circle", 0, (0.9, 0.1, 0.3, 0.2))) == ([], {"ellipse_cut": 1})
     part, _ = _read(_box("Rect", 0, (0.9, 0.1, 0.3, 0.2)))
     assert part[0]["x2"] == pytest.approx(100.0, abs=1e-3)  # a rectangle is cut to the frame
