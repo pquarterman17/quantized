@@ -17292,6 +17292,40 @@
         "title": "PCARequest",
         "type": "object"
       },
+      "PageBracket": {
+        "description": "One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to\nthe level ``bar``, and the bar between them), data units on the box axis.",
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "x2": {
+            "title": "X2",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          },
+          "y2": {
+            "title": "Y2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2",
+          "bar"
+        ],
+        "title": "PageBracket",
+        "type": "object"
+      },
       "PageLabelSpec": {
         "properties": {
           "text": {
@@ -26947,6 +26981,21 @@
                 "type": "null"
               }
             ]
+          },
+          "page_brackets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageBracket"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Brackets"
           },
           "page_stars": {
             "anyOf": [

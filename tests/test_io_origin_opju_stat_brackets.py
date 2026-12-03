@@ -71,6 +71,38 @@ def test_a_body_that_is_not_the_packed_form_reads_nothing() -> None:
     assert sb._body(good, 0, 10) is None  # past the page
 
 
+def _tokens(data: bytes) -> bytes:
+    """``data`` as literal-run tokens (the packing grammar of ``rle_expand``), 127 bytes a run."""
+    runs = (data[i : i + 127] for i in range(0, len(data), 127))
+    return b"".join(bytes([len(c)]) + c for c in runs)
+
+
+def _object(name: str, x: tuple[float, float], *, attach: int = 2, hidden: bool = False) -> bytes:
+    """A whole bracket object: a 138-byte header (type 0x23, byte 40 = attach | 0x10 if hidden,
+    the name at 70) and the packed 120-byte body."""
+    head = bytearray(138)
+    head[2] = 0x23
+    head[40] = attach | (0x10 if hidden else 0)
+    head[70 : 70 + len(name)] = name.encode("ascii")
+    tokens = _tokens(bytes(head))
+    n = len(tokens)
+    lead = b"\x80" + (bytes([n]) if n < 128 else bytes([128 | n % 128, n // 128]))
+    return lead + tokens + _packed(_data(x[0], 1.0, x[1], 1.0, 2.0))
+
+
+def test_read_brackets_reads_a_page_flags_hidden_and_skips_the_rest() -> None:
+    first = _object("Bracket1", (1.2, 2.8))
+    hidden = _object("Bracket2", (4.2, 5.8), hidden=True)
+    page = b"\x00" * 5 + first + b"\x07\x07" + hidden
+    page += _object("Bracket3", (1.0, 2.0), attach=0) + _object("1bad", (1.0, 2.0))
+    page += _object("Bracket4", (7.0, 8.0))
+    got = sb.read_brackets(page, 0, len(page))
+    flags = [(x["name"], x["hidden"]) for x in got]
+    assert flags == [("Bracket1", False), ("Bracket2", True), ("Bracket4", False)]
+    assert (got[0]["x1"], got[0]["x2"], got[0]["bar"]) == (1.2, 2.8, 2.0)
+    assert sb.read_brackets(page, 0, 40) == []  # a page that ends inside the object reads nothing
+
+
 def test_group_positions_follow_the_wire_fixture() -> None:
     wire = json.loads(
         (Path(__file__).parent / "fixtures" / "wire" / "stat_box_positions.json").read_text(
@@ -136,3 +168,6 @@ def test_realdata_every_significance_page_carries_the_proven_pitch() -> None:
     pages = [f for f in payload["figures"] if f.get("stat_boxes_at_k")]
     assert len(pages) == 16
     assert all(f.get("stat_group_pitch") == sb.PITCH for f in pages)
+    assert all(f.get("stat_brackets") for f in pages)  # the visible brackets ride on the figure
+    keys = {"x1", "y1", "x2", "y2", "bar"}
+    assert all(set(x) == keys for f in pages for x in f["stat_brackets"])

@@ -45,7 +45,7 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
-from quantized.calc.figure_stat_page_marks import draw_page_marks
+from quantized.calc.figure_stat_page_marks import draw_page_marks, hide_out_of_range_brackets
 from quantized.calc.figure_stat_positions import positions_or_slots
 from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
@@ -268,6 +268,7 @@ def render_statplot_figure(
         outer = draw_on(ax)
         if y_domain is not None:
             ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+        hide_out_of_range_brackets(ax)
         if inset is not None:
             draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
         layout_rect = add_caveat(fig, caveat)

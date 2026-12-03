@@ -17,10 +17,10 @@ export default function StatPageMarksControls({ st }: { st: StatStageState }) {
             onChange={(v) => st.setDist2Extra({ starsHidden: v ? undefined : true })}
             title="Origin's significance marks (the stars of the imported page): drawn only over the columns they were written for"
           >
-            Origin stars
+            Origin significance marks
           </Checkbox>
           <Button title="Delete the imported page's stars from this plot (undo restores them)" onClick={() => st.setDist2Extra({ stars: undefined, starsHidden: undefined })}>
-            delete stars
+            delete marks
           </Button>
         </>
       )}

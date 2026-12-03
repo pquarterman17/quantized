@@ -24,12 +24,23 @@ export interface PageStar {
   anchor: "tc" | "bc";
 }
 
+/** A significance bracket: two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them (data units, x on the box axis). */
+export interface PageBracket {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  bar: number;
+}
+
 export interface StarSet {
   /** The dataset the page was imported on (`Dataset.id`). */
   ds: string;
   /** The column of every box slot by its short name, in slot order (box k is `cols[k - 1]`). */
   cols: string[];
   notes: PageStar[];
+  /** The page's brackets: a statement about two boxes like a star, so they share its binding, its switch and its notice. */
+  brackets?: PageBracket[];
 }
 
 export interface LegendBind {
@@ -107,6 +118,14 @@ const star = (n: unknown, slots: number): PageStar | null => {
   return { x, y, text, anchor };
 };
 
+const bracket = (v: unknown, slots: number): PageBracket | null => {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const n = [o.x1, o.y1, o.x2, o.y2, o.bar];
+  if (!n.every((x): x is number => typeof x === "number" && Number.isFinite(x))) return null;
+  const [x1, y1, x2, y2, bar] = n;
+  return x1 === x2 || [x1, x2].some((x) => x < 0.5 || x > slots + 0.5) ? null : { x1, y1, x2, y2, bar };
+};
+
 /** A saved star set, each note kept only when well formed and on the box axis; undefined when nothing is left. */
 export function cleanStars(v: unknown): StarSet | undefined {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
@@ -115,5 +134,6 @@ export function cleanStars(v: unknown): StarSet | undefined {
   if (!areNames(cols)) return undefined;
   if (!Array.isArray(notes) || notes.length > MAX_NOTES) return undefined;
   const kept = notes.map((n) => star(n, cols.length)).filter((n): n is PageStar => n !== null);
-  return kept.length ? { ds, cols, notes: kept } : undefined;
+  const brackets = (Array.isArray(o.brackets) && o.brackets.length <= MAX_NOTES ? o.brackets : []).map((v) => bracket(v, cols.length)).filter((v): v is PageBracket => v !== null);
+  return kept.length || brackets.length ? { ds, cols, notes: kept, ...(brackets.length ? { brackets } : {}) } : undefined;
 }

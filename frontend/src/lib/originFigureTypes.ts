@@ -82,6 +82,8 @@ export interface OriginFigure {
   stat_boxes_at_k?: boolean;
   /** The pitch inside a group of boxes (in slots) when the page's bracket ends prove it (F-428); absent = the boxes sit at the integers. */
   stat_group_pitch?: number;
+  /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
+  stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
    *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
    *  stage's page text layer. Absent = none. */

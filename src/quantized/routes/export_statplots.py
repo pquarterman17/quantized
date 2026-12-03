@@ -55,7 +55,12 @@ from quantized.routes.export_statplots_dist3 import (
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
 from quantized.routes.export_statplots_inset import StatInsetFields
-from quantized.routes.export_statplots_marks import ComparisonMarks, PageStar, page_marks_of
+from quantized.routes.export_statplots_marks import (
+    ComparisonMarks,
+    PageBracket,
+    PageStar,
+    page_marks_of,
+)
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -153,6 +158,7 @@ class StatplotFigureRequest(StatInsetFields):
     # significance stars (flat panel only): `calc.figure_stat_page_marks`.
     color_legend: list[str] | None = Field(default=None, max_length=12)
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
+    page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
     x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
     legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
@@ -217,7 +223,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         raise HTTPException(status_code=422, detail="CDF and rug marks are not drawn on facets")
     if req.comparisons and req.facets:
         raise HTTPException(status_code=422, detail="significance marks are not drawn on facets")
-    if (req.color_legend or req.page_stars) and req.facets:
+    if (req.color_legend or req.page_stars or req.page_brackets) and req.facets:
         raise HTTPException(
             status_code=422, detail="an Origin page's legend and stars are not drawn on facets",
         )
@@ -304,6 +310,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
                 page_marks=page_marks_of(
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
+                    req.page_brackets,
                 ),
                 x_positions=req.x_positions,
             )

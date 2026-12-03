@@ -9,7 +9,10 @@ from pydantic import BaseModel, Field
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "PageStar", "page_marks_of"]
+__all__ = [
+    "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "PageBracket", "PageStar",
+    "page_marks_of",
+]
 
 
 class ComparisonBracket(BaseModel):
@@ -48,13 +51,24 @@ class PageStar(BaseModel):
     anchor: Literal["tc", "bc"]
 
 
+class PageBracket(BaseModel):
+    """One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
+    the level ``bar``, and the bar between them), data units on the box axis."""
+
+    x1: float = Field(allow_inf_nan=False)
+    y1: float = Field(allow_inf_nan=False)
+    x2: float = Field(allow_inf_nan=False)
+    y2: float = Field(allow_inf_nan=False)
+    bar: float = Field(allow_inf_nan=False)
+
+
 def page_marks_of(
     legend: list[str] | None, stars: list[PageStar] | None, palette: list[str] | None,
-    legend_loc: str | None = None,
+    legend_loc: str | None = None, brackets: list[PageBracket] | None = None,
 ) -> dict[str, Any] | None:
     """The request's legend (coloured from its palette) and stars as ``render_statplot_figure``'s
     ``page_marks``, or None."""
-    if not (legend or stars):
+    if not (legend or stars or brackets):
         return None
     with heavy_imports("quantized.calc.figure_stat_page_marks"):
         from quantized.calc.figure_stat_page_marks import legend_rows  # lazy
@@ -62,4 +76,5 @@ def page_marks_of(
         "legend": legend_rows(legend or [], palette),
         **({"legend_loc": legend_loc} if legend_loc else {}),
         "stars": [s.model_dump() for s in stars or []],
+        "brackets": [x.model_dump() for x in brackets or []],
     }

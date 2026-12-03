@@ -20,13 +20,15 @@
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
-import { channelsOf, type PageStar } from "../../lib/statPageMarks";
+import { channelsOf, type PageBracket, type PageStar } from "../../lib/statPageMarks";
 import type { StatDrawData } from "./statRender";
 
 export interface PageMarks {
   /** One entry per colour level, in level order; null = no legend. */
   legend: { label: string; level: number }[] | null;
   stars: PageStar[];
+  /** The page's brackets: drawn under the same conditions as the stars. */
+  brackets: PageBracket[];
   /** Why saved stars are not drawn (a one-line notice), or null; and why a saved legend is not drawn. */
   note: string | null;
   legendNote?: string | null;
@@ -98,16 +100,16 @@ export function legendCorner(d: Kind, domain: readonly [number, number] | null):
 /** The saved stars that still hold for the drawn axis (`drawn`: its slots, `empty`: which have no data), or why not. */
 export function liveStars(
   live: Dist2Extra, dsId: string | undefined, drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
-): { stars: PageStar[]; note: string | null } {
+): { stars: PageStar[]; brackets: PageBracket[]; note: string | null } {
   const set = live.stars;
-  if (!set || live.starsHidden) return { stars: [], note: null };
-  const none = (why: string) => ({ stars: [], note: `Origin's significance marks are not drawn: ${why}` });
+  if (!set || live.starsHidden) return { stars: [], brackets: [], note: null };
+  const none = (why: string) => ({ stars: [], brackets: [], note: `Origin's significance marks are not drawn: ${why}` });
   if (dsId !== set.ds) return none("another dataset is showing");
   const chs = channelsOf(metadata, set.cols);
   const same = drawn.length === chs.length && drawn.every((s, i) => channelOf(s.key) === chs[i]);
   if (!same) return none("the columns are not the ones, in the order, they were written for");
   if (empty.some(Boolean)) return none("a column has no data");
-  return { stars: set.notes, note: null };
+  return { stars: set.notes, brackets: set.brackets ?? [], note: null };
 }
 
 /** The note under the plot when saved stars are on but the stage's own comparisons hide them. */
@@ -117,12 +119,15 @@ export const OVERPRINT_NOTE = "Origin's significance marks are hidden while comp
 export function starsNoteOf(d: StatDrawData | null, live: Dist2Extra, facets: boolean): string | null {
   if (facets) return live.stars && !live.starsHidden ? "Origin's significance marks are not drawn on facet panels" : null;
   if (!d || !("pageMarks" in d) || !d.pageMarks) return null;
-  const stars = d.pageMarks.note ?? (d.comparisons && d.pageMarks.stars.length ? OVERPRINT_NOTE : null);
+  const stars = d.pageMarks.note ?? (d.comparisons && (d.pageMarks.stars.length || d.pageMarks.brackets.length) ? OVERPRINT_NOTE : null);
   return [stars, d.pageMarks.legendNote].filter(Boolean).join(" ") || null;
 }
 
 /** The stars the painter and the export draw: none while the stage's own comparisons are on. */
-export const starsOf = (d: Kind): PageStar[] => (d.comparisons && (d.comparisons.brackets.length || d.comparisons.letters.length) ? [] : d.pageMarks?.stars ?? []);
+const comparing = (d: Kind) => !!d.comparisons && (d.comparisons.brackets.length > 0 || d.comparisons.letters.length > 0);
+export const starsOf = (d: Kind): PageStar[] => (comparing(d) ? [] : d.pageMarks?.stars ?? []);
+/** The page's brackets the painter and the export draw: none while the stage's own comparisons are on (they would overprint). */
+export const bracketsOf = (d: Kind): PageBracket[] => (comparing(d) ? [] : d.pageMarks?.brackets ?? []);
 
 /** `draw` with its page marks (legend entries, stars, the notice), or `draw` itself when the page has none. */
 export function withPageMarks(
@@ -130,16 +135,17 @@ export function withPageMarks(
   drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
 ): StatDrawData {
   if (draw.mode !== "box" && draw.mode !== "violin" && draw.mode !== "strip") return draw;
-  const { stars, note } = liveStars(live, dsId, drawn, empty, metadata);
-  if (!legend.legend && !stars.length && !note && !legend.legendNote) return draw;
-  return { ...draw, pageMarks: { legend: legend.legend, legendNote: legend.legendNote, stars, note, slots: drawn.length } } as StatDrawData;
+  const { stars, brackets, note } = liveStars(live, dsId, drawn, empty, metadata);
+  if (!legend.legend && !stars.length && !brackets.length && !note && !legend.legendNote) return draw;
+  return { ...draw, pageMarks: { legend: legend.legend, legendNote: legend.legendNote, stars, brackets, note, slots: drawn.length } } as StatDrawData;
 }
 
 /** The export request's fields for a draw's page marks (`color_legend`: the entries in colour-level order; `page_stars`), only those drawn.
  *  Facet panels never carry them. The stage's own comparisons win over the stars (`starsOf`). */
-export function pageMarksWire(d: StatDrawData | null, domain: readonly [number, number] | null = null): { color_legend?: string[]; legend_loc?: string; page_stars?: PageStar[] } {
+export function pageMarksWire(d: StatDrawData | null, domain: readonly [number, number] | null = null): { color_legend?: string[]; legend_loc?: string; page_stars?: PageStar[]; page_brackets?: PageBracket[] } {
   if (!d || (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") || !d.pageMarks) return {};
   const stars = starsOf(d);
   const legend = d.pageMarks.legend ? { color_legend: d.pageMarks.legend.map((r) => r.label), legend_loc: legendCorner(d, domain) } : {};
-  return { ...legend, ...(stars.length ? { page_stars: stars } : {}) };
+  const brackets = bracketsOf(d);
+  return { ...legend, ...(stars.length ? { page_stars: stars } : {}), ...(brackets.length ? { page_brackets: brackets } : {}) };
 }

@@ -15,6 +15,8 @@ is present only when everything it needs is proven, and only when every plotted 
 * ``stat_group_pitch`` -- ``0.8`` when the page's bracket ends prove that the boxes of a group stand
   0.8 of a slot apart about the group's middle (``opju_stat_brackets.group_pitch_proof``, F-428);
   absent otherwise (the stage then keeps even slots).
+* ``stat_brackets`` -- the page's visible ``Bracket`` objects, data units (``x1, y1, x2, y2`` the
+  two arm ends, ``bar`` the level of the bar, F-427); only with ``stat_boxes_at_k``.
 * ``stat_boxes_at_k`` -- ``True`` when the page groups by Comments, ``SubgroupGap`` is 0 and the
   layer's x range is ``0.5`` to ``N + 0.5`` (F-386: read back for all 16 pages of
   ``Significance_boxplot.opju``, and for every page of the corpus the decoder accepts, F-389). It
@@ -88,6 +90,9 @@ def _fields(fig: dict[str, Any], region: bytes, meta: dict[str, Any]) -> dict[st
                 pitch = group_pitch_proof(shown, comments)
                 if pitch is not None:
                     patch["stat_group_pitch"] = pitch
+                if shown:  # the brackets Origin shows (a hidden one is not drawn)
+                    keys = ("x1", "y1", "x2", "y2", "bar")
+                    patch["stat_brackets"] = [{k: x[k] for k in keys} for x in shown]
     return patch
 
 

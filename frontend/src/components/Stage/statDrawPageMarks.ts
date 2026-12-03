@@ -4,7 +4,7 @@
 
 import { glyphColor } from "../../lib/statColor";
 import { legendCtxFont, legendRowPitch } from "./statLegendFont";
-import { legendCorner, starsOf } from "./statPageMarks";
+import { bracketsOf, legendCorner, starsOf } from "./statPageMarks";
 import type { Rect, StatDrawData } from "./statRender";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
@@ -54,6 +54,20 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
       if (s.y < domain[0] || s.y > domain[1]) continue;
       ctx.textBaseline = s.anchor === "tc" ? "top" : "bottom";
       ctx.fillText(s.text, rect.x + starFraction(s.x, pm.slots) * rect.w, vy(s.y));
+    }
+  }
+  if (pm.slots > 0) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1;
+    const px = (x: number) => rect.x + starFraction(x, pm.slots) * rect.w;
+    for (const b of bracketsOf(d)) {
+      if ([b.y1, b.y2, b.bar].some((v) => v < domain[0] || v > domain[1])) continue; // never clamped into another place
+      ctx.beginPath();
+      ctx.moveTo(px(b.x1), vy(b.y1));
+      ctx.lineTo(px(b.x1), vy(b.bar));
+      ctx.lineTo(px(b.x2), vy(b.bar));
+      ctx.lineTo(px(b.x2), vy(b.y2));
+      ctx.stroke();
     }
   }
   ctx.restore();

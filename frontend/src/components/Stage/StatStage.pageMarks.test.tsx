@@ -38,10 +38,11 @@ const DS: Dataset = {
     metadata: { origin_column_names: LETTERS, column_comments: Object.fromEntries(LETTERS.map((l, i) => [l, COMMENTS[i]])) },
   } as never,
 };
+const BRACKETS = [{ x1: 1.2, y1: 3, x2: 2, y2: 3, bar: 3.5 }];
 const EXTRA = {
   labelRow: "comments", labelPrefix: "Clip ", groupRow: "comments", legendLabels: ["5 m", "15 m"],
   legendBind: { ds: "page-ds", cols: LETTERS, levels: [0, 1, 0, 1, 0, 1] },
-  stars: { ds: "page-ds", cols: LETTERS, notes: NOTES },
+  stars: { ds: "page-ds", cols: LETTERS, notes: NOTES, brackets: BRACKETS },
 };
 
 /** Every text the real painter draws for `d`. */
@@ -86,6 +87,7 @@ describe("an Origin box page's legend and stars on the stage", () => {
     const spec = await exported();
     expect(spec.color_legend).toEqual(["5 m", "15 m"]);
     expect(spec.page_stars).toEqual(NOTES);
+    expect(spec.page_brackets).toEqual(BRACKETS);
     expect(spec.kind).toBe("box");
     expect((spec.data as unknown[]).length).toBe(6); // the box axis the stars were measured on
   });
@@ -93,21 +95,23 @@ describe("an Origin box page's legend and stars on the stage", () => {
   it("hides and shows the stars with the real checkbox, deletes them with the real button, and undo brings them back", async () => {
     render(<StatStage />);
     await waitFor(() => expect(lastDraw() && hasStars()).toBe(true));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Origin stars" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Origin significance marks" }));
     await waitFor(() => expect(hasStars()).toBe(false));
     expect(hasLegend()).toBe(true); // the legend is not a star
     expect(screen.queryByTestId("stat-stars-note")).toBeNull();
-    expect((await exported()).page_stars).toBeUndefined();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Origin stars" }));
+    const hiddenSpec = await exported();
+    expect(hiddenSpec.page_stars).toBeUndefined();
+    expect(hiddenSpec.page_brackets).toBeUndefined(); // one switch for the stars and the brackets
+    await userEvent.click(screen.getByRole("checkbox", { name: "Origin significance marks" }));
     await waitFor(() => expect(hasStars()).toBe(true));
 
-    await userEvent.click(screen.getByRole("button", { name: "delete stars" }));
+    await userEvent.click(screen.getByRole("button", { name: "delete marks" }));
     await waitFor(() => expect(hasStars()).toBe(false));
-    expect(screen.queryByRole("checkbox", { name: "Origin stars" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Origin significance marks" })).toBeNull();
     expect((useApp.getState().statPicks.dist2Extra as { stars?: unknown }).stars).toBeUndefined();
     act(() => useApp.getState().undo());
     await waitFor(() => expect(hasStars()).toBe(true));
-    expect(screen.getByRole("checkbox", { name: "Origin stars" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Origin significance marks" })).toBeChecked();
   });
 
   it("follows the plot's Legend setting for the legend, on screen and in the export", async () => {

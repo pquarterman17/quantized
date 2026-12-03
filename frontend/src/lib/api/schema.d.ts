@@ -14887,6 +14887,23 @@ export interface components {
              */
             scale?: boolean;
         };
+        /**
+         * PageBracket
+         * @description One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
+         *     the level ``bar``, and the bar between them), data units on the box axis.
+         */
+        PageBracket: {
+            /** Bar */
+            bar: number;
+            /** X1 */
+            x1: number;
+            /** X2 */
+            x2: number;
+            /** Y1 */
+            y1: number;
+            /** Y2 */
+            y2: number;
+        };
         /** PageLabelSpec */
         PageLabelSpec: {
             /** Text */
@@ -18535,6 +18552,8 @@ export interface components {
             /** Legend Loc */
             legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
+            /** Page Brackets */
+            page_brackets?: components["schemas"]["PageBracket"][] | null;
             /** Page Stars */
             page_stars?: components["schemas"]["PageStar"][] | null;
             /** Palette */

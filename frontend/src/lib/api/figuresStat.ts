@@ -101,6 +101,8 @@ export interface StatplotFigureSpec {
   /** Where the colour legend stands (`legendCorner`): the corner covering fewest stars and boxes, one rule for screen and figure. */
   legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | null;
   page_stars?: { x: number; y: number; text: string; anchor: "tc" | "bc" }[] | null;
+  /** Origin's significance brackets (two arms and a bar, data units), drawn under the stars' conditions. */
+  page_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[] | null;
   // P2.6 box 1 (calc.figure_stat_marks / calc.figure_category_axis): raw
   // points, jitter width, summary marker, error bars, label options.
   points?: "all" | "outliers" | "none" | null;

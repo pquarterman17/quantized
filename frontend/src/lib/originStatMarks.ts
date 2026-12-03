@@ -12,7 +12,7 @@ import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, t
 import type { OriginFigure } from "./originFigureTypes";
 import type { Dataset } from "./types";
 
-type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k">;
+type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets">;
 
 interface Cols {
   meta: Record<string, unknown>;
@@ -36,7 +36,7 @@ function starSet(fig: MarksFig, ds: Dataset, chs: number[] | null): StarSet | un
   if (!fig.stat_boxes_at_k || !chs) return undefined;
   const notes = (fig.annotation_marks ?? []).flatMap((m) =>
     m.anchor && STAR_TEXT.test(m.text) ? [{ x: m.x, y: m.y, text: m.text, anchor: m.anchor }] : []);
-  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes });
+  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes, brackets: fig.stat_brackets });
 }
 
 /** Each curve's entry: its place in its run of equal comments, when every run has exactly as many columns as the page has entries. */
