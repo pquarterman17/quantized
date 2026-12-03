@@ -98,6 +98,7 @@ from __future__ import annotations
 import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
+from quantized.io.origin_project.curve_style_offset import offset_fields
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -358,6 +359,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
     # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
     out.update(look_fields(record, symbols=shown, line=True))
+    out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
     return out
