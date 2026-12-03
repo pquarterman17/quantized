@@ -98,11 +98,14 @@ def test_realdata_marginal_specimen_carries_its_axis_titles() -> None:
 
 @pytest.mark.realdata
 def test_realdata_cdf_specimen_hides_its_legend_and_no_other_specimen_does() -> None:
-    """Origin's CDF picture draws no legend. Negative controls: every other specimen's pages
-    (marginal, ridgeline, Q-Q, stacked histogram ...) carry no ``show_legend``."""
+    """Origin's CDF picture draws no legend, and neither does the paired page's (its saved picture,
+    F-501: a layer with no ``Legend`` object). Negative controls: the specimens whose layer holds
+    a legend object (marginal, ridgeline, Q-Q, stacked histogram ...) carry no ``show_legend``."""
     (cdf,) = [f for f in _figures(_specimen("cdf")) if f.get("name") == "Graph1"]
     assert cdf["show_legend"] is False
-    for name in ("marginal", "ridgeline", "qq", "stacked_histogram", "half_violin", "paired"):
+    (paired,) = [f for f in _figures(_specimen("paired")) if f.get("name") == "Graph1"]
+    assert paired["show_legend"] is False
+    for name in ("marginal", "ridgeline", "qq", "stacked_histogram", "half_violin"):
         assert all("show_legend" not in f for f in _figures(_specimen(name))), name
 
 
