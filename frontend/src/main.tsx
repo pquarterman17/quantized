@@ -19,6 +19,8 @@ if (!new URLSearchParams(window.location.search).has("harness")) {
 }
 // A text-cell edit marks the fits and outputs that read it (store/textEditWatch.ts); lazy, also under the harness.
 void import("./store/textEditWatch").then((m) => m.installTextEditWatch()).catch(() => undefined);
+// An axis title that is its column's own name follows the plot to another column (store/axisTitleFollow.ts); lazy, also under the harness.
+void import("./store/axisTitleFollow").then((m) => m.installAxisTitleFollow()).catch(() => undefined);
 if (!isConvertView()) void warmDefaultGraphTemplate(); // gap audit 5 #1: its chunk loads only when a default is set
 
 // ── Visual-verification seam (tools/visual) ─────────────────────────────────

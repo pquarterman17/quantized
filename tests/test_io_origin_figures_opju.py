@@ -25,11 +25,11 @@ import pytest
 from quantized.io.origin_project import drop_nonactionable_figures
 from quantized.io.origin_project.figures_opju import (
     _ANCHOR,
-    _clean_annotations,
     extract_figures_opju,
 )
 from quantized.io.origin_project.opju_axis_real_form import _STEP_TAG, _Y_TRANSITION
 from quantized.io.origin_project.opju_codec import curve_plot_style
+from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations as _clean_annotations
 
 # ── synthetic CPYUA figure-record builder ─────────────────────────────────────
 

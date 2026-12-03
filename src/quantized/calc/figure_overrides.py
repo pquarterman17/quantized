@@ -33,6 +33,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
+from quantized.calc.figure_logguard import off_log
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
@@ -267,6 +268,8 @@ def _apply_overrides(
         size = ann.get("size")
         ann_kw: dict[str, Any] = {}
         x, y = float(ann.get("x", 0.0)), float(ann.get("y", 0.0))
+        if ann.get("anchor") != "page" and off_log(ax, x, y):
+            continue  # no place on a log axis (F-505)
         if ann.get("anchor") == "page":
             # MAIN #21: page-anchored on screen (CANVAS fractions, x
             # rightward/y DOWNWARD -- see Annotation.anchor's doc) -> figure

@@ -35,8 +35,8 @@ value, reads none either.
   UTF-8 (the ``tlen >= 80`` form is not decoded);
 - any control character other than a line break. The plot's title is one line, so the
   lines of a multi-line title are joined by one space (F-355): the words are Origin's;
-- any ``%(`` or ``$(`` placeholder, the plain ``%(?X)`` / ``%(?Y)`` included:
-  Origin expands those to the column's label, which the plot draws from the data;
+- any ``%(`` or ``$(`` placeholder except a lone auto code ``%(?X)`` / ``%(?Y)`` (with an
+  option), which is kept for ``opju_auto_titles`` to resolve from the first curve (F-500);
 - a backslash that does not open an escape the sanitiser knows (``\\mu``, ``\\log``,
   a lone ``\\``);
 - a ``\\g(...)`` run holding a character outside printable ASCII (Origin maps it
@@ -56,6 +56,7 @@ import re
 import unicodedata
 from typing import Any
 
+from quantized.io.origin_project.opju_auto_titles import auto_code
 from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
@@ -121,8 +122,12 @@ def _framed_text(b: bytes, start: int, stop: int) -> str:
 
 def _display(raw: str) -> str:
     """The display title of a raw frame text, ``""`` when it must fail closed."""
-    if not raw.strip() or "%(" in raw or "$(" in raw:
+    if not raw.strip():
         return ""
+    if "%(" in raw or "$(" in raw:
+        # a lone auto code is kept (opju_auto_titles resolves it); other placeholders fail closed
+        cleaned = clean_richtext(raw).strip()
+        return cleaned if "$(" not in raw and auto_code(cleaned) else ""
     lines = [t.strip() for t in re.split(r"[\r\n]+", raw) if t.strip()]
     broken = "\n" in raw or "\r" in raw
     raw = " ".join(lines) if broken else raw
