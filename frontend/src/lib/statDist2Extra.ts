@@ -45,13 +45,13 @@ export interface Dist2Extra {
    *  proven-hidden x title) draws none. Absent = the generic label. */
   xTitle?: string;
   yTitle?: string;
-  /** An Origin box / violin / strip page's tick labels, one per box in plot order (`OriginFigure.stat_tick_labels`: the page's
-   *  prefix and label row). Equal neighbours are drawn as ONE merged cell (`lib/statMarks.cellTiers`); a "group by" pick or a box count
-   *  that no longer matches drops them. Absent = the column names. */
-  tickLabels?: string[];
-  /** The same page's position of each box inside its sub-group (`OriginFigure.stat_groups`): the box colours repeat by it
-   *  (`colorLevels`), as Origin's do. Absent = one colour per box. */
-  subPos?: number[];
+  /** An Origin box / violin / strip page's tick-label RULE (`OriginFigure.stat_label_row` / `stat_label_prefix`): the stage reads each
+   *  drawn column's text LIVE (`statLiveText`), so a reordered, removed, renamed or swapped column keeps its own name. A "group by" pick
+   *  or a column with no text in that row drops it (the column names for all). Absent = the column names. */
+  labelRow?: "comments" | "long_name";
+  labelPrefix?: string;
+  /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
+  groupRow?: "comments";
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -96,10 +96,9 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
-  const tl = o.tickLabels;
-  if (Array.isArray(tl) && tl.length >= 2 && tl.length <= 256 && tl.every((t) => typeof t === "string" && t !== "" && t.length <= 120)) out.tickLabels = tl as string[];
-  const sp = o.subPos;
-  if (Array.isArray(sp) && sp.length >= 2 && sp.length <= 256 && sp.every((k) => Number.isInteger(k) && k >= 0 && k < 64)) out.subPos = sp as number[];
+  if (o.labelRow === "comments" || o.labelRow === "long_name") out.labelRow = o.labelRow;
+  if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
+  if (o.groupRow === "comments") out.groupRow = "comments";
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();

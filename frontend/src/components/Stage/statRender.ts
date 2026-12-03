@@ -20,7 +20,7 @@ import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { niceTicks } from "../../lib/niceTicks";
-import { axisLabelsOf, axisStyleOf, drawMarks, violinValueDomain } from "./statDrawMarks";
+import { axisLabelsOf, axisStyleOf, axisTextOf, drawMarks, violinValueDomain } from "./statDrawMarks";
 import { categoryAxisLayout, drawCategoryAxis } from "./statRenderAxes";
 import {
   violinOutline,
@@ -88,8 +88,11 @@ export interface CategoryAxisMarks {
    *  `NESTED_LABEL_SEP` in the string, so a NESTED outer level whose own
    *  text contains " / " groups correctly too. */
   nestLabel?: string | null;
-  /** Origin's merged tick-label cells (`Dist2Extra.tickLabels`), one per group; see `CategoryAxisStyle.cells`. */
-  cellLabels?: readonly string[] | null;
+  /** An Origin page's tick text, one per AXIS slot (`statLiveText`: the page's label row read live off the drawn columns); it
+   *  replaces the slot labels on screen and in the export. Absent = the column names. */
+  tickText?: readonly string[] | null;
+  /** Equal neighbours of `tickText` are drawn as ONE centred cell: set only when at least two neighbours are equal. */
+  tickMerge?: boolean;
   /** P1.4 Color-by: each plotted group's colour LEVEL (`lib/statColor`; bar:
    *  each drawn category's), null/absent = coloured by position. */
   colorLevels?: (number | null)[] | null;
@@ -396,7 +399,7 @@ function drawViolins(
   const domain = d.view?.y ?? violinValueDomain(d, m);
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = slotPlan(d.slots, d.violins.map((v) => v.label));
-  drawCategoryAxis(ctx, rect, plan.slots, plan.labels, d.groupLabel, ink, muted, axisStyleOf(d));
+  drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
   drawEmptySlotMarkers(ctx, rect, plan.slots, plan.empty, muted);
   if (d.showN !== false) drawSlotCounts(ctx, rect, plan, d.violins.map((v) => v.n), muted);
 

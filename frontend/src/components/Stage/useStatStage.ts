@@ -55,7 +55,8 @@ import { needsBarRaw } from "./statBarMarks";
 import { useStatBarSeries } from "./useStatBarSeries";
 import { figureErrorNote } from "./statErrorNote";
 import { applyLevels, levelAxes } from "./statStageLevels";
-import { needsPoints, stageMarks, withCells, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
+import { needsPoints, stageMarks, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
+import { withLiveText } from "./statLiveText";
 import {
   computeBarData,
   computeBoxDraw,
@@ -285,13 +286,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // The marks themselves (summary, error bars, connect-means, ...) are
       // stamped on after the compute (`withMarks`), so toggling one never
       // re-fetches the box stats.
-      const cells = effectiveGroupCol == null ? dist2.extra : undefined; // a pick of the user's wins
       setBusy(true);
       if (mode === "box") {
         void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withCells(withNestLabel(withValueRange(draw, valueRange), nestLabel), cells));
+            setDrawData(withNestLabel(withValueRange(draw, valueRange), nestLabel));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -299,7 +299,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withCells(withNestLabel(draw, nestLabel), cells));
+            setDrawData(withNestLabel(draw, nestLabel));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -319,7 +319,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
-            setDrawData(withCells(withNestLabel(withValueRange(withPoints, valueRange), nestLabel), cells));
+            setDrawData(withNestLabel(withValueRange(withPoints, valueRange), nestLabel));
             if (draw.mode === "box") setNote("violin (KDE) unavailable — showing box plot");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -415,7 +415,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     () => applyLevels(axes, { hideEmpty: hideEmpty || effectiveGroupCol === -1, showN, color }, drawData, drawFacets, { draw: freshDraw, facets: freshFacets }),
     [axes, hideEmpty, showN, color, drawData, drawFacets, freshDraw, freshFacets, effectiveGroupCol],
   );
-  const marked = useMemo(() => withMarks(levels.draw, levels.drawFacets, rm), [levels, rm]);
+  const live = useMemo(() => withLiveText(levels.draw, data, axes, dist2.extra), [levels.draw, data, axes, dist2.extra]); // an Origin page's tick rule, read off the drawn columns
+  const marked = useMemo(() => withMarks(live, levels.drawFacets, rm), [live, levels, rm]);
   // Gap audit 8 lane SIG: significance brackets / letters (opt-in; useStatComparisons.ts).
   const cmp = useStatComparisons({
     mode, marks: rm, draw: marked.draw, faceted: effectiveFacetCol != null && !!marksMode, groups, data,

@@ -184,29 +184,33 @@ def _run(region: bytes, fig: dict[str, Any], books: list[Any]) -> dict[str, Any]
 
 def test_the_figure_gets_merged_tick_labels_groups_and_the_box_position_proof() -> None:
     out = _run(page(), _fig(), _books(["1", "1", "2", "2", "3", "3"]))
-    assert out["stat_tick_labels"] == ["Clip 1", "Clip 1", "Clip 2", "Clip 2", "Clip 3", "Clip 3"]
-    assert out["stat_groups"] == [0, 0, 1, 1, 2, 2]
+    assert out["stat_label_row"] == "comments"
+    assert out["stat_label_prefix"] == "Clip "
+    assert out["stat_group_row"] == "comments"
     assert out["stat_boxes_at_k"] is True
+    assert "stat_tick_labels" not in out and "stat_groups" not in out  # the rule, never copied text
 
 
 def test_an_x_range_that_is_not_half_to_n_plus_half_proves_no_position() -> None:
     out = _run(page(), _fig(x_to=7.5), _books(["1", "1", "2", "2", "3", "3"]))
-    assert "stat_groups" in out and "stat_boxes_at_k" not in out
+    assert "stat_group_row" in out and "stat_boxes_at_k" not in out
 
 
 def test_a_page_not_grouped_by_comments_has_labels_but_no_groups_or_positions() -> None:
     out = _run(page(col_label=0), _fig(), _books(["1", "1", "2", "2", "3", "3"]))
-    assert "stat_tick_labels" in out
-    assert "stat_groups" not in out and "stat_boxes_at_k" not in out
+    assert "stat_label_row" in out
+    assert "stat_group_row" not in out and "stat_boxes_at_k" not in out
 
 
 def test_an_empty_row_text_reads_no_labels_and_a_book_name_is_not_a_long_name() -> None:
-    assert "stat_tick_labels" not in _run(page(), _fig(), _books(["1", "", "2", "2", "3", "3"]))
+    assert "stat_label_row" not in _run(page(), _fig(), _books(["1", "", "2", "2", "3", "3"]))
     long_page = page(x_byte=0x40)
     plain = _run(long_page, _fig(), _books(["", "", "", "", "", ""]))
-    assert "stat_tick_labels" not in plain  # long names equal the letters: none
+    assert "stat_label_row" not in plain  # long names equal the letters: none
     named = _run(long_page, _fig(), _books([""] * 6, ["a", "b", "c", "d", "e", "f"]))
-    assert named["stat_tick_labels"][0] == "Clip a"
+    assert named["stat_label_row"] == "long_name"
+    no_prefix = _run(page(prefix=None), _fig(), _books(["1"] * 6))
+    assert no_prefix["stat_label_row"] == "comments" and "stat_label_prefix" not in no_prefix
 
 
 def test_a_figure_that_is_not_a_box_page_is_untouched() -> None:

@@ -1,0 +1,77 @@
+// An Origin box / violin / strip page's tick text and sub-group colours, read LIVE off the columns the stage draws (F-387, F-388).
+//
+// Origin stores the RULE (which row of a column's labels names the box, the prefix, whether the plots group by the Comments row)
+// and reads the text from the columns it draws. This is the same: the figure carries `Dist2Extra.labelRow` / `labelPrefix` /
+// `groupRow`, and the text comes from the dataset on show (`columnMetaList`: the comments; the column's own label: the long name),
+// so a reordered, removed, renamed or swapped column keeps its own name and another sheet in the window reads its own columns.
+//
+//  - Every DRAWN column must have text in the row, else the column names stand for all (never a mixture).
+//  - The text is per AXIS slot. A column that is all empty keeps its slot while "empty levels" is on and shows its own text if it
+//    has any; it never shifts a neighbour's name, because each slot's channel is read off the slot's key (`ch:<channel>`).
+//  - Equal neighbours are Origin's merged cell (`tickMerge`) only when at least two neighbours ARE equal; distinct names are plain
+//    tick labels (the wrap-or-rotate fit applies).
+//  - The colour of a box is its column's place in its run of equal comments among the DRAWN columns (`colorLevels`); a colour-by
+//    pick (a `colorLevels` already on the draw) wins.
+//  - Only a per-channel plot reads it: a "group by" pick wins and the draw is returned as it was. Facet panels keep column names.
+
+import { columnMetaList } from "../../lib/columnmeta";
+import type { Dist2Extra } from "../../lib/statDist2Extra";
+import type { DataStruct } from "../../lib/types";
+import type { StatDrawData } from "./statRender";
+import type { LevelAxes } from "./statStageLevels";
+
+const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : -1);
+
+type Row = "comments" | "long_name";
+type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow">;
+
+/** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
+function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
+  const meta = metas[ch];
+  if (!meta) return "";
+  if (row === "comments") return meta.comment ?? "";
+  const label = data.labels[ch] ?? "";
+  return label !== meta.shortName ? label : "";
+}
+
+/** Place of each entry inside its run of equal texts (0, 1, 2, 0, 1, 2 ...). */
+function runPositions(texts: readonly string[]): number[] {
+  let start = 0;
+  return texts.map((t, i) => {
+    if (i > 0 && t !== texts[i - 1]) start = i;
+    return i - start;
+  });
+}
+
+export function withLiveText(
+  draw: StatDrawData | null, data: DataStruct | null | undefined, axes: LevelAxes | null, live: Live | undefined,
+): StatDrawData | null {
+  if (!draw || !data || !axes || !live || !(live.labelRow || live.groupRow)) return draw;
+  if (draw.mode !== "box" && draw.mode !== "strip" && draw.mode !== "violin") return draw;
+  const n = draw.mode === "box" ? draw.boxes.length : draw.mode === "strip" ? draw.points.length : draw.violins.length;
+  const filled = axes.flat.slots.filter((s) => s.n > 0);
+  const drawn = filled.map((s) => channelOf(s.key));
+  // per-channel plots only (slot keys `ch:<channel>`), and exactly the groups the draw has
+  if (n < 2 || drawn.length !== n || drawn.some((c) => c < 0) || axes.flat.slots.some((s) => channelOf(s.key) < 0)) return draw;
+  const metas = columnMetaList(data);
+  const out: Record<string, unknown> = {};
+  if (live.labelRow) {
+    const row = live.labelRow;
+    const texts = drawn.map((c) => textOf(data, metas, row, c));
+    const slotChans = draw.slots ? draw.slots.map((s) => channelOf(s.key)) : drawn;
+    if (texts.every((t) => t !== "") && slotChans.every((c) => c >= 0)) {
+      const prefix = live.labelPrefix ?? "";
+      const tickText = slotChans.map((c) => {
+        const t = textOf(data, metas, row, c);
+        return t === "" ? "" : prefix + t;
+      });
+      out.tickText = tickText;
+      out.tickMerge = tickText.some((t, i) => i > 0 && t !== "" && t === tickText[i - 1]);
+    }
+  }
+  if (live.groupRow === "comments" && !("colorLevels" in draw && draw.colorLevels)) {
+    const texts = drawn.map((c) => textOf(data, metas, "comments", c));
+    if (texts.every((t) => t !== "")) out.colorLevels = runPositions(texts);
+  }
+  return Object.keys(out).length ? ({ ...draw, ...out } as StatDrawData) : draw;
+}

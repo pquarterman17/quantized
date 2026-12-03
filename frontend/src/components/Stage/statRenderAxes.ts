@@ -82,6 +82,8 @@ export interface CategoryAxisLayout {
   /** Lines drawn at each tick (inner labels when tiered). */
   lines: string[][];
   tiers: TierRun[] | null;
+  /** The tiers are Origin's merged cells (`style.cells`): a cell's text is cut to its run's width, never over a neighbour's. */
+  fitCells: boolean;
   /** How far below the rect the tick labels reach, px. */
   depth: number;
   /** Caption baseline offset below the rect, px. */
@@ -111,7 +113,7 @@ function buildLayout(
   rot: 0 | 45 | 90,
   tiered: boolean,
   fit?: number,
-): Omit<CategoryAxisLayout, "tiers" | "step"> {
+): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells"> {
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
   const lines = texts.map((t) => (wrap ? wrapLabel(t, LABEL_WRAP_WIDTH, maxLines) : one(t)));
   const nLines = Math.max(1, ...lines.map((l) => l.length));
@@ -176,7 +178,7 @@ function computeCategoryAxisLayout(
   const turned = built.rotation !== 0 || built.wrap;
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth));
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE) : 1;
-  return { ...built, tiers: tiered?.runs ?? null, step };
+  return { ...built, tiers: tiered?.runs ?? null, fitCells: style.cells?.length === labels.length, step };
 }
 
 // Review finding 10: a size-1 memo keyed on the layout's own inputs. Every
@@ -274,6 +276,15 @@ export function drawCategoryAxis(
   ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
 }
 
+/** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */
+export function fitCell(text: string, max: number): string {
+  const cps = Array.from(text);
+  if (labelWidth(text) <= max || cps.length <= 1) return text;
+  let n = cps.length;
+  while (n > 1 && labelWidth(`${cps.slice(0, n).join("")}…`) > max) n--;
+  return `${cps.slice(0, n).join("")}…`;
+}
+
 /** The nested axis's second tier: each outer level once, centred under its
  *  run, and a separator from the axis line down to the tier between runs.
  *  The outer label is drawn WHOLE, as the export's outer tier is
@@ -304,5 +315,9 @@ function drawOuterTier(
   ctx.fillStyle = muted;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  for (const r of runs) ctx.fillText(r.label, (x(r.first) + x(r.last)) / 2, tierY);
+  const pitch = slots.length > 1 ? Math.abs(x(1) - x(0)) : rect.w;
+  for (const r of runs) {
+    const label = layout.fitCells ? fitCell(r.label, (r.last - r.first + 1) * pitch) : r.label;
+    ctx.fillText(label, (x(r.first) + x(r.last)) / 2, tierY);
+  }
 }

@@ -2,14 +2,16 @@
 
 ``opju_stat_labels`` reads the settings (the bottom labels' row, their prefix, the plots' sub-group
 row and gap). This module turns them into what the page SAYS, with the worksheet's label rows, and
-puts three fields on the figure; each is present only when everything it needs is proven:
+puts the RULES on the figure (never a copied list of texts: Origin stores the rule and reads the
+text from the columns it draws, so a reordered or swapped column keeps the right name). Each field
+is present only when everything it needs is proven, and only when every plotted column has that row:
 
-* ``stat_tick_labels`` -- one text per plotted column (the category axis' tick label): the prefix
-  and the row of the column's labels the page names (``comments`` or ``long_name``). Equal
-  neighbours are Origin's merged cells; a renderer may merge them, never invent text.
-* ``stat_groups`` -- one group index per plotted column, when the page groups its plots by the
-  Comments row (``SubgroupColLabel`` 3): runs of equal non-empty comments. The box colours repeat by
-  position inside the group and the page's own legend names those positions.
+* ``stat_label_row`` -- ``"comments"`` or ``"long_name"``: the row of a column's labels the category
+  axis reads its tick text from (``Axes/X/Labels/BottomLabels/ColumnLabelType``).
+* ``stat_label_prefix`` -- the bottom labels' prefix, absent when empty.
+* ``stat_group_row`` -- ``"comments"`` when the page groups its plots by the Comments row
+  (``SubgroupColLabel`` 3): the columns of one run of equal comments are one group, and the box
+  colours repeat by a column's place in its run.
 * ``stat_boxes_at_k`` -- ``True`` when box k sits at x = k on this page (Origin's note positions
   are in those units): the page groups by Comments, ``SubgroupGap`` is 0 and the layer's x range is
   ``0.5`` to ``N + 0.5`` (F-386: read back for all 16 pages of ``Significance_boxplot.opju``,
@@ -57,14 +59,6 @@ def _row_text(meta: dict[str, Any], letter: str, row: str) -> str:
     return "" if long_name == letter else long_name
 
 
-def _runs(texts: Sequence[str]) -> list[int]:
-    """Group index per entry: a new group where the text changes."""
-    out: list[int] = []
-    for i, t in enumerate(texts):
-        out.append(out[-1] + (t != texts[i - 1]) if i else 0)
-    return out
-
-
 def _fields(fig: dict[str, Any], region: bytes, meta: dict[str, Any]) -> dict[str, Any]:
     curves = fig["curves"]
     letters = [str(c.get("y") or "") for c in curves]
@@ -74,12 +68,14 @@ def _fields(fig: dict[str, Any], region: bytes, meta: dict[str, Any]) -> dict[st
     if axis is not None and prefix is not None:
         rows = [_row_text(meta, ltr, str(axis["row"])) for ltr in letters]
         if all(rows):
-            patch["stat_tick_labels"] = [prefix + r for r in rows]
+            patch["stat_label_row"] = axis["row"]
+            if prefix:
+                patch["stat_label_prefix"] = prefix
     group = plot_group_fields(region, len(curves))
     if group is not None and group["col_label"] == 3:
         comments = [_row_text(meta, ltr, "comments") for ltr in letters]
         if all(comments):
-            patch["stat_groups"] = _runs(comments)
+            patch["stat_group_row"] = "comments"
             n = len(curves)
             lo, hi = fig.get("x_from"), fig.get("x_to")
             if group["gap"] == 0 and lo == 0.5 and hi == n + 0.5:
