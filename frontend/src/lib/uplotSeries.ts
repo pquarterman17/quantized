@@ -129,10 +129,21 @@ export function buildSeriesDefs(
       return b(u, sidx, 0, xs.length - 1, gap ? (filt ?? Array.from(xs, (_, r) => r)).filter((r) => Number.isFinite(xs[r] as number)) : filt);
     };
   /** Point-marker config for one series honoring the loop fix. */
+  // uPlot clips the points of its own circle builder to the plot area grown by one diameter; the glyph clip is as wide as a glyph reaches, a glyph builder
+  // (lib/markers.ts) returns no clip, so a point beyond the axis range was painted over the ticks and labels.
+  // The one place the points are built: a result with no clip gets that same one.
+  const edge = (b: uPlot.Series.Points.PathBuilder, size = 5): uPlot.Series.Points.PathBuilder => (u, ...a) => {
+    const r = b(u, ...a);
+    if (!r || r.clip) return r;
+    const { left, top, width, height } = u.bbox, m = size / 2 + 1, clip = new Path2D(); // a glyph's reach: a centre inside overhangs by its radius
+    clip.rect(left - m, top - m, width + 2 * m, height + 2 * m);
+    return { ...r, clip };
+  };
   const loopPoints = (p: uPlot.Series.Points): uPlot.Series.Points => {
-    if (xAscending || !p.show) return p;
-    if (p.paths) return { ...p, paths: fullPoints(p.paths) };
-    return args.pointsPaths ? { ...p, paths: fullPoints(args.pointsPaths) } : p;
+    if (!p.show) return p;
+    const own = (b: uPlot.Series.Points.PathBuilder) => edge(xAscending ? b : fullPoints(b), p.size);
+    if (p.paths) return { ...p, paths: own(p.paths) };
+    return !xAscending && args.pointsPaths ? { ...p, paths: own(args.pointsPaths) } : p;
   };
 
   // Resolved stroke per display series, populated during the series build
