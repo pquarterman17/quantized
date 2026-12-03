@@ -76,6 +76,7 @@ from quantized.io.origin_project.opju_text_marks import (
     framed_position,
     page_candidate,
 )
+from quantized.io.origin_project.opju_text_records import record_at, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["layer_text", "with_framed_text"]
@@ -209,6 +210,7 @@ def _framed(
     exactly the flat lines among them (F-299).
     """
     headers = _object_headers(b, start, end)
+    records = text_records(b, start, end)
     names = [n for _, n in headers]
     labels: list[str] = []
     notes: list[str] = []
@@ -224,7 +226,8 @@ def _framed(
         stop = headers[i + 1][0] if i + 1 < len(headers) else end
         first = pos + 2 + b[pos + 1] + 2 + len(name)  # past the name field
         frame = _frame_text(b, first, stop, pos + _WINDOW)
-        if frame is None or not _visible(b, pos):
+        rec = record_at(records, pos, name)
+        if frame is None or not (_visible(b, pos) if rec is None else not rec.hidden):
             continue
         at, raw = frame
         if not (legend or _TEXT_NAME.match(name)) and _BOX not in b[at - _BOX_SPAN : at]:
@@ -235,12 +238,12 @@ def _framed(
             labels = _legend_labels(lines, layer)
             if not labels:
                 legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
-            elif (spot := framed_position(b, pos, name, True, geometry)) is not None:
+            elif rec is not None and (spot := framed_position(rec, True, geometry)) is not None:
                 legend_pos = {"x": spot[0], "y": spot[1]}
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             kept = [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
             notes += kept
-            where = framed_mark(b, pos, name, geometry, page)
+            where = framed_mark(rec, geometry, page) if rec is not None else None
             shown = [clean_richtext(t) for t in _clean_annotations(kept)]
             text = "\n".join(t for t in shown if t.strip())
             if where is not None and text and len(marks) < _MAX_NOTES:
@@ -249,7 +252,7 @@ def _framed(
                     | ({"anchor": where[2]} if where[2] != "tl" else {})
                 )
             elif where is None and text and len(page_notes) < _MAX_NOTES:
-                if (cand := page_candidate(b, pos, name, page)) is not None:
+                if rec is not None and (cand := page_candidate(rec, page)) is not None:
                     page_notes.append({"text": text, **cand})
     if not found:
         # The window's object table was walked to its end (it lists the layer's own axis or 3D

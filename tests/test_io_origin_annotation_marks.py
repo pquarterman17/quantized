@@ -15,19 +15,22 @@ from __future__ import annotations
 import json
 import math
 import struct
+from typing import Any
 
 import pytest
 
+from opju_text_builder import text_object
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.annotation_marks import (
     build_mark,
     frac_to_data,
     opj_text_fractions,
-    opju_text_fractions,
+    record_fractions,
 )
 from quantized.io.origin_project.figures import extract_figures
 from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
+from quantized.io.origin_project.opju_text_records import text_records
 
 _TD = origin_corpus_dir()
 
@@ -73,38 +76,38 @@ def test_opj_text_fractions_rejects_implausible_doubles() -> None:
     assert opj_text_fractions(b"\x00" * 20) is None  # too short
 
 
-# ── .opju: the `85 13` field ending exactly 32 bytes before the name header ──
+# ── .opju: the position in the unpacked header (record_fractions) ───────────
 
 
-def _opju_pos_field(frac_a: float, frac_b: float) -> bytes:
-    """The 32 bytes preceding a positioned Text object's name header:
-    ``85 13 <frac_a:8> <frac_b:8> 80 00 <x> 80 09 <9 bytes>`` (corpus shape;
-    only the tag, the doubles, and the ``80 00`` boundary are checked)."""
-    return (
-        b"\x85\x13"
-        + struct.pack("<d", frac_a)
-        + struct.pack("<d", frac_b)
-        + b"\x80\x00\x2b"
-        + b"\x80\x09"
-        + bytes(9)
-    )
+def _record(**kw: Any) -> Any:
+    raw = text_object("Text", "Peak", kw.pop("a", 0.1), kw.pop("b", 0.2), **kw)
+    return text_records(raw, 0, len(raw))[0]
 
 
-def test_opju_text_fractions_locates_fixed_distance_field() -> None:
-    b = bytes(7) + _opju_pos_field(0.0574, -0.0829) + b"\x8a\x01\x10\x83\x04Text"
-    assert opju_text_fractions(b, 7 + 32) == (0.0574, -0.0829)
+def test_record_fractions_reads_a_visible_unrotated_layer_corner() -> None:
+    assert record_fractions(_record(a=0.0574, b=-0.0829)) == (0.0574, -0.0829)
+    assert record_fractions(_record(anchor=0, halign=0)) == (0.1, 0.2)
 
 
-def test_opju_text_fractions_absent_or_malformed_is_none() -> None:
-    good = _opju_pos_field(0.1, 0.2)
-    hdr = b"\x8a\x01\x10\x83\x04Text"
-    assert opju_text_fractions(bytes(32) + hdr, 32) is None  # no tag
-    # the 86 13 flavour decodes at the same distance (verified 2026-07-06
-    # against RockingCurve's oracle instances)
-    assert opju_text_fractions(b"\x86" + good[1:] + hdr, 32) == (0.1, 0.2)
-    bad_sentinel = good[:18] + b"\x00\x00" + good[20:]
-    assert opju_text_fractions(bad_sentinel + hdr, 32) is None
-    assert opju_text_fractions(good + hdr, 5) is None  # header too close to BOF
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"attach": 1},  # page fractions (F-359)
+        {"attach": 2},  # data units
+        {"rot": 900},  # a rotated object's pair is the corner of a box that runs up
+        {"hidden": True},
+        {"anchor": 4},  # the field is the top-centre, not the corner
+        {"anchor": 0, "halign": 1},
+    ],
+)
+def test_record_fractions_is_none_unless_the_pair_is_a_layer_fraction_corner(
+    kw: dict[str, Any],
+) -> None:
+    assert record_fractions(_record(**kw)) is None
+
+
+def test_record_fractions_rejects_implausible_doubles() -> None:
+    assert record_fractions(_record(a=1e300)) is None
 
 
 # ── build_mark: one mark per OBJECT, multi-line preserved, cleaned ───────────
@@ -243,19 +246,19 @@ def test_synthetic_opj_two_text_objects_two_marks() -> None:
 # ── synthetic .opju end-to-end (routed_figure_text) ──────────────────────────
 
 
-def _opju_text_object(name: str, text: str, pos: bytes | None = None) -> bytes:
-    """A CPYUA Text-shape object: optional position field (must END exactly at
-    the header start), name header, style filler, framed text — the same
-    shapes ``test_io_origin_figures_opju.py`` replicates from the corpus."""
-    raw = text.encode("utf-8") + b"\x00"
-    hdr = bytes([0x8A, 0x01, 0x10, 0x83, len(name)]) + name.encode("ascii")
-    style = b"\x9c\x02\xfb\x07\x85\x01\x08\x90\x00" + bytes(24)
-    return (pos or b"") + hdr + style + bytes([0x86, 0x01, 0x80, len(raw)]) + raw
+def _opju_text_object(name: str, text: str, pos: tuple[float, float] | None = None) -> bytes:
+    """A CPYUA Text object in Origin's grammar (``opju_text_builder``). Anchor 0 writes the
+    ``<tag> 01 80 <tlen>`` direct frame the routed scan reads; without a position the header is
+    left out (no unpacked record)."""
+    raw = text_object(name, text, *(pos or (0.0, 0.0)), anchor=0)
+    if pos is not None:
+        return raw
+    return raw[raw.index(bytes([0x8A, 0x01, 0x10, 0x83])) :]  # no header block
 
 
 def test_synthetic_opju_positioned_text_object_emits_mark() -> None:
     b = bytes(16) + _opju_text_object(
-        "Text", "Field applied in-plane\r\nT = 1.3 K", pos=_opju_pos_field(0.5, 0.25)
+        "Text", "Field applied in-plane\r\nT = 1.3 K", pos=(0.5, 0.25)
     )
     routed = routed_figure_text(b, 0, len(b), axes=(-6.0, 6.0, -0.05, 0.45))
     assert routed is not None
@@ -275,7 +278,7 @@ def test_synthetic_opju_text_without_position_field_is_text_only() -> None:
 
 
 def test_synthetic_opju_no_axes_yields_no_marks() -> None:
-    b = bytes(16) + _opju_text_object("Text", "A note", pos=_opju_pos_field(0.5, 0.5))
+    b = bytes(16) + _opju_text_object("Text", "A note", pos=(0.5, 0.5))
     routed = routed_figure_text(b, 0, len(b))
     assert routed is not None and routed.annotation_marks == []
 
@@ -353,23 +356,6 @@ def test_frac_to_data_log_axis_maps_in_log10_space() -> None:
     # non-positive bounds can't be log: degrade to linear, never crash
     _, y_lin = frac_to_data(0.0, 0.5, 0.0, 1.0, -5.0, 5.0, False, True)
     assert y_lin == pytest.approx(0.0)
-
-
-def test_opju_legend_position_tag_variant_85_1f_at_header_minus_33() -> None:
-    """Legend objects carry the same <fracA><fracB> payload under an `85 1f`
-    tag one byte further out (header-33) — verified against the legend COM
-    oracle on every .opju instance. The unverified `86 13` stays rejected."""
-    field = (
-        b"\x85\x1f"
-        + struct.pack("<d", 0.6024)
-        + struct.pack("<d", 0.0352)
-        + b"\x80\x00\x2f"
-        + b"\x80\x08"
-        + bytes(10)
-    )
-    hdr = b"\x8a\x01\x10\x83\x06Legend"
-    b = bytes(5) + field + hdr
-    assert opju_text_fractions(b, 5 + 33) == (0.6024, 0.0352)
 
 
 @pytest.mark.realdata
