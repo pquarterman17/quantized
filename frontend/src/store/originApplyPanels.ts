@@ -20,6 +20,7 @@ import type { OriginApplyLibs } from "./originApplyLibs";
 import { forwardDirection } from "../lib/originAxisDirection";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
+import { recordPageShown } from "../lib/originSamePage";
 import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
 
@@ -124,6 +125,7 @@ export function applySpatialPanels(
       [s.focusedWindowId]: { datasetId: s.activeId, composition, figureId: family[0].id },
     },
   });
+  recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
   return true;

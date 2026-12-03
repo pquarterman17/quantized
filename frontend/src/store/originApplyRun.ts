@@ -16,7 +16,8 @@
 
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
-import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch } from "../lib/originDataMarks";
+import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
+import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
   buildOverlayDataset,
@@ -40,7 +41,7 @@ import { originFigureWithSourceMappings } from "../lib/originSources";
 import { originDirection } from "../lib/originAxisDirection";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
 import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
-import type { Dataset } from "../lib/types";
+import type { Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
@@ -166,6 +167,16 @@ export function runOriginFigureApply(
   const allFigures = get().originFigures;
   const layerFamily = figureLayerFamily(entry, allFigures);
   const familyIds = new Set(layerFamily.map((member) => member.id));
+  // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
+  // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
+  const samePage = windowShowsPage(get(), familyIds);
+  const own = <T extends { id: string }>(cur: readonly T[], prefix: string, fresh: T[]): T[] => (samePage ? keepOwnObjects(cur, prefix, fresh) : fresh);
+  const marks = (f: OriginFigure) => samePage
+    ? originDataMarkPatch(get().shapes, f, entry.id)
+    : { // the user's lines and reference lines belong to the old view; a key is written only when there is something to clear
+        ...(get().shapes.length ? { shapes: originDataMarkShapes([], f, entry.id) } : originDataMarkPatch([], f, entry.id)),
+        ...(get().refLines.length ? { refLines: [] } : {}),
+      };
   const overlaySource = layerFamily[0]?.id ?? entry.id;
   const existing = get().datasets.find((d) =>
     familyIds.has(String((d.data.metadata ?? {}).origin_overlay_source ?? "")));
@@ -260,17 +271,18 @@ export function runOriginFigureApply(
         yAxisLabel: axisTitleLabel("y", main),
         // Pin the figure's decoded floating text; replace the page's own so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
-        annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
+        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
-        regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, [0, 1])),
-        ...originDataMarkPatch(get().shapes, main, entry.id), // the lower layer's own lines (its axes are the plot's)
+        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, [0, 1])),
+        ...marks(main), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         ...libs.originLegendState(main),
       });
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
-      get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
+      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
+  get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
   }
@@ -329,15 +341,16 @@ export function runOriginFigureApply(
         // Both layers' marks (lower first) — REPLACE, never stack. The upper
         // layer's marks are tagged axis:1 so they land on y2 (fix #3), not
         // the primary axis lower.figure's own marks stay on.
-        annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1])),
+        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1])),
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
-        regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
-        ...originDataMarkPatch(get().shapes, lower.figure, entry.id), // the lower layer's own lines
+        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
+        ...marks(lower.figure), // the lower layer's own lines
         ...libs.originLegendState(lower.figure),
       });
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
-      get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
+      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
+  get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
     // Either layer's curves didn't map to a channel — fall back below.
@@ -389,9 +402,9 @@ export function runOriginFigureApply(
     xAxisLabel: axisTitleLabel("x", fig), // a title Origin hides stays blank (F-330)
     yAxisLabel: axisTitleLabel("y", fig),
     // Pin the figure's decoded floating text; REPLACE, never stack.
-    annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
-    regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
-    ...originDataMarkPatch(get().shapes, fig, entry.id), // floating columns / vectors
+    annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
+    regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
+    ...marks(fig), // floating columns / vectors
     ...libs.originLegendState(fig),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
     // An all-histogram figure opens on the Stat Stage's histogram.
@@ -426,6 +439,7 @@ export function runOriginFigureApply(
     // The plot turns on its side (lib/uplotOrient): say what that switches off.
     toast(`${fig.name}: horizontal bars — pan, region and analysis tools and dragging lines, labels or shapes are off on this turned plot`, "info");
   }
+  recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
   get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
 }
 
