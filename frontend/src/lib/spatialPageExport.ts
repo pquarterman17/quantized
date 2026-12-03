@@ -311,6 +311,7 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.pageLabels?.length ? { page_labels: p.pageLabels.map(({ text, u, v }) => ({ text, u, v })) } : {}),
     });
   }
   const { rows, cols } = spatialGridSize(panels);

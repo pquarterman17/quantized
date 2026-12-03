@@ -24,6 +24,7 @@ import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./ori
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
+import { pageLabelsFor } from "./pageLabels";
 import { pageValidRects } from "./panelLayout";
 import type { Dataset, OriginFigure } from "./types";
 
@@ -314,6 +315,7 @@ export function resolveSpatialPanels(
 } | null {
   const all = resolveFigurePanels(family, datasets);
   if (!all) return null;
+  const allEntries = family;
   const { family: kept, resolved } = foldEmptyOverlays(family, all);
   family = kept;
   const groups = coincidentOverlayGroups(family);
@@ -339,6 +341,7 @@ export function resolveSpatialPanels(
     });
   }
   const page = family[0].figure.page ?? null;
+  const everyLayer = allEntries; // a folded overlay's labels still belong to its host panel
   const layout = computePanelLayout(
     reducedIndices.map((i) => family[i].figure.frame ?? null),
     page,
@@ -358,6 +361,7 @@ export function resolveSpatialPanels(
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
+      ...(labels(p, everyLayer).length ? { pageLabels: labels(p, everyLayer) } : {}),
     };
   });
   // Overlap is invalid for the tiled-frame clusterer but valid (and required)
@@ -376,6 +380,8 @@ export function resolveSpatialPanels(
   if (layoutKind === "ordinal" && panels.some((p) => p.emptyNote)) return null;
   return { panels, spatial: layout.spatial, layout: layoutKind, droppedOverlays };
 }
+
+const labels = (p: Pick<SpatialPanel, "sourceFigureIds">, entries: OriginFigureEntry[]) => pageLabelsFor(p.sourceFigureIds, entries);
 
 /** An EMPTY layer (`emptyNote`) drawn in the SAME frame as a layer that
  *  draws is an overlay of it (SOP_meas Graph14 L6 / Graph40 L5, L9: sideways

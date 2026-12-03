@@ -180,7 +180,7 @@ describe("a centred note (F-365), against the export's wire case", () => {
 
   it("is kept by the three places that read an annotation back", () => {
     const a: Annotation = { id: "n", x: 1, y: 2, text: "***", corner: "bc" };
-    expect(viewOverrides({ ...defaultPlotView(), annotations: [a] } as never).annotations?.[0].corner).toBe("bc");
+    expect(viewOverrides({ ...defaultPlotView(), annotations: [a] } as never)?.annotations?.[0]?.corner).toBe("bc");
     expect(sanitizeFigureOverrides({ annotations: [{ x: 1, y: 2, text: "*", corner: "tc" }] })?.annotations?.[0].corner).toBe("tc");
     expect(sanitizeAnnotations([{ ...a }])[0].corner).toBe("bc");
     expect(sanitizeAnnotations([{ ...a, corner: "tl" }])[0].corner).toBeUndefined();

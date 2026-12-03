@@ -1,0 +1,180 @@
+// Origin page labels on the real stage (F-368): the decoded figure family goes through the real resolver and the real
+// `MultiPanelStage`; a label sits at `pageLabelXY` of ITS panel's plot area (the box minus uPlot's axis bands) in every fit
+// mode and after a resize, and can be selected, moved, edited and deleted, each one undo step.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { spatialComposition } from "../../lib/composition";
+import { pageLabelXY } from "../../lib/pageLabels";
+import type { SpatialPanel } from "../../lib/multipanel";
+import { resolveSpatialPanels } from "../../lib/originSpatialPanels";
+import type { Dataset, OriginFigure } from "../../lib/types";
+import { useApp } from "../../store/useApp";
+import MultiPanelStage from "./MultiPanelStage";
+
+const { created, MockUPlot, BANDS } = vi.hoisted(() => {
+  // uPlot's axis bands (CSS px): left tick labels + title, top padding, right padding, bottom tick labels + title.
+  const BANDS = { l: 62, t: 9, r: 11, b: 48 };
+  const created: MockUPlot[] = [];
+  class MockUPlot {
+    static pxRatio = 1;
+    scales = { x: { min: 0, max: 1 } };
+    width: number;
+    height: number;
+    bbox = { left: 0, top: 0, width: 0, height: 0 };
+    constructor(public opts: { width: number; height: number }, public data: unknown[][]) {
+      this.width = opts.width;
+      this.height = opts.height;
+      this.measure();
+      created.push(this);
+    }
+    measure(): void {
+      this.bbox = { left: BANDS.l, top: BANDS.t, width: this.width - BANDS.l - BANDS.r, height: this.height - BANDS.t - BANDS.b };
+    }
+    destroy(): void {}
+    setSize(s: { width: number; height: number }): void {
+      this.width = s.width;
+      this.height = s.height;
+      this.measure();
+    }
+    setScale(): void {}
+  }
+  return { created, MockUPlot, BANDS };
+});
+vi.mock("uplot", () => ({ default: MockUPlot }));
+
+const here = dirname(fileURLToPath(import.meta.url));
+const FX = JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/strip_layout.json"), "utf-8")) as {
+  frames: { left: number; top: number; right: number; bottom: number }[];
+};
+const meta = { origin_book: "Book1", origin_column_names: ["B", "C"], x_column_name: "A" };
+const ds: Dataset = {
+  id: "d1", name: "Book1",
+  data: { time: [1, 2, 3], values: [[5, -25], [6, 15], [7, 35]], labels: ["B", "C"], units: ["", ""], metadata: meta },
+};
+const fig = (layer: number, over: Partial<OriginFigure>): OriginFigure =>
+  ({ name: "Graph4", layer, x_from: 0, x_to: 10, x_log: false, y_from: 0, y_to: 10, y_log: false, n_curves: 1, annotations: [], frame: FX.frames[layer - 1], ...over }) as OriginFigure;
+const BINS = { begin: -30, end: 80, width: 20, closed: "left", lastBin: "full", norm: "count" } as const;
+const family = [
+  { id: "f1", stem: "s", datasetId: "d1", siblingIds: ["d1"], figure: fig(1, { curves: [{ book: "Book1", x: "A", y: "B", style: "scatter" }] }) },
+  { id: "f2", stem: "s", datasetId: "d1", siblingIds: ["d1"], figure: fig(2, { x_from: -30, x_to: 90, y_from: 0, y_to: 3, curves: [{ book: "Book1", x: "", y: "C", plotType: "histogram" as const, histBins: BINS }] }) },
+];
+
+
+const px = (s: string) => Number.parseFloat(s);
+const notes = [{ text: "(a)", u: -0.12, v: -0.06 }, { text: "(b)", u: 0.5, v: -0.06 }];
+const labelled = family.map((e, i) => (i === 1 ? { ...e, figure: { ...e.figure, page_notes: notes } } : e));
+
+function plotRects(container: HTMLElement) {
+  return [...container.querySelectorAll<HTMLElement>(".qzk-spatial-panel")].map((d) => ({
+    left: px(d.style.left) + BANDS.l, top: px(d.style.top) + BANDS.t,
+    width: px(d.style.width) - BANDS.l - BANDS.r, height: px(d.style.height) - BANDS.t - BANDS.b,
+  }));
+}
+// PlotStage hands the stage the store's composition (`useEffectiveComposition`); so does this host
+function Host() {
+  return <MultiPanelStage composition={useApp((st) => st.composition)} />;
+}
+async function mount() {
+  const panels: SpatialPanel[] = resolveSpatialPanels(labelled, [ds])!.panels;
+  const comp = spatialComposition(panels);
+  useApp.setState({ datasets: [ds], activeId: "d1", originFigures: labelled as never, composition: comp });
+  const view = render(<Host />);
+  await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2));
+  await screen.findByLabelText("Page label (a)");
+  return view;
+}
+const at = (el: HTMLElement) => ({ left: px(el.style.left), top: px(el.style.top) });
+
+beforeEach(() => {
+  created.length = 0;
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  Object.assign(HTMLElement.prototype, { setPointerCapture: () => {}, releasePointerCapture: () => {} });
+  useApp.setState(useApp.getInitialState(), true);
+});
+afterEach(() => {
+  cleanup(); // unmount while ResizeObserver is still stubbed: the Host rebuilds on a store change
+  vi.unstubAllGlobals();
+});
+
+describe("a page label on the stage", () => {
+  it("resolves onto its own panel only, with the note's place in its figure entry", () => {
+    const panels = resolveSpatialPanels(labelled, [ds])!.panels;
+    expect(panels[0].pageLabels).toBeUndefined();
+    expect(panels[1].pageLabels?.map((l) => [l.figureId, l.index, l.text])).toEqual([["f2", 0, "(a)"], ["f2", 1, "(b)"]]);
+  });
+
+  it.each(["frames", "window", "page"] as const)("sits at the position function of its panel's plot area in fit mode %s", async (fit) => {
+    const { container } = await mount();
+    act(() => useApp.setState({ panelFit: fit }));
+    const labels = await screen.findAllByLabelText(/Page label/);
+    await waitFor(() => expect(created.length).toBeGreaterThan(0));
+    const frame = plotRects(container)[1];
+    labels.forEach((el, i) => {
+      const want = pageLabelXY(frame, notes[i]);
+      expect(at(el).left).toBeCloseTo(want.x, 6);
+      expect(at(el).top).toBeCloseTo(want.y, 6);
+    });
+    // above and left of the panel: outside its plot area, which is the point of the layer
+    expect(at(labels[0]).left).toBeLessThan(frame.left);
+    expect(at(labels[0]).top).toBeLessThan(frame.top);
+  });
+
+  it("is a child of the host (over the panels), not of any panel's canvas", async () => {
+    const { container } = await mount();
+    const el = await screen.findByLabelText("Page label (b)");
+    expect(el.closest(".qzk-page-text-layer")).not.toBeNull();
+    expect(el.closest(".qzk-spatial-panel")).toBeNull();
+    expect(container.querySelectorAll(".qzk-page-text-layer")).toHaveLength(1);
+  });
+
+  it("deletes with the Delete key, and undo brings it back", async () => {
+    await mount();
+    const el = await screen.findByLabelText("Page label (b)");
+    el.focus();
+    fireEvent.keyDown(el, { key: "Delete" });
+    await waitFor(() => expect(screen.queryByLabelText("Page label (b)")).toBeNull());
+    expect(useApp.getState().originFigures[1].figure.page_notes?.map((n) => n.text)).toEqual(["(a)"]);
+    expect(useApp.getState().datasets).toHaveLength(1); // the app's own Delete never ran
+    act(() => useApp.getState().undo());
+    expect(await screen.findByLabelText("Page label (b)")).toBeTruthy();
+  });
+
+  it("edits its text on a double click and Enter", async () => {
+    await mount();
+    fireEvent.doubleClick(await screen.findByLabelText("Page label (a)"));
+    const input = (await screen.findByLabelText("Page label text")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "(A)" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByLabelText("Page label (A)")).toBeTruthy();
+    expect(useApp.getState().originFigures[1].figure.page_notes?.[0].text).toBe("(A)");
+  });
+
+  it("moves with a drag, by the drag's share of its panel's frame, and a click that does not move changes nothing", async () => {
+    const { container } = await mount();
+    const frame = plotRects(container)[1];
+    const el = await screen.findByLabelText("Page label (a)");
+    fireEvent.pointerDown(el, { button: 0, clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(el, { clientX: 100 + frame.width / 4, clientY: 100 + frame.height / 2, pointerId: 1 });
+    fireEvent.pointerUp(el, { pointerId: 1 });
+    await waitFor(() => expect(useApp.getState().originFigures[1].figure.page_notes?.[0].u).toBeCloseTo(-0.12 + 0.25, 6));
+    expect(useApp.getState().originFigures[1].figure.page_notes?.[0].v).toBeCloseTo(-0.06 + 0.5, 6);
+    const b = await screen.findByLabelText("Page label (b)");
+    fireEvent.pointerDown(b, { button: 0, clientX: 5, clientY: 5, pointerId: 1 });
+    fireEvent.pointerUp(b, { pointerId: 1 });
+    expect(useApp.getState().originFigures[1].figure.page_notes?.[1]).toEqual(notes[1]);
+  });
+
+  it("a page without labels mounts no layer content", async () => {
+    const panels = resolveSpatialPanels(family, [ds])!.panels;
+    const comp = spatialComposition(panels);
+    useApp.setState({ datasets: [ds], activeId: "d1", composition: comp });
+    const { container } = render(<MultiPanelStage composition={comp} />);
+    await waitFor(() => expect(created.length).toBe(2));
+    expect(container.querySelector("[data-page-label]")).toBeNull();
+  });
+});

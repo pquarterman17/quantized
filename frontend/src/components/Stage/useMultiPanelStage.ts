@@ -58,7 +58,8 @@ import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
 import { clampBoxDragToPanel } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
-import type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
+import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal } from "./useMultiPanelStageTypes";
+import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
 
 export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
@@ -121,6 +122,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
   const [spatialPayloads, setSpatialPayloads] = useState<(SpatialFetch | null)[]>([]);
   const [readout, setReadout] = useState<Readout | null>(null);
   const [spatialLegends, setSpatialLegends] = useState<SpatialLegendPortal[]>([]);
+  const [pageText, setPageText] = useState<PageTextTarget | null>(null);
 
   // Spatial panels whose dataset still exists (a removed dataset degrades to
   // dropping that one cell, never a crash).
@@ -212,6 +214,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       if (spatialPayloads.length !== panels.length || spatialPayloads.some((p) => !p)) {
         destroyAll();
         setSpatialLegends((prev) => (prev.length === 0 ? prev : []));
+        setPageText(null);
         return;
       }
       const w = host.clientWidth || 600;
@@ -222,6 +225,13 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];
+      let textLayer: HTMLDivElement | null = null;
+      // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
+      const place = (width: number, height: number) => {
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg);
+        if (frames && textLayer) publishPageFrames(setPageText, textLayer, frames);
+        return !!frames;
+      };
       let plan: BandPlan | null = null;
       const baseInfo: ReturnType<typeof panelBandInfo>[] = []; // each panel's bands at scale 1 (the first build)
       // (Re)build every panel in a `width` x `height` host under band plan `next` (null = the default bands).
@@ -232,6 +242,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         destroyAll();
         host.replaceChildren();
         divs = [];
+        textLayer = newPageTextLayer(host);
         plan = next;
         const colW = columnWidths(grid.cols, width, GRID_GAP);
         const rowGaps = rowBoundaryGaps(panels, grid.rows, GRID_GAP);
@@ -268,7 +279,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           }
         });
         setSpatialLegends(legends);
-        placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg); // a frame is the PLOT area, axes outside it
+        place(width, height);
       };
       build(null, w, h);
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
@@ -290,7 +301,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         const rh = rowHeights(grid.rows, height, rg);
         const cl = cumulativeOffsets(cw, GRID_GAP);
         const rt = cumulativeOffsets(rh, rg);
-        if (placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg)) return;
+        if (place(width, height)) return;
         panels.forEach((p, idx) => {
           const div = divs[idx];
           const u = plotsRef.current[idx];
@@ -308,6 +319,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     }
 
     setSpatialLegends((prev) => (prev.length === 0 ? prev : []));
+    setPageText(null);
 
     if (breakMode) {
       const bPanels = breakPanels ?? [];
@@ -454,5 +466,5 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
 
   const hostStyle = panelHostStyle({ spatial, breakMode, facet }, facetGrid, GRID_GAP);
 
-  return { hostRef, hostStyle, readout, tool, spatialLegends };
+  return { hostRef, hostStyle, readout, tool, spatialLegends, pageText };
 }

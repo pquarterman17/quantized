@@ -142,6 +142,9 @@ export interface SpatialPanel {
    *  — the letterbox aspect for "page" fit when the window has no `pageSetup`
    *  override yet. */
   pageAspect?: number;
+  /** Origin page labels pinned to this panel (`lib/pageLabels`): drawn by the stage's page text layer and sent to the page
+   *  export. Absent = none. */
+  pageLabels?: import("./pageLabels").PageLabel[];
 }
 
 /** The channels a spatial panel actually plots: its `yKeys` minus any
