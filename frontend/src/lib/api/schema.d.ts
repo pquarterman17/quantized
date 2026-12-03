@@ -14904,6 +14904,10 @@ export interface components {
         };
         /** PageLabelSpec */
         PageLabelSpec: {
+            /** Color */
+            color?: string | null;
+            /** Pt */
+            pt?: number | null;
             /** Text */
             text: string;
             /** U */

@@ -320,8 +320,7 @@ def render_figure_page(
                 if spec is not None and spec.rowspan.stop < rows:
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
-        if f is None:  # an Origin page at Origin's sizes needs no band scale
-            fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw if a gap is small
+        fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
@@ -411,7 +410,10 @@ def _build_page_figure(
             draw_panel(fig, ax, p, st, f)
             if inset:
                 fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
-            fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f)
+            if f is None:
+                fpp.polish_page_axes(ax, p, bands, idx, w, h)
+            else:  # Origin's sizes times the page scale (figure_page_scale)
+                fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f)
         else:
             assert gs is not None
             ax = fig.add_subplot(

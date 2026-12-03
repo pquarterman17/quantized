@@ -22,6 +22,12 @@ labels have no decoded size and take the axis title's (``TICK_RATIO``: stated, n
 tick, symbol-edge and grid widths and lengths have no decoded size either: they keep the preset's
 proportion to the tick-label text, so they follow it.
 
+The band scale of a framed page (``figure_page_bands``) stays in force for TEXT only: Origin's face
+(Times, Arial) is narrower than ours (DejaVu), so a tick label and a title that fit Origin's gap can
+overprint here, and then the texts of the page shrink together by the least scale at which they
+do not (never under the band floor; then tick labels and titles drop, as on every framed page).
+Markers are exempt: their size is Origin's, not a function of the frame's size.
+
 Nothing here changes a figure that does not come from Origin: without ``origin_page`` the page is
 drawn as it always was.
 
@@ -35,6 +41,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from quantized.calc.figure_page_bands import ellipsize
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
@@ -238,8 +245,6 @@ def fit_titles(fig: Any, ax: Any) -> None:
     ``clipAxisTitle`` does, ``figure_page_bands.ellipsize``). Origin's own titles fit its page by
     construction; a title the importer derived from the column names (the page states none) can be
     longer than the frame and would run off the page. Plain text only: a ``$...$`` title is left."""
-    from quantized.calc.figure_page_bands import ellipsize
-
     renderer = fig.canvas.get_renderer()
     box = ax.get_window_extent(renderer)
     for axis, length, vertical in ((ax.xaxis, box.width, False), (ax.yaxis, box.height, True)):

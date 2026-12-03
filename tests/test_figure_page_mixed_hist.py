@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from quantized.calc import figure_page
+from quantized.calc import figure_page_panel
 from quantized.calc.figure_page import PagePanel, render_figure_page
 
 W = json.loads(
@@ -57,14 +57,14 @@ def test_inset_bars_without_a_title_parent_title_kept_and_a_step_line_drawn_as_s
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     axes: list[Any] = []
-    real = figure_page.draw_series_axes
+    real = figure_page_panel.draw_series_axes
 
     def spy(*a: Any, **kw: Any) -> Any:
         out = real(*a, **kw)
         axes.append(a[1] if len(a) > 1 else kw["ax"])
         return out
 
-    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    monkeypatch.setattr(figure_page_panel, "draw_series_axes", spy)
     assert render_figure_page(_panels(), rows=1, cols=2, fmt="svg").startswith(b"<?xml")
     parent, step, inset = axes[-3:]  # placement order; a page redrawn at the band scale draws twice
     assert parent.get_xlabel() == W["parent"]["x_title"]

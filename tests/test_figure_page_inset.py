@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from quantized.calc import figure_page
+from quantized.calc import figure_page_panel
 from quantized.calc.figure_page import PagePanel, render_figure_page
 from quantized.calc.figure_page_layout import rect_inside
 
@@ -48,14 +48,14 @@ def test_the_inset_is_drawn_above_its_parent_at_its_own_rect(
     order: tuple[int, int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: list[Any] = []
-    real = figure_page.draw_series_axes
+    real = figure_page_panel.draw_series_axes
 
     def spy(*a: Any, **kw: Any) -> Any:
         out = real(*a, **kw)
         seen.append(a[1] if len(a) > 1 else kw["ax"])
         return out
 
-    monkeypatch.setattr(figure_page, "draw_series_axes", spy)
+    monkeypatch.setattr(figure_page_panel, "draw_series_axes", spy)
     svg = render_figure_page(_panels(order), rows=1, cols=1, fmt="svg")
     assert svg.startswith(b"<?xml")
     scatter_ax, inset_ax = seen  # placement order: parent first whatever the request order

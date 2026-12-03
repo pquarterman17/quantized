@@ -150,19 +150,17 @@ def polish_page_axes(
     """One free-placement panel after it is drawn: its shared x axis hidden, the band scale, the
     legend scaled with the page and the curves' markers, then the touching tick labels thinned
     (last, so they are judged at the size they are drawn). ``origin_f`` (the page scale of an
-    Origin page) skips the band and marker scale: a page drawn at Origin's sizes times the page
-    scale needs neither."""
+    Origin page) keeps the markers' size: a page drawn at Origin's sizes times the page scale
+    shrinks its TEXT by the band scale only where two texts would overprint (``figure_page_scale``
+    states why: Origin's face is narrower than ours)."""
     if getattr(panel, "hide_x", False):
         hide_shared_x(ax)
-    if origin_f is not None:  # Origin's sizes times the page scale: no band scale
-        thin_tick_labels(ax)
-        labels = getattr(panel, "page_labels", None)
-        draw_page_labels(ax.figure, ax, panel.page_rect, labels, origin_f)
-        return
-    fpb.scale_page_axes(ax, plan, idx, panel.page_rect, w_in, h_in)
+    origin = origin_f is not None  # Origin's sizes times the page scale: markers keep their size
+    fpb.scale_page_axes(ax, plan, idx, panel.page_rect, w_in, h_in, markers=not origin)
     r = panel.page_rect
     px = _PX_PER_IN
     s = min(plan.scale, 1.0) if plan is not None else 1.0
-    scale_legend(ax, s, fpb.marker_scale(r[2] * w_in * px, r[3] * h_in * px) * s)
+    marker = 1.0 if origin else fpb.marker_scale(r[2] * w_in * px, r[3] * h_in * px) * s
+    scale_legend(ax, s, marker)
     thin_tick_labels(ax)
-    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None))
+    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f)
