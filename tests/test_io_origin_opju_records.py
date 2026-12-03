@@ -93,9 +93,7 @@ def test_lz4_block_literals_matches_and_overlap() -> None:
 def test_find_headers_reads_fields_and_the_whole_run_length_coded_name() -> None:
     # "runQ444z_A" (invented) holds a run of three '4' — the header codes it as a
     # fill run, so the name's tail ("z_A") is its own length-prefixed literal.
-    blob = project(
-        _tn("runQ444z_A", run_num(4, seg_fpc([1.5, 2.5, 4.0, 8.5])), total=4, used=4)
-    )
+    blob = project(_tn("runQ444z_A", run_num(4, seg_fpc([1.5, 2.5, 4.0, 8.5])), total=4, used=4))
     (h,) = find_headers(blob)
     assert (h.name, h.total_rows, h.used_rows, h.value_size) == ("runQ444z_A", 4, 4, 10)
     assert h.is_column and not h.unsigned
@@ -697,3 +695,27 @@ def test_tail_start_is_memoized_per_file_without_changing_its_answer() -> None:
     for i in range(3 * opju_codec._TAIL_START_MEMO_MAX):
         opju_codec.tail_start(blob + bytes([i]))
     assert len(opju_codec._TAIL_START_MEMO) <= opju_codec._TAIL_START_MEMO_MAX
+
+
+@pytest.mark.parametrize("width", [11, 13, 22, 40])
+def test_a_wide_text_numeric_column_reads_like_the_width_10_one(width: int) -> None:
+    """The header's element width grows with the longest string (width = longest + 3: "6:02:06 PM"
+    gives 13, "Excessive Additives" 22), so a column of longer texts was filed as a report column
+    and nothing read it (F-512). The record is the same cell stream."""
+    attach, refs = heap(["6:02:06 PM", "Excessive Additives"])
+    cells = (
+        cell_text(refs["6:02:06 PM"]) + cell_num(5.5) + cell_text(refs["Excessive Additives"])
+    ) + CELLS_END
+    blob = project(
+        dataset("Book2_B", cells, kind=TN, total=3, used=3, size=width, mode=4, attach=attach)
+    )
+    rec = _one(blob, "Book2_B")
+    assert rec.decoded and rec.form == "text_numeric"
+    assert rec.text == ["6:02:06 PM", "", "Excessive Additives"]
+    assert rec.values is not None and rec.values[1] == 5.5
+
+
+def test_a_wide_column_with_no_cells_stays_a_report_column() -> None:
+    """Empty (used 0) wide columns are report-sheet columns (``opju_reports``): not touched."""
+    blob = project(dataset("Book2_B", b"\x00" * 6 + CELLS_END, kind=TN, total=1, used=0, size=27))
+    assert _one(blob, "Book2_B").form == "report"

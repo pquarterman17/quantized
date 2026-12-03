@@ -18,6 +18,7 @@ NUL-terminated text.
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ import pytest
 from quantized.io.origin_project.opju import _bind_by_record
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_column_fixed import record_name, record_prefix
+from quantized.io.origin_project.opju_label_place import parse_label_record, structural_label
 from quantized.io.origin_project.windows_opju import _find_label, opju_window_metadata
 from test_io_origin_figures_opju import _opju_page_header
 from test_io_origin_opju_numeric_columns import _MAGIC, _numeric_record
@@ -199,3 +201,152 @@ def test_mott_schottky_frequency_comments_are_a_progression(corpus_dir: Path) ->
     first = int(book.columns["D"].comment)
     want = {c: str(first + 500 * k) for k, c in enumerate("DFHJLN")}
     assert {c: book.columns[c].comment for c in "DFHJLN"} == want
+
+
+# -- the fixed place after a column's property block (F-510) ---------------------------------------
+
+
+def _block(col_id: int = 3, size: int = 519) -> bytes:
+    """A column property block ``80 <clen> <tokens>``: ``10 00 00 00 <id> ...``, zeros elsewhere."""
+    raw = bytearray(size)
+    raw[0] = 0x10
+    raw[4:6] = col_id.to_bytes(2, "little")
+    raw[17], raw[18], raw[37], raw[38] = 3, ord("B"), 0x21, 0x61  # designation, name, marker
+    tokens = pack(bytes(raw))
+    assert rle_expand(tokens, 0, len(tokens)) == bytes(raw)
+    assert tokens[0] == 0x01 and len(tokens) < 0x80
+    return bytes([0x80, len(tokens)]) + tokens
+
+
+_FORMS = {
+    "after 00": lambda rec: b"\x00" + rec,
+    "after 01 00 0a": lambda rec: b"\x01\x00\x0a" + rec,
+    "after a skip token": lambda rec: b"\x9a\x01\x00\x0a" + rec,
+}
+
+
+@pytest.mark.parametrize("form", list(_FORMS))
+@pytest.mark.parametrize(
+    "text",
+    [
+        "25-0",  # a bare long name that starts with a digit
+        "2",
+        "\\g(m)A",  # Origin's own escapes carry a backslash
+        "Current\r\n\\g(m)A\r\n0",
+        "LED 2700 K This work",
+        "a<b>c",
+    ],
+)
+def test_the_label_at_the_fixed_place_is_read_whole(form: str, text: str) -> None:
+    blob = b"\x00" * 16 + _block() + _FORMS[form](packed_label(text)) + b"\x00" * 64
+    start = blob.index(b"\x80", 16) + 3  # inside the block
+    assert _find_label(blob, start, len(blob)) == text
+
+
+def test_an_empty_label_at_the_fixed_place_is_no_label_not_a_cue_to_search() -> None:
+    """`02 01 00` is the empty label. The scan used to go on into whatever followed and could
+    return a fragment of a storage blob as the column's name."""
+    blob = (
+        b"\x00" * 16
+        + _block()
+        + b"\x01\x00\x0a"
+        + packed_label("")
+        + packed_label("Blob")
+        + b"\x00" * 9
+    )
+    start = blob.index(b"\x80", 16) + 3
+    assert _find_label(blob, start, len(blob)) is None
+
+
+def test_the_older_515_byte_block_is_found_too() -> None:
+    blob = b"\x00" * 16 + _block(size=515) + b"\x00" + packed_label("10") + b"\x00" * 64
+    assert _find_label(blob, blob.index(b"\x80", 16) + 3, len(blob)) == "10"
+
+
+def test_without_a_property_block_the_scan_keeps_its_old_rules() -> None:
+    """No block, no fixed place: a bare name that starts with a digit is still refused there."""
+    blob = b"\x00" * 16 + b"\x00" + packed_label("25-0") + b"\x00" * 64
+    assert _find_label(blob, 0, len(blob)) is None
+
+
+@pytest.mark.realdata
+def test_every_com_read_back_label_is_imported_equal() -> None:
+    """Origin's own long name, unit and comment of every column of every project with a COM
+    read-back (``specimens/ground_truth/*/index.json``): none differs, none is missing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "plot_corpus"))
+    import label_judge
+
+    from origin_corpus import origin_corpus_dir
+
+    corpus_dir = origin_corpus_dir()
+    gt = corpus_dir / "specimens" / "ground_truth"
+    if not gt.is_dir():
+        pytest.skip("no COM read-back folder")
+    judged = 0
+    for index_json in sorted(gt.glob("*/index.json")):
+        stem = index_json.parent.name
+        project = next(
+            (
+                p
+                for d in (corpus_dir, corpus_dir / "specimens")
+                if (p := d / f"{stem}.opju").is_file()
+            ),
+            None,
+        )
+        if project is None:
+            continue
+        counts, bad = label_judge.judge_stem(project, index_json)
+        judged += sum(n for (_k, v), n in counts.items() if v == "equal")
+        assert not bad, bad[:5]
+    assert judged > 0
+
+
+def test_a_block_that_names_another_column_gives_no_label() -> None:
+    """The positional reader can land in another column's block: the label there is not this
+    column's (the block names ``B``)."""
+    blob = b"\x00" * 16 + _block() + b"\x00" + packed_label("belongs to B") + b"\x00" * 64
+    inside = blob.index(b"\x80", 16) + 3
+    assert structural_label(blob, inside, "B") == "belongs to B"
+    assert structural_label(blob, inside, "Z") == ""
+    assert structural_label(blob, inside) == "belongs to B"
+
+
+def test_a_label_after_a_storage_blob_is_found() -> None:
+    """``<n> 01 0b SYSTEM ..`` (a blob of n bytes), ``0a``, then the record."""
+    blob_body = b"\x01\x0bSYSTEM" + b"\x03\x00\x58\x01\x98\x02\x03"
+    rec = packed_label("Independent Variable")
+    blob = (
+        b"\x00" * 16 + _block() + bytes([len(blob_body)]) + blob_body + b"\x0a" + rec + b"\x00" * 9
+    )
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == "Independent Variable"
+
+
+def test_no_label_record_at_all_is_an_empty_label() -> None:
+    blob = b"\x00" * 16 + _block() + b"\x00\x00\x00" + b"\x80\x31" + b"\x00" * 40
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == ""
+
+
+@pytest.mark.realdata
+def test_a_link_table_book_takes_no_label_from_the_next_book() -> None:
+    """``Table56`` / ``Table63`` of the Meyer-Jackson project hold only ``cell://`` links: Origin
+    (COM, ``column_oracle``) lists column A with no long name; the positional reader used to hand
+    them the label of another book's column A."""
+    from origin_corpus import origin_corpus_dir
+    from quantized.io.origin_project.opju import parse_opju
+
+    found = sorted(origin_corpus_dir().rglob("Figure 3 and 4 amplitude - rise time data.opju"))
+    if not found:
+        pytest.skip("project not present")
+    meta = parse_opju(found[0]).books_meta
+    for book in ("Table56", "Table63"):
+        if book in meta:
+            assert all(not c.long_name for c in meta[book].columns.values()), book
+
+
+def test_empty_fields_under_the_same_length_are_not_part_of_the_label() -> None:
+    """``0c 0b Leff CR LF mm 00 0a 00``: the length covers the NUL and the next (empty) field."""
+    rec = bytes([0x0C, 0x0B]) + b"Leff\r\nmm\x00\x0a\x00"
+    blob = b"\x00" * 16 + _block() + b"\x01\x00\x0a" + rec + b"\x00" * 9
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == "Leff\r\nmm"
+    stray = bytes([0x0C, 0x0B]) + b"Leff\x00mm\x00\x0a\x00 "
+    assert parse_label_record(b"\x00" + stray[:-1] + b"\x00", 1) is None

@@ -277,3 +277,63 @@ def test_gate_origin_runs_the_plot_type_ratchet_when_specimens_exist(
     monkeypatch.setattr(gate, "_plot_corpus_present", lambda: False)
     assert gate.main(["--origin"]) == 0
     assert ran == []
+
+
+# -- origin_session: a run killed between the dispatch and the PID record ------
+
+
+def _fake_origin(monkeypatch: pytest.MonkeyPatch, running: dict[int, tuple[int, str]]) -> list[int]:
+    """Origin processes ``{pid: (created, command line)}``; returns the PIDs ``kill_owned`` hit."""
+    killed: list[int] = []
+    monkeypatch.setattr(origin_session, "origin_pids", lambda: set(running))
+    monkeypatch.setattr(origin_session, "process_created", lambda pid: running[pid][0])
+    monkeypatch.setattr(origin_session, "command_line", lambda pid: running[pid][1])
+    monkeypatch.setattr(origin_session, "kill_owned", lambda o: killed.append(o.pid) or True)
+    return killed
+
+
+def test_intent_json_round_trip() -> None:
+    intent = origin_session.Intent((3, 1), 99)
+    assert origin_session.Intent.from_json(intent.to_json()) == intent
+    assert origin_session.OwnedProcess.from_json(intent.to_json()) is None
+    assert origin_session.Intent.from_json("nonsense") is None
+
+
+def test_kill_stale_finds_the_one_new_embedding_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    side = tmp_path / "origin.pid"
+    side.write_text(origin_session.Intent((10,), 1000).to_json(), encoding="utf-8")
+    killed = _fake_origin(
+        monkeypatch, {10: (500, "Origin64.exe"), 20: (1500, "Origin64.exe -Embedding")}
+    )
+    assert origin_session.kill_stale(side)
+    assert killed == [20]  # not 10: it ran before the dispatch
+    assert not side.exists()
+
+
+def test_kill_stale_never_guesses_between_two(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    side = tmp_path / "origin.pid"
+    side.write_text(origin_session.Intent((), 1000).to_json(), encoding="utf-8")
+    killed = _fake_origin(
+        monkeypatch,
+        {20: (1500, "Origin64.exe -Embedding"), 21: (1600, "Origin64.exe -Embedding")},
+    )
+    assert not origin_session.kill_stale(side)
+    assert killed == [] and side.exists()  # kept: assert_no_origin then refuses to start
+
+
+def test_kill_stale_ignores_a_window_started_by_the_owner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new Origin WITHOUT ``-Embedding`` (the owner double-clicked it) or created before the
+    intent is not ours."""
+    side = tmp_path / "origin.pid"
+    side.write_text(origin_session.Intent((), 1000).to_json(), encoding="utf-8")
+    killed = _fake_origin(
+        monkeypatch, {30: (1500, "Origin64.exe"), 31: (900, "Origin64.exe -Embedding")}
+    )
+    assert not origin_session.kill_stale(side)
+    assert killed == []

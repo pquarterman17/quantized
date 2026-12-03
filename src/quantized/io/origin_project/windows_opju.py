@@ -65,8 +65,9 @@ import re
 from collections.abc import Mapping, Sequence
 
 from quantized.io.origin_project.opju_anchor_index import AnchorSearcher
-from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_codec import tail_start
+from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_label_place import parse_label_record, structural_label
 from quantized.io.origin_project.opju_marker_designations import marker_designations
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
@@ -121,7 +122,6 @@ _KNOWN_TOKENS = (
     b"History",
     b"PConst",
 )
-_MAX_LABEL = 1 << 16  # the longest unpacked label read (a label is <= 4096 packed bytes)
 _MAX_GAP = 600  # max byte spacing between one column-property record and the next
 
 
@@ -241,41 +241,6 @@ def _gap_text_span(b: bytes, start: int, end: int) -> int:
     return best
 
 
-def _parse_label_record(b: bytes, p: int) -> bytes | None:
-    """One label record at ``p``: ``<LEB128 length><tokens>``, the ``length``
-    bytes being a run-length packed block (``opju_blocks.rle_expand``) whose
-    UNPACKED bytes are ``<text><NUL>``.
-
-    The label is read from its unpacked bytes. The tokens are not all
-    literals: three equal characters in a row ("2000", "III", "...", the
-    ``0`` of "mu = -0.000000") pack as ``c0|k <fill>``, which a reader that
-    walks literal chunks only never matches, so that column lost its whole
-    label (``Mott_Schottky`` columns F, J and N: 2000, 3000 and 4000 Hz).
-    A literal chunk is at most 127 bytes, so a >127-byte label has a 2-byte
-    varint length and 127-byte chunks (``long_comment.opju``: ``e8 05`` =
-    744, chunks 127×5 + 103, text 737); the unpacker reads both.
-
-    A zero-run token puts a NUL INSIDE the text, which no label holds (the
-    ``_decode_cell_text`` control-character rule then rejects the record)."""
-    length = b[p]
-    off = 1
-    if length & 0x80:  # LEB128 continuation bit -> 2-byte varint
-        if p + 2 > len(b):
-            return None
-        length = (length & 0x7F) | (b[p + 1] << 7)
-        off = 2
-        if length <= 0x7F or length > 4096:  # a real 2-byte varint is >127
-            return None
-    elif length < 2:
-        return None
-    if p + off + length > len(b):
-        return None
-    data = rle_expand(b, p + off, length, _MAX_LABEL)
-    if not data or data[-1] != 0:
-        return None
-    return data[:-1]
-
-
 def label_rows(label: str | None) -> tuple[str, str, str]:
     """``(long name, unit, comment)`` of an unpacked label. The comment is every row from the
     third on, joined with a newline: Origin's Comments cell is multi-line, and the ``.opj`` reader
@@ -285,17 +250,20 @@ def label_rows(label: str | None) -> tuple[str, str, str]:
     return rows[0], rows[1], "\n".join(rows[2:]).rstrip("\n")
 
 
-def _find_label(b: bytes, start: int, end: int) -> str | None:
+def _find_label(b: bytes, start: int, end: int, name: str | None = None) -> str | None:
     """First label-shaped record in ``[start, end)``.
 
     Prefers a ``\\r\\n``-split multi-row label (long_name/unit/comment); falls
     back to a single-row (long-name-only) record when no multi-row match
     exists in range.
     """
+    placed = structural_label(b, start, name)
+    if placed is not None:  # the record is at its fixed place after the property block
+        return placed or None
     multi = single = None
     limit = min(end, len(b) - 2)
     for p in range(start, limit):
-        text = _parse_label_record(b, p)
+        text = parse_label_record(b, p)
         if text is None or not text:
             continue
         if any(marker in text for marker in _JUNK_MARKERS):
@@ -311,6 +279,18 @@ def _find_label(b: bytes, start: int, end: int) -> str | None:
                 continue
             single = decoded
     return multi if multi is not None else single
+
+
+def _span_end(pages: Sequence[tuple[int, str]], book: str, anchor: int) -> int | None:
+    """Where the window of ``book`` (the sheet key's base) that holds ``anchor`` ends: the next
+    page header. ``None`` when no page of that name holds it (then nothing is restricted)."""
+    base = book.partition("@")[0]
+    for i, (off, name) in enumerate(pages):
+        if name == base and off <= anchor < (
+            pages[i + 1][0] if i + 1 < len(pages) else len(pages) + anchor + 1
+        ):
+            return pages[i + 1][0] if i + 1 < len(pages) else None
+    return None
 
 
 def opju_window_metadata(
@@ -338,6 +318,7 @@ def opju_window_metadata(
         for m in re.finditer(re.escape(mark), b)
         if m.start() >= start
     )
+    pages = opju_pages(b)
     filename_hits = _FilenameHits(_filename_anchors(b, start))
     filename_hits.searcher = AnchorSearcher(b, start)
     books: dict[str, BookMeta] = {}
@@ -359,6 +340,11 @@ def opju_window_metadata(
         if anchored is None:
             continue
         anchor, raw_filename = anchored
+        # A column's label is only the book's own when its marker lies in the book's window: a
+        # book with no marker of its own (a link table) would take the next book's (its column A got
+        # another book's label once a digit-first label could be read, F-510). The run and the
+        # designations stay as they were.
+        end_of_window = _span_end(pages, book, anchor)
         candidates = [t for t in markers if t[0] > anchor]
         x_positions = [i for i, t in enumerate(candidates) if t[1] == "X"]
         letter_map: dict[str, tuple[int, str]] | None = None
@@ -402,7 +388,8 @@ def opju_window_metadata(
             pos, desig = letter_map[col]
             ordinal = run.index(letter_map[col])
             next_pos = run[ordinal + 1][0] if ordinal + 1 < len(run) else pos + 3000
-            label = _find_label(b, pos + 2, min(next_pos, pos + 3000))
+            outside = end_of_window is not None and pos >= end_of_window
+            label = None if outside else _find_label(b, pos + 2, min(next_pos, pos + 3000), col)
             columns[col] = ColumnMeta(col, desig, *label_rows(label))
         books[book] = BookMeta(book, long_name, columns)
     return books
