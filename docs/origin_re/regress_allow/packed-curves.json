@@ -31,7 +31,7 @@
    "reason": "The six histogram plots of SOP_meas Graph32 layer 2 are drawn (see curve_gained): their old omissions (stat_layer_in_multi_layer_page, x_not_a_column) came from records the old grammar misread."
   }
  ],
- "Hc2 data.opju": [
+ "owner:Hc2 data.opju": [
   {
    "kind": "omission_added",
    "contains": "x_token_differs",
@@ -43,7 +43,7 @@
    "reason": "The same 14 omissions as the added ones, with the old, luck-read X = F in the note (F-580, F-583)."
   }
  ],
- "specimens/converted/Hc2 data.opju": [
+ "owner:specimens/converted/Hc2 data.opju": [
   {
    "kind": "omission_added",
    "contains": "x_token_differs",
