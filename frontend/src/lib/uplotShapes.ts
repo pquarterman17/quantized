@@ -39,7 +39,7 @@ import {
 import type { Shape } from "./types";
 import { armOf, defaultMeasureWidth, drawMeasureShape, isMeasureKind } from "./uplotMeasureShapes";
 import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
-import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx } from "./annotationGeometry";
+import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
 
 /** Default whole-shape opacity (fill AND stroke, ONE knob — MAIN #27) when
  *  the shape carries no explicit override: 1 for line/arrow (a mark should
@@ -101,6 +101,7 @@ export function shapeLayout(
     const p2 = pageViewPx(u, pageXYToCanvasPx({ x: shape.x2, y: shape.y2 }, canvasW, canvasH));
     return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
   }
+  if (shapeOffLog(u, shape)) return null; // a zero or negative value on a log axis has no place (F-505)
   return {
     x1: u.valToPos(shape.x1, "x", true),
     y1: u.valToPos(shape.y1, "y", true),

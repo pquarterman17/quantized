@@ -12,7 +12,7 @@ import { canvasToView } from "./uplotTurnView";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich, type RichFont } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
-import type { Annotation } from "./types";
+import type { Annotation, Shape } from "./types";
 
 /** The leading `<n>px` in a CSS font shorthand (uplotOpts always builds one,
  *  e.g. `"11px monospace"`), or 11 when it can't be parsed — used to estimate
@@ -99,6 +99,22 @@ export function pageViewPx(u: Pick<uPlot, "bbox"> & Partial<Pick<uPlot, "scales"
 export function overCssToData(u: Pick<uPlot, "posToVal"> & Partial<Pick<uPlot, "scales">>, css: { x: number; y: number }, yKey = "y"): { x: number; y: number } {
   const turned = u.scales?.x?.ori === 1;
   return { x: u.posToVal(turned ? css.y : css.x, "x"), y: u.posToVal(turned ? css.x : css.y, yKey) };
+}
+
+/** A data-anchored value that has no place on a LOG axis: zero or negative. uPlot clamps such a value to the axis edge, which
+ *  stacked every note and line of an Origin page on the frame (XPS `Br_3d`, log Y); the object is not drawn instead (and is back
+ *  when the scale goes back). A value merely outside the view keeps its place, off the plot, as on a linear axis. */
+export function offLogScale(u: Partial<Pick<uPlot, "scales">>, key: string, v: number): boolean {
+  return u.scales?.[key]?.distr === 3 && !(v > 0);
+}
+
+/** Whether any data-anchored point of a shape is off a log axis (`offLogScale`). */
+export function shapeOffLog(
+  u: Partial<Pick<uPlot, "scales">>,
+  s: Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">,
+): boolean {
+  const ys: [number, number | undefined][] = [[s.y1, s.x1], [s.y2, s.x2], [s.y3 ?? 1, s.x3]];
+  return ys.some(([y, x]) => offLogScale(u, "y", y) || (x !== undefined && offLogScale(u, "x", x)));
 }
 
 /** Clamp a page-anchor fraction so its CANVAS pixel stays `pad` px inside the
@@ -210,6 +226,7 @@ export function annotationLayout(
   // through valToPos exactly as before this field existed.
   const hasY2 = u.scales.y2 != null;
   const yScale = a.axis === 1 && hasY2 ? "y2" : "y";
+  if (a.anchor !== "page" && (offLogScale(u, "x", a.x) || offLogScale(u, yScale, a.y))) return null;
   // A page anchor stays where it is on the page when the plot turns: `u` is the upright view then, so the canvas pixel goes through it.
   const { x: px, y: py } =
     a.anchor === "page"
