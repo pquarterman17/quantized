@@ -223,7 +223,7 @@ body {
 .qzk-library-filter-empty button { border: 0; background: none; color: var(--accent); font: inherit; cursor: default; }
 /* PR D/E: textual controls remain recognizable at the Library's 160 px
    minimum width; Tiles opens the wide main-workspace browser. */
-.qzk-lib-view-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
+.qzk-lib-view-switch { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
 .qzk-lib-view-option { min-width: 0; padding: 4px 3px; border: 0; border-right: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-dim); font-size: var(--type-nano); cursor: default; }
 .qzk-lib-view-option:last-child { border-right: 0; }
 .qzk-lib-view-option:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
@@ -260,7 +260,7 @@ body {
 .qzk-artifact-preview { position: relative; overflow: hidden; isolation: isolate; }
 .qzk-tile-thumb { width: 100%; height: 100%; object-fit: cover; transition: transform 140ms ease, filter 140ms ease; }
 .qzk-library-tile:hover .qzk-tile-thumb { filter: saturate(1.06) contrast(1.02); transform: scale(1.018); }
-.qzk-preview-badge { position: absolute; right: 7px; bottom: 6px; z-index: 2; border: 1px solid rgb(255 255 255 / 55%); border-radius: 999px; padding: 2px 6px; background: rgb(24 30 42 / 76%); color: #fff; font-size: 9px; letter-spacing: .02em; backdrop-filter: blur(4px); }
+.qzk-tile-placeholder > .qzk-preview-badge { position: absolute; right: 7px; bottom: 6px; z-index: 2; border: 1px solid rgb(255 255 255 / 55%); border-radius: 999px; padding: 2px 6px; background: rgb(24 30 42 / 76%); color: #fff; font-size: 9px; letter-spacing: .02em; backdrop-filter: blur(4px); }
 .qzk-artifact-preview.has-missing-source::after { position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, transparent 65%, rgb(190 91 54 / 22%)); content: ""; pointer-events: none; }
 .qzk-artifact-preview.is-loading { background: linear-gradient(110deg, var(--surface-2) 25%, var(--surface-3) 42%, var(--surface-2) 58%); background-size: 220% 100%; animation: qzk-preview-loading 1.25s ease-in-out infinite; }
 .qzk-preview-skeleton { width: 62%; height: 38px; border-bottom: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); opacity: .42; transform: skewY(-8deg); }
@@ -353,6 +353,7 @@ body {
 .qzk-details-reveal { border: 0; padding: 2px 4px; background: none; color: var(--accent); font: inherit; white-space: nowrap; cursor: default; }
 .qzk-details-reveal:hover { text-decoration: underline; }
 .qzk-details-reveal .qzk-reveal-text { display: none; }
+.qzk-details-caret { border: 0; padding: 0 4px 0 0; background: none; color: inherit; font: inherit; cursor: default; }
 @container (min-width: 300px) {
   .qzk-details-actions { width: 112px; }
   .qzk-details-reveal .qzk-reveal-text { display: inline; }

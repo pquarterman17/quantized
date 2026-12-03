@@ -81,3 +81,68 @@ test("a 400-item Tiles view is windowed, scrolls live, and keyboard-navigates ac
     )
     .toBe("workbook:w1"); // the seeded librarySelection, revealed in the tree
 });
+
+// The switch clips its corners (overflow: hidden), so as a flex child it may shrink to nothing: a Library list taller
+// than the panel squeezed Tree / Tiles / Details to a 2 px line and no click could reach them.
+test("the Tree / Tiles / Details switch keeps its height over a list taller than the panel @core", async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate(() => {
+    const { useApp } = (window as unknown as { __qz: { useApp: { setState: (s: object) => void } } }).__qz;
+    const n = 120;
+    useApp.setState({
+      workbooks: Array.from({ length: n }, (_, i) => ({ id: `w${i}`, name: `Book${i}` })),
+      datasets: Array.from({ length: n }, (_, i) => ({
+        id: `d${i}`, workbookId: `w${i}`, name: `run-${i}.csv`,
+        data: { time: [0, 1], values: [[i], [i + 1]], labels: ["signal"], units: ["V"], metadata: {} },
+      })),
+    });
+  });
+  await expect(page.getByText("run-0.csv", { exact: true }).first()).toBeVisible();
+  const panel = page.locator(".qzk-library");
+  expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true); // the list does overflow
+  expect((await page.locator(".qzk-lib-view-switch").boundingBox())!.height).toBeGreaterThan(15);
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(page.locator(".qzk-details-table")).toBeVisible();
+
+  // A windowed table's spacer row must not widen the column count: the rows fill the panel, and a click in the middle
+  // of one reaches it.
+  const row = page.locator("tr[data-lib-row='worksheet:d3']");
+  const [rowBox, tableBox] = [(await row.boundingBox())!, (await page.locator(".qzk-details-table").boundingBox())!];
+  expect(rowBox.width).toBeGreaterThan(tableBox.width * 0.95);
+  expect((await row.locator("td").first().boundingBox())!.width).toBeGreaterThan(tableBox.width * 0.4);
+  await row.click();
+  await expect(row).toHaveAttribute("aria-selected", "true");
+});
+
+// The placeholder icon's 32 px rule also matched the kind badge: "Origin figure" stood as a banner over every preview.
+test("an Origin page is one tile: its whole saved picture, with a small kind badge @core", async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate(() => {
+    const { useApp } = (window as unknown as { __qz: { useApp: { setState: (s: object) => void } } }).__qz;
+    const canvas = document.createElement("canvas");
+    canvas.width = 80;
+    canvas.height = 60;
+    const saved = { format: "png", mime: "image/png", width: 80, height: 60, sha256: "a".repeat(64), data: canvas.toDataURL("image/png").split(",")[1], confidence: "exact_page" };
+    const layer = (n: number) => ({
+      id: `p4-${n}`, stem: "proj", datasetId: "d0", siblingIds: ["d0"],
+      figure: { name: "Graph4", layer: n, x_from: 0, x_to: 1, x_log: false, y_from: 0, y_to: 1, y_log: false, n_curves: 1, annotations: [], curves: [{ book: "BookA", x: "A", y: "B" }], saved_preview: saved },
+    });
+    useApp.setState({
+      workbooks: [{ id: "w0", name: "BookA", originBook: "BookA" }],
+      datasets: [{ id: "d0", workbookId: "w0", name: "BookA:S", data: { time: [0, 1], values: [[1], [2]], labels: ["y"], units: [""], metadata: { origin_book: "BookA" } } }],
+      originFigures: [layer(1), layer(2), layer(3)],
+      librarySelection: { kind: "workbook", id: "w0" },
+    });
+  });
+  await page.getByRole("button", { name: "Tiles" }).click();
+  const tile = page.locator("[data-library-tile^='origin-figure:']");
+  await expect(tile).toHaveCount(1);
+  await expect(tile).toContainText("3 layers");
+  const picture = tile.getByAltText("Saved Origin preview of Graph4");
+  await expect(picture).toHaveCSS("object-fit", "contain");
+  const [frame, shown] = [(await tile.locator(".qzk-artifact-preview").boundingBox())!, (await picture.boundingBox())!];
+  expect(shown.height).toBeLessThanOrEqual(frame.height + 1); // a taller box is clipped, whatever its object-fit says
+  const badge = (await tile.locator(".qzk-preview-badge").boundingBox())!;
+  expect(badge.height).toBeLessThan(24);
+  expect(badge.width).toBeLessThan(shown.width / 2);
+});
