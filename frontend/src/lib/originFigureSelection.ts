@@ -354,7 +354,8 @@ export function figureChannelSelection(
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
     if (!defaultX && requestedX >= 0) xKey = requestedX; // plot against a non-default x channel
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);
-    if (shown !== undefined) labels[yIdx] = shown;
+    if (figure.legend_unlisted?.includes((figure.curves ?? []).indexOf(curve))) labels[yIdx] = ""; // Origin's legend does not list it (F-501)
+    else if (shown !== undefined) labels[yIdx] = shown;
     curveIdx++;
   }
   if (yKeys.length === 0) return null;

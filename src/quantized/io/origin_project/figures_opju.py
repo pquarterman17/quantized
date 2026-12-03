@@ -162,6 +162,7 @@ from quantized.io.origin_project.opju_figure_curves import (
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
+from quantized.io.origin_project.opju_legend_presence import legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
@@ -450,6 +451,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                     text_end,
                     (routed.x_title, routed.y_title, routed.y2_title) if routed else None,
                 ),
+                # a layer with no shown Legend object draws no legend (F-501)
+                **(legend_presence(b, anchor, text_end) if is_graph_page and not legacy else {}),
                 **({SHAPES_KEY: shapes} if shapes else {}),
                 **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
                 "legend_labels": without_captions(  # one caption per KEPT curve

@@ -137,6 +137,8 @@ export interface OriginFigure {
    *  only — see its doc) and the cross-book overlay (`buildOverlayDataset`/
    *  `overlayCurveLabels`). */
   legend_labels?: string[];
+  /** Indices of `curves` the layer's legend text does not name: each gets an empty caption, which the legend drops as a row (F-501). */
+  legend_unlisted?: number[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode
    *  #52; `io/origin_project/figure_text._parse_legend_title`). "" / absent =
    *  the legend carries no title line. Strictly the Legend object's OWN text,

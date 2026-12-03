@@ -45,6 +45,7 @@ from quantized.io.origin_project.opju_graph_pages import (
 )
 from quantized.io.origin_project.opju_hist_cumulative import pair_histogram_cumulative
 from quantized.io.origin_project.opju_layer_kind import apply_layer_kinds
+from quantized.io.origin_project.opju_legend_presence import apply_legend_listing
 from quantized.io.origin_project.opju_map_colorbar import mark_colorbars
 from quantized.io.origin_project.opju_map_plots import bind_map_books
 from quantized.io.origin_project.opju_marginal import apply_marginal
@@ -139,6 +140,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_row_filters(raw_figs, books, raw)
             # an automatic axis title (%(?X) / %(?Y)): the first curve's name (opju_auto_titles)
             raw_figs = apply_auto_titles(raw_figs, books)
+            # curves the legend text does not name get no legend row (opju_legend_presence)
+            raw_figs = apply_legend_listing(raw_figs)
             raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
         figs, fidelity = assess_origin_figures(
             raw_figs,
