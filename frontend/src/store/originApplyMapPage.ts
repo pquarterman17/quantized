@@ -37,6 +37,19 @@ function nameMapWindow(set: SliceSet, get: SliceGet, id: string, name: string, d
   if (s.plotWindows.some((w) => w.id === id && w.title !== title)) set((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, title } : w)) }));
 }
 
+/** Open the dataset's map window, hide the plot pane that showed it by default and name the map window after the page. */
+async function openAndName(
+  m: typeof import("./windowLayoutMap"), set: SliceSet, get: SliceGet, layer: OriginFigureEntry, ds: Dataset, plotId: string | undefined,
+): Promise<void> {
+  const result = await m.openMapWindowFor(ds.id);
+  if (!result || "refused" in result) return;
+  if (plotId) m.hidePlotPane(plotId);
+  // The map window (the import opens one for a matrix book, this open may make another) carries the page's name
+  // while its title is the computed one (the dataset's); a title the user typed is kept, and no plot window is
+  // ever renamed for a map page.
+  nameMapWindow(set, get, result.id, layer.figure.name || figureLabel(layer), ds.name);
+}
+
 /** The map layer and dataset a heat-map page `entry` opens, or null when `entry` is not such a page. */
 export function mapPageTarget(get: SliceGet, entry: OriginFigureEntry, libs: OriginApplyLibs): { layer: OriginFigureEntry; ds: Dataset } | null {
   const layer = mapPageLayer(entry, get().originFigures);
@@ -63,17 +76,7 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
   const plot = get().plotWindows.find((w) => w.id === get().focusedWindowId && w.kind === "plot" && w.datasetId === ds.id);
   // windowLayoutMap is the one lazy module that reaches the layout: a static import of the layout ops here would put new
   // window-layout chunks on the eager preload list (bundle budget).
-  void import("./windowLayoutMap")
-    .then(async (m) => {
-      const result = await m.openMapWindowFor(ds.id);
-      if (!result || "refused" in result) return;
-      if (plot) m.hidePlotPane(plot.id);
-      // The map window (the import opens one for a matrix book, this open may make another) carries the page's name
-      // while its title is the computed one (the dataset's); a title the user typed is kept, and no plot window is
-      // ever renamed for a map page.
-      nameMapWindow(set, get, result.id, layer.figure.name || figureLabel(layer), ds.name);
-    })
-    .catch(() => toast(`${figureLabel(layer)}: the map window did not open`, "info"));
+  void import("./windowLayoutMap").then((m) => openAndName(m, set, get, layer, ds, plot?.id)).catch(() => toast(`${figureLabel(layer)}: the map window did not open`, "info"));
   get().recordMacro(`Apply figure ${figureLabel(layer)}`, `qz.applyFigure(${lit(entry.id)})`);
   return true;
 }
