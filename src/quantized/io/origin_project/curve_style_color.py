@@ -99,7 +99,12 @@ import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
-from quantized.io.origin_project.opju_style_stream import opju_style_record
+from quantized.io.origin_project.curve_style_unset import (
+    follows_line_placeholder,
+    restyled_unset_scatter,
+    zero_symbol_on_placeholder_line,
+)
+from quantized.io.origin_project.opju_record_walk import walk_record
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -299,27 +304,6 @@ def _color_fields_aligned(record: bytes) -> bool:
     return fill in _FILL_SENTINELS
 
 
-def _follows_line_placeholder(record: bytes) -> bool:
-    """A symbol plot whose LINE colour is the increment placeholder and whose symbol colour is
-    unset (``auto`` or the zero index) is drawn in the colour the placeholder resolves to, the
-    group list's (ledger F-541), on a line + symbol plot only. Measured on the member read-back:
-    4 of 4 records with symbol colour 0 and 19 with ``auto`` (``group_member_oracle``)."""
-    if record[_STYLE_BYTE_OFF] != _LINE_SYMBOL_BYTE:
-        return False  # a scatter's automatic symbol colour reads back "auto" and is drawn dark
-    line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
-    sym = int(struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0])
-    return line == _INCREMENT_PLACEHOLDER and sym in (_AUTO, 0)
-
-
-def _zero_symbol_on_placeholder_line(record: bytes) -> bool:
-    """The line colour is the placeholder and the symbol colour is the explicit zero index: the
-    line takes the list's colour and the symbol's EDGE is black (4 of 4 read back ``#000000``)."""
-    return (
-        _follows_line_placeholder(record)
-        and struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0
-    )
-
-
 def raw_color(record: bytes) -> int | None:
     """The plot's effective ocolor from a curve-anchor record, in ORACLE
     (1-based-palette) form, or ``None`` (auto on disk / gates failed).
@@ -332,7 +316,7 @@ def raw_color(record: bytes) -> int | None:
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
-    if off == _SYMBOL_COLOR_OFF and _follows_line_placeholder(record):
+    if off == _SYMBOL_COLOR_OFF and follows_line_placeholder(record):
         return None  # drawn in the group's list colour: ``apply_increment_colors`` resolves it
     field = struct.unpack_from("<I", record, off)[0]
     if (
@@ -362,18 +346,6 @@ def raw_color(record: bytes) -> int | None:
     return field if kind == 1 else None
 
 
-def _restyled_unset_scatter(record: bytes) -> bool:
-    """A restyled scatter record (byte 310 is not ``0xff``) whose symbol colour is the zero index
-    while its line colour is another, explicit one. Origin's read-back of the one such plot
-    (``cleaned_data`` Graph9 ``B``) is another shape, size 0 and another colour than the record's,
-    whose width is also another plot's: nothing is read from it (ledger F-542). A zero beside a
-    zero line colour (Hc2 data Graph27 to Graph40, black by their saved previews) is read."""
-    if record[_STYLE_BYTE_OFF] != 0xC9 or record[_COLOR_TERM_OFF] == 0xFF:
-        return False
-    line = int(struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0])
-    return struct.unpack_from("<I", record, _SYMBOL_COLOR_OFF)[0] == 0 and line not in (0, _AUTO)
-
-
 def style_fields(record: bytes) -> dict[str, str | float]:
     """Decoded per-curve style keys from one curve-anchor record (raw ``.opj``
     payload or :func:`opju_style_record` reconstruction): any of ``color``
@@ -387,7 +359,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
     hidden = symbols_hidden(record)
-    if _restyled_unset_scatter(record):
+    if restyled_unset_scatter(record):
         # not proven: the record's shape, size and colour are not the plot's (F-542)
         return {"style": "scatter"}
     if style == "line_symbol" and hidden:
@@ -414,7 +386,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
-        if style == "line_symbol" and _zero_symbol_on_placeholder_line(record):
+        if style == "line_symbol" and zero_symbol_on_placeholder_line(record):
             out["markerEdge"] = ORIGIN_PALETTE[0]  # an explicit black edge (F-541)
     return out
 
@@ -452,7 +424,7 @@ def _effective_color_field(record: bytes) -> int | None:
     symbol plots, line colour otherwise), or ``None`` on a short record."""
     if len(record) < _LINE_COLOR_OFF + 4:
         return None
-    if symbols_drawn(record) and _follows_line_placeholder(record):
+    if symbols_drawn(record) and follows_line_placeholder(record):
         return _INCREMENT_PLACEHOLDER
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     return int(struct.unpack_from("<I", record, off)[0])
@@ -494,3 +466,18 @@ def apply_increment_colors(
             if group_index < len(SYSTEM_COLOR_LIST):
                 curve["color"] = SYSTEM_COLOR_LIST[group_index]
             # past the verified list: leave unresolved, never wrap-guess
+
+
+def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
+    """Reconstruct the 519-byte curve-anchor record from the CPYUA sparse
+    stream whose id chunk (``80 01/03 <id>``) starts at ``tag_pos``.
+
+    Follows the chunk grammar in the module docstring. Returns ``None``
+    unless the stream demonstrably completes the record (reaches offset
+    519 exactly, as every validated real stream does, or the 515-byte record
+    of an older build, ``opju_short_record``) -- a partial
+    reconstruction could misread an unreached zero region as palette black,
+    which is exactly the wrong-color failure this gate forbids. A stream the
+    grammar cannot finish is read once more with ``opju_record_walk``'s one
+    variant (a skip tag followed by an RLE code), marked as unproven."""
+    return walk_record(b, tag_pos, _RECORD_LEN)

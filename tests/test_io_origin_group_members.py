@@ -20,7 +20,6 @@ from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.curve_style_color import (
     SYSTEM_COLOR_LIST,
     apply_increment_colors,
-    opju_style_record,
     style_fields,
 )
 
@@ -61,47 +60,6 @@ def layer_colours(records: list[bytes]) -> list[str | None]:
     curves = [dict(style_fields(r)) for r in records]
     apply_increment_colors(curves, list(records))
     return [c.get("color") for c in curves]
-
-
-# ------------------------------------------------- the 515-byte record (F-540)
-
-
-def _stream(reached: int, tail: bytes) -> bytes:
-    """A sparse stream that reaches offset ``reached`` (a literal at 23 sets a symbol kind) and is
-    followed by ``tail``."""
-    head = bytes([0x80, 0x03, 0x07, 0x00, 0x21])  # id u16 at 4, role byte at 6
-    kind = bytes([0x8D, 0x01, 0x02])  # skip 16, kind 2 at 23
-    pos = 24  # after the kind byte (the id chunk ends at 7, the kind skips 16 and writes one)
-    body = head + kind
-    pad = reached - pos
-    while pad > 0:
-        step = min(pad, 0x3F + 3)
-        assert step >= 3
-        body += bytes([0x80 + step - 3, 0x00])
-        pad -= step
-    return body + tail
-
-
-BODY = bytes([0x01, 0x58, 0x80, 0x09])
-
-
-def test_a_515_byte_record_is_read_like_the_519_byte_one() -> None:
-    rec = opju_style_record(_stream(515, bytes([0xED, 0x02]) + BODY), 0)
-    assert rec is not None and len(rec) == 519
-    assert rec[23] == 2 and rec[6] == 0x21
-    assert rec[515:] == bytes(4)  # the four bytes the older build does not write stay zero
-    full = opju_style_record(_stream(519, bytes([0xAD, 0x07]) + BODY), 0)
-    assert full is not None and full[:515] == rec[:515]
-
-
-@pytest.mark.parametrize("tail", [bytes([0xED, 0x02, 0x00, 0x58]), bytes([0xED]), b""])
-def test_a_stream_that_stops_at_515_without_the_body_tail_is_refused(tail: bytes) -> None:
-    assert opju_style_record(_stream(515, tail), 0) is None
-
-
-def test_a_stream_that_stops_elsewhere_is_refused() -> None:
-    for reached in (400, 514, 516):
-        assert opju_style_record(_stream(reached, bytes([0xED, 0x02]) + BODY), 0) is None
 
 
 # --------------------------- a symbol drawn in the line's list colour (F-541)

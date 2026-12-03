@@ -3,72 +3,37 @@
     {
       "kind": "color_changed",
       "contains": "color None -> '#",
-      "reason": "A colour that was not decoded now is, on records that were unreadable or gated (F-540 to F-544): the 515-byte curve records of the older build (789 tokens of the corpus: members of groups and plain curves), a symbol drawn in the group list's colour, a restyled line record's palette index, a head with the 0x83010151 placeholder. Judged against Origin's own read-back of every member (group_member_oracle: the layer ungrouped in memory, pages whose picture did not change): curve_style_compare over 6,999 plots, colour 5,523 equal and 0 different (3,705 equal and 0 different before, 3,069 of them not judged at all); the .opj oracle 964 equal, 0 different."
+      "reason": "A colour that was not decoded now is, on records the merged branch reads (515-byte records, F-520): symbols drawn in the group list's colour on a placeholder line (F-541), restyled line records whose palette index is the colour (F-543, `2020_cupcts` Graph3: 64 of 64 read back the index plus one), heads with the 0x83010151 placeholder (F-544: 7 of 7 read back #515151, six PDOS projects and rmsd), a restyled line + symbol record with an unset symbol colour (F-542). Judged against Origin's own read-back of every member (group_member_oracle: the layer ungrouped in memory, pages whose picture did not change): curve_style_compare colour 5,527 equal and 0 different (3,803 equal and 0 different without the member read-back), the .opj oracle 0 different."
     },
     {
       "kind": "color_changed",
       "contains": "color '#000000' -> '#515151'",
-      "reason": "A head (role 0x21) whose symbol colour is the zero index while its line colour is the increment placeholder is drawn in the group list's first colour: the member read-back says #515151 for 4 of 4 such plots (RunTime_TEP_IDES_RPRA_CAWB Graph1 and VFC Graph7), where the zero index read black (F-541)."
-    },
-    {
-      "kind": "line_style_changed",
-      "contains": "lineStyle None -> ",
-      "reason": "A line plot whose 515-byte record is now read states its dash (record offset 18, F-430): 'solid', 'dashed' or 'dotted'. curve_style_compare: dash 5,838 equal, 0 different (5,512 equal before; the 326 newly judged are these records, among them reaction kinetics 500mM Graph2 whose seven curves are dashed in Origin)."
+      "reason": "A head (role 0x21) whose symbol colour is the zero index while its line colour is the increment placeholder is drawn in the group list's first colour: the member read-back says #515151 for 4 of 4 such plots (RunTime_TEP_IDES_RPRA_CAWB Graph1 and VFC Graph7, two copies of each), where the zero index read black (F-541)."
     },
     {
       "kind": "plot_type_changed",
       "contains": "symbol None -> '",
-      "reason": "The symbol shape of a curve whose 515-byte record is now read (record offset 23). curve_style_compare: symbol 2,438 equal; 7 differ, all the generated symbol_kinds specimen, whose members Origin draws square against records that say 2 to 8 (not decoded: the group's shape increment is off, F-545)."
-    },
-    {
-      "kind": "plot_type_changed",
-      "contains": "style None -> '",
-      "reason": "The plot type of a curve that had no record (F-540): line, scatter or line + symbol from the type byte (offset 76). curve_style_compare: plot type 6,991 equal, 0 different (6,891 before, 106 not decoded)."
-    },
-    {
-      "kind": "plot_type_changed",
-      "contains": "plotType None -> 'column'",
-      "reason": "The tilapia projects' B, D and F are column plots (plot type 203) in Origin's read-back (curve_style.json: 6 plots each of 203 for B, D, F on every page of the two projects); the 515-byte record now says so."
-    },
-    {
-      "kind": "marker_look_changed",
-      "contains": "markerFill None -> '",
-      "reason": "The symbol interior (offset 24, F-432) of curves whose 515-byte record is now read. curve_style_compare: marker fill 1,370 equal, 0 different."
-    },
-    {
-      "kind": "curve_lost",
-      "contains": "Y=",
-      "reason": "The tilapia projects' C, E and G are Y error bars (plot type 231) of B, D and F in Origin's read-back, 45 of 45 (9 + 9 pages of 3 in 水质指标CML, 6 pages of 3 in 生化指标非线性); they were drawn as extra line curves because their 515-byte record was unreadable. They are now error bars of their curve (error_role_changed yErr), as for every other error-bar plot."
-    },
-    {
-      "kind": "error_role_changed",
-      "contains": "yErr None -> '",
-      "reason": "Y error bars C, E and G attach to B, D and F (plot type 231 against 203 or 202 in the read-back), see curve_lost."
-    },
-    {
-      "kind": "error_role_changed",
-      "contains": "xErr None -> 'O'",
-      "reason": "2x glass Epoxy 160mW Graph2 and Graph5: the read-back lists O twice, as a scatter (201) and as plot type 233 (an X error bar); the readable 515-byte record names the error role."
-    },
-    {
-      "kind": "omission_removed",
-      "contains": "x_token_differs",
-      "reason": "2x glass Epoxy 160mW Graph2 and Graph5 curve O: the curve was omitted because its record was unreadable; it is now the X error bar the read-back lists (plot type 233)."
-    },
-    {
-      "kind": "fidelity_omissions_changed",
-      "contains": "some_curve_",
-      "reason": "Fewer curves say their colour or style is not decoded: the layers whose records are now read or resolved (F-540 to F-544) lose some_curve_colors (196 layers) or some_curve_styles (23); 6 layers whose curves are now typed as columns gain bar_marks_not_decoded (the error bars of the tilapia column plots, now attached, are not drawn as bars). Colour, dash, width and size: 0 different against the read-back."
-    },
-    {
-      "kind": "project_omissions_changed",
-      "contains": "some_curve_",
-      "reason": "The project-level union of the layer notes above: fewer layers lack colours or styles, one project gains bar_marks_not_decoded with its column plots."
+      "reason": "The symbol shape of a scatter of the 515-byte layout, which the merged branch withheld on the strength of one read-back (cleaned_data Graph9 B). That plot is withheld by its own shape now (F-542); every other such scatter equals its read-back: curve_style_compare symbol 2,447 equal, 0 different without the member read-back (the generated symbol_kinds specimen aside, F-545)."
     },
     {
       "kind": "marker_look_changed",
       "contains": "markerEdge None -> '#000000'",
-      "reason": "A line + symbol head whose symbol colour is the explicit zero index on a placeholder line colour states a black symbol edge (F-541): 4 of 4 such plots (RPRA Graph1, VFC Graph7, in two copies of the project each) read back #000000 as the symbol edge colour (curve_style_compare marker edge 115 equal, 0 different)."
+      "reason": "A line + symbol head whose symbol colour is the explicit zero index on a placeholder line colour states a black symbol edge (F-541): 4 of 4 such plots read back #000000 as the symbol edge colour (curve_style_compare marker edge 115 equal, 0 different)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill 'solid' -> None",
+      "reason": "cleaned_data Graph6 (two layers, B): a restyled scatter whose symbol colour is the zero index beside another explicit line colour is withheld whole, only its plot type stays (F-542), as the one such plot with a read-back (Graph9 B: another shape, size 0 and another colour than its record) contradicts every field of its record."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "Fewer layers say that some curve colours are not decoded: 42 layers whose curves now all have their colour (F-541 to F-544). Colour: 0 different against the read-back."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "The project-level union of the layer notes above: 17 projects lose some_curve_colors."
     }
   ]
 }

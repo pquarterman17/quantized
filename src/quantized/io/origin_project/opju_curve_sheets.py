@@ -61,6 +61,7 @@ from typing import Any, TypeVar
 
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project.opju_blocks import find_headers
+from quantized.io.origin_project.opju_category_bars import TEXT_X_BAR, text_x_bar
 
 __all__ = [
     "curve_sheet",
@@ -270,9 +271,11 @@ def _unbound_reason(
     if y not in values:
         return "column_not_imported"
     pie_labels = x in text_x and curve.get("plotType") == "pie"
+    # a column kind over a text X: ``opju_category_bars`` keeps it only for the category chart
+    bar_labels = text_x_bar(curve, columns)
     # ``apply_pareto`` tags a curve only after proving its X is a text column of this sheet
     pareto_labels = curve.get("plotType") == "pareto"
-    if x and x != x_name and x not in values and not pie_labels and not pareto_labels:
+    if x and x != x_name and x not in values and not (pie_labels or pareto_labels or bar_labels):
         return "x_not_imported"  # the sheet's X (often a text column) is not imported
     return ""
 
@@ -294,8 +297,15 @@ def unbound_rebinds(
         for i, c in enumerate(curves):
             if "@" in str(c.get("book", "")) and (why := _unbound_reason(c, columns)):
                 drop[i] = why
+        # a text X admitted for the category chart; opju_bar_kinds drops it unless that proves
+        tagged = [
+            {**c, TEXT_X_BAR: True}
+            if i not in drop and "@" in str(c.get("book", "")) and text_x_bar(c, columns)
+            else c
+            for i, c in enumerate(curves)
+        ]
         if not drop:
-            out.append(fig)
+            out.append({**fig, "curves": tagged} if tagged != curves else fig)
             continue
         notes = list(fig.get("curve_sheet_omitted") or [])
         for i, why in drop.items():
@@ -313,7 +323,7 @@ def unbound_rebinds(
         out.append(
             {
                 **fig,
-                "curves": without_positions(curves, drop),
+                "curves": without_positions(tagged, drop),
                 "legend_labels": without_captions(fig.get("legend_labels") or [], drop),
                 "curve_sheet_omitted": notes,
             }
