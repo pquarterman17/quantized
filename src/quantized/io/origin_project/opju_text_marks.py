@@ -117,9 +117,9 @@ def framed_position(
 
     ``page`` is the page's ``(width, height)`` in page units: with it a note attached to the PAGE
     (mode 1) whose corner and box lie inside this layer's frame is placed like a mode-0 note
-    (F-358). A note attached to the data (mode 2) is placed like one on the axes (F-360). A page note
-    outside the frame, or on a page without a size, is not drawn. A note whose anchor is a centre
-    (``framed_mark``) is not a corner and returns ``None`` here.
+    (F-358). A note attached to the data (mode 2) is placed like one on the axes (F-360). A page
+    note outside the frame, or on a page without a size, is not drawn. A note whose anchor is a
+    centre (``framed_mark``) is not a corner and returns ``None`` here.
     """
     placed = _place(r, legend, geometry, page)
     return (placed[0], placed[1]) if placed is not None and placed[2] == "tl" else None
