@@ -154,6 +154,16 @@ describe("a page label on the stage", () => {
     expect(useApp.getState().originFigures[1].figure.page_notes?.[0].text).toBe("(A)");
   });
 
+  it("keeps the typed text when the user clicks elsewhere", async () => {
+    await mount();
+    fireEvent.doubleClick(await screen.findByLabelText("Page label (a)"));
+    const input = (await screen.findByLabelText("Page label text")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "(A)" } });
+    fireEvent.blur(input);
+    expect(await screen.findByLabelText("Page label (A)")).toBeTruthy();
+    expect(useApp.getState().originFigures[1].figure.page_notes?.[0].text).toBe("(A)");
+  });
+
   it("moves with a drag, by the drag's share of its panel's frame, and a click that does not move changes nothing", async () => {
     const { container } = await mount();
     const frame = plotRects(container)[1];
