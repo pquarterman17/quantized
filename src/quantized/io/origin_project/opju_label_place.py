@@ -1,7 +1,7 @@
 """Where a column's label record sits: after its property block (F-510).
 
-A column's property block is ``80 <clen> <tokens>`` whose unpacked bytes are 519 long (515 in an
-older build) and start with ``10``. Its label record (``<varint length><packed tokens>`` unpacking to
+A column's property block is ``80 <clen> <tokens>``, 519 unpacked bytes (515 in an older build)
+starting ``10``. Its label record (``<varint length><packed tokens>``, unpacking to
 ``<long name>\\r\\n<unit>\\r\\n<comment><NUL>``) follows it at a FIXED place, in one of three shapes
 that the whole corpus uses for a column without a storage blob (21,626 of 35,892 blocks):
 
