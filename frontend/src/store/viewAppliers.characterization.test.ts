@@ -906,11 +906,13 @@ describe("applyOriginFigure — single-layer branch", () => {
     expect(changedSince(before)).toEqual([]);
   });
 
-  it("an entry with no resolved datasetId changes NOTHING", () => {
+  it("an entry with no resolved datasetId changes NOTHING of the plot, and says so (F-375)", () => {
     useApp.setState({ originFigures: [{ ...singleLayer, datasetId: null }] });
     const before = snapshot();
     useApp.getState().applyOriginFigure("fig-single");
-    expect(changedSince(before)).toEqual([]);
+    // only the status line (and its toast): the plot on screen is untouched, never silently
+    expect(changedSince(before)).toEqual(["status", "statusDanger"]);
+    expect(useApp.getState().status).toContain("was not opened");
   });
 
   it("applying onto a DIFFERENT dataset writes exactly this key set", () => {

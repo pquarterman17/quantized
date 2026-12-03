@@ -77,11 +77,11 @@ describe("Export figure on a page without a decoded size", () => {
     expect(msg).toContain("use Export figure"); // the way out, which the test above takes
   });
 
-  it("a page whose size is known but whose layer stands partly off it says that instead", async () => {
+  it("a page whose size is known but whose layer has no page position (or stands too far off it) says that instead", async () => {
     useApp.setState({ pageSetup: pageSetupFromDecoded({ width: 1000, height: 1600 }) }); // the frames reach 1084: no panel has a page position
     await runExportSpatialPageCommand(useApp.getState);
     expect(exportFigurePage).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("export page: a layer stands partly off this page: use Export figure, which lays them out as the screen does");
+    expect(useApp.getState().status).toBe("export page: a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut: use Export figure, which lays them out as the screen does");
   });
 
   it("a page with neither a page position nor frames keeps the plain refusal", async () => {
