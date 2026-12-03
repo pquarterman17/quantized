@@ -26921,6 +26921,23 @@
             ],
             "title": "Labels"
           },
+          "legend_loc": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upper left",
+                  "upper right",
+                  "lower left",
+                  "lower right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Loc"
+          },
           "marginal": {
             "anyOf": [
               {

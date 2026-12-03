@@ -6,13 +6,16 @@ import { cleanDist2Extra, mergeDist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { drawPageMarks, starFraction } from "./statDrawPageMarks";
 import { withLiveText } from "./statLiveText";
-import { OVERPRINT_NOTE, pageLegend, pageMarksWire, starsNoteOf, starsOf } from "./statPageMarks";
+import { OVERPRINT_NOTE, pageMarksWire, starsNoteOf, starsOf } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 import type { LevelAxes } from "./statStageLevels";
 
 const LETTERS = ["B", "C", "D", "E", "F", "G"];
 const COM = Object.fromEntries(LETTERS.map((l, i) => [l, ["1", "1", "2", "2", "3", "3"][i]]));
-const RULE = { labelRow: "comments" as const, groupRow: "comments" as const, legendLabels: ["5 m", "15 m"] };
+const RULE = {
+  labelRow: "comments" as const, groupRow: "comments" as const, legendLabels: ["5 m", "15 m"],
+  legendBind: { ds: "d1", chs: [0, 1, 2, 3, 4, 5], levels: [0, 1, 0, 1, 0, 1] },
+};
 const NOTES = [{ x: 1.5, y: 3.4, text: "***", anchor: "bc" as const }, { x: 4.01, y: -0.4, text: "*", anchor: "tc" as const }];
 const STARS = { ds: "d1", chs: [0, 1, 2, 3, 4, 5], notes: NOTES };
 
@@ -24,38 +27,67 @@ const axes = (chans: number[], n: Record<number, number> = {}) =>
   ({ flat: { slots: chans.map((c) => ({ key: `ch:${c}`, n: n[c] ?? 5, label: String(c), group: 0 })) } }) as unknown as LevelAxes;
 const box = (count: number, extra: object = {}) =>
   ({ mode: "box", boxes: Array.from({ length: count }, (_, i) => ({ label: `c${i}` })), valueLabel: "v", groupLabel: "channel", ...extra }) as unknown as StatDrawData;
-type Marked = StatDrawData & { pageMarks?: { legend: { label: string; level: number }[] | null; stars: unknown[]; note: string | null; slots: number }; comparisons?: unknown };
+type Marked = StatDrawData & { pageMarks?: { legend: { label: string; level: number }[] | null; legendNote?: string | null; stars: unknown[]; note: string | null; slots: number }; comparisons?: unknown };
 const run = (chans: number[], live: object = { ...RULE, stars: STARS }, d = dataset(), n: Record<number, number> = {}, id = "d1") =>
   withLiveText(box(chans.filter((c) => (n[c] ?? 5) > 0).length), d, axes(chans, n), live, id) as Marked;
 
-describe("the page's colour legend", () => {
-  it("is drawn while every run of equal comments has as many plotted columns as the page has entries", () => {
-    expect(run([0, 1, 2, 3, 4, 5]).pageMarks?.legend).toEqual([{ label: "5 m", level: 0 }, { label: "15 m", level: 1 }]);
-    expect(run([5, 4, 3, 2, 1, 0]).pageMarks?.legend).not.toBeNull(); // reversed columns: the runs hold
+describe("the page's colour legend names COLUMNS (bound to their entries), and every box takes its own column's colour", () => {
+  const levels = (d: Marked) => (d as unknown as { colorLevels?: number[] }).colorLevels;
+  const ENTRIES = [{ label: "5 m", level: 0 }, { label: "15 m", level: 1 }];
+  it("is drawn on the page's own columns, each box coloured by its column's entry", () => {
+    const d = run([0, 1, 2, 3, 4, 5]);
+    expect(d.pageMarks?.legend).toEqual(ENTRIES);
+    expect(levels(d)).toEqual([0, 1, 0, 1, 0, 1]);
   });
-  it("is NOT drawn when a clip lost a column, a run has another length, or the colours are not the page's", () => {
-    expect(run([1, 2, 3, 4, 5]).pageMarks?.legend ?? null).toBeNull(); // the first column of one clip dropped
-    expect(run([0, 1, 2, 3, 4]).pageMarks?.legend ?? null).toBeNull(); // the last clip's second column dropped
-    expect(withLiveText(box(6), dataset(), axes([0, 1, 2, 3, 4, 5]), { ...RULE, legendLabels: ["a", "b", "c"] }, "d1")).not.toHaveProperty("pageMarks");
-    expect(run([0, 1, 2, 3, 4, 5], { ...RULE, stars: undefined }, dataset({ ...COM, D: "" })).pageMarks?.legend ?? null).toBeNull(); // a column with no comment
-    const pick = withLiveText(box(6, { colorLevels: [0, 0, 0, 0, 0, 0] }), dataset(), axes([0, 1, 2, 3, 4, 5]), RULE, "d1") as Marked;
-    expect(pick.pageMarks?.legend ?? null).toBeNull(); // a colour-by pick names other things
+  it("stays TRUE when the columns are reversed or two columns of every clip are swapped: colours follow the data", () => {
+    const rev = run([5, 4, 3, 2, 1, 0]);
+    expect(levels(rev)).toEqual([1, 0, 1, 0, 1, 0]); // column G (the "15 m" data) is still colour 1, now first
+    expect(rev.pageMarks?.legend).toEqual(ENTRIES);
+    const swapped = run([1, 0, 3, 2, 5, 4]);
+    expect(levels(swapped)).toEqual([1, 0, 1, 0, 1, 0]);
+    expect(swapped.pageMarks?.legend).toEqual(ENTRIES);
   });
-  it("keeps colours when an EMPTY column keeps its place, and reads another sheet's own comments", () => {
+  it("stays drawn when a column or a whole clip is dropped (the other columns keep their colours)", () => {
+    expect(levels(run([1, 2, 3, 4, 5]))).toEqual([1, 0, 1, 0, 1]); // the first column dropped
+    expect(run([1, 2, 3, 4, 5]).pageMarks?.legend).toEqual(ENTRIES);
+    expect(levels(run([2, 3, 4, 5]))).toEqual([0, 1, 0, 1]); // clip 1 gone
+    expect(run([2, 3, 4, 5]).pageMarks?.legend).toEqual(ENTRIES);
+  });
+  it("keeps the colours of the other columns when one column is EMPTY", () => {
     const slots = [0, 1, 2, 3, 4, 5].map((c) => ({ key: `ch:${c}`, group: c === 1 ? null : c < 1 ? 0 : c - 1, n: c === 1 ? 0 : 5, label: "" }));
     const d = withLiveText(box(5, { slots }), dataset(), axes([0, 1, 2, 3, 4, 5], { 1: 0 }), RULE, "d1") as Marked;
-    expect(d.pageMarks?.legend).toHaveLength(2);
-    const other = dataset({ B: "x", C: "x", D: "y", E: "y", F: "z", G: "z" });
-    expect(run([0, 1, 2, 3, 4, 5], RULE, other).pageMarks?.legend).toHaveLength(2);
-    const three = dataset({ B: "x", C: "x", D: "x", E: "y", F: "y", G: "y" });
-    expect(run([0, 1, 2, 3, 4, 5], RULE, three).pageMarks?.legend ?? null).toBeNull(); // runs of 3 against 2 entries
+    expect(levels(d)).toEqual([0, 0, 1, 0, 1]);
+    expect(d.pageMarks?.legend).toEqual(ENTRIES);
   });
-  it("pageLegend needs the places 0..L-1 repeating", () => {
-    expect(pageLegend(["a", "b"], [0, 1, 0, 1])).toHaveLength(2);
-    expect(pageLegend(["a", "b"], [0, 1, 2, 3])).toBeNull();
-    expect(pageLegend(["a", "b"], [])).toBeNull();
-    expect(pageLegend(["a", "b"], [0, 1, 0])).toBeNull(); // the LAST run lost a column too
-    expect(pageLegend(undefined, [0, 1])).toBeNull();
+  it("is NOT drawn for another sheet with the same column names, an unbound column or a colour-by pick, and says why", () => {
+    const other = run([0, 1, 2, 3, 4, 5], RULE, dataset(), {}, "another-sheet");
+    expect(other.pageMarks?.legend ?? null).toBeNull();
+    expect(other.pageMarks?.legendNote).toMatch(/another dataset/);
+    expect(levels(other)).toEqual([0, 1, 0, 1, 0, 1]); // the comments' places stand, as before the binding
+    const unbound = run([0, 1, 2, 3, 4, 5, 6], RULE, dataset(), {});
+    expect(unbound.pageMarks?.legend ?? null).toBeNull();
+    expect(unbound.pageMarks?.legendNote).toMatch(/not one the page plotted/);
+    const pick = withLiveText(box(6, { colorLevels: [0, 0, 0, 0, 0, 0] }), dataset(), axes([0, 1, 2, 3, 4, 5]), RULE, "d1") as Marked;
+    expect(pick.pageMarks?.legend ?? null).toBeNull();
+    expect(pick.pageMarks?.legendNote).toMatch(/colour-by pick/);
+    expect(levels(pick)).toEqual([0, 0, 0, 0, 0, 0]); // the pick wins
+  });
+  it("says so under a group-by pick, and a page with no binding says nothing", () => {
+    const grouped = { flat: { slots: [{ key: "1", n: 5 }, { key: "2", n: 5 }] } } as unknown as LevelAxes;
+    const g = withLiveText(box(2), dataset(), grouped, RULE, "d1") as Marked;
+    expect(g.pageMarks?.legendNote).toMatch(/not one box per column/);
+    const none = withLiveText(box(6), dataset(), axes([0, 1, 2, 3, 4, 5]), { labelRow: "comments", legendLabels: ["a", "b"] }, "d1") as Marked;
+    expect(none.pageMarks?.legend ?? null).toBeNull();
+    expect(none.pageMarks?.legendNote ?? null).toBeNull();
+  });
+  it("goes in the corner that covers neither a star nor a box, the same one the export asks for", async () => {
+    const { legendCorner } = await import("./statPageMarks");
+    const d = run([0, 1, 2, 3, 4, 5], { ...RULE, stars: { ds: "d1", chs: [0, 1, 2, 3, 4, 5], notes: [{ x: 0.8, y: 9.5, text: "***", anchor: "bc" as const }] } }) as unknown as Parameters<typeof legendCorner>[0];
+    expect(legendCorner(d, [0, 10])).not.toBe("upper left"); // the star stands there
+    expect(pageMarksWire(d as never, [0, 10]).legend_loc).toBe(legendCorner(d, [0, 10]));
+    const free = run([0, 1, 2, 3, 4, 5]) as unknown as Parameters<typeof legendCorner>[0];
+    expect(legendCorner(free, [-1, 11])).toBe("upper left"); // no star near it
+    expect(legendCorner(free, null)).toBe("upper left");
   });
 });
 
@@ -115,8 +147,8 @@ describe("the page's stars are bound to the boxes they were written for", () => 
   });
   it("go on the export request exactly as drawn", () => {
     const w = pageMarksWire(run([0, 1, 2, 3, 4, 5]));
-    expect(w).toEqual({ color_legend: ["5 m", "15 m"], page_stars: NOTES });
-    expect(pageMarksWire(run([5, 4, 3, 2, 1, 0], { ...RULE, stars: STARS }))).toEqual({ color_legend: ["5 m", "15 m"] });
+    expect(w).toEqual({ color_legend: ["5 m", "15 m"], legend_loc: "upper left", page_stars: NOTES });
+    expect(pageMarksWire(run([5, 4, 3, 2, 1, 0], { ...RULE, stars: STARS }))).toEqual({ color_legend: ["5 m", "15 m"], legend_loc: "upper left" });
     expect(pageMarksWire(null)).toEqual({});
   });
 });
@@ -169,7 +201,16 @@ describe("the page's seed and its saved form", () => {
   }) as never;
   it("carries the legend entries, and the stars with the dataset and the channel of every box, on a proven page", () => {
     const e = statAxisSeed(fig(), "box", undefined, ds).dist2Extra;
-    expect(e).toMatchObject({ legendLabels: ["5 m", "15 m"], stars: { ds: "d1", chs: [0, 1, 2, 3, 4, 5], notes: NOTES } }); // other text and an anchorless note stay listed
+    expect(e).toMatchObject({ legendLabels: ["5 m", "15 m"], legendBind: { ds: "d1", chs: [0, 1, 2, 3, 4, 5], levels: [0, 1, 0, 1, 0, 1] }, stars: { ds: "d1", chs: [0, 1, 2, 3, 4, 5], notes: NOTES } }); // other text and an anchorless note stay listed
+  });
+  it("binds no legend when a run is not as long as the entries list or a curve has no comment", () => {
+    const three = { ...(fig() as object), legend_labels: ["a", "b", "c"] } as never;
+    expect(statAxisSeed(three, "box", undefined, ds).dist2Extra?.legendBind).toBeUndefined(); // runs of 2 against 3 entries
+    const lone = { ...(ds as object), data: { ...ds.data, metadata: { ...(ds.data.metadata as object), column_comments: { ...COM, D: "" } } } } as unknown as Dataset;
+    expect(statAxisSeed(fig(), "box", undefined, lone).dist2Extra?.legendBind).toBeUndefined();
+    expect(cleanDist2Extra({ legendLabels: ["a", "b"], legendBind: { ds: "d1", chs: [0, 1], levels: [0, 2] } }).legendBind).toBeUndefined(); // level past the entries
+    expect(cleanDist2Extra({ legendLabels: ["a", "b"], legendBind: { ds: "d1", chs: [0, 0], levels: [0, 1] } }).legendBind).toBeUndefined(); // a column twice
+    expect(cleanDist2Extra({ legendBind: { ds: "d1", chs: [0, 1], levels: [0, 1] } }).legendBind).toBeUndefined(); // no entries
   });
   it("refuses stars without the position proof, with a curve off the dataset, or two curves on one column", () => {
     expect(statAxisSeed(fig({ stat_boxes_at_k: undefined }), "box", undefined, ds).dist2Extra?.stars).toBeUndefined();
@@ -205,19 +246,37 @@ describe("the sheet's X column among the page's boxes", () => {
   const fig = (ys: string[], o: object = {}) => ({
     x_title: "", y_title: "", y_from: 0, y_to: 1, y_log: false, curves: ys.map((y) => ({ book: "Book1", x: "", y, plotType: "box" })), ...o,
   }) as never;
-  it("is seeded as the X column's place in the curve order, and binds a star to channel -1", () => {
-    expect(statAxisSeed(fig(["A", "B", "C"]), "box", undefined, ds).dist2Extra?.xBoxAt).toBe(0);
-    expect(statAxisSeed(fig(["B", "A", "C"]), "box", undefined, ds).dist2Extra?.xBoxAt).toBe(1);
+  it("is seeded with the dataset, its place and the columns it stood between, and binds a star to channel -1", () => {
+    expect(statAxisSeed(fig(["A", "B", "C"]), "box", undefined, ds).dist2Extra?.xBox).toEqual({ ds: "d1", at: 0, left: null, right: 0 });
+    expect(statAxisSeed(fig(["B", "A", "C"]), "box", undefined, ds).dist2Extra?.xBox).toEqual({ ds: "d1", at: 1, left: 0, right: 1 });
+    expect(statAxisSeed(fig(["B", "C", "A"]), "box", undefined, ds).dist2Extra?.xBox).toEqual({ ds: "d1", at: 2, left: 1, right: null });
     const e = statAxisSeed(fig(["A", "B", "C"], { stat_boxes_at_k: true, annotation_marks: [{ text: "***", x: 1.5, y: 2, anchor: "bc" }] }), "box", undefined, ds).dist2Extra;
     expect(e?.stars?.chs).toEqual([-1, 0, 1]);
   });
-  it("is not seeded for another kind, a missing column, a repeated column or another X", () => {
-    expect(statAxisSeed(fig(["A", "B", "C"]), "histogram", undefined, ds).dist2Extra?.xBoxAt).toBeUndefined();
-    expect(statAxisSeed(fig(["A", "B", "Z"]), "box", undefined, ds).dist2Extra?.xBoxAt).toBeUndefined();
-    expect(statAxisSeed(fig(["A", "A", "B"]), "box", undefined, ds).dist2Extra?.xBoxAt).toBeUndefined();
-    expect(statAxisSeed(fig(["B", "C"]), "box", undefined, ds).dist2Extra?.xBoxAt).toBeUndefined(); // no X curve
-    expect(cleanDist2Extra({ xBoxAt: -1 }).xBoxAt).toBeUndefined();
-    expect(cleanDist2Extra({ xBoxAt: 1.5 }).xBoxAt).toBeUndefined();
-    expect(cleanDist2Extra({ xBoxAt: 2 }).xBoxAt).toBe(2);
+  it("is not seeded for another kind, a missing column, a repeated column or no X curve", () => {
+    expect(statAxisSeed(fig(["A", "B", "C"]), "histogram", undefined, ds).dist2Extra?.xBox).toBeUndefined();
+    expect(statAxisSeed(fig(["A", "B", "Z"]), "box", undefined, ds).dist2Extra?.xBox).toBeUndefined();
+    expect(statAxisSeed(fig(["A", "A", "B"]), "box", undefined, ds).dist2Extra?.xBox).toBeUndefined();
+    expect(statAxisSeed(fig(["B", "C"]), "box", undefined, ds).dist2Extra?.xBox).toBeUndefined(); // no X curve
+    expect(cleanDist2Extra({ xBox: { ds: "d1", at: -1, left: null, right: 0 } }).xBox).toBeUndefined();
+    expect(cleanDist2Extra({ xBox: { ds: "", at: 0, left: null, right: 0 } }).xBox).toBeUndefined();
+    expect(cleanDist2Extra({ xBox: { ds: "d1", at: 1.5, left: null, right: 0 } }).xBox).toBeUndefined();
+    expect(cleanDist2Extra({ xBox: { ds: "d1", at: 0, left: -1, right: 0 } }).xBox).toBeUndefined();
+    expect(cleanDist2Extra({ xBoxHidden: true }).xBoxHidden).toBeUndefined(); // nothing to hide
+  });
+  it("is drawn only for its dataset and the columns it stood between, and the user can take it out", async () => {
+    const { withXBox } = await import("./statXColumnBox");
+    const x = { ds: "d1", at: 0, left: null, right: 0 };
+    expect(withXBox([0, 1], "box", { xBox: x }, "d1")).toEqual([-1, 0, 1]);
+    expect(withXBox([0, 1], "box", { xBox: x }, "another-sheet")).toEqual([0, 1]); // another dataset in the window
+    expect(withXBox([1], "box", { xBox: x }, "d1")).toEqual([1]); // other picked Y columns
+    expect(withXBox([2, 0], "box", { xBox: x }, "d1")).toEqual([2, 0]);
+    expect(withXBox([0, 1], "box", { xBox: x, xBoxHidden: true }, "d1")).toEqual([0, 1]); // taken out
+    expect(withXBox([0, 1], "histogram", { xBox: x }, "d1")).toEqual([0, 1]);
+    expect(withXBox([-1, 0], "box", { xBox: x }, "d1")).toEqual([-1, 0]); // never twice
+    const mid = { ds: "d1", at: 1, left: 0, right: 1 };
+    expect(withXBox([0, 1], "box", { xBox: mid }, "d1")).toEqual([0, -1, 1]);
+    expect(withXBox([0, 2], "box", { xBox: mid }, "d1")).toEqual([0, 2]);
+    expect(withXBox([], "box", { xBox: { ds: "d1", at: 5, left: null, right: null } }, "d1")).toEqual([]);
   });
 });

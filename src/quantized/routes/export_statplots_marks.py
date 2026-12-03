@@ -50,6 +50,7 @@ class PageStar(BaseModel):
 
 def page_marks_of(
     legend: list[str] | None, stars: list[PageStar] | None, palette: list[str] | None,
+    legend_loc: str | None = None,
 ) -> dict[str, Any] | None:
     """The request's legend (coloured from its palette) and stars as ``render_statplot_figure``'s
     ``page_marks``, or None."""
@@ -59,5 +60,6 @@ def page_marks_of(
         from quantized.calc.figure_stat_page_marks import legend_rows  # lazy
     return {
         "legend": legend_rows(legend or [], palette),
+        **({"legend_loc": legend_loc} if legend_loc else {}),
         "stars": [s.model_dump() for s in stars or []],
     }

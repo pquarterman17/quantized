@@ -153,6 +153,7 @@ class StatplotFigureRequest(StatInsetFields):
     # significance stars (flat panel only): `calc.figure_stat_page_marks`.
     color_legend: list[str] | None = Field(default=None, max_length=12)
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
+    legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
     # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
     connect_breaks: list[bool] | None = None
@@ -300,7 +301,9 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 svg_text_as_paths=req.svg_text_as_paths, cdf=_dump(req.cdf), rug=_dump(req.rug),
                 dist2=_dump(req.marginal or req.ridgeline or req.dist3),
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
-                page_marks=page_marks_of(req.color_legend, req.page_stars, req.palette),
+                page_marks=page_marks_of(
+                    req.color_legend, req.page_stars, req.palette, req.legend_loc,
+                ),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

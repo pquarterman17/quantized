@@ -9,6 +9,7 @@ figure cannot disagree and no second rule exists here.
 Payload (``page_marks``)::
 
     {"legend": [(label, colour), ...],            # entry k names colour k
+     "legend_loc": "upper left" | "upper right" | "lower left" | "lower right",
      "stars":  [{"x": box-axis, "y": value, "text": str, "anchor": "tc" | "bc"}, ...]}
 
 The box axis is the screen's: box k sits at ``x = k`` and the axis runs ``0.5`` to ``n + 0.5``, so
@@ -27,11 +28,12 @@ from typing import Any
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["MAX_LEGEND", "MAX_STARS", "draw_page_marks", "legend_rows"]
+__all__ = ["LEGEND_LOCS", "MAX_LEGEND", "MAX_STARS", "draw_page_marks", "legend_rows"]
 
 MAX_LEGEND = 12
 MAX_STARS = 400
 _ANCHORS = {"tc": "top", "bc": "bottom"}
+LEGEND_LOCS = ("upper left", "upper right", "lower left", "lower right")
 
 
 def legend_rows(labels: Sequence[str], palette: Sequence[str] | None) -> list[tuple[str, str]]:
@@ -48,6 +50,8 @@ def _check(marks: dict[str, Any], n_slots: int) -> None:
     stars = marks.get("stars") or []
     if len(legend) > MAX_LEGEND or len(stars) > MAX_STARS:
         raise ValueError("too many page marks")
+    if marks.get("legend_loc", LEGEND_LOCS[0]) not in LEGEND_LOCS:
+        raise ValueError(f"legend_loc must be one of {LEGEND_LOCS}")
     for s in stars:
         x, y = float(s["x"]), float(s["y"])
         if not (math.isfinite(x) and math.isfinite(y)):
@@ -78,7 +82,9 @@ def draw_page_marks(ax: Any, n_slots: int, marks: dict[str, Any] | None) -> None
             from matplotlib.patches import Patch
         leg = ax.legend(
             handles=[Patch(facecolor=c, edgecolor=c) for _, c in legend],
-            labels=[safe_mathtext_label(t) for t, _ in legend], loc="upper left", frameon=True,
+            labels=[safe_mathtext_label(t) for t, _ in legend],
+            loc=marks.get("legend_loc", "upper left"),
+            frameon=True,
             fancybox=False, edgecolor="black", framealpha=1.0,
         )
         leg.set_gid("stat-color-legend")

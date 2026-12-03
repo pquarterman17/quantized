@@ -39,6 +39,7 @@ const DS: Dataset = {
 };
 const EXTRA = {
   labelRow: "comments", labelPrefix: "Clip ", groupRow: "comments", legendLabels: ["5 m", "15 m"],
+  legendBind: { ds: "page-ds", chs: [0, 1, 2, 3, 4, 5], levels: [0, 1, 0, 1, 0, 1] },
   stars: { ds: "page-ds", chs: [0, 1, 2, 3, 4, 5], notes: NOTES },
 };
 
@@ -119,26 +120,32 @@ describe("an Origin box page's legend and stars on the stage", () => {
     expect(spec.page_stars).toEqual(NOTES);
   });
 
-  it("draws nothing for another order of the columns, says why, and draws again when the order is back", async () => {
+  it("draws no stars for another order of the columns, says why, and keeps a TRUE legend: colours follow the columns", async () => {
     render(<StatStage />);
     await waitFor(() => expect(lastDraw() && hasStars()).toBe(true));
     act(() => useApp.setState({ yKeys: [5, 4, 3, 2, 1, 0] } as never));
     await waitFor(() => expect(hasStars()).toBe(false));
     expect(screen.getByTestId("stat-stars-note")).toHaveTextContent(/not drawn.*order/);
     expect((await exported()).page_stars).toBeUndefined();
-    expect(hasLegend()).toBe(true); // the runs still hold with reversed columns
+    expect(hasLegend()).toBe(true);
+    expect((lastDraw() as unknown as { colorLevels: number[] }).colorLevels).toEqual([1, 0, 1, 0, 1, 0]); // G is still "15 m", now first
+    expect((await exported()).color_levels).toEqual([1, 0, 1, 0, 1, 0]); // and so is the figure
     act(() => useApp.setState({ yKeys: [0, 1, 2, 3, 4, 5] } as never));
     await waitFor(() => expect(hasStars()).toBe(true));
     expect(screen.queryByTestId("stat-stars-note")).toBeNull();
   });
 
-  it("draws neither the stars nor the legend when a column of one clip is dropped, and names the stars' reason", async () => {
+  it("draws no stars when a column is dropped but keeps the legend and every kept column's colour; no legend for an unbound column", async () => {
     render(<StatStage />);
     await waitFor(() => expect(lastDraw() && hasStars()).toBe(true));
     act(() => useApp.setState({ yKeys: [1, 2, 3, 4, 5] } as never));
     await waitFor(() => expect(hasStars()).toBe(false));
-    expect(hasLegend()).toBe(false); // the first clip has one plotted column against two entries
+    await waitFor(() => expect((lastDraw() as unknown as { colorLevels?: number[] }).colorLevels).toEqual([1, 0, 1, 0, 1]));
+    expect(hasLegend()).toBe(true);
     expect(screen.getByTestId("stat-stars-note")).toBeInTheDocument();
+    act(() => useApp.setState({ datasets: [{ ...DS, data: { ...DS.data, labels: [...LETTERS, "H"], units: [...LETTERS.map(() => ""), ""], values: DS.data.values.map((r) => [...r, 1]), metadata: { ...(DS.data.metadata as object), origin_column_names: [...LETTERS, "H"] } } }], yKeys: [0, 1, 2, 3, 4, 5, 6] } as never));
+    await waitFor(() => expect(hasLegend()).toBe(false));
+    expect(screen.getByTestId("stat-stars-note")).toHaveTextContent(/legend is not drawn: a drawn column is not one the page plotted/);
   });
 
   it("draws nothing for the same column names on ANOTHER dataset, and does not touch the saved rule", async () => {
@@ -154,6 +161,7 @@ describe("an Origin box page's legend and stars on the stage", () => {
 });
 
 // OverallError Graph6: Origin plots the sheet's X column A as the first box, then B and C.
+const X = { ds: "x-ds", at: 0, left: null, right: 0 };
 const XDS: Dataset = {
   id: "x-ds", name: "Book1",
   data: {
@@ -169,7 +177,7 @@ describe("the sheet's X column as a box", () => {
   } as never);
 
   it("is drawn first, named by its own comment, and the other boxes keep their names", async () => {
-    setup({ xBoxAt: 0 });
+    setup({ xBox: X });
     render(<StatStage />);
     await waitFor(() => expect((lastDraw() as unknown as { boxes?: unknown[] } | null)?.boxes).toBeDefined());
     const d = lastDraw() as StatDrawData & { boxes: { n: number; mean: number }[] };
@@ -182,15 +190,18 @@ describe("the sheet's X column as a box", () => {
     expect(texts.indexOf("PCAD")).toBeLessThan(texts.indexOf("DRF"));
   });
 
-  it("is not added without the saved place, outside a box / violin / strip plot, or for a place past the list", async () => {
-    setup({});
+  it("is not drawn for another dataset in the window or for other picked Y columns, and the user takes it out and back with one undo each", async () => {
+    setup({ xBox: X });
     render(<StatStage />);
-    await waitFor(() => expect((lastDraw() as unknown as { boxes?: unknown[] } | null)?.boxes).toBeDefined());
-    expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(2);
-    const { withXBox } = await import("./statXColumnBox");
-    expect(withXBox([0, 1], "box", { xBoxAt: 5 })).toEqual([0, 1]);
-    expect(withXBox([0, 1], "histogram", { xBoxAt: 0 })).toEqual([0, 1]);
-    expect(withXBox([0, 1], "box", { xBoxAt: 2 })).toEqual([0, 1, -1]);
-    expect(withXBox([-1, 0], "box", { xBoxAt: 0 })).toEqual([-1, 0]); // never twice
+    await waitFor(() => expect((lastDraw() as unknown as { boxes?: unknown[] } | null)?.boxes).toHaveLength(3));
+    await userEvent.click(screen.getByRole("checkbox", { name: "X column box" }));
+    await waitFor(() => expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(2));
+    expect(drawn()).not.toContain("PCAD");
+    act(() => useApp.getState().undo());
+    await waitFor(() => expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(3));
+    act(() => useApp.setState({ yKeys: [1] } as never));
+    await waitFor(() => expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(1)); // other Y columns: no X box
+    act(() => useApp.setState({ yKeys: [0, 1], datasets: [XDS, { ...XDS, id: "other-x", name: "Book2" }], activeId: "other-x" } as never));
+    await waitFor(() => expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(2)); // another dataset: no X box
   });
 });

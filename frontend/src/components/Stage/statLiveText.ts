@@ -17,7 +17,7 @@
 import { columnMetaList } from "../../lib/columnmeta";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
-import { withPageMarks } from "./statPageMarks";
+import { boundLegend, withPageMarks } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 import type { LevelAxes } from "./statStageLevels";
 
@@ -25,7 +25,7 @@ import type { LevelAxes } from "./statStageLevels";
 const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : NaN);
 
 type Row = "comments" | "long_name";
-type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "stars" | "starsHidden">;
+type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden">;
 
 /** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
 function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
@@ -58,16 +58,15 @@ function runPositions(texts: readonly string[]): number[] {
 export function withLiveText(
   draw: StatDrawData | null, data: DataStruct | null | undefined, axes: LevelAxes | null, live: Live | undefined, dsId?: string,
 ): StatDrawData | null {
-  if (!draw || !data || !axes || !live || !(live.labelRow || live.groupRow || live.stars)) return draw;
+  if (!draw || !data || !axes || !live || !(live.labelRow || live.groupRow || live.stars || live.legendBind)) return draw;
   if (draw.mode !== "box" && draw.mode !== "strip" && draw.mode !== "violin") return draw;
   const n = draw.mode === "box" ? draw.boxes.length : draw.mode === "strip" ? draw.points.length : draw.violins.length;
   const filled = axes.flat.slots.filter((s) => s.n > 0);
   const drawn = filled.map((s) => channelOf(s.key));
   // per-channel plots only (slot keys `ch:<channel>`), and exactly the groups the draw has
-  if (n < 1 || drawn.length !== n || drawn.some(Number.isNaN) || axes.flat.slots.some((s) => Number.isNaN(channelOf(s.key)))) return withPageMarks(draw, live, dsId, null, [], []);
+  if (n < 1 || drawn.length !== n || drawn.some(Number.isNaN) || axes.flat.slots.some((s) => Number.isNaN(channelOf(s.key)))) return withPageMarks(draw, live, dsId, { legend: null, legendNote: live.legendBind ? "The page's colour legend is not drawn: the plot is not one box per column" : null }, [], []);
   const metas = columnMetaList(data);
   const out: Record<string, unknown> = {};
-  let places: number[] | null = null; // the colour places the page's own sub-groups gave (the legend's condition)
   if (live.labelRow) {
     const row = live.labelRow;
     const texts = drawn.map((c) => textOf(data, metas, row, c));
@@ -82,19 +81,26 @@ export function withLiveText(
       out.tickMerge = tickText.some((t, i) => i > 0 && t !== "" && t === tickText[i - 1]);
     }
   }
-  if (live.groupRow === "comments" && !("colorLevels" in draw && draw.colorLevels)) {
+  const pick = "colorLevels" in draw && !!draw.colorLevels; // a colour-by pick wins over the page's colours
+  // an entry names COLUMNS: with the page's binding every box takes its own column's entry, wherever the column stands
+  const bound = boundLegend(live, dsId, axes.flat.slots);
+  if (bound.levels && !pick) out.colorLevels = bound.levels;
+  else if (live.groupRow === "comments" && !pick) {
     // an empty column is still a plot of Origin's group: it keeps its place, so its neighbours keep their colours
     const placed = axes.flat.slots
       .map((s) => ({ filled: s.n > 0, text: textOf(data, metas, "comments", channelOf(s.key)) }))
       .filter((s) => s.filled || s.text !== "");
     if (placed.every((s) => s.text !== "")) {
       const all = runPositions(placed.map((s) => s.text));
-      places = all;
       out.colorLevels = all.filter((_, i) => placed[i].filled);
     }
   }
   const shown = Object.keys(out).length ? ({ ...draw, ...out } as StatDrawData) : draw;
   // the page's legend and stars: the boxes sit on the drawn axis (`draw.slots`, hidden empty levels already out)
   const onAxis = draw.slots ?? filled;
-  return withPageMarks(shown, live, dsId, places, onAxis, onAxis.map((s) => s.n === 0));
+  const legend = {
+    legend: bound.levels && !pick ? bound.legend : null,
+    legendNote: bound.note ?? (bound.levels && pick ? "The page's colour legend is not drawn: a colour-by pick colours the boxes" : null),
+  };
+  return withPageMarks(shown, live, dsId, legend, onAxis, onAxis.map((s) => s.n === 0));
 }

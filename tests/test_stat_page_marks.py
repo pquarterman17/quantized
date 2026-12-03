@@ -155,3 +155,23 @@ def test_the_rendered_axis_keeps_the_box_axis_the_stars_are_measured_on(
     assert ax.get_xlim() == pytest.approx((0.5, 4.5))
     px = ax.transData.transform((2.5, 8.0))[0]
     assert (px - ax.bbox.x0) / ax.bbox.width == pytest.approx((2.5 - 0.5) / 4)
+
+
+@pytest.mark.parametrize("loc", ["upper left", "upper right", "lower left", "lower right"])
+def test_the_legend_stands_in_the_corner_the_client_chose(loc: str) -> None:
+    ax = _axes(3)
+    draw_page_marks(ax, 3, {"legend": legend_rows(["a", "b"], None), "legend_loc": loc})
+    leg = ax.get_legend()
+    assert leg is not None
+    assert leg._loc == {"upper right": 1, "upper left": 2, "lower left": 3, "lower right": 4}[loc]
+
+
+def test_a_legend_corner_that_is_not_one_of_the_four_is_refused() -> None:
+    with pytest.raises(ValueError, match="legend_loc"):
+        marks = {"legend": legend_rows(["a", "b"], None), "legend_loc": "center"}
+        draw_page_marks(_axes(3), 3, marks)
+    client = TestClient(create_app())
+    bad = _post(client, color_legend=["a", "b"], legend_loc="center")
+    assert bad.status_code == 422
+    ok = _post(client, color_legend=["a", "b"], legend_loc="lower right", y_domain=[0, 10])
+    assert ok.status_code == 200

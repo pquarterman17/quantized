@@ -32,5 +32,5 @@ export function canvasYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | 
  *  ONE layout), else nothing. */
 export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> {
   const c = draw && !isPlainDraw(draw) ? draw.comparisons : null;
-  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw) }; // + an Origin page's legend and stars
+  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)) }; // + an Origin page's legend and stars
 }

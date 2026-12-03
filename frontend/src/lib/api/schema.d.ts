@@ -18532,6 +18532,8 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: string[] | null;
+            /** Legend Loc */
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
             /** Page Stars */
             page_stars?: components["schemas"]["PageStar"][] | null;

@@ -4,7 +4,7 @@
 
 import { glyphColor } from "../../lib/statColor";
 import { legendCtxFont, legendRowPitch } from "./statLegendFont";
-import { starsOf } from "./statPageMarks";
+import { legendCorner, starsOf } from "./statPageMarks";
 import type { Rect, StatDrawData } from "./statRender";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
@@ -14,16 +14,18 @@ const SWATCH = 12;
 /** The fraction of the plot width a star at box-axis position `x` sits at, with `n` slots on the axis. */
 export const starFraction = (x: number, n: number): number => (x - 0.5) / n;
 
-/** The top-left colour legend: a swatch in colour `level` and its entry per row, boxed. Sets `ctx.font` itself. */
-function drawColorLegend(ctx: CanvasRenderingContext2D, rect: Rect, rows: readonly { label: string; level: number }[], ink: string) {
+/** The colour legend in `corner` (`legendCorner`: where it covers fewest stars and boxes): a swatch in colour `level` and its entry per row,
+ *  boxed. Sets `ctx.font` itself. */
+function drawColorLegend(ctx: CanvasRenderingContext2D, rect: Rect, rows: readonly { label: string; level: number }[], ink: string, corner: string) {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const pitch = legendRowPitch();
   const widest = Math.max(0, ...rows.map((r) => ctx.measureText?.(r.label)?.width ?? 0));
-  const x = rect.x + 6;
-  const y = rect.y + 6;
   const w = SWATCH + 12 + widest;
+  const h = rows.length * pitch + 4;
+  const x = corner.endsWith("right") ? rect.x + rect.w - 6 - w : rect.x + 6;
+  const y = corner.startsWith("lower") ? rect.y + rect.h - 6 - h : rect.y + 6;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y + 0.5, w, rows.length * pitch + 4);
@@ -42,7 +44,7 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
   const pm = d.pageMarks;
   if (!pm) return;
   ctx.save();
-  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink);
+  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink, legendCorner(d, domain));
   const stars = starsOf(d);
   if (stars.length && pm.slots > 0) {
     ctx.fillStyle = ink;

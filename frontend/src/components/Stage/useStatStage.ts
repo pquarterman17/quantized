@@ -114,7 +114,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const levelCols = useMemo(() => levelChannels(active), [active]); // columns the colour / size pickers read as levels
   const plotted = useMemo(
     () =>
-      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode, params.picks?.dist2Extra) : [],
+      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode, params.picks?.dist2Extra, active.id) : [],
     [active, yKeys, xKey, seriesOrder, params.picks?.mode, params.picks?.dist2Extra],
   );
 

@@ -12,7 +12,7 @@
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
-import { cleanLegendLabels, cleanStars, type StarSet } from "./statPageMarks";
+import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 export interface BinSpec {
@@ -55,8 +55,10 @@ export interface Dist2Extra {
   groupRow?: "comments";
   /** The page's colour legend entries and its significance stars with their binding, and the switch that hides the stars (`lib/statPageMarks`). */
   legendLabels?: string[];
-  /** An Origin box page plots the sheet's X column as one of its boxes, at this position among the plotted columns (`statXColumnBox`). */
-  xBoxAt?: number;
+  /** What the legend entries name (`LegendBind`), and the sheet's X column drawn as a box (`XBox`, `xBoxHidden`: the user took it out). */
+  legendBind?: LegendBind;
+  xBox?: XBox;
+  xBoxHidden?: true;
   stars?: StarSet;
   starsHidden?: true;
 }
@@ -108,7 +110,11 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (o.groupRow === "comments") out.groupRow = "comments";
   const legend = cleanLegendLabels(o.legendLabels);
   const stars = cleanStars(o.stars);
-  if (Number.isInteger(o.xBoxAt) && (o.xBoxAt as number) >= 0 && (o.xBoxAt as number) <= 200) out.xBoxAt = o.xBoxAt as number;
+  const bind = cleanLegendBind(o.legendBind, legend);
+  const xBox = cleanXBox(o.xBox);
+  if (xBox) out.xBox = xBox;
+  if (xBox && o.xBoxHidden === true) out.xBoxHidden = true;
+  if (bind) out.legendBind = bind;
   if (legend) out.legendLabels = legend;
   if (stars) out.stars = stars;
   if (stars && o.starsHidden === true) out.starsHidden = true;

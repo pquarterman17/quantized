@@ -73,7 +73,7 @@
 // the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits
 // and the extension only choose where a curve is shown or ends, never its values), 0.7 opacity and no outline. Not gated.
 //
-// NESTED KEYS `StatPicks.dist2Extra.labelRow` / `labelPrefix` / `groupRow` / `legendLabels` / `stars` / `starsHidden` (an Origin box page's tick-label
+// NESTED KEYS `StatPicks.dist2Extra.labelRow` / `labelPrefix` / `groupRow` / `legendLabels` / `legendBind` / `stars` / `starsHidden` / `xBox` / `xBoxHidden` (an Origin box page's tick-label
 // RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
 // checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
 // names in one colour per box with no legend or stars and loses nothing else (the same rows, boxes and values; a plainer figure, never a wrong one). Not gated.

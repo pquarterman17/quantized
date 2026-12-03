@@ -6,6 +6,11 @@
 //  - `stars`: the page's `***` notes (anchor `tc` / `bc`) at their data position (x is the box axis: box k sits at x = k, proven by
 //    `stat_boxes_at_k`), with the BINDING they were written for: the dataset id and the channel of every box slot in order. A star is a
 //    statement about particular boxes, so it is drawn only while the drawn slots are exactly those channels of that dataset.
+//  - `legendBind`: what the entries NAME. An entry names columns, not a colour place: the dataset id and, for each channel the page
+//    plotted, the entry (colour level) it belonged to at import. The stage colours each box by its column's OWN level and draws the
+//    legend only when every drawn column is bound, so a reversed or swapped plot keeps purple for the same data and the legend stays true.
+//  - `xBox`: the sheet's X column drawn as a box (Origin plots column A of a sheet as one), bound to the dataset and to the plotted
+//    columns it stood between, so another dataset or other picked Y columns do not get it; `xBoxHidden` removes it.
 //  - `starsHidden`: the user's switch (the stars stay saved); deleting them removes `stars`.
 // Pure; the eager sanitizer keeps `dist2Extra` as a plain object, `cleanDist2Extra` calls these where it is read.
 
@@ -25,6 +30,21 @@ export interface StarSet {
   notes: PageStar[];
 }
 
+export interface LegendBind {
+  ds: string;
+  /** The channels the page plotted (-1: the sheet's X column), and each one's entry index into `legendLabels`. */
+  chs: number[];
+  levels: number[];
+}
+
+export interface XBox {
+  ds: string;
+  /** Its place among the plotted columns, and the channels it stood between (null: the end of the list). */
+  at: number;
+  left: number | null;
+  right: number | null;
+}
+
 const MAX_LABELS = 12;
 const MAX_LABEL = 80;
 const MAX_SLOTS = 200;
@@ -36,6 +56,25 @@ export function cleanLegendLabels(v: unknown): string[] | undefined {
   if (!Array.isArray(v) || v.length < 2 || v.length > MAX_LABELS) return undefined;
   const out = v.map((t) => (typeof t === "string" ? t.trim() : ""));
   return out.every((t) => t !== "" && t.length <= MAX_LABEL) ? out : undefined;
+}
+
+/** A saved legend binding: well formed lists of one length, levels within the entries (`labels`), else undefined. */
+export function cleanLegendBind(v: unknown, labels: readonly string[] | undefined): LegendBind | undefined {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const { ds, chs, levels } = o;
+  if (!labels || typeof ds !== "string" || ds === "" || ds.length > 200) return undefined;
+  if (!Array.isArray(chs) || !Array.isArray(levels) || chs.length < 2 || chs.length > MAX_SLOTS || levels.length !== chs.length) return undefined;
+  const ok = chs.every((c) => Number.isInteger(c) && c >= -1) && new Set(chs).size === chs.length && levels.every((l) => Number.isInteger(l) && l >= 0 && l < labels.length);
+  return ok ? { ds, chs: chs as number[], levels: levels as number[] } : undefined;
+}
+
+/** A saved X-column box binding, else undefined. */
+export function cleanXBox(v: unknown): XBox | undefined {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const { ds, at, left, right } = o;
+  const chan = (c: unknown) => c === null || (Number.isInteger(c) && (c as number) >= 0);
+  if (typeof ds !== "string" || ds === "" || ds.length > 200 || !Number.isInteger(at) || (at as number) < 0 || (at as number) > MAX_SLOTS) return undefined;
+  return chan(left) && chan(right) ? { ds, at: at as number, left: left as number | null, right: right as number | null } : undefined;
 }
 
 const star = (n: unknown, slots: number): PageStar | null => {
