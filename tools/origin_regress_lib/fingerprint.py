@@ -12,13 +12,15 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-SCHEMA = 2  # 2: figures carry idx/page; omitted entries keep every field
+SCHEMA = (
+    3  # 3: curves carry the look keys; 2: figures carry idx/page, omitted entries keep every field
+)
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
 _CURVE_KEYS = (
     "book", "sheet", "x", "y", "xRecorded", "plotType", "style", "symbol",
-    "color", "hidden",
+    "color", "hidden", "lineStyle", "markerFill", "markerAlpha", "markerEdge",
 )  # fmt: skip
 _ROLE_HINTS = ("err", "plus", "minus", "band")
 _OMIT_LISTS = ("curve_sheet_omitted", "omitted_curves", "curve_omissions")
