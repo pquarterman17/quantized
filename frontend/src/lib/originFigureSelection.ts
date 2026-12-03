@@ -348,7 +348,7 @@ export function figureChannelSelection(
       ? ds.data.values.some((row) => Number.isFinite(row[requestedX]))
       : ds.data.time.some(Number.isFinite);
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
-    if (curve.rowFilter) { curveIdx++; continue; } // B-37: only the overlay draws its kept rows
+    if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
     const st = withMarkerColumns(originCurveSeriesStyle(curve), curve, letters);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
@@ -402,6 +402,10 @@ export function clampIntoAxis(
 const cornerBottomInset = (from?: number, to?: number): { lo: number; hi: number } =>
   from != null && to != null && from > to ? { lo: 0.02, hi: 0.08 } : { lo: 0.08, hi: 0.02 };
 
+/** `{ fw }`: the width of the layer's frame in points of Origin's page (`frame` and `page` share the page unit, at `resx` per inch). */
+const frameWidthPt = (f: OriginFigure): { fw?: number } =>
+  f.frame && f.page?.resx ? { fw: ((f.frame.right - f.frame.left) / f.page.resx) * 72 } : {};
+
 /** The store `annotations` an applied figure pins on the plot: every decoded
  *  positioned text mark (`annotation_marks`, data coords) of the given
  *  figure layer(s), mapped to the plot Annotation shape with ids generated
@@ -434,6 +438,7 @@ export function originFigureAnnotations(
         y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
         corner: m.anchor ?? (true as const),
         text: m.text,
+        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });

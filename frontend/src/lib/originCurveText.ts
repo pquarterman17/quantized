@@ -66,6 +66,11 @@ export function originCurveSeriesStyle(
     out.markerSize = curve.symbolSize;
   }
   Object.assign(out, originLookFields(curve, out));
+  // The sizes the RECORD states (not the 1.5 a line gets undecoded): Origin's, in points of its page (F-472).
+  const origin: NonNullable<SeriesStyle["originPt"]> = {};
+  if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter") origin.width = curve.lineWidth;
+  if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) origin.markerSize = curve.symbolSize;
+  const sized = Object.keys(origin).length ? { originPt: origin } : {};
   if (curve.plotType === "histogram" && curve.histBins) {
     // Proven bins (F-255): edge-to-edge bars binned from the column; `bars` so every reader of the style treats it as a bar series.
     return { ...(out.color ? { color: out.color } : {}), bars: true, hist: curve.histBins };
@@ -85,7 +90,9 @@ export function originCurveSeriesStyle(
     // step_pre = Origin's "step vertical" (line.connect 8): the rise at each point's own X.
     // step_mid = "step horizontal centre" (line.connect 9): the riser at the x-midpoint (steps-mid); on a line+symbol plot (style kept) its symbols too.
     const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : curve.plotType === "step_mid" ? ("mid" as const) : ("post" as const) };
-    return { ...(curve.plotType === "step_mid" && curve.style === "line_symbol" ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), width: out.width ?? 1.5, ...kind };
+    const symbols = curve.plotType === "step_mid" && curve.style === "line_symbol"; // the step kinds keep no symbol, but this one
+    const stepSized = { ...(origin.width ? { width: origin.width } : {}), ...(symbols && origin.markerSize ? { markerSize: origin.markerSize } : {}) };
+    return { ...(symbols ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), width: out.width ?? 1.5, ...kind, ...(Object.keys(stepSized).length ? { originPt: stepSized } : {}) };
   }
   if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {
     // Several stacked plots of one layer (io/origin_project/opju_stack_series.py): each series sits
@@ -96,7 +103,7 @@ export function originCurveSeriesStyle(
   }
   // Origin fills this curve's Y error as a band (record offset 28, opju_error_bars.py)
   if (curve.errBand) out.errorBar = { band: true };
-  return Object.keys(out).length > 0 ? out : null;
+  return Object.keys(out).length > 0 ? { ...out, ...sized } : null;
 }
 // A leading swatch marker Origin's own legend text carries per curve
 // (`\l(n)`) — our legend already draws its own colour/marker swatch, so this

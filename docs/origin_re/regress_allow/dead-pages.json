@@ -1,0 +1,59 @@
+{
+  "*": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book3 X=",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. Etna Graph1: five spectra, each plotted rows 1-844 of 4,096."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Book1 X=",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. Figure_20 Graph3: four CDF curves, each plotted rows 16-901."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "plot_row_range",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. The omission is gone because the range is now drawn, not dropped."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. `curves_left_out` was the note for exactly those omitted curves."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. The project-level `curves_left_out` note follows its pages."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "X= Y=",
+      "reason": "F-483: a plain line / scatter / line + symbol plot whose record names no X column (record X id 0) is drawn against Origin's Row Numbers X, 1..n. COM: `DataPlot::GetDataPoints` of every such plot read (plot_xvals_oracle) x = 1, 2, ..., n with LabTalk `xof(%C)` = the virtual `_A` (SOP_meas 6C_CC, Graph2: 6,854 points; BET Graph2: 32 points). Judged against the plot read-back (curve_style.json, 14,125 plots): all 59 newly bound curves of the SOP_meas pages have an `_A` X dataset and plot type 200 / 201 / 202; the 6 curves of Graph32 layer 2 (plot type 219) are NOT bound (they stay left out). PREV: Origin's exported picture of 6C_CC, Agingcycle and Graph47 beside the app's draws the same curves. "
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_not_a_column",
+      "reason": "F-483: a plain line / scatter / line + symbol plot whose record names no X column (record X id 0) is drawn against Origin's Row Numbers X, 1..n. COM: `DataPlot::GetDataPoints` of every such plot read (plot_xvals_oracle) x = 1, 2, ..., n with LabTalk `xof(%C)` = the virtual `_A` (SOP_meas 6C_CC, Graph2: 6,854 points; BET Graph2: 32 points). Judged against the plot read-back (curve_style.json, 14,125 plots): all 59 newly bound curves of the SOP_meas pages have an `_A` X dataset and plot type 200 / 201 / 202; the 6 curves of Graph32 layer 2 (plot type 219) are NOT bound (they stay left out). PREV: Origin's exported picture of 6C_CC, Agingcycle and Graph47 beside the app's draws the same curves. The omission is gone because the curve is bound."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "US06profile X=A Y=J",
+      "reason": "F-480, F-481: layer 3 of Graph22 / Graph23 plots rows 1-1803 of a longer column; its window is the range Origin reports (plot_range_oracle, `get %C -b` / `-e`), drawn as a panel of its own."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "x_not_a_column",
+      "reason": "F-480: the curve plots a range of its row numbers (Graph46 and the like); a plot range is stated per layer and drawn per panel."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "X=A Y=",
+      "reason": "F-485: a curve whose X id (record and designated partner) names no column of the id table, in a book that owns a column the header grammar skips (a short name ending in a dot: `Wavelength nm.`, `Abs.`), was drawn against the book's first column, a Y. Origin's read-back (curve_style.json `x_dataset`): every plot of `reaction kinetics 500mM` Graph2 (7) and of the `500 mM 3 mL-min` Graph2 (8) is drawn against `<book>_Wavelengthnm.`, never against column A; the page's own axis is Origin's 200-800 nm view, so the old plot was blank. The curves are left out with a reason instead (the same wrong-X curves; the 5 mL-min file has no read-back of that page). "
+    },
+    {
+      "kind": "omission_added",
+      "contains": "x_column_not_imported",
+      "reason": "F-485: a curve whose X id (record and designated partner) names no column of the id table, in a book that owns a column the header grammar skips (a short name ending in a dot: `Wavelength nm.`, `Abs.`), was drawn against the book's first column, a Y. Origin's read-back (curve_style.json `x_dataset`): every plot of `reaction kinetics 500mM` Graph2 (7) and of the `500 mM 3 mL-min` Graph2 (8) is drawn against `<book>_Wavelengthnm.`, never against column A; the page's own axis is Origin's 200-800 nm view, so the old plot was blank. The curves are left out with a reason instead (the same wrong-X curves; the 5 mL-min file has no read-back of that page). "
+    }
+  ]
+}

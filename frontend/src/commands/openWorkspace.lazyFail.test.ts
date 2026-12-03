@@ -21,6 +21,11 @@ vi.mock("../lib/openFilePicker", async (orig) => ({
   openFilePicker: vi.fn(),
 }));
 
+// Opening a project starts this chunk in the background (`restoreOverlays`). This file resets the module registry, so the
+// chunk could load against a store that was still being evaluated ("reading 'getState'" of undefined, an unhandled error
+// that failed a green CI shard once). Following named ranges is not what these tests are about: no chunk, no race.
+vi.mock("../store/rangeLinkSync", () => ({ installIfLinked: () => undefined, installRangeLinkSync: () => undefined, hasRangeLinks: () => false, syncRangeLinks: () => undefined }));
+
 const ds = (id: string): Dataset => ({
   id,
   name: `${id}.dat`,

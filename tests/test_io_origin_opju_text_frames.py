@@ -504,7 +504,7 @@ def test_the_import_hands_out_no_private_figure_key(monkeypatch: pytest.MonkeyPa
         # something to draw, or the import leaves the page out before this check
         "data_marks": [{"kind": "rect", "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0}],
     }
-    monkeypatch.setattr(import_manifest, "extract_figures_opju", lambda _raw: [dict(figure)])
+    monkeypatch.setattr(import_manifest, "extract_figures_opju", lambda _raw, **_kw: [dict(figure)])
     figures, _fidelity = import_manifest.origin_figures_and_fidelity(
         b"CPYUA 4.3811 0\n", ".opju", []
     )

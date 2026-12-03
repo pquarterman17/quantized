@@ -59,11 +59,18 @@ export interface OriginCurve {
   plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "step_mid" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "marginal" | "qq" | "pareto" | "pie";
   /** F-255: a histogram layer of a multi-layer page whose bins are PROVEN (opju_layer_hist_bins.py): drawn as a histogram series (`SeriesStyle.hist`) on its panel. */
   histBins?: import("./seriesStyleTypes").HistBins;
+  /** F-483: Origin draws this curve against the row number 1..n (record X id 0); `x` is empty. Only the overlay draws it (`lib/originRowNumbers`). */
+  xRows?: true;
+  /** F-484: the column carries a sampling interval; the X is `xStart + i * xStep` (row i, 0-based) instead of the row number (absent = 1, 1). */
+  xStart?: number;
+  xStep?: number;
   rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
 }
 
 export interface OriginFigure {
   name: string;
+  /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
+  row_range?: { from: number; to: number };
   x_from: number;
   x_to: number;
   x_log: boolean;
@@ -82,7 +89,7 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc"; font?: number; color?: string }[];
   /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";
@@ -98,7 +105,7 @@ export interface OriginFigure {
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
    *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
    *  stage's page text layer. Absent = none. */
-  page_notes?: { text: string; u: number; v: number }[];
+  page_notes?: { text: string; u: number; v: number; font?: number; color?: string }[];
   /** Origin's real axis titles, decoded from the graph's title text objects
    *  (io/origin_project/figures.py). "" / absent = none decoded (the plot then
    *  falls back to the data-derived label). Applied by applyOriginFigure. */
@@ -174,7 +181,10 @@ export interface OriginFigure {
   /** The graph page's (width, height) in the SAME page units as `frame`
    *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
-  page?: { width: number; height: number } | null;
+  page?: { width: number; height: number; resx?: number; resy?: number } | null;
+  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
+   *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

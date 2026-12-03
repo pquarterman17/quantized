@@ -106,6 +106,12 @@ export interface SpatialPanel {
   /** This panel's own decoded Origin rectangular bands in its data coords.
    *  Missing/empty means no proven band; renderers never synthesize one. */
   regionShades?: RegionShade[];
+  /** This layer's text sizes in points of Origin's page (`figure.text_pt`, F-471): the page export draws them times the
+   *  page scale. Absent = none decoded (the preset's sizes stay). */
+  originText?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
+  /** The page's TRUE width in inches (`page.width / page.resx`, F-470); absent when its resolution did not decode, and
+   *  then no export scales anything. */
+  originWidthIn?: number;
   /** Lines the user drew on this panel's layer, in its data coords (`figure.drawn_shapes`). */
   shapes?: Shape[];
   /** Secondary (right) Y axis for THIS panel — set when a frame-coincident

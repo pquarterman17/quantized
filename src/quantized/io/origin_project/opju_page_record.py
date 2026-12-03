@@ -20,6 +20,15 @@ embedded in a workbook is attributed to it. The size is read only when both test
 * the kind byte has ``0x40`` clear: 2,308 of 2,308 graph pages against 48 workbook headers with it
   set. Two of those 48 are workbooks the layer table calls graph pages, so both tests are needed.
 
+**The resolution (F-470).** The same header holds the page's resolution as a u16 pair at 87 (x) and
+89 (y), in pixels per inch: ``width / resx`` is the page's true width in inches. Against Origin's
+own ``page.resx`` / ``page.resy`` / ``page.width`` / ``page.height`` (the page oracle, read back
+from a loaded copy of each project) the pair at 87 equals Origin's on 1,991 of 1,991 graph pages
+whose header the reader reaches (1,986 at 600, 5 at 720), the size at 35 on the same 1,991. The 339
+pages left over are ones whose header is never reached (they have no size either). A resolution
+outside 72 to 4,800 or a pair that disagrees reads as no resolution, and the page keeps its size
+without ``resx`` / ``resy``: nothing downstream may then claim a physical size.
+
 A frame outside the page is no reason to refuse the size: a layer may stand off its page (F-370).
 Fail closed: a header that does not expand exactly, is shorter than 195 bytes, has no NUL in its
 name field or has a zero side reads ``None``. There is no scan for a plausible pair.
@@ -41,6 +50,8 @@ __all__ = ["assign_page_sizes", "opju_page_size_record", "page_dims", "window_he
 _NAME = slice(2, 27)
 _SIZE_AT = 35  # the `.opj` window header's own offset
 _KIND_AT = 50
+_RES_AT = 87  # u16 resx, u16 resy (pixels per inch)
+_RES_RANGE = (72, 4800)
 _WORKBOOK = 0x40
 _MIN_LEN, _LIMIT = 195, 512
 
@@ -71,7 +82,13 @@ def opju_page_size_record(b: bytes, page_start: int) -> dict[str, int] | None:
     if head is None or head[_KIND_AT] & _WORKBOOK:
         return None
     w, h = struct.unpack_from("<2H", head, _SIZE_AT)
-    return {"width": int(w), "height": int(h)} if w and h else None
+    if not (w and h):
+        return None
+    out = {"width": int(w), "height": int(h)}
+    rx, ry = struct.unpack_from("<2H", head, _RES_AT)
+    if rx == ry and _RES_RANGE[0] <= rx <= _RES_RANGE[1]:
+        out["resx"] = out["resy"] = int(rx)
+    return out
 
 
 def page_dims(b: bytes, page_start: int) -> tuple[int, int] | None:
