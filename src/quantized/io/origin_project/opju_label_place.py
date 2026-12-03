@@ -41,7 +41,7 @@ _SIZES = (515, 519)  # the older build writes 4 bytes less (1,370 + 388 blocks o
 _LEAD = re.compile(rb"\x80(?:[\x10-\x7f]|[\x80-\xff][\x01-\x7f])[\x01-\x7f]\x10", re.DOTALL)
 
 
-def parse_label_record(b: bytes, p: int) -> bytes | None:
+def parse_label_record(b: bytes, p: int, fields: bool = False) -> bytes | None:
     """One label record at ``p``: ``<LEB128 length><tokens>``, the ``length``
     bytes being a run-length packed block (``opju_blocks.rle_expand``) whose
     UNPACKED bytes are ``<text><NUL>``.
@@ -56,7 +56,10 @@ def parse_label_record(b: bytes, p: int) -> bytes | None:
     744, chunks 127x5 + 103, text 737); the unpacker reads both.
 
     A zero-run token puts a NUL INSIDE the text, which no label holds (the
-    caller's control-character rule then rejects the record)."""
+    caller's control-character rule then rejects the record).
+
+    ``fields``: at a record's fixed place the length may also cover the next, empty fields (below);
+    a scan over arbitrary offsets does not allow that (it would read binary as a label)."""
     if p >= len(b):
         return None
     length = b[p]
@@ -80,7 +83,7 @@ def parse_label_record(b: bytes, p: int) -> bytes | None:
     # rest of only NUL and newline bytes is no part of the label. Any other byte after the NUL
     # means this is not a label record.
     nul = data.index(0)
-    if data[nul + 1 :].strip(b"\x00\x0a"):
+    if nul != len(data) - 1 and (not fields or data[nul + 1 :].strip(b"\x00\x0a")):
         return None
     return data[:nul]
 
@@ -146,7 +149,7 @@ def structural_label(b: bytes, pos: int, name: str | None = None) -> str | None:
         q = _after_blob(b, end)
         if q < 0:
             return None
-    text = parse_label_record(b, q)
+    text = parse_label_record(b, q, fields=True)
     if text is None:
         return None
     return _decode(text)
