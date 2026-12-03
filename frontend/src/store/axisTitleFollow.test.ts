@@ -46,7 +46,7 @@ describe("the axis title follows the plot", () => {
   });
 
   it("a renamed column renames its title", () => {
-    useApp.setState({ datasets: [{ ...book, data: { ...book.data, labels: ["Stress, peak", "Strain", "D"], metadata: { ...book.data.metadata, origin_column_labels: ["Stress, peak", "Strain", "D"] } } }] });
+    useApp.setState({ datasets: [{ ...book, data: { ...book.data, labels: ["Stress, peak", "Strain", "D"] } }] }); // origin_column_labels stays: it is the name as imported
     expect(useApp.getState().yAxisLabel).toBe("Stress, peak (MPa)");
   });
 

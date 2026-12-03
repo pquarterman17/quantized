@@ -30,8 +30,10 @@ export function channelName(ds: Dataset | undefined, ch: number): ColName | null
   const overlay = meta.origin_overlay === true;
   const bare = d.labels.map((l) => (overlay ? l.replace(BOOK_PREFIX, "") : l));
   const raw = !overlay && Array.isArray(meta.origin_column_labels) ? text((meta.origin_column_labels as unknown[])[ch]) : "";
+  // The label is what a rename edits (`origin_column_labels` is the name as imported): the " (2)" goes only where it is a
+  // dedupe, an earlier column or the imported name carries the bare one.
   const m = DEDUPED.exec(bare[ch] ?? "");
-  const own = raw || (m && bare.slice(0, ch).includes(m[1]!) ? m[1]! : (bare[ch] ?? ""));
+  const own = m && (bare.slice(0, ch).includes(m[1]!) || raw === m[1]) ? m[1]! : (bare[ch] ?? "");
   const names = !overlay && Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(text) : [];
   const short = names[ch] ?? "";
   return { long: own === short ? "" : own, short, unit: d.units[ch] ?? "" };
