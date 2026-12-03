@@ -14,6 +14,8 @@ file (rather than joining ``routes/export_figures.py``) to respect the
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 
@@ -111,6 +113,18 @@ class PagePanelSpec(BaseModel):
     # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn
     # times the page's scale when the request has `origin_page` (calc.figure_page_scale).
     origin_text: dict[str, float] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _stat_panel_has_no_figure(cls, data: Any) -> Any:
+        """The typed client sends a figure with no data (`{}`, or `{greyscale: true}` after the grey
+        choice) beside `stat`, its panel type needing one: that placeholder is dropped, so "exactly
+        one of the two" below judges what was meant."""
+        fig = data.get("figure") if isinstance(data, dict) else None
+        if isinstance(data, dict) and data.get("stat") is not None and isinstance(fig, dict):
+            if not fig.get("dataset") and not fig.get("dataset_handle"):
+                return {k: v for k, v in data.items() if k != "figure"}
+        return data
 
     @model_validator(mode="after")
     def _one_kind_of_panel(self) -> PagePanelSpec:

@@ -141,3 +141,54 @@ def test_a_page_without_a_statistics_panel_is_the_page_it_was() -> None:
     )
     assert PagePanel(x=t, series=[], row=0, col=0).stat is None
     assert b"<svg" in via_route and b"<svg" in direct
+
+
+def test_the_typed_clients_empty_figure_beside_a_stat_is_dropped() -> None:
+    body = _page(_stat(), fmt="png")
+    body["panels"][1]["figure"] = {"greyscale": True}
+    assert client.post("/api/export/figure-page", json=body).status_code == 200
+
+
+def test_long_category_names_are_fitted_inside_the_page_never_cut() -> None:
+    """A frame near the page's bottom edge: the names shrink (then are shortened), none dropped."""
+    from quantized.calc.figure_page_stat import fit_stat_labels, mark_stat_axes
+    from quantized.calc.figure_render import new_figure, render_scope
+
+    scope = render_scope({})
+    scope.__enter__()
+    fig = new_figure(figsize=(4, 2), dpi=100)
+    ax = fig.add_axes((0.15, 0.12, 0.8, 0.8))
+    names = [
+        "Hyperspectral optical sensors",
+        "Multispectral visible",
+        "Radar",
+        "Thermal infrared fusion",
+    ]
+    ax.set_xticks(range(4), names, rotation=45, ha="right")
+    mark_stat_axes(ax)
+    fig.canvas.draw()
+    renderer = fig._get_renderer()
+    assert any(t.get_window_extent(renderer).y0 < 0 for t in ax.get_xticklabels())  # cut before
+    fit_stat_labels(fig)
+    fig.canvas.draw()
+    boxes = [t.get_window_extent(renderer) for t in ax.get_xticklabels()]
+    assert all(b.y0 >= 0 and b.x0 >= 0 and b.x1 <= fig.bbox.width for b in boxes)
+    assert all(t.get_text() for t in ax.get_xticklabels())  # none dropped
+    scope.__exit__(None, None, None)
+
+
+def test_a_panel_that_already_fits_is_not_touched() -> None:
+    from quantized.calc.figure_page_stat import fit_stat_labels, mark_stat_axes
+    from quantized.calc.figure_render import new_figure, render_scope
+
+    scope = render_scope({})
+    scope.__enter__()
+    fig = new_figure(figsize=(6, 4), dpi=100)
+    ax = fig.add_axes((0.2, 0.3, 0.7, 0.6))
+    ax.set_xticks(range(3), ["a", "b", "c"])
+    mark_stat_axes(ax)
+    sizes = [t.get_fontsize() for t in ax.get_xticklabels()]
+    fit_stat_labels(fig)
+    assert [t.get_fontsize() for t in ax.get_xticklabels()] == sizes
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["a", "b", "c"]
+    scope.__exit__(None, None, None)

@@ -69,6 +69,7 @@ from quantized.calc.figure_page_panel_labels import (
     _place_label,
     panel_label,
 )
+from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import FigureStyle, figure_style
@@ -328,6 +329,7 @@ def render_figure_page(
         fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
         if f is not None:
             fpf.fit_page(fig)
+        fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
