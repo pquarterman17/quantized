@@ -310,10 +310,10 @@ def test_realdata_every_new_position_sits_where_origin_puts_the_object(
                     if best is None or abs(dx - 0.07) + abs(dy - 0.03) < best[0]:
                         best = (abs(dx - 0.07) + abs(dy - 0.03), i, dx, dy)
                 if best is None and any(
-                    o.get("attach") == 1 and _key(mark["text"]) == _key(o.get("text") or "")
+                    o.get("attach") in (1, 2) and _key(mark["text"]) == _key(o.get("text") or "")
                     for o in layer["objects"]
                 ):
-                    continue  # a page-attached note: judged against the page oracle (F-358)
+                    continue  # a page / data note: judged by the page oracle (F-358, F-360)
                 assert best is not None, (rel, fig["name"], mark["text"])
                 used.add(best[1])
                 if best[2] <= -0.002 or best[3] <= -0.002:
