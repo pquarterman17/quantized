@@ -178,7 +178,10 @@ class Runner:
             self.close()
             raise  # a foreign Origin: stop the whole run, touch nothing
         except Exception as exc:  # noqa: BLE001 - one project's failure is its own row
-            result = {"status": "error", "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+            if self.session is not None and self.session.timed_out:
+                result = {"status": "timeout", "bytes": size}  # the deadline killed the COM call
+            else:
+                result = {"status": "error", "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
         self.loaded += 1
         self._sweep(copy)
         if result["status"] != "ok" or self.loaded >= self.RENEW_EVERY:
