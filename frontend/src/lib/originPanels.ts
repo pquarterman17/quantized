@@ -122,7 +122,7 @@ function clusterIndices(values: number[], tol: number): number[] {
 /** How far a frame may exceed the declared page bound and still be trusted
  *  (page-unit rounding slop) — beyond this the frame/page pair disagree
  *  (e.g. a mismatched decode), so the geometry isn't trustworthy. Mirrors
- *  the backend's own `opju_page_size` structural-validation spirit. */
+ *  the spirit of the backend's own structural checks. */
 const PAGE_SLOP_FACTOR = 1.1;
 
 /** A layer frame normalized to the FULL page rectangle (0..1), or null when

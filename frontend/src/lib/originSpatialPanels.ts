@@ -339,10 +339,13 @@ export function resolveSpatialPanels(
     });
   }
   const page = family[0].figure.page ?? null;
-  const layout = computePanelLayout(
-    reducedIndices.map((i) => family[i].figure.frame ?? null),
-    page,
-  );
+  const frames = reducedIndices.map((i) => family[i].figure.frame ?? null);
+  // A layer may stand PARTLY off its page (F-370: the page size now decodes for such a page, and a layer
+  // wholly off it has left the family). `computePanelLayout` reads a frame past its page as a mismatched
+  // decode and stacks every panel in one column, so it gets no page then, as it had none before the size
+  // decoded: the frames tile as they stand, and the page fit stays refused (`pageNormalizedRect`).
+  const overshoots = page != null && frames.some((f) => f != null && (f.right > page.width * 1.1 || f.bottom > page.height * 1.1));
+  const layout = computePanelLayout(frames, overshoots ? null : page);
   // The full-PAGE aspect + per-panel page-normalized rect for the "page" fit
   // (#54 Stage 2) — distinct from `frameRect`/`layoutAspect`, which discard the
   // page's margins by normalizing to the frames' bounding box (PR #47).

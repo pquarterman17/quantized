@@ -57,10 +57,11 @@ export function figureLayerFamily(
   all: OriginFigureEntry[],
 ): OriginFigureEntry[] {
   const name = entry.figure.name;
-  if (!name) return [entry];
+  if (!name || entry.figure.off_page) return [entry];
   const key = entry.siblingIds[0];
+  // A layer wholly off its page (`off_page`, F-370) is no panel of it: it opens alone.
   return all
-    .filter((e) => e.stem === entry.stem && e.figure.name === name && e.siblingIds[0] === key)
+    .filter((e) => !e.figure.off_page && e.stem === entry.stem && e.figure.name === name && e.siblingIds[0] === key)
     .sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
 }
 

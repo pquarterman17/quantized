@@ -17,7 +17,6 @@ from quantized.io.origin_project.figure_geometry import (
     opj_layer_frame,
     opj_page_size,
     opju_layer_frame,
-    opju_page_size,
 )
 
 _TD = origin_corpus_dir()
@@ -53,17 +52,6 @@ def test_opju_layer_frame_marker() -> None:
     assert opju_layer_frame(bytes(400), 0, 400) is None  # no marker
     bad = bytes(10) + b"\x12\x00\x20\x22" + struct.pack("<4H", 900, 239, 300, 2153)
     assert opju_layer_frame(bad, 0, len(bad)) is None  # degenerate quad
-
-
-def test_opju_page_size_frame_containment() -> None:
-    frames = [(548, 239, 3321, 2153), (3731, 2488, 6504, 4402)]
-    b = bytes(20) + struct.pack("<2H", 6846, 4784) + bytes(60)
-    assert opju_page_size(b, 0, frames) == {"width": 6846, "height": 4784}
-    # no frames to validate against -> never guessed
-    assert opju_page_size(b, 0, []) is None
-    # two distinct passing candidates -> ambiguous -> None
-    b2 = bytes(8) + struct.pack("<2H", 6846, 4784) + bytes(8) + struct.pack("<2H", 7000, 5000)
-    assert opju_page_size(b2 + bytes(60), 0, frames) is None
 
 
 # ── realdata: both containers vs the COM layer_geometry oracle ────────────────
