@@ -16,8 +16,9 @@ labels, ``10`` a dataset (tree 8)); byte 38 is ``0x40 | ColumnLabelType`` (0 lon
 
 **The sub-grouping.** A layer's plots each have a record ``0a <clen> <tokens>`` that expands to a
 chain of tagged chunks (``<type> 11 11 11 <u16> <u16> <u32> ...``) beginning ``3d``, ``46``,
-``51``. In the first plot's chunk ``51`` the byte at +122 is ``Groups/All/Subgrouping/SubgroupColLabel`` (0 none,
-3 comments) and the byte at +196 is ``Spacing/SubgroupGap``.
+``51``. In the first plot's chunk ``51`` the byte at +122 is
+``Groups/All/Subgrouping/SubgroupColLabel`` (0 none, 3 comments) and the byte at +196 is
+``Spacing/SubgroupGap``.
 
 Everything is read strictly: a record that does not expand exactly, a page whose record counts
 are not the 2D shape, or a value outside the proven set reads NOTHING.
