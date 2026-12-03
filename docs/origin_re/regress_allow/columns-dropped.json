@@ -1,0 +1,459 @@
+{
+  "owner:Hc2 data.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 235 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "owner:specimens/converted/Hc2 data.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 235 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Bariumoxid_MIMOTechniques/Report/Graph_Template.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 7 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Bariumoxid_MIMOTechniques/Report/Graphs.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 7 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:GYJ-gif_isotope-adsorption-auto/assets/auto-workflow/Origin_Auto_Template/templates/template.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 10 comments, 2 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Linfeng12321_evidence-sufficiency-storage-decision-support/figures/sm/sm_X2_grid_correct.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 6 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Linfeng12321_evidence-sufficiency-storage-decision-support/figures/sm/sm_X2_physical_grid.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 2 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Linfeng12321_evidence-sufficiency-storage-decision-support/figures/sm/sm_X3_correct.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 6 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Linfeng12321_evidence-sufficiency-storage-decision-support/figures/sm/sm_X4_matched_configuration.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 4 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:MehsamKhan_Analytical-model---STS/model implementation 1 kN.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 1 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 261 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 5BC.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 16 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 6 Currents vary parameters.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 22 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:MoeidJZ_OriginPro-Py-codes/Sample_OriginPro_ResonatorData.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 74 comments, 317 long names, 67 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:PacoSanto_Data_Availability_papers/Communications Earth & Environment_Volcanic deposits from Mount Etna as high-fidelity lunar simulants for ISRU applications/Data/Raw and Analyzed/hyperspectral.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 45 long names, 24 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:PacoSanto_Data_Availability_papers/Communications Earth & Environment_Volcanic deposits from Mount Etna as high-fidelity lunar simulants for ISRU applications/Data/Raw and Analyzed/origin.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 31 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Surfacegrowthgroup_Long-range-correlations-in-discrete-kinetic-roughening/figure_data_origin/RSOS_TC_micstruc.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 1 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Swicano_Origin_scripts/Heat transfer simulation stuff/Discretewithsum.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 24 comments, 5 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Swicano_Origin_scripts/Temperature Profile analysis/2x glass Epoxy 160mW.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 2 columns with labels (newly imported), 2 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 79 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:bctapia_10_585_PALS/PALS_10_585_v2.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 16 comments, 21 long names, 3 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:cropsinsilico_GRN_Model/Figure4.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 15 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:envdes_code_CMAQ_FLAML_Germany_2030/4_result_analysis/fig_6_a.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 3 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/2019-06-27_pp_rh_EIS.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 30 comments, 30 long names, 30 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/2020_cupcts.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 84 comments, 83 long names, 84 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/cleaned_data.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 245 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/pp_multimode_qcm_specta.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 39 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure3-and-4.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 3 long names, 3 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure5.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 15 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure6.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 7 comments, 18 long names, 8 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure7.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 10 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:huangchaohitsz-crypto_Source-Data_Toward-observing-interstitial-hydrogen-in-solution-in-metal-lattices/Extended Data Fig. 6.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 2 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:ilyas3169_Reputation-based-Priotization-and-Resource-Allocation-RPRA-for-vehicular-fog-computing/Trust_based_ComparisonWithParameters_VFC_12August2023V5.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 8 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:niloofarcrno_Techno-Economic-Model/TEA_ExcelGraphs.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 12 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Analiza-Spektroskopowa-Bialek.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Protein_FTIR_Spectroscopy_Analysis.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:pdalcastel_IAV_Infection_CC3D_MaBoSS_2026/results_and_plots/LSA_fig6.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 2 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:photonZfeed_FallingFilmLoopingPhotoreactor/01_Experiments/01_Bromination/01_CSTR_UV_VIS/3 mLmin-1/500 mM 3 mL-min.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "X=Wavelengthnm.",
+      "reason": "the curve's X column was not imported, and is (F-511: dotted short name Wavelengthnm.; F-512: wide Text & Numeric column A): Origin's plot list (column_values plots, COM) equals the import's Y list on every one of these graphs, X as the file records; the curve was left out as x_column_not_imported / x_not_imported before"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_",
+      "reason": "the omission was x_column_not_imported / x_not_imported for the curves that are now drawn (see curve_gained)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    }
+  ],
+  "public:photonZfeed_FallingFilmLoopingPhotoreactor/01_Experiments/01_Bromination/01_CSTR_UV_VIS/5 mLmin-1/500mM 5mL-min.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "X=Wavelengthnm.",
+      "reason": "the curve's X column was not imported, and is (F-511: dotted short name Wavelengthnm.; F-512: wide Text & Numeric column A): Origin's plot list (column_values plots, COM) equals the import's Y list on every one of these graphs, X as the file records; the curve was left out as x_column_not_imported / x_not_imported before"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_",
+      "reason": "the omission was x_column_not_imported / x_not_imported for the curves that are now drawn (see curve_gained)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    }
+  ],
+  "public:photonZfeed_FallingFilmLoopingPhotoreactor/01_Experiments/01_Bromination/03_ABSTR_UV_Vis/500 mM/reaction kinetics 500mM.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "X=Wavelengthnm.",
+      "reason": "the curve's X column was not imported, and is (F-511: dotted short name Wavelengthnm.; F-512: wide Text & Numeric column A): Origin's plot list (column_values plots, COM) equals the import's Y list on every one of these graphs, X as the file records; the curve was left out as x_column_not_imported / x_not_imported before"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_",
+      "reason": "the omission was x_column_not_imported / x_not_imported for the curves that are now drawn (see curve_gained)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生化指标非线性.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 columns with labels (newly imported), 1 long names, 1 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "X=A",
+      "reason": "the curve's X column was not imported, and is (F-511: dotted short name Wavelengthnm.; F-512: wide Text & Numeric column A): Origin's plot list (column_values plots, COM) equals the import's Y list on every one of these graphs, X as the file records; the curve was left out as x_column_not_imported / x_not_imported before"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_",
+      "reason": "the omission was x_column_not_imported / x_not_imported for the curves that are now drawn (see curve_gained)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "curves_left_out is no longer an omission of these graphs: their curves with an unread X column are drawn now (see curve_gained)"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig2/plot/Fig2_c_铁磁_normalized_zero1.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 22 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig2/plot/Fig2_d_反铁磁_normalized_zero0.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 22 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig5/plot/成功率.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 30 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig5/plot/稳定性.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 30 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:tkirchartz_Determine_Indoor_PV_Performance/dataTemplate.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 32 comments, 33 long names, 32 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:toshik-dhanurkar_surface-hydrology-catchment-analysis/catchments/Catchment A.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:toshik-dhanurkar_surface-hydrology-catchment-analysis/catchments/Catchment B.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:toshik-dhanurkar_surface-hydrology-catchment-analysis/catchments/Catchment C.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:toshik-dhanurkar_surface-hydrology-catchment-analysis/catchments/Catchment D.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:toshik-dhanurkar_surface-hydrology-catchment-analysis/catchments/Catchment E.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:yuanhui0325_RPRA_Reputation-based-Priotization-and-Resource-Allocation/Trust_based_ComparisonWithParameters_VFC_12August2023V5.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 8 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/BET.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 5 long names, 4 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/EIS.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 24 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/PL.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 12 long names gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "labels",
+      "reason": "column labels read at their fixed place after the property block, after a storage blob and with empty trailing fields (F-510), and columns the importer did not read before (F-511, F-512): 8 columns with labels (newly imported), 3 comments, 62 long names, 5 units gained by the before/after label census (0 lost, 0 different over the 339 readable .opju); the Origin COM list of books, sheets and columns (column_oracle, column_judge) agrees on every label read, and column_values compares 231,286 cells of the newly read columns with Origin's CSV (0 different)"
+    }
+  ]
+}

@@ -155,6 +155,7 @@ from quantized.io.origin_project.opju_plot_kinds import (
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
 from quantized.io.origin_project.opju_unread_x import (
     X_COLUMN_NOT_IMPORTED,
+    dotted_columns,
     dotted_datasets,
     has_unread_column,
 )
@@ -230,7 +231,7 @@ def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
                 if parsed[1] == "Y-error" and record_code(b, off) == X_ERROR_CODE:
                     parsed = (parsed[0], "X-error", None)  # `30 61` marks both
                 walked.append((book, cid, parsed))
-            elif (got := fixed_column_record(b, off)) is not None:
+            elif (got := fixed_column_record(b, off, dotted_columns(b).get(book, ()))) is not None:
                 fixed.append((book, cid, got))  # a non-Text&Numeric column
     # the fixed-offset records only ADD ids: one the field walk already
     # resolved (or poisoned) is never touched by them (opju_column_fixed)

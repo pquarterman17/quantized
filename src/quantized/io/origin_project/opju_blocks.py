@@ -74,7 +74,11 @@ _NAME_OFF = 0x58
 # form is the same varint the rest of the format uses, and an acceptance
 # still has to pass the 147-byte + name gate below.
 _LEAD = re.compile(rb"\x80(?:[\x10-\x7f]|[\x80-\xff]\x01)")
-_DATASET_NAME = re.compile(rb"[A-Za-z][\w ]{0,62}(?:_[A-Za-z0-9]{1,16})?(?:@\d{1,3})?")
+# A column's short name keeps the dots of the long name it was derived from ("Wavelength nm." is
+# stored ``Wavelengthnm.``): a trailing dot is part of the column part (F-511). A dot INSIDE it
+# (``Book3_E.Y2``) names a dataset attached to a column, which Origin lists as no column, so it
+# stays unread.
+_DATASET_NAME = re.compile(rb"[A-Za-z][\w ]{0,62}(?:_[A-Za-z0-9]{1,16}\.?)?(?:@\d{1,3})?")
 
 
 def rle_expand(b: bytes, p: int, clen: int, limit: int | None = None) -> bytes | None:

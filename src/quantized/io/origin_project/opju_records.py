@@ -62,6 +62,8 @@ from quantized.io.origin_project.opju_blocks import (
     lz4_block,
     record_checksum,
 )
+from quantized.io.origin_project.opju_cells import Reject, varint
+from quantized.io.origin_project.opju_cells import cells as _cells
 from quantized.io.origin_project.opju_codec import (
     CodecError,
     DecodeBudget,
@@ -69,7 +71,7 @@ from quantized.io.origin_project.opju_codec import (
     _zigzag,
 )
 from quantized.io.origin_project.opju_display_range import before_begin_missing
-from quantized.io.origin_project.opju_values import read_segments, read_value
+from quantized.io.origin_project.opju_values import read_segments
 
 __all__ = ["BUDGET_REASON", "DatasetRecord", "decode_record", "orphan_records", "scan_records"]
 
@@ -79,7 +81,6 @@ Confidence = Literal["length_checked", "grammar_only"]
 
 _B18 = b"\x18\x18" + b"\x00" * 7  # block length 24, then u64 24
 _NO_LEN = b"\x22" * 8
-_TERMINATOR = b"\xce\xfa"
 _HEAP_NAME = b"#_MSER_STRINGS_PSET"
 _HEAP_MAGIC = b"\x77\x11\x11\x11"
 _MAX_ROWS = 50_000_000
@@ -115,15 +116,8 @@ class DatasetRecord:
         return self.reason is None
 
 
-class _Reject(Exception):
-    """A record that does not parse under its header's grammar."""
-
-
-def _varint(b: bytes, p: int) -> tuple[int, int]:
-    try:
-        return _read_varint(b, p)
-    except CodecError as exc:
-        raise _Reject("varint ran off the buffer") from exc
+_Reject = Reject
+_varint = varint
 
 
 def _form_of(h: DatasetHeader) -> str:
@@ -140,75 +134,6 @@ def _form_of(h: DatasetHeader) -> str:
     if sz == 4:
         return "float32"
     return "text" if sz else "unknown"
-
-
-def _text_refs(b: bytes, p: int, n: int) -> tuple[list[int], int]:
-    """A text-reference segment list covering exactly ``n`` cells."""
-    refs: list[int] = []
-    while len(refs) < n:
-        raw, p = _varint(b, p)
-        count = _zigzag(raw)
-        if count == 0 or len(refs) + abs(count) > n:
-            raise _Reject("text-reference run overruns its cell count")
-        if count > 0:
-            ref, p = _varint(b, p)
-            refs.extend([ref] * count)
-        else:
-            for _ in range(-count):
-                ref, p = _varint(b, p)
-                refs.append(ref)
-    return refs, p
-
-
-def _cells(
-    b: bytes, p: int, rows: int
-) -> tuple[NDArray[np.float64], NDArray[np.int64], NDArray[np.bool_], int]:
-    """Decode a Text&Numeric cell stream; return ``(values, refs, is_text, end)``.
-
-    ``values`` is NaN wherever the cell is text or empty; ``refs`` holds the
-    string-heap reference of each text cell (0 elsewhere).
-    """
-    values = np.full(rows, np.nan)
-    refs = np.zeros(rows, dtype=np.int64)
-    is_text = np.zeros(rows, dtype=bool)
-    i = 0
-    while i < rows:
-        if p + 2 > len(b):
-            raise _Reject("cell stream ran off the buffer")
-        kind = b[p] | (b[p + 1] << 8)
-        p += 2
-        if kind == 0x0000:
-            got = read_value(b, p)
-            if got is None:
-                raise _Reject(f"unknown value tag 0x{b[p]:02x}" if p < len(b) else "truncated")
-            values[i], p = got
-            i += 1
-        elif kind == 0x0001:
-            refs[i], p = _varint(b, p)
-            is_text[i] = True
-            i += 1
-        elif kind == 0xFFFF:
-            n, p = _varint(b, p)
-            if n == 0 or i + n > rows or p >= len(b):
-                raise _Reject("cell run overruns the row count")
-            run_kind = b[p]
-            p += 1
-            if run_kind == 0x00:
-                seg = read_segments(b, p, n)
-                if seg is None:
-                    raise _Reject("numeric run does not parse")
-                values[i : i + n], p = seg
-            elif run_kind == 0x01:
-                refs[i : i + n], p = _text_refs(b, p, n)
-                is_text[i : i + n] = True
-            else:
-                raise _Reject(f"unknown cell-run kind 0x{run_kind:02x}")
-            i += n
-        else:
-            raise _Reject(f"unknown cell kind 0x{kind:04x}")
-    if b[p : p + 2] != _TERMINATOR:
-        raise _Reject("cell stream is not closed by ce fa")
-    return values, refs, is_text, p + 2
 
 
 def _fixed(b: bytes, p: int, rows: int, h: DatasetHeader) -> tuple[NDArray[np.float64], int]:
@@ -391,7 +316,30 @@ def _decode_record(b: bytes, h: DatasetHeader, budget: DecodeBudget | None) -> D
     except _Reject as exc:
         if budget is not None:
             budget.refund(cells)
+        wide = _wide_text_numeric(b, h, form, q, rows, declared_end)
+        if wide is not None:
+            return wide
         return DatasetRecord(h, form, h.end, reason=str(exc))
+
+
+def _wide_text_numeric(
+    b: bytes, h: DatasetHeader, form: str, q: int, rows: int, declared_end: int | None
+) -> DatasetRecord | None:
+    """A Text & Numeric column whose cell width is not 10 (F-512).
+
+    The header's element width is 10 when every cell fits and grows with the longest string (a
+    column of "6:02:06 PM" times has width 13, "AW390-0004" 13, "Excessive Additives" 22: the
+    longest text + 3), so ``_form_of`` filed these as ``report`` and nothing read them. The body is
+    the Text & Numeric cell stream, and the record's own length field proves it. Only a column with
+    used cells counts: the empty ones are report-sheet columns (``opju_reports``), whose records
+    fail this grammar or hold nothing, and stay as they were."""
+    if form != "report" or h.value_size <= 10 or h.used_rows <= 0:
+        return None
+    try:
+        rec = _decode_body(b, h, "text_numeric", q, rows, declared_end)
+    except _Reject:
+        return None
+    return rec if rec.text or (rec.values is not None and np.isfinite(rec.values).any()) else None
 
 
 def _kept(a: NDArray[np.float64], used: int) -> NDArray[np.float64]:
@@ -484,9 +432,14 @@ def orphan_records(b: bytes, header_ends: set[int]) -> int:
     count = 0
     p = b.find(_B18)
     while p >= 0:
-        if p not in header_ends and b[p + 25 : p + 26] == b"\x0a" and b[p + 26 : p + 27] in (
-            b"\x04",
-            b"\x05",
+        if (
+            p not in header_ends
+            and b[p + 25 : p + 26] == b"\x0a"
+            and b[p + 26 : p + 27]
+            in (
+                b"\x04",
+                b"\x05",
+            )
         ):
             count += 1
         p = b.find(_B18, p + 1)
