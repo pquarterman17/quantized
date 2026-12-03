@@ -82,7 +82,7 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc"; font?: number; color?: string }[];
   /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";
@@ -98,7 +98,7 @@ export interface OriginFigure {
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
    *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
    *  stage's page text layer. Absent = none. */
-  page_notes?: { text: string; u: number; v: number }[];
+  page_notes?: { text: string; u: number; v: number; font?: number; color?: string }[];
   /** Origin's real axis titles, decoded from the graph's title text objects
    *  (io/origin_project/figures.py). "" / absent = none decoded (the plot then
    *  falls back to the data-derived label). Applied by applyOriginFigure. */
@@ -180,7 +180,10 @@ export interface OriginFigure {
   /** The graph page's (width, height) in the SAME page units as `frame`
    *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
-  page?: { width: number; height: number } | null;
+  page?: { width: number; height: number; resx?: number; resy?: number } | null;
+  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
+   *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

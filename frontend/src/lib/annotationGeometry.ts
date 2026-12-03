@@ -204,7 +204,19 @@ export interface AnnotationLayout {
   /** A corner note (`Annotation.corner`): its measured lines. `px`/`py` is the box's top-left corner, `tx`/`ty` the
    *  first line's text origin and bottom baseline; absent for every other annotation. */
   rows?: CornerRow[];
+  /** The font px this note is drawn at when it is not `a.size` (an imported note's own size, `noteLookPx`). */
+  size?: number;
 }
+
+/** An imported Origin note's font px (`Annotation.look`, F-471): its point size over the width of Origin's frame times the
+ *  plot's width, so the note keeps Origin's size relative to the plot; never below the plot's own note size, so a small plot
+ *  stays readable. `undefined` for any other note, and for one whose size the user set (`a.size`). */
+export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string): number | undefined {
+  const { pt, fw } = a.look ?? {};
+  if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
+  return Math.max(fontPx(baseFont), (pt * plotWidthPx) / fw);
+}
+
 export function annotationLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
   a: Annotation,
@@ -232,17 +244,18 @@ export function annotationLayout(
     a.anchor === "page"
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
-  const font = annotationFont(baseFont, a.size);
+  const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont);
+  const font = annotationFont(baseFont, size);
   u.ctx.font = font;
   if (a.corner && a.text) {
     // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
-    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, a.size));
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size));
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
     // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
     const left = a.corner === "tc" || a.corner === "bc" ? px - textWidth / 2 : px;
     const top = a.corner === "bc" ? py - lineHeight * rows.length : py;
-    return { px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows };
+    return { px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows, size };
   }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis
   // labels (GOTO #5) — richLabelAst is the one gate (hasMarkup fast-path +
@@ -253,12 +266,12 @@ export function annotationLayout(
   const textWidth = !a.text
     ? 0
     : rich
-      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, a.size))
+      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size))
       : u.ctx.measureText(a.text).width;
   const { x: tx, align } = clampAnnotationLabelX(px, textWidth, 6, 0, canvasW);
   const lineHeight = fontPx(font) * 1.3;
   const ty = Math.max(py - 2, lineHeight);
-  return { px, py, tx, ty, textWidth, align, lineHeight, rich };
+  return { px, py, tx, ty, textWidth, align, lineHeight, rich, size };
 }
 
 /** The label's bounding box (canvas pixels), derived from its layout — used

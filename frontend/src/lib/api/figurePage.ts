@@ -41,7 +41,10 @@ export interface PagePanelSpec {
   /** The x axis is shared with the panel below (`panelLayout.suppressedXIndices`): no x numbers, no x title. */
   hide_x?: boolean;
   /** Origin page labels pinned to this panel: the corner as fractions of the panel's frame (`calc.figure_page_labels`). */
-  page_labels?: { text: string; u: number; v: number }[];
+  page_labels?: { text: string; u: number; v: number; pt?: number; color?: string }[];
+  /** Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn times the page's scale
+   *  when the request has `origin_page` (`calc.figure_page_scale`). */
+  origin_text?: Record<string, number>;
 }
 
 /** Multi-panel figure page request (GOTO #4): N plots -> ONE exported page. */
@@ -71,6 +74,9 @@ export interface FigurePageSpec {
   /** The Stage's per-channel stack: one column, x on the bottom panel only
    *  (`lib/stackPageExport.ts`). */
   stack?: boolean;
+  /** An imported Origin page: every size that is Origin's is drawn at its points times
+   *  `ref_frac * width / ref_width_in` (`calc.figure_page_scale`, `lib/originPageScale.ts`). */
+  origin_page?: { ref_width_in: number; ref_frac?: number };
 }
 
 /** Compose N plots onto one publication page server-side and download it.

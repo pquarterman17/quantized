@@ -129,6 +129,7 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       // true (a corner note) or "tc" / "bc" (F-365): a truthy value is kept as it is (kept this short on purpose: the eager
       // bundle has no room), and every reader treats anything but those two as the top-left corner.
       ...(o.corner ? { corner: o.corner as Annotation["corner"] } : {}),
+      ...(o.look ? { look: o.look as Annotation["look"] } : {}), // an imported note's size and colour (F-471): kept as it is, read by the lazy drawing and export
     });
   }
   return out;

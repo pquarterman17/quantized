@@ -13,6 +13,7 @@ working.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -51,6 +52,9 @@ _LEGEND_LOCS = frozenset({
 # the screen draws it. Columns hold at most this many entries.
 _AUTO_INSIDE_MAX = 8
 _OUTSIDE_COLUMN_ROWS = 18
+
+
+_HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def _validate_overrides(ov: Mapping[str, Any]) -> None:
@@ -316,6 +320,9 @@ def _apply_overrides(
             if corner
             else {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
         )
+        colour = ann.get("color")
+        if isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour):  # an imported note's own
+            ann_kw["color"] = colour
         ax.annotate(
             safe_mathtext_label(note_text),
             xy=(x, y),
