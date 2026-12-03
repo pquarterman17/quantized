@@ -1278,7 +1278,6 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "lineStyle": "solid",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
-            "lineStyle": "solid",
             "color": "#515151",
         },
     ]
