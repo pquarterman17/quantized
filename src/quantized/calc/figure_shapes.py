@@ -17,6 +17,7 @@ from typing import Any, Literal
 from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse, FancyArrowPatch, Rectangle
 
+from quantized.calc.figure_logguard import shape_off_log
 from quantized.calc.figure_measure_shapes import (
     MEASURE_KINDS,
     apply_measure_shape,
@@ -101,6 +102,8 @@ def _apply_shapes(
         # SEQUENCE index, which skips unrecognized kinds above exactly as the
         # client's own render does.
         gid = f"shape:{index}"
+        if shape_off_log(ax, sh):
+            continue  # a zero or negative value on a log axis has no place (F-505)
         if kind in MEASURE_KINDS:
             # Measurements read data units, so they are always data-anchored.
             mw = sh.get("width")

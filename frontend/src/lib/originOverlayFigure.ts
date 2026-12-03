@@ -108,7 +108,7 @@ export function overlayCurveLabels(data: DataStruct | null | undefined): Record<
   if (!Array.isArray(arr)) return {};
   const out: Record<number, string> = {};
   arr.forEach((s, i) => {
-    if (s) out[i] = s as string;
+    if (typeof s === "string") out[i] = s; // "" = no legend row (F-501)
   });
   return out;
 }
@@ -188,16 +188,17 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       unit: ds.data.units[yCh] ?? "",
       style: originCurveSeriesStyle(c),
       designation: cd ? String(cd[c.y] ?? "Y") : "Y",
-      legendLabel:
-        curveIdx < legend.length && legend[curveIdx]
-          ? legendCaption(legend[curveIdx], curveNames)
-          : readableSheetCurveLabel(
-              c.book,
-              c.y,
-              ds.data.labels[yCh] || "",
-              meta,
-              curveNames[(figure.curves ?? []).findIndex((p) => p.book === c.book.split("@")[0])],
-            ),
+      legendLabel: figure.legend_unlisted?.includes(curveIdx)
+        ? "" // no row in Origin's legend; the curve stays plotted (F-501)
+        : (curveIdx < legend.length && legend[curveIdx]
+            ? legendCaption(legend[curveIdx], curveNames)
+            : readableSheetCurveLabel(
+                c.book,
+                c.y,
+                ds.data.labels[yCh] || "",
+                meta,
+                curveNames[(figure.curves ?? []).findIndex((p) => p.book === c.book.split("@")[0])],
+              )) || undefined, // an empty caption elsewhere stays "no caption", as before
     });
     const at = bound.length - 1; // this curve's overlay column
     // Origin's error-bar plot on this curve (OriginCurve.yErr): its column

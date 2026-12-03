@@ -1,0 +1,11 @@
+{
+  "_doc": "A data-anchored note or shape point with no place on a log axis is not drawn. Read by tests/test_figure_logguard.py and frontend/src/lib/annotationGeometry.test.ts.",
+  "cases": [
+    {"scale": "log", "x": 1.0, "y": 10.0, "off": false},
+    {"scale": "log", "x": 1.0, "y": 0.0, "off": true},
+    {"scale": "log", "x": 1.0, "y": -3.0, "off": true},
+    {"scale": "log", "x": 0.0, "y": 5.0, "off": true},
+    {"scale": "log", "x": 1e-9, "y": 1e9, "off": false},
+    {"scale": "linear", "x": 0.0, "y": -3.0, "off": false}
+  ]
+}
