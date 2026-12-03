@@ -9,6 +9,7 @@ import { statsTukey } from "../../lib/api";
 import { statsDunnett } from "../../lib/api/statsTests";
 import { resolveStatMarks, type ResolvedStatMarks } from "../../lib/statMarks";
 import { boxStatsClient } from "../../lib/statstage";
+import { canvasYDomain } from "./statExportDomain";
 import type { StatDrawData } from "./statRender";
 import { useStatComparisons, type StatComparisonsParams } from "./useStatComparisons";
 
@@ -176,5 +177,45 @@ describe("changing the option", () => {
     act(() => rerender(params()));
     expect(result.current.note).toBeNull();
     expect(result.current.draw).toBe(DRAW);
+  });
+});
+
+// Pass 30 U2: an Origin page keeps its fixed value range, so brackets that reach past it were out of view and nothing
+// said so. The window now grows to hold them while they are on, and the notice says so.
+describe("brackets on a page with a fixed value range", () => {
+  const FIXED: StatDrawData = { ...(DRAW as Extract<StatDrawData, { mode: "box" }>), view: { y: [0, 12] } };
+  const run = (draw: StatDrawData) => renderHook(() => useStatComparisons(params({ marks: marks({ comparisons: "brackets" }), draw })));
+
+  it("extends the window to the top of the brackets, keeps its low end, and says so", async () => {
+    tukey([{ i: 0, j: 2, p: 0.0003 }, { i: 0, j: 1, p: 0.001 }]);
+    const { result } = run(FIXED);
+    await waitFor(() => expect(result.current.note).not.toBeNull());
+    const d = result.current.draw as Extract<StatDrawData, { mode: "box" }>;
+    const top = d.comparisons?.top ?? NaN;
+    expect(top).toBeGreaterThan(12); // the brackets are above Origin's 12
+    expect(d.view?.y).toEqual([0, top]);
+    expect(result.current.note).toMatch(/Value axis extended to [\d.]+ to fit them \(off restores the page's\)\.$/);
+    // the export asks for the same window the screen draws
+    expect(canvasYDomain(d, null)).toEqual([0, top]);
+  });
+
+  it("gives the page's own range back when comparisons go off (the draw is never changed)", async () => {
+    tukey([{ i: 0, j: 2, p: 0.0003 }]);
+    const { result, rerender } = renderHook((p: StatComparisonsParams) => useStatComparisons(p), {
+      initialProps: params({ marks: marks({ comparisons: "brackets" }), draw: FIXED }),
+    });
+    await waitFor(() => expect(result.current.note).not.toBeNull());
+    rerender(params({ marks: marks({ comparisons: "off" }), draw: FIXED }));
+    expect(result.current.draw).toBe(FIXED);
+    expect((result.current.draw as typeof FIXED).view?.y).toEqual([0, 12]);
+  });
+
+  it("leaves a range that already holds the brackets alone, with no extension note", async () => {
+    tukey([{ i: 0, j: 2, p: 0.0003 }]);
+    const wide: StatDrawData = { ...FIXED, view: { y: [0, 500] } } as StatDrawData;
+    const { result } = run(wide);
+    await waitFor(() => expect(result.current.note).not.toBeNull());
+    expect((result.current.draw as typeof FIXED).view?.y).toEqual([0, 500]);
+    expect(result.current.note).not.toMatch(/extended/);
   });
 });
