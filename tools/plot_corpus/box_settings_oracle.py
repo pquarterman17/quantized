@@ -240,7 +240,8 @@ def main(argv: list[str] | None = None) -> int:
             row["seconds"] = round(time.monotonic() - t0, 2)
             data[rel] = row
             write(False, session)
-            print(f"[{i}/{len(files)}] {row['status']} {len(row.get('pages', []))} box pages", flush=True)
+            pages = len(row.get("pages", []))
+            print(f"[{i}/{len(files)}] {row['status']} {pages} box pages", flush=True)
         write(not partial and not stopped, session)
     finally:
         if session is not None:
