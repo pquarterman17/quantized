@@ -51,11 +51,22 @@ describe("an Origin page's tick rule, read live off the drawn columns", () => {
   it("keeps an all-empty column's slot without shifting its neighbours' names", () => {
     const slots = [0, 1, 2, 3].map((c) => ({ key: `ch:${c}`, group: c === 1 ? null : c < 1 ? 0 : c - 1, n: c === 1 ? 0 : 5, label: "" }));
     const withEmpty = box(3, { slots });
-    const d = withLiveText(withEmpty, dataset(COM), axes([0, 1, 2, 3], { 1: 0 }), RULE) as StatDrawData & { tickText?: string[] };
+    const d = withLiveText(withEmpty, dataset(COM), axes([0, 1, 2, 3], { 1: 0 }), RULE) as StatDrawData & { tickText?: string[]; colorLevels?: number[] };
     expect(d.tickText).toEqual(["Clip 1", "Clip 1", "Clip 2", "Clip 2"]); // slot 1 is the empty column's own text
     expect(axisLabelsOf(d)).toEqual(["Clip 1", "Clip 1", "Clip 2", "Clip 2"]);
+    expect(d.colorLevels).toEqual([0, 0, 1]); // column 2 and 3 keep the colours they have beside a filled column 1
     const hidden = box(3, { slots: slots.filter((s) => s.group !== null) });
     expect(withLiveText(hidden, dataset(COM), axes([0, 1, 2, 3], { 1: 0 }), RULE)).toMatchObject({ tickText: ["Clip 1", "Clip 2", "Clip 2"] });
+  });
+
+  it("keeps the colours of a group whose FIRST column is empty", () => {
+    const slots = [0, 1, 2, 3].map((c) => ({ key: `ch:${c}`, group: c === 2 ? null : c < 2 ? c : 2, n: c === 2 ? 0 : 5, label: "" }));
+    const d = withLiveText(box(3, { slots }), dataset(COM), axes([0, 1, 2, 3], { 2: 0 }), RULE) as StatDrawData & { colorLevels?: number[] };
+    expect(d.colorLevels).toEqual([0, 1, 1]); // the second box of Clip 2 keeps the second colour
+  });
+
+  it("names a single box too", () => {
+    expect(run([3])).toMatchObject({ tickText: ["Clip 2"], tickMerge: false, colorLevels: [0] });
   });
 
   it("reads ANOTHER dataset's own comments, even with the same column names", () => {

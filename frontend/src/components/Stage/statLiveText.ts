@@ -10,8 +10,8 @@
 //    has any; it never shifts a neighbour's name, because each slot's channel is read off the slot's key (`ch:<channel>`).
 //  - Equal neighbours are Origin's merged cell (`tickMerge`) only when at least two neighbours ARE equal; distinct names are plain
 //    tick labels (the wrap-or-rotate fit applies).
-//  - The colour of a box is its column's place in its run of equal comments among the DRAWN columns (`colorLevels`); a colour-by
-//    pick (a `colorLevels` already on the draw) wins.
+//  - The colour of a box is its column's place in its run of equal comments among the PLOTTED columns (`colorLevels`; an empty
+//    column keeps its place, as in Origin); a colour-by pick (a `colorLevels` already on the draw) wins.
 //  - Only a per-channel plot reads it: a "group by" pick wins and the draw is returned as it was. Facet panels keep column names.
 
 import { columnMetaList } from "../../lib/columnmeta";
@@ -52,7 +52,7 @@ export function withLiveText(
   const filled = axes.flat.slots.filter((s) => s.n > 0);
   const drawn = filled.map((s) => channelOf(s.key));
   // per-channel plots only (slot keys `ch:<channel>`), and exactly the groups the draw has
-  if (n < 2 || drawn.length !== n || drawn.some((c) => c < 0) || axes.flat.slots.some((s) => channelOf(s.key) < 0)) return draw;
+  if (n < 1 || drawn.length !== n || drawn.some((c) => c < 0) || axes.flat.slots.some((s) => channelOf(s.key) < 0)) return draw;
   const metas = columnMetaList(data);
   const out: Record<string, unknown> = {};
   if (live.labelRow) {
@@ -70,8 +70,14 @@ export function withLiveText(
     }
   }
   if (live.groupRow === "comments" && !("colorLevels" in draw && draw.colorLevels)) {
-    const texts = drawn.map((c) => textOf(data, metas, "comments", c));
-    if (texts.every((t) => t !== "")) out.colorLevels = runPositions(texts);
+    // an empty column is still a plot of Origin's group: it keeps its place, so its neighbours keep their colours
+    const placed = axes.flat.slots
+      .map((s) => ({ filled: s.n > 0, text: textOf(data, metas, "comments", channelOf(s.key)) }))
+      .filter((s) => s.filled || s.text !== "");
+    if (placed.every((s) => s.text !== "")) {
+      const places = runPositions(placed.map((s) => s.text));
+      out.colorLevels = places.filter((_, i) => placed[i].filled);
+    }
   }
   return Object.keys(out).length ? ({ ...draw, ...out } as StatDrawData) : draw;
 }
