@@ -58,7 +58,7 @@ from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots_inset import inset_refusal
 
-__all__ = ["STATPLOT_KINDS", "render_statplot_figure"]
+__all__ = ["STATPLOT_KINDS", "draw_statplot_axes", "render_statplot_figure"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 # "strip" (JMP_GAP J5 #3): a points-only categorical plot, same category
@@ -242,56 +242,80 @@ def render_statplot_figure(
     }
 
     with render_scope(rc):
-        # Rich-text labels (GOTO #5): de-math INVALID $...$ so savefig never
-        # raises. Inside render_scope (review fix): every trial-parse below
-        # reacquires the SAME re-entrant lock this scope already holds --
-        # one real acquire per render, not one per label.
-        title = safe_mathtext_label(title)
-        x_label = safe_mathtext_label(x_label)
-        y_label = safe_mathtext_label(y_label)
-        # Review finding 8: the RAW labels ride alongside the sanitized ones
-        # -- `_draw_statplot` needs sanitized text for its own direct ticklabel
-        # uses (boxplot/violinplot/strip, and the "any empty" fallback), but
-        # `style_category_axis`'s WRAP must measure the raw text (escaping
-        # changes character counts) and is given `raw_labels` for that.
-        raw_labels = [str(g) for g in labels] if labels else None
-        labels = [safe_mathtext_label(str(g)) for g in labels] if labels else labels
         fig = new_figure(figsize=figsize)
         ax = fig.subplots()
-        def draw_on(a: Any, *, magnifier: bool = False) -> Any:  # the plot, or its inset's repeat
-            return _draw_statplot(
-                a, kind, data, labels, dist, bins, fit, st,
-                show_points=show_points, point_row_indices=point_row_indices,
-                show_mean_ci=show_mean_ci, show_connect_means=show_connect_means,
-                show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
-                axis_style=axis_style, raw_labels=raw_labels, colors=colors,
-                comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
-                page_marks=None if magnifier else page_marks, x_positions=x_positions,
-            )
-
-        outer = draw_on(ax)
-        if y_domain is not None:
-            ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
-        hide_out_of_range_brackets(ax)
-        if inset is not None:
-            draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
-        layout_rect = add_caveat(fig, caveat)
-        if title:
-            pad = outside_legend_pad(page_marks)  # a legend outside the plot takes the title's row
-            if pad is None:
-                ax.set_title(title)
-            else:
-                ax.set_title(title, pad=pad)
-        if x_label or label_hint(ax):  # a thinned category axis says so in its title
-            (outer or ax).set_xlabel(hinted_label(ax, x_label))
-        if y_label:
-            ax.set_ylabel(y_label)
-        if not st.box_on:
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
+        rect: list[Any] = []
+        draw_statplot_axes(
+            ax, kind, data, labels, st, dist=dist, bins=bins, fit=fit, title=title,
+            x_label=x_label, y_label=y_label, y_domain=y_domain, inset=inset,
+            between=lambda: rect.append(add_caveat(fig, caveat)),  # before the title
+            show_points=show_points, point_row_indices=point_row_indices,
+            show_mean_ci=show_mean_ci, show_connect_means=show_connect_means, show_n=show_n,
+            connect_breaks=connect_breaks, marks=marks, axis_style=axis_style, colors=colors,
+            comparisons=comparisons, cdf=cdf, rug=rug, hist_opts=dist2, page_marks=page_marks,
+            x_positions=x_positions,
+        )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
-        fig.tight_layout(rect=layout_rect)  # None = the default layout
+        fig.tight_layout(rect=rect[0])  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
+
+
+def draw_statplot_axes(
+    ax: Any,
+    kind: str,
+    data: list[ArrayLike] | ArrayLike,
+    labels: list[str] | None,
+    st: Any,
+    *,
+    dist: str = "norm",
+    bins: str | int = "fd",
+    fit: str | None = None,
+    title: str = "",
+    x_label: str = "",
+    y_label: str = "",
+    y_domain: tuple[float, float] | list[float] | None = None,
+    inset: Mapping[str, Any] | None = None,
+    between: Any = None,
+    **draw: Any,
+) -> None:
+    """ONE statistical plot into ``ax``: what ``render_statplot_figure`` draws in its own figure and
+    ``figure_page_panel`` inside a page panel, so the two cannot differ. Runs inside the caller's
+    ``render_scope``; ``draw`` = ``_draw_statplot``'s keywords; ``between``: before the title."""
+    title = safe_mathtext_label(title)
+    x_label = safe_mathtext_label(x_label)
+    y_label = safe_mathtext_label(y_label)
+    # finding 8: the WRAP of `style_category_axis` measures the RAW labels (escaping changes counts)
+    raw_labels = [str(g) for g in labels] if labels else None
+    labels = [safe_mathtext_label(str(g)) for g in labels] if labels else labels
+
+    def draw_on(a: Any, *, magnifier: bool = False) -> Any:  # the plot, or its inset's repeat
+        kw = dict(draw)
+        if magnifier:
+            kw.update(show_n=False, comparisons=None, page_marks=None)
+        return _draw_statplot(
+            a, kind, data, labels, dist, bins, fit, st, raw_labels=raw_labels, **kw)
+
+    outer = draw_on(ax)
+    if y_domain is not None:
+        ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+    hide_out_of_range_brackets(ax)
+    if inset is not None:
+        draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
+    if between is not None:
+        between()
+    if title:
+        pad = outside_legend_pad(draw.get("page_marks"))  # an outside legend takes the title row
+        if pad is None:
+            ax.set_title(title)
+        else:
+            ax.set_title(title, pad=pad)
+    if x_label or label_hint(ax):  # a thinned category axis says so in its title
+        (outer or ax).set_xlabel(hinted_label(ax, x_label))
+    if y_label:
+        ax.set_ylabel(y_label)
+    if not st.box_on:
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
 
 
 def _draw_statplot(
