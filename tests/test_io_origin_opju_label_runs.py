@@ -128,7 +128,10 @@ def test_a_book_whose_own_name_holds_a_run_is_found_and_labelled() -> None:
     """A book, and its window header, named ``Book111``: the name is found, the labels bind."""
     blob, cols = _book_with_labels("Book111", ["xAAA\r\nunit", "yyyy\r\nV"])
     meta = _bind_by_record(blob, opju_window_metadata(blob, cols), cols)
-    assert {c: m.long_name for c, m in meta["Book111"].columns.items()} == {"A": "xAAA", "B": "yyyy"}
+    assert {c: m.long_name for c, m in meta["Book111"].columns.items()} == {
+        "A": "xAAA",
+        "B": "yyyy",
+    }
 
 
 def test_a_short_name_of_equal_letters_reads() -> None:

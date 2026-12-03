@@ -116,7 +116,7 @@ def expand_record(
             pos += t - 0x80 + 3
             first, p = p + 2, p + 2 + ln
             chunk = b[first:p]
-        elif t >= 0xC0:  # 0xc0 + k, k in 0..63: a run of k + 3 copies (a name may hold 11 equal letters)
+        elif t >= 0xC0:  # 0xc0 + k, k in 0..63: k + 3 copies (a name may hold 11 equal letters)
             if p + 2 > n:
                 return (bytes(buf), bytes(lit), src) if partial else None
             chunk, p = bytes([b[p + 1]]) * (t - 0xC0 + 3), p + 2
