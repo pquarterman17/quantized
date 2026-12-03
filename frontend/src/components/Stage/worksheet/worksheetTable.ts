@@ -13,6 +13,7 @@
 
 import type { TableColumnKind, TableColumnWire } from "../../../lib/api/worksheetExport";
 import { categoricalLevels } from "../../../lib/categorical";
+import { originTextAnchors } from "../../../lib/originColumnOrder";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
@@ -28,6 +29,8 @@ export interface TableColumnPlan {
   channel?: number;
   /** A text column's cells (one per row). */
   text?: readonly string[];
+  /** A text column of an Origin sheet: the channel it follows (-1: right after X), see `textColumnAnchors`. */
+  anchor?: number;
 }
 
 const UNIT_SUFFIX = /\s*[([][^)\]]*[)\]]\s*$/;
@@ -42,6 +45,8 @@ function bare(name: string): string {
 export function worksheetTableColumns(ds: Dataset, skipDisregard = false): TableColumnPlan[] {
   const { labels, units, metadata } = ds.data;
   const xIsDate = metadata?.time_is_datetime === true;
+  const texts = worksheetTextColumns(ds.data, ds.pending);
+  const anchors = Array.isArray(metadata?.["origin_column_names"]) ? textColumnAnchors(ds.data, texts) : [];
   const cols: TableColumnPlan[] = [
     {
       name: String(metadata?.["x_column_long"] || metadata?.["x_column_name"] || "x"),
@@ -54,14 +59,26 @@ export function worksheetTableColumns(ds: Dataset, skipDisregard = false): Table
         ? []
         : [{ name: label, unit: units[c] ?? "", kind: categoricalLevels(ds.data, c) ? "text" : "number", channel: c }],
     ),
-    ...worksheetTextColumns(ds.data, ds.pending).map((t): TableColumnPlan => ({
+    ...texts.map((t, i): TableColumnPlan => ({
       name: t.longName ?? t.shortName,
       unit: t.unit ?? "",
       kind: "text",
       text: t.rows,
+      ...(anchors[i] !== undefined ? { anchor: anchors[i] } : {}),
     })),
   ];
-  return inFileOrder(cols, metadata?.["all_column_names"], metadata?.["origin_column_names"]);
+  return placeByAnchor(inFileOrder(cols, metadata?.["all_column_names"], metadata?.["origin_column_names"]), labels.length);
+}
+
+/** An Origin sheet's text columns where the grid shows them (F-570): X, the text columns that follow it, then
+ *  each channel followed by the text columns anchored to it. A channel left out (Disregard) still carries
+ *  its text columns. Identity when no text column carries an anchor, so a file keeps its own order. */
+function placeByAnchor(cols: TableColumnPlan[], channelCount: number): TableColumnPlan[] {
+  if (!cols.some((c) => c.text && c.anchor !== undefined)) return cols;
+  const after = (a: number) => cols.filter((c) => c.text && c.anchor === a);
+  const out = [...cols.filter((c) => c.channel === -1), ...after(-1)];
+  for (let ch = 0; ch < channelCount; ch++) out.push(...cols.filter((c) => c.channel === ch), ...after(ch));
+  return out;
 }
 
 /** Each of `names`' position within the file's own column list `allNames`
@@ -113,7 +130,11 @@ export function textColumnAnchors(data: Dataset["data"], textCols: readonly Text
   const allNames = data.metadata?.["all_column_names"];
   const originNames = data.metadata?.["origin_column_names"];
   const lastChannel = data.labels.length - 1;
-  if (!Array.isArray(allNames) || Array.isArray(originNames)) return textCols.map(() => lastChannel);
+  if (Array.isArray(originNames)) {
+    // An Origin sheet: its recorded order (F-570), else every text column after the last channel.
+    return originTextAnchors(data.metadata, textCols.map((t) => t.shortName), data.labels.length) ?? textCols.map(() => lastChannel);
+  }
+  if (!Array.isArray(allNames)) return textCols.map(() => lastChannel);
 
   const xName = String(data.metadata?.["x_column_long"] || data.metadata?.["x_column_name"] || "x");
   const names = [xName, ...data.labels, ...textCols.map((t) => t.longName ?? t.shortName)];

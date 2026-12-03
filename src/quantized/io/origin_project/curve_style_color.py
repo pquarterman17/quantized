@@ -99,6 +99,12 @@ import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.curve_style_unset import (
+    draws_no_line,
+    follows_line_placeholder,
+    zero_symbol_on_placeholder_line,
+)
+from quantized.io.origin_project.opju_record_walk import walk_record
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -205,6 +211,7 @@ SYSTEM_COLOR_LIST: tuple[str, ...] = (
 )  # fmt: skip
 
 _INCREMENT_PLACEHOLDER = 0x81010151
+_HEAD_PLACEHOLDER = 0x83010151  # the same list colour on a head, a variant the member form lacks
 _GROUP_ROLE_OFF = 6
 # Role bytes. 0x09 / 0x29 / 0x19 are the pixel-verified specimen values. Files written by the newer
 # Origin carry 0x00 / 0x01 / 0x02 for a plot in no group and 0x20 / 0x21 for a group head: every
@@ -286,14 +293,13 @@ def _color_fields_aligned(record: bytes) -> bool:
     is the default ``0xff`` (the original gate), or the fill colour at 302 is
     one of the two sentinels Origin writes (``auto`` / ``-4``). An explicit
     fill colour with a non-default 310 stays unread: the edge colour at 306 is
-    then not what the plot visibly shows (the bubble specimens). The
-    read-through is limited to symbol plots (kind > 0), the only class the
-    evidence covers (the corpus's only line record that would pass, in Hc2
-    data, is not a drawn curve), so a line colour at 362 stays gated."""
+    then not what the plot visibly shows (the bubble specimens). A LINE record
+    (kind 0) passes the same way since F-543: the member read-back
+    (``group_member_oracle``) holds 64 of 64 restyled line plots of one project
+    (``2020_cupcts``, byte 310 ``0x28``, line colour a palette index 0..23) at the
+    index plus one, and the corpus census compares every other such record."""
     if record[_COLOR_TERM_OFF] == 0xFF:
         return True
-    if record[_SYMBOL_KIND_OFF] == 0:
-        return False
     fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
     return fill in _FILL_SENTINELS
 
@@ -310,6 +316,8 @@ def raw_color(record: bytes) -> int | None:
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
+    if off == _SYMBOL_COLOR_OFF and follows_line_placeholder(record):
+        return None  # drawn in the group's list colour: ``apply_increment_colors`` resolves it
     field = struct.unpack_from("<I", record, off)[0]
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
@@ -340,6 +348,8 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     hidden = symbols_hidden(record)
     if style == "line_symbol" and hidden:
         style = "line"  # Origin draws no symbols (size 0): a plain line
+    elif style == "line_symbol" and draws_no_line(record):
+        style = "scatter"  # symbols only (F-542)
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
@@ -358,10 +368,12 @@ def style_fields(record: bytes) -> dict[str, str | float]:
             out["color"] = rgb
     shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
     # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
-    out.update(look_fields(record, symbols=shown, line=True))
+    out.update(look_fields(record, symbols=shown, line=style != "scatter"))
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
+        if style == "line_symbol" and zero_symbol_on_placeholder_line(record):
+            _own_symbol_color(record, out, ORIGIN_PALETTE[0])  # explicitly black (F-541)
     return out
 
 
@@ -372,6 +384,16 @@ def _explicit_rgb(record: bytes, off: int) -> str | None:
     if kind == 0 and field < len(ORIGIN_PALETTE):
         return ORIGIN_PALETTE[field]  # disk is 0-based
     return ocolor_to_rgb(field) if kind == 1 else None
+
+
+def _own_symbol_color(record: bytes, out: dict[str, str | float], sym: str) -> None:
+    """The symbols are drawn in ``sym``, not in the line's colour: their edge and, for a solid
+    symbol whose own fill colour (302) is automatic, the fill too, as Origin fills it (F-542;
+    ``RunTime_TEP`` Graph1: a blue line with triangles that are green all over in its picture)."""
+    out["markerEdge"] = sym
+    fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
+    if out.get("markerFill") == "solid" and fill in _FILL_SENTINELS:
+        out["markerFillColor"] = sym
 
 
 def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
@@ -390,7 +412,8 @@ def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
         return
     line = _explicit_rgb(record, _LINE_COLOR_OFF)
     if line and line != sym:
-        out["color"], out["markerEdge"] = line, sym
+        out["color"] = line
+        _own_symbol_color(record, out, sym)
 
 
 def _effective_color_field(record: bytes) -> int | None:
@@ -398,6 +421,8 @@ def _effective_color_field(record: bytes) -> int | None:
     symbol plots, line colour otherwise), or ``None`` on a short record."""
     if len(record) < _LINE_COLOR_OFF + 4:
         return None
+    if symbols_drawn(record) and follows_line_placeholder(record):
+        return _INCREMENT_PLACEHOLDER
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     return int(struct.unpack_from("<I", record, off)[0])
 
@@ -425,9 +450,14 @@ def apply_increment_colors(
             group_index = group_index + 1 if group_index is not None else None
         else:  # standalone or unrecognized: any open group ends here
             group_index = None
-        if "color" in curve or _effective_color_field(record) != _INCREMENT_PLACEHOLDER:
+        field = _effective_color_field(record)
+        if "color" in curve or field not in (_INCREMENT_PLACEHOLDER, _HEAD_PLACEHOLDER):
             continue
-        if role == "standalone":
+        if role in ("standalone", "head") and field == _HEAD_PLACEHOLDER:
+            curve["color"] = SYSTEM_COLOR_LIST[0]  # F-544: 7 of 7 heads read back the first colour
+        elif field == _HEAD_PLACEHOLDER:
+            continue  # no member of the 0x83 form was read back
+        elif role == "standalone":
             curve["color"] = SYSTEM_COLOR_LIST[0]
         elif role in ("head", "member") and group_index is not None:
             if group_index < len(SYSTEM_COLOR_LIST):
@@ -441,45 +471,10 @@ def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
 
     Follows the chunk grammar in the module docstring. Returns ``None``
     unless the stream demonstrably completes the record (reaches offset
-    519 exactly, as every validated real stream does) -- a partial
+    519 exactly, as every validated real stream does, or the 515-byte record
+    of an older build, ``opju_short_record``) -- a partial
     reconstruction could misread an unreached zero region as palette black,
-    which is exactly the wrong-color failure this gate forbids."""
-    buf = bytearray(_RECORD_LEN)
-    pos = 1  # the id chunk's skip starts after the record's offset-0 byte
-    p = tag_pos
-    n = len(b)
-    while p < n and pos < _RECORD_LEN:
-        t = b[p]
-        if 0x80 <= t <= 0xBF:  # tagged chunk: skip zeros, then literal bytes
-            if p + 2 > n:
-                return None
-            ln = b[p + 1]
-            if p + 2 + ln > n:
-                return None
-            pos += (t - 0x80) + 3
-            payload = b[p + 2 : p + 2 + ln]
-            end = min(pos + ln, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = payload[: end - pos]
-            pos += ln
-            p += 2 + ln
-        elif 0xC0 <= t <= 0xC3:  # RLE run: (t-0xc0)+3 copies of the next byte
-            if p + 2 > n:
-                return None
-            run = (t - 0xC0) + 3
-            end = min(pos + run, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = bytes([b[p + 1]]) * (end - pos)
-            pos += run
-            p += 2
-        elif 0 < t < 0x80:  # bare literal continuation
-            if p + 1 + t > n:
-                return None
-            end = min(pos + t, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = b[p + 1 : p + 1 + (end - pos)]
-            pos += t
-            p += 1 + t
-        else:  # 0x00 / unknown escape: the stream ended before the record did
-            return None
-    return bytes(buf) if pos >= _RECORD_LEN else None
+    which is exactly the wrong-color failure this gate forbids. A stream the
+    grammar cannot finish is read once more with ``opju_record_walk``'s one
+    variant (a skip tag followed by an RLE code), marked as unproven."""
+    return walk_record(b, tag_pos, _RECORD_LEN)

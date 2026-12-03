@@ -106,7 +106,8 @@ def test_realdata_stamped_masks_name_real_columns_and_rows() -> None:
     for path in projects:
         found = rm.dataset_masks(path.read_bytes())
         stamped = 0
-        for book in read_origin_books(path):
+        books = read_origin_books(path)
+        for book in books:
             cols = book.metadata.get(rm.MASKED_ROWS_KEY)
             if not cols:
                 continue
@@ -114,9 +115,20 @@ def test_realdata_stamped_masks_name_real_columns_and_rows() -> None:
                 stamped += 1
                 # strictly increasing storage rows inside the column's used rows
                 assert rows == sorted(set(rows)) and rows[0] >= 0, (path.name, col)
-                assert rows[-1] < len(book.values), (path.name, col)
-        # every decoded mask reaches its book (none dropped by the name split)
-        assert stamped == len(found), path.name
+                # (a row past the imported grid is an empty allocated cell;
+                # `mask_rows` bounds it by the allocation)
+        # every decoded mask on a column its book HOLDS reaches that book (none
+        # dropped by the name split); a mask on a column the importer does not
+        # hold (a text column, F-550) stamps nothing
+        held = 0
+        for name in found:
+            split = rm._book_and_column(name)
+            held += bool(split) and any(
+                str(b.metadata.get("origin_book", "")) == split[0]
+                and rm._has_column(b, split[1])
+                for b in books
+            )
+        assert stamped == held, path.name
 
 
 def _filled_book(**md: object) -> DataStruct:

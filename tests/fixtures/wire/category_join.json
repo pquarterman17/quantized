@@ -1,0 +1,54 @@
+{
+  "_comment": "Shared table of the text-category join: the curves of a column chart over text categories, each with its own X text cells and its Y values by row, joined BY THE TEXT into the chart's categories and one value per curve and category (null: no value). Asserted by tests/test_io_origin_category_bars.py (io/origin_project/opju_category_bars.join_series) and frontend/src/lib/originCategoryJoin.test.ts (lib/originCategoryJoin.ts). A repeated text in lists that differ has no proven meaning, so the join is null (the page is not drawn).",
+  "cases": [
+    {
+      "name": "one list: row i is category i",
+      "cells": [["a", "b", "c"], ["a", "b", "c"]],
+      "y": [[1, 2, 3], [4, 5, 6]],
+      "categories": ["a", "b", "c"],
+      "values": [[1, 2, 3], [4, 5, 6]]
+    },
+    {
+      "name": "a sheet in another order sits under its own text",
+      "cells": [["a", "b", "c"], ["c", "a", "b"]],
+      "y": [[1, 2, 3], [30, 10, 20]],
+      "categories": ["a", "b", "c"],
+      "values": [[1, 2, 3], [10, 20, 30]]
+    },
+    {
+      "name": "a missing category has no bar",
+      "cells": [["a", "b", "c"], ["a", "c"]],
+      "y": [[1, 2, 3], [10, 30]],
+      "categories": ["a", "b", "c"],
+      "values": [[1, 2, 3], [10, null, 30]]
+    },
+    {
+      "name": "a category only the second sheet has is appended in first-seen order",
+      "cells": [["a", "b", "c"], ["b", "d"]],
+      "y": [[1, 2, 3], [5, 7]],
+      "categories": ["a", "b", "c", "d"],
+      "values": [[1, 2, 3, null], [null, 5, null, 7]]
+    },
+    {
+      "name": "a repeated text in ONE list is a slot per row",
+      "cells": [["a", "a", "b"], ["a", "a", "b"]],
+      "y": [[1, 2, 3], [4, 5, 6]],
+      "categories": ["a", "a", "b"],
+      "values": [[1, 2, 3], [4, 5, 6]]
+    },
+    {
+      "name": "a repeated text in lists that differ is not joined",
+      "cells": [["a", "a", "b"], ["a", "b"]],
+      "y": [[1, 2, 3], [4, 5]],
+      "categories": null,
+      "values": null
+    },
+    {
+      "name": "a Y column shorter than its cells leaves the last categories empty",
+      "cells": [["a", "b", "c"], ["a", "b", "c"]],
+      "y": [[1, 2, 3], [4, 5]],
+      "categories": ["a", "b", "c"],
+      "values": [[1, 2, 3], [4, 5, null]]
+    }
+  ]
+}

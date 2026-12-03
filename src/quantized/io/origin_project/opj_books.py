@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.sheet_order import sheet_column_order
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
 __all__ = ["ORIGIN_DAY_NUMBER_OF_UNIX_EPOCH", "Columns", "TextColumns", "column_format_hint"]
@@ -336,6 +337,11 @@ def _build_book(
         **_category_labels(text_cols, declared_x if x_unrecovered else None, maxlen),
         "origin_report_sheets": {c: rows for c, rows in (report_cols or [])},
     }
+    order = sheet_column_order(
+        source_format, [c for c, _ in cols], [c for c, _ in text_cols or []], col_meta
+    )
+    if order:  # a view over the same columns: no channel moves (F-570)
+        meta["origin_column_order"] = order
     formats = {
         c: hint
         for c, m in col_meta.items()
