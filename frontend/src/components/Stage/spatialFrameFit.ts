@@ -15,12 +15,14 @@
 import uPlot from "uplot";
 
 import { framedRects, type Outsets } from "../../lib/framedLayout";
+import { labelOutsets } from "../../lib/framedLabelOutsets";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat } from "../../lib/types";
 import { framedBandPlan, panelBandInfo, type BandPlan } from "../../lib/panelBandScale";
 import { resolvePlotBg } from "../../lib/uplotOpts";
+import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 
 export type { Outsets };
@@ -41,7 +43,7 @@ export function plotOutsets(u: uPlot): Outsets {
 
 /** Lay the panels' PLOT AREAS on the decoded frame rects inside a `w` x `h` host
  *  (`spatialPixelRects`). Returns false, touching nothing, when the frames are
- *  untrusted (null rects). */
+ *  untrusted (null rects); else every panel's plot area in host pixels. */
 export function placeFramedPanels(
   w: number,
   h: number,
@@ -51,11 +53,20 @@ export function placeFramedPanels(
   divs: readonly (HTMLElement | undefined)[],
   plots: readonly (uPlot | undefined)[],
   bg?: PlotBg,
-): boolean {
+): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
   const out = plots.map((u) => (u ? plotOutsets(u) : { l: 0, t: 0, r: 0, b: 0 }));
-  const placed = framedRects(w, h, panels, fit, pageSetup, out);
-  if (!placed) return false;
+  let placed = framedRects(w, h, panels, fit, pageSetup, out);
+  if (!placed) return null;
+  // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
+  // frames shrink a little when the margin is taken, and a label's distance is a share of its frame)
+  for (let pass = 0; pass < 2; pass++) {
+    const { rects: r0, ml: l0, mt: t0 } = placed;
+    const room = labelOutsets(panels, r0.map((r) => ({ left: r.left + l0, top: r.top + t0, width: r.width, height: r.height })), out);
+    const grown = room === out ? null : framedRects(w, h, panels, fit, pageSetup, room);
+    if (!grown) break;
+    placed = grown;
+  }
   const { rects, ml, mt } = placed;
   rects.forEach((rect, i) => {
     const div = divs[i];
@@ -77,7 +88,8 @@ export function placeFramedPanels(
     }
     u.setSize({ width: outer.width, height: outer.height });
   });
-  return true;
+  // each plot area in HOST pixels: where the page text layer anchors a label to its panel (lib/pageLabels)
+  return rects.map((r) => ({ left: r.left + ml, top: r.top + mt, width: r.width, height: r.height }));
 }
 
 /** The band plan (`lib/panelBandScale.ts`) for a `w` x `h` host, from the panels' bands measured at scale 1

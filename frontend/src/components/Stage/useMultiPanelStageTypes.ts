@@ -6,7 +6,7 @@ import type { CSSProperties, RefObject } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";
 import type { Composition } from "../../lib/composition";
-import type { PanelFit } from "../../lib/panelLayout";
+import type { PanelFit, PixelRect } from "../../lib/panelLayout";
 import type { PageSetup } from "../../lib/pagesetup";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat, AxisLabelStyle, AxisScale, Dataset, DefaultTrace, RefLine, SeriesStyle } from "../../lib/types";
@@ -24,12 +24,19 @@ export interface SpatialLegendPortal {
   frameXY?: [number, number];
 }
 
+/** The page text layer's mount point and each panel's plot area in host pixels (`placeFramedPanels`). */
+export interface PageTextTarget {
+  target: HTMLDivElement;
+  frames: PixelRect[];
+}
+
 export interface MultiPanelStageState {
   hostRef: RefObject<HTMLDivElement | null>;
   hostStyle: CSSProperties;
   readout: Readout | null;
   tool: string;
   spatialLegends: SpatialLegendPortal[];
+  pageText: PageTextTarget | null;
 }
 
 export interface MultiPanelStageParams {

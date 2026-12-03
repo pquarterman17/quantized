@@ -17164,6 +17164,29 @@
         "title": "PCARequest",
         "type": "object"
       },
+      "PageLabelSpec": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "u": {
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "text",
+          "u",
+          "v"
+        ],
+        "title": "PageLabelSpec",
+        "type": "object"
+      },
       "PagePanelSpec": {
         "description": "One panel: a single-figure export payload plus its grid placement.\nThe nested figure's own ``fmt`` / ``style`` / ``dpi`` / ``filename`` are\nignored -- those are page-level decisions. ``greyscale`` is the one\nexception (P3.3 review F1): honored PER PANEL, not ignored -- a page can\nmix a greyscale panel next to a coloured one, so it stays a per-figure\nchoice even embedded in a page (see calc.figure_page.PagePanel.greyscale's\nown doc). No-op on a faceted panel, same as the standalone ``/figure``\nroute (FigureRequest.greyscale's own doc).",
         "properties": {
@@ -17194,6 +17217,14 @@
               }
             ],
             "title": "Label"
+          },
+          "page_labels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PageLabelSpec"
+            },
+            "title": "Page Labels",
+            "type": "array"
           },
           "page_rect": {
             "anyOf": [

@@ -432,7 +432,7 @@ export function originFigureAnnotations(
         // drawn direction), so the insets follow the screen edges, not the data order.
         x: clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
         y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
-        corner: true as const,
+        corner: m.anchor ?? (true as const),
         text: m.text,
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });

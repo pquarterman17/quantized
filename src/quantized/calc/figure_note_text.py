@@ -20,21 +20,27 @@ from typing import Any
 
 __all__ = ["CORNER_LINE_SPACING", "corner_kwargs", "corner_text", "is_corner"]
 
+_CENTRED = {"tc": ("top", "center"), "bc": ("bottom", "center")}
+
 CORNER_LINE_SPACING = 1.3  # line height as a multiple of the font size, the canvas' fontPx * 1.3
 
 
 def is_corner(ann: Any) -> bool:
-    """Whether the annotation is a corner note (only an explicit ``true`` counts)."""
-    return bool(ann.get("corner") is True)
+    """Whether the annotation is an imported text box: ``corner`` is ``true`` (the point is the
+    top-left corner) or ``"tc"`` / ``"bc"`` (top / bottom centre: Origin's anchor 4 / 6, F-365)."""
+    return bool(ann.get("corner") is True or ann.get("corner") in _CENTRED)
 
 
-def corner_kwargs() -> dict[str, Any]:
-    """The ``ax.annotate`` keywords that put the text's top-left corner on the point."""
+def corner_kwargs(anchor: Any = True) -> dict[str, Any]:
+    """The ``ax.annotate`` keywords that put the text's top-left corner on the point, or with
+    ``anchor`` ``"tc"`` / ``"bc"`` its top / bottom centre."""
+    va, ha = _CENTRED.get(anchor, ("top", "left"))
     return {
         "xytext": (0.0, 0.0),
         "textcoords": "offset points",
-        "va": "top",
-        "ha": "left",
+        "va": va,
+        "ha": ha,
+        "multialignment": ha,
         "linespacing": CORNER_LINE_SPACING,
         "annotation_clip": False,
     }

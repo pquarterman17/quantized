@@ -187,7 +187,11 @@ def test_a_page_or_data_note_whose_anchor_is_not_top_left_is_not_drawn(code: int
     # the top-centre, bottom-centre, ... of the box, not its corner
     style = bytes([0x86, 0x01, code])
     assert _page_note(0.25, 0.5, style_code=style) == []
-    assert _data_note(5.0, 150.0, style_code=style) == []
+    drawn = _data_note(5.0, 150.0, style_code=style)
+    if code in (0x06, 0x0E):  # F-365: the centre anchors are drawn (test_io_origin_opju_page_notes)
+        assert [m["anchor"] for m in drawn] == ["tc" if code == 0x06 else "bc"]
+    else:
+        assert drawn == []
 
 
 def _data_note(x: float, y: float, **kw: Any) -> list[dict[str, Any]]:
@@ -334,6 +338,8 @@ def test_realdata_every_page_or_data_attached_note_sits_where_origin_puts_it() -
             ]
             fr = f["frame"]
             for m in f["annotation_marks"]:
+                if "anchor" in m:  # a centred note: tests/test_io_origin_opju_page_notes.py
+                    continue
                 same = [o for o, key in objs if key and key == _key(m["text"])]
                 if not any(o["attach"] in (1, 2) for o in same):
                     continue

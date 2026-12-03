@@ -81,7 +81,7 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
       if (finite(annotation.size) !== undefined && finite(annotation.size)! > 0) next.size = finite(annotation.size);
       if (annotation.anchor === "page") next.anchor = "page";
       if (annotation.dot === false) next.dot = false;
-      if (annotation.corner === true) next.corner = true;
+      if (annotation.corner) next.corner = annotation.corner as typeof next.corner; // see plotviewDecor: any truthy value, read as the top-left corner unless "tc" / "bc"
       const frame = record(annotation.frame);
       if (frame) {
         const cleaned: NonNullable<typeof next.frame> = {};

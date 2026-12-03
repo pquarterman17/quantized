@@ -1,0 +1,13 @@
+{
+ "_doc": "Origin page labels (F-368). A label is {u, v}: its top-left corner as fractions of its own panel's FRAME (u from the left edge, v down from the top edge; negative above / left). rect = the frame (left, top, width, height) in any unit with a top-left origin; (x, y) = the corner there = (left + u * width, top + v * height). Asserted by tests/test_figure_page_labels.py (export, page-normalised rects) and frontend/src/lib/panelLayout.pageLabels.test.ts (screen, pixel rects). `agree`: the same label on a screen frame and on an export frame must sit at the same offset in frame fractions.",
+ "cases": [
+  {"name": "above and left of the panel", "rect": [0.2, 0.1, 0.5, 0.4], "u": -0.1, "v": -0.05, "x": 0.15, "y": 0.08},
+  {"name": "inside the frame", "rect": [0.1, 0.5, 0.8, 0.3], "u": 0.02, "v": 0.03, "x": 0.116, "y": 0.509},
+  {"name": "right of the panel", "rect": [0.3, 0.2, 0.4, 0.6], "u": 1.05, "v": 0.5, "x": 0.72, "y": 0.5},
+  {"name": "a small frame", "rect": [0.5, 0.5, 0.1, 0.1], "u": -0.5, "v": -0.5, "x": 0.45, "y": 0.45}
+ ],
+ "agree": {
+  "screen_px": [100, 60, 400, 300],
+  "export_rect": [0.25, 0.2, 0.5, 0.4]
+ }
+}
