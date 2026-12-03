@@ -53,7 +53,7 @@ from quantized.io.origin_project.opju_curve_token import column_id_records
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable
 from quantized.io.origin_project.opju_sheet_segments import SHEET_MARK
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
-from quantized.io.origin_project.windows_opju import _find_label
+from quantized.io.origin_project.windows_opju import _find_label, label_rows
 
 __all__ = ["contradicted_books", "record_column_metadata"]
 
@@ -142,8 +142,7 @@ def record_column_metadata(
             last = min(span_end[sheet], off + _LABEL_REACH)
             nxt = group[i + 1][0] if i + 1 < len(group) else last
             label = _find_label(b, off, nxt)
-            rows = (label.split("\r\n") if label else []) + ["", "", ""]
-            meta[name] = ColumnMeta(name, desig, rows[0], rows[1], rows[2])
+            meta[name] = ColumnMeta(name, desig, *label_rows(label))
         base = sheet.partition("@")[0]
         out[sheet] = BookMeta(base, base, {c: meta[c] for c in cols})
     return out

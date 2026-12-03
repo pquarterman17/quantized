@@ -70,7 +70,7 @@ from quantized.io.origin_project.opju_codec import tail_start
 from quantized.io.origin_project.opju_marker_designations import marker_designations
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
-__all__ = ["opju_window_metadata"]
+__all__ = ["label_rows", "opju_window_metadata"]
 
 _X_MARK = b"\x21\x51"
 _Y_MARK = b"\x21\x61"
@@ -276,6 +276,15 @@ def _parse_label_record(b: bytes, p: int) -> bytes | None:
     return data[:-1]
 
 
+def label_rows(label: str | None) -> tuple[str, str, str]:
+    """``(long name, unit, comment)`` of an unpacked label. The comment is every row from the
+    third on, joined with a newline: Origin's Comments cell is multi-line, and the ``.opj`` reader
+    (``windows._label_rows``) keeps all of it (Altaxo ``WksDifferentNumericFormattings``, Moke
+    "curve translate:" columns). Reading only the third row cut the second line off."""
+    rows = (label.split("\r\n") if label else []) + ["", "", ""]
+    return rows[0], rows[1], "\n".join(rows[2:]).rstrip("\n")
+
+
 def _find_label(b: bytes, start: int, end: int) -> str | None:
     """First label-shaped record in ``[start, end)``.
 
@@ -394,7 +403,6 @@ def opju_window_metadata(
             ordinal = run.index(letter_map[col])
             next_pos = run[ordinal + 1][0] if ordinal + 1 < len(run) else pos + 3000
             label = _find_label(b, pos + 2, min(next_pos, pos + 3000))
-            rows = (label.split("\r\n") if label else []) + ["", "", ""]
-            columns[col] = ColumnMeta(col, desig, rows[0], rows[1], rows[2])
+            columns[col] = ColumnMeta(col, desig, *label_rows(label))
         books[book] = BookMeta(book, long_name, columns)
     return books
