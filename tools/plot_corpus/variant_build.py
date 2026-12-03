@@ -93,6 +93,8 @@ def run_read(session: Any, page: str, rd: Read, book: str = "") -> Any:
         session.lt(f"get %C -{rd.expr} __g;")
         v = float(session.app.LTVar("__g"))
         return None if v == -987654 else v
+    if rd.kind == "lbox":  # a node under the layer's Histogram node, ``Sub/Tag``
+        return {"number": session.ltn(f'qz_lbox_get("{page}", 0, "{rd.expr}")')}
     if rd.kind == "freq":
         col, lo, hi, inc = (float(v) for v in rd.expr.split(","))
         return freq_counts(session, int(col), lo, hi, inc)
@@ -101,6 +103,11 @@ def run_read(session: Any, page: str, rd: Read, book: str = "") -> Any:
 
 
 def run_step(session: Any, page: str, book: str, step: str) -> dict[str, Any]:
+    if step.startswith("lbox "):  # qz_box.c: a node under the layer's Histogram node
+        _, pairs = step.split(" ", 1)
+        il = 0
+        code = session.ltn(f'qz_lbox_apply("{page}", {il}, "{pairs}")')
+        return {"sent": step, "ok": code == 0, "code": code}
     if step.startswith("fmt "):
         _, ip, path, token = shlex.split(step)
         code = fmt_set(session, page, ip, path, token)

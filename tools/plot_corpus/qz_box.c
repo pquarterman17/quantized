@@ -108,3 +108,53 @@ int qz_pct_default()
 {
 	return Project.Settings.GetPercentileInterpolateMethod();
 }
+
+// ---- the layer's Histogram node (box settings) -------------------------------------------------
+// The layer tree qz_tree.c dumps has no Histogram node; the layer property gl.Histogram has it.
+// Writing the node directly does not stick, so (as qz_hist.c, and Origin's own Stats code) a Tree
+// carrying only the changed tags is built, UpdateThemeIDs'd and applied.
+
+// Apply "Sub/Tag=value,Sub/Tag=value" (numeric) under the layer's Histogram node.
+int qz_lbox_apply(string gname, int il, string strPairs)
+{
+	GraphPage gp(gname);
+	if (!gp) return -1;
+	GraphLayer gl = gp.Layers(il);
+	if (!gl) return -1;
+	Tree tr;
+	StringArray saPairs;
+	strPairs.GetTokens(saPairs, ',');
+	for (int ii = 0; ii < saPairs.GetSize(); ii++)
+	{
+		string strPath = saPairs[ii].GetToken(0, '=');
+		double dVal = atof(saPairs[ii].GetToken(1, '='));
+		string strSub = strPath.GetToken(0, '/');
+		string strTag = strPath.GetToken(1, '/');
+		TreeNode trn;
+		if (strSub == "BoxChart")
+			trn = tr.Root.Histogram.BoxChart.AddNode(strTag);
+		else if (strSub == "Percentile")
+			trn = tr.Root.Histogram.Percentile.AddNode(strTag);
+		else if (strSub == "Distribution")
+			trn = tr.Root.Histogram.Distribution.AddNode(strTag);
+		else
+			return -5;
+		trn.dVal = dVal;
+	}
+	if (gl.UpdateThemeIDs(tr.Root) != 0) return -4;
+	return gl.ApplyFormat(tr, true, true) ? 0 : -3;
+}
+
+// One node under the layer's Histogram node ("Sub/Tag"); NANUM when missing.
+double qz_lbox_get(string gname, int il, string strPath)
+{
+	GraphPage gp(gname);
+	if (!gp) return NANUM;
+	TreeNode trH;
+	trH = gp.Layers(il).Histogram;
+	TreeNode trSub = trH.GetNode(strPath.GetToken(0, '/'));
+	if (!trSub.IsValid()) return NANUM;
+	TreeNode trn = trSub.GetNode(strPath.GetToken(1, '/'));
+	if (!trn.IsValid()) return NANUM;
+	return trn.dVal;
+}
