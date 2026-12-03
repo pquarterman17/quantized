@@ -99,8 +99,12 @@ import struct
 
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.curve_style_unset import (
+    draws_no_line,
+    follows_line_placeholder,
+    zero_symbol_on_placeholder_line,
+)
 from quantized.io.origin_project.opju_record_walk import walk_record
-from quantized.io.origin_project.opju_short_record import ShortRecord
 
 __all__ = [
     "ORIGIN_PALETTE",
@@ -207,6 +211,7 @@ SYSTEM_COLOR_LIST: tuple[str, ...] = (
 )  # fmt: skip
 
 _INCREMENT_PLACEHOLDER = 0x81010151
+_HEAD_PLACEHOLDER = 0x83010151  # the same list colour on a head, a variant the member form lacks
 _GROUP_ROLE_OFF = 6
 # Role bytes. 0x09 / 0x29 / 0x19 are the pixel-verified specimen values. Files written by the newer
 # Origin carry 0x00 / 0x01 / 0x02 for a plot in no group and 0x20 / 0x21 for a group head: every
@@ -288,16 +293,13 @@ def _color_fields_aligned(record: bytes) -> bool:
     is the default ``0xff`` (the original gate), or the fill colour at 302 is
     one of the two sentinels Origin writes (``auto`` / ``-4``). An explicit
     fill colour with a non-default 310 stays unread: the edge colour at 306 is
-    then not what the plot visibly shows (the bubble specimens). The
-    read-through is limited to symbol plots (kind > 0), the only class the
-    evidence covers (the corpus's only line record that would pass, in Hc2
-    data, is not a drawn curve), so a line colour at 362 stays gated."""
+    then not what the plot visibly shows (the bubble specimens). A LINE record
+    (kind 0) passes the same way since F-543: the member read-back
+    (``group_member_oracle``) holds 64 of 64 restyled line plots of one project
+    (``2020_cupcts``, byte 310 ``0x28``, line colour a palette index 0..23) at the
+    index plus one, and the corpus census compares every other such record."""
     if record[_COLOR_TERM_OFF] == 0xFF:
         return True
-    if isinstance(record, ShortRecord):
-        return False  # not proven for the 515-byte layout (opju_short_record)
-    if record[_SYMBOL_KIND_OFF] == 0:
-        return False
     fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
     return fill in _FILL_SENTINELS
 
@@ -314,6 +316,8 @@ def raw_color(record: bytes) -> int | None:
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
+    if off == _SYMBOL_COLOR_OFF and follows_line_placeholder(record):
+        return None  # drawn in the group's list colour: ``apply_increment_colors`` resolves it
     field = struct.unpack_from("<I", record, off)[0]
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
@@ -342,20 +346,20 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
     hidden = symbols_hidden(record)
-    # a scatter of the 515-byte layout: its symbol is not proven (the one compared one differs)
-    unproven = isinstance(record, ShortRecord) and style == "scatter"
     if style == "line_symbol" and hidden:
         style = "line"  # Origin draws no symbols (size 0): a plain line
+    elif style == "line_symbol" and draws_no_line(record):
+        style = "scatter"  # symbols only (F-542)
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
-    if shape and not hidden and not unproven:
+    if shape and not hidden:
         out["symbol"] = shape
     width500 = struct.unpack_from("<H", record, _LINE_WIDTH_OFF)[0]
     if 0 < width500 <= _PT500_MAX:
         out["lineWidth"] = width500 / 500.0
     size500 = struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0]
-    if 0 < size500 <= _PT500_MAX and not hidden and not unproven:
+    if 0 < size500 <= _PT500_MAX and not hidden:
         out["symbolSize"] = size500 / 500.0
     raw = raw_color(record)
     if raw is not None:
@@ -364,10 +368,12 @@ def style_fields(record: bytes) -> dict[str, str | float]:
             out["color"] = rgb
     shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
     # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
-    out.update(look_fields(record, symbols=shown, line=True))
+    out.update(look_fields(record, symbols=shown, line=style != "scatter"))
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
+        if style == "line_symbol" and zero_symbol_on_placeholder_line(record):
+            _own_symbol_color(record, out, ORIGIN_PALETTE[0])  # explicitly black (F-541)
     return out
 
 
@@ -378,6 +384,16 @@ def _explicit_rgb(record: bytes, off: int) -> str | None:
     if kind == 0 and field < len(ORIGIN_PALETTE):
         return ORIGIN_PALETTE[field]  # disk is 0-based
     return ocolor_to_rgb(field) if kind == 1 else None
+
+
+def _own_symbol_color(record: bytes, out: dict[str, str | float], sym: str) -> None:
+    """The symbols are drawn in ``sym``, not in the line's colour: their edge and, for a solid
+    symbol whose own fill colour (302) is automatic, the fill too, as Origin fills it (F-542;
+    ``RunTime_TEP`` Graph1: a blue line with triangles that are green all over in its picture)."""
+    out["markerEdge"] = sym
+    fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
+    if out.get("markerFill") == "solid" and fill in _FILL_SENTINELS:
+        out["markerFillColor"] = sym
 
 
 def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
@@ -396,7 +412,8 @@ def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
         return
     line = _explicit_rgb(record, _LINE_COLOR_OFF)
     if line and line != sym:
-        out["color"], out["markerEdge"] = line, sym
+        out["color"] = line
+        _own_symbol_color(record, out, sym)
 
 
 def _effective_color_field(record: bytes) -> int | None:
@@ -404,6 +421,8 @@ def _effective_color_field(record: bytes) -> int | None:
     symbol plots, line colour otherwise), or ``None`` on a short record."""
     if len(record) < _LINE_COLOR_OFF + 4:
         return None
+    if symbols_drawn(record) and follows_line_placeholder(record):
+        return _INCREMENT_PLACEHOLDER
     off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     return int(struct.unpack_from("<I", record, off)[0])
 
@@ -431,9 +450,14 @@ def apply_increment_colors(
             group_index = group_index + 1 if group_index is not None else None
         else:  # standalone or unrecognized: any open group ends here
             group_index = None
-        if "color" in curve or _effective_color_field(record) != _INCREMENT_PLACEHOLDER:
+        field = _effective_color_field(record)
+        if "color" in curve or field not in (_INCREMENT_PLACEHOLDER, _HEAD_PLACEHOLDER):
             continue
-        if role == "standalone":
+        if role in ("standalone", "head") and field == _HEAD_PLACEHOLDER:
+            curve["color"] = SYSTEM_COLOR_LIST[0]  # F-544: 7 of 7 heads read back the first colour
+        elif field == _HEAD_PLACEHOLDER:
+            continue  # no member of the 0x83 form was read back
+        elif role == "standalone":
             curve["color"] = SYSTEM_COLOR_LIST[0]
         elif role in ("head", "member") and group_index is not None:
             if group_index < len(SYSTEM_COLOR_LIST):

@@ -11,14 +11,13 @@ Two readings, the second only for a stream the first cannot finish:
    first reading takes that byte as a literal length of 192 to 195 and loses the stream. Used
    only when the first reading fails (11 of 12,600 public records, 6 projects, among them every
    column plot of ``mobilebandwidth`` Figure_19), never where it succeeds: 602 records finish
-   under both readings with different bytes, and the first is the proven one there. A record read
-   this way is a ``ShortRecord`` (colour and scatter symbol withheld), judged against the COM
-   read-back in ``tests/test_io_origin_opju_short_record.py``'s corpus anchor.
+   under both readings with different bytes, and the first is the proven one there. Judged against
+   the COM read-back in ``tests/test_io_origin_opju_short_record.py``'s corpus anchor.
 """
 
 from __future__ import annotations
 
-from quantized.io.origin_project.opju_short_record import ShortRecord, short_record_ends
+from quantized.io.origin_project.opju_short_record import short_record_ends
 
 __all__ = ["walk_record"]
 
@@ -69,10 +68,9 @@ def _walk(b: bytes, tag_pos: int, length: int, rle_skip: bool) -> tuple[bytes | 
 
 
 def walk_record(b: bytes, tag_pos: int, length: int) -> bytes | None:
-    """The ``length``-byte (519) record of the token whose id chunk starts at ``tag_pos``, a
-    ``ShortRecord`` for a 515-byte one or one read by the skip-then-RLE variant, else ``None``."""
-    rec, short = _walk(b, tag_pos, length, False)
+    """The ``length``-byte (519) record of the token whose id chunk starts at ``tag_pos`` (a
+    515-byte one is padded to it), or the one the skip-then-RLE variant gives, else ``None``."""
+    rec, _short = _walk(b, tag_pos, length, False)
     if rec is not None:
-        return ShortRecord(rec) if short else rec
-    alt, short = _walk(b, tag_pos, length, True)
-    return ShortRecord(alt) if alt is not None else None
+        return rec
+    return _walk(b, tag_pos, length, True)[0]
