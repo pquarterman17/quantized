@@ -14475,6 +14475,16 @@
             "title": "Note",
             "type": "string"
           },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapPageStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "polygon": {
             "anyOf": [
               {
@@ -15347,6 +15357,104 @@
           "op"
         ],
         "title": "MapOpRequest",
+        "type": "object"
+      },
+      "MapPageNote": {
+        "description": "A text object of the page: the box's top-left corner at a data position.",
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "MapPageNote",
+        "type": "object"
+      },
+      "MapPageStyle": {
+        "description": "What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).",
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MapPageNote"
+            },
+            "maxItems": 5000,
+            "title": "Notes",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                "maxItems": 1100,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "x_step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Step"
+          },
+          "y_step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Step"
+          }
+        },
+        "title": "MapPageStyle",
         "type": "object"
       },
       "MapRequest": {

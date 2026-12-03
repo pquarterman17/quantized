@@ -37,6 +37,7 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_map_page import MapPageStyle
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -163,6 +164,7 @@ class MapFigureRequest(BaseModel):
     scale_bar: MapScaleBar | None = None
     # The polygon ROI's outline: [x, y] vertices in data coordinates (calc.map_polygon).
     polygon: list[list[float]] | None = Field(default=None, max_length=_MAX_POLYGON)
+    page: MapPageStyle | None = None  # an imported Origin page's own look (calc.figure_map_page)
     label_contours: bool = True
     colorbar: bool = True
     title: str = ""
@@ -277,7 +279,7 @@ def export_map_figure(req: MapFigureRequest) -> Response:
         labels=[lab.model_dump() for lab in req.labels] if req.labels else None,
         cell_labels=req.cell_labels.model_dump() if req.cell_labels else None,
         scale_bar=req.scale_bar.model_dump() if req.scale_bar else None,
-        polygon=req.polygon,
+        polygon=req.polygon, page=req.page.model_dump() if req.page else None,
         ext=req.model_dump(include=_EXT_FIELDS) if req.kind in _EXT_KINDS else None,
     )
     return Response(
