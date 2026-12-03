@@ -46,6 +46,7 @@ import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
+import { stageCategoryDataset } from "./originApplyCategories";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { figureWindow, pairWindow } from "./originApplyWindow";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
@@ -209,7 +210,7 @@ export function runOriginFigureApply(
   const bookSel = bookDs ? libs.figureChannelSelection(fig, bookDs) : null;
   // A figure a Stat fold tagged with a `plotType` (Pareto, box, ...) opens its own Stat view, which reads the
   // text X itself: the recorded-X overlay and its omissions do not apply to it (pass 26 B1).
-  const statFold = !!bookDs && !!libs.figureStatState(fig, bookDs).statMode;
+  const statFold = (!!bookDs && !!libs.figureStatState(fig, bookDs).statMode) || !!fig.bar_categories; // a category chart reads its own joined dataset
   const ownX = (layerFamily.length < 2 || !!y2Pair || !!topPair)
     && !!bookDs && !statFold && recordedXConflicts(fig, bookDs, bookSel);
   const leftOut = statFold ? [] : recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
@@ -217,7 +218,7 @@ export function runOriginFigureApply(
   // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
   const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
   if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
-  const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
+  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
   if (overlay) {
     const targetId = existing?.id ?? nextDatasetId();
     const refreshed = originOverlayDataset(targetId, overlayName, overlay, overlaySource, entry.id, existing);
@@ -386,7 +387,8 @@ export function runOriginFigureApply(
   }
   // A box / violin page plotting a TEXT column of its book (soil deep Graph1) reads a derived dataset that
   // carries that column as its category positions, as Origin plots it; any other page reads the book.
-  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
+  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id)
+    ?? stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
   const stageId = statTextId ?? entry.datasetId;
   get().setActive(stageId);
   // Decoded curve bindings (partial recall, 100% precision) select the
@@ -401,6 +403,9 @@ export function runOriginFigureApply(
   const failClosed = !pie && !selection && !statState.statMode && libs.figureHasCurveEvidence(fig);
   const win = figureWindow(fig, ds, ownX);
   if (win.refusal) toast(win.refusal, "info");
+  // a category chart whose books no longer join: drawn empty with the reason, never as the lines of its columns
+  const categoryFailed = !!fig.bar_categories && !statTextId;
+  if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
@@ -416,7 +421,7 @@ export function runOriginFigureApply(
     ...marks(fig), // floating columns / vectors
     ...libs.originLegendState(fig),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
-    ...(win.refusal ? { yKeys: [] } : {}),
+    ...(win.refusal || categoryFailed ? { yKeys: [] } : {}),
     rowRange: win.rowRange, // Origin's plot range, or none (F-480)
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,
