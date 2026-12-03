@@ -164,9 +164,6 @@ def test_the_scale_bar_is_as_long_as_its_label_in_the_x_the_frame_shows(frame) -
     (bar,) = [a for a in ax.artists if a.get_gid() == "map-scalebar"]
     xs = bar._bar.get_xdata()  # display pixels
     box = ax.get_window_extent()
-    k = 72.0 / fig.dpi * 0 + (fig.dpi / 72.0) * (
-        0.75
-    )  # px per screen px, as the artist computes it
     assert abs(xs[1] - xs[0]) == pytest.approx(
         box.width / 3.0, rel=0.02
     )  # 1 unit of a 3-unit frame
