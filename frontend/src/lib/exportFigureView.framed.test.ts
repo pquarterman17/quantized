@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportFigurePage } from "./api";
 import { spatialComposition } from "./composition";
+import { pageSetupFromDecoded } from "./pageGeometry";
 import { runExportSpatialPageCommand } from "./exportPageCommand";
 import { runExportFigureView } from "./exportFigureView";
 import { computePanelLayout } from "./originPanels";
@@ -22,16 +23,18 @@ const FRAMES = [
   { left: 186, top: 1271, right: 1084, bottom: 1507 }, // ... over its histogram strip
 ];
 
-function seed(): void {
-  const layout = computePanelLayout(FRAMES, null);
+function seed(page: { width: number; height: number } | null = null): void {
+  const layout = computePanelLayout(FRAMES, page);
   const panels = FRAMES.map((_, i): SpatialPanel => ({
     datasetId: "d1", xKey: null, yKeys: [0], xLim: [0, 2], yLim: [1, 3], xLog: false, yLog: false,
     row: layout.placements[i].row, col: layout.placements[i].col,
     frameRect: layout.placements[i].rect, layoutAspect: layout.aspectRatio,
+    ...(page ? { pageRect: { left: FRAMES[i].left / page.width, top: FRAMES[i].top / page.height,
+      width: (FRAMES[i].right - FRAMES[i].left) / page.width, height: (FRAMES[i].bottom - FRAMES[i].top) / page.height } } : {}),
   }));
   useApp.setState({
     datasets: [{ id: "d1", name: "book", data: { time: [0, 1, 2], values: [[1], [2], [3]], labels: ["s"], units: [""], metadata: {} } }],
-    activeId: "d1", composition: spatialComposition(panels), pageSetup: null, status: "",
+    activeId: "d1", composition: spatialComposition(panels), pageSetup: pageSetupFromDecoded(page), status: "",
   });
 }
 
@@ -80,5 +83,70 @@ describe("Export figure on a page without a decoded size", () => {
     await runExportSpatialPageCommand(useApp.getState);
     expect(exportFigurePage).not.toHaveBeenCalled();
     expect(useApp.getState().status).toBe("export page: needs a decoded page and every panel's page position");
+  });
+});
+
+// Nearly every 2026b page decodes its size (F-356). The size is Origin's ASPECT only, carried at a 6 in default width, so it
+// must not turn "Export figure" into a 6 in page with the titles cut off: the figure stays what the screen shows.
+describe("a page whose size decoded", () => {
+  const PAGE = { width: 1270, height: 1900 };
+  const spec = () => vi.mocked(exportFigurePage).mock.calls[0][0];
+
+  it("Export figure still lays the frames out as the screen does, on the answered size", async () => {
+    seed(PAGE);
+    await runExportFigureView(useApp.getState);
+    expect([spec().width_in, spec().height_in]).toEqual([4, 6]);
+    seed(); // the same frames with no page size
+    vi.mocked(exportFigurePage).mockClear();
+    const withPage = vi.mocked(ask).mock.calls[0][1];
+    await runExportFigureView(useApp.getState);
+    expect(vi.mocked(ask).mock.calls[1][1]).toEqual(withPage); // the same dialog, the size fields included
+  });
+
+  it("gives the same panel rectangles with and without the page size", async () => {
+    const rects: number[][][] = [];
+    for (const page of [PAGE, null]) {
+      vi.mocked(exportFigurePage).mockClear();
+      seed(page);
+      await runExportFigureView(useApp.getState);
+      rects.push(spec().panels.map((p) => [...p.page_rect!]));
+    }
+    rects[0].flat().forEach((v, i) => expect(v).toBeCloseTo(rects[1].flat()[i], 9));
+  });
+
+  it("a page size the USER set is honoured by both exports: true page position, exactly that size", async () => {
+    for (const run of [() => runExportFigureView(useApp.getState), () => runExportSpatialPageCommand(useApp.getState)]) {
+      vi.mocked(exportFigurePage).mockClear();
+      seed(PAGE);
+      useApp.setState({ pageSetup: { ...pageSetupFromDecoded(PAGE)!, width: 3, height: 4.5, aspectDerived: false } });
+      await run();
+      expect([spec().width_in, spec().height_in]).toEqual([3, 4.5]);
+      expect(spec().panels[0].page_rect![0]).toBeCloseTo(186 / PAGE.width, 12);
+    }
+  });
+
+  it("Export page keeps the page position and aspect, and is wide enough for the axis labels", async () => {
+    seed(PAGE);
+    await runExportSpatialPageCommand(useApp.getState);
+    expect(spec().panels[0].page_rect![0]).toBeCloseTo(186 / PAGE.width, 12);
+    expect(spec().width_in! / spec().height_in!).toBeCloseTo(PAGE.width / PAGE.height, 9);
+    expect(spec().width_in).toBeGreaterThanOrEqual(6); // never smaller than it was
+  });
+
+  it("a three-column page gets the width per column the figure export uses, never past half as wide again", async () => {
+    const page = { width: 4134, height: 2160 };
+    const frames = [0, 1, 2].map((i) => ({ left: 230 + i * 1250, top: 300, right: 1180 + i * 1250, bottom: 1600 }));
+    const layout = computePanelLayout(frames, page);
+    const base = (useApp.getState().composition as { panels: SpatialPanel[] }).panels[0];
+    const panels = frames.map((f, i): SpatialPanel => ({
+      ...base, row: layout.placements[i].row, col: layout.placements[i].col, frameRect: layout.placements[i].rect, layoutAspect: layout.aspectRatio,
+      pageRect: { left: f.left / page.width, top: f.top / page.height, width: (f.right - f.left) / page.width, height: (f.bottom - f.top) / page.height },
+    }));
+    useApp.setState({ composition: spatialComposition(panels), pageSetup: pageSetupFromDecoded(page) });
+    await runExportSpatialPageCommand(useApp.getState);
+    const columns = 9 / ((frames[2].right - frames[0].left) / page.width);
+    expect(spec().width_in).toBeGreaterThanOrEqual(columns);
+    expect(spec().width_in).toBeLessThanOrEqual(columns * 1.5 + 1e-9);
+    expect((230 / page.width) * spec().width_in!).toBeGreaterThan(0.7); // inches left of the first frame, for its title
   });
 });

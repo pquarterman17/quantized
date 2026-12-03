@@ -33,7 +33,7 @@ import { spatialWindowRefusals, windowSpatialSheets } from "./panelRowRanges";
 import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
-import { canExportFramedPage, framedPage } from "./framedPageExport";
+import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
 import { toInches } from "./pageGeometry";
 import { pageSizeFields } from "./pageSizeFields";
 import type { PageUnit } from "./pagesetup";
@@ -43,8 +43,9 @@ import { toast } from "../store/toasts";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
 
-/** Plot > Export figure... on a multi-panel page: the page's own export (true page position when decoded, else the
- *  screen's frame layout, `lib/framedPageExport`); `flat` (the quick one-plot dialog) only when neither is possible. */
+/** Plot > Export figure... on a multi-panel page: the screen's frame layout (`lib/framedPageExport`), or the page's own
+ *  export when the user set a page size or no frame is trusted; `flat` (the quick one-plot dialog) only when neither
+ *  is possible. */
 export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promise<void>): Promise<void> {
   const panels = spatialPanelsOf(s().composition);
   return canExportSpatialPage(panels, s().pageSetup) || canExportFramedPage(panels)
@@ -65,9 +66,9 @@ export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promi
 export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean } = {}): Promise<void> {
   const st = s();
   const panels = spatialPanelsOf(st.composition);
-  // "Export figure" on a page whose size did not decode lays the decoded frames out as the screen does
-  // (lib/framedPageExport); "Export page" never does, it needs the true page.
-  const framed = !!opts.figure && !canExportSpatialPage(panels, st.pageSetup) && canExportFramedPage(panels);
+  // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
+  // it needs the true page.
+  const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
   const what = opts.figure ? "export figure" : "export page";
   if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
     const msg = opts.figure
@@ -152,7 +153,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
         : buildSpatialPageRequest(
             pagePanels,
             datasets,
-            layout?.pageSetup ?? live.pageSetup,
+            layout?.pageSetup ?? (live.pageSetup && readablePage(pagePanels, live.pageSetup)),
             {
               xFmt: live.xFmt,
               yFmt: live.yFmt,

@@ -1,6 +1,6 @@
-// "Export figure" for a multi-panel Origin page whose PAGE SIZE did not decode (SOP_meas Graph4: every layer's
-// frame decodes, the page does not). "Export page" refuses such a page, because it places panels at their
-// page position and never invents a page size. This module lays the SAME decoded frames out the way the screen
+// "Export figure" for a multi-panel Origin page: the figure as the screen shows it, whether the PAGE SIZE decoded or
+// not ("Export page" places panels at their page position, and refuses a page without a size). A page size the USER
+// set is honoured instead (`figureUsesFrames`). This module lays the decoded frames out the way the screen
 // does (`spatialPixelRects`' "frames" fit: the frames' bounding box, letterboxed, each frame the PLOT area of
 // its panel) on a figure whose size is the USER's answer, or, left blank, one derived from the frames' own
 // aspect. No Origin page size is claimed or invented; the figure is just as large as the export dialog says.
@@ -13,7 +13,7 @@
 import { defaultPageSetup } from "./pageGeometry";
 import type { SpatialPanel } from "./multipanel";
 import { spatialGridSize } from "./multipanel";
-import { fittedLayoutRect } from "./panelLayout";
+import { fittedLayoutRect, pageValidRects } from "./panelLayout";
 import type { PageSetup } from "./pagesetup";
 
 /** Inches kept outside the frames for tick labels and axis titles: left, top, right, bottom. */
@@ -32,6 +32,29 @@ export function canExportFramedPage(panels: readonly SpatialPanel[] | null): boo
     return !!f && good(f.width) && good(f.height) && Number.isFinite(f.left) && Number.isFinite(f.top)
       && p.layoutAspect != null && Math.abs(p.layoutAspect - aspect) <= 1e-9;
   });
+}
+
+/** True when "Export figure" draws the frames as the screen does: always, when they are trusted, unless the user set a
+ *  page size. A size that only carries Origin's ASPECT (`aspectDerived`) is no reason to leave the screen's layout:
+ *  at its 6 in default every title of a 3-column page ran off the edge. */
+export function figureUsesFrames(panels: readonly SpatialPanel[] | null, pageSetup: PageSetup | null): boolean {
+  return canExportFramedPage(panels) && !(panels && pageSetup && !pageSetup.aspectDerived && pageValidRects(panels));
+}
+
+/** The size "Export page" draws at. A size the user set stays. One that only carries Origin's aspect is made wide enough
+ *  for the panels to read: the width per grid column "Export figure" uses, and room for the axis labels in the page's
+ *  own left and bottom margins, as far as half as wide again. Panels keep their page position at any size. */
+export function readablePage(panels: readonly SpatialPanel[], pageSetup: PageSetup): PageSetup {
+  const rects = pageValidRects(panels);
+  if (!rects || !pageSetup.aspectDerived || pageSetup.unit !== "in") return pageSetup;
+  const left = Math.min(...rects.map((r) => r.left));
+  const right = Math.max(...rects.map((r) => r.left + r.width));
+  const below = 1 - Math.max(...rects.map((r) => r.top + r.height));
+  const aspect = pageSetup.width / pageSetup.height;
+  const columns = (spatialGridSize(panels).cols * FRAMED_COLUMN_IN) / (right - left);
+  const labels = Math.max(FRAMED_BANDS_IN.l / Math.max(left, 1e-6), (FRAMED_BANDS_IN.b * aspect) / Math.max(below, 1e-6));
+  const width = Math.max(pageSetup.width, columns, Math.min(labels, columns * 1.5));
+  return { ...pageSetup, width, height: width / aspect };
 }
 
 /** The panels with `pageRect` laid on a `widthIn` x `heightIn` figure (blank = derived from the frames), and the

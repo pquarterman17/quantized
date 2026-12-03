@@ -344,6 +344,7 @@ def test_the_figure_import_uses_the_framed_text(monkeypatch: pytest.MonkeyPatch)
         flat: Any = (),
         layer: int = 0,
         geometry: Any = None,
+        page: Any = None,
     ) -> FigureText | None:
         seen.append((start, end))
         return FigureText("", "", "", ["Framed"], "", ["Note"], [], None)
@@ -414,10 +415,11 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             flat: Any = (),
             layer: int = 0,
             geometry: Any = None,
+            page: Any = None,
             real: Any = real,
             calls: Any = calls,
         ) -> FigureText | None:
-            out: FigureText | None = real(routed, b, s, e, flat, layer, geometry)
+            out: FigureText | None = real(routed, b, s, e, flat, layer, geometry, page)
             calls.append((routed, out, list(flat)))
             return out
 

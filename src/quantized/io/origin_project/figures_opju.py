@@ -133,7 +133,7 @@ from typing import Any
 
 from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
 from quantized.io.origin_project.annotation_marks import _clean_annotations as _drop_internal_noise
-from quantized.io.origin_project.figure_geometry import opju_layer_frame, opju_page_size
+from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
 from quantized.io.origin_project.opju_axis_frames import axis_title_fields
@@ -162,6 +162,7 @@ from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
+from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
@@ -401,7 +402,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
-        routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry)
+        size = page_dims(b, page_starts[page_idx], frame) if page_idx >= 0 else None
+        routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
             curves = extract_curves(
@@ -475,18 +477,6 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
             }
         )
-    # Resolve each page's size from its own frames (figure_geometry), then
-    # strip the internal page-index key.
-    frames_by_page: dict[int, list[tuple[int, int, int, int]]] = {}
-    for f in figures:
-        fr = f.get("frame")
-        if fr and f["_page_idx"] >= 0:
-            frames_by_page.setdefault(f["_page_idx"], []).append(
-                (fr["left"], fr["top"], fr["right"], fr["bottom"])
-            )
-    for f in figures:
-        pi = f.pop("_page_idx")
-        f["page"] = (
-            opju_page_size(b, page_starts[pi], frames_by_page.get(pi, [])) if pi >= 0 else None
-        )
+    # Resolve each page's size (opju_page_record), then strip the internal page-index key.
+    assign_page_sizes(figures, b, page_starts)
     return figures

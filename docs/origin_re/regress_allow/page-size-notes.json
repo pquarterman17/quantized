@@ -1,0 +1,14 @@
+{
+  "*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "layer_geometry",
+      "reason": "the page size of the figure's page now decodes (ledger F-356): Origin's page.width / page.height equal the decoded pair on all 1,948 graph pages that decode (0 wrong over 1,991), so the page-size gap that put layer_geometry on the omission list is closed. The only change in all 3,237 fingerprint differences is the removal of layer_geometry from a layer's omissions (2,996 layers) and from the project's list (241 projects); nothing else changes: same figures, curves, axes, bindings"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "layer_geometry",
+      "reason": "as the fidelity entry: the project-level omission list drops layer_geometry once every graph page of the project has a decoded size (F-356); no other omission changes"
+    }
+  ]
+}
