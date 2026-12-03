@@ -33,7 +33,7 @@
     {
       "kind": "curve_lost",
       "contains": " X=A Y=",
-      "reason": "The 36 curves that left the list are the error columns C, E, G of the tilapia 生化指标非线性 and 水质指标CML pages (and the 2x glass Epoxy O, Q): they were drawn as lines because their error-bar record was unreadable; they now ride their curves as error bars (error_role_changed: 36 attached, each equal to the COM read-back, F-520)."
+      "reason": "The 45 curves that left the list are the error columns C, E, G of the tilapia 生化指标非线性 and 水质指标CML pages (and the 2x glass Epoxy O, Q): they were drawn as lines because their error-bar record was unreadable; they now ride their curves as error bars (error_role_changed: 36 attached, each equal to the COM read-back, F-520)."
     },
     {
       "kind": "omission_removed",
