@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
+from quantized.calc.figure_count_labels import thinned_counts
 from quantized.calc.figure_dist2 import DIST2_KINDS, render_dist2_figure
 from quantized.calc.figure_dist3 import DIST3_KINDS, render_dist3_figure
 from quantized.calc.figure_fonts import font_family_rc
@@ -442,7 +443,10 @@ def _draw_statplot(
         draw_comparisons(ax, comparisons, all_ticks)
         mark_empty_slots(ax, all_ticks, empty)
         if show_n:
-            annotate_top_counts(ax, all_ticks, [g.size for g in all_groups])
+            captions = [f"n={int(g.size)}" for g in all_groups]
+            annotate_top_counts(
+                ax, all_ticks, [g.size for g in all_groups], thinned_counts(ax, captions),
+            )
         return style_category_axis(
             ax, all_ticks, cat_labels, raw_labels=raw_labels or cat_labels, **(axis_style or {}),
         )

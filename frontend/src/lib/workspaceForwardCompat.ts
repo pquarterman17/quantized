@@ -66,18 +66,17 @@
 // labels; rc3 reads `valueRange` for the bar chart alone, so a box / violin plot reopens on its own autoscale. Only a
 // DISPLAY choice is lost, never rows or values. Not gated (a file holding `dist2Extra` is already a v10 file).
 //
-// NESTED KEYS `StatPicks.dist2Extra.paretoBarColor` / `paretoLineColor` (the Stat Pareto's opt-in bar and cumulative-line
-// colours, from the picker or an Origin page's decoded colours; lib/statDist2Extra.ts): SAFE-DROP, same reading of rc3's
-// cleanDist2Extra, which keeps listed keys only. An rc3 reader drops both and the Pareto reopens in the theme colours: the
-// same rows, the same bars and cumulative line, only the two colours plainer. Not gated.
+// NESTED KEYS `StatPicks.dist2Extra.paretoBarColor` / `paretoLineColor` (the Stat Pareto's bar and cumulative-line colours;
+// lib/statDist2Extra.ts): SAFE-DROP, same reading of rc3's cleanDist2Extra (listed keys only): an rc3 reader reopens the Pareto in the
+// theme colours, same rows and bars. NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
+// value-axis limits, density extension, fill opacity and outline): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (none of
+// the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits
+// and the extension only choose where a curve is shown or ends, never its values), 0.7 opacity and no outline. Not gated.
 //
-// NESTED KEYS `StatPicks.dist2Extra.ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the Stat ridgeline's value-axis
-// limits, density extension, fill opacity and outline; lib/statDist2Extra.ts): SAFE-DROP, classified by hand against
-// `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`. rc3's cleanDist2Extra reads listed keys only (none of these five), so
-// it drops them and the ridgeline reopens with the data's own range, densities running 2 bandwidths past the data, translucent fills
-// and no outline: a plainer figure of the SAME densities (the limits and the extension only choose where a curve is shown or ends,
-// never its values) over the SAME rows. Each field alone holds: a missing limit is the own range, a missing `ridgeCut` is the 2 every
-// release used, a missing opacity is 0.7, a missing outline is none. Not gated (a file holding `dist2Extra` is already a v10 file).
+// NESTED KEYS `StatPicks.dist2Extra.labelRow` / `labelPrefix` / `groupRow` (an Origin box / violin / strip page's tick-label RULE and
+// sub-group row; the stage reads the text live off the drawn columns, `components/Stage/statLiveText.ts`): SAFE-DROP, checked against
+// `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
+// names in the one-colour-per-box default and loses nothing else (the same rows, boxes and values). Not gated.
 //
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads

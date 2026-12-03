@@ -11,9 +11,23 @@
 // alignment) the plan is the identity — one slot per group, exactly the layout
 // every box-family renderer used before.
 
+import { categoryLabelStep } from "../../lib/categoryLabelStep";
 import type { AxisSlot } from "../../lib/groupAxis";
 import { categorySlots, type CategorySlot } from "../../lib/statstage";
+import { labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
+
+/** The `n=K` caption font is 9 px against the 10 px tick font `labelWidth` measures. */
+const COUNT_FONT_RATIO = 0.9;
+/** Space (px) two kept captions leave between them. */
+export const COUNT_GAP = 4;
+
+/** The step at which captions `widest` px wide clear each other in slots `pitch` px wide, a `gap` apart: only
+ *  every step-th caption is drawn. Step 1 when nothing touches. Twin: `calc/figure_count_labels.count_step`,
+ *  pinned by `tests/fixtures/wire/stat_count_step.json`. */
+export function countStep(widest: number, pitch: number, gap: number): number {
+  return categoryLabelStep(0, widest + gap, pitch, 0);
+}
 
 export interface SlotPlan {
   /** Tick label per AXIS slot. */
@@ -102,5 +116,10 @@ export function drawSlotCounts(
   plan.groupSlot.forEach((slot, g) => {
     nAt[slot] = groupN[g] ?? 0;
   });
-  plan.slots.forEach((s, i) => drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y, nAt[i], muted));
+  // Many slots on a narrow plot: captions that would touch are thinned, as the category labels are.
+  const widest = Math.max(0, ...nAt.map((n) => labelWidth(`n=${n}`) * COUNT_FONT_RATIO));
+  const step = countStep(widest, rect.w / Math.max(1, plan.slots.length), COUNT_GAP);
+  plan.slots.forEach((s, i) => {
+    if (i % step === 0) drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y, nAt[i], muted);
+  });
 }

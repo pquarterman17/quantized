@@ -45,6 +45,13 @@ export interface Dist2Extra {
    *  proven-hidden x title) draws none. Absent = the generic label. */
   xTitle?: string;
   yTitle?: string;
+  /** An Origin box / violin / strip page's tick-label RULE (`OriginFigure.stat_label_row` / `stat_label_prefix`): the stage reads each
+   *  drawn column's text LIVE (`statLiveText`), so a reordered, removed, renamed or swapped column keeps its own name. A "group by" pick
+   *  or a column with no text in that row drops it (the column names for all). Absent = the column names. */
+  labelRow?: "comments" | "long_name";
+  labelPrefix?: string;
+  /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
+  groupRow?: "comments";
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -89,6 +96,9 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
+  if (o.labelRow === "comments" || o.labelRow === "long_name") out.labelRow = o.labelRow;
+  if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
+  if (o.groupRow === "comments") out.groupRow = "comments";
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
