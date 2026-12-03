@@ -74,6 +74,7 @@ from quantized.routes.export_figures_labels import (
     series_names,
     solo_axis_label,
 )
+from quantized.routes.export_figures_origin import OriginFigureFields
 from quantized.routes.export_figures_plots2 import Plots2Fields, render_plots2_request
 from quantized.routes.export_figures_polar import PolarFields, refuse_polar, render_polar_request
 from quantized.routes.export_figures_render import flat_render_kwargs as _flat_render_kwargs
@@ -99,7 +100,7 @@ FIGURE_WARNINGS_HEADER = "X-Figure-Warnings"
 
 class FigureRequest(
     CachedDatasetRequest, ExcludedRowsFields, AxisTitleFields, PolarFields, Plots2Fields,
-    multi_y.MultiYFields,
+    multi_y.MultiYFields, OriginFigureFields,
 ):
     # `dataset`/`dataset_handle` come from CachedDatasetRequest; only
     # /figure-hitmap caches a posted dataset (see _request_dataset).

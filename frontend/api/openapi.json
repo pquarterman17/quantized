@@ -9500,6 +9500,17 @@
             "description": "Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' \u00d710^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.",
             "title": "Log Offsets"
           },
+          "origin_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginFigureSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before."
+          },
           "overrides": {
             "anyOf": [
               {
@@ -17049,6 +17060,43 @@
           "datasets"
         ],
         "title": "OriginComRequest",
+        "type": "object"
+      },
+      "OriginFigureSpec": {
+        "description": "An Origin page exported whole: its true width in inches and its decoded text sizes.",
+        "properties": {
+          "ref_frac": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Ref Frac",
+            "type": "number"
+          },
+          "ref_width_in": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Ref Width In",
+            "type": "number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "ref_width_in"
+        ],
+        "title": "OriginFigureSpec",
         "type": "object"
       },
       "OriginGraphSpec": {

@@ -1,0 +1,97 @@
+"""A single figure that is an Origin page: every size that is Origin's is its points times ``f``.
+
+The multi-panel export of such a page (``figure_page``) scales by ``figure_page_scale``; this is the
+same rule for the single-figure route (``calc.figure``), in ONE place: a one-panel page exports at
+the sizes the author published, at any export size. The frontend sends Origin's own numbers
+(``origin_page``: the page's true width in inches, the decoded text sizes) and says which series
+sizes are still Origin's (``origin_sized``) and which notes and shapes are (``origin_pt``); nothing
+is scaled twice and nothing is scaled here that the user typed.
+
+``f = width_in / page_width_in``: the exported width over the page's true width. The figure is
+reproduced whole (``ref_frac`` 1), so the page's marker, line and letter sizes keep their share of
+the page whatever size is chosen.
+
+What the user typed wins. A typography override in the request (``font_size``, ``tick_size``,
+``label_size``, ``title_size``, ``legend_size``) is the user's: all text is then drawn as typed,
+and only the marks, lines and notes follow the page. A request
+without ``origin_page`` does not reach this module: ``figure.py`` draws it exactly as before.
+
+Pure layer: no fastapi / pydantic imports.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+from quantized.calc import figure_page_scale as fps
+from quantized.calc.figure_styles import FigureStyle
+
+__all__ = ["OriginFigure", "Prepared", "finish_origin", "parse_origin_figure", "prepare"]
+
+#: The overrides that are the user's typography: a text they cover is not Origin's.
+_USER_TEXT = ("font_size", "tick_size", "label_size", "title_size", "legend_size")
+
+
+@dataclass(frozen=True)
+class OriginFigure:
+    """What ``prepare`` returns: the scaled inputs of one single-figure render."""
+
+    scale: fps.PageScale
+    text: Mapping[str, float]
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """The render's inputs with Origin's sizes times ``f`` (``OriginFigure.prepare``)."""
+
+    f: float
+    st: FigureStyle
+    ov: dict[str, Any]
+    styles: list[Mapping[str, Any] | None] | None
+    rc: dict[str, Any]
+    #: True when the tick labels follow the page (the user typed none)
+    ticks: bool
+
+
+def parse_origin_figure(spec: Mapping[str, Any] | None) -> OriginFigure | None:
+    """The page a request names, or ``None`` for none. A malformed one is a ``ValueError``."""
+    scale = fps.parse_page_scale(spec)
+    if scale is None or spec is None:
+        return None
+    text = spec.get("text")
+    return OriginFigure(scale, text if isinstance(text, Mapping) else {})
+
+
+def prepare(
+    og: OriginFigure,
+    st: FigureStyle,
+    ov: Mapping[str, Any],
+    styles: Sequence[Mapping[str, Any] | None] | None,
+    width_in: float,
+) -> Prepared:
+    """The inputs with each Origin size times ``f``, for a figure ``width_in`` wide."""
+    f = og.scale.factor(width_in)
+    typed = any(k in ov for k in _USER_TEXT)
+    scaled, page_ov = (st, {}) if typed else fps.scaled_style(st, og.text, f)
+    if "title_size" in ov:
+        scaled = replace(scaled, title_font_size=st.title_font_size)
+    if "legend_size" in ov:
+        scaled = replace(scaled, legend_font_size=st.legend_font_size)
+    # text the user sized is theirs: no text follows the page then
+    text = {} if typed else dict(og.text)
+    out = fps.panel_overrides(ov, text, f)
+    rc_ov = {**out, **page_ov}
+    for key in ("label_size", "tick_size"):
+        if key in ov:
+            rc_ov[key] = ov[key]
+    # `page_rc` keeps the frame, tick and symbol-edge widths in the preset's proportion to the text
+    rc = fps.page_rc(st, scaled)
+    return Prepared(f, scaled, rc_ov, fps.scale_styles(styles, f), rc, not typed)
+
+
+def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
+    """After the axes are drawn: the tick labels at Origin's size times ``f`` (unless typed)."""
+    if pg.ticks:
+        fps.apply_ticks(fig, ax, og.text, pg.f)
