@@ -7,6 +7,7 @@
 // segment-concatenation core stays in the parent, which the eager "Plot
 // selected together" path also uses.
 
+import { withOriginPage } from "./originPageInfo";
 import {
   curveDisplayName,
   legendCaption,
@@ -187,7 +188,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       yCh,
       label: `${c.book}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
-      style: originCurveSeriesStyle(c),
+      style: withOriginPage(originCurveSeriesStyle(c), figure), // Origin's page rides with the sizes (F-530)
       designation: cd ? String(cd[c.y] ?? "Y") : "Y",
       legendLabel: figure.legend_unlisted?.includes(curveIdx)
         ? "" // no row in Origin's legend; the curve stays plotted (F-501)
