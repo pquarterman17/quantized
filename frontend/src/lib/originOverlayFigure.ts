@@ -19,6 +19,7 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
+import { windowOverlay } from "./originOverlayWindow";
 import type { AxisFormat, TopAxis } from "./axisFormat";
 import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
 
@@ -237,6 +238,8 @@ export function buildOverlayDataset(
   /** B2: `y2Figure` is instead a TOP-X layer (`overlayTopXPair`): its curves
    *  share the main Y axis, and their X is mapped onto the main layer's X. */
   topX?: TopXMap,
+  /** F-480: Origin's plot range (0-based, inclusive) of every curve of the layer; rows outside it are blanked. */
+  window?: { from: number; to: number },
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   const rightRaw = y2Figure
@@ -246,8 +249,10 @@ export function buildOverlayDataset(
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
   const own = ownX || hasRowFilter(figure, y2Figure);
-  const out = assembleOverlay([...main.bound, ...right.bound], figure.name || "", own);
-  if (!out) return out;
+  const allBound = [...main.bound, ...right.bound];
+  const stacked = assembleOverlay(allBound, figure.name || "", own);
+  if (!stacked) return stacked;
+  const out = window ? windowOverlay(stacked, allBound, window) : stacked;
   // Error-bar columns (#778) for BOTH layers; the right layer's indices sit
   // after the main layer's, so they shift by main.bound.length.
   const n = main.bound.length;

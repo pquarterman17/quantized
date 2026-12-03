@@ -136,6 +136,7 @@ from quantized.io.origin_project.opju_curve_token_x import (
     token_x,
     token_x_id,
 )
+from quantized.io.origin_project.opju_curve_window import RANGED, WINDOWED, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
@@ -284,6 +285,7 @@ def extract_curves_by_id(
     off_sheet: Mapping[int, str] | None = None,
     omitted: list[tuple[int, dict[str, str]]] | None = None,
     gates: SheetGates | None = None,
+    window: list[tuple[int, int]] | None = None,
 ) -> list[dict[str, str | float]]:
     """Every curve binding in ``b[start:end)`` via the unified id token.
 
@@ -317,6 +319,9 @@ def extract_curves_by_id(
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
     A plot Origin HIDES (``opju_curve_token_x.token_hidden``) is omitted the
     same way with reason ``hidden_in_origin``, whatever else is true of it.
+    ``window`` (a list the caller passes for a single-layer page only) receives ``(first row, last
+    row)`` when ONE row window gives every drawn curve its Origin points (``opju_curve_window``);
+    the curves it frees are then kept instead of left out as ``plot_row_range``.
     """
     off = off_sheet or {}
     out: list[dict[str, str | float]] = []
@@ -451,6 +456,16 @@ def extract_curves_by_id(
     # every token id of the layer, so a skipped plot is not taken for an absent one
     layer_ids = {i for t in tokens if (i := token_id(b, t)) is not None}
     link_error_plots(notes, cids, [error_link(r) for r in records], layer_ids)
+    if window is not None and gates is not None:
+        rows = layer_window(
+            b, out, records, [n["reason"] for n in notes], gates.filtered_books
+        )
+        if rows is not None:
+            window.append(rows)
+            for curve, n in zip(out, notes, strict=True):
+                if n["reason"] == RANGED:
+                    n["reason"] = ""
+                    curve[WINDOWED] = True  # `resolve_windows` undoes it off a one-figure page
     kept: list[dict[str, str | float]] = []
     for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
         if not note["reason"]:

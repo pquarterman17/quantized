@@ -1,0 +1,29 @@
+{
+  "*": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book3 X=",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. Etna Graph1: five spectra, each plotted rows 1-844 of 4,096."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Book1 X=",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. Figure_20 Graph3: four CDF curves, each plotted rows 16-901."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "plot_row_range",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. The omission is gone because the range is now drawn, not dropped."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. `curves_left_out` was the note for exactly those omitted curves."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-480, F-481: the curves of a page whose every curve plots rows i to j of its column open with that one row window. COM: `get %C -b` / `-e` of every plot of these pages equals the decoded range (plot_range_oracle; 72 of 72 record ranges found among the COM plots). PREV: Origin's exported picture of Etna origin.opju Graph1 and Figure_20 Graph3 beside the app's draws the same curves. NEG: Figure_9 / 10 Graph2 (a full-range plot beside ranged ones), fig_6_b (text X) and Figure_14 Graph4 (area) stay omitted. The project-level `curves_left_out` note follows its pages."
+    }
+  ]
+}

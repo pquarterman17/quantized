@@ -134,6 +134,11 @@ def _filter_reason(fig: dict[str, Any], sources: tuple[str, ...]) -> str | None:
     )
 
 
+def figure_survives(fig: dict[str, Any], source_names: Iterable[str]) -> bool:
+    """Does ``assess_origin_figures`` keep this layer (curves, omitted ones or a source)?"""
+    return _filter_reason(fig, _normalized_sources(source_names)) is None
+
+
 def _omitted_reasons(fig: dict[str, Any]) -> list[str]:
     notes = fig.get("curve_sheet_omitted") or []
     return [str(n.get("reason", "")) if isinstance(n, dict) else "" for n in notes]

@@ -1,0 +1,102 @@
+"""One row window for every curve of a single-layer ``.opju`` page (F-480).
+
+Origin plots rows i to j of a column (``opju_curve_range``). quantized has ONE row window per
+plot (``PlotView.rowRange``, ``plans/ROW_RANGE_CONTRACT.md`` 3.3): it narrows every series of the
+sheet the plot draws, never one series. So a curve whose range leaves out a filled row can be bound
+only when that one window gives EVERY curve of the layer exactly the points Origin draws for it:
+
+* all curves that are drawn sit on one sheet (the window is a position on that sheet's rows);
+* no curve is a stat plot (the Stat Stage reads its own rows) and the sheet carries no worksheet
+  filter (a filtered curve draws through the overlay builder, which has no window);
+* for each curve ``finite(y) & its own range == finite(y) & window``: a curve whose range is the
+  whole column, or a different range with the same points, is unchanged, and a curve whose
+  rows would change (another range with data between them) refuses the whole set;
+* every column decodes (a column without a header or values proves nothing).
+
+The window is the first ranged curve's range, cut at the last row that holds a value. Anything
+else stays omitted as ``plot_row_range``: a wrong curve is worse than a dead page.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
+from quantized.io.origin_project.opju_curve_range import column_header, plot_row_range
+from quantized.io.origin_project.opju_records import decode_record
+
+__all__ = ["RANGED", "WINDOWED", "layer_window", "row_range_field"]
+
+RANGED = "plot_row_range"
+WINDOWED = "_windowed"  # marks a curve the window freed (internal; stripped by ``resolve_windows``)
+
+
+def _finite(b: bytes, sheet: str, col: str) -> np.ndarray | None:
+    h = column_header(b, sheet, col)
+    if h is None:
+        return None
+    values = decode_record(b, h).values
+    return None if values is None else np.isfinite(values)
+
+
+def _points(b: bytes, curve: Mapping[str, object]) -> np.ndarray | None:
+    """The rows where the curve has a point at all: its Y AND its X hold a number. A text X (a
+    category column) decodes to no numbers, so such a curve proves nothing here."""
+    sheet = str(curve["book"])
+    y = _finite(b, sheet, str(curve["y"]))
+    x = _finite(b, sheet, str(curve.get("x", "")))
+    if y is None or x is None:
+        return None
+    n = min(len(y), len(x))
+    return y[:n] & x[:n]
+
+
+def layer_window(
+    b: bytes,
+    curves: Sequence[Mapping[str, object]],
+    records: Sequence[bytes | None],
+    reasons: Sequence[str],
+    filtered_books: frozenset[str],
+) -> tuple[int, int] | None:
+    """``(first row, last row)`` (0-based, inclusive) one window gives every drawn curve its
+    Origin points, or None. ``reasons[i]`` is curve i's omission reason (``""`` = drawn)."""
+    live = [i for i, why in enumerate(reasons) if why in ("", RANGED)]
+    ranged = [i for i in live if reasons[i] == RANGED]
+    if not ranged:
+        return None
+    sheets = {str(curves[i]["book"]) for i in live}
+    if len(sheets) != 1 or any(s.partition("@")[0] in filtered_books for s in sheets):
+        return None
+    if any("plotType" in curves[i] for i in live):
+        return None
+    first, end = plot_row_range(records[ranged[0]]) or (0, 0)
+    if end <= first:
+        return None
+    drawn: list[np.ndarray] = []
+    for i in live:
+        mask = _points(b, curves[i])
+        if mask is None or not mask.any():
+            return None
+        own = plot_row_range(records[i])
+        # a record that says nothing draws the whole column (what was shipped before)
+        lo, hi = (0, len(mask)) if own is None else own
+        keep = np.zeros(len(mask), dtype=bool)
+        keep[lo : max(lo, min(hi, len(mask)))] = True
+        drawn.append(mask & keep)
+    last = max((int(np.flatnonzero(d)[-1]) for d in drawn if d.any()), default=-1)
+    if last < first:
+        return None
+    window = np.zeros(max(len(d) for d in drawn), dtype=bool)
+    window[first : min(end, last + 1)] = True
+    for i, d in zip(live, drawn, strict=True):
+        mask = _points(b, curves[i])
+        assert mask is not None
+        if not np.array_equal(mask & window[: len(mask)], d):
+            return None
+    return first, min(end, last + 1) - 1
+
+
+def row_range_field(window: Sequence[tuple[int, int]]) -> dict[str, dict[str, int]]:
+    """The figure's ``row_range`` entry (0-based, inclusive; ``PlotView.rowRange``'s shape)."""
+    return {"row_range": {"from": window[0][0], "to": window[0][1]}} if window else {}

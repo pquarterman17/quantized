@@ -38,6 +38,7 @@ from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
 from quantized.io.origin_project.opju_error_bars import attach_error_bars
+from quantized.io.origin_project.opju_figure_window import resolve_windows
 from quantized.io.origin_project.opju_graph_pages import (
     GraphPageReport,
     unrecovered_graph_pages,
@@ -94,7 +95,7 @@ def origin_figures_and_fidelity(
             # curves of a book whose data the file does not hold: omitted with
             # that reason first (opju_no_data), before the sheet check below
             raw_figs = omit_unsaved_curves(
-                extract_figures_opju(raw), books, _connector_books(primary)
+                extract_figures_opju(raw, row_windows=True), books, _connector_books(primary)
             )
             # a proven Origin Pareto page (two layers over a derived sheet) is
             # one Pareto-tagged figure, before its text-X curve is dropped below
@@ -136,6 +137,8 @@ def origin_figures_and_fidelity(
             raw_figs = attach_error_bars(raw_figs, books)
             # a filtered book's curves: drawn with the rows its proven filter keeps
             raw_figs = apply_row_filters(raw_figs, books, raw)
+            # one row window per page the app draws as ONE figure; elsewhere the curves go back out
+            raw_figs = resolve_windows(raw_figs, book_source_names(books))
             raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
         figs, fidelity = assess_origin_figures(
             raw_figs,

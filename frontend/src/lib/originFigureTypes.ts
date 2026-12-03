@@ -64,6 +64,8 @@ export interface OriginCurve {
 
 export interface OriginFigure {
   name: string;
+  /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
+  row_range?: { from: number; to: number };
   x_from: number;
   x_to: number;
   x_log: boolean;
