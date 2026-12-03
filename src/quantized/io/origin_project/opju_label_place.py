@@ -109,16 +109,26 @@ def _decode(text: bytes) -> str | None:
     return None
 
 
-def structural_label(b: bytes, pos: int) -> str | None:
+def structural_label(b: bytes, pos: int, name: str | None = None) -> str | None:
     """The label of the column whose property block holds offset ``pos``: its text (``""`` when the
     column has none), or ``None`` when the record is not at one of the fixed places (the caller
-    searches then)."""
+    searches then).
+
+    ``name`` is the short name the caller expects the column to have. The positional reader maps a
+    column to the N-th marker after its book's anchor, which can land in ANOTHER book's block (a
+    link table's ``Table56`` took the label of an unrelated book's column A, hidden until a digit-
+    first label could be read); a block that names another column says nothing (``""``).
+    """
     blocks = property_blocks(b)
     i = bisect_right(blocks, (pos, len(b))) - 1
     if i < 0 or not blocks[i][0] <= pos < blocks[i][1]:
         return None
     end = blocks[i][1]
+    if name is not None and not _is_column(b, blocks[i], name):
+        return ""
     head = b[end : end + 4]
+    if head[:3] == b"\x00\x00\x00":
+        return ""  # the column has no label record at all
     if head[:1] == b"\x00":
         q = end + 1
     elif head[:3] == b"\x01\x00\x0a":
@@ -126,8 +136,40 @@ def structural_label(b: bytes, pos: int) -> str | None:
     elif head[:1] >= b"\x80" and head[1:4] == b"\x01\x00\x0a":
         q = end + 4
     else:
-        return None
+        q = _after_blob(b, end)
+        if q < 0:
+            return None
     text = parse_label_record(b, q)
     if text is None:
         return None
     return _decode(text)
+
+
+def _is_column(b: bytes, block: tuple[int, int], name: str) -> bool:
+    """Does the property block name column ``name`` (offset 18, cut at 11 characters)?"""
+    raw = rle_expand(b, block[0], block[1] - block[0], _BLOCK)
+    if raw is None:
+        return False
+    stop = raw.find(b"\x00", 18)
+    short = raw[18:stop].decode("latin1") if stop > 18 else ""
+    return short == name or (len(short) >= 11 and name.startswith(short))
+
+
+def _after_blob(b: bytes, end: int) -> int:
+    """Where the label record starts when a storage blob sits between the property block and it:
+    ``<varint n><n bytes, the first 01>`` (``01 0b SYSTEM ..``, ``01 07 TREE ..``), then ``0a``,
+    then the record. ``-1`` when the bytes are not that shape."""
+    n = shift = 0
+    p = end
+    while p < min(end + 3, len(b)):
+        c = b[p]
+        p += 1
+        n |= (c & 0x7F) << shift
+        shift += 7
+        if not c & 0x80:
+            break
+    else:
+        return -1
+    if not 2 <= n <= 4096 or p + n >= len(b) or b[p] != 0x01 or b[p + n] != 0x0A:
+        return -1
+    return p + n + 1

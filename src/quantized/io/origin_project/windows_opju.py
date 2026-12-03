@@ -66,6 +66,7 @@ from collections.abc import Mapping, Sequence
 
 from quantized.io.origin_project.opju_anchor_index import AnchorSearcher
 from quantized.io.origin_project.opju_codec import tail_start
+from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_label_place import parse_label_record, structural_label
 from quantized.io.origin_project.opju_marker_designations import marker_designations
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
@@ -249,14 +250,14 @@ def label_rows(label: str | None) -> tuple[str, str, str]:
     return rows[0], rows[1], "\n".join(rows[2:]).rstrip("\n")
 
 
-def _find_label(b: bytes, start: int, end: int) -> str | None:
+def _find_label(b: bytes, start: int, end: int, name: str | None = None) -> str | None:
     """First label-shaped record in ``[start, end)``.
 
     Prefers a ``\\r\\n``-split multi-row label (long_name/unit/comment); falls
     back to a single-row (long-name-only) record when no multi-row match
     exists in range.
     """
-    placed = structural_label(b, start)
+    placed = structural_label(b, start, name)
     if placed is not None:  # the record is at its fixed place after the property block
         return placed or None
     multi = single = None
@@ -278,6 +279,18 @@ def _find_label(b: bytes, start: int, end: int) -> str | None:
                 continue
             single = decoded
     return multi if multi is not None else single
+
+
+def _span_end(pages: Sequence[tuple[int, str]], book: str, anchor: int) -> int | None:
+    """Where the window of ``book`` (the sheet key's base) that holds ``anchor`` ends: the next
+    page header. ``None`` when no page of that name holds it (then nothing is restricted)."""
+    base = book.partition("@")[0]
+    for i, (off, name) in enumerate(pages):
+        if name == base and off <= anchor < (
+            pages[i + 1][0] if i + 1 < len(pages) else len(pages) + anchor + 1
+        ):
+            return pages[i + 1][0] if i + 1 < len(pages) else None
+    return None
 
 
 def opju_window_metadata(
@@ -305,6 +318,7 @@ def opju_window_metadata(
         for m in re.finditer(re.escape(mark), b)
         if m.start() >= start
     )
+    pages = opju_pages(b)
     filename_hits = _FilenameHits(_filename_anchors(b, start))
     filename_hits.searcher = AnchorSearcher(b, start)
     books: dict[str, BookMeta] = {}
@@ -326,6 +340,11 @@ def opju_window_metadata(
         if anchored is None:
             continue
         anchor, raw_filename = anchored
+        # A column's label is only the book's own when its marker lies in the book's window: a
+        # book with no marker of its own (a link table) would take the next book's (its column A got
+        # another book's label once a digit-first label could be read, F-510). The run and the
+        # designations stay as they were.
+        end_of_window = _span_end(pages, book, anchor)
         candidates = [t for t in markers if t[0] > anchor]
         x_positions = [i for i, t in enumerate(candidates) if t[1] == "X"]
         letter_map: dict[str, tuple[int, str]] | None = None
@@ -369,7 +388,8 @@ def opju_window_metadata(
             pos, desig = letter_map[col]
             ordinal = run.index(letter_map[col])
             next_pos = run[ordinal + 1][0] if ordinal + 1 < len(run) else pos + 3000
-            label = _find_label(b, pos + 2, min(next_pos, pos + 3000))
+            outside = end_of_window is not None and pos >= end_of_window
+            label = None if outside else _find_label(b, pos + 2, min(next_pos, pos + 3000), col)
             columns[col] = ColumnMeta(col, desig, *label_rows(label))
         books[book] = BookMeta(book, long_name, columns)
     return books

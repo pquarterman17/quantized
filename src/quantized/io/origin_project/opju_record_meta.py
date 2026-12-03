@@ -144,7 +144,7 @@ def record_column_metadata(
                 continue
             last = min(span_end[sheet], off + _LABEL_REACH)
             nxt = group[i + 1][0] if i + 1 < len(group) else last
-            label = _find_label(b, off, nxt)
+            label = _find_label(b, off, nxt, name)
             meta[name] = ColumnMeta(name, desig, *label_rows(label))
         base = sheet.partition("@")[0]
         out[sheet] = BookMeta(base, base, {c: meta[c] for c in cols if c in meta})

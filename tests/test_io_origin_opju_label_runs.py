@@ -26,6 +26,7 @@ import pytest
 from quantized.io.origin_project.opju import _bind_by_record
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_column_fixed import record_name, record_prefix
+from quantized.io.origin_project.opju_label_place import structural_label
 from quantized.io.origin_project.windows_opju import _find_label, opju_window_metadata
 from test_io_origin_figures_opju import _opju_page_header
 from test_io_origin_opju_numeric_columns import _MAGIC, _numeric_record
@@ -298,3 +299,45 @@ def test_every_com_read_back_label_is_imported_equal() -> None:
         judged += sum(n for (_k, v), n in counts.items() if v == "equal")
         assert not bad, bad[:5]
     assert judged > 0
+
+
+def test_a_block_that_names_another_column_gives_no_label() -> None:
+    """The positional reader can land in another column's block: the label there is not this
+    column's (the block names ``B``)."""
+    blob = b"\x00" * 16 + _block() + b"\x00" + packed_label("belongs to B") + b"\x00" * 64
+    inside = blob.index(b"\x80", 16) + 3
+    assert structural_label(blob, inside, "B") == "belongs to B"
+    assert structural_label(blob, inside, "Z") == ""
+    assert structural_label(blob, inside) == "belongs to B"
+
+
+def test_a_label_after_a_storage_blob_is_found() -> None:
+    """``<n> 01 0b SYSTEM ..`` (a blob of n bytes), ``0a``, then the record."""
+    blob_body = b"\x01\x0bSYSTEM" + b"\x03\x00\x58\x01\x98\x02\x03"
+    rec = packed_label("Independent Variable")
+    blob = (
+        b"\x00" * 16 + _block() + bytes([len(blob_body)]) + blob_body + b"\x0a" + rec + b"\x00" * 9
+    )
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == "Independent Variable"
+
+
+def test_no_label_record_at_all_is_an_empty_label() -> None:
+    blob = b"\x00" * 16 + _block() + b"\x00\x00\x00" + b"\x80\x31" + b"\x00" * 40
+    assert structural_label(blob, blob.index(b"\x80", 16) + 3) == ""
+
+
+@pytest.mark.realdata
+def test_a_link_table_book_takes_no_label_from_the_next_book() -> None:
+    """``Table56`` / ``Table63`` of the Meyer-Jackson project hold only ``cell://`` links: Origin
+    (COM, ``column_oracle``) lists column A with no long name; the positional reader used to hand
+    them the label of another book's column A."""
+    from origin_corpus import origin_corpus_dir
+    from quantized.io.origin_project.opju import parse_opju
+
+    found = sorted(origin_corpus_dir().rglob("Figure 3 and 4 amplitude - rise time data.opju"))
+    if not found:
+        pytest.skip("project not present")
+    meta = parse_opju(found[0]).books_meta
+    for book in ("Table56", "Table63"):
+        if book in meta:
+            assert all(not c.long_name for c in meta[book].columns.values()), book
