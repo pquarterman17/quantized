@@ -188,7 +188,9 @@ export function figureStatState(
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) } };
+  // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
+  const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};
+  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) } };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,

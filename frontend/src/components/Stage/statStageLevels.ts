@@ -246,6 +246,8 @@ function counted(draw: StatDrawData, prefix = ""): CountedGroup[] {
   switch (draw.mode) {
     case "bar": {
       const multi = draw.data.seriesLabels.length > 1;
+      // a table that is already summarized: every bar is ONE row, so there is no sample for "n < 3" or "unbalanced" to describe
+      if (draw.data.groups.every((g) => g.series.every((s) => s.n <= 1))) return [];
       return draw.data.groups.flatMap((g) =>
         g.series.flatMap((s, si) =>
           s.n > 0 ? [{ label: `${prefix}${g.label}${multi ? ` · ${draw.data.seriesLabels[si]}` : ""}`, n: s.n }] : [],

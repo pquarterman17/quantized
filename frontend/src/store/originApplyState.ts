@@ -21,6 +21,7 @@ export const ORIGIN_FIGURE_MODE_RESET = {
   exchangeXY: false, // a recovered graph is drawn as saved, never beside a stale exchange
   polarMode: false,
   statMode: false,
+  statShowGroupN: true, // a bar chart of one-row bars opens with its counts off (`originBarState`); no other page inherits that
   composition: null,
   facetKey: null,
   groupKey: null,

@@ -123,6 +123,17 @@ describe("applyLevels", () => {
     expect(r.notice?.detail).toContain("C: n=0 (never occurs)");
   });
 
+  it("bar: a table whose every bar is ONE row raises no small-n caveat; a bar of several rows still does", () => {
+    const bar = (ns: number[]): StatDrawData => ({
+      mode: "bar",
+      data: { seriesLabels: ["y"], groups: ns.map((n, i) => ({ label: "AB"[i], series: [{ mean: 2, sem: Number.NaN, n }] })) },
+      valueLabel: "y", groupLabel: "grp", stacked: false,
+    });
+    const caveat = (ns: number[]) => applyLevels(levelAxes(lv({ mode: "bar" })), SHOW, bar(ns), null).notice?.caveat ?? null;
+    expect(caveat([1, 1])).toBeNull();
+    expect(caveat([1, 5])).toContain("n < 3 in 1 group");
+  });
+
   it("a STALE draw (computed for other picks) is neither decorated nor described", () => {
     const d = boxDraw();
     const r = applyLevels(levelAxes(lv()), SHOW, d, null, { draw: false, facets: true });
