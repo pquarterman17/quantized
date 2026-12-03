@@ -280,6 +280,7 @@ def _build_book(
         and (declared_x is not None or lost_columns or x_unconfirmed is not None)
     ) or not cols
 
+    channels_moved = False
     if x_unrecovered:
         ordered = list(cols)
     else:
@@ -289,7 +290,9 @@ def _build_book(
         # The X is picked from the file's order, as before (the same columns stand on both axes);
         # only the channels beside it are put in the sheet's order (F-590).
         keep = 0 if x_unrecovered else 1
-        ordered = ordered[:keep] + in_sheet_order(ordered[keep:], order)
+        by_sheet = in_sheet_order(ordered[keep:], order)
+        channels_moved = [c for c, _ in by_sheet] != [c for c, _ in ordered[keep:]]
+        ordered = ordered[:keep] + by_sheet
 
     def _pad(a: NDArray[np.float64]) -> NDArray[np.float64]:
         return a if len(a) == maxlen else np.concatenate([a, np.full(maxlen - len(a), np.nan)])
@@ -356,6 +359,8 @@ def _build_book(
         meta["origin_column_order"] = order
     if not file_order:  # the channels are in the sheet's order (F-590): absent = the file's
         meta["origin_channel_order"] = "sheet"
+        if channels_moved:  # elsewhere than the file's order: never a lazy stub
+            meta["origin_channels_moved"] = True
     formats = {
         c: hint
         for c, m in col_meta.items()

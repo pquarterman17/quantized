@@ -49,7 +49,12 @@ describe("findBook", () => {
     const fresh = struct({
       books: [{ lazy: false, primary: true, id: "Book1", labels: ["m"], units: ["emu"], metadata: {}, rows: 3, cols: 1 }],
     });
-    expect(findBook(fresh, "Book1")?.id).toBe("Book1");
+    expect((findBook(fresh, "Book1") as { id: string }).id).toBe("Book1");
+  });
+
+  it("finds an inline book (a moved sheet is sent loaded) by origin_book", () => {
+    const inline = struct({ metadata: { origin_book: "Book3" } });
+    expect(findBook(struct({ books: [inline] }), "Book3")).toBe(inline);
   });
 
   it("returns undefined when the book no longer exists", () => {
@@ -265,6 +270,16 @@ describe("resolveFreshData", () => {
     const old = { ...oldDs(["B", "D", "C"]), source: { kind: "path" as const, path: "/p.opju" } };
     const fresh = struct({ labels: ["B", "C", "D"], metadata: { origin_book: "Book2", origin_column_names: ["B", "C", "D"], origin_channel_order: "sheet" } });
     expect(await resolveFreshData(old, fresh)).toBe(full);
+    expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+  });
+
+  it("reads an inline moved book as it is, or in the file's order for an old dataset", async () => {
+    const inline = struct({ labels: ["B", "C", "D"], metadata: { origin_book: "Book2", origin_column_names: ["B", "C", "D"], origin_channel_order: "sheet", origin_channels_moved: true } });
+    const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [inline] });
+    expect(await resolveFreshData(oldDs(["B", "C", "D"], "sheet"), fresh)).toEqual({ ...inline, books: undefined });
+    const full = struct({ labels: ["B", "D", "C"] });
+    fetchBookData.mockResolvedValueOnce(full);
+    expect(await resolveFreshData(oldDs(["B", "D", "C"]), fresh)).toBe(full);
     expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
   });
 

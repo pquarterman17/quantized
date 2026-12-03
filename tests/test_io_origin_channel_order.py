@@ -19,6 +19,7 @@ from quantized.io.origin_project.sheet_order import in_sheet_order
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 from quantized.io.origin_project.writer import opj_bytes
 from quantized.routes import _bookcache
+from quantized.routes import parsers as parsers_route
 
 client = TestClient(app)
 
@@ -214,3 +215,49 @@ def test_realdata_every_permuted_book_of_a_project_is_a_pure_permutation() -> No
         if an:
             perm = [an.index(c) for c in bn]
             assert np.array_equal(a.values[:, perm], b.values, equal_nan=True)
+
+
+def _stub_project(monkeypatch, moved: set[str]):
+    def book(name: str) -> DataStruct:
+        t = np.arange(300, dtype=float)
+        meta = {"origin_book": name, "origin_channel_order": "sheet"}
+        if name in moved:
+            meta["origin_channels_moved"] = True
+        values = np.column_stack([t, t + 1])
+        return DataStruct(time=t, values=values, labels=["a", "b"], units=["", ""], metadata=meta)
+
+    books = [book("Prim"), book("Moved"), book("Plain")]
+    monkeypatch.setattr(parsers_route, "read_origin_project_all", lambda *a, **k: (books[0], books))
+    monkeypatch.setattr(parsers_route, "origin_figures_and_fidelity", lambda *a, **k: ([], {}))
+    return books
+
+
+def test_a_book_whose_channels_moved_is_sent_loaded_never_as_a_preview(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """F-590: an autosave of a moved book must hold its data, since an older release reads a stub
+    again in the file's order. Only the moved book is full; the plain one stays a lazy preview."""
+    _stub_project(monkeypatch, {"Moved"})
+    p = tmp_path / "x.opju"
+    p.write_bytes(b"CPYUA")
+    payload, _ = parsers_route._import_with_books(p)
+    by_id = {(b.get("id") or b["metadata"]["origin_book"]): b for b in payload["books"]}
+    assert by_id["Prim"].get("primary") is True
+    assert "lazy" not in by_id["Moved"] and len(by_id["Moved"]["time"]) == 300
+    assert by_id["Moved"]["metadata"]["origin_channel_order"] == "sheet"
+    assert by_id["Plain"]["lazy"] is True
+    lazy = [b for b in payload["books"] if b.get("lazy")]
+    assert not [b for b in lazy if b["metadata"].get("origin_channels_moved")]
+
+
+@pytest.mark.realdata
+def test_realdata_a_moved_book_of_a_project_comes_loaded() -> None:
+    p = origin_corpus_dir() / "Moke.opj"
+    if not has_project(p):
+        pytest.skip("corpus project absent")
+    payload, _ = parsers_route._import_with_books(p)
+    moved = [b for b in payload["books"] if b.get("metadata", {}).get("origin_channels_moved")]
+    assert moved and all(("time" in b or b.get("primary")) and not b.get("lazy") for b in moved)
+    lazy = [b for b in payload["books"] if b.get("lazy")]
+    lazy_moved = [b for b in lazy if "origin_channels_moved" in b["metadata"]]
+    assert not lazy_moved

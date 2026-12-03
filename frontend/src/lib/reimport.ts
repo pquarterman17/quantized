@@ -21,16 +21,15 @@ export function datasetBookId(ds: Dataset): string | null {
   return typeof raw === "string" && raw ? raw : null;
 }
 
-/** Find `bookId`'s entry in a freshly re-read file's `books[]` (a re-import
- *  never requests the `full_books` escape hatch, so every real entry is a
- *  marker/preview, never an inline DataStruct — narrowed accordingly). */
+/** Find `bookId`'s entry in a freshly re-read file's `books[]`: a marker or a preview, or (F-590: a book whose
+ *  channels the importer moved is sent loaded, never as a preview) an inline DataStruct, named by `origin_book`. */
 export function findBook(
   fresh: DataStruct,
   bookId: string,
-): PrimaryBookMarker | LazyBookEntry | undefined {
-  return fresh.books?.filter(
-    (b): b is PrimaryBookMarker | LazyBookEntry => isPrimaryBookMarker(b) || isLazyBookEntry(b),
-  ).find((b) => b.id === bookId);
+): PrimaryBookMarker | LazyBookEntry | DataStruct | undefined {
+  return fresh.books?.find((b) =>
+    isPrimaryBookMarker(b) || isLazyBookEntry(b) ? b.id === bookId : b.metadata?.["origin_book"] === bookId,
+  );
 }
 
 /** The dataset-level DataStruct from a re-read. Spread-first so additive
@@ -67,9 +66,12 @@ export async function resolveFreshData(ds: Dataset, fresh: DataStruct): Promise<
   // F-590: a dataset made before the channels stood in the sheet's order is read in the file's, so its
   // channel numbers (view, fits, formulas) still mean the same columns.
   const old = needsFileOrder(ds.data, book.metadata);
+  const inline = !isPrimaryBookMarker(book) && !isLazyBookEntry(book);
   if (isPrimaryBookMarker(book) && !old) return core(fresh, book.labels, book.units, book.metadata);
+  if (inline && !old) return core(book);
   if (!fresh.book_source) throw new Error("re-imported file is missing its book source reference");
-  const src: BookSource = { ...fresh.book_source, bookId: book.id, rows: book.rows, cols: book.cols, ...(old && { fileOrder: true }) };
+  const [rows, cols] = inline ? [book.time.length, book.labels.length] : [book.rows, book.cols];
+  const src: BookSource = { ...fresh.book_source, bookId, rows, cols, ...(old && { fileOrder: true }) };
   return fetchBookData(src);
 }
 
