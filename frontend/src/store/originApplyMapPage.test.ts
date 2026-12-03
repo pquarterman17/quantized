@@ -133,6 +133,14 @@ describe("applying a heat-map page", () => {
     expect(titles["map-d1"]).toBe("Figure");
   });
 
+  it("names the map window the import opened (a computed title) and keeps one the user typed", async () => {
+    openMapWindowFor.mockResolvedValueOnce({ id: "map-d1", name: "d1", existed: true });
+    useApp.setState({ plotWindows: [{ id: "w1", kind: "plot", datasetId: "d1", z: 1, title: "" }, { id: "map-d1", kind: "map", datasetId: "d1", z: 2, title: "P:Matrix01 (2)" }] } as never);
+    useApp.getState().applyOriginFigure("L1");
+    await flush();
+    expect(useApp.getState().plotWindows.find((w) => w.id === "map-d1")?.title).toBe("Figure");
+  });
+
   it("leaves the title of a map window that was already open", async () => {
     openMapWindowFor.mockResolvedValueOnce({ id: "map-d1", name: "d1", existed: true });
     useApp.setState({ plotWindows: [{ id: "w1", kind: "plot", datasetId: "d1", z: 1, title: "" }, { id: "map-d1", kind: "map", datasetId: "d1", z: 2, title: "mine" }] } as never);

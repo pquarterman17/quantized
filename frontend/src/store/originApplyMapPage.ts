@@ -12,7 +12,7 @@
 import { lit } from "../lib/macro";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import type { OriginApplyLibs } from "./originApplyLibs";
-import { dedupeWindowTitle, displayedWindowTitle } from "../lib/plotWindows";
+import { dedupeWindowTitle, displayedWindowTitle, isDefaultWindowTitle } from "../lib/plotWindows";
 import type { Dataset } from "../lib/types";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -29,8 +29,10 @@ export function mapPageLayer(entry: OriginFigureEntry, all: OriginFigureEntry[])
   return bars.every((b) => b.figure.map_colorbar_of === maps[0].figure.layer) ? maps[0] : null;
 }
 
-function nameMapWindow(set: SliceSet, get: SliceGet, id: string, name: string): void {
+function nameMapWindow(set: SliceSet, get: SliceGet, id: string, name: string, dsName: string): void {
   const s = get();
+  const win = s.plotWindows.find((w) => w.id === id);
+  if (!win || (win.title !== "" && !isDefaultWindowTitle(win.title, dsName, s.originFigures))) return;
   const title = dedupeWindowTitle(name, s.plotWindows.filter((w) => w.id !== id).map((w) => displayedWindowTitle(w, s.datasets)));
   if (s.plotWindows.some((w) => w.id === id && w.title !== title)) set((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, title } : w)) }));
 }
@@ -66,9 +68,10 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
       const result = await m.openMapWindowFor(ds.id);
       if (!result || "refused" in result) return;
       if (plot) m.hidePlotPane(plot.id);
-      // A map window this open made carries the page's name (its title came from the dataset); one that was
-      // already open keeps its own, and no plot window is ever renamed for a map page.
-      if (!result.existed) nameMapWindow(set, get, result.id, layer.figure.name || figureLabel(layer));
+      // The map window (the import opens one for a matrix book, this open may make another) carries the page's name
+      // while its title is the computed one (the dataset's); a title the user typed is kept, and no plot window is
+      // ever renamed for a map page.
+      nameMapWindow(set, get, result.id, layer.figure.name || figureLabel(layer), ds.name);
     })
     .catch(() => toast(`${figureLabel(layer)}: the map window did not open`, "info"));
   get().recordMacro(`Apply figure ${figureLabel(layer)}`, `qz.applyFigure(${lit(entry.id)})`);
