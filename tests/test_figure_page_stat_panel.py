@@ -208,3 +208,31 @@ def test_glyphs_shrink_with_a_small_panel_and_never_grow() -> None:
         big = fig2.add_axes((0.1, 0.2, 0.4, 0.6))  # 4.8 in wide
         (line2,) = big.plot([0, 1], [0, 1], lw=2.0)
         assert scale_glyphs(big, 12.0, 3.4) == 1.0 and line2.get_linewidth() == 2.0
+
+
+def test_very_long_names_are_shortened_in_a_few_redraws(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The cut is searched by halves: one redraw of the figure per character took seconds."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_page_stat import fit_stat_labels, mark_stat_axes
+
+    fig = Figure(figsize=(6, 2.4))
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes((0.1, 0.12, 0.85, 0.8))
+    ax.set_xticks([0, 1, 2], [f"{c} {'long words of a name ' * 10}" for c in "abc"], rotation=45)
+    mark_stat_axes(ax)
+    draws = 0
+    draw = fig.canvas.draw
+
+    def counted() -> None:
+        nonlocal draws
+        draws += 1
+        draw()
+
+    monkeypatch.setattr(fig.canvas, "draw", counted)
+    fit_stat_labels(fig)
+    names = [t.get_text() for t in ax.get_xticklabels()]
+    assert draws <= 14
+    assert [n[0] for n in names] == ["a", "b", "c"] and all(n.endswith("…") for n in names)
+    assert len(names[0]) > 8  # as long as the slot holds, not the shortest cut

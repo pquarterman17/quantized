@@ -26,6 +26,7 @@ STAT_ATTR = "_qz_stat_panel"
 MIN_SCALE = 0.6
 _PAD_PT = 2.0
 _STEP = 0.05
+_MIN_CHARS = 4  # the shortest a name is cut to
 
 
 def mark_stat_axes(ax: Any) -> None:
@@ -84,13 +85,28 @@ def fit_stat_labels(fig: Any) -> None:
             for t in ax.get_xticklabels():
                 t.set_ha("center")
         every = [t.get_text() for t in ax.get_xticklabels()]  # kept in place: a blank stays blank
-        chars = max(len(s) for s in every)
-
         fig.canvas.draw()
-        while chars > 4 and not _fits(fig, renderer, ax):
-            chars -= 1
-            ax.set_xticklabels([ellipsize(text, chars) for text in every])  # the formatter owns it
-            fig.canvas.draw()
+        if not _fits(fig, renderer, ax):
+            _shorten(fig, renderer, ax, every)
+
+
+def _shorten(fig: Any, renderer: Any, ax: Any, every: list[str]) -> None:
+    """The names of ``every`` cut to the longest common length that fits. Each try redraws the
+    figure, so the length is searched by halves (a 200-character name: 8 tries, not 196)."""
+
+    def show(chars: int) -> None:
+        ax.set_xticklabels([ellipsize(text, chars) for text in every])  # the formatter owns it
+        fig.canvas.draw()
+
+    fits, cut = _MIN_CHARS, max(len(text) for text in every)
+    while cut - fits > 1:
+        mid = (fits + cut) // 2
+        show(mid)
+        if _fits(fig, renderer, ax):
+            fits = mid
+        else:
+            cut = mid
+    show(fits)
 
 
 def scale_glyphs(ax: Any, fig_width_in: float, ref_width_in: float) -> float:
