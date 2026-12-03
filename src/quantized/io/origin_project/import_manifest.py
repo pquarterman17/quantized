@@ -32,6 +32,7 @@ from quantized.io.origin_project.graph_preview import (
 )
 from quantized.io.origin_project.integrity import apply_container_integrity
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
+from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
@@ -136,6 +137,8 @@ def origin_figures_and_fidelity(
             raw_figs = attach_error_bars(raw_figs, books)
             # a filtered book's curves: drawn with the rows its proven filter keeps
             raw_figs = apply_row_filters(raw_figs, books, raw)
+            # an automatic axis title (%(?X) / %(?Y)): the first curve's name (opju_auto_titles)
+            raw_figs = apply_auto_titles(raw_figs, books)
             raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
         figs, fidelity = assess_origin_figures(
             raw_figs,

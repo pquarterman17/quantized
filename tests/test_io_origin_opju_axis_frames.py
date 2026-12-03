@@ -79,8 +79,24 @@ def test_a_layer_window_holds_only_its_own_objects() -> None:
     layer2 = _obj("XB", b"Q (nm)") + _obj("YL", b"Two")
     b = layer1 + layer2
     cut = len(layer1)
-    assert framed_axis_titles(b, 0, cut) == {"y_title": "One"}
+    assert framed_axis_titles(b, 0, cut) == {"x_title": "%(?X)", "y_title": "One"}
     assert framed_axis_titles(b, cut, len(b)) == {"x_title": "Q (nm)", "y_title": "Two"}
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        (b"%(?Y)", "%(?Y)"),
+        (rb"\b(%(?X))", "%(?X)"),
+        (rb"\p82(\f:Calibri(\b(%(?Y))))", "%(?Y)"),
+        (b"%(?Y,@LC)", "%(?Y,@LC)"),
+        (b"%(1,@LC)", ""),
+        (b"%(?Y) $(1)", ""),
+    ],
+)
+def test_a_lone_auto_code_is_kept_for_the_first_curve_to_name(raw: bytes, shown: str) -> None:
+    """F-500: a lone code (markup removed) reaches opju_auto_titles; others fail closed."""
+    assert _titles(_obj("YL", raw)).get("y_title", "") == shown
 
 
 @pytest.mark.parametrize(
@@ -90,7 +106,8 @@ def test_a_layer_window_holds_only_its_own_objects() -> None:
         _obj("XB", b"abc", tlen=9),  # wrong length: the NUL is not where the length says
         _obj("XB", b"abc", tlen=2),
         _obj("XB", b"abc", tlen=0x85),  # the long-length form is not decoded
-        _obj("XB", b"%(?X)"),  # a placeholder: Origin expands it to the column label
+        _obj("XB", b"%(?X) per %(?Y)"),  # a code beside text: not a lone auto code
+        _obj("XB", b"%(?X,@WL)x"),
         _obj("XB", b"Intensity (%(1X,@LC))"),
         _obj("XB", b"\r\n"),  # only a line break: no text
         _obj("XB", b"Tab\there"),
@@ -158,8 +175,8 @@ def test_realdata_converted_titles_equal_what_origin_reported(stem: str) -> None
                 seen += 1
             if "text$" in raw:  # Origin: the object does not exist
                 assert fig[key] == "", (stem, fig["name"], fig["layer"], key)
-            if "%(?" in raw:  # a default title is never carried
-                assert fig[key] == "", (stem, fig["name"], fig["layer"], key)
+            if "%(?" in raw:  # a default title is carried as its lone code, resolved later (F-500)
+                assert fig[key] in ("", raw.strip()), (stem, fig["name"], fig["layer"], key)
     assert seen or stem in {"Fixed Lambdas SI", "Hc2 data", "UnpolPlots", "RockingCurve"}
 
 
