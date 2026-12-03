@@ -438,7 +438,7 @@ def test_only_named_controls_supersede_the_first_variant() -> None:
 
 
 def test_box_settings_steps_are_layer_histogram_nodes_and_read_back() -> None:
-    """Every ``lbox`` step is ``Sub/Tag=number`` under the layer's Histogram node, and what it sets is read."""
+    """Every ``lbox`` step is ``Sub/Tag=number`` under the Histogram node, and is read."""
     box = next(f for f in FAMILIES if f.name == "box")
     n = 0
     for var in box.variants:
