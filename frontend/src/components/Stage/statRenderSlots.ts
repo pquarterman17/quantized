@@ -58,6 +58,12 @@ function identity(groupLabels: readonly string[]): SlotPlan {
 /** The layout for `groupLabels.length` plotted groups on `axis`. Falls back to
  *  the identity when `axis` is absent or does not place every group exactly
  *  once — never a half-mapped axis. */
+/** The pixel-fraction slots of `axis`: evenly spaced, or at the page's own box positions when every slot carries one (`AxisSlot.x`). */
+function slotsAt(axis: readonly AxisSlot[]): CategorySlot[] {
+  const even = categorySlots(axis.length);
+  return axis.every((s) => typeof s.x === "number") ? even.map((s, i) => ({ ...s, cx: ((axis[i].x as number) - 0.5) / axis.length })) : even;
+}
+
 export function slotPlan(axis: readonly AxisSlot[] | null | undefined, groupLabels: readonly string[]): SlotPlan {
   if (!axis) return identity(groupLabels);
   const groupSlot: number[] = new Array<number>(groupLabels.length).fill(-1);
@@ -74,7 +80,7 @@ export function slotPlan(axis: readonly AxisSlot[] | null | undefined, groupLabe
   // A line drawn across a missing level asserts a trend through data that does
   // not exist, so it lifts at a visible empty slot AND at a hidden one.
   const gaps = groupSlot.map((s, i) => i > 0 && (s !== groupSlot[i - 1] + 1 || axis[s].gapBefore === true));
-  return { labels: axis.map((s) => s.label), slots: categorySlots(axis.length), groupSlot, empty, gaps };
+  return { labels: axis.map((s) => s.label), slots: slotsAt(axis), groupSlot, empty, gaps };
 }
 
 /** The muted, italic `n=0` marker in every `empty` slot, mid-panel. */

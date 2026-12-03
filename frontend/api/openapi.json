@@ -13354,6 +13354,25 @@
         "title": "LdaRequest",
         "type": "object"
       },
+      "LegendAt": {
+        "description": "Origin's place for the legend: the box's top-left, data units on the box axis.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "LegendAt",
+        "type": "object"
+      },
       "LevelCrossingRequest": {
         "properties": {
           "direction": {
@@ -17323,6 +17342,40 @@
           "data"
         ],
         "title": "PCARequest",
+        "type": "object"
+      },
+      "PageBracket": {
+        "description": "One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to\nthe level ``bar``, and the bar between them), data units on the box axis.",
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "x2": {
+            "title": "X2",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          },
+          "y2": {
+            "title": "Y2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2",
+          "bar"
+        ],
+        "title": "PageBracket",
         "type": "object"
       },
       "PageLabelSpec": {
@@ -26990,6 +27043,16 @@
             ],
             "title": "Labels"
           },
+          "legend_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegendAt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "legend_loc": {
             "anyOf": [
               {
@@ -26997,7 +27060,9 @@
                   "upper left",
                   "upper right",
                   "lower left",
-                  "lower right"
+                  "lower right",
+                  "at",
+                  "outside"
                 ],
                 "type": "string"
               },
@@ -27006,6 +27071,21 @@
               }
             ],
             "title": "Legend Loc"
+          },
+          "legend_rows": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Rows"
           },
           "marginal": {
             "anyOf": [
@@ -27016,6 +27096,21 @@
                 "type": "null"
               }
             ]
+          },
+          "page_brackets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageBracket"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Brackets"
           },
           "page_stars": {
             "anyOf": [
@@ -27194,6 +27289,21 @@
             "default": "",
             "title": "X Label",
             "type": "string"
+          },
+          "x_positions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Positions"
           },
           "y_domain": {
             "anyOf": [

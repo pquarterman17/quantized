@@ -6,7 +6,7 @@ import { cleanDist2Extra, mergeDist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { drawPageMarks, starFraction } from "./statDrawPageMarks";
 import { withLiveText } from "./statLiveText";
-import { OVERPRINT_NOTE, pageMarksWire, starsNoteOf, starsOf } from "./statPageMarks";
+import { OVERPRINT_NOTE, bracketsOf, pageMarksWire, starsNoteOf, starsOf } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 import type { LevelAxes } from "./statStageLevels";
 
@@ -26,7 +26,7 @@ function dataset(comments: Record<string, string> = COM): DataStruct {
 const axes = (chans: number[], n: Record<number, number> = {}) =>
   ({ flat: { slots: chans.map((c) => ({ key: `ch:${c}`, n: n[c] ?? 5, label: String(c), group: 0 })) } }) as unknown as LevelAxes;
 const box = (count: number, extra: object = {}) =>
-  ({ mode: "box", boxes: Array.from({ length: count }, (_, i) => ({ label: `c${i}` })), valueLabel: "v", groupLabel: "channel", ...extra }) as unknown as StatDrawData;
+  ({ mode: "box", boxes: Array.from({ length: count }, (_, i) => ({ label: `c${i}`, n: 5, whislo: 0, q1: 1, med: 2, q3: 3, whishi: 4, mean: 2, fliers: [] })), valueLabel: "v", groupLabel: "channel", ...extra }) as unknown as StatDrawData;
 type Marked = StatDrawData & { pageMarks?: { legend: { label: string; level: number }[] | null; legendNote?: string | null; stars: unknown[]; note: string | null; slots: number }; comparisons?: unknown };
 const run = (chans: number[], live: object = { ...RULE, stars: STARS }, d = dataset(), n: Record<number, number> = {}, id = "d1") =>
   withLiveText(box(chans.filter((c) => (n[c] ?? 5) > 0).length), d, axes(chans, n), live, id) as Marked;
@@ -220,6 +220,12 @@ describe("the page's seed and its saved form", () => {
     const e = statAxisSeed(fig(), "box", undefined, ds).dist2Extra;
     expect(e).toMatchObject({ legendLabels: ["5 m", "15 m"], legendBind: { ds: "d1", cols: LETTERS, levels: [0, 1, 0, 1, 0, 1] }, stars: { ds: "d1", cols: LETTERS, notes: NOTES } }); // other text and an anchorless note stay listed
   });
+  it("carries the page's visible brackets into the star set, bound with it", () => {
+    const brackets = [{ x1: 1.2, y1: 3.1, x2: 2, y2: 3.1, bar: 3.6 }];
+    const e = statAxisSeed(fig({ stat_brackets: brackets }), "box", undefined, ds).dist2Extra;
+    expect(e?.stars?.brackets).toEqual(brackets);
+    expect(statAxisSeed(fig({ stat_boxes_at_k: undefined, stat_brackets: brackets }), "box", undefined, ds).dist2Extra?.stars).toBeUndefined();
+  });
   it("binds no legend when a run is not as long as the entries list or a curve has no comment", () => {
     const three = { ...(fig() as object), legend_labels: ["a", "b", "c"] } as never;
     expect(statAxisSeed(three, "box", undefined, ds).dist2Extra?.legendBind).toBeUndefined(); // runs of 2 against 3 entries
@@ -300,5 +306,59 @@ describe("the sheet's X column among the page's boxes", () => {
     expect(withXBox([0, 1], "box", { xBox: x }, "d1", { ...META, origin_column_names: ["C", "B", "D"] })).toEqual([0, 1]);
     expect(withXBox([1, 0], "box", { xBox: x }, "d1", { ...META, origin_column_names: ["C", "B", "D"] })).toEqual([-1, 1, 0]);
     expect(withXBox([0, 1], "box", { xBox: x }, "d1", { ...META, x_column_name: "D" })).toEqual([0, 1]);
+  });
+});
+
+describe("the page's brackets belong to the stars' binding, switch and notice", () => {
+  const BR = [{ x1: 1.2, y1: 3.1, x2: 2.0, y2: 3.1, bar: 3.6 }, { x1: 4.2, y1: -0.1, x2: 5.8, y2: -0.1, bar: -0.4 }];
+  const live = { ...RULE, stars: { ...STARS, brackets: BR } };
+  const marks = (d: Marked) => (d.pageMarks as unknown as { brackets: unknown[] }).brackets;
+  it("are drawn on the saved columns in the saved order, with the stars", () => {
+    const d = run([0, 1, 2, 3, 4, 5], live);
+    expect(marks(d)).toEqual(BR);
+    expect(d.pageMarks?.stars).toEqual(NOTES);
+  });
+  it("disappear with the stars: another order, a dropped column, another dataset, hidden, a column with no data", () => {
+    for (const chans of [[5, 4, 3, 2, 1, 0], [1, 0, 2, 3, 4, 5], [1, 2, 3, 4, 5]]) expect(marks(run(chans, live))).toEqual([]);
+    expect(marks(run([0, 1, 2, 3, 4, 5], live, dataset(), {}, "another-sheet"))).toEqual([]);
+    expect(marks(run([0, 1, 2, 3, 4, 5], { ...live, starsHidden: true }))).toEqual([]);
+    expect(marks(run([0, 1, 2, 3, 4, 5], live, dataset(), { 2: 0 }))).toEqual([]);
+  });
+  it("are kept by the cleaner only on the box axis, finite and wide, and a set of brackets alone is a set", () => {
+    const ok = cleanDist2Extra({ stars: { ds: "d1", cols: LETTERS, notes: [], brackets: BR } }).stars;
+    expect(ok?.brackets).toEqual(BR);
+    expect(ok?.notes).toEqual([]);
+    const bad = (b: object) => cleanDist2Extra({ stars: { ds: "d1", cols: LETTERS, notes: [], brackets: [b] } }).stars;
+    expect(bad({ ...BR[0], x1: 0.2 })).toBeUndefined(); // off the box axis
+    expect(bad({ ...BR[0], x2: 7.2 })).toBeUndefined();
+    expect(bad({ ...BR[0], x2: BR[0].x1 })).toBeUndefined(); // no width
+    expect(bad({ ...BR[0], bar: Number.NaN })).toBeUndefined();
+    expect(bad({ ...BR[0], y1: "3" })).toBeUndefined();
+  });
+  it("give way to the stage's own comparisons, with the notice, and go on the export request as drawn", () => {
+    const d = run([0, 1, 2, 3, 4, 5], live);
+    expect(pageMarksWire(d, [-1, 11]).page_brackets).toEqual(BR);
+    const cmp = { ...d, comparisons: { note: "n", brackets: [{ a: 0, b: 1, y: 5, label: "*" }], letters: [], tick: 0.1, top: 6 } } as never;
+    expect(bracketsOf(cmp)).toEqual([]);
+    expect(pageMarksWire(cmp, [-1, 11]).page_brackets).toBeUndefined();
+    expect(starsNoteOf(cmp, {}, false)).toBe(OVERPRINT_NOTE);
+    expect(pageMarksWire(run([5, 4, 3, 2, 1, 0], live), [-1, 11]).page_brackets).toBeUndefined();
+  });
+  it("are painted as two arms to the bar and the bar, at the box axis, and skipped when an end is off the value axis", () => {
+    const paths: number[][][] = [];
+    const ctx = {
+      save() {}, restore() {}, fillRect() {}, strokeRect() {}, fillText() {}, measureText: () => ({ width: 20 }),
+      textAlign: "", textBaseline: "", font: "", fillStyle: "", strokeStyle: "", lineWidth: 1,
+      beginPath() { paths.push([]); }, moveTo(x: number, y: number) { paths.at(-1)?.push([x, y]); }, lineTo(x: number, y: number) { paths.at(-1)?.push([x, y]); }, stroke() {},
+    } as unknown as CanvasRenderingContext2D;
+    const rect = { x: 100, y: 20, w: 600, h: 300 };
+    const vy = (v: number) => 320 - ((v + 1) / 12) * 300;
+    const px = (x: number) => 100 + ((x - 0.5) / 6) * 600;
+    drawPageMarks(ctx, rect, run([0, 1, 2, 3, 4, 5], live) as never, vy, [-1, 11], "#000");
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toEqual([[px(1.2), vy(3.1)], [px(1.2), vy(3.6)], [px(2), vy(3.6)], [px(2), vy(3.1)]]);
+    paths.length = 0;
+    drawPageMarks(ctx, rect, run([0, 1, 2, 3, 4, 5], live) as never, vy, [0, 11], "#000"); // the second bracket's bar is below 0
+    expect(paths).toHaveLength(1);
   });
 });

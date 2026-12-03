@@ -55,7 +55,14 @@ from quantized.routes.export_statplots_dist3 import (
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
 from quantized.routes.export_statplots_inset import StatInsetFields
-from quantized.routes.export_statplots_marks import ComparisonMarks, PageStar, page_marks_of
+from quantized.routes.export_statplots_marks import (
+    ComparisonMarks,
+    LegendAt,
+    LegendLoc,
+    PageBracket,
+    PageStar,
+    page_marks_of,
+)
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -153,7 +160,11 @@ class StatplotFigureRequest(StatInsetFields):
     # significance stars (flat panel only): `calc.figure_stat_page_marks`.
     color_legend: list[str] | None = Field(default=None, max_length=12)
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
-    legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
+    page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
+    x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
+    legend_loc: LegendLoc | None = None
+    legend_at: LegendAt | None = None
+    legend_rows: Literal[1, 2] | None = None
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
     # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
     connect_breaks: list[bool] | None = None
@@ -216,7 +227,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         raise HTTPException(status_code=422, detail="CDF and rug marks are not drawn on facets")
     if req.comparisons and req.facets:
         raise HTTPException(status_code=422, detail="significance marks are not drawn on facets")
-    if (req.color_legend or req.page_stars) and req.facets:
+    if (req.color_legend or req.page_stars or req.page_brackets) and req.facets:
         raise HTTPException(
             status_code=422, detail="an Origin page's legend and stars are not drawn on facets",
         )
@@ -303,7 +314,9 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
                 page_marks=page_marks_of(
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
+                    req.page_brackets, req.legend_at, req.legend_rows,
                 ),
+                x_positions=req.x_positions,
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

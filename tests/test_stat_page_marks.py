@@ -175,3 +175,51 @@ def test_a_legend_corner_that_is_not_one_of_the_four_is_refused() -> None:
     assert bad.status_code == 422
     ok = _post(client, color_legend=["a", "b"], legend_loc="lower right", y_domain=[0, 10])
     assert ok.status_code == 200
+
+
+BRACKET = {"x1": 1.2, "y1": 3.1, "x2": 2.0, "y2": 3.1, "bar": 3.6}
+
+
+def test_a_bracket_is_two_arms_to_the_bar_and_the_bar() -> None:
+    ax = _axes(3)
+    draw_page_marks(ax, 3, {"brackets": [BRACKET]})
+    (line,) = [ln for ln in ax.lines if ln.get_gid() == "page-bracket"]
+    assert list(line.get_xdata()) == [1.2, 1.2, 2.0, 2.0]
+    assert list(line.get_ydata()) == [3.1, 3.6, 3.6, 3.1]
+    assert ax.get_xlim() == pytest.approx((0.5, 3.5))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {**BRACKET, "x1": 0.2}, {**BRACKET, "x2": 3.6}, {**BRACKET, "x2": 1.2},
+        {**BRACKET, "bar": float("nan")}, {**BRACKET, "y1": float("inf")},
+    ],
+)
+def test_a_bracket_off_the_axis_or_malformed_is_refused(bad: dict[str, float]) -> None:
+    with pytest.raises(ValueError):
+        draw_page_marks(_axes(3), 3, {"brackets": [bad]})
+
+
+def test_a_bracket_with_an_end_off_the_value_axis_is_hidden_never_cut() -> None:
+    from quantized.calc.figure_stat_page_marks import hide_out_of_range_brackets
+
+    ax = _axes(3)  # y axis -1 .. 11
+    draw_page_marks(ax, 3, {"brackets": [BRACKET, {**BRACKET, "bar": 40.0}]})
+    ax.set_ylim(0, 10)
+    hide_out_of_range_brackets(ax)
+    shown = [ln.get_visible() for ln in ax.lines if ln.get_gid() == "page-bracket"]
+    assert shown == [True, False]
+
+
+def test_the_route_draws_brackets_and_refuses_them_on_facets_and_off_the_axis() -> None:
+    client = TestClient(create_app())
+    ok = _post(client, page_brackets=[BRACKET], y_domain=[0, 10], fmt="svg")
+    assert ok.status_code == 200, ok.text
+    assert 'id="page-bracket"' in ok.text
+    assert _post(client, page_brackets=[{**BRACKET, "x2": 9.0}]).status_code == 422
+    facet = {"label": "f", "data": GROUPS, "labels": list("abcd")}
+    assert _post(client, page_brackets=[BRACKET], facets=[facet]).status_code == 422
+    hidden = _post(client, page_brackets=[{**BRACKET, "bar": 40.0}], y_domain=[0, 10], fmt="svg")
+    # an out-of-range bracket is hidden whole, never cut
+    assert 'id="page-bracket"' not in hidden.text

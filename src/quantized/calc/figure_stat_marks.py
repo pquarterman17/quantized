@@ -182,7 +182,7 @@ def scatter_points(
     ax: Any,
     groups: list[np.ndarray],
     labels: list[str],
-    ticks: list[int],
+    ticks: list[float],
     row_indices: list[list[int]],
     marks: StatMarks,
     box_stats: list[dict[str, Any]] | None = None,
@@ -226,7 +226,7 @@ def scatter_points(
 def overlay_summary(
     ax: Any,
     groups: list[np.ndarray],
-    ticks: list[int],
+    ticks: list[float],
     marks: StatMarks,
     box_stats: list[dict[str, Any]] | None = None,
 ) -> None:
@@ -255,7 +255,7 @@ def overlay_summary(
         )
 
 
-def draw_violin_inner(ax: Any, ticks: list[int], box_stats: list[dict[str, Any]]) -> None:
+def draw_violin_inner(ax: Any, ticks: list[float], box_stats: list[dict[str, Any]]) -> None:
     """The violin's inner glyph, with the BOX's semantics: a thick black bar
     from q1 to q3 and a hollow dot at the median -- the screen's
     ``statRender.drawViolins`` draws the same two marks from the SAME linear-

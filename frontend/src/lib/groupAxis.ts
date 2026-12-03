@@ -85,6 +85,9 @@ export interface AxisSlot {
    *  POSITION or its label (two codes may resolve to the same text). The
    *  summary table / plot selection link keys on it (P2.6 box 4). */
   key?: string;
+  /** Where the slot's box stands, in 1-based slot units (box k of N even slots at x = k): set only by an Origin page with a proven box
+   *  pitch (`lib/statGroupPositions`); absent = the even layout every other plot keeps. */
+  x?: number;
 }
 
 export interface GroupAxis {
