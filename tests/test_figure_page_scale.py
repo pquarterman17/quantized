@@ -215,3 +215,47 @@ def test_a_derived_title_longer_than_its_axis_is_cut_with_an_ellipsis() -> None:
     assert labels[0] != long and labels[0].endswith("\u2026") and len(labels[0]) >= 6
     short = _svg(_panel(), 4.0)
     assert "Temperature (K)" in short  # a title that fits is left alone
+
+
+def test_a_page_label_and_a_note_keep_their_own_size_and_colour() -> None:
+    panel = PagePanel(
+        x=X,
+        series=[("a", np.sin(X))],
+        row=0,
+        col=0,
+        page_rect=(0.15, 0.15, 0.8, 0.75),
+        x_label="x",
+        y_label="y",
+        origin_text={"x_title": 18, "y_title": 18},
+        page_labels=[{"text": "(a)", "u": -0.1, "v": -0.05, "pt": 24, "color": "#ff0000"}],
+        overrides={
+            "annotations": [
+                {
+                    "x": 1.0,
+                    "y": 0.0,
+                    "text": "Delay",
+                    "size": 18,
+                    "origin_pt": True,
+                    "corner": True,
+                    "color": "#ff0000",
+                },
+                {
+                    "x": 5.0,
+                    "y": 0.0,
+                    "text": "plain",
+                    "size": 18,
+                    "origin_pt": True,
+                    "corner": True,
+                    "color": "not a colour",
+                },
+            ]
+        },
+    )
+    svg = _svg(panel, 6.0)
+    f = 6.0 / TRUE_IN
+    assert _font_size(svg, "(a)") == pytest.approx(24 * f, rel=1e-3)
+    assert re.search(r"fill: #ff0000[^>]*>\(a\)<", svg) or re.search(
+        r"<text[^>]*fill: #ff0000[^>]*>\(a\)", svg
+    )
+    assert re.search(r"fill: #ff0000[^>]*>Delay<", svg)
+    assert not re.search(r"fill: #ff0000[^>]*>plain<", svg)  # a junk colour is never passed on

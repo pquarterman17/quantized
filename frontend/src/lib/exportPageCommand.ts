@@ -34,6 +34,7 @@ import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
+import type { SpatialPanel } from "./multipanel";
 import { originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
 import { pageSizeFields } from "./pageSizeFields";
@@ -222,7 +223,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
 }
 
 /** The size fields' hint on an Origin page: what the size is, and a warning when the smallest text would be hard to read. */
-function sizeHint(panels: readonly import("./multipanel").SpatialPanel[], size: { width: number }): string {
+function sizeHint(panels: readonly SpatialPanel[], size: { width: number }): string {
   const ref = originPageRef(panels, null);
   const small = ref ? smallestTextPt(panels, ref, size.width) : null;
   const base = "Origin's own page size; every mark and letter keeps its size relative to the page at any size";

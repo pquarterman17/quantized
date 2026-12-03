@@ -47,7 +47,7 @@ import {
 } from "./axisspec";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
-import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
+import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from "./exportStyles";
 import { legacyErrorBindings } from "./figureDocument";
 import { exportErrorSpans, withSeriesLegends } from "./figureSpecSeries";
 import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrides } from "./figureOverrides";
@@ -59,7 +59,7 @@ import { pageSizeInches } from "./pageGeometry";
 import type { PageSetup } from "./pagesetup";
 import { droppedRows } from "./rowstate";
 import { cyclesPastPalette } from "./seriesStyleCycle";
-import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace } from "./types";
+import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace, type SeriesStyle } from "./types";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
 import type { FigureSpec } from "./api/figures";
@@ -173,13 +173,13 @@ function panelFmtParam(base: AxisFormat | undefined, own: Partial<AxisFormat> | 
 }
 
 /** The styles with the fields still Origin's listed (`origin_sized`), only on a page that has a scale (F-472). */
-function withOriginedSizes<T extends Parameters<typeof withOriginSized>[0] | null | undefined>(
-  styles: T,
+function withOriginedSizes(
+  styles: (ExportSeriesStyle | null)[] | null | undefined,
   plotted: number[],
-  own: Record<number, import("./types").SeriesStyle>,
+  own: Record<number, SeriesStyle>,
   scaled: boolean,
-): T | (ReturnType<typeof withOriginSized>) {
-  return scaled && styles ? withOriginSized(styles as Parameters<typeof withOriginSized>[0], plotted, own) : styles;
+): (ExportSeriesStyle | null)[] | null | undefined {
+  return scaled && styles ? withOriginSized(styles, plotted, own) : styles;
 }
 
 function spatialPanelFigure(
