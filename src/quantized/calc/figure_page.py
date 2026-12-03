@@ -52,6 +52,7 @@ from typing import Any
 from numpy.typing import ArrayLike
 
 from quantized.calc import figure_page_bands as fpb
+from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_layout as fpl
 from quantized.calc import figure_page_polish as fpp
 from quantized.calc import figure_page_scale as fps
@@ -321,6 +322,8 @@ def render_figure_page(
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
         fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
+        if f is not None:
+            fpf.fit_page(fig)
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
@@ -422,9 +425,6 @@ def _build_page_figure(
                 sharey=sharey,
             )
             draw_panel(fig, ax, p, st, f)
-        if f is not None and p.facets is None:
-            fps.apply_ticks(fig, ax, p.origin_text, f)
-            fps.fit_titles(fig, ax)
         axes.append(ax)
         _place_label(ax, safe_mathtext_label(text), label_pos, st)
     fpb.remember_axes(fig, axes, ordered if free_placement else [])

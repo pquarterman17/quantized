@@ -27,6 +27,7 @@ The band scale of a framed page (``figure_page_bands``) stays in force for TEXT 
 overprint here, and then the texts of the page shrink together by the least scale at which they
 do not (never under the band floor; then tick labels and titles drop, as on every framed page).
 Markers are exempt: their size is Origin's, not a function of the frame's size.
+A title or a legend too long for its room is fitted by ``figure_page_fit``.
 
 Nothing here changes a figure that does not come from Origin: without ``origin_page`` the page is
 drawn as it always was.
@@ -41,14 +42,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from quantized.calc.figure_page_bands import ellipsize
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
     "SMALL_TEXT_PT",
     "TICK_RATIO",
     "PageScale",
-    "fit_titles",
     "page_rc",
     "panel_overrides",
     "parse_page_scale",
@@ -235,31 +234,3 @@ def apply_ticks(fig: Any, ax: Any, text: Mapping[str, float] | None, f: float) -
     for other in fig.axes:
         if other is ax or other.get_position().bounds == box:
             other.tick_params(axis="both", which="both", labelsize=tick * f)
-
-
-_MIN_TITLE_CHARS = 6
-
-
-def fit_titles(fig: Any, ax: Any) -> None:
-    """Cut an axis title that is longer than its axis with an ellipsis (as the screen's
-    ``clipAxisTitle`` does, ``figure_page_bands.ellipsize``). Origin's own titles fit its page by
-    construction; a title the importer derived from the column names (the page states none) can be
-    longer than the frame and would run off the page. Plain text only: a ``$...$`` title is left."""
-    renderer = fig.canvas.get_renderer()
-    box = ax.get_window_extent(renderer)
-    for axis, length, vertical in ((ax.xaxis, box.width, False), (ax.yaxis, box.height, True)):
-        label = axis.label
-        text = str(label.get_text())
-        if not text or "$" in text:
-            continue
-
-        def extent(label: Any = label, vertical: bool = vertical) -> float:
-            bb = label.get_window_extent(renderer)
-            return float(bb.height if vertical else bb.width)
-
-        if extent() <= length:
-            continue
-        for chars in range(len(text) - 1, _MIN_TITLE_CHARS - 1, -1):
-            label.set_text(ellipsize(text, chars))
-            if extent() <= length:
-                break

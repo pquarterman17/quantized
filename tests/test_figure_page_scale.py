@@ -13,7 +13,10 @@ import re
 
 import numpy as np
 import pytest
+from matplotlib import figure
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 
+from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure_page import PagePanel, render_figure_page
 from quantized.calc.figure_styles import figure_style
@@ -206,7 +209,7 @@ def test_f_uses_the_reference_extent() -> None:
 
 
 def test_a_derived_title_longer_than_its_axis_is_cut_with_an_ellipsis() -> None:
-    long = "MELTresults: F, MELTresults: G, PDFs: Normalized Probability"
+    long = "MELTresults: F, MELTresults: G, PDFs: Normalized Probability, " * 3
     panel = _panel(text={"x_title": 18, "y_title": 18})
     object.__setattr__(panel, "y_label", long)
     svg = _svg(panel, 4.0)
@@ -215,6 +218,131 @@ def test_a_derived_title_longer_than_its_axis_is_cut_with_an_ellipsis() -> None:
     assert labels[0] != long and labels[0].endswith("\u2026") and len(labels[0]) >= 6
     short = _svg(_panel(), 4.0)
     assert "Temperature (K)" in short  # a title that fits is left alone
+
+
+def _titled(rect: tuple[float, float, float, float], x: str, y: str, pt: float = 18) -> PagePanel:
+    return PagePanel(
+        x=X,
+        series=[("a", np.sin(X))],
+        row=0,
+        col=0,
+        page_rect=rect,
+        x_label=x,
+        y_label=y,
+        origin_text={"x_title": pt, "y_title": pt},
+    )
+
+
+def _page(panels: list[PagePanel], width_in: float = 6.0, ratio: float = 0.5) -> str:
+    return render_figure_page(
+        panels,
+        rows=1,
+        cols=len(panels),
+        fmt="svg",
+        width_in=width_in,
+        height_in=width_in * ratio,
+        label_format="none",
+        origin_page={"ref_width_in": TRUE_IN},
+    ).decode("utf-8")
+
+
+def test_a_title_longer_than_its_axis_keeps_its_text_and_size_where_there_is_room() -> None:
+    # SOP_meas Graph70: Origin draws this title wider than its narrow frame; nothing is in its way
+    title = "State of power from 1C HPPC test (W)"
+    svg = _page([_titled((0.35, 0.1, 0.3, 0.6), title, "P (W)", 14)])
+    assert _font_size(svg, title) == pytest.approx(14 * 6.0 / TRUE_IN, rel=1e-3)
+
+
+def test_a_tick_beyond_the_range_of_the_panel_below_is_not_in_a_titles_way() -> None:
+    # SOP_meas Graph70: the strip below shows 0 to 55, matplotlib keeps a tick at 60 above its frame
+    title = "State of power from 1C HPPC test (W)"
+    strip = _titled((0.35, 0.74, 0.3, 0.12), "", "", 14)
+    object.__setattr__(strip, "overrides", {"y_lim": [0.0, 55.0]})
+    svg = _page([_titled((0.35, 0.1, 0.3, 0.5), title, "P (W)", 14), strip])
+    assert _font_size(svg, title) == pytest.approx(14 * 6.0 / TRUE_IN, rel=1e-3)
+
+
+def test_a_title_without_room_is_drawn_smaller_before_it_is_cut() -> None:
+    # falcon fig_analysis: "Renewable Power (MW)" is a little longer than the page is high here
+    title = "Renewable Power (MW), forecast"
+    svg = _page([_titled((0.2, 0.2, 0.7, 0.6), "Time (hour)", title, 22)], ratio=0.42)
+    size = _font_size(svg, title)  # the whole text is there
+    f = 6.0 / TRUE_IN
+    assert 22 * f * fpf.MIN_SCALE <= size < 22 * f * 0.999
+
+
+def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
+    # two frames 8 % of the page apart, the right one without a title: nothing pairs the two titles
+    title = "A title that is far longer than its own frame can hold at any size (arb. units)"
+    left = _titled((0.1, 0.1, 0.3, 0.6), title, "y", 16)
+    right = _titled((0.48, 0.1, 0.5, 0.85), "", "", 16)  # taller: its frame stands beside the title
+    svg = _page([left, right])
+    page = _page_pt(svg)
+    box = re.search(r">([^<>]*A title[^<>]*)<", svg)
+    assert box and box.group(1).endswith("…")
+    size = _font_size(svg, box.group(1))
+    assert size == pytest.approx(16 * 6.0 / TRUE_IN * fpf.MIN_SCALE, rel=0.02)
+    assert len(box.group(1)) * size * 0.45 < 2 * (0.48 - 0.25) * page  # within the room
+
+
+def test_the_tick_labels_shrink_with_the_titles_where_two_panels_collide() -> None:
+    # the gap (10 % of the page) does not hold the right panel's ticks and title at full size
+    left = _titled((0.12, 0.1, 0.36, 0.7), "t", "y", 24)
+    right = _titled((0.58, 0.1, 0.36, 0.7), "t", "Temperature (K)", 24)
+    svg = _page([left, right])
+    f = 6.0 / TRUE_IN
+    title = _font_size(svg, "Temperature (K)")
+    ticks = {float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>(?:0|2|4|6|8|10)<", svg)}
+    assert title < 24 * f * 0.95  # the page's band scale is at work
+    assert ticks and max(ticks) == pytest.approx(title, rel=0.02)  # the ticks follow it
+
+
+def test_a_title_that_touches_the_panel_behind_it_moves_towards_its_ticks() -> None:
+    def pads(gap: float) -> tuple[float, float]:
+        """The gap between the right panel's y title and the left frame (px), and its pad (pt)."""
+        fig = figure.Figure(figsize=(6, 4))
+        FigureCanvasAgg(fig)
+        left, right = fig.add_axes((0.1, 0.2, 0.3, 0.6)), fig.add_axes((0.4 + gap, 0.2, 0.3, 0.6))
+        for ax in (left, right):
+            ax.plot([0, 1], [0, 1])
+            ax.set_ylabel("Temperature (K)", labelpad=8)
+        fpf.fit_titles(fig, [left, right])
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        title = right.yaxis.label.get_window_extent(renderer)
+        return title.x0 - left.get_window_extent(renderer).x1, right.yaxis.labelpad
+
+    tight, pad = pads(0.09)
+    assert tight >= 0 and 0 <= pad < 8
+    assert pads(0.2)[1] == 8  # with room nothing moves
+
+
+def test_a_legend_that_runs_over_its_frame_is_moved_back_inside() -> None:
+    fig = figure.Figure(figsize=(6, 4))
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes((0.2, 0.2, 0.6, 0.6))
+    ax.plot([0, 1], [0, 1], label="Power Load")
+    ax.plot([0, 1], [1, 0], label="Heat Load")
+    renderer = fig.canvas.get_renderer()
+
+    def box(**kw: object) -> tuple[float, float, float, float]:
+        ax.legend(borderaxespad=0, **kw)
+        fpf.fit_legends(fig)
+        fig.canvas.draw()
+        b, f = ax.get_legend().get_window_extent(renderer), ax.get_window_extent(renderer)
+        return (
+            b.x0 - f.x0,
+            b.y0 - f.y0,
+            f.x1 - b.x1,
+            f.y1 - b.y1,
+        )  # room left, below, right, above
+
+    over = box(loc="upper left", bbox_to_anchor=(0.9, 0.1))  # over the right and the lower edge
+    assert over[2] > 0 and over[1] > 0 and over[0] > 0 and over[3] > 0
+    kept = box(loc="upper left", bbox_to_anchor=(0.3, 0.7))
+    assert kept[0] == pytest.approx(0.3 * 0.6 * 6 * fig.dpi, abs=1.0)  # one that fits is not moved
+    outside = box(loc="upper left", bbox_to_anchor=(1.02, 1.0))
+    assert outside[2] < 0  # placed outside on purpose: stays
 
 
 def test_a_page_label_and_a_note_keep_their_own_size_and_colour() -> None:

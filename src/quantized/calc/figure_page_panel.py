@@ -75,6 +75,8 @@ def draw_panel(
             y2_label=safe_mathtext_label(p.y2_label), y2_scale=p.y2_scale,
             y2_fmt=p.y2_fmt, y2_step=p.y2_step, error_spans=p.error_spans,
         )
+        if f is not None:
+            fps.apply_ticks(fig, ax, p.origin_text, f)
         return
     draw_series_axes(
         fig,
@@ -97,3 +99,5 @@ def draw_panel(
         x_step=p.x_step,
         y_step=p.y_step,
     )
+    if f is not None:  # before the page's band scale, which shrinks the tick labels with the titles
+        fps.apply_ticks(fig, ax, p.origin_text, f)
