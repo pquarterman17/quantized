@@ -32,7 +32,7 @@ const good = (v: number | undefined): v is number => v != null && Number.isFinit
 
 /** True when every panel has a trusted decoded frame and all agree on the layout aspect. */
 export function canExportFramedPage(panels: readonly SpatialPanel[] | null): boolean {
-  if (!panels || panels.length === 0) return false;
+  if (!panels || panels.length === 0 || panels.some((p) => p.stat)) return false; // a statistics panel has no page export yet
   const aspect = panels[0].layoutAspect;
   return good(aspect) && panels.every((p) => {
     const f = p.frameRect;

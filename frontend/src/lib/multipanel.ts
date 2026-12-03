@@ -127,6 +127,9 @@ export interface SpatialPanel {
   y2Log?: boolean | null;
   y2Step?: number | null;
   y2AxisLabel?: string;
+  /** A statistics layer (an Origin violin on a multi-layer page, `lib/originStatLayer`): the cell hosts the Stat stage's own
+   *  drawing of `picks` over `datasetId` instead of a uPlot, and the page export draws the same through the statplot figure. */
+  stat?: { picks: import("./plotviewSanitize").StatPicks };
   row: number;
   col: number;
   /** Set when this layer is an INSET of another panel (its frame lies inside

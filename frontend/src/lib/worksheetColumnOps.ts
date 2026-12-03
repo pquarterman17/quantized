@@ -79,6 +79,14 @@ function remapMetadata(meta: Record<string, unknown>, edit: ColumnEdit): Record<
       mapped.push(name);
     }
     out["origin_column_names"] = mapped;
+    // The sheet's recorded order (F-570) forgets a deleted column, so a fresh short name that reuses its letter
+    // cannot inherit its place.
+    const order = meta["origin_column_order"];
+    if (Array.isArray(order)) {
+      const kept = new Set(mapped.map(String));
+      const gone = new Set(names.map(String).filter((n) => !kept.has(n)));
+      out["origin_column_order"] = order.filter((n) => !gone.has(String(n)));
+    }
   }
   const rows = meta["label_rows"];
   if (Array.isArray(rows)) {

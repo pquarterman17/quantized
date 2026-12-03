@@ -134,9 +134,18 @@ def _filter_reason(fig: dict[str, Any], sources: tuple[str, ...]) -> str | None:
     )
 
 
+_STAT_LAYER_DRAWN = "stat_layer_drawn"  # opju_stat_layer: a layer drawn as a stat panel
+
+
 def _omitted_reasons(fig: dict[str, Any]) -> list[str]:
     notes = fig.get("curve_sheet_omitted") or []
-    return [str(n.get("reason", "")) if isinstance(n, dict) else "" for n in notes]
+    drawn = bool(fig.get("stat_layer"))  # the omission stays for older readers; it is no loss here
+    return [
+        _STAT_LAYER_DRAWN
+        if drawn and isinstance(n, dict) and n.get("reason") == "stat_layer_in_multi_layer_page"
+        else (str(n.get("reason", "")) if isinstance(n, dict) else "")
+        for n in notes
+    ]
 
 
 # `.opju` curves left out (`curve_sheet_omitted`), by what is not proven.
@@ -158,7 +167,7 @@ def _left_out_codes(reasons: list[str]) -> list[str]:
         codes.append("curve_sheet_unresolved")
     if _ERROR_BAR_PLOT in reasons:
         codes.append("error_bar_plots")
-    not_lost = {HIDDEN_IN_ORIGIN, _ERROR_BAR_PLOT, _ERROR_BAR_NO_CURVE}
+    not_lost = {HIDDEN_IN_ORIGIN, _ERROR_BAR_PLOT, _ERROR_BAR_NO_CURVE, _STAT_LAYER_DRAWN}
     if any(r not in _SHEET_UNPROVEN | not_lost for r in reasons):
         codes.append("curves_left_out")  # X, rows, plot kind or data not proven
     return codes
@@ -172,6 +181,8 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.extend(("curve_bindings", "curve_order"))
     if fig.get("map") or fig.get("ternary"):  # opju_map_plots
         recovered.append("map_binding")
+    if fig.get("stat_layer"):  # opju_stat_layer: a violin layer of a multi-layer page
+        recovered.append("stat_layer")
     if fig.get("map_scale"):  # opju_map_scale: levels and colours
         recovered.append("map_scale")
     if fig.get("map_colorbar_of"):  # opju_map_colorbar: the layer is the bar of its page's map

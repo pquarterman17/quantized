@@ -1,0 +1,9 @@
+{
+  "public:2021555811-hub_UAV-Soil-Moisture-Systematic-Review/origin/soil deep.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "The 28 violin layers of the 14 merged pages of soil deep (Graph4, Graph5, Graph8, Graph10, Graph11, Graph13, Graph14, Graph18, Graph20, CLI8MATETYPE, MODELCATEGORY, SOILDEEP1, sensortype, texture) now carry stat_layer and are drawn as statistics panels (ledger F-560, F-562), so the omission entry that stays for older readers is no longer reported as a loss (fidelity._STAT_LAYER_DRAWN). The curve lists, bindings, axes and every other fidelity field are unchanged: this is the only difference, on this one project, on exactly those layers. Evidence: the 28 layers' plot records all hold ten sub-object chunks while no box page of the corpus does (DIST), and Origin's saved pictures of the 14 pages show a violin in every such layer (PREV)."
+    }
+  ]
+}
