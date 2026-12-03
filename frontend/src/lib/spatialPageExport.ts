@@ -62,7 +62,8 @@ import { cyclesPastPalette } from "./seriesStyleCycle";
 import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace, type SeriesStyle } from "./types";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
-import type { FigureSpec } from "./api/figures";
+import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
+import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
 
 /** One spatial panel's own dataset + channel selection -> the single-figure
@@ -103,6 +104,8 @@ export interface SpatialPageAppearance {
    *  reference the backend scales by. Absent = every size as before (a plot that is not Origin's, or a page without a
    *  proven size). */
   originRef?: OriginPageRef | null;
+  /** The request body of each statistics panel (`lib/statPanelExport`), by panel key: such a panel is sent as `stat`, not as a figure. */
+  statSpecs?: ReadonlyMap<string, StatplotFigureSpec>;
   /** A page label's own size and colour (`figure.page_notes[index]`), for a page that has an `originRef`. */
   pageNote?: (figureId: string, index: number) => { font?: number; color?: string } | undefined;
 }
@@ -331,12 +334,15 @@ export function buildSpatialPageRequest(
     const p = panels[i];
     const dataset = datasets.get(p.datasetId);
     if (!dataset) return null;
-    const built = spatialPanelFigure(p, dataset, appearance);
+    const stat = p.stat ? appearance?.statSpecs?.get(statPanelKey(p)) : undefined;
+    if (p.stat && !stat) return null; // a statistics panel without its request is no page: never an empty frame
+    const built = stat ? ({} as FigureSpec) : spatialPanelFigure(p, dataset, appearance); // a stat panel's figure is not read
     if (!built) return null;
-    const figure = greyPanel ? greyPanel(built, p.datasetId) : built;
+    const figure = greyPanel && !stat ? greyPanel(built, p.datasetId) : built;
     const r = rects[i];
     panelSpecs.push({
       figure,
+      ...(stat ? { stat } : {}),
       row: p.row,
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],

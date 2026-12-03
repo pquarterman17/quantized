@@ -69,6 +69,7 @@ from quantized.calc.figure_page_panel_labels import (
     _place_label,
     panel_label,
 )
+from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import FigureStyle, figure_style
@@ -166,6 +167,10 @@ class PagePanel:
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
     page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
     origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
+    # A statistics panel (an Origin violin layer, F-564): ``draw_statplot_axes``'s arguments (kind,
+    # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
+    # function the statplot figure route uses (``figure_page_panel.draw_panel``).
+    stat: Mapping[str, Any] | None = None
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
@@ -324,6 +329,7 @@ def render_figure_page(
         fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
         if f is not None:
             fpf.fit_page(fig)
+        fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 

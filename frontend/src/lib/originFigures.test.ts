@@ -864,7 +864,7 @@ describe("resolveFigurePanels", () => {
     const panels = resolveFigurePanels([l1, l2], [ds1, ds2]);
     expect(panels?.map((p) => [p.datasetId, p.yKeys, p.emptyNote])).toEqual([
       ["d1", [0], undefined],
-      ["d2", [], NO_RESOLVED_CURVES_REASON],
+      ["d2", [], "Left out of this page: Book2 column B (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)"], // the layer's own omission, worded
     ]);
     expect(panels?.[1].xLim).toEqual([0, 5]); // its own axes: the cell keeps Origin's frame
     expect(panels?.[1].yLim).toEqual([0, 9]);
@@ -1256,7 +1256,7 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result?.layout).toBe("tiled");
       expect(result?.panels.map((p) => [p.row, p.col, p.yKeys, p.emptyNote ?? null])).toEqual([
         [0, 0, [0], null],
-        [1, 0, [], NO_RESOLVED_CURVES_REASON],
+        [1, 0, [], "Left out of this page: Book33 column C (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)"],
       ]);
       expect(result?.panels[1].yLim).toEqual([-1, 10]); // the cell keeps its own Origin axes
     });

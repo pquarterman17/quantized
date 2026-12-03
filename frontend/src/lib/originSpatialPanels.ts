@@ -25,6 +25,8 @@ import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
+import { omittedCurveLines } from "./originCurveOmissions";
+import { statLayerPicks } from "./originStatLayer";
 import type { Dataset, OriginFigure, Shape } from "./types";
 
 /** Per-layer dataset + channel selection + fixed axis state for a spatial
@@ -53,16 +55,18 @@ export function resolveFigurePanels(
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
     const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds) : figureChannelSelection(entry.figure, ds);
-    const empty = !found && figureHasCurveEvidence(entry.figure);
+    const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
+    const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
-    if (!datasetId || (!found && !empty)) return null;
+    if (!datasetId || (!found && !empty && !statPicks)) return null;
     const sel = found ?? EMPTY_SELECTION;
     const fig = entry.figure;
     const legend = originLegendState(fig);
     out.push({
       sourceFigureIds: [entry.id],
       datasetId,
-      ...(empty ? { emptyNote: NO_RESOLVED_CURVES_REASON } : {}),
+      ...(empty ? { emptyNote: leftOutNote(entry.figure) } : {}),
+      ...(statPicks ? { stat: { picks: statPicks } } : {}),
       xKey: sel.xKey,
       yKeys: sel.yKeys,
       xLim: [fig.x_from, fig.x_to],
@@ -109,6 +113,12 @@ export function resolveFigurePanels(
     });
   }
   return out.every((p) => p.emptyNote) ? null : out;
+}
+
+/** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
+function leftOutNote(fig: OriginFigure): string {
+  const lines = omittedCurveLines(fig);
+  return lines.length ? `Left out of this page: ${lines.join("; ")}` : NO_RESOLVED_CURVES_REASON;
 }
 
 /** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */

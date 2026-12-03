@@ -52,13 +52,13 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
-import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts } from "./spatialFrameFit";
+import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_OUTSETS } from "./spatialFrameFit";
 import { panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
 import { clampBoxDragToPanel } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
-import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal } from "./useMultiPanelStageTypes";
+import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal, SpatialStatPortal } from "./useMultiPanelStageTypes";
 import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
 
 export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
@@ -69,6 +69,8 @@ export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal }
  *  stays the opt-in item-13 XY feature). */
 export const MULTIPANEL_SYNC_KEY = "qz-multipanel";
 const GRID_GAP = 8;
+/** A statistics panel asks the band plan for no tick or title room of its own (`STAT_OUTSETS` are fixed). */
+const STAT_BAND_INFO = { xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14 };
 /** Stable "no renames" default: a fresh `{}` in the destructuring default
  *  would be referentially new on every render and re-run the render effect
  *  (which depends on `seriesLabels`) for nothing. */
@@ -123,6 +125,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
   const [readout, setReadout] = useState<Readout | null>(null);
   const [spatialLegends, setSpatialLegends] = useState<SpatialLegendPortal[]>([]);
   const [pageText, setPageText] = useState<PageTextTarget | null>(null);
+  const [statCells, setStatCells] = useState<SpatialStatPortal[]>([]);
 
   // Spatial panels whose dataset still exists (a removed dataset degrades to
   // dropping that one cell, never a crash).
@@ -214,6 +217,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       if (spatialPayloads.length !== panels.length || spatialPayloads.some((p) => !p)) {
         destroyAll();
         setSpatialLegends((prev) => (prev.length === 0 ? prev : []));
+        setStatCells((prev) => (prev.length === 0 ? prev : []));
         setPageText(null);
         return;
       }
@@ -225,10 +229,13 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];
+      // a statistics panel has no uPlot: `slot[i]` is panel i's place in `plotsRef` (-1 = none)
+      const slot: number[] = [];
+      const byPanel = () => panels.map((_, i) => (slot[i] >= 0 ? plotsRef.current[slot[i]] : undefined));
       let textLayer: HTMLDivElement | null = null;
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
       const place = (width: number, height: number) => {
-        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, plotsRef.current, bg);
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg);
         if (frames && textLayer) publishPageFrames(setPageText, textLayer, frames);
         return !!frames;
       };
@@ -243,6 +250,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         host.replaceChildren();
         divs = [];
         textLayer = newPageTextLayer(host);
+        slot.length = 0;
         plan = next;
         const colW = columnWidths(grid.cols, width, GRID_GAP);
         const rowGaps = rowBoundaryGaps(panels, grid.rows, GRID_GAP);
@@ -251,6 +259,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         const rowTops = cumulativeOffsets(rowH, rowGaps);
         const decodedRects = spatialPixelRects(panels, width, height, panelFit, pageSetup);
         const legends: SpatialLegendPortal[] = [];
+        const stats: SpatialStatPortal[] = [];
         panels.forEach((p, i) => {
           const entry = spatialPayloads[i];
           if (!entry) return;
@@ -261,6 +270,13 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           div.className = "qzk-spatial-panel";
           placeSpatialPanel(div, rect, !!p.inset, bg);
           divs.push(host.appendChild(div));
+          if (p.stat) {
+            slot[i] = -1;
+            baseInfo[i] = STAT_BAND_INFO;
+            stats.push({ key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`, target: div, panel: p });
+            return;
+          }
+          slot[i] = plotsRef.current.length;
           const { opts, legendEntries } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next);
           if (!next) baseInfo[i] = panelBandInfo(opts);
           plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));
@@ -279,11 +295,12 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           }
         });
         setSpatialLegends(legends);
+        setStatCells(stats);
         place(width, height);
       };
       build(null, w, h);
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
-      const baseOut = plotsRef.current.map(plotOutsets);
+      const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>
         framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed);
       const first = replan(w, h);
@@ -304,11 +321,11 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         if (place(width, height)) return;
         panels.forEach((p, idx) => {
           const div = divs[idx];
-          const u = plotsRef.current[idx];
-          if (!div || !u) return;
+          const u = slot[idx] >= 0 ? plotsRef.current[slot[idx]] : undefined;
+          if (!div || (!u && !p.stat)) return;
           const rect = { left: cl[p.col], top: rt[p.row], width: cw[p.col], height: rh[p.row] };
           placeSpatialPanel(div, rect, !!p.inset, bg);
-          u.setSize({ width: rect.width, height: rect.height });
+          u?.setSize({ width: rect.width, height: rect.height });
         });
       });
       ro.observe(host);
@@ -319,6 +336,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     }
 
     setSpatialLegends((prev) => (prev.length === 0 ? prev : []));
+    setStatCells((prev) => (prev.length === 0 ? prev : []));
     setPageText(null);
 
     if (breakMode) {
@@ -466,5 +484,5 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
 
   const hostStyle = panelHostStyle({ spatial, breakMode, facet }, facetGrid, GRID_GAP);
 
-  return { hostRef, hostStyle, readout, tool, spatialLegends, pageText };
+  return { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText };
 }
