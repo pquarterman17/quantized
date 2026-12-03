@@ -12,6 +12,7 @@
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
+import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 export interface BinSpec {
@@ -52,6 +53,14 @@ export interface Dist2Extra {
   labelPrefix?: string;
   /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
   groupRow?: "comments";
+  /** The page's colour legend entries and its significance stars with their binding, and the switch that hides the stars (`lib/statPageMarks`). */
+  legendLabels?: string[];
+  /** What the legend entries name (`LegendBind`), and the sheet's X column drawn as a box (`XBox`, `xBoxHidden`: the user took it out). */
+  legendBind?: LegendBind;
+  xBox?: XBox;
+  xBoxHidden?: true;
+  stars?: StarSet;
+  starsHidden?: true;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -99,6 +108,16 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (o.labelRow === "comments" || o.labelRow === "long_name") out.labelRow = o.labelRow;
   if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
   if (o.groupRow === "comments") out.groupRow = "comments";
+  const legend = cleanLegendLabels(o.legendLabels);
+  const stars = cleanStars(o.stars);
+  const bind = cleanLegendBind(o.legendBind, legend);
+  const xBox = cleanXBox(o.xBox);
+  if (xBox) out.xBox = xBox;
+  if (xBox && o.xBoxHidden === true) out.xBoxHidden = true;
+  if (bind) out.legendBind = bind;
+  if (legend) out.legendLabels = legend;
+  if (stars) out.stars = stars;
+  if (stars && o.starsHidden === true) out.starsHidden = true;
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();

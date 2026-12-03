@@ -1,0 +1,177 @@
+"""An Origin box page's colour legend and significance stars in the export (F-420 to F-429)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+import pytest
+from fastapi.testclient import TestClient
+
+matplotlib.use("Agg")
+
+from quantized.app import create_app  # noqa: E402
+from quantized.calc.figure_stat_page_marks import draw_page_marks, legend_rows  # noqa: E402
+
+WIRE = json.loads(
+    (Path(__file__).parent / "fixtures" / "wire" / "stat_page_marks.json").read_text(
+        encoding="utf-8"
+    )
+)
+GROUPS = [[1.0, 2.0, 3.0, 4.0, 9.0], [2.0, 3.0, 4.0], [1.0, 5.0, 6.0], [2.0, 2.5, 3.0]]
+
+
+def _axes(n: int) -> Any:
+    import matplotlib.pyplot as plt
+
+    fig = plt.figure(figsize=(6, 4))
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_ylim(-1, 11)
+    ax.set_xlim(0.5, n + 0.5)
+    return ax
+
+
+@pytest.mark.parametrize("case", WIRE["cases"])
+def test_a_star_sits_at_the_fixtures_fraction_of_the_plot(case: dict[str, float]) -> None:
+    ax = _axes(int(case["n"]))
+    star = {"x": case["x"], "y": 5.0, "text": "***", "anchor": "bc"}
+    draw_page_marks(ax, int(case["n"]), {"stars": [star]})
+    ax.figure.canvas.draw()
+    px = ax.transData.transform((case["x"], 5.0))[0]
+    frac = (px - ax.bbox.x0) / ax.bbox.width
+    assert frac == pytest.approx(case["fraction"], abs=1e-9)
+    (text,) = ax.texts
+    assert text.get_ha() == "center"
+    assert text.get_gid() == "page-star"
+
+
+def test_tc_hangs_the_text_below_and_bc_stands_on_it() -> None:
+    ax = _axes(3)
+    marks = {"stars": [
+        {"x": 1.5, "y": 2.0, "text": "*", "anchor": "tc"},
+        {"x": 2.5, "y": 2.0, "text": "**", "anchor": "bc"},
+    ]}
+    draw_page_marks(ax, 3, marks)
+    assert [t.get_va() for t in ax.texts] == ["top", "bottom"]
+
+
+@pytest.mark.parametrize("name", ["legend", "legend_wrap"])
+def test_legend_entry_k_is_colour_k(name: str) -> None:
+    spec = WIRE[name]
+    rows = legend_rows(spec["labels"], spec["palette"])
+    assert [c for _, c in rows] == spec["colors"]
+    assert [t for t, _ in rows] == spec["labels"]
+    assert legend_rows(["a", "b"], None) == [("a", "C0"), ("b", "C1")]
+
+
+def test_the_legend_is_drawn_boxed_in_the_upper_left_with_its_swatches() -> None:
+    ax = _axes(3)
+    draw_page_marks(ax, 3, {"legend": legend_rows(["5 m", "15 m"], ["#ff0000", "#00ff00"])})
+    leg = ax.get_legend()
+    assert leg is not None and leg.get_gid() == "stat-color-legend"
+    assert [t.get_text() for t in leg.get_texts()] == ["5 m", "15 m"]
+    assert leg.get_frame_on()
+
+
+@pytest.mark.parametrize(
+    "star",
+    [
+        {"x": 0.49, "y": 1.0, "text": "*", "anchor": "tc"},
+        {"x": 3.51, "y": 1.0, "text": "*", "anchor": "tc"},
+        {"x": float("nan"), "y": 1.0, "text": "*", "anchor": "tc"},
+        {"x": 1.0, "y": float("inf"), "text": "*", "anchor": "tc"},
+        {"x": 1.0, "y": 1.0, "text": "*", "anchor": "cc"},
+    ],
+)
+def test_a_star_off_the_axis_or_malformed_is_refused_never_moved(star: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        draw_page_marks(_axes(3), 3, {"stars": [star]})
+
+
+def test_nothing_is_drawn_without_marks() -> None:
+    ax = _axes(3)
+    draw_page_marks(ax, 3, None)
+    draw_page_marks(ax, 3, {"legend": [], "stars": []})
+    assert not ax.texts and ax.get_legend() is None
+
+
+def _post(client: TestClient, **extra: Any) -> Any:
+    body = {"kind": "box", "data": GROUPS, "labels": list("abcd"), "fmt": "svg", **extra}
+    return client.post("/api/export/statplot-figure", json=body)
+
+
+def test_the_route_draws_stars_and_a_legend_in_the_palette_and_refuses_the_rest() -> None:
+    client = TestClient(create_app())
+    star = {"x": 2.5, "y": 8.0, "text": "***", "anchor": "bc"}
+    ok = _post(
+        client, page_stars=[star], color_legend=["5 m", "15 m"], palette=["#aa0000", "#00aa00"],
+        color_levels=[0, 1, 0, 1], y_domain=[0, 10],
+    )
+    assert ok.status_code == 200, ok.text
+    svg = ok.text
+    assert 'id="page-star"' in svg and 'id="stat-color-legend"' in svg
+    assert "#aa0000" in svg and "5 m" in svg
+    assert _post(client, page_stars=[{**star, "x": 9.0}]).status_code == 422  # off the box axis
+    assert _post(client, kind="qq", data=[1.0, 2.0, 3.0, 4.0], page_stars=[star]).status_code == 422
+    assert _post(client, page_stars=[{**star, "anchor": "x"}]).status_code == 422
+    facet = {"label": "f", "data": GROUPS, "labels": list("abcd")}
+    assert _post(client, page_stars=[star], facets=[facet]).status_code == 422
+
+
+def test_a_star_outside_the_value_axis_is_not_drawn() -> None:
+    client = TestClient(create_app())
+    inside = {"x": 2.5, "y": 8.0, "text": "***", "anchor": "bc"}
+    outside = {**inside, "y": 80.0}
+    drawn = _post(client, page_stars=[inside], y_domain=[0, 10])
+    clipped = _post(client, page_stars=[outside], y_domain=[0, 10])
+    assert drawn.status_code == clipped.status_code == 200
+    # matplotlib draws no annotation whose point is off the axes
+    assert 'id="page-star"' in drawn.text
+    assert 'id="page-star"' not in clipped.text
+
+
+def test_the_rendered_axis_keeps_the_box_axis_the_stars_are_measured_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """After the whole render the star is still at (x - 0.5) / n of the plot."""
+    from quantized.calc import figure_statplots as fs
+
+    seen: dict[str, Any] = {}
+    real = fs.savefig_bytes
+
+    def spy(fig: Any, *a: Any, **k: Any) -> bytes:
+        seen["fig"] = fig
+        return real(fig, *a, **k)
+
+    monkeypatch.setattr(fs, "savefig_bytes", spy)
+    star = {"x": 2.5, "y": 8.0, "text": "***", "anchor": "bc"}
+    fs.render_statplot_figure(
+        "box", GROUPS, labels=list("abcd"), fmt="png", y_domain=(0, 10),
+        page_marks={"stars": [star], "legend": []},
+    )
+    ax = seen["fig"].axes[0]
+    assert ax.get_xlim() == pytest.approx((0.5, 4.5))
+    px = ax.transData.transform((2.5, 8.0))[0]
+    assert (px - ax.bbox.x0) / ax.bbox.width == pytest.approx((2.5 - 0.5) / 4)
+
+
+@pytest.mark.parametrize("loc", ["upper left", "upper right", "lower left", "lower right"])
+def test_the_legend_stands_in_the_corner_the_client_chose(loc: str) -> None:
+    ax = _axes(3)
+    draw_page_marks(ax, 3, {"legend": legend_rows(["a", "b"], None), "legend_loc": loc})
+    leg = ax.get_legend()
+    assert leg is not None
+    assert leg._loc == {"upper right": 1, "upper left": 2, "lower left": 3, "lower right": 4}[loc]
+
+
+def test_a_legend_corner_that_is_not_one_of_the_four_is_refused() -> None:
+    with pytest.raises(ValueError, match="legend_loc"):
+        marks = {"legend": legend_rows(["a", "b"], None), "legend_loc": "center"}
+        draw_page_marks(_axes(3), 3, marks)
+    client = TestClient(create_app())
+    bad = _post(client, color_legend=["a", "b"], legend_loc="center")
+    assert bad.status_code == 422
+    ok = _post(client, color_legend=["a", "b"], legend_loc="lower right", y_domain=[0, 10])
+    assert ok.status_code == 200

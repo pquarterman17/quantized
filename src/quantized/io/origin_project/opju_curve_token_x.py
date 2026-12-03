@@ -8,7 +8,7 @@ writes the Y column id at record offset 4). The record ALSO names the
 plot's X: offsets 35-36 hold the X column's global id (u16 LE) and offsets
 37-38 a designation pair ``21 61`` (or ``21 21``) -- the same ``<x id> 21 61``
 shape a Y column record uses for its designated X partner
-(``opju_figure_curves._parse_column_record``).
+(``opju_column_records.parse_column_record``).
 
 Before this decode the curve's X was the Y column's designated partner, so a
 plot drawn against any other column was drawn against the wrong X. Measured

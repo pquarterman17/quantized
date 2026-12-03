@@ -27,7 +27,9 @@ import {
   type BoxStat,
   type IndexedGroupSpec,
 } from "../../lib/statstage";
+import type { PageMarks } from "./statPageMarks";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
 import { drawBoxesWithMarks, drawJitteredPoints, drawStrip, drawSummaryMarker } from "./statRenderBox";
 import { drawCdf, type CdfDraw, type RugDraw } from "./statRenderCdf";
@@ -101,6 +103,10 @@ export interface CategoryAxisMarks {
   comparisons?: ComparisonMarks | null;
   /** The Stat inset's window over the value axis (`StatInsetBox`); absent = the whole plot. */
   view?: StatView | null;
+  /** An Origin page's colour legend and significance stars, resolved live (`statPageMarks`); null/absent = none. */
+  pageMarks?: PageMarks | null;
+  /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no colour legend; absent = drawn. */
+  showLegend?: boolean;
 }
 
 export type StatDrawData =
@@ -463,6 +469,7 @@ function drawViolins(
   });
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
 
 // Re-exported so `statRenderBox.ts` and the tests keep one import site.

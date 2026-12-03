@@ -15,14 +15,16 @@ import { cleanDist2Extra } from "./statDist2Extra";
 import type { OriginFigure } from "./originFigureTypes";
 import { titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
+import { statMarksSeed } from "./originStatMarks";
+import type { Dataset } from "./types";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
 const TICK_KINDS: readonly string[] = ["box", "violin", "strip"];
 
-export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"]): Pick<StatPicks, "dist2Extra" | "valueRange"> {
+export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2Extra"], ds?: Dataset): Pick<StatPicks, "dist2Extra" | "valueRange"> {
   const hiddenX = mode === "ridgeline" && fig.ridge?.x_hidden === true;
   // a title Origin hides is blank (F-330): "" on a ridgeline's x (its painter reads that), else the blank title
   const blank = (axis: "x" | "y") => (titleHidden(fig, axis) ? BLANK_TITLE : undefined);
@@ -39,6 +41,7 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   const ticks = !TICK_KINDS.includes(mode) ? {} : {
     ...(fig.stat_label_row ? { labelRow: fig.stat_label_row, ...(fig.stat_label_prefix ? { labelPrefix: fig.stat_label_prefix } : {}) } : {}),
     ...(fig.stat_group_row ? { groupRow: fig.stat_group_row } : {}),
+    ...(ds ? statMarksSeed(fig, ds) : {}), // the page's legend entries and stars, bound to these columns
   };
   const merged = { ...extra, ...titles, ...ticks, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {

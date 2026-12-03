@@ -12,6 +12,7 @@
 // spot on screen and in the exported figure.
 
 import { deterministicJitter } from "../../lib/jitter";
+import { FLIER_RADIUS, POINT_RADIUS } from "./statDotSize";
 import { isOutlier, type ResolvedStatMarks, type StatPointsMode } from "../../lib/statMarks";
 import {
   boxStatsClient,
@@ -39,6 +40,7 @@ import {
   type StatDrawData,
 } from "./statRender";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
 
@@ -74,7 +76,7 @@ export function drawJitteredPoints(
   const at = (p: { rowIndex: number }) => cx + deterministicJitter(p.rowIndex, group.label) * halfWidth * jitterFrac;
   for (const p of shown) {
     ctx.beginPath();
-    ctx.arc(at(p), vy(p.value), 2, 0, 2 * Math.PI);
+    ctx.arc(at(p), vy(p.value), POINT_RADIUS, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -278,7 +280,7 @@ export function drawBoxesWithMarks(
       ctx.fillStyle = color;
       for (const f of b.fliers) {
         ctx.beginPath();
-        ctx.arc(cx, vy(f), 2.5, 0, 2 * Math.PI);
+        ctx.arc(cx, vy(f), FLIER_RADIUS, 0, 2 * Math.PI);
         ctx.fill();
       }
     }
@@ -295,6 +297,7 @@ export function drawBoxesWithMarks(
   if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
 
 // ── Strip (points-only, JMP_GAP J5 #3) ──────────────────────────────────────
@@ -332,4 +335,5 @@ export function drawStrip(
   // jittered points.
   if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
