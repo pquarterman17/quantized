@@ -64,6 +64,11 @@
       "kind": "project_omissions_changed",
       "contains": "some_curve_",
       "reason": "The project-level union of the layer notes above: fewer layers lack colours or styles, one project gains bar_marks_not_decoded with its column plots."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerEdge None -> '#000000'",
+      "reason": "A line + symbol head whose symbol colour is the explicit zero index on a placeholder line colour states a black symbol edge (F-541): 4 of 4 such plots (RPRA Graph1, VFC Graph7, in two copies of the project each) read back #000000 as the symbol edge colour (curve_style_compare marker edge 115 equal, 0 different)."
     }
   ]
 }
