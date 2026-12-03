@@ -9,7 +9,7 @@ import type { NormalizedFrameRect } from "./originPanels";
 import type { PlotPayload } from "./plotdata";
 import { cyclesPastPalette, displayPositions, resolveSeriesStyle, type SeriesCycle } from "./seriesStyleCycle";
 import type { ErrorBinding } from "./errorRoles";
-import type { Annotation, RegionShade, SeriesStyle } from "./types";
+import type { Annotation, RegionShade, SeriesStyle, Shape } from "./types";
 
 /** One payload per plotted series: each keeps the shared x column + a single
  *  y-series, so each renders in its own stacked panel against the same x. */
@@ -106,6 +106,8 @@ export interface SpatialPanel {
   /** This panel's own decoded Origin rectangular bands in its data coords.
    *  Missing/empty means no proven band; renderers never synthesize one. */
   regionShades?: RegionShade[];
+  /** Lines the user drew on this panel's layer, in its data coords (`figure.drawn_shapes`). */
+  shapes?: Shape[];
   /** Secondary (right) Y axis for THIS panel — set when a frame-coincident
    *  y2 overlay layer merged into it (decode-plan #36 residual: the
    *  PNR/S7/Book33 repro, where a 3-layer graph rendered as a bogus 1x3
