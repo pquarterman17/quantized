@@ -5,6 +5,14 @@
 // body (`store/originApplyRun`).
 import type { OriginFigure, Shape } from "./types";
 
+/** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states.
+ *  (`originSpatialPanels` builds the panels' own the same way: sharing the function would make the apply body and the
+ *  panel resolver import one another's chunk, which costs eager bytes for the preload map.) */
+function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
+  const { name: _name, ...rest } = m;
+  return { id, ...rest, anchor: "data" };
+}
+
 /** Id prefix of the shapes an apply creates; a later apply replaces exactly these. */
 export const FIGURE_MARK_PREFIX = "figmark-";
 
@@ -28,6 +36,11 @@ export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: s
       ...(m.width !== undefined ? { width: m.width } : {}),
     });
   });
+  // The objects the user drew on the page (`figure.drawn_shapes`, io/origin_project/opju_drawn_shapes), after the marks.
+  const n = fig.data_marks?.length ?? 0;
+  (fig.drawn_shapes ?? []).forEach((m, i) => {
+    if ([m.x1, m.y1, m.x2, m.y2].every(Number.isFinite)) marks.push(drawnShape(m, `${FIGURE_MARK_PREFIX}${key}-${n + i}`));
+  });
   return [...kept, ...marks];
 }
 
@@ -35,5 +48,5 @@ export function originDataMarkShapes(current: Shape[], fig: OriginFigure, key: s
  *  has no marks and none are left over from an earlier figure. */
 export function originDataMarkPatch(current: Shape[], fig: OriginFigure, key: string): { shapes?: Shape[] } {
   const stale = current.some((s) => s.id.startsWith(FIGURE_MARK_PREFIX));
-  return fig.data_marks?.length || stale ? { shapes: originDataMarkShapes(current, fig, key) } : {};
+  return fig.data_marks?.length || fig.drawn_shapes?.length || stale ? { shapes: originDataMarkShapes(current, fig, key) } : {};
 }

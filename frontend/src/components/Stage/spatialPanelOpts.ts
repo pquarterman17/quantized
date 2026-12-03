@@ -100,6 +100,7 @@ export function spatialPanelOpts(
     // Already-decoded Rect* bands, scoped to this layer's own data
     // coordinates. The shared plugin draws them behind grid/data.
     regionShades: p.regionShades,
+    shapes: p.shapes,
     bg: ctx.bg,
     ...PATH_BUILDER_OPTS,
   }, !!p.inset);
