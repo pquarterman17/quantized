@@ -105,7 +105,7 @@ export function overCssToData(u: Pick<uPlot, "posToVal"> & Partial<Pick<uPlot, "
  *  stacked every note and line of an Origin page on the frame (XPS `Br_3d`, log Y); the object is not drawn instead (and is back
  *  when the scale goes back). A value merely outside the view keeps its place, off the plot, as on a linear axis. */
 export function offLogScale(u: Partial<Pick<uPlot, "scales">>, key: string, v: number): boolean {
-  return u.scales?.[key]?.distr === 3 && !(v > 0);
+  return (u.scales?.[key]?.distr as number | undefined) === 3 && !(v > 0); // uPlot's log distribution
 }
 
 /** Whether any data-anchored point of a shape is off a log axis (`offLogScale`). */
