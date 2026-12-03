@@ -55,6 +55,7 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
         y2_step=step_or_hint(req.y2_step, _hint(req, "y2", y2_fmt, overrides)),
         extra_y=multi_y.extra_y_kwargs(req, len(resolved.series)),
         svg_text_as_paths=req.svg_text_as_paths,
+        origin_page=req.origin_page.model_dump() if req.origin_page else None,
     )
 
 

@@ -133,9 +133,11 @@ export async function runExportFigureCommand(
   // setup edits, lib/pageSizeFields.ts) and the secondary axis' label are
   // part of the export, so the dialog asks for them too.
   const hasY2 = (s().y2Keys?.length ?? 0) > 0;
+  // An imported single-panel Origin page opens at its true size (F-530): blank would be the preset's, which Origin's is not.
+  const seed = s().pageSetup ? null : (await import("./originPageScale")).originSeedPage(s().seriesStyles);
   const params = await askParams(dialogTitle, [
     ...outputFields(fmt),
-    ...pageSizeFields(s().pageSetup),
+    ...pageSizeFields(s().pageSetup ?? seed, seed && !s().pageSetup ? "Origin's own page size: every mark and letter keeps its size on it. Type a width and the height follows" : undefined),
     GREYSCALE_FIELD,
     { key: "title", label: "Title", type: "text", default: s().plotTitle },
     {
@@ -152,7 +154,9 @@ export async function runExportFigureCommand(
   // The size answer writes the window's page (one undoable step, only when it
   // changed) BEFORE the spec is built, so this export and every later one —
   // Copy figure, the Publication preview, Page setup — agree on it.
-  const page = pageSetupFromFields(params, s().pageSetup, defaultPageSetup);
+  const page = seed && !s().pageSetup
+    ? (await import("./originPageScale")).originPageFromFields(params, seed)
+    : pageSetupFromFields(params, s().pageSetup, defaultPageSetup);
   if (JSON.stringify(page) !== JSON.stringify(s().pageSetup)) s().setPageSetup(page);
   // Blank label fields mean "derive from the data" → send undefined, not "".
   // Guarded (not a bare `as string`): coerceParams now guarantees every field

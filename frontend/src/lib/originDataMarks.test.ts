@@ -52,7 +52,7 @@ describe("drawn lines of an Origin page (figure.drawn_shapes)", () => {
     expect(out[0]).toBe(own);
     expect(out.slice(1)).toEqual([
       { id: `${FIGURE_MARK_PREFIX}k-0`, kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data" },
-      { id: `${FIGURE_MARK_PREFIX}k-1`, kind: "line", x1: 5, y1: 0, x2: 5, y2: 9, anchor: "data", stroke: "#112233", width: 2, dash: true },
+      { id: `${FIGURE_MARK_PREFIX}k-1`, kind: "line", x1: 5, y1: 0, x2: 5, y2: 9, anchor: "data", stroke: "#112233", width: 2, dash: true, originWidth: 2 }, // Origin's own width, so the export scales it (F-472)
     ]);
   });
   it("are replaced when the page is applied again, and cleared by a page with none", () => {

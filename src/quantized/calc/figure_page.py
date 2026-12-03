@@ -313,7 +313,7 @@ def render_figure_page(
         align_labels=align_labels,
         resize_mode=resize_mode,
     )
-    with render_scope({**style_rc(st_page, page_ov), **fps.page_rc(st, st_page)}):
+    with render_scope({**style_rc(st_page, page_ov), **fps.page_rc(st, st_page, f or 1.0)}):
         fig = build()
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:

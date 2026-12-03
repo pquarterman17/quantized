@@ -220,6 +220,7 @@ export default function FigureBuilderView() {
               openGroup={f.focusGroup}
               openNonce={f.focusNonce}
               pageSetup={f.pageSetup}
+              originPage={f.originPage}
               setPageSetup={f.setPageSetup}
             />
 
