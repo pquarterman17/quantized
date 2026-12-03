@@ -16,7 +16,7 @@
 
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
-import { originDataMarkPatch } from "../lib/originDataMarks";
+import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch } from "../lib/originDataMarks";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
   buildOverlayDataset,
@@ -258,12 +258,12 @@ export function runOriginFigureApply(
         // Origin's real axis titles ("" falls back to the data-derived label).
         xAxisLabel: axisTitleLabel("x", main, ...(right ? [right] : [])), // a title Origin hides stays blank (F-330)
         yAxisLabel: axisTitleLabel("y", main),
-        // Pin the figure's decoded floating text; REPLACE so re-applying
+        // Pin the figure's decoded floating text; replace the page's own so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
-        annotations: libs.originFigureAnnotations(layers, entry.id, [0, 1]),
+        annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
-        regionShades: libs.originRegionShades(layers, entry.id, [0, 1]),
+        regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, [0, 1])),
         ...originDataMarkPatch(get().shapes, main, entry.id), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
@@ -329,9 +329,9 @@ export function runOriginFigureApply(
         // Both layers' marks (lower first) — REPLACE, never stack. The upper
         // layer's marks are tagged axis:1 so they land on y2 (fix #3), not
         // the primary axis lower.figure's own marks stay on.
-        annotations: libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1]),
+        annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1])),
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
-        regionShades: libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1]),
+        regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
         ...originDataMarkPatch(get().shapes, lower.figure, entry.id), // the lower layer's own lines
         ...libs.originLegendState(lower.figure),
       });
@@ -389,8 +389,8 @@ export function runOriginFigureApply(
     xAxisLabel: axisTitleLabel("x", fig), // a title Origin hides stays blank (F-330)
     yAxisLabel: axisTitleLabel("y", fig),
     // Pin the figure's decoded floating text; REPLACE, never stack.
-    annotations: libs.originFigureAnnotations([fig], entry.id),
-    regionShades: libs.originRegionShades([fig], entry.id),
+    annotations: keepOwnObjects(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
+    regionShades: keepOwnObjects(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
     ...originDataMarkPatch(get().shapes, fig, entry.id), // floating columns / vectors
     ...libs.originLegendState(fig),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
