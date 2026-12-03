@@ -11,6 +11,8 @@
 //    legend only when every drawn column is bound, so a reversed or swapped plot keeps purple for the same data and the legend stays true.
 //  - `xBox`: the sheet's X column drawn as a box (Origin plots column A of a sheet as one), bound to the dataset and to the plotted
 //    columns it stood between, so another dataset or other picked Y columns do not get it; `xBoxHidden` removes it.
+//  - Every binding names its columns by their Origin SHORT NAME, which moves with the column when the worksheet inserts, deletes, moves or
+//    sorts columns (a saved position would then name another column's data); `channelsOf` finds where each one stands now.
 //  - `starsHidden`: the user's switch (the stars stay saved); deleting them removes `stars`.
 // Pure; the eager sanitizer keeps `dist2Extra` as a plain object, `cleanDist2Extra` calls these where it is read.
 
@@ -25,32 +27,52 @@ export interface PageStar {
 export interface StarSet {
   /** The dataset the page was imported on (`Dataset.id`). */
   ds: string;
-  /** The channel of every box slot, in slot order (box k is `chs[k - 1]`). */
-  chs: number[];
+  /** The column of every box slot by its short name, in slot order (box k is `cols[k - 1]`). */
+  cols: string[];
   notes: PageStar[];
 }
 
 export interface LegendBind {
   ds: string;
-  /** The channels the page plotted (-1: the sheet's X column), and each one's entry index into `legendLabels`. */
-  chs: number[];
+  /** The columns the page plotted, by short name, and each one's entry index into `legendLabels`. */
+  cols: string[];
   levels: number[];
 }
 
 export interface XBox {
   ds: string;
-  /** Its place among the plotted columns, and the channels it stood between (null: the end of the list). */
+  /** The X column's short name ("Set As X" on another column takes the box away), its place among the plotted columns, and the columns
+   *  it stood between (null: the end of the list). */
+  x: string;
   at: number;
-  left: number | null;
-  right: number | null;
+  left: string | null;
+  right: string | null;
 }
 
 const MAX_LABELS = 12;
 const MAX_LABEL = 80;
+const MAX_NAME = 80;
 const MAX_SLOTS = 200;
 const MAX_NOTES = 400;
 /** The marks the importer proves: stars and "ns". Anything else a page holds stays a listed note. */
 export const STAR_TEXT = /^(\*{1,4}|n\.?s\.?)$/;
+
+const isName = (c: unknown): c is string => typeof c === "string" && c !== "" && c.length <= MAX_NAME;
+const areNames = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length >= 2 && v.length <= MAX_SLOTS && v.every(isName) && new Set(v).size === v.length;
+
+/** The channel each saved column stands at NOW in a dataset with this metadata (-1: it is the sheet's X column); NaN when the dataset
+ *  no longer holds it, or holds the name twice. */
+export function channelsOf(metadata: Record<string, unknown> | undefined, cols: readonly string[]): number[] {
+  const raw = metadata?.origin_column_names;
+  const names = Array.isArray(raw) ? (raw as unknown[]).map(String) : [];
+  const x = String(metadata?.x_column_name ?? "");
+  return cols.map((c) => {
+    if (c === x) return -1;
+    const at = names.indexOf(c);
+    return at >= 0 && names.lastIndexOf(c) === at ? at : NaN;
+  });
+}
 
 export function cleanLegendLabels(v: unknown): string[] | undefined {
   if (!Array.isArray(v) || v.length < 2 || v.length > MAX_LABELS) return undefined;
@@ -61,20 +83,19 @@ export function cleanLegendLabels(v: unknown): string[] | undefined {
 /** A saved legend binding: well formed lists of one length, levels within the entries (`labels`), else undefined. */
 export function cleanLegendBind(v: unknown, labels: readonly string[] | undefined): LegendBind | undefined {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
-  const { ds, chs, levels } = o;
+  const { ds, cols, levels } = o;
   if (!labels || typeof ds !== "string" || ds === "" || ds.length > 200) return undefined;
-  if (!Array.isArray(chs) || !Array.isArray(levels) || chs.length < 2 || chs.length > MAX_SLOTS || levels.length !== chs.length) return undefined;
-  const ok = chs.every((c) => Number.isInteger(c) && c >= -1) && new Set(chs).size === chs.length && levels.every((l) => Number.isInteger(l) && l >= 0 && l < labels.length);
-  return ok ? { ds, chs: chs as number[], levels: levels as number[] } : undefined;
+  if (!areNames(cols) || !Array.isArray(levels) || levels.length !== cols.length) return undefined;
+  return levels.every((l) => Number.isInteger(l) && l >= 0 && l < labels.length) ? { ds, cols, levels: levels as number[] } : undefined;
 }
 
 /** A saved X-column box binding, else undefined. */
 export function cleanXBox(v: unknown): XBox | undefined {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
-  const { ds, at, left, right } = o;
-  const chan = (c: unknown) => c === null || (Number.isInteger(c) && (c as number) >= 0);
+  const { ds, x, at, left, right } = o;
+  const side = (c: unknown): c is string | null => c === null || isName(c);
   if (typeof ds !== "string" || ds === "" || ds.length > 200 || !Number.isInteger(at) || (at as number) < 0 || (at as number) > MAX_SLOTS) return undefined;
-  return chan(left) && chan(right) ? { ds, at: at as number, left: left as number | null, right: right as number | null } : undefined;
+  return isName(x) && side(left) && side(right) ? { ds, x, at: at as number, left, right } : undefined;
 }
 
 const star = (n: unknown, slots: number): PageStar | null => {
@@ -89,10 +110,10 @@ const star = (n: unknown, slots: number): PageStar | null => {
 /** A saved star set, each note kept only when well formed and on the box axis; undefined when nothing is left. */
 export function cleanStars(v: unknown): StarSet | undefined {
   const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
-  const { ds, chs, notes } = o;
+  const { ds, cols, notes } = o;
   if (typeof ds !== "string" || ds === "" || ds.length > 200) return undefined;
-  if (!Array.isArray(chs) || chs.length < 2 || chs.length > MAX_SLOTS || !chs.every((c) => Number.isInteger(c) && c >= -1)) return undefined;
+  if (!areNames(cols)) return undefined;
   if (!Array.isArray(notes) || notes.length > MAX_NOTES) return undefined;
-  const kept = notes.map((n) => star(n, chs.length)).filter((n): n is PageStar => n !== null);
-  return kept.length ? { ds, chs: chs as number[], notes: kept } : undefined;
+  const kept = notes.map((n) => star(n, cols.length)).filter((n): n is PageStar => n !== null);
+  return kept.length ? { ds, cols, notes: kept } : undefined;
 }

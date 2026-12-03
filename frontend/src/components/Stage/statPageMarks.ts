@@ -1,7 +1,8 @@
 // An Origin box page's colour legend and significance stars on the Statistics view, resolved LIVE against what the stage draws (F-420 to
 // F-429). The page's rule is saved (`lib/statPageMarks`); whether it still says something TRUE is decided here, every draw.
 //
-//  LEGEND. An entry names COLUMNS, not a colour place (`Dist2Extra.legendBind`: the dataset and each plotted channel's entry at import).
+//  LEGEND. An entry names COLUMNS, not a colour place (`Dist2Extra.legendBind`: the dataset and each plotted column's entry at import, by
+//  short name, so a worksheet that deletes or moves a column keeps every other one's entry).
 //  The stage colours every box by its column's OWN entry, so colour k is entry k wherever the column stands: a reversed or swapped plot
 //  keeps the legend true, a dropped clip keeps it. It is drawn only while the same dataset shows and every drawn column is bound (a colour-by
 //  pick or an unbound column draws none, with a notice): a legend that names the wrong data is worse than none. Its corner is the one
@@ -19,7 +20,7 @@
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
-import type { PageStar } from "../../lib/statPageMarks";
+import { channelsOf, type PageStar } from "../../lib/statPageMarks";
 import type { StatDrawData } from "./statRender";
 
 export interface PageMarks {
@@ -39,7 +40,7 @@ const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ?
 /** Each FILLED flat slot's bound entry (the box colour) and the legend, when the dataset shows and every filled slot's channel is bound;
  *  else no levels, no legend and, for a saved legend, the reason. A page without a legend binding says nothing. */
 export function boundLegend(
-  live: Dist2Extra, dsId: string | undefined, slots: readonly { key?: string; n: number }[],
+  live: Dist2Extra, dsId: string | undefined, slots: readonly { key?: string; n: number }[], metadata?: Record<string, unknown>,
 ): { levels: number[] | null; legend: PageMarks["legend"]; note: string | null } {
   const b = live.legendBind;
   const labels = live.legendLabels;
@@ -47,9 +48,10 @@ export function boundLegend(
   if (!b || !labels) return none(null);
   if (b.ds !== dsId) return none("another dataset is showing");
   const levels: number[] = [];
+  const chs = channelsOf(metadata, b.cols);
   for (const s of slots) {
     if (s.n <= 0) continue;
-    const at = b.chs.indexOf(channelOf(s.key));
+    const at = chs.indexOf(channelOf(s.key));
     if (at < 0) return none("a drawn column is not one the page plotted");
     levels.push(b.levels[at]);
   }
@@ -95,13 +97,14 @@ export function legendCorner(d: Kind, domain: readonly [number, number] | null):
 
 /** The saved stars that still hold for the drawn axis (`drawn`: its slots, `empty`: which have no data), or why not. */
 export function liveStars(
-  live: Dist2Extra, dsId: string | undefined, drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[],
+  live: Dist2Extra, dsId: string | undefined, drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
 ): { stars: PageStar[]; note: string | null } {
   const set = live.stars;
   if (!set || live.starsHidden) return { stars: [], note: null };
   const none = (why: string) => ({ stars: [], note: `Origin's significance marks are not drawn: ${why}` });
   if (dsId !== set.ds) return none("another dataset is showing");
-  const same = drawn.length === set.chs.length && drawn.every((s, i) => channelOf(s.key) === set.chs[i]);
+  const chs = channelsOf(metadata, set.cols);
+  const same = drawn.length === chs.length && drawn.every((s, i) => channelOf(s.key) === chs[i]);
   if (!same) return none("the columns are not the ones, in the order, they were written for");
   if (empty.some(Boolean)) return none("a column has no data");
   return { stars: set.notes, note: null };
@@ -124,10 +127,10 @@ export const starsOf = (d: Kind): PageStar[] => (d.comparisons && (d.comparisons
 /** `draw` with its page marks (legend entries, stars, the notice), or `draw` itself when the page has none. */
 export function withPageMarks(
   draw: StatDrawData, live: Dist2Extra, dsId: string | undefined, legend: Pick<PageMarks, "legend" | "legendNote">,
-  drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[],
+  drawn: readonly Pick<AxisSlot, "key">[], empty: readonly boolean[], metadata?: Record<string, unknown>,
 ): StatDrawData {
   if (draw.mode !== "box" && draw.mode !== "violin" && draw.mode !== "strip") return draw;
-  const { stars, note } = liveStars(live, dsId, drawn, empty);
+  const { stars, note } = liveStars(live, dsId, drawn, empty, metadata);
   if (!legend.legend && !stars.length && !note && !legend.legendNote) return draw;
   return { ...draw, pageMarks: { legend: legend.legend, legendNote: legend.legendNote, stars, note, slots: drawn.length } } as StatDrawData;
 }

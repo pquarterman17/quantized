@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { statsBox } from "../../lib/api";
 import { activeStatExporter, type StatStageRequest } from "../../lib/statStageBridge";
 import type { Dataset } from "../../lib/types";
+import { deleteColumns } from "../../store/worksheetColumns";
 import { useApp } from "../../store/useApp";
 import StatStage from "./StatStage";
 import type { StatDrawData } from "./statRender";
@@ -39,8 +40,8 @@ const DS: Dataset = {
 };
 const EXTRA = {
   labelRow: "comments", labelPrefix: "Clip ", groupRow: "comments", legendLabels: ["5 m", "15 m"],
-  legendBind: { ds: "page-ds", chs: [0, 1, 2, 3, 4, 5], levels: [0, 1, 0, 1, 0, 1] },
-  stars: { ds: "page-ds", chs: [0, 1, 2, 3, 4, 5], notes: NOTES },
+  legendBind: { ds: "page-ds", cols: LETTERS, levels: [0, 1, 0, 1, 0, 1] },
+  stars: { ds: "page-ds", cols: LETTERS, notes: NOTES },
 };
 
 /** Every text the real painter draws for `d`. */
@@ -148,6 +149,19 @@ describe("an Origin box page's legend and stars on the stage", () => {
     expect(screen.getByTestId("stat-stars-note")).toHaveTextContent(/legend is not drawn: a drawn column is not one the page plotted/);
   });
 
+  it("keeps every colour on its own data when the worksheet DELETES a column, and drops the stars (the real worksheet action)", async () => {
+    render(<StatStage />);
+    await waitFor(() => expect(lastDraw()).toBeDefined());
+    await waitFor(() => expect(hasStars()).toBe(true));
+    act(() => deleteColumns("page-ds", [0])); // column B: every later column is one channel lower now
+    await waitFor(() => expect((lastDraw() as unknown as { boxes: unknown[] }).boxes).toHaveLength(5));
+    expect((lastDraw() as unknown as { colorLevels: number[] }).colorLevels).toEqual([1, 0, 1, 0, 1]);
+    expect(hasLegend()).toBe(true);
+    expect(hasStars()).toBe(false);
+    act(() => useApp.getState().undo());
+    await waitFor(() => expect(hasStars()).toBe(true));
+  });
+
   it("draws nothing for the same column names on ANOTHER dataset, and does not touch the saved rule", async () => {
     const other: Dataset = { ...DS, id: "sheet-2", name: "Book2" };
     act(() => useApp.setState({ datasets: [DS, other], activeId: "sheet-2" } as never));
@@ -161,7 +175,7 @@ describe("an Origin box page's legend and stars on the stage", () => {
 });
 
 // OverallError Graph6: Origin plots the sheet's X column A as the first box, then B and C.
-const X = { ds: "x-ds", at: 0, left: null, right: 0 };
+const X = { ds: "x-ds", x: "A", at: 0, left: null, right: "B" };
 const XDS: Dataset = {
   id: "x-ds", name: "Book1",
   data: {

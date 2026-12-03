@@ -83,7 +83,7 @@ export function withLiveText(
   }
   const pick = "colorLevels" in draw && !!draw.colorLevels; // a colour-by pick wins over the page's colours
   // an entry names COLUMNS: with the page's binding every box takes its own column's entry, wherever the column stands
-  const bound = boundLegend(live, dsId, axes.flat.slots);
+  const bound = boundLegend(live, dsId, axes.flat.slots, data.metadata);
   if (bound.levels && !pick) out.colorLevels = bound.levels;
   else if (live.groupRow === "comments" && !pick) {
     // an empty column is still a plot of Origin's group: it keeps its place, so its neighbours keep their colours
@@ -102,5 +102,5 @@ export function withLiveText(
     legend: bound.levels && !pick ? bound.legend : null,
     legendNote: bound.note ?? (bound.levels && pick ? "The page's colour legend is not drawn: a colour-by pick colours the boxes" : null),
   };
-  return withPageMarks(shown, live, dsId, legend, onAxis, onAxis.map((s) => s.n === 0));
+  return withPageMarks(shown, live, dsId, legend, onAxis, onAxis.map((s) => s.n === 0), data.metadata);
 }

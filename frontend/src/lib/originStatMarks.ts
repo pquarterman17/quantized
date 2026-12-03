@@ -36,7 +36,7 @@ function starSet(fig: MarksFig, ds: Dataset, chs: number[] | null): StarSet | un
   if (!fig.stat_boxes_at_k || !chs) return undefined;
   const notes = (fig.annotation_marks ?? []).flatMap((m) =>
     m.anchor && STAR_TEXT.test(m.text) ? [{ x: m.x, y: m.y, text: m.text, anchor: m.anchor }] : []);
-  return cleanStars({ ds: ds.id, chs, notes });
+  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes });
 }
 
 /** Each curve's entry: its place in its run of equal comments, when every run has exactly as many columns as the page has entries. */
@@ -50,7 +50,7 @@ function legendBind(fig: MarksFig, ds: Dataset, c: Cols, labels: string[] | unde
     return i - start;
   });
   const whole = levels.length % labels.length === 0 && levels.every((l, i) => l === i % labels.length);
-  return whole ? cleanLegendBind({ ds: ds.id, chs: c.chs, levels }, labels) : undefined;
+  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels }, labels) : undefined;
 }
 
 /** The sheet's X column drawn as one of the page's boxes (Origin plots column A of a sheet as the first box; the Y list cannot hold it):
@@ -61,7 +61,7 @@ function xBox(fig: MarksFig, ds: Dataset, c: Cols): XBox | undefined {
   const own = curves.every((cv) => cv.x === "" || cv.x === c.xName);
   const others = curves.filter((_, i) => i !== at).map((cv) => c.letters.indexOf(cv.y));
   if (at < 0 || !own || others.some((o) => o < 0) || new Set(curves.map((cv) => cv.y)).size !== curves.length) return undefined;
-  return cleanXBox({ ds: ds.id, at, left: others[at - 1] ?? null, right: others[at] ?? null });
+  return cleanXBox({ ds: ds.id, x: c.xName, at, left: curves[at - 1]?.y ?? null, right: curves[at + 1]?.y ?? null });
 }
 
 export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: string[]; legendBind?: LegendBind; stars?: StarSet; xBox?: XBox } {
