@@ -90,6 +90,13 @@ def key_of(root: Path, src: Path) -> str:
     return hashlib.sha1(rel.encode("utf-8")).hexdigest()[:16]
 
 
+def _cell(s: OriginSession, row: int, col: int) -> float | None:
+    """One numeric cell of the active sheet (``None`` for a text or empty cell); pairs a sheet with
+    the import's by what it HOLDS when names and row counts tie."""
+    value = s.ltn(f"cell({row},{col})")
+    return None if value is None or value != value or abs(value) < 1e-299 else float(f"{value:.9g}")
+
+
 def read_project(s: OriginSession) -> dict[str, Any]:
     """The books of the loaded project, by LabTalk."""
 
@@ -116,6 +123,7 @@ def read_project(s: OriginSession) -> dict[str, Any]:
                         "comment": s.lts("__rc.comment$"),
                         "type": int(num("__rc.type")),
                         "rows": int(num("__rc.nRows")),
+                        "head": [_cell(s, r, j) for r in (1, 2, 3)],
                     }
                 )
             info["sheets"].append(
@@ -196,6 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--corpus", type=Path, default=corpus_root())
     ap.add_argument("--only", default="", help="substring of the corpus-relative path")
+    ap.add_argument("--paths-from", type=Path, help="file with one corpus-relative path per line")
     ap.add_argument("--list-skipped", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--max-files", type=int, default=0, help="stop after this many projects")
@@ -211,13 +220,14 @@ def main(argv: list[str] | None = None) -> int:
         ):
             print(f"{n:4d} not loaded (fake or synthetic)  {folder}")
         return 0
+    wanted = set(args.paths_from.read_text("utf-8").splitlines()) if args.paths_from else None
     done = 0
-    with tempfile.TemporaryDirectory(prefix="qz_colora_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="qz_colora_", ignore_cleanup_errors=True) as tmp:
         runner = Runner(Path(tmp))
         try:
             for src in real:
                 rel = str(src.relative_to(args.corpus)).replace("\\", "/")
-                if args.only not in rel:
+                if args.only not in rel or (wanted is not None and rel not in wanted):
                     continue
                 out_json = args.out / f"{key_of(args.corpus, src)}.json"
                 if args.resume and out_json.exists() and rel in index:

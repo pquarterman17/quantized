@@ -1,4 +1,4 @@
-"""Where a worksheet column's label record sits, read from the column's property block (F-510).
+"""Where a worksheet column's label record sits: after its property block (F-510).
 
 A column's property block is ``80 <clen> <tokens>`` whose unpacked bytes are 519 long (515 in an older
 build; ``10 00 00 00 <id> ...``). Its label record (``<varint length><packed tokens>`` unpacking to

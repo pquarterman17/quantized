@@ -28,6 +28,8 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 LT_TYPE = {
     1: "Y",
     2: "disregard",
@@ -63,7 +65,15 @@ def imported(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
     for group in (r.books, r.text_books, r.report_books):
         for key, cols in group.items():
             for name, values in cols:
-                out.setdefault(key, {})[name] = {"rows": len(values)}
+                head = [
+                    float(f"{float(v):.9g}") if isinstance(v, int | float | np.floating) else None
+                    for v in list(values)[:3]
+                ]
+                out.setdefault(key, {})[name] = {
+                    "rows": len(values),
+                    "head": head,
+                    "report": group is r.report_books and key not in r.books,
+                }
     for key, meta in r.books_meta.items():
         for name, cm in meta.columns.items():
             if name in out.get(key, {}):
@@ -76,6 +86,34 @@ def imported(path: Path) -> dict[str, dict[str, dict[str, Any]]]:
     return out
 
 
+def match_sheets(
+    sheets: list[dict[str, Any]], keys: dict[str, dict[str, dict[str, Any]]]
+) -> dict[int, str]:
+    """Pair each Origin sheet with the import key holding it. The import's ``Book@N`` suffix is the
+    dataset's own serial, not the sheet's position (a deleted or moved sheet shifts it), so sheets
+    are matched by what they hold: shared column names, then equal row counts, best pair first."""
+    scored = []
+    for i, sheet in enumerate(sheets):
+        for key, mine in keys.items():
+            common = [c for c in sheet["columns"] if c["name"] in mine]
+            same = sum(1 for c in common if mine[c["name"]]["rows"] == c["rows"])
+            held = sum(
+                1
+                for c in common
+                for a, b in zip(
+                    c.get("head") or [], mine[c["name"]].get("head") or [], strict=False
+                )
+                if a is not None and a == b
+            )
+            if common:  # what a sheet HOLDS outweighs its names and row counts
+                scored.append((len(common) + same + 4 * held, -i, key, i))
+    pairs: dict[int, str] = {}
+    for _score, _neg, key, i in sorted(scored, reverse=True):
+        if i not in pairs and key not in pairs.values():
+            pairs[i] = key
+    return pairs
+
+
 def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list[Any]], str]:
     rel, src, oracle = args
     rows: list[list[Any]] = []
@@ -84,63 +122,83 @@ def judge_project(args: tuple[str, str, dict[str, Any]]) -> tuple[str, list[list
     except Exception as exc:  # noqa: BLE001 - an unreadable project is one row, not a crash
         return rel, [], f"import failed: {type(exc).__name__}"
     for book in oracle["books"]:
+        name = book["book"]
+        keys = {k: v for k, v in got.items() if k == name or k.startswith(name + "@")}
+        pairs = match_sheets(book["sheets"], keys)
         for i, sheet in enumerate(book["sheets"]):
-            key = sheet_key(book["book"], i)
-            mine = got.get(key)
-            if mine is None:
+            key = pairs.get(i)
+            label = sheet_key(name, i)
+            if key is None:
                 nonempty = sum(1 for c in sheet["columns"] if c["rows"] > 0)
-                rows.append([rel, key, "", "sheet not read", f"{nonempty} columns with rows"])
+                if nonempty:
+                    rows.append([rel, label, "", "sheet not read", f"{nonempty} columns with rows"])
                 continue
+            mine = keys[key]
+            report = " (report sheet)" if any(c.get("report") for c in mine.values()) else ""
             for col in sheet["columns"]:
                 have = mine.get(col["name"])
                 if have is None:
                     kind = "missing, data" if col["rows"] > 0 else "missing, empty"
-                    rows.append([rel, key, col["name"], kind, col["long_name"]])
+                    kind += report
+                    rows.append([rel, label, col["name"], kind, col["long_name"]])
                     continue
                 want_type = LT_TYPE.get(col["type"], str(col["type"]))
                 if have.get("designation") and have["designation"] != want_type:
-                    rows.append(
-                        [
-                            rel,
-                            key,
-                            col["name"],
-                            "designation",
-                            f"{have['designation']}!={want_type}",
-                        ]
-                    )
+                    detail = f"{have['designation']}!={want_type}"
+                    rows.append([rel, label, col["name"], "designation", detail])
                 if have["rows"] != col["rows"]:
-                    rows.append([rel, key, col["name"], "rows", f"{have['rows']}!={col['rows']}"])
+                    rows.append(
+                        [rel, label, col["name"], "rows" + report, f"{have['rows']}!={col['rows']}"]
+                    )
                 for field in ("long_name", "unit", "comment"):
                     want = str(col[field]).replace("\r\n", "\n")
                     mine_text = have.get(field)
                     if mine_text is None:
                         continue  # the import carries no labels for this sheet at all
                     if want and not mine_text:
-                        rows.append([rel, key, col["name"], "label missing", field])
+                        rows.append(
+                            [rel, label, col["name"], "label missing" + report, f"{field}:{want!r}"]
+                        )
                     elif want != mine_text:
-                        rows.append([rel, key, col["name"], "label different", field])
+                        rows.append(
+                            [
+                                rel,
+                                label,
+                                col["name"],
+                                "label different" + report,
+                                f"{field}:{want!r}!={mine_text!r}",
+                            ]
+                        )
             names = {c["name"] for c in sheet["columns"]}
-            for name in mine:
-                if name not in names:
-                    rows.append([rel, key, name, "extra", ""])
+            for cname in mine:
+                if cname not in names:
+                    rows.append([rel, label, cname, "extra", ""])
+        for key in keys:
+            if key not in pairs.values():
+                rows.append([rel, key, "", "extra sheet", f"{len(keys[key])} columns"])
     return rel, rows, "ok"
 
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--oracle", type=Path, required=True)
+    ap.add_argument(
+        "--oracle", type=Path, required=True, nargs="+", help="oracle dirs; a later one wins"
+    )
     ap.add_argument("--corpus", type=Path, default=corpus_root())
     ap.add_argument("--rows", type=Path)
     ap.add_argument("--only", default="")
     args = ap.parse_args(argv)
-    index = json.loads((args.oracle / "index.json").read_text("utf-8"))
+    index: dict[str, Path] = {}
+    for folder in args.oracle:
+        for rel, key in json.loads((folder / "index.json").read_text("utf-8")).items():
+            index[rel] = folder / f"{key}.json"
     jobs = []
     status: Counter[str] = Counter()
-    for rel, key in sorted(index.items()):
+    for rel, path in sorted(index.items()):
         if args.only not in rel:
             continue
-        data = json.loads((args.oracle / f"{key}.json").read_text("utf-8"))
+        data = json.loads(path.read_text("utf-8"))
         status["oracle " + str(data.get("status"))] += 1
         if data.get("status") == "ok":
             jobs.append((rel, str(args.corpus / rel), data))
