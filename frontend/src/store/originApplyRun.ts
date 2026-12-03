@@ -217,7 +217,7 @@ export function runOriginFigureApply(
   // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
   const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
   if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
-  const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange);
+  const overlay = bookWin.refusal ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange, !statFold);
   if (overlay) {
     const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
     if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");

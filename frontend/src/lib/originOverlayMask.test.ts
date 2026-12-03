@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { buildOverlayDataset } from "./originOverlayFigure";
 import { hasMaskedCells, maskedRows } from "./originOverlayMask";
+import { dropGapRows } from "./api/finitePairs";
+import { selectedFitData } from "./fitselection";
 import { sliceRowSidecars } from "./rowSidecars";
 import type { Dataset, OriginFigure } from "./types";
 
@@ -110,5 +112,17 @@ describe("masked cells on a page", () => {
     );
     // rows 1..5 are kept; B is masked on stored rows 0 and 1, so the kept row 1 (new row 0) is blank
     expect(column(o!, 0)).toEqual([NaN, 12, 13, 14, 15]);
+  });
+
+  it("keeps the masked points out of a fit started on the page (it reads the overlay, not the sheet)", () => {
+    const o = buildOverlayDataset(figure(curves("B", "C")), [book()])!;
+    const page: Dataset = { id: "ov", name: "page", data: o };
+    // the fit request drops every pair with a non-finite coordinate (lib/api/finitePairs)
+    const fit = selectedFitData(page, null, [0], null)!;
+    const sent = dropGapRows(fit.x, fit.y);
+    expect(sent.y).toEqual([12, 13, 14, 15]); // B is masked on rows 0 and 1
+    expect(sent.x).toEqual([-0.1, 0, 0.1, 0.2]);
+    const other = selectedFitData(page, null, [1], null)!;
+    expect(dropGapRows(other.x, other.y).y).toEqual([20, 21, 23, 24, 25]); // C is masked on row 2 only
   });
 });

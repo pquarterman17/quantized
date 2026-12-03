@@ -244,6 +244,8 @@ export function buildOverlayDataset(
   topX?: TopXMap,
   /** F-480: Origin's plot range (0-based, inclusive) of every curve of the layer; rows outside it are blanked. */
   window?: { from: number; to: number },
+  /** F-550: draw no point for a masked cell. Off for a Stat page, which draws its own view of the sheet. */
+  masks = true,
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   const rightRaw = y2Figure
@@ -254,10 +256,11 @@ export function buildOverlayDataset(
   // curve on one block is built (`figureChannelSelection` leaves it out).
   const allBound = [...main.bound, ...right.bound];
   // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || hasMaskedCells(allBound);
+  const masked = masks && hasMaskedCells(allBound);
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
-  const { overlay: stacked, hidden } = hasMaskedCells(allBound) ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
+  const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
   if (Object.keys(hidden).length) stacked.metadata = { ...stacked.metadata, origin_masked_hidden: hidden };
   const out = window ? windowOverlay(stacked, allBound, window) : stacked;
   // Error-bar columns (#778) for BOTH layers; the right layer's indices sit
