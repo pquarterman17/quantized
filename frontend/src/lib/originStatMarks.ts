@@ -12,7 +12,7 @@ import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, t
 import type { OriginFigure } from "./originFigureTypes";
 import type { Dataset } from "./types";
 
-type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets">;
+type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets" | "legend_pos">;
 
 interface Cols {
   meta: Record<string, unknown>;
@@ -50,7 +50,9 @@ function legendBind(fig: MarksFig, ds: Dataset, c: Cols, labels: string[] | unde
     return i - start;
   });
   const whole = levels.length % labels.length === 0 && levels.every((l, i) => l === i % labels.length);
-  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels }, labels) : undefined;
+  // Origin's place for the legend rides only where the importer proved the box axis the position is measured on
+  const at = fig.stat_boxes_at_k && fig.legend_pos ? { at: fig.legend_pos } : {};
+  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels, ...at }, labels) : undefined;
 }
 
 /** The sheet's X column drawn as one of the page's boxes (Origin plots column A of a sheet as the first box; the Y list cannot hold it):

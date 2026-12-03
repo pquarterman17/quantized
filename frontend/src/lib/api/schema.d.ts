@@ -13298,6 +13298,16 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * LegendAt
+         * @description Origin's place for the legend: the box's top-left, data units on the box axis.
+         */
+        LegendAt: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** LevelCrossingRequest */
         LevelCrossingRequest: {
             /**
@@ -18549,8 +18559,11 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: string[] | null;
+            legend_at?: components["schemas"]["LegendAt"] | null;
             /** Legend Loc */
-            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside") | null;
+            /** Legend Rows */
+            legend_rows?: (1 | 2) | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
             /** Page Brackets */
             page_brackets?: components["schemas"]["PageBracket"][] | null;

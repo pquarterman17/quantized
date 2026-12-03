@@ -57,6 +57,8 @@ from quantized.routes.export_statplots_facet import StatplotFacet
 from quantized.routes.export_statplots_inset import StatInsetFields
 from quantized.routes.export_statplots_marks import (
     ComparisonMarks,
+    LegendAt,
+    LegendLoc,
     PageBracket,
     PageStar,
     page_marks_of,
@@ -160,7 +162,9 @@ class StatplotFigureRequest(StatInsetFields):
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
     page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
     x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
-    legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
+    legend_loc: LegendLoc | None = None
+    legend_at: LegendAt | None = None
+    legend_rows: Literal[1, 2] | None = None
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
     # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
     connect_breaks: list[bool] | None = None
@@ -310,7 +314,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
                 page_marks=page_marks_of(
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
-                    req.page_brackets,
+                    req.page_brackets, req.legend_at, req.legend_rows,
                 ),
                 x_positions=req.x_positions,
             )

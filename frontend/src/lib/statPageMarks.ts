@@ -48,6 +48,8 @@ export interface LegendBind {
   /** The columns the page plotted, by short name, and each one's entry index into `legendLabels`. */
   cols: string[];
   levels: number[];
+  /** Origin's place for the legend: the box's top-left, data units on the box axis (only with the proven axis range). */
+  at?: { x: number; y: number };
 }
 
 export interface XBox {
@@ -97,7 +99,10 @@ export function cleanLegendBind(v: unknown, labels: readonly string[] | undefine
   const { ds, cols, levels } = o;
   if (!labels || typeof ds !== "string" || ds === "" || ds.length > 200) return undefined;
   if (!areNames(cols) || !Array.isArray(levels) || levels.length !== cols.length) return undefined;
-  return levels.every((l) => Number.isInteger(l) && l >= 0 && l < labels.length) ? { ds, cols, levels: levels as number[] } : undefined;
+  if (!levels.every((l) => Number.isInteger(l) && l >= 0 && l < labels.length)) return undefined;
+  const at = (typeof o.at === "object" && o.at !== null ? o.at : {}) as Record<string, unknown>;
+  const place = typeof at.x === "number" && typeof at.y === "number" && Number.isFinite(at.x) && Number.isFinite(at.y) ? { at: { x: at.x, y: at.y } } : {};
+  return { ds, cols, levels: levels as number[], ...place };
 }
 
 /** A saved X-column box binding, else undefined. */

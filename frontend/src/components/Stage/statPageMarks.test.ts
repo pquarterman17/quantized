@@ -26,7 +26,7 @@ function dataset(comments: Record<string, string> = COM): DataStruct {
 const axes = (chans: number[], n: Record<number, number> = {}) =>
   ({ flat: { slots: chans.map((c) => ({ key: `ch:${c}`, n: n[c] ?? 5, label: String(c), group: 0 })) } }) as unknown as LevelAxes;
 const box = (count: number, extra: object = {}) =>
-  ({ mode: "box", boxes: Array.from({ length: count }, (_, i) => ({ label: `c${i}` })), valueLabel: "v", groupLabel: "channel", ...extra }) as unknown as StatDrawData;
+  ({ mode: "box", boxes: Array.from({ length: count }, (_, i) => ({ label: `c${i}`, n: 5, whislo: 0, q1: 1, med: 2, q3: 3, whishi: 4, mean: 2, fliers: [] })), valueLabel: "v", groupLabel: "channel", ...extra }) as unknown as StatDrawData;
 type Marked = StatDrawData & { pageMarks?: { legend: { label: string; level: number }[] | null; legendNote?: string | null; stars: unknown[]; note: string | null; slots: number }; comparisons?: unknown };
 const run = (chans: number[], live: object = { ...RULE, stars: STARS }, d = dataset(), n: Record<number, number> = {}, id = "d1") =>
   withLiveText(box(chans.filter((c) => (n[c] ?? 5) > 0).length), d, axes(chans, n), live, id) as Marked;

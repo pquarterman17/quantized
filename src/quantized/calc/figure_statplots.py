@@ -45,7 +45,11 @@ from quantized.calc.figure_stat_marks import (
     resolve_marks,
     scatter_points,
 )
-from quantized.calc.figure_stat_page_marks import draw_page_marks, hide_out_of_range_brackets
+from quantized.calc.figure_stat_page_marks import (
+    draw_page_marks,
+    hide_out_of_range_brackets,
+    outside_legend_pad,
+)
 from quantized.calc.figure_stat_positions import positions_or_slots
 from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
@@ -273,7 +277,11 @@ def render_statplot_figure(
             draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
         layout_rect = add_caveat(fig, caveat)
         if title:
-            ax.set_title(title)
+            pad = outside_legend_pad(page_marks)  # a legend outside the plot takes the title's row
+            if pad is None:
+                ax.set_title(title)
+            else:
+                ax.set_title(title, pad=pad)
         if x_label or label_hint(ax):  # a thinned category axis says so in its title
             (outer or ax).set_xlabel(hinted_label(ax, x_label))
         if y_label:

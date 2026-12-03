@@ -13344,6 +13344,25 @@
         "title": "LdaRequest",
         "type": "object"
       },
+      "LegendAt": {
+        "description": "Origin's place for the legend: the box's top-left, data units on the box axis.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "LegendAt",
+        "type": "object"
+      },
       "LevelCrossingRequest": {
         "properties": {
           "direction": {
@@ -26955,6 +26974,16 @@
             ],
             "title": "Labels"
           },
+          "legend_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegendAt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "legend_loc": {
             "anyOf": [
               {
@@ -26962,7 +26991,9 @@
                   "upper left",
                   "upper right",
                   "lower left",
-                  "lower right"
+                  "lower right",
+                  "at",
+                  "outside"
                 ],
                 "type": "string"
               },
@@ -26971,6 +27002,21 @@
               }
             ],
             "title": "Legend Loc"
+          },
+          "legend_rows": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Rows"
           },
           "marginal": {
             "anyOf": [
