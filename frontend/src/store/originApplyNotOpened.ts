@@ -18,8 +18,8 @@ export function originNotOpenedMessage(entry: OriginFigureEntry, all: OriginFigu
   const why = left > 0
     ? `${left} curve${plural(left)} of its ${layers} layer${plural(layers)} ${left === 1 ? "has" : "have"} no proven data sheet`
     : `its data sheet${entry.figure.source_hint ? ` ("${entry.figure.source_hint}")` : ""} is not among the imported books`;
-  return `${figureLabel(entry)} was not opened: ${why}, so it cannot be drawn. The plot on screen is still the one before, `
-    + `not this page. Recover… on its Library row says why for each curve${picture ? `, and ▣ shows Origin's saved picture of it` : ""}.`;
+  return `${figureLabel(entry)} was not opened: ${why}. The plot on screen is the one before, not this page. `
+    + `Recover… on its Library row says why for each curve${picture ? "; ▣ shows Origin's saved picture" : ""}.`;
 }
 
 /** Report the refused open in the status line and a danger toast. Never mutates the plot. */

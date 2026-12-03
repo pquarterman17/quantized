@@ -44,7 +44,7 @@ describe("the message", () => {
     const m = originNotOpenedMessage(page[0], page);
     expect(m).toContain("Graph47 was not opened");
     expect(m).toContain("18 curves of its 2 layers have no proven data sheet");
-    expect(m).toContain("still the one before");
+    expect(m).toContain("is the one before, not this page");
     expect(m).toContain("Recover…");
     expect(m).not.toContain("▣"); // no saved picture, so none is promised
   });
