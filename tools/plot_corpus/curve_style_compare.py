@@ -17,7 +17,9 @@ oracle read. Output is a table and counts: nothing derived from the corpus is co
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import struct
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -51,11 +53,15 @@ FIELDS = (
     "symbol_transparency",
     "marker_fill",
     "marker_edge",
+    "y_offset",
+    "connect",
 )
 # Origin's PlotLineStyle onto the app's line styles, from the decoder's own table (0: solid).
 DASH_NAMES = {0: "solid", **DASH_STYLE}
 INTERIOR_NAMES = {str(k): v for k, v in INTERIOR_FILL.items()}
 EXTRA_FIELDS = frozenset({"marker_edge"})
+OFFSET_KEY = "/Page/Layers/All/Groups/All/Offset/Y"
+SPLINE_BYTE = 9  # Origin's cubic Spline connect, ``get %C -l`` (F-451)
 SYM_KEY = "/Page/Layers/All/Curves/All/Symbol/Interior"
 TYPE_NAMES = {200: "line", 201: "scatter", 202: "line_symbol"}
 
@@ -106,7 +112,16 @@ def edge_color(plot: dict[str, Any]) -> str | None:
     return edge if edge is not None and edge != line else None
 
 
-def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
+def offset_list(plot: dict[str, Any]) -> tuple[float, ...] | None:
+    """The group's Y-offset list of a plot (f64 per plot of the group), or ``None``."""
+    raw = plot.get("tree", {}).get(OFFSET_KEY)
+    if not raw:
+        return None
+    blob = base64.b64decode(raw)
+    return struct.unpack(f"<{len(blob) // 8}d", blob[: len(blob) // 8 * 8])
+
+
+def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, Any]:
     ptype = plot["plot_type"]
     tree = plot.get("tree", {})
     shown = symbols_shown(plot)
@@ -139,6 +154,11 @@ def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
     out["symbol_transparency"] = round(1 - pct / 100.0, 3) if shown and pct else None
     out["marker_fill"] = INTERIOR_NAMES.get(str(tree.get(SYM_KEY))) if shown else None
     out["marker_edge"] = edge_color(plot)
+    # the plot's own Y offset: its entry of the group's list (0 where the list is shorter or the
+    # plot is in no group), in data units
+    offs = offset_list(plot)
+    out["y_offset"] = float(offs[rank]) if offs and rank is not None and rank < len(offs) else 0.0
+    out["connect"] = "spline" if int(plot.get("get_connect") or 0) == SPLINE_BYTE else "other"
     return out
 
 
@@ -149,6 +169,9 @@ def verdict(field: str, got: Any, want: Any) -> str:
         return "origin n/a"
     if got is None:
         return "not decoded"
+    if field == "y_offset":
+        tol = 1e-9 * max(1.0, abs(float(want)))
+        return "equal" if abs(float(got) - float(want)) <= tol else "different"
     if isinstance(want, (int, float)) and isinstance(got, (int, float)):
         return "equal" if abs(float(got) - float(want)) <= 0.011 else "different"
     return "equal" if str(got).lower() == str(want).lower() else "different"
@@ -186,6 +209,10 @@ def compare_file(
     for page in row["pages"]:
         for layer in page["layers"]:
             layer_figs = figs.get((page["name"], layer["index"] + 1), [])
+            ranks: dict[int, int] = {}
+            for pl in layer["plots"]:
+                if pl["group"]:
+                    ranks[pl["index"]] = len(ranks)
             by_y: dict[str, list[dict[str, Any]]] = defaultdict(list)
             for plot in layer["plots"]:
                 ref = parse_ref(plot.get("ref", ""))
@@ -212,7 +239,7 @@ def compare_file(
                     ] += 1
                     continue
                 curve = cands[0]
-                want = origin_values(plot)
+                want = origin_values(plot, ranks.get(plot["index"]))
                 got = {
                     "plot_type": curve.get("style"),
                     "symbol": curve.get("symbol"),
@@ -223,6 +250,12 @@ def compare_file(
                     "symbol_transparency": curve.get("markerAlpha"),
                     "marker_fill": curve.get("markerFill"),
                     "marker_edge": curve.get("markerEdge"),
+                    # a decoded curve states no offset when it is 0; "not decoded" is a curve
+                    # that carries no style record at all
+                    "y_offset": curve.get("yOffset", 0.0 if curve.get("style") else None),
+                    "connect": ("spline" if curve.get("connect") == "spline" else "other")
+                    if curve.get("style")
+                    else None,
                 }
                 case = {
                     "page": page["name"],

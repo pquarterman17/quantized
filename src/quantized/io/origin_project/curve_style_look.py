@@ -39,6 +39,8 @@ _ALPHA_OFF = 313
 _LINE_PLOT_BYTES = frozenset({0xC8, 0xCA})  # plot:=200 line, plot:=202 line + symbol
 _STYLE_BYTE_OFF = 76
 _TERM_OFF = 310
+_CONNECT_OFF = 17
+SPLINE_CONNECT = 9
 
 # Origin's ``PlotLineStyle`` onto the app's three line styles. Dash and short dash are dashed, dot
 # and short dot dotted; the three dash-dot patterns are broken lines the app has no pattern for, so
@@ -69,6 +71,17 @@ def line_style(record: bytes) -> str | None:
     return DASH_STYLE.get(record[_DASH_OFF])
 
 
+def is_spline(record: bytes) -> bool:
+    """A line plot whose connect byte (17, ``get %C -l``) is 9, Origin's cubic ``Spline``: it
+    draws the natural cubic spline through the points (F-451). 7, 8, 10 and 15 are other smooth
+    connects (a Bezier-like one, a B-spline that misses the points, ...): not read."""
+    return (
+        len(record) > _STYLE_BYTE_OFF
+        and record[_STYLE_BYTE_OFF] in _LINE_PLOT_BYTES
+        and record[_CONNECT_OFF] == SPLINE_CONNECT
+    )
+
+
 def marker_fill(record: bytes) -> str | None:
     """``"solid"`` or ``"hollow"`` from the symbol interior byte; ``None`` for any other value."""
     if len(record) <= _INTERIOR_OFF:
@@ -88,10 +101,13 @@ def marker_alpha(record: bytes) -> float | None:
 
 def look_fields(record: bytes, *, symbols: bool, line: bool) -> dict[str, str | float]:
     """The look keys of one record: ``lineStyle`` (an explicit ``"solid"`` too) for a plot that
-    draws a line (``line``); ``markerFill`` and ``markerAlpha`` for one that draws symbols."""
+    draws a line (``line``), and ``connect: "spline"`` for a cubic-spline one; ``markerFill`` and
+    ``markerAlpha`` for one that draws symbols."""
     out: dict[str, str | float] = {}
     if line and (dash := line_style(record)):
         out["lineStyle"] = dash
+    if line and is_spline(record):
+        out["connect"] = "spline"
     if symbols:
         if fill := marker_fill(record):
             out["markerFill"] = fill
