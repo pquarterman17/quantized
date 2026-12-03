@@ -15,11 +15,12 @@
 import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
+import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
 export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
 import type { StatPicks } from "./plotviewSanitize";
-import { figureBarState } from "./originBarState";
+import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
@@ -166,6 +167,7 @@ export function figureStatState(
   if (!ds || curves.length === 0 || curves.some((c) => c.plotType !== mode)) return {};
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const letters = Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(String) : [];
+  if (figure.bar_categories) return categoryBarState(figure, ds); // the joined dataset only (originCategoryJoin)
   if (figure.bar_layout && mode === "column") return figureBarState(figure, curves, meta, letters, ds);
   if (mode === "marginal") {
     return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure) : {};
@@ -350,7 +352,7 @@ export function figureChannelSelection(
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
     if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
-    const st = withMarkerColumns(originCurveSeriesStyle(curve), curve, letters);
+    const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
     if (!defaultX && requestedX >= 0) xKey = requestedX; // plot against a non-default x channel
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);

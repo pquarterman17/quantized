@@ -11947,6 +11947,8 @@ export interface components {
              * @description Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' ×10^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.
              */
             log_offsets?: number[] | null;
+            /** @description An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before. */
+            origin_page?: components["schemas"]["OriginFigureSpec"] | null;
             /** Overrides */
             overrides?: {
                 [key: string]: unknown;
@@ -14781,6 +14783,25 @@ export interface components {
         OriginComRequest: {
             /** Datasets */
             datasets: components["schemas"]["ConsolidatedItem"][];
+        };
+        /**
+         * OriginFigureSpec
+         * @description An Origin page exported whole: its true width in inches and its decoded text sizes.
+         */
+        OriginFigureSpec: {
+            /** Frame */
+            frame?: number[] | null;
+            /**
+             * Ref Frac
+             * @default 1
+             */
+            ref_frac?: number;
+            /** Ref Width In */
+            ref_width_in: number;
+            /** Text */
+            text?: {
+                [key: string]: number;
+            } | null;
         };
         /**
          * OriginGraphSpec

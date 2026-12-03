@@ -79,7 +79,8 @@ def _tuck(
     axis: Any, frame: Bbox, others: Sequence[Bbox], page: Bbox, k: int, gap: float, renderer: Any
 ) -> None:
     """Move a bottom or left title towards its tick labels (its pad, never past them) when it
-    touches what stands behind it: another panel's frame or ticks, or the page edge."""
+    touches what stands behind it: another panel's frame or ticks, or the page edge. One that is
+    still over with no pad left is drawn smaller."""
     if axis.get_label_position() not in ("bottom", "left"):
         return
     axis.get_tightbbox(renderer)  # places the title at its present size
@@ -95,8 +96,15 @@ def _tuck(
     if frame.min[out] >= page.min[out] - 1:
         behind.append(page.min[out])
     need = max(behind, default=box.min[out]) - box.min[out]
-    if need > 0:
-        axis.labelpad = max(0.0, float(axis.labelpad) - need * 72.0 / axis.figure.dpi)
+    if need <= 0:
+        return
+    pad = float(axis.labelpad)
+    axis.labelpad = max(0.0, pad - need * 72.0 / axis.figure.dpi)
+    left = need - pad * axis.figure.dpi / 72.0
+    thick = box.max[out] - box.min[out]
+    if left > 0 and thick > 0:  # at its tick labels and still over: smaller, never cut
+        size = float(axis.label.get_fontsize())
+        axis.label.set_fontsize(size * max(MIN_SCALE, (thick - left) / thick))
 
 
 def fit_titles(fig: Any, axes: Sequence[Any]) -> None:
@@ -144,6 +152,11 @@ def fit_legends(fig: Any) -> None:
         starts_inside = frame.x0 - 1 <= box.x0 < frame.x1 and frame.y0 < box.y1 <= frame.y1 + 1
         if not starts_inside:
             continue
+        room = frame.width - 2 * gap
+        if box.width > room > 0:  # wider than its frame: smaller letters, not over the axis
+            for text in legend.get_texts():
+                text.set_fontsize(float(text.get_fontsize()) * max(MIN_SCALE, room / box.width))
+            box = legend.get_window_extent(renderer)
         left = max(min(0.0, frame.x1 - gap - box.x1), min(0.0, frame.x0 - box.x0))
         up = min(max(0.0, frame.y0 + gap - box.y0), max(0.0, frame.y1 - box.y1))
         if left or up:

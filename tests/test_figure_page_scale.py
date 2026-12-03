@@ -292,9 +292,10 @@ def test_the_tick_labels_shrink_with_the_titles_where_two_panels_collide() -> No
     svg = _page([left, right])
     f = 6.0 / TRUE_IN
     title = _font_size(svg, "Temperature (K)")
-    ticks = {float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>(?:0|2|4|6|8|10)<", svg)}
+    ticks = {float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>[0-9.]+<", svg)}
     assert title < 24 * f * 0.95  # the page's band scale is at work
-    assert ticks and max(ticks) == pytest.approx(title, rel=0.02)  # the ticks follow it
+    assert ticks and max(ticks) < 24 * f * 0.95  # at work on the ticks too, not only the title
+    assert title <= max(ticks) * 1.02  # a title may be fitted further, to clear the panel behind it
 
 
 def test_a_title_that_touches_the_panel_behind_it_moves_towards_its_ticks() -> None:
@@ -387,3 +388,35 @@ def test_a_page_label_and_a_note_keep_their_own_size_and_colour() -> None:
     )
     assert re.search(r"fill: #ff0000[^>]*>Delay<", svg)
     assert not re.search(r"fill: #ff0000[^>]*>plain<", svg)  # a junk colour is never passed on
+
+
+def test_an_imported_arrow_keeps_its_head_in_proportion_and_the_users_own_stays() -> None:
+    arrow = {"kind": "arrow", "x1": 0, "y1": 0, "x2": 1, "y2": 1, "width": 2}
+    out = fps.panel_overrides({"shapes": [{**arrow, "origin_pt": True}, dict(arrow)]}, {}, 0.25)
+    assert out["shapes"][0]["width"] == 0.5 and out["shapes"][0]["head_pt"] == 3.0  # 12 pt x 0.25
+    assert out["shapes"][1] == arrow
+
+
+def test_the_distances_of_titles_and_tick_labels_scale_with_the_page() -> None:
+    st = figure_style("default")
+    scaled, _ = fps.scaled_style(st, {"x_title": st.font_size * 5}, 1.0)
+    at_true, small = fps.page_rc(st, scaled, 1.0), fps.page_rc(st, scaled, 0.5)
+    assert "axes.labelpad" not in at_true  # the true size keeps the preset's, whatever the letters
+    assert small["axes.labelpad"] == pytest.approx(2.0)
+    assert small["ytick.major.pad"] == pytest.approx(1.75)
+    assert fps.page_rc(st, st) == {}
+
+
+def test_a_title_that_cannot_reach_the_page_is_drawn_smaller() -> None:
+    fig = figure.Figure(figsize=(6, 4))
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes((0.1, 0.2, 0.8, 0.7))  # 43 pt to the left of the frame
+    ax.plot([0, 1], [0, 1])
+    ax.tick_params(labelsize=10)
+    ax.set_ylabel("CDF", fontsize=26, labelpad=8)
+    renderer = fig.canvas.get_renderer()
+    fpf.fit_titles(fig, [ax])
+    fig.canvas.draw()
+    assert ax.yaxis.labelpad == 0
+    assert 26 * fpf.MIN_SCALE <= ax.yaxis.label.get_fontsize() < 26
+    assert ax.yaxis.label.get_window_extent(renderer).x0 >= -1.5

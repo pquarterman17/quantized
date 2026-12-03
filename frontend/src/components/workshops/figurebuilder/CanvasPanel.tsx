@@ -14,6 +14,7 @@ import type { FigureOverrides } from "../../../lib/figureOverrides";
 import { defaultPageSetup } from "../../../lib/pageGeometry";
 import { convertPageUnit } from "../../../lib/pageSizeFields";
 import { PAGE_UNITS, type PageSetup, type PageUnit } from "../../../lib/pagesetup";
+import type { OriginPageInfo } from "../../../lib/seriesStyleTypes";
 import { Select } from "../../primitives";
 import Num from "./PropertyNumberField";
 
@@ -21,6 +22,7 @@ export default function CanvasPanel({
   overrides,
   patch,
   pageSetup,
+  originPage = null,
   setPageSetup,
 }: {
   overrides: FigureOverrides;
@@ -28,12 +30,19 @@ export default function CanvasPanel({
   /** The previewed figure's page (null = the preset's size); absent hides
    *  the page-size fields (a caller with no page to edit). */
   pageSetup?: PageSetup | null;
+  /** The Origin page the EDITED figure came from: its true size is the default (F-530). */
+  originPage?: OriginPageInfo | null;
   setPageSetup?: (next: PageSetup) => void;
 }) {
-  const ps = pageSetup ?? null;
+  const origin = originPage;
+  const own = pageSetup ?? null;
+  const ps = own ?? (origin ? { ...defaultPageSetup(), width: origin.w, height: origin.h, aspectDerived: true } : null);
   const setSide = (side: "width" | "height", value: number | undefined) => {
     if (!setPageSetup || value === undefined || !(value > 0)) return;
-    setPageSetup({ ...(ps ?? defaultPageSetup()), [side]: value, aspectDerived: false });
+    // Origin's own page: one side typed keeps Origin's shape
+    const shape = origin && !own ? (side === "width" ? origin.h / origin.w : origin.w / origin.h) : null;
+    const other = side === "width" ? "height" : "width";
+    setPageSetup({ ...(ps ?? defaultPageSetup()), [side]: value, ...(shape ? { [other]: value * shape } : {}), aspectDerived: false });
   };
   return (
     <>
@@ -50,7 +59,7 @@ export default function CanvasPanel({
               onChange={(event) => setPageSetup(convertPageUnit(ps ?? defaultPageSetup(), event.target.value as PageUnit))}
             />
           </span>
-          {!ps && <div className="qzk-helptext" style={{ width: "100%" }}>No page set: the style preset's size.</div>}
+          {!own && <div className="qzk-helptext" style={{ width: "100%" }}>{origin ? "No page set: Origin's own page size (type a width and the height follows)." : "No page set: the style preset's size."}</div>}
         </>
       )}
       <span className="qzk-field-lbl" style={{ width: "100%" }}>axes box margins (figure fraction)</span>
