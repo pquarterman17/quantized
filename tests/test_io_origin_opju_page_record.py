@@ -90,13 +90,12 @@ def test_a_zero_side_reads_no_size(wh: tuple[int, int]) -> None:
     assert opju_page_size_record(_short("Graph5", *wh), 0) is None
 
 
-def test_a_frame_outside_the_page_reads_no_size() -> None:
+def test_a_frame_outside_the_page_no_longer_refuses_the_size() -> None:
+    """A layer may stand partly or wholly off its page (F-370), so the frames are no gate; what
+    keeps a workbook's screen pair out is that the size is read for a graph page only (F-371)."""
     b = _short("Graph5", 6432, 4923)
-    assert opju_page_size_record(b, 0, [(100, 100, 6432, 4923)]) is not None
-    assert opju_page_size_record(b, 0, [(100, 100, 6433, 4923)]) is None
-    assert opju_page_size_record(b, 0, [(100, 100, 6000, 4924)]) is None
-    assert page_dims(b, 0, (100, 100, 6000, 4000)) == (6432, 4923)
-    assert page_dims(b, 0, (100, 100, 7000, 4000)) is None
+    assert opju_page_size_record(b, 0) == {"width": 6432, "height": 4923}
+    assert page_dims(b, 0) == (6432, 4923)
 
 
 def test_assign_page_sizes_pops_the_page_index_and_fails_closed() -> None:
@@ -108,7 +107,7 @@ def test_assign_page_sizes_pops_the_page_index_and_fails_closed() -> None:
     ]
     assign_page_sizes(figs, b, [0, len(_short("Graph5", 6432, 4923))])
     assert figs[0]["page"] == {"width": 6432, "height": 4923}
-    assert figs[1]["page"] is None  # the frame is wider than that page
+    assert figs[1]["page"] == {"width": 5000, "height": 4000}  # a wider frame: a layer off the page
     assert figs[2]["page"] is None
     assert all("_page_idx" not in f for f in figs)
 

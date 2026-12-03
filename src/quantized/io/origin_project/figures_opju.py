@@ -349,7 +349,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         name, layer = lp.name_layer(anchor, page_idx)
         # Layer frame quad (12 00 20 22 marker; figure_geometry) -- with
         # the page size this places every panel of a multi-panel page.
-        frame = opju_layer_frame(b, anchor, window_end)
+        size = page_dims(b, page_starts[page_idx]) if is_graph_page else None
+        frame = opju_layer_frame(b, anchor, window_end, size)
         spec = _parse_specimen_record(b, p)
         type_byte: int | None
         real_y_log: bool | None = None
@@ -402,7 +403,6 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
         # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
-        size = page_dims(b, page_starts[page_idx], frame) if page_idx >= 0 else None
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         if legacy:
@@ -465,6 +465,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 "x_step": x_step,
                 "y_step": y_step,
                 "_page_idx": page_idx,
+                "_graph_page": is_graph_page,
                 "curves": curves,  # + a heatmap / contour / ternary plot (opju_map_plots):
                 **layer_map(
                     b,

@@ -225,7 +225,7 @@ def _build_layer(
     # legend box) interpolate in log10 space on log axes (annotation_marks).
     x_log = _log_heuristic(x_from, x_to)  # no isolated X flag found in .opj
     y_log_final = y_log if y_log is not None else _log_heuristic(y_from, y_to)
-    frame = opj_layer_frame(layer_payload)
+    frame = opj_layer_frame(layer_payload, page)
     n_curves = 0
     all_texts: list[str] = []  # every recognized text run -- feeds legend_ns/n_curves as before
     bucket_texts: dict[str, list[str]] = {
