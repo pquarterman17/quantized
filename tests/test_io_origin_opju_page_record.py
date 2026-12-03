@@ -33,82 +33,115 @@ from test_io_origin_opju_text_position import AXES, FRAME, GEOM, _obj
 PAGE = (6000, 4500)
 
 
-def _payload(w: int, h: int, n: int = 12) -> bytes:
-    return struct.pack("<4H", 74, 74, 16, 140) + struct.pack("<2H", w, h) + b"\x00" * (n - 12)
+def pack(raw: bytes) -> bytes:
+    """``raw`` as Origin packs it (``opju_blocks``): runs of three or more, literals in between."""
+    out, lit, i = bytearray(), bytearray(), 0
+
+    def flush() -> None:
+        for k in range(0, len(lit), 0x7F):
+            part = lit[k : k + 0x7F]
+            out.append(len(part))
+            out.extend(part)
+        lit.clear()
+
+    while i < len(raw):
+        n = 1
+        while i + n < len(raw) and raw[i + n] == raw[i] and n < 66:
+            n += 1
+        if n < 3:
+            lit.append(raw[i])
+            i += 1
+            continue
+        flush()
+        out.extend((0x80 | (n - 3),) if raw[i] == 0 else (0xC0 | (n - 3), raw[i]))
+        i += n
+    flush()
+    return bytes(out)
 
 
-def _short(
-    name: str, w: int, h: int, *, tag: int = 0x90, n: int = 12, idv: bytes = b"\x7a"
+def header(
+    name: str, w: int, h: int, *, kind: int = 0x10, x: int = 74, y: int = 74, pad: bool = False
 ) -> bytes:
-    head = b"\x0a\x80" + idv + bytes([len(name) + 2, 0, 0]) + name.encode()
-    return head + bytes([tag, n]) + _payload(w, h, n) + b"\x84\x07" + b"\x00" * 20
+    """A packed window header: name at 2, ``x`` / ``y`` at 27, the size at 35, the kind at 50."""
+    raw = bytearray(195)
+    raw[2 : 2 + min(len(name.encode()), 24)] = name.encode()[:24]
+    struct.pack_into("<6H", raw, 27, x, y, 16, 140, w, h)
+    struct.pack_into("<2H", raw, 46, 19, 19)
+    raw[50] = kind
+    raw[60:70] = b"TEMPLATE_1"
+    tokens = pack(bytes(raw))
+    n = len(tokens)
+    varint = bytes([n]) if n < 0x80 else bytes([n & 0x7F | 0x80, n >> 7])
+    return b"\x0a" + (b"\x00" if pad else b"") + b"\x80" + varint + tokens
 
 
-def _long(name: str, w: int, h: int) -> bytes:
-    cut = name.encode()[:24]
-    head = b"\x0a\x80\x95\x01\x27\x00\x00" + cut + b"\x00"
-    return head + _payload(w, h) + b"\x84\x07" + b"\x00" * 20
-
-
-@pytest.mark.parametrize("tag", [0x8A, 0x90, 0x9F])
-@pytest.mark.parametrize("n", [0x0C, 0x0F])
-def test_the_size_is_the_pair_at_payload_offset_8(tag: int, n: int) -> None:
-    got = opju_page_size_record(_short("Graph5", 6432, 4923, tag=tag, n=n), 0)
-    assert got == {"width": 6432, "height": 4923}
-
-
-def test_a_two_byte_id_and_a_leading_zero_are_skipped() -> None:
-    assert opju_page_size_record(_short("Graph5", 100, 50, idv=b"\x82\x01"), 0) == {
-        "width": 100,
-        "height": 50,
-    }
-    b = b"\x0a\x00" + _short("Graph5", 100, 50)[1:]
-    assert opju_page_size_record(b, 0) == {"width": 100, "height": 50}
-
-
-def test_a_name_over_24_bytes_is_cut_and_the_payload_has_no_tag() -> None:
-    got = opju_page_size_record(_long("Modulation_TCR_Graph_Template_x", 3307, 2008), 0)
-    assert got == {"width": 3307, "height": 2008}
-
-
+@pytest.mark.parametrize("pad", [False, True])
 @pytest.mark.parametrize(
-    "mutate",
-    [
-        lambda b: b[:5] + b"\x01" + b[6:],  # the two zero bytes after the length are not zero
-        lambda b: b.replace(b"\x90\x0c", b"\x70\x0c"),  # a tag byte below 0x80
-        lambda b: b.replace(b"\x90\x0c", b"\x90\x0b"),  # a length byte this does not read
-        lambda b: b[:4],  # truncated
-        lambda b: b"\x0b" + b[1:],  # not a page header
-    ],
+    "name",
+    ["G", "Graph5", "fig_XGboost_tuning_LOCO", "Modulation_TCR_Graph_Template_x", "Graph111"],
 )
-def test_an_unrecognised_header_reads_no_size(mutate: Any) -> None:
-    assert opju_page_size_record(mutate(_short("Graph5", 6432, 4923)), 0) is None
+@pytest.mark.parametrize(
+    ("x", "y"),  # zero and repeated bytes move every token
+    [(74, 74), (0, 0), (74, 0), (0x0101, 0x0101), (65000, 3)],
+)
+def test_the_size_is_the_windows_own_pair_however_the_header_packs(
+    name: str, x: int, y: int, pad: bool
+) -> None:
+    for w, h in [(6432, 4923), (0x2020, 0x2020), (6846, 0x1300), (257, 65535)]:
+        b = b"\xff" * 7 + header(name, w, h, x=x, y=y, pad=pad) + b"\xff" * 9
+        assert opju_page_size_record(b, 7) == {"width": w, "height": h}
+        assert page_dims(b, 7) == (w, h)
+
+
+def test_a_stream_of_128_bytes_or_more_has_a_two_byte_length() -> None:
+    raw = bytearray(header("Graph5", 6432, 4923))
+    assert raw[2] < 0x80
+    long = bytearray(199)
+    long[2:8] = b"Graph5"
+    struct.pack_into("<2H", long, 35, 6432, 4923)
+    long[60:190] = bytes(1 + i % 200 for i in range(130))
+    tokens = pack(bytes(long))
+    assert len(tokens) >= 0x80
+    b = b"\x0a\x80" + bytes([len(tokens) & 0x7F | 0x80, 1]) + tokens
+    assert opju_page_size_record(b, 0) == {"width": 6432, "height": 4923}
+
+
+def test_a_header_that_does_not_expand_exactly_reads_no_size() -> None:
+    good = header("Graph5", 6432, 4923)
+    assert opju_page_size_record(good, 0) is not None
+    for bad in (
+        good[:30],  # truncated
+        b"\x0b" + good[1:],  # not a window header
+        good[:1] + b"\x81" + good[2:],  # no block lead
+        good[:2] + bytes([good[2] - 1]) + good[3:],  # one token short: expands, but to less
+        good[:2] + bytes([20]) + good[3:],  # the stream ends inside a literal
+        good[:3] + b"\x00" + good[4:],  # a zero literal count is no token
+        b"",
+        b"\x0a\x80",
+    ):
+        assert opju_page_size_record(bad, 0) is None
+    named = bytearray(195)  # a name field with no NUL in it is no name
+    named[2:27] = b"n" * 25
+    struct.pack_into("<2H", named, 35, 6432, 4923)
+    tokens = pack(bytes(named))
+    assert opju_page_size_record(b"\x0a\x80" + bytes([len(tokens)]) + tokens, 0) is None
 
 
 @pytest.mark.parametrize("wh", [(0, 4923), (6432, 0)])
 def test_a_zero_side_reads_no_size(wh: tuple[int, int]) -> None:
-    assert opju_page_size_record(_short("Graph5", *wh), 0) is None
-
-
-def test_a_frame_outside_the_page_reads_no_size() -> None:
-    b = _short("Graph5", 6432, 4923)
-    assert opju_page_size_record(b, 0, [(100, 100, 6432, 4923)]) is not None
-    assert opju_page_size_record(b, 0, [(100, 100, 6433, 4923)]) is None
-    assert opju_page_size_record(b, 0, [(100, 100, 6000, 4924)]) is None
-    assert page_dims(b, 0, (100, 100, 6000, 4000)) == (6432, 4923)
-    assert page_dims(b, 0, (100, 100, 7000, 4000)) is None
+    assert opju_page_size_record(header("Graph5", *wh), 0) is None
 
 
 def test_assign_page_sizes_pops_the_page_index_and_fails_closed() -> None:
-    b = _short("Graph5", 6432, 4923) + _short("G2", 5000, 4000)
+    b = header("Graph5", 6432, 4923) + header("G2", 5000, 4000)
     figs: list[dict[str, Any]] = [
         {"_page_idx": 0, "frame": {"left": 1, "top": 1, "right": 6000, "bottom": 4000}},
         {"_page_idx": 1, "frame": {"left": 1, "top": 1, "right": 6000, "bottom": 4000}},
         {"_page_idx": -1, "frame": None},
     ]
-    assign_page_sizes(figs, b, [0, len(_short("Graph5", 6432, 4923))])
+    assign_page_sizes(figs, b, [0, len(header("Graph5", 6432, 4923))])
     assert figs[0]["page"] == {"width": 6432, "height": 4923}
-    assert figs[1]["page"] is None  # the frame is wider than that page
+    assert figs[1]["page"] == {"width": 5000, "height": 4000}  # a wider frame: a layer off the page
     assert figs[2]["page"] is None
     assert all("_page_idx" not in f for f in figs)
 
@@ -257,8 +290,8 @@ def test_realdata_every_decoded_page_size_is_origins_and_most_pages_decode() -> 
             else:
                 wrong += 1
     assert wrong == 0
-    assert right > 1500  # 1,948 of 1,991 graph pages at the time of writing; 7 before F-356
-    assert none < right / 10
+    assert right > 1900
+    assert none == 0  # every graph page Origin read back decodes
 
 
 def _object_texts(legends: dict[str, Any], rel: str) -> dict[tuple[str, int, str], str]:

@@ -36,6 +36,8 @@ from quantized.calc.figure_legend_order import (
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
+from quantized.calc.figure_step import drawstyle as step_drawstyle
+from quantized.calc.figure_step import fill_kwargs
 from quantized.calc.figure_styles import FigureStyle, figure_style
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.heavy_import import heavy_imports
@@ -56,10 +58,6 @@ __all__ = ["draw_series_axes", "render_figure", "style_rc"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 _LINESTYLE = {"solid": "-", "dashed": "--", "dotted": ":", "none": "none"}
-# GAP_PLOTTYPES (Graph Builder "step" mark) export parity: the frontend's
-# per-series `step` ("pre"/"post"/"mid" — SeriesStyle.step / ExportSeriesStyle
-# .step) maps 1:1 onto matplotlib's own `Line2D.drawstyle` vocabulary.
-_DRAWSTYLE = {"pre": "steps-pre", "post": "steps-post", "mid": "steps-mid"}
 # `_MARKER` (MarkerShape -> matplotlib code) lives in `calc.figure_colorscatter`,
 # whose gradient branch draws the same glyphs.
 # Fill translucency for MAIN #13 (fill under/between): the screen's
@@ -90,8 +88,8 @@ def _plot_kwargs(
         kw["linewidth"] = width
     if spec.get("line") in _LINESTYLE:
         kw["linestyle"] = _LINESTYLE[spec["line"]]
-    if spec.get("step") in _DRAWSTYLE:
-        kw["drawstyle"] = _DRAWSTYLE[spec["step"]]
+    if (ds := step_drawstyle(spec.get("step"))) is not None:
+        kw["drawstyle"] = ds
     if spec.get("marker"):
         shape = spec.get("marker_shape")
         kw["marker"] = _MARKER.get(shape, "o") if isinstance(shape, str) else "o"
@@ -120,7 +118,8 @@ def _apply_fill(
         return
     fill = spec.get("fill")
     if fill == "under":
-        ax.fill_between(xv, yv, spec.get("stack_base", 0.0), color=color, alpha=_FILL_ALPHA)
+        base = spec.get("stack_base", 0.0)
+        ax.fill_between(xv, yv, base, color=color, alpha=_FILL_ALPHA, **fill_kwargs(spec))
     elif isinstance(fill, Mapping):
         vs = fill.get("vs")
         if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:

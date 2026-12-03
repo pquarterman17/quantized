@@ -225,6 +225,8 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
             omissions.append("some_curve_colors")
     if not (fig.get("frame") and fig.get("page")):
         omissions.append("layer_geometry")
+    if fig.get("off_page"):
+        omissions.append("off_page_layer")  # lies wholly outside its page: not drawn as a panel
     if fig.get("curve_sheet_notes"):
         # The per-curve detail is the figure's own `curve_sheet_notes`; the
         # frontend words it against the books that were actually imported.
