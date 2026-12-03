@@ -37,4 +37,18 @@ describe("mapFigureBody of a heat-map page", () => {
     const bare = { ...payload, page: { frame: null, steps: [null, null] as [null, null], notes: [] } };
     expect(mapFigureBody(bare, { ...view, palette: undefined }, opts).page).toEqual({ notes: [] });
   });
+
+  it("keeps the heatmap under a contour overlay and sends the lines' levels, so the export draws what the screen does", () => {
+    const on: MapExportView = { ...view, contour: { on: true, levelCount: 4, scale: "linear" } };
+    const b = mapFigureBody(payload, on, opts);
+    expect(b.kind).toBe("heatmap"); // not "contourf": that would drop the page's frame and cells
+    expect(b.page?.contour_levels?.length).toBeGreaterThan(0);
+    expect(mapFigureBody({ ...payload, page: undefined }, on, opts).kind).toBe("contourf"); // no page: as before
+  });
+
+  it("marks the cell labels of a framed page as keeping their end cells whole", () => {
+    const labelled: MapExportView = { ...view, cellLabels: { format: "general", precision: 2 }, cellNative: { xAxis: [1, 2], yAxis: [1, 2], values: [[0, 1], [0.5, 0.25]] } };
+    expect(mapFigureBody(payload, labelled, opts).cell_labels?.outer).toBe(true);
+    expect(mapFigureBody({ ...payload, page: undefined }, labelled, opts).cell_labels).not.toHaveProperty("outer");
+  });
 });

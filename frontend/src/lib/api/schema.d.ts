@@ -13643,6 +13643,11 @@ export interface components {
             format?: "general" | "fixed" | "scientific";
             native?: components["schemas"]["MapNativeCells"] | null;
             /**
+             * Outer
+             * @default false
+             */
+            outer?: boolean;
+            /**
              * Precision
              * @default 3
              */
@@ -14156,6 +14161,8 @@ export interface components {
          * @description What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).
          */
         MapPageStyle: {
+            /** Contour Levels */
+            contour_levels?: number[] | null;
             /** Frame */
             frame?: number[] | null;
             /**

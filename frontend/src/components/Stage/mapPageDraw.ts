@@ -16,6 +16,12 @@ export function mapExtent(p: MapPayload): { xmin: number; xmax: number; ymin: nu
   return { xmin: p.xAxis[0], xmax: p.xAxis[p.xAxis.length - 1], ymin: p.yAxis[0], ymax: p.yAxis[p.yAxis.length - 1] };
 }
 
+/** The axis ends as ascending `[lo, hi]` pairs (a tool that clamps to the map's edge wants them sorted). */
+export function extentRanges(p: MapPayload): [[number, number], [number, number]] {
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
+  return [[Math.min(xmin, xmax), Math.max(xmin, xmax)], [Math.min(ymin, ymax), Math.max(ymin, ymax)]];
+}
+
 /** Index of the grid value nearest to data `v` on a uniform axis (the cell the pointer is over). */
 export function nearestIndex(axis: readonly number[], v: number): number {
   const n = axis.length;

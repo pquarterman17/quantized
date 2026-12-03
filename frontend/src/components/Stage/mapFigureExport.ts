@@ -41,19 +41,32 @@ import { canvasWithOutline } from "./mapPngOutline";
 import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
+import { contourLevels } from "../../lib/contour";
 import { mapMarks } from "./mapSliceGeometry";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
 
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
-function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined): NonNullable<MapFigureSpec["page"]> {
+/** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
+function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
+  if (!view.contour.on || !p.page?.frame || p.zMin == null || p.zMax == null) return undefined;
+  try {
+    const levels = contourLevels(p.zMin, p.zMax, view.contour.levelCount, view.contour.scale);
+    return view.logZ ? levels.filter((v) => v > 0).map(Math.log10) : levels; // a log colour scale exports log10(z)
+  } catch {
+    return undefined; // a degenerate z range: no lines, as the canvas draws none
+  }
+}
+
+function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined, contour?: number[]): NonNullable<MapFigureSpec["page"]> {
   const hex = (c: number) => c.toString(16).padStart(2, "0");
   return {
     ...(page.frame ? { frame: [...page.frame] } : {}),
     ...(page.steps[0] !== null ? { x_step: page.steps[0] } : {}),
     ...(page.steps[1] !== null ? { y_step: page.steps[1] } : {}),
     ...(palette ? { palette: palette.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`) } : {}),
+    ...(contour ? { contour_levels: contour } : {}),
     notes: page.notes,
   };
 }
@@ -185,7 +198,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
         ...(v3.kind === "waterfall" ? { max_lines: WATERFALL_MAX_LINES } : {}),
         ...(v3.kind === "scatter3d" && v3.dropLines ? { drop_lines: true } : {}),
       }
-    : view.contour.on
+    : view.contour.on && !p.page?.frame // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
     ? {
         kind: "contourf",
         levels: view.contour.levelCount,
@@ -209,7 +222,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(marks?.labels.length ? { labels: marks.labels } : {}),
-    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, view.palette) } : {}),
+    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, view.palette, pageContour(p, view)) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.
@@ -217,6 +230,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
       cell_labels: {
         format: view.cellLabels.format,
         precision: view.cellLabels.precision,
+        ...(p.page?.frame ? { outer: true } : {}),
         ...(view.cellNative
           ? { native: { x_axis: view.cellNative.xAxis, y_axis: view.cellNative.yAxis, values: view.cellNative.values } }
           : view.logZ || view.colorLimits ? { values: p.zGrid } : {}),

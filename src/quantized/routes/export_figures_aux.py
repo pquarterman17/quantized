@@ -75,6 +75,8 @@ class MapCellLabels(BaseModel):
     values: list[list[float | None]] | None = None
     # Label the measured cells instead of the displayed grid's (``values`` is then unused).
     native: MapNativeCells | None = None
+    # an imported page's frame: the end cells are whole (calc.cell_labels._cell_bounds)
+    outer: bool = False
 
 
 class MapScaleBar(BaseModel):

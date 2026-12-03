@@ -120,8 +120,9 @@ export function plotRect(p: MapPayload, w: number, h: number) {
     h: Math.max(1, h - MARGIN.top - MARGIN.bottom),
   };
   if (!shouldLockAspect(p.xUnit, p.yUnit)) return avail;
-  const xSpan = Math.abs(p.xAxis[p.xAxis.length - 1] - p.xAxis[0]);
-  const ySpan = Math.abs(p.yAxis[p.yAxis.length - 1] - p.yAxis[0]);
+  const e = mapExtent(p);
+  const xSpan = Math.abs(e.xmax - e.xmin);
+  const ySpan = Math.abs(e.ymax - e.ymin);
   return fitAspectRect(avail, xSpan, ySpan);
 }
 
@@ -375,7 +376,7 @@ function drawContours(
   for (const line of lines) {
     for (const ring of line.rings) {
       if (ring.length < 2) continue;
-      const px = ringToCanvas(ring, p.xAxis, p.yAxis, rect);
+      const px = ringToCanvas(ring, p.xAxis, p.yAxis, rect, mapExtent(p));
       ctx.beginPath();
       ctx.moveTo(px[0][0], px[0][1]);
       for (let k = 1; k < px.length; k++) ctx.lineTo(px[k][0], px[k][1]);
@@ -392,16 +393,13 @@ function drawPeaks(
   peaks: RsmPeak[],
   ink: string,
 ) {
-  const xmin = p.xAxis[0];
-  const xmax = p.xAxis[p.xAxis.length - 1];
-  const ymin = p.yAxis[0];
-  const ymax = p.yAxis[p.yAxis.length - 1];
+  const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.font = "10px 'JetBrains Mono', monospace";
   for (const peak of peaks) {
     const xy = peakMarkerXY(peak, p.xLabel, p.yLabel);
     if (!xy) continue;
     const [vx, vy] = xy;
-    if (vx < xmin || vx > xmax || vy < ymin || vy > ymax) continue; // off-map
+    if (vx < Math.min(xmin, xmax) || vx > Math.max(xmin, xmax) || vy < Math.min(ymin, ymax) || vy > Math.max(ymin, ymax)) continue; // off-map
     const sx = rect.x + ((vx - xmin) / (xmax - xmin)) * rect.w;
     const sy = rect.y + rect.h - ((vy - ymin) / (ymax - ymin)) * rect.h;
     // White cross with a dark halo so it reads on any colormap value.

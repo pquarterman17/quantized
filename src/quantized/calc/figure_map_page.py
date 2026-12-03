@@ -91,6 +91,20 @@ def apply_page(
             ticks = page_ticks(lo, hi, step)
             if ticks is not None:
                 (ax.set_xticks if axis == "x" else ax.set_yticks)(ticks)
+    levels = page.get("contour_levels")
+    if levels:
+        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        ax.contour(
+            x,
+            y,
+            z,
+            levels=sorted(float(v) for v in levels),
+            colors="black",
+            linewidths=1.0,
+            alpha=0.8,
+        )
+        ax.set_xlim(xlim)
+        ax.set_ylim(ylim)
     notes = page.get("notes") or []
     if not notes:
         return

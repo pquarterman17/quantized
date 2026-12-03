@@ -11,6 +11,7 @@ __all__ = ["MapPageStyle"]
 
 _MAX_NOTES = 5000
 _MAX_COLORS = 1100
+_MAX_LEVELS = 200
 
 Hex = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
@@ -31,4 +32,6 @@ class MapPageStyle(BaseModel):
     x_step: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     y_step: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     palette: list[Hex] | None = Field(default=None, min_length=2, max_length=_MAX_COLORS)
+    # the isolines drawn over the cells (the canvas' contour overlay), in the exported grid's units
+    contour_levels: list[float] | None = Field(default=None, max_length=_MAX_LEVELS)
     notes: list[MapPageNote] = Field(default=[], max_length=_MAX_NOTES)

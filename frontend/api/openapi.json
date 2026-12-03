@@ -14109,6 +14109,11 @@
               }
             ]
           },
+          "outer": {
+            "default": false,
+            "title": "Outer",
+            "type": "boolean"
+          },
           "precision": {
             "default": 3,
             "maximum": 8.0,
@@ -15387,6 +15392,21 @@
       "MapPageStyle": {
         "description": "What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).",
         "properties": {
+          "contour_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contour Levels"
+          },
           "frame": {
             "anyOf": [
               {
