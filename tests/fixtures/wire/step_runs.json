@@ -1,0 +1,487 @@
+{
+  "rule": "A step line is drawn run by run: a run is a maximal stretch of rows with a finite x and a finite y (a log axis also needs y > 0 on its y axis). Within a run, 'post' holds each y to the next x, 'pre' jumps at each x, and 'mid' jumps at the data-space midpoint of two consecutive x. A run starts at its first point and ends at its LAST point: a centred step still draws the half step to the last x, and a run before a gap reaches its own last x (matplotlib's steps-mid ended at the last midpoint when a gap or the empty rows below the data followed). The midpoint is taken in DATA coordinates, so a log x axis jumps at the arithmetic mean of the two x values on screen and in the export alike. Each `runs` entry is one polyline of [x, y] data coordinates; consecutive repeated vertices are dropped. The screen (uplotPaths.ts STEPPED_MID_PATHS) and the export (calc/figure_step.py) are both asserted against this file; the screen test pins 'mid' (the hand-rolled builder), the export test pins all three. 'pre' and 'post' across a gap are uPlot's own (and matplotlib's, which agrees): 'post' runs on to the x of the first empty row and 'pre' starts from the x of the last one, so the cases with a gap leave them null (not pinned); 'mid' is the shape the two draw differently, and it is pinned everywhere.",
+  "cases": [
+    {
+      "name": "plain",
+      "x": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "y": [
+        1,
+        3,
+        2,
+        4
+      ],
+      "runs": {
+        "post": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "pre": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "mid": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              3
+            ],
+            [
+              1.5,
+              3
+            ],
+            [
+              1.5,
+              2
+            ],
+            [
+              2.5,
+              2
+            ],
+            [
+              2.5,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "empty rows below the data (falcon fig_data)",
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        null,
+        null,
+        null
+      ],
+      "y": [
+        1,
+        3,
+        2,
+        4,
+        null,
+        null,
+        null
+      ],
+      "runs": {
+        "post": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "pre": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "mid": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              3
+            ],
+            [
+              1.5,
+              3
+            ],
+            [
+              1.5,
+              2
+            ],
+            [
+              2.5,
+              2
+            ],
+            [
+              2.5,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a gap in the data",
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "y": [
+        1,
+        3,
+        null,
+        4,
+        6
+      ],
+      "runs": {
+        "post": null,
+        "pre": null,
+        "mid": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            [
+              3,
+              4
+            ],
+            [
+              3.5,
+              4
+            ],
+            [
+              3.5,
+              6
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a row with a y and no x draws nothing",
+      "x": [
+        0,
+        1,
+        null,
+        3
+      ],
+      "y": [
+        1,
+        3,
+        9,
+        4
+      ],
+      "runs": {
+        "post": null,
+        "pre": null,
+        "mid": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            [
+              3,
+              4
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "log x: the jump is at the data midpoint",
+      "x": [
+        1,
+        10,
+        100
+      ],
+      "y": [
+        1,
+        2,
+        3
+      ],
+      "x_scale": "log",
+      "runs": {
+        "post": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              100,
+              2
+            ],
+            [
+              100,
+              3
+            ]
+          ]
+        ],
+        "pre": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              10,
+              3
+            ],
+            [
+              100,
+              3
+            ]
+          ]
+        ],
+        "mid": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              5.5,
+              1
+            ],
+            [
+              5.5,
+              2
+            ],
+            [
+              55,
+              2
+            ],
+            [
+              55,
+              3
+            ],
+            [
+              100,
+              3
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "log y: a value at or below zero is a gap",
+      "x": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "y": [
+        1,
+        10,
+        0,
+        100
+      ],
+      "y_scale": "log",
+      "runs": {
+        "post": null,
+        "pre": null,
+        "mid": [
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              10
+            ],
+            [
+              1,
+              10
+            ]
+          ],
+          [
+            [
+              3,
+              100
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

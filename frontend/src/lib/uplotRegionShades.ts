@@ -30,6 +30,7 @@ export { drawColorScatter } from "./uplotScatterDraw"; // and the colour-mapped 
 export { finishLoop, loopInk, strokeRows } from "./uplotLoopLine"; // and a non-monotonic-x line's stroke
 export { peakMarkerEditPlugin } from "./peakMarkerHit"; // and the workshop click-to-edit plugins (peak markers, baseline anchors)
 export { anchorEditPlugin } from "./uplotAnchors";
+export { edgeClip, loopPoints } from "./uplotPointClip"; // and the clip of a custom marker glyph
 
 /** A shade's vertical extent in canvas px: the full plot height, or its y
  *  values on the shade's scale — a value with no position on a positive-only

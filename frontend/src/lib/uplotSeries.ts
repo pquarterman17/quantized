@@ -120,20 +120,9 @@ export function buildSeriesDefs(
   // index window is a binary search that assumes ascending x, so a zoom dropped the points in view (the bars of
   // an NMR stick plot vanished under a box zoom). Tiled in `fullLine`'s runs, a short column is one run.
   const rows = (b?: uPlot.Series.PathBuilder) => (xAscending || !b ? b : fullLine(b));
-  const fullPoints = (b: uPlot.Series.Points.PathBuilder): uPlot.Series.Points.PathBuilder =>
-    (u, sidx, _i0, _i1, filt) => {
-      // Only rows with an x get a marker: uPlot reads a null x as 0.
-      const xs = u.data[0] as ArrayLike<number | null | undefined>;
-      // No missing x (the usual case): pass the filter through, never build one per redraw.
-      const gap = !Array.prototype.every.call(xs, (v) => Number.isFinite(v));
-      return b(u, sidx, 0, xs.length - 1, gap ? (filt ?? Array.from(xs, (_, r) => r)).filter((r) => Number.isFinite(xs[r] as number)) : filt);
-    };
-  /** Point-marker config for one series honoring the loop fix. */
-  const loopPoints = (p: uPlot.Series.Points): uPlot.Series.Points => {
-    if (xAscending || !p.show) return p;
-    if (p.paths) return { ...p, paths: fullPoints(p.paths) };
-    return args.pointsPaths ? { ...p, paths: fullPoints(args.pointsPaths) } : p;
-  };
+  /** Point-marker config for one series: the unsorted-x fix and the edge clip (lib/uplotPointClip.ts, in the
+   *  region-decor chunk for the eager budget; a plot built before it lands is rebuilt when it settles). */
+  const loopPoints = (p: uPlot.Series.Points): uPlot.Series.Points => regionDecor()?.loopPoints(p, xAscending, args.pointsPaths) ?? p;
 
   // Resolved stroke per display series, populated during the series build
   // below — captured here (rather than recomputed) so the post-loop band
