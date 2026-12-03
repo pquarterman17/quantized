@@ -18,7 +18,7 @@ import { BLANK_TITLE } from "./sharedAxisTitle";
 import { statMarksSeed } from "./originStatMarks";
 import type { Dataset } from "./types";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
@@ -41,6 +41,7 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   const ticks = !TICK_KINDS.includes(mode) ? {} : {
     ...(fig.stat_label_row ? { labelRow: fig.stat_label_row, ...(fig.stat_label_prefix ? { labelPrefix: fig.stat_label_prefix } : {}) } : {}),
     ...(fig.stat_group_row ? { groupRow: fig.stat_group_row } : {}),
+    ...(fig.stat_group_row && fig.stat_group_pitch ? { groupPitch: fig.stat_group_pitch } : {}),
     ...(ds ? statMarksSeed(fig, ds) : {}), // the page's legend entries and stars, bound to these columns
   };
   const merged = { ...extra, ...titles, ...ticks, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };

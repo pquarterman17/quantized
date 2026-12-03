@@ -80,6 +80,8 @@ export interface OriginFigure {
   stat_group_row?: "comments";
   /** True when box k sits at x = k on this page, so notes in its units can be drawn on the box axis (F-386, F-389). */
   stat_boxes_at_k?: boolean;
+  /** The pitch inside a group of boxes (in slots) when the page's bracket ends prove it (F-428); absent = the boxes sit at the integers. */
+  stat_group_pitch?: number;
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
    *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
    *  stage's page text layer. Absent = none. */

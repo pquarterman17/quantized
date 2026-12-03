@@ -12,10 +12,13 @@ is present only when everything it needs is proven, and only when every plotted 
 * ``stat_group_row`` -- ``"comments"`` when the page groups its plots by the Comments row
   (``SubgroupColLabel`` 3): the columns of one run of equal comments are one group, and the box
   colours repeat by a column's place in its run.
-* ``stat_boxes_at_k`` -- ``True`` when box k sits at x = k on this page (Origin's note positions
-  are in those units): the page groups by Comments, ``SubgroupGap`` is 0 and the layer's x range is
-  ``0.5`` to ``N + 0.5`` (F-386: read back for all 16 pages of ``Significance_boxplot.opju``,
-  and for every page of the corpus the decoder accepts, F-389). Without it no note is drawn on
+* ``stat_group_pitch`` -- ``0.8`` when the page's bracket ends prove that the boxes of a group stand
+  0.8 of a slot apart about the group's middle (``opju_stat_brackets.group_pitch_proof``, F-428);
+  absent otherwise (the stage then keeps even slots).
+* ``stat_boxes_at_k`` -- ``True`` when the page groups by Comments, ``SubgroupGap`` is 0 and the
+  layer's x range is ``0.5`` to ``N + 0.5`` (F-386: read back for all 16 pages of
+  ``Significance_boxplot.opju``, and for every page of the corpus the decoder accepts, F-389). It
+  proves the AXIS the page's notes are in, not a box centre (F-428). Without it no note is drawn on
   the box axis.
 
 Pure library: bytes, figures and books in, figures out.
@@ -27,6 +30,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.io.origin_project.opju_page_titles import page_span
+from quantized.io.origin_project.opju_stat_brackets import group_pitch_proof, read_brackets
 from quantized.io.origin_project.opju_stat_labels import (
     axis_label_fields,
     page_prefix,
@@ -80,6 +84,10 @@ def _fields(fig: dict[str, Any], region: bytes, meta: dict[str, Any]) -> dict[st
             lo, hi = fig.get("x_from"), fig.get("x_to")
             if group["gap"] == 0 and lo == 0.5 and hi == n + 0.5:
                 patch["stat_boxes_at_k"] = True
+                shown = [x for x in read_brackets(region, 0, len(region)) if not x["hidden"]]
+                pitch = group_pitch_proof(shown, comments)
+                if pitch is not None:
+                    patch["stat_group_pitch"] = pitch
     return patch
 
 

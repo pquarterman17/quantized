@@ -18600,6 +18600,8 @@ export interface components {
              * @default
              */
             x_label?: string;
+            /** X Positions */
+            x_positions?: number[] | null;
             /** Y Domain */
             y_domain?: [
                 number,

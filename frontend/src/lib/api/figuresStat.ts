@@ -95,6 +95,8 @@ export interface StatplotFigureSpec {
   // `ComparisonMarks`; calc.figure_stat_comparisons draws them).
   comparisons?: ComparisonMarks | null;
   /** An Origin box page's colour legend (entry k names colour k) and significance stars (`calc.figure_stat_page_marks`), flat panel only. */
+  /** The x of every box (1-based slot units) on an Origin page with proven box positions (`lib/statGroupPositions`); absent = x = 1..N. */
+  x_positions?: number[] | null;
   color_legend?: string[] | null;
   /** Where the colour legend stands (`legendCorner`): the corner covering fewest stars and boxes, one rule for screen and figure. */
   legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | null;

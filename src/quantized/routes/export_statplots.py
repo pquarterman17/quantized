@@ -153,6 +153,7 @@ class StatplotFigureRequest(StatInsetFields):
     # significance stars (flat panel only): `calc.figure_stat_page_marks`.
     color_legend: list[str] | None = Field(default=None, max_length=12)
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
+    x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
     legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
     # Per group: lift the connect-means line BEFORE it (a hidden empty level
     # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
@@ -304,6 +305,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 page_marks=page_marks_of(
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
                 ),
+                x_positions=req.x_positions,
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

@@ -27126,6 +27126,21 @@
             "title": "X Label",
             "type": "string"
           },
+          "x_positions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Positions"
+          },
           "y_domain": {
             "anyOf": [
               {
