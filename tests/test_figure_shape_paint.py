@@ -27,8 +27,14 @@ def _draw(kind: str, case: dict, anchor: str = "data") -> Rectangle | Ellipse:
     ax = fig.add_subplot()
     ax.plot([0, 1], [0, 1])
     shape = {
-        "kind": kind, "anchor": anchor, "x1": 0.2, "y1": 0.2, "x2": 0.8, "y2": 0.8,
-        "stroke": case["stroke"], "opacity": case["opacity"],
+        "kind": kind,
+        "anchor": anchor,
+        "x1": 0.2,
+        "y1": 0.2,
+        "x2": 0.8,
+        "y2": 0.8,
+        "stroke": case["stroke"],
+        "opacity": case["opacity"],
     }
     if "fill" in case:
         shape["fill"] = case["fill"]
@@ -75,3 +81,36 @@ def test_a_bad_colour_is_refused_not_painted(bad: str) -> None:
         with pytest.raises(ValueError, match="colour"):
             shape = {"kind": "rect", "x1": 0, "y1": 0, "x2": 1, "y2": 1, key: bad}
             _validate_shapes([shape])
+
+
+@pytest.mark.parametrize(
+    ("text", "rgba"),
+    [
+        ("rgb(255, 0, 0)", (1.0, 0.0, 0.0, 1.0)),
+        ("RGBA( 0 128 255 / 50% )", (0.0, 128 / 255, 1.0, 0.5)),
+        ("rgba(100%,0%,0%,0.25)", (1.0, 0.0, 0.0, 0.25)),
+    ],
+)
+def test_css_function_colours_read_as_the_canvas_reads_them(
+    text: str, rgba: tuple[float, float, float, float]
+) -> None:
+    assert parse_css_color(text) == pytest.approx(rgba, abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "rgb(1,2)",
+        "rgb(1,2,3",
+        "rgb(1,2,3))",
+        "hsl(0,0%,0%)",
+        "rgb(a,b,c)",
+        "rgb(nan,0,0)",
+        "rgba(0,0,0,nan)",
+        "rgb(" + " " * 200_000,
+        "x" * 65,
+    ],
+)
+def test_a_malformed_or_endless_colour_is_refused_at_once(text: str) -> None:
+    with pytest.raises(ValueError):
+        parse_css_color(text)

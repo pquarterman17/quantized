@@ -15,14 +15,14 @@ A fill that is absent takes the stroke colour (the screen's default). "none", "t
 
 from __future__ import annotations
 
-import re
+import math
 from typing import Any
 
 from matplotlib.colors import to_rgba
 
 __all__ = ["parse_css_color", "shape_paint"]
 
-_RGB_FN = re.compile(r"^rgba?\(\s*([^)]*)\)$", re.IGNORECASE)
+_MAX_COLOR = 64  # no colour is longer; the value comes from a request
 _NO_PAINT = {"", "none", "transparent"}
 
 
@@ -32,9 +32,11 @@ def parse_css_color(value: str) -> tuple[float, float, float, float]:
     text = value.strip()
     if text.lower() in _NO_PAINT:
         return (0.0, 0.0, 0.0, 0.0)
-    m = _RGB_FN.match(text)
-    if m:
-        parts = [p.strip() for p in re.split(r"[,\s/]+", m.group(1)) if p.strip()]
+    if len(text) > _MAX_COLOR:
+        raise ValueError("not a colour: too long")
+    name, paren, rest = text.partition("(")
+    if paren and name.lower() in ("rgb", "rgba") and rest.endswith(")"):
+        parts = rest[:-1].replace(",", " ").replace("/", " ").split()
         if len(parts) not in (3, 4):
             raise ValueError(f"not a colour: {value!r}")
         rgb = [
@@ -44,6 +46,8 @@ def parse_css_color(value: str) -> tuple[float, float, float, float]:
         a = 1.0
         if len(parts) == 4:
             a = float(parts[3][:-1]) / 100.0 if parts[3].endswith("%") else float(parts[3])
+        if any(math.isnan(v) for v in (*rgb, a)):
+            raise ValueError(f"not a colour: {value!r}")
         return (rgb[0], rgb[1], rgb[2], min(max(a, 0.0), 1.0))
     return to_rgba(text)
 
