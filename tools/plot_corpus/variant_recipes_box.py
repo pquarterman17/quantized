@@ -79,7 +79,53 @@ def _all() -> tuple[Variant, ...]:
         )
         for n in (0, 1, 2, 3, 4)
     ]
+    v += _looks()
     return tuple(v)
+
+
+def _plot(name: str, path: str, value: str, key: str, ask: float | None = None) -> Variant:
+    """One plot-level look (a group's tree) set through the format-tree apply."""
+    return Variant(
+        name,
+        steps=(f"fmt 0:0 {GROUP}/{path} {value}",),
+        asked={} if ask is None else {key: ask},
+        reads=(Read(key, "fmt", f"0:0|{GROUP}/{path}"),),
+    )
+
+
+def _looks() -> list[Variant]:
+    """Colours, symbols and line looks (wave 49, step 3): which byte of ``_BCO2`` or of the plot
+    record each one is. Colours are Origin's own packed ``color(r, g, b)``."""
+    red, blue = "rgb:220,30,30", "rgb:30,60,220"
+    out = [
+        _plot("box_fill_red", "Patterns/All/Fill/FillColor", red, "box_fill"),
+        _plot("box_fill_blue", "Patterns/All/Fill/FillColor", blue, "box_fill"),
+        _plot("box_edge_red", "Patterns/All/Border/Color", red, "box_edge"),
+        _plot("box_edge_width_3", "Patterns/All/Border/Width", "3", "box_edge_width", 3.0),
+        _plot("whisker_line_red", "BoxChart/Lines/WhiskerVertLineColor", red, "whisker_color"),
+        _plot("median_line_red", "BoxChart/Lines/MedianLineColor", red, "median_color"),
+        _plot("box_width_80", "BoxChart/BoxWidth", "80", "box_width", 80.0),
+        _plot("mean_shape_3", "BoxChart/Percentile/ShapeMean", "3", "mean_shape", 3.0),
+        _plot("fill_transparency_50", "Patterns/All/Transparency", "50", "transparency", 50.0),
+    ]
+    for key in ("FillColor", "EdgeColor"):
+        out.append(
+            Variant(
+                f"symbol_{key[:-5].lower()}_set",
+                steps=(f"lbox Percentile/{key}=2",),
+                asked={f"pct_{key}": 2.0},
+                reads=(Read(f"pct_{key}", "lbox", f"Percentile/{key}"),),
+            )
+        )
+    out.append(
+        Variant(
+            "symbol_size_12",
+            steps=("lbox Percentile/Size=12",),
+            asked={"pct_size": 12.0},
+            reads=(Read("pct_size", "lbox", "Percentile/Size"),),
+        )
+    )
+    return out
 
 
 BOX = Family(

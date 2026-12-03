@@ -1,9 +1,8 @@
 """Judge the box-settings decoder against Origin's own read-back (``box_settings_oracle.py``).
 
-For every box page the oracle recorded (one decoded node block per page, as the decoder demands) the
-decoder's value of each setting is compared with the COM read-back of the layer's tree: ``ok``,
-``wrong`` (a decoded value that differs: must be 0) or ``unread`` (the decoder claims nothing). Run
-over the whole corpus; prints one line per setting and the plots those pages hold.
+Every box plot of the oracle is compared, setting by setting, with what the decoder reads for its
+LAYER (all plots of a layer share the layer's ``_BCO2``): ``equal``, ``DIFFERENT`` (must be 0) or
+``not read`` (the decoder claims nothing; each is listed with its reason). Counts are PLOTS.
 
     uv run python tools/plot_corpus/box_settings_judge.py <oracle json> [<corpus root>]
 """
@@ -18,56 +17,67 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from quantized.io.origin_project.opju_page_titles import page_span  # noqa: E402
-from quantized.io.origin_project.opju_stat_box_settings import box_settings  # noqa: E402
+from quantized.io.origin_project.opju_stat_box_settings import page_box_layers  # noqa: E402
 
 _B = "/Histogram/BoxChart/"
 _P = "/Histogram/Percentile/"
+_SYMBOLS = {"EnableMin": "min", "Enable1": "p1", "Enable99": "p99", "EnableMax": "max"}
 
 
 def truth(layer: dict[str, str]) -> dict[str, object]:
     def num(key: str) -> float:
         return float(layer[key])
 
+    symbols = sorted(
+        [n for k, n in _SYMBOLS.items() if num(_P + k)]
+        + (["median"] if num(_P + "EnableMedian") else [])
+    )
     return {
         "whisker": int(num(_B + "WhiskerRange")),
         "box_range": int(num(_B + "BoxRange")),
+        "whisker_coeff": num(_B + "WhiskerCoeff"),
         "outliers": bool(num(_B + "Outliers")),
         "box_type": int(num(_B + "BoxType")),
-        "whisker_coeff": num(_B + "WhiskerCoeff"),
+        "box_style": int(num(_B + "BoxStyle")),
         "mean": bool(num(_P + "EnableMean")),
+        "symbols": symbols,
+        "symbol_size": num(_P + "Size"),
     }
 
 
-def judge(oracle: dict[str, object], root: Path) -> tuple[collections.Counter[str], int, int]:
+def judge(oracle: dict[str, object], root: Path) -> tuple[collections.Counter[str], list[str], int]:
     count: collections.Counter[str] = collections.Counter()
-    plots_covered = plots_all = 0
+    notes: list[str] = []
+    total = 0
     for rel, row in oracle.items():
         if rel == "_meta" or not isinstance(row, dict) or row.get("status") != "ok":
             continue
         data = (root / rel).read_bytes()
         for page in row["pages"]:
-            layers = page["layers"]
-            n = sum(len(layer["plots"]) for layer in layers)
-            plots_all += n
             span = page_span(data, page["name"])
-            got = box_settings(data[span[0] : span[1]], n) if span and len(layers) == 1 else None
-            if got is None:
-                count["page: nothing read"] += 1
-                continue
-            plots_covered += n
-            want = truth(layers[0]["layer"])
-            for key, value in want.items():
-                if key not in got:
-                    count[f"{key}: unread"] += 1
-                elif key == "mean" and got[key] is True and value is True:
-                    count[f"{key}: ok"] += 1
-                elif got[key] == value:
-                    count[f"{key}: ok"] += 1
-                else:
-                    count[f"{key}: WRONG"] += 1
-            if "quantile" in got:
-                count["quantile: default read"] += 1
-    return count, plots_covered, plots_all
+            read = page_box_layers(data, span) if span else None
+            for layer in page["layers"]:
+                n = len(layer["plots"])
+                total += n
+                i = layer["index"]
+                got = read[i] if read is not None and i < len(read) else None
+                if got is None:
+                    count["layer not read (plots)"] += n
+                    notes.append(f"{rel.rsplit('/', 1)[-1]} {page['name']} layer {i}: not read")
+                    continue
+                for key, value in truth(layer["layer"]).items():
+                    ok = key in got and (
+                        abs(float(got[key]) - float(value)) < 1e-9  # type: ignore[arg-type]
+                        if key in ("whisker_coeff", "symbol_size")
+                        else sorted(got[key]) == value
+                        if key == "symbols"
+                        else got[key] == value
+                    )
+                    count[f"{key}: {'equal' if ok else 'DIFFERENT'} (plots)"] += n
+                    if not ok:
+                        notes.append(f"{page['name']} layer {i}: {key} {got.get(key)} vs {value}")
+                count["quantile: default read (plots)"] += n if got.get("quantile") else 0
+    return count, notes, total
 
 
 def main(argv: list[str]) -> int:
@@ -80,11 +90,13 @@ def main(argv: list[str]) -> int:
                 break
     if root is None:
         raise SystemExit("../test-data/origin not found")
-    count, covered, total = judge(oracle, root)
+    count, notes, total = judge(oracle, root)
     for key in sorted(count):
-        print(f"{key:28s} {count[key]}")
-    print(f"plots on pages with a read: {covered} of {total}")
-    return 1 if any(k.endswith("WRONG") for k in count) else 0
+        print(f"{key:36s} {count[key]}")
+    for note in notes[:20]:
+        print("  ", note)
+    print(f"plots judged: {total}")
+    return 1 if any("DIFFERENT" in k for k in count) else 0
 
 
 if __name__ == "__main__":
