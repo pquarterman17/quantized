@@ -63,6 +63,7 @@ import type { FacetDraw } from "./useStatStageCompute";
 
 export { canvasYDomain } from "./statExportDomain";
 import { canvasYDomain } from "./statExportDomain";
+import { axisTextOf } from "./statDrawMarks";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -236,8 +237,9 @@ function axisWire(
   m: ResolvedStatMarks | null | undefined,
   labels: readonly string[],
   nestLabel: string | null | undefined = null,
+  cells: readonly string[] | null | undefined = null,
 ) {
-  return m ? axisStyleWire(m, labels, nestLabel) : null;
+  return m ? axisStyleWire(m, labels, nestLabel, cells) : null;
 }
 
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
@@ -482,11 +484,12 @@ export async function exportStatStage(
       if (m?.connectMeans && axis.breaks.some(Boolean)) spec.connect_breaks = axis.breaks;
       if (draw && "colorLevels" in draw) Object.assign(spec, colorWire(draw.colorLevels && onAxis(slots, draw.colorLevels, null)?.values));
     }
+    if (draw) spec.labels = axisTextOf(draw, spec.labels ?? []); // an Origin page's own tick text, when it names every slot
     spec.show_n = showN;
     spec.caveat = caveat;
     if (o.errorNote) spec.error_note = o.errorNote;
     Object.assign(spec, comparisonWire(draw));
-    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw));
+    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw), draw && "tickMerge" in draw && draw.tickMerge && "tickText" in draw ? draw.tickText : null);
     // Review finding 2: send the canvas's own y-domain so matplotlib's
     // autoscale-to-drawn-artists can never disagree with it (points/fliers
     // hidden by the current marks would otherwise narrow the export's range).

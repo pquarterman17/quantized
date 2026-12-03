@@ -382,9 +382,25 @@ def style_category_axis(
     # Review finding 8: the outer tier's own text was never sanitized before
     # (a latent gap, not this finding's own bug) -- fixed here alongside it,
     # since `runs` is now built from the SAME raw pipeline either way.
-    outer.set_xticklabels([safe_mathtext_label(r[0]) for r in runs], minor=True)
+    cells = not any(inner_raw)  # Origin's merged cells (blank inner tier)
+    texts = [
+        _fit_cell(r[0], (r[2] - r[1] + 1) * line_pitch, line_measure) if cells else r[0]
+        for r in runs
+    ]
+    outer.set_xticklabels([safe_mathtext_label(t) for t in texts], minor=True)
     outer.tick_params(axis="x", which="minor", length=0)
     return outer
+
+
+def _fit_cell(text: str, width: float, measure: Callable[[str], float]) -> str:
+    """``text`` cut with an ellipsis until it fits ``width`` (points, as ``measure``): a merged
+    cell's label stays in its run. A text that fits, or one character, is returned as it was."""
+    if measure(text) <= width or len(text) <= 1:
+        return text
+    cut = text
+    while len(cut) > 1 and measure(cut + "\u2026") > width:
+        cut = cut[:-1]
+    return cut + "\u2026" if cut != text else text
 
 
 def refit_visible_labels(ax: Any) -> None:
