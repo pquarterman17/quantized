@@ -149,4 +149,19 @@ describe("single-panel Origin page figure export", () => {
     expect(plain.overrides?.annotations?.[0]).toEqual({ x: 1, y: 2, text: "Delay", color: "#ff0000" });
     expect(JSON.stringify(plain.overrides?.shapes)).not.toContain("origin_pt");
   });
+
+  it("keeps Origin's frame at a typed page size, and the user's own margins when they set some", () => {
+    const seed = originSeedPage(imported())!;
+    const typed = originPageFromFields({ width: 3.5, height: seed.height, unit: "in" }, seed)!;
+    const spec = specOf(imported(), typed);
+    expect(spec.width_in).toBeCloseTo(3.5, 9);
+    expect(spec.overrides ?? {}).not.toHaveProperty("page_pad"); // the default margins of a typed page are not the user's
+    expect(spec.origin_page?.frame).toBeDefined();
+    const cm = { ...typed, width: 8.89, height: 6.8, unit: "cm" as const, margins: { left: typed.margins.left * 2.54, right: typed.margins.right * 2.54, top: typed.margins.top * 2.54, bottom: typed.margins.bottom * 2.54 } };
+    expect(specOf(imported(), cm).overrides ?? {}).not.toHaveProperty("page_pad");
+    const own = specOf(imported(), { ...typed, margins: { ...typed.margins, left: typed.margins.left + 0.4 } });
+    expect(own.overrides).toHaveProperty("page_pad");
+    // a plot that is not Origin's keeps the padding of its page, default or not
+    expect(specOf({ 0: { width: 1 } }, typed).overrides).toHaveProperty("page_pad");
+  });
 });

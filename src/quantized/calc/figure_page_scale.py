@@ -42,6 +42,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
@@ -62,6 +63,7 @@ TICK_RATIO = 1.0
 SMALL_TEXT_PT = 5.0
 _MAX_REF_IN = 1000.0
 _SERIES_KEYS = {"width": "width", "marker_size": "marker_size"}  # origin_sized name -> style key
+_PADS = {"axes.labelpad": 4.0, "xtick.major.pad": 3.5, "ytick.major.pad": 3.5}  # matplotlib's
 _TEXT_KEYS = ("x_title", "y_title", "y2_title", "legend", "tick")
 
 
@@ -138,11 +140,14 @@ def scaled_style(
     return scaled, {"label_size": label, "tick_size": size}
 
 
-def page_rc(st: FigureStyle, scaled: FigureStyle) -> dict[str, Any]:
-    """The rc widths and lengths that keep their preset proportion to the tick-label text."""
+def page_rc(st: FigureStyle, scaled: FigureStyle, f: float = 1.0) -> dict[str, Any]:
+    """The rc widths and lengths that keep their preset proportion to the tick-label text, and the
+    distances of titles and tick labels times the page's scale ``f``: with fixed ones a small
+    export pushed the y title off the page."""
     k = scaled.font_size / st.font_size
+    pads = {} if abs(f - 1.0) < 1e-9 else {key: v * f for key, v in _PADS.items()}
     if abs(k - 1.0) < 1e-9:
-        return {}
+        return pads
     base = {
         "axes.linewidth": 0.8,
         "xtick.major.width": 0.8,
@@ -156,7 +161,7 @@ def page_rc(st: FigureStyle, scaled: FigureStyle) -> dict[str, Any]:
         "lines.markeredgewidth": 1.0,
         "grid.linewidth": 0.8,
     }
-    return {key: v * k for key, v in base.items()}
+    return {**{key: v * k for key, v in base.items()}, **pads}
 
 
 def scale_styles(
@@ -192,6 +197,8 @@ def _scaled_items(items: Any, f: float, key: str) -> list[dict[str, Any]] | None
             v = new.get(key)
             if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
                 new[key] = float(v) * f
+            if key == "width":
+                new["head_pt"] = ARROW_HEAD_PT * f  # an arrow's head follows the page too
             out.append(new)
         else:
             out.append(dict(item) if isinstance(item, Mapping) else item)

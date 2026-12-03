@@ -182,6 +182,13 @@ function sizedShapes(
   });
 }
 
+/** Whether a window page still has the app's default margins: a page made by typing a size brings them, and they must not
+ *  push an Origin figure's axes away from where its page has them. Margins the user set are kept. */
+function defaultMargins(ps: PageSetup): boolean {
+  const d = defaultPageSetup();
+  return (["left", "right", "top", "bottom"] as const).every((k) => Math.abs(toInches(ps.margins[k], ps.unit) - toInches(d.margins[k], d.unit)) < 1e-6);
+}
+
 /** `spec` of an imported single-panel Origin figure with the page it came from: `origin_page`, the series sizes that are still
  *  Origin's, and, when the window has no page of its own, the page's true size as the figure's size (the user's own page
  *  setup wins). A plot that is not from Origin (no series carries a page) comes back as it is. */
@@ -191,16 +198,20 @@ export function withOriginFigure(
   plotted: readonly number[],
   notes: readonly Annotation[] = [],
   shapes: readonly Shape[] = [],
+  pageSetup: PageSetup | null = null,
 ): FigureSpec {
   const page = spec.facets || spec.group_col != null || spec.encoding ? null : originPageOf(own);
   if (!page) return spec;
+  const { page_pad, ...overrides } = spec.overrides ?? {};
+  const pad = page_pad && !(page.frame && pageSetup && defaultMargins(pageSetup)) ? { page_pad } : {};
   const size = spec.width_in == null && spec.height_in == null ? { width_in: page.w, height_in: page.h } : {};
   return {
     ...spec,
     ...size,
     ...(spec.series_styles ? { series_styles: sizedEntries(spec.series_styles, plotted, own) } : {}),
     ...(spec.overrides ? { overrides: {
-      ...spec.overrides,
+      ...overrides,
+      ...pad,
       ...(spec.overrides.annotations ? { annotations: sizedNotes(spec.overrides.annotations, notes) } : {}),
       ...(spec.overrides.shapes ? { shapes: sizedShapes(spec.overrides.shapes, shapes) } : {}),
     } } : {}),

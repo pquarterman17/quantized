@@ -14,8 +14,7 @@ import type { FigureOverrides } from "../../../lib/figureOverrides";
 import { defaultPageSetup } from "../../../lib/pageGeometry";
 import { convertPageUnit } from "../../../lib/pageSizeFields";
 import { PAGE_UNITS, type PageSetup, type PageUnit } from "../../../lib/pagesetup";
-import { originPageOf } from "../../../lib/originPageScale";
-import { useApp } from "../../../store/useApp";
+import type { OriginPageInfo } from "../../../lib/seriesStyleTypes";
 import { Select } from "../../primitives";
 import Num from "./PropertyNumberField";
 
@@ -23,6 +22,7 @@ export default function CanvasPanel({
   overrides,
   patch,
   pageSetup,
+  originPage = null,
   setPageSetup,
 }: {
   overrides: FigureOverrides;
@@ -30,9 +30,11 @@ export default function CanvasPanel({
   /** The previewed figure's page (null = the preset's size); absent hides
    *  the page-size fields (a caller with no page to edit). */
   pageSetup?: PageSetup | null;
+  /** The Origin page the EDITED figure came from: its true size is the default (F-530). */
+  originPage?: OriginPageInfo | null;
   setPageSetup?: (next: PageSetup) => void;
 }) {
-  const origin = useApp((s) => originPageOf(s.seriesStyles)); // an imported single-panel Origin page: its true size is the default (F-530)
+  const origin = originPage;
   const own = pageSetup ?? null;
   const ps = own ?? (origin ? { ...defaultPageSetup(), width: origin.w, height: origin.h, aspectDerived: true } : null);
   const setSide = (side: "width" | "height", value: number | undefined) => {
