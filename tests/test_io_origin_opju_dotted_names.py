@@ -77,3 +77,20 @@ def test_reaction_kinetics_graph2_draws_its_spectra_against_the_wavelength() -> 
     assert [c["y"] for c in graph["curves"]] == ["Abs.", "A", "B", "C", "D", "E", "F"]
     assert {c["x"] for c in graph["curves"]} == {"Wavelengthnm."}
     assert {c["book"] for c in graph["curves"]} == {"A10"}
+
+
+@pytest.mark.realdata
+def test_the_dotted_columns_carry_their_labels() -> None:
+    """Origin (COM, ``column_oracle``): ``Wavelengthnm.`` is "Wavelength nm." with the unit nm and
+    ``Abs.`` has the comment "t=0 min". The records store the names cut or dotted, and are bound
+    to the dotted columns of their own book."""
+    from origin_corpus import origin_corpus_dir
+    from quantized.io.origin_project.opju import parse_opju
+
+    found = sorted(origin_corpus_dir().rglob("reaction kinetics 500mM.opju"))
+    if not found:
+        pytest.skip("reaction kinetics 500mM.opju not present")
+    cols = parse_opju(found[0]).books_meta["A10"].columns
+    got = {k: (cols[k].designation, cols[k].long_name, cols[k].unit, cols[k].comment) for k in cols}
+    assert got["Wavelengthnm."] == ("X", "Wavelength nm.", "nm", "")
+    assert got["Abs."] == ("Y", "Abs.", "", "t=0 min")

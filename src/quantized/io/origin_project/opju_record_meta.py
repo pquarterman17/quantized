@@ -46,12 +46,14 @@ from collections.abc import Mapping, Sequence
 
 from quantized.io.origin_project.opju_column_fixed import (
     DESIGNATION_CODES,
+    dotted_name,
     record_name,
     record_prefix,
 )
 from quantized.io.origin_project.opju_curve_token import column_id_records
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable
 from quantized.io.origin_project.opju_sheet_segments import SHEET_MARK
+from quantized.io.origin_project.opju_unread_x import dotted_columns
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 from quantized.io.origin_project.windows_opju import _find_label, label_rows
 
@@ -61,24 +63,26 @@ _LABELLED = frozenset(DESIGNATION_CODES.values())  # every code COM proves (item
 _LABEL_REACH = 600  # bytes past the last column record searched for its label
 
 
-def _record(b: bytes, off: int) -> tuple[str, str] | None:
+def _record(b: bytes, off: int, dotted: Sequence[str] = ()) -> tuple[str, str] | None:
     """``(short name, designation)`` of the column record at ``off``."""
     got = record_prefix(b, off)
     if got is None:
         return None
     buf, lit = got
-    name = record_name(buf, lit)
+    name = record_name(buf, lit) or dotted_name(buf, lit, dotted)
     return None if name is None else (name, DESIGNATION_CODES.get(buf[17], ""))
 
 
-def _groups(b: bytes, start: int, end: int) -> list[list[tuple[int, int, str, str]]]:
+def _groups(
+    b: bytes, start: int, end: int, dotted: Sequence[str] = ()
+) -> list[list[tuple[int, int, str, str]]]:
     """The page span's column records ``(offset, id, name, designation)``,
     one list per sheet header (``SHEET_MARK``); ``[]`` when a record falls
     before the first header or does not decode."""
     marks = [m.start() for m in SHEET_MARK.finditer(b, start, end)]
     groups: list[list[tuple[int, int, str, str]]] = [[] for _ in marks] or [[]]
     for off, cid, _fields in sorted(column_id_records(b, start, end)):
-        rec = _record(b, off)
+        rec = _record(b, off, dotted)
         if rec is None:
             continue
         k = sum(1 for m in marks if m < off) - 1 if marks else 0
@@ -119,7 +123,7 @@ def record_column_metadata(
     for (start, book), (end, _next) in zip(bounds, bounds[1:], strict=False):
         if not any(k == book or k.startswith(book + "@") for k in wanted):
             continue
-        for group in _groups(b, start, end):
+        for group in _groups(b, start, end, dotted_columns(b).get(book, ())):
             sheet = _group_sheet(group, book, table, off_sheet)
             if sheet:
                 claims[sheet].append(group)

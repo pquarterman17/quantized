@@ -53,6 +53,7 @@ from collections.abc import Collection
 
 __all__ = [
     "DESIGNATION_CODES",
+    "dotted_name",
     "expand_record",
     "fixed_column_record",
     "record_code",
@@ -153,7 +154,7 @@ def record_name(buf: bytes, lit: bytes) -> str | None:
     return name if _NAME_RE.match(name) else None
 
 
-def _dotted_name(buf: bytes, lit: bytes, dotted: Collection[str]) -> str | None:
+def dotted_name(buf: bytes, lit: bytes, dotted: Collection[str]) -> str | None:
     """The one dotted column name the record's name field can be: equal to it, or (an 11-character
     field, Origin cuts a longer name there) its beginning. Two candidates, or none: ``None``."""
     end = buf.find(b"\x00", 18, 30)
@@ -184,7 +185,7 @@ def fixed_column_record(
         return None
     if buf[37] & ~0x31 or buf[38] & 0x0E:
         return None
-    name = record_name(buf, lit) or _dotted_name(buf, lit, dotted)
+    name = record_name(buf, lit) or dotted_name(buf, lit, dotted)
     if name is None:
         return None
     partner = int.from_bytes(buf[35:37], "little") if code == 0 else None
