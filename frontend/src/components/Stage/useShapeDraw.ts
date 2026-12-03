@@ -19,7 +19,9 @@ import type { Shape } from "../../lib/types";
 import { resolveTemplate } from "../../lib/plotTemplates";
 import { useApp } from "../../store/useApp";
 import { preloadObjectMenus, withObjectMenus } from "./objectMenusLoader";
-import { refuseShapeTool } from "./shapeToolGate";
+import { refusalMessage } from "./shapeToolGate";
+
+export { shapeToolBlock } from "./shapeToolGate";
 
 export type DrawShapeKind = Shape["kind"] | "textbox";
 
@@ -77,7 +79,10 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
   // reason on the status line. After EVERY render: the stage can change under an armed tool (a window switch).
   useEffect(() => {
     const why = drawShapeKind ? block() : null;
-    if (drawShapeKind && why) refuseShapeTool(drawShapeKind, why);
+    if (drawShapeKind && why) {
+      setDrawShapeKind(null);
+      useApp.getState().setStatus(refusalMessage(drawShapeKind, why));
+    }
   });
 
   // Escape cancels the mode (mirrors useAnnotationEdit's Escape-deselect —

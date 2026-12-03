@@ -47,7 +47,7 @@ export function buildEditClipboardCommands(s: StoreGet): Action[] {
       label: "Delete",
       // The menu names what Delete will act on right now (UX10 P2-16): the key runs the same resolver.
       labelFn: () => deleteLabel(deleteTarget(s())),
-      description: "Acts on the current selection (the menu label says which): worksheet cells are cleared, else the selected plot object is deleted, else the selected Library datasets are removed (undoable). A selected curve, legend or axis has no delete and is never read as the dataset.",
+      description: "Acts on the current selection (the menu label says which): worksheet cells are cleared, else the selected plot object is deleted, else the selected Library datasets are removed (undoable); a selected curve, legend or axis has no delete and never means the dataset.",
       keywords: "delete remove clear cells annotation shape library selection",
       shortcut: "Delete",
       danger: true,

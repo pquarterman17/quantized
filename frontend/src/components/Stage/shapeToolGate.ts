@@ -6,7 +6,6 @@
 // (`useShapeDraw`: the menu, the palette, the toolbar flyout, a measurement tool). Editing shapes already on such a
 // page is a different path and stays open.
 
-import { useApp } from "../../store/useApp";
 import type { DrawShapeKind } from "./useShapeDraw";
 
 /** Why the stage on screen takes no Insert tool, or null when it is the XY canvas. */
@@ -23,9 +22,5 @@ const NOUN: Partial<Record<DrawShapeKind, string>> = {
   slope: "a slope", distance: "a distance", angle: "an angle", scalebar: "a scale bar",
 };
 
-/** Disarm the tool and say why on the status line (the message stays: no hint replaces or withdraws it). */
-export function refuseShapeTool(kind: DrawShapeKind, why: string): void {
-  const s = useApp.getState();
-  s.setDrawShapeKind(null);
-  s.setStatus(`Can't insert ${NOUN[kind] ?? "this"} here: ${why}.`);
-}
+/** The status-line refusal for tool `kind` (the caller disarms the tool and shows it; no hint replaces or withdraws it). */
+export const refusalMessage = (kind: DrawShapeKind, why: string): string => `Can't insert ${NOUN[kind] ?? "this"} here: ${why}.`;
