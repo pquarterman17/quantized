@@ -749,6 +749,15 @@ describe("figureLayerFamily", () => {
     expect(figureLayerFamily(l1, [l1, l2, other]).map((e) => e.id)).toEqual(["f1", "f2"]);
   });
 
+  it("leaves a layer wholly off its page out of the family, and opens it alone (F-370)", () => {
+    const l1 = layerEntry("f1", 1, "d1", []);
+    const l2 = layerEntry("f2", 2, "d1", []);
+    const off: OriginFigureEntry = { ...layerEntry("f3", 3, "d1", []), figure: { ...figure({ name: "Graph7", layer: 3 }), off_page: true } };
+    expect(figureLayerFamily(l1, [l1, l2, off]).map((e) => e.id)).toEqual(["f1", "f2"]);
+    expect(figureLayerFamily(l2, [l1, l2, off]).map((e) => e.id)).toEqual(["f1", "f2"]);
+    expect(figureLayerFamily(off, [l1, l2, off]).map((e) => e.id)).toEqual(["f3"]);
+  });
+
   it("returns just itself for a nameless figure or one with no same-window siblings", () => {
     const l1 = layerEntry("f1", 1, "d1", []);
     expect(figureLayerFamily(l1, [l1]).map((e) => e.id)).toEqual(["f1"]);
@@ -1090,6 +1099,20 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result!.layout).toBe("tiled");
       expect(result!.panels.every((p) => (p.y2Keys ?? null) === null)).toBe(true);
       expect(result!.droppedOverlays).toBe(0);
+    });
+
+    it("a layer standing partly off its page keeps the tiled grid, and the page fit stays refused (F-370)", () => {
+      // SOP_meas Graph30: the right-hand layers pass the page edge by 10.6 percent. The page now decodes,
+      // and a frame past it by more than 10 percent must not stack every panel in one column.
+      const page110 = { width: 100, height: 100 };
+      const l1 = entry("f1", 1, { frame: { left: 5, top: 0, right: 55, bottom: 45 }, page: page110 });
+      const l2 = entry("f2", 2, { frame: { left: 60, top: 0, right: 110.6, bottom: 45 }, page: page110 });
+      const l3 = entry("f3", 3, { frame: { left: 5, top: 55, right: 55, bottom: 100 }, page: page110 });
+      const result = resolveSpatialPanels([l1, l2, l3], [ds]);
+      expect(result!.spatial).toBe(true);
+      expect(result!.layout).toBe("tiled");
+      expect(result!.panels.map((p) => [p.row, p.col])).toEqual([[0, 0], [0, 1], [1, 0]]);
+      expect(result!.panels[1].pageRect).toBeUndefined();
     });
 
     it("generalizes past 2: THREE frame-coincident layers merge host+first-partner and DROP the third, counted", () => {
