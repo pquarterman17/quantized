@@ -1,0 +1,24 @@
+{
+  "_comment": "The page's axis settings on a statistics plot. `fields` are the PlotView fields (lib/statAxisView.statAxisView reads them), `view` is what the canvas painters are given AND what the export request posts as `stat_axes`. Python half: tests/test_stat_axes_export.py; TS half: lib/statAxisView.test.ts and components/Stage/statAxes.wiring.test.tsx.",
+  "mode": "box",
+  "fields": {
+    "xLim": null,
+    "yLim": [0, 12],
+    "xStep": null,
+    "yStep": 4,
+    "xFmt": {"mode": "auto", "digits": 2},
+    "yFmt": {"mode": "fixed", "digits": 1, "minor": 1, "prefix": "$", "size": 12, "grid": {"major": true, "minor": false, "dash": "dash", "color": "#336699"}},
+    "xReversed": false,
+    "xAxisLabel": "Group name",
+    "yAxisLabel": "Signal (a.u.)",
+    "axisLabelStyles": {"y": {"size": 20, "bold": true}},
+    "showAxisBox": false
+  },
+  "view": {
+    "x": {"lim": null, "reversed": false, "step": null, "minor": 0, "fmt": null, "title": "Group name", "titleStyle": "", "grid": null},
+    "y": {"lim": [0, 12], "reversed": false, "step": 4, "minor": 1, "fmt": {"mode": "fixed", "digits": 1, "prefix": "$", "suffix": ""}, "title": "Signal (a.u.)", "titleStyle": "bold ", "grid": {"major": true, "minor": false, "dash": "dash", "color": "#336699"}},
+    "frame": false,
+    "tickPx": 16,
+    "titlePx": 20
+  }
+}
