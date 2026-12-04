@@ -310,13 +310,19 @@ def _render_capturing(monkeypatch: pytest.MonkeyPatch, render: Any) -> Any:
 
 def _no_overlap(fig: Any, a: str, b: str) -> None:
     from matplotlib.text import Text
+    from matplotlib.transforms import Bbox
 
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     boxes = {}
-    for t in fig.findobj(Text):
-        if t.get_text() in (a, b) and t.get_visible():
-            boxes[t.get_text()] = t.get_window_extent(renderer)
+    for want in (a, b):  # a footnote wider than the figure is several lines: their union
+        lines = [
+            t for t in fig.findobj(Text)
+            if len(t.get_text()) > 10 and t.get_text() in want and t.get_visible()
+        ]
+        lines.sort(key=lambda t, w=want: w.index(t.get_text()))
+        if " ".join(t.get_text() for t in lines) == want:
+            boxes[want] = Bbox.union([t.get_window_extent(renderer) for t in lines])
     assert set(boxes) == {a, b}, boxes
     overlap = boxes[a].overlaps(boxes[b])
     plt.close(fig)

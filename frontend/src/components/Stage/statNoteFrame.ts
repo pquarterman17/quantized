@@ -21,6 +21,8 @@ export interface NoteFrame {
   title: number;
   /** The category axis' slot keys in order (null: x is numeric). */
   keys: string[] | null;
+  /** Where each slot's box stands in slot units (`AxisSlot.x`), when the boxes do not stand at 1, 2, 3 ... (a gap between groups). */
+  xs?: number[];
   xPx: (v: number) => number;
   xVal: (px: number) => number;
   yPx: (v: number) => number;
@@ -38,14 +40,15 @@ const NUMERIC = new Set(["histogram", "qq", "cdf"]);
 const keyOf = (key: string | undefined, label: string): string => (key?.startsWith("ch:") ? key : `label:${label}`);
 
 /** The key of every slot of the drawn category axis, in axis order: the slot's own key, else its label. */
-function slotKeys(d: Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>): { keys: string[]; cx: number[] } {
+function slotKeys(d: Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>): { keys: string[]; cx: number[]; span: number; xs?: number[] } {
   if (d.mode === "bar") {
     const groups = d.data.groups;
-    return { keys: groups.map((g, i) => keyOf(d.slots?.[i]?.key, g.label)), cx: groups.map((_, i) => (i + 0.5) / groups.length) };
+    return { keys: groups.map((g, i) => keyOf(d.slots?.[i]?.key, g.label)), cx: groups.map((_, i) => (i + 0.5) / groups.length), span: groups.length };
   }
   const labels = d.mode === "box" ? d.boxes.map((b) => b.label) : d.mode === "violin" ? d.violins.map((v) => v.label) : d.boxes.map((b) => b.label);
   const plan = slotPlan(d.slots, labels);
-  return { keys: plan.slots.map((_, i) => keyOf(d.slots?.[i]?.key, plan.labels[i] ?? "")), cx: plan.slots.map((s) => s.cx) };
+  const xs = d.slots?.every((s) => typeof s.x === "number") ? d.slots.map((s) => s.x as number) : undefined;
+  return { keys: plan.slots.map((_, i) => keyOf(d.slots?.[i]?.key, plan.labels[i] ?? "")), cx: plan.slots.map((s) => s.cx), span: plan.span, ...(xs && plan.span !== xs.length ? { xs } : {}) };
 }
 
 /** One axis as a pair of functions over `[a, b]` pixels: `lo` to `hi` in its scale, `reversed` running it backwards. */
@@ -72,10 +75,10 @@ export function noteFrame(data: StatDrawData | null, painted: StatPainted | null
   if (!y) return { why: "" };
   const base = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h }, tick, title: rect.t?.title ?? tick + 3, yPx: y.to, yVal: y.from, yLog: yScale !== "linear" };
   if (CATEGORICAL.has(data.mode)) {
-    const { keys } = slotKeys(data as Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>);
-    const n = keys.length;
-    if (n < 1) return { why: "" };
-    return { ...base, keys, xLog: false, xPx: (v) => rect.x + ((v - 0.5) / n) * rect.w, xVal: (px) => 0.5 + ((px - rect.x) / rect.w) * n };
+    const { keys, span, xs } = slotKeys(data as Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>);
+    const n = span; // the axis runs 0.5 .. 0.5 + span (the slot count unless the user set a gap between groups)
+    if (keys.length < 1) return { why: "" };
+    return { ...base, keys, ...(xs ? { xs } : {}), xLog: false, xPx: (v) => rect.x + ((v - 0.5) / n) * rect.w, xVal: (px) => 0.5 + ((px - rect.x) / rect.w) * n };
   }
   const xAxis = painted.axes.x;
   if (!NUMERIC.has(data.mode) || !xAxis) return { why: `Notes and shapes are not drawn on a ${data.mode} plot` };

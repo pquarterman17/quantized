@@ -105,6 +105,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PlotView.pointLabels": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5 }; }),
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
+  "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
   "PlotView.legendFont": (ws) => editView(ws, (v) => { v.legendFont = { size: 14, bold: true }; }),

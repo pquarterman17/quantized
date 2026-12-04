@@ -35,6 +35,10 @@ export function batchFigureSpecs(
   const byId = new Map(datasets.map((dataset) => [dataset.id, dataset]));
   return figures.map((figure) => {
     const dataset = figure.bindings.datasetId === null ? null : byId.get(figure.bindings.datasetId);
+    // A statistics figure is drawn by its own stage; this XY builder would write a line plot of the same sheet.
+    if (figure.plot.view.statMode && !figure.plot.view.polarMode) {
+      throw new Error(`"${figure.name}" is a statistics figure: open it and use Export figure (a batch would draw it as an XY plot).`);
+    }
     return buildFigureSpecFromDocument(figure, dataset, figure.name, {
       fmt: options.format,
       style: options.style,

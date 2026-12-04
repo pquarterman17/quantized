@@ -74,7 +74,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
     if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
     // outside the axis (a panel letter) and a text box centred on the axis (a typed axis title, `corner` "cc") belong to no slot
-    const fix = (x: number, corner?: unknown): string => (corner === "cc" || x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys));
+    const fix = (x: number, corner?: unknown): string => (corner === "cc" || x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
     const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
     const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
     if (!notes && !marks) return;
@@ -93,10 +93,10 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       return;
     }
     const keys = frame.keys;
-    const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote);
-    const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape);
+    const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote, frame?.xs);
+    const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
     setHiddenCount(notes.hidden + marks.hidden);
-    const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys) ?? 0 : 0);
+    const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys, frame?.xs) ?? 0 : 0);
     const rawBy = (id: string, kind: "n" | "s"): number => {
       const o = kind === "n" ? live.current.annotations.find((n) => n.id === id) : live.current.shapes.find((n) => n.id === id);
       return o ? shiftOf(o) : 0;
@@ -166,8 +166,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
 
   const addHere = () => {
     if (!here || !frame) return;
-    const look = frame.keys ? { pin: pinAt(here.dx, frame.keys) } : undefined;
-    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) }));
+    const look = frame.keys ? { pin: pinAt(here.dx, frame.keys, frame.xs) } : undefined;
+    const by = look && frame.keys ? pinShift({ id: "", anchor: "data", look }, frame.keys, frame.xs) ?? 0 : 0; // boxes at their own places: stored in the even layout's units
+    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx - by, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) }));
   };
 
   return (

@@ -42,6 +42,8 @@ export interface SlotPlan {
    *  where hidden empties did (`AxisSlot.gapBefore`, `groupAxis.visibleSlots`).
    *  Export twin: `calc.figure_group_notes.connect_segments`' breaks. */
   gaps: boolean[];
+  /** The axis' span in slot units: the slot count, or more where the user set a gap between groups (`AxisSlot.span`). */
+  span: number;
 }
 
 function identity(groupLabels: readonly string[]): SlotPlan {
@@ -51,6 +53,7 @@ function identity(groupLabels: readonly string[]): SlotPlan {
     groupSlot: groupLabels.map((_, i) => i),
     empty: [],
     gaps: groupLabels.map(() => false),
+    span: groupLabels.length,
   };
 }
 
@@ -60,7 +63,10 @@ function identity(groupLabels: readonly string[]): SlotPlan {
 /** The pixel-fraction slots of `axis`: evenly spaced, or at the page's own box positions when every slot carries one (`AxisSlot.x`). */
 function slotsAt(axis: readonly AxisSlot[]): CategorySlot[] {
   const even = categorySlots(axis.length);
-  return axis.every((s) => typeof s.x === "number") ? even.map((s, i) => ({ ...s, cx: ((axis[i].x as number) - 0.5) / axis.length })) : even;
+  if (!axis.every((s) => typeof s.x === "number")) return even;
+  const span = axis[0]?.span;
+  if (span && span !== axis.length) return even.map((s, i) => ({ cx: ((axis[i].x as number) - 0.5) / span, halfWidth: s.halfWidth * axis.length / span })); // a wider axis: a box keeps its width in slot units
+  return even.map((s, i) => ({ ...s, cx: ((axis[i].x as number) - 0.5) / axis.length }));
 }
 
 export function slotPlan(axis: readonly AxisSlot[] | null | undefined, groupLabels: readonly string[]): SlotPlan {
@@ -79,7 +85,7 @@ export function slotPlan(axis: readonly AxisSlot[] | null | undefined, groupLabe
   // A line drawn across a missing level asserts a trend through data that does
   // not exist, so it lifts at a visible empty slot AND at a hidden one.
   const gaps = groupSlot.map((s, i) => i > 0 && (s !== groupSlot[i - 1] + 1 || axis[s].gapBefore === true));
-  return { labels: axis.map((s) => s.label), slots: slotsAt(axis), groupSlot, empty, gaps };
+  return { labels: axis.map((s) => s.label), slots: slotsAt(axis), groupSlot, empty, gaps, span: axis[0]?.span ?? axis.length };
 }
 
 /** The muted, italic `n=0` marker in every `empty` slot, mid-panel. */

@@ -172,6 +172,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
   // safe-drop can excuse (it needs the next file-version step).
   polar: S,
+  // `chart` (radar chart kind + options; lib/chartView.ts): GATED, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys,
+  // so it drops the key and keeps `polarMode: true`, and the sheet reopens as an angle-against-radius polar plot (X read as degrees): a different statement
+  // about the same numbers. So a file holding it is written as v11 (NEW_SINCE_V046RC3), which v0.46.0 refuses rather than misdraws.
+  chart: G,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 

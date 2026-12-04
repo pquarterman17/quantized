@@ -9341,6 +9341,59 @@ export interface components {
             /** Y Min */
             y_min: number;
         };
+        /**
+         * BoxLayoutFields
+         * @description ``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the
+         *     axis runs 0.5 .. 0.5 + span (absent: the number of slots).
+         */
+        BoxLayoutFields: {
+            /**
+             * Looks
+             * @default []
+             */
+            looks?: (components["schemas"]["BoxLookFields"] | null)[];
+            /** Span */
+            span?: number | null;
+        };
+        /** BoxLookFields */
+        BoxLookFields: {
+            /** Cap */
+            cap: number;
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Median */
+            median: string;
+            median_mark?: components["schemas"]["MarkFields"] | null;
+            /** Median Width */
+            median_width: number;
+            outliers?: components["schemas"]["MarkFields"] | null;
+            /**
+             * Percentiles
+             * @default []
+             */
+            percentiles?: components["schemas"]["PercentileMark"][];
+            points?: components["schemas"]["PointsFields"] | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "box" | "ibeam" | "diamond" | "notched";
+            /** Whisker */
+            whisker: string;
+            /** Whisker Dash */
+            whisker_dash?: number[] | null;
+            /** Whisker Width */
+            whisker_width: number;
+            /** Width */
+            width: number;
+        };
         /** BoxRequest */
         BoxRequest: {
             /** Groups */
@@ -14702,6 +14755,23 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /**
+         * MarkFields
+         * @description One symbol: shape, size in points, fill (``None``: open) and edge colour.
+         */
+        MarkFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+        };
         /** MeanFreePathRequest */
         MeanFreePathRequest: {
             /**
@@ -16034,6 +16104,22 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** PercentileMark */
+        PercentileMark: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** P */
+            p: number | ("min" | "max");
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+        };
         /** PictureFigureRequest */
         PictureFigureRequest: {
             /** Dpi */
@@ -16461,6 +16547,32 @@ export interface components {
             y: number[][];
         };
         /**
+         * PointsFields
+         * @description The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.
+         */
+        PointsFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** Jitter */
+            jitter: number;
+            /** Opacity */
+            opacity: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "over" | "left" | "right";
+        };
+        /**
          * PoissonRateRequest
          * @description One sample (``x1``, ``t1``, ``rate0``) or two (add ``x2``, ``t2``; ``ratio0``).
          */
@@ -16543,6 +16655,8 @@ export interface components {
              * @description Radial grid rings; None = matplotlib's own.
              */
             r_ticks?: number[] | null;
+            /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
+            radar?: components["schemas"]["RadarSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -17002,6 +17116,67 @@ export interface components {
             unit?: string;
             /** Value */
             value?: number | null;
+        };
+        /**
+         * RadarSpec
+         * @description The radar canvas' geometry and texts, all explicit.
+         */
+        RadarSpec: {
+            /**
+             * Curve Names
+             * @description One legend text per curve.
+             */
+            curve_names: string[];
+            /**
+             * Direction
+             * @description Informative: the spoke angles are screen angles already.
+             * @default cw
+             */
+            direction?: string;
+            /**
+             * Fills
+             * @description Per curve: fill the polygon.
+             */
+            fills?: boolean[];
+            /**
+             * Label Spokes
+             * @description The spokes that carry tick labels.
+             */
+            label_spokes?: number[];
+            /**
+             * Names
+             * @description One name per spoke.
+             */
+            names: string[];
+            /**
+             * Note
+             * @description The sentence under the plot.
+             */
+            note?: string | null;
+            /**
+             * Ring Labels
+             * @description Per labelled spoke, the texts of ring 0..rings.
+             */
+            ring_labels?: string[][];
+            /**
+             * Rings
+             * @description Ring intervals; ring j stands at j / rings.
+             * @default 5
+             */
+            rings?: number;
+            /**
+             * Scales
+             * @description Each spoke's [from, to].
+             */
+            scales: [
+                number,
+                number
+            ][];
+            /**
+             * Spoke Deg
+             * @description Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.
+             */
+            spoke_deg: number[];
         };
         /** RecommendRequest */
         RecommendRequest: {
@@ -19129,6 +19304,7 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            box_layout?: components["schemas"]["BoxLayoutFields"] | null;
             box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Caveat */
             caveat?: string | null;

@@ -28,10 +28,15 @@ import PanelCurveDialog from "./PanelCurveDialog";
 import PieDialog from "./PieDialog";
 import PointFormatDialog from "./PointFormatDialog";
 import PolarDialog from "./PolarDialog";
+import RadarCurveDialog from "./RadarCurveDialog";
+import RadarDialog from "./RadarDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
+import PanelCurveStyleDialog from "./PanelCurveStyleDialog";
+import PanelLegendDialog from "./PanelLegendDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
 import StatBarDialog from "./StatBarDialog";
+import StatBoxDialog from "./StatBoxDialog";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
 
@@ -51,10 +56,13 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   refLine: "Reference line",
   regionShade: "Shaded region",
   statBar: "Bar look",
+  statBox: "Box look",
   colorMap: "Colour map",
   pointFormat: "Format point",
   pie: "Pie chart",
   polar: "Polar plot",
+  radar: "Radar chart",
+  radarCurve: "Radar curve",
 };
 
 export default function FigureDialogs() {
@@ -88,10 +96,10 @@ export default function FigureDialogs() {
         <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
         {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
-          : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
+          : open.kind === "plotDetails" ? (open.scope ? <PanelCurveStyleDialog key={`${open.scope.panel}#${open.channel}`} channel={open.channel} panel={open.scope.panel} onClose={close} /> : <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />)
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
-          : open.kind === "legend" ? <LegendDialog key={open.id ?? "first"} id={open.id} onClose={close} />
+          : open.kind === "legend" ? (open.scope ? <PanelLegendDialog key={open.scope.panel} panel={open.scope.panel} onClose={close} /> : <LegendDialog key={open.id ?? "first"} id={open.id} onClose={close} />)
           : open.kind === "refLine" ? <RefLineDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "regionShade" ? <RegionShadeDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
@@ -100,7 +108,10 @@ export default function FigureDialogs() {
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "pointFormat" ? <PointFormatDialog key={`${open.datasetId}:${open.channel}:${open.row}`} datasetId={open.datasetId} channel={open.channel} row={open.row} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
+          : open.kind === "statBox" ? <StatBoxDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
+          : open.kind === "radar" ? <RadarDialog onClose={close} />
+          : open.kind === "radarCurve" ? <RadarCurveDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "stackCurves" ? <StackCurvesDialog onClose={close} />

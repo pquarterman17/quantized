@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import matplotlib.colors
 import matplotlib.figure
 import pytest
 from fastapi.testclient import TestClient
@@ -60,6 +61,32 @@ def test_each_panel_draws_the_import_except_the_fields_it_overrides(
             assert ax.get_ylabel() == want["ylabel"]
         assert bool(ax.xaxis.get_gridlines()[0].get_visible()) == want["grid"]
         assert bool(ax.yaxis.get_gridlines()[0].get_visible()) == want["grid"]
+
+
+def test_curve_colour_legend_text_and_coloured_region_reach_the_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Panel 1 renames and recolours its curve, panel 2 holds a coloured region of the import,
+    panel 3 hides its legend: the page draws each one (the region was missing here)."""
+    axes = _drawn_axes(monkeypatch, CASE["request"])
+    for ax, want in zip(axes, CASE["want"], strict=True):
+        legend = ax.get_legend()
+        texts = [t.get_text() for t in legend.get_texts()] if legend else None
+        assert texts == want["legend"]
+        # a legend that runs past its frame is drawn above the next panel, as on the screen
+        assert (ax.get_zorder() >= 1) == (legend is not None)
+        assert matplotlib.colors.to_hex(ax.lines[0].get_color()) == want["color"]
+        assert len(ax.patches) == want["shades"]
+
+
+def test_an_earlier_legend_panel_is_drawn_above_a_later_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two panels carry a legend: the first one's overflow must not sit under the second."""
+    axes = _drawn_axes(monkeypatch, CASE["request"])
+    with_legend = [ax for ax in axes if ax.get_legend() is not None]
+    assert len(with_legend) == 2
+    assert with_legend[0].get_zorder() > with_legend[1].get_zorder() >= 1
 
 
 def test_a_panel_without_an_override_keeps_the_import_axes_byte_for_byte(

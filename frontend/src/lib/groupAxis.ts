@@ -88,6 +88,10 @@ export interface AxisSlot {
   /** Where the slot's box stands, in 1-based slot units (box k of N even slots at x = k): set only by an Origin page with a proven box
    *  pitch (`lib/statGroupPositions`); absent = the even layout every other plot keeps. */
   x?: number;
+  /** The axis' span in slot units when the boxes stand by `x` and the span is not the slot count (`lib/boxSpacing`); the axis runs 0.5 .. 0.5 + span. */
+  span?: number;
+  /** The id of the sub-group the slot belongs to (an Origin page's comment): a run of equal ids is one group (`lib/boxSpacing`). */
+  run?: string;
 }
 
 export interface GroupAxis {

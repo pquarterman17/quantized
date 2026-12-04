@@ -117,7 +117,8 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
     // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
-    const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) } : {};
+    const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) }
+      : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => openFigureDialog({ kind: "statBox", label }) } : {}; // plan item 53: a flat box plot's boxes
     if (!sel || !slots.length || slots.some((s) => s.key == null)) return looks;
     return {
       ...looks,
