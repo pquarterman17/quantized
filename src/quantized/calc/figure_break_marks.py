@@ -26,6 +26,7 @@ from quantized.calc.figure_color_scale import with_scale
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.calc.figure_colorscatter_rows import _scale_fills
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["SeriesMarks", "draw_panel_marks", "finish_marks", "legend_proxy", "series_marks"]
 
@@ -63,10 +64,15 @@ def series_marks(spec: Mapping[str, Any] | None, n: int) -> SeriesMarks | None:
 
 
 def legend_proxy(
-    ax: Any, marks: SeriesMarks, label: str, x: NDArray[np.float64], y: Any
+    ax: Any,
+    marks: SeriesMarks,
+    label: str,
+    x: NDArray[np.float64],
+    y: Any,
+    spec: Mapping[str, Any] | None = None,
 ) -> None:
-    """The legend entry of a colour-by series on the first panel: a colour-mapped scatter
-    handle, as the flat plot's own scatter gives (its legend shows the scale's colours).
+    """The legend entry of a colour-by series on the first panel: a scatter handle drawn as the
+    flat plot's own (the glyph in the top colour of the scale, ``figure_color_swatch``).
     The series' (invisible) line is kept out of the legend. The proxy has six points coloured
     evenly over the scale's range; they are created on a real data point of the series (so the
     axes' limits do not move) and then blanked, since scatter drops NaN points together with
@@ -82,6 +88,11 @@ def legend_proxy(
         norm=marks.mappable.norm, label=label,
     )
     sc.set_offsets(np.full((6, 2), np.nan))
+    with heavy_imports("matplotlib.colors", "quantized.calc.figure_color_swatch"):
+        from matplotlib.colors import to_hex
+
+        from quantized.calc.figure_color_swatch import own_swatch
+    own_swatch(sc, spec or {}, top=to_hex(marks.mappable.cmap(1.0)))
 
 
 def draw_panel_marks(

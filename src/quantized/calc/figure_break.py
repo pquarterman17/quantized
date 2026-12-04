@@ -235,7 +235,7 @@ def render_breaks_impl(
             colored = bool(mk and mk.base is not None)
             drawn = ax.plot(x[shown], yv, label="_nolegend_" if colored else label, **kw)
             if colored and mk and i == 0:
-                legend_proxy(ax, mk, label, x, series[si][1])  # legend entry: the scale colours
+                legend_proxy(ax, mk, label, x, series[si][1], spec)  # the glyph, top colour
             if mk and spec:
                 mark_colors[si] = drawn[0].get_color()
                 col = mark_colors[si]

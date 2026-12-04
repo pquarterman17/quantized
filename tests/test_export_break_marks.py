@@ -185,11 +185,9 @@ def _legend(fig: Any) -> Any:
 def test_a_colour_by_series_has_the_flat_plots_scatter_legend_handle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The flat export's legend entry for a colour-by series is its colour-mapped scatter;
-    the break export gives the same kind of handle (colours spanning the scale), once, and keeps
-    the series' own invisible line out of the legend."""
-    from matplotlib.collections import PathCollection
-
+    """The flat export's legend entry for a colour-by series is the glyph in the top colour of its
+    scale; the break export gives the same handle, once, and keeps the series' own invisible line
+    out of the legend."""
     named = next(c for c in CASES if "colour-by only" in c["name"])
     request = json.loads(json.dumps(named["request"]))
     request["y_keys"] = [0, 2]
@@ -203,9 +201,8 @@ def test_a_colour_by_series_has_the_flat_plots_scatter_legend_handle(
     assert names.count(label) == 1
     assert sorted(names) == sorted(t.get_text() for t in flat.get_texts())
     handle = brk.legend_handles[names.index(label)]
-    assert isinstance(handle, PathCollection)
     flat_handle = flat.legend_handles[[t.get_text() for t in flat.get_texts()].index(label)]
-    assert type(handle) is type(flat_handle)
-    cmap = matplotlib.colormaps["viridis"]
-    got = [to_hex(c) for c in handle.get_facecolor()]
-    assert got[0] == to_hex(cmap(0.0)) and got[-1] == to_hex(cmap(1.0))
+    top = to_hex(matplotlib.colormaps["viridis"](1.0))
+    for h in (handle, flat_handle):  # one rule (wave 53): the glyph in the top colour of the scale
+        assert h.get_marker() == "o" and h.get_linestyle() == "None"
+        assert to_hex(h.get_markerfacecolor()) == top

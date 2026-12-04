@@ -1,10 +1,10 @@
 """Coloured points beside the other features (wave 53) -- screen == export, the BACKEND half.
 
-``frontend/src/lib/colourPointsFixture.test.ts`` records, per case, the export request and what the
-canvas paints: every coloured curve's fills, the size and glyph the user chose, the number of keys,
-the legend swatch. Here each request is posted to the real route and the saved matplotlib figure must
-draw the same on the first and the second Y axis, with ONE colour bar per distinct scale that lies
-clear of every axis' tick labels and title.
+``frontend/src/lib/colourPointsFixture.test.ts`` records, per case, the export request and
+what the canvas paints: every coloured curve's fills, the size and glyph the user chose, the
+number of keys, the legend swatch. Here each request is posted to the real route and the saved
+matplotlib figure must draw the same on the first and the second Y axis, with ONE colour bar per
+distinct scale, clear of every axis' tick labels and title.
 """
 
 from __future__ import annotations
@@ -70,8 +70,8 @@ def test_export_draws_what_the_canvas_paints(
             faces = [to_hex(c) for c in coll.get_edgecolors()]
         drawn = [f for f in w["fills"] if f is not None]
         assert len(faces) == len(drawn)
-        # The named colormaps are nine anchors on the canvas and 256 entries in matplotlib (an older rule,
-        # untouched here); a colour scale is the same stops on both sides.
+        # The named colormaps are nine anchors on the canvas, 256 entries in matplotlib (an older
+        # rule, untouched here); a colour scale is the same stops on both sides.
         tol = 2 if any("color_scale" in (s or {}) for s in case["request"]["series_styles"]) else 12
         assert all(_hex_close(a, b, tol) for a, b in zip(faces, drawn, strict=True))
         if w["px"] is not None:
@@ -100,12 +100,9 @@ def test_legend_swatch_is_the_glyph_in_the_top_colour(
     colls = [c for ax in axes for c in ax.collections]
     for coll, w in zip(colls, case["canvas"]["curves"], strict=True):
         swatch = getattr(coll, "_qz_colour_swatch", None)
-        if w["swatch"] is None:
-            assert swatch is None  # nobody chose a size or a shape: the row it always had
-        else:
-            assert swatch is not None
-            r, g, b = (int(v) for v in w["swatch"][4:-1].split(","))
-            assert _hex_close(swatch[1], f"#{r:02x}{g:02x}{b:02x}")
+        assert swatch is not None
+        r, g, b = (int(v) for v in w["swatch"][4:-1].split(","))
+        assert _hex_close(swatch[1], f"#{r:02x}{g:02x}{b:02x}")
 
 
 def test_offset_moves_the_coloured_curve_on_the_second_axis(

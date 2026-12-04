@@ -1,11 +1,11 @@
-"""The legend swatch of a coloured curve that was given a size or a shape (wave 53).
+"""The legend swatch of a coloured curve (wave 53).
 
 One rule for the canvas (``components/Stage/LegendSample`` through ``lib/colorSwatch.ts``) and the
 export: no line, the curve's glyph (its shape and size, open when its inside is open) in the TOP
 colour of the curve's colour scale. Why: a coloured curve has no single colour; its row has to name
 the symbol, and the colour at the top of the key is the one end a reader can tie to the colour bar
-(Origin shows the symbol in the curve's colour-map look the same way). A curve that nobody gave a
-size or a shape keeps the swatch it always had on both sides.
+(Origin shows the symbol in the curve's colour-map look the same way). A curve with no size and no
+shape chosen gets a plain disc.
 
 ``own_swatch`` turns the scatter's collection into a ``ColourPoints``, whose legend handler draws
 the glyph; the class is registered once with matplotlib's default handler map, so every way the
@@ -22,17 +22,10 @@ from typing import Any
 from quantized.calc.figure_colorscatter import MARKER_CODES
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["chosen", "own_swatch", "top_colour"]
+__all__ = ["own_swatch", "top_colour"]
 
 _SWATCH_ATTR = "_qz_colour_swatch"
 _cls: type | None = None
-
-
-def chosen(spec: Mapping[str, Any]) -> bool:
-    """Did the user choose a size or a shape for this curve's points?"""
-    return bool(spec.get("marker")) and (
-        spec.get("marker_size") is not None or isinstance(spec.get("marker_shape"), str)
-    )
 
 
 def top_colour(spec: Mapping[str, Any]) -> str:
@@ -98,14 +91,14 @@ def _class() -> type:
     return _cls
 
 
-def own_swatch(out: Any, spec: Mapping[str, Any]) -> None:
-    """Give the coloured curve's legend row the rule above, when a size or a shape was chosen."""
-    if not chosen(spec) or not hasattr(out, "get_offsets"):
+def own_swatch(out: Any, spec: Mapping[str, Any], top: str | None = None) -> None:
+    """Give the coloured curve's legend row the rule above."""
+    if not hasattr(out, "get_offsets"):
         return
-    shape = spec.get("marker_shape")
+    on = bool(spec.get("marker"))  # a size and a shape count only with markers on, as on the canvas
+    shape = spec.get("marker_shape") if on else None
     code = MARKER_CODES.get(shape, "o") if isinstance(shape, str) else "o"
-    size = min(
-        9.0, max(4.0, float(spec.get("marker_size") or 5.0))
-    )  # the canvas swatch's 2 to 4.5 radius
+    size = min(9.0, max(4.0, float(spec.get("marker_size") or 5.0))) if on else 5.0
     out.__class__ = _class()
-    setattr(out, _SWATCH_ATTR, (code, top_colour(spec), size, spec.get("marker_fill") == "hollow"))
+    hollow = spec.get("marker_fill") == "hollow"
+    setattr(out, _SWATCH_ATTR, (code, top or top_colour(spec), size, hollow))

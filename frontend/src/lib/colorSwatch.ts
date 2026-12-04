@@ -1,7 +1,7 @@
 // The legend swatch of a coloured curve that was given a size or a shape (wave 53): no line, the curve's glyph (its shape and size, open when its
 // inside is open) in the TOP colour of the curve's colour scale. One rule with the export (`calc/figure_color_swatch.py`): a coloured curve has no
-// single colour, its row names the symbol, and the colour at the top of the key is the one end a reader ties to the colour bar. A curve nobody sized
-// or shaped keeps the swatch it always had (the caller gets null). Lazy: the marks chunk; `LegendSample` asks `marks()?.colorSwatch(...)`.
+// single colour, its row names the symbol, and the colour at the top of the key is the one end a reader ties to the colour bar. A curve with no size
+// and no shape chosen gets a plain disc. Lazy: the marks chunk; `LegendSample` asks `marks()?.colorSwatch(...)`.
 
 import { createElement as h } from "react";
 import type { ReactElement } from "react";
@@ -11,9 +11,6 @@ import { cleanColorScale, rampStops } from "./colorScale";
 import { FILLED_SHAPES, markerSubpaths } from "./markers";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
-/** Did the user choose a size or a shape for the points? (the export's `chosen`). */
-export const chosenLook = (s: SeriesStyle): boolean => !!s.marker && (s.markerSize != null || !!s.markerShape);
-
 /** The colour at the top of the style's colour scale as `rgb(...)`. */
 export function topColour(s: SeriesStyle): string {
   const base = s.colormap ?? "viridis";
@@ -22,11 +19,10 @@ export function topColour(s: SeriesStyle): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-export function colorSwatch(s: SeriesStyle, lenEm?: number): ReactElement | null {
-  if (!chosenLook(s)) return null;
+export function colorSwatch(s: SeriesStyle, lenEm?: number): ReactElement {
   const wide = lenEm ? Math.round(lenEm * 15) : 24;
-  const shape = s.markerShape ?? "circle";
-  const radius = Math.max(2, Math.min(4.5, (s.markerSize ?? 5) / 2));
+  const shape = (s.marker && s.markerShape) || "circle"; // the size and shape count only with markers on, as for the points
+  const radius = Math.max(2, Math.min(4.5, ((s.marker && s.markerSize) || 5) / 2));
   const colour = topColour(s);
   const common = { stroke: colour, strokeWidth: 1.5, fill: s.markerFill === "hollow" || !(shape === "circle" || FILLED_SHAPES.has(shape)) ? "none" : colour };
   const [cx, cy] = [wide / 2, 6];

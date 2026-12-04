@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { buildColorByColumns, colorScaleLegendEntries, colorScatterFill } from "./colorscatter";
-import { chosenLook, topColour } from "./colorSwatch";
+import { topColour } from "./colorSwatch";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { loadMarks, marks } from "./marksLoader";
@@ -51,7 +51,7 @@ function canvas(c: Case) {
   const curves = plotted.flatMap((ch, p) => {
     const spec = cols.get(p + 1);
     if (!spec) return [];
-    return [{ channel: ch, fills: X.map((_, i) => { const f = colorScatterFill(spec, i); return f === null ? null : hex(f); }), px: spec.px ?? null, shape: spec.shape ?? null, rows: spec.flat ? X.flatMap((_, i) => (spec.fills?.[i] || spec.shapes?.[i] || (spec.diam && spec.diam[i] !== 4) ? [{ row: i, fill: spec.fills?.[i] ?? null, shape: spec.shapes?.[i] ?? null, diam: spec.diam?.[i] ?? null }] : [])) : null, hollow: !!spec.hollow, swatch: chosenLook(c.styles[ch]) ? topColour(c.styles[ch]) : null }];
+    return [{ channel: ch, fills: X.map((_, i) => { const f = colorScatterFill(spec, i); return f === null ? null : hex(f); }), px: spec.px ?? null, shape: spec.shape ?? null, rows: spec.flat ? X.flatMap((_, i) => (spec.fills?.[i] || spec.shapes?.[i] || (spec.diam && spec.diam[i] !== 4) ? [{ row: i, fill: spec.fills?.[i] ?? null, shape: spec.shapes?.[i] ?? null, diam: spec.diam?.[i] ?? null }] : [])) : null, hollow: !!spec.hollow, swatch: topColour(c.styles[ch]) }];
   });
   return { curves, keys: colorScaleLegendEntries(ds.data, cols).length };
 }
@@ -63,7 +63,7 @@ describe("coloured points, screen == export (shared wire fixture)", () => {
     const sq = canvas(CASES[3]).curves[0];
     expect(sq).toMatchObject({ px: 9, shape: "square", hollow: false });
     expect(canvas(CASES[4]).curves[0]).toMatchObject({ px: 8, shape: "triangle", hollow: true });
-    expect(canvas(CASES[7]).curves[0]).toMatchObject({ px: null, shape: null, swatch: null });
+    expect(canvas(CASES[7]).curves[0]).toMatchObject({ px: null, shape: null, swatch: "rgb(253, 231, 37)" });
   });
 
   it("the legend: one key per distinct scale, and the swatch is the glyph in the top colour", () => {
