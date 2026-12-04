@@ -257,7 +257,7 @@ export function usePlotStageActions(
       e.stopPropagation();
       const { clientX, clientY } = e;
       void runLazy("Loading plot details…", () => import("./curveDoubleClick")).then(
-        (m) => m.plotDoubleClick(u, clientX, clientY, plotted, resetView),
+        (m) => m.plotDoubleClick(u, clientX, clientY, plotted, resetView, useApp.getState().regionShades),
         onLoadFailure,
       );
     };
