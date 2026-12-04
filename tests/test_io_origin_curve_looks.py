@@ -67,10 +67,10 @@ def record(
 
 @pytest.mark.parametrize(
     ("byte", "want"),
-    [(1, "dashed"), (2, "dotted"), (3, "dashed"), (4, "dashed"), (5, "dashed"), (6, "dotted"),
-     (7, "dashed")],
+    [(1, "dashed"), (2, "dotted"), (3, "dashdot"), (4, "dashdotdot"), (5, "shortdash"),
+     (6, "shortdot"), (7, "shortdashdot")],
 )  # fmt: skip
-def test_dash_byte_maps_to_the_apps_three_styles(byte: int, want: str) -> None:
+def test_dash_byte_maps_to_the_kind_origin_draws(byte: int, want: str) -> None:
     assert line_style(record(dash=byte)) == want
     assert style_fields(record(dash=byte, style=LINE))["lineStyle"] == want
 
@@ -81,7 +81,7 @@ def test_zero_dash_is_stated_solid_for_every_plot() -> None:
     must be stated: a curve without a line style takes part in the app's dash cycle."""
     for role in (STANDALONE, HEAD, MEMBER, 0x10, 0x11, 0x20, 0x21):
         assert line_style(record(dash=0, role=role)) == "solid"
-    assert line_style(record(dash=3, role=MEMBER)) == "dashed"  # an explicit member dash is read
+    assert line_style(record(dash=3, role=MEMBER)) == "dashdot"  # an explicit member dash is read
 
 
 def test_custom_dash_list_and_non_line_plots_are_not_read() -> None:

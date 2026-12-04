@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { axisDraft, axisDraftErrors, axisPatch, type AxisView } from "./axisDialogModel";
 import { loadAxisExtras } from "./axisExtrasHook";
 import { inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import { gridDash } from "./axisStyleExtras";
 import { topTicks } from "./axisTop";
 import { buildOpts } from "./uplotOpts";
 
@@ -23,6 +24,16 @@ const build = (extra: Record<string, unknown>, y2 = false) => buildOpts(payload(
 
 beforeAll(async () => {
   await loadAxisExtras();
+});
+
+describe("the dash of a grid line", () => {
+  it("follows the width for the newer kinds, in css px, and not for the first three", () => {
+    const px = (pt: number[]) => pt.map((v) => expect.closeTo((v * 96) / 72, 3));
+    expect(gridDash("dashdot", 0.5)).toEqual(px([6.6, 2, 2, 2.1])); // the thin-line floor, as the export
+    expect(gridDash("dashdot", 2)).toEqual(px([13.2, 5.2, 3.5, 5.2]));
+    expect(gridDash("dash", 0.5)).toEqual(gridDash("dash", 4));
+    expect(gridDash("solid", 2)).toEqual([]);
+  });
 });
 
 describe("axis look on the canvas", () => {

@@ -77,7 +77,7 @@ def _grid_look(grid: Mapping[str, Any], minor: bool) -> dict[str, Any]:
     kind = str(dash)
     style: Any = DASHES.get(kind, "-")
     lw = _number(width, 0, 8) or 0.8
-    if kind not in DASHES and (pattern := dash_pattern(kind)) is not None:
+    if kind not in DASHES and (pattern := dash_pattern(kind, None, lw)) is not None:
         style = (0.0, tuple(d / lw for d in pattern))
     kw: dict[str, Any] = {"linestyle": style, "linewidth": lw}
     if isinstance(color, str):
