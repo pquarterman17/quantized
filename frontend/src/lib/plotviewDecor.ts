@@ -3,7 +3,6 @@
 // re-exported from there, so no importer changed. Pure; never throws.
 
 import type { LegendPos } from "./plotview";
-import { readNoteLook, readRefLook, readShapeLook } from "./objectLookRead";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
 import type { Annotation, AxisLabelOffsets, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
 
@@ -86,6 +85,10 @@ export function fontStyleOrNull(raw: unknown): { size?: number; italic?: boolean
 
 const ANNOTATION_ANCHORS: readonly Annotation["anchor"][] = ["data", "page"];
 
+/** `{ look }` for a look that is an object, else nothing. Its KEYS are not checked here (this is the eager path): every reader of a
+ *  look (the drawing, the popup, the export wire) reads it through `lib/objectLookRead.ts`, which treats a damaged key as absent. */
+const withLook = <T,>(look: unknown): { look?: T } => (look && typeof look === "object" && !Array.isArray(look) ? { look: look as T } : {});
+
 /** Validate a persisted annotation list (MAIN #21's `.anchor` field). The
  *  other simple overlay list in this sanitizer (`refLines`) is a structural
  *  "cast, don't deep-validate" passthrough — but `anchor` gets
@@ -130,7 +133,7 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       // true (a corner note) or "tc" / "bc" (F-365): a truthy value is kept as it is (kept this short on purpose: the eager
       // bundle has no room), and every reader treats anything but those two as the top-left corner.
       ...(o.corner ? { corner: o.corner as Annotation["corner"] } : {}),
-      ...(readNoteLook(o.look) ? { look: readNoteLook(o.look) } : {}), // an imported note's size and colour (F-471) and the popup's look: read key by key, a damaged key is absent
+      ...withLook<Annotation["look"]>(o.look), // an imported note's size and colour (F-471) and the popup's look: read key by key, a damaged key is absent
     });
   }
   return out;
@@ -194,7 +197,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
-      ...(readShapeLook(o.look) ? { look: readShapeLook(o.look) } : {}), // the shape's heads and dash (plan item 56): read key by key
+      ...withLook<Shape["look"]>(o.look), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),
       ...(typeof o.fill === "string" ? { fill: o.fill } : {}),
@@ -288,8 +291,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
       };
       line.stick = next;
     }
-    const look = readRefLook(raw.look); // colour, width, dash, label look (plan item 56): read key by key
-    if (look) line.look = look;
+    Object.assign(line, withLook<RefLine["look"]>(raw.look)); // colour, width, dash, label look (plan item 56): read key by key
     lines.push(line);
   }
   return lines;

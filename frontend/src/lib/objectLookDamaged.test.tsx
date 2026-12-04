@@ -64,13 +64,18 @@ describe("the reader", () => {
 
 describe("a damaged look is never kept, drawn or sent", () => {
   const cases = [0, 1, 2, 3].map((i) => i);
-  it.each(cases)("the sanitizers drop every key damaged in way %i, and an object that is no look at all", (i) => {
-    const n = sanitizeAnnotations([{ id: "n", x: 1, y: 2, text: "t", look: everyKeyAt(F.note, i) }, ...wholes.map((w, j) => ({ id: `w${j}`, x: 1, y: 2, text: "t", look: w }))]);
-    expect(n.every((a) => a.look === undefined)).toBe(true);
+  it.each(cases)("the sanitizers keep an object look and drop one that is no object; the readers then clean the keys damaged in way %i", (i) => {
+    const bad = everyKeyAt(F.note, i);
+    const n = sanitizeAnnotations([{ id: "n", x: 1, y: 2, text: "t", look: bad }, ...wholes.map((w, j) => ({ id: `w${j}`, x: 1, y: 2, text: "t", look: w }))]);
+    expect(n[0]!.look).toBeDefined(); // the eager path checks the type only
+    expect(readNoteLook(n[0]!.look)).toBeUndefined(); // every key is damaged: none is read
+    expect(n.slice(1).every((a) => a.look === undefined)).toBe(true);
     const s = sanitizeShapes([{ id: "s", kind: "arrow", x1: 0, y1: 0, x2: 1, y2: 1, look: everyKeyAt(F.shape, i) }, ...wholes.map((w, j) => ({ id: `w${j}`, kind: "arrow", x1: 0, y1: 0, x2: 1, y2: 1, look: w }))]);
-    expect(s.every((a) => a.look === undefined)).toBe(true);
+    expect(readShapeLook(s[0]!.look)).toBeUndefined();
+    expect(s.slice(1).every((a) => a.look === undefined)).toBe(true);
     const r = sanitizeRefLines([{ id: "r", axis: "x", value: 1, look: everyKeyAt(F.refline, i) }, ...wholes.map((w, j) => ({ id: `w${j}`, axis: "x", value: 1, look: w }))]);
-    expect(r.every((a) => a.look === undefined)).toBe(true);
+    expect(readRefLook(r[0]!.look)).toBeUndefined();
+    expect(r.slice(1).every((a) => a.look === undefined)).toBe(true);
     const sh = sanitizeRegionShades(withNaN(F.shade_opacity).map((o, j) => ({ id: `s${j}`, x1: 0, x2: 1, y1: 0, y2: 1, fill: "#336699", opacity: o })));
     expect(sh.every((a) => a.opacity === undefined)).toBe(true);
   });

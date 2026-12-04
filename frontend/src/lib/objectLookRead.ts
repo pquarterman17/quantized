@@ -35,8 +35,19 @@ const NOTE: Record<string, Rule> = { pt: [0.01, 1000], fw: [0.01, 1e6], color: "
 const SHAPE: Record<string, Rule> = { hd: ["s", "e", "se"], hl: [0.1, 100], hw: [0.1, 100], ho: "true", ds: DASH_KINDS };
 const REF: Record<string, Rule> = { c: "hex", w: [0.1, 50], ds: ["solid", ...DASH_KINDS], o: [0, 1], lp: ["s", "m", "e"], la: ["a", "b"], sv: "true" };
 
-export const readNoteLook = (raw: unknown): Annotation["look"] => readLook(raw, NOTE);
+export const readNoteLook = (raw: unknown): Annotation["look"] => {
+  const look = readLook<NonNullable<Annotation["look"]>>(raw, NOTE);
+  if (look?.rot === 0) delete look.rot; // no rotation is no key
+  return look && Object.keys(look).length ? look : undefined;
+};
 export const readShapeLook = (raw: unknown): Shape["look"] => readLook(raw, SHAPE);
 export const readRefLook = (raw: unknown): RefLine["look"] => readLook(raw, REF);
+/** A look's keys on the export wire: `map` renames each key that is set (the three wire mappers share this one). */
+export function lookWire(look: object | undefined, map: Record<string, string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(map)) if (look && (look as Record<string, unknown>)[k] !== undefined) out[map[k]!] = (look as Record<string, unknown>)[k];
+  return out;
+}
+
 /** A region shade's opacity: 0 to 1, else absent. */
 export const readShadeOpacity = (v: unknown): number | undefined => (typeof v === "number" && v >= 0 && v <= 1 ? v : undefined);
