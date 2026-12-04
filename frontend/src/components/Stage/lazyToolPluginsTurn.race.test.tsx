@@ -15,6 +15,7 @@ import type uPlot from "uplot";
 import { describe, expect, it, vi } from "vitest";
 
 import { needsToolPlugins, toolPlugins } from "../../lib/axisExtrasHook";
+import { loadMarks } from "../../lib/marksLoader";
 import type { SeriesStyle } from "../../lib/types";
 import { orientPlugins, orientTurnReady } from "../../lib/uplotOrient";
 import { plotDecorNeeds, useLazyPlotParts } from "./useLazyPlotParts";
@@ -82,6 +83,7 @@ describe("tool plugins landing after the first build (forces the race)", () => {
 
 describe("the turn's overlay half landing after the first build (forces the race)", () => {
   it("a turned plot rebuilds once it settles; an upright plot never waits", async () => {
+    await loadMarks(); // a bar series waits for that chunk too and rebuilds once for it: out of the way here
     expect(orientTurnReady()).toBe(false);
     // Before it lands the overlay hooks are handed back as they are.
     const before = orientPlugins([plugin()], TURNED);

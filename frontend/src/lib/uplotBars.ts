@@ -9,7 +9,7 @@
 // the X position runs down the canvas and the bar along it.
 import type uPlot from "uplot";
 
-import { stackBase } from "./uplotStack";
+import { shown, stackBase } from "./uplotStack";
 
 export const BAR_FRACTION = 0.6;
 
@@ -31,6 +31,7 @@ export const barPaths = (below: readonly number[], from?: number): uPlot.Series.
   for (let k = 1; k < px.length; k++) if (px[k] > px[k - 1]) gap = Math.min(gap, px[k] - px[k - 1]);
   const width = Number.isFinite(gap) ? gap * ((u.series[seriesIdx] as { qzBarWidth?: number }).qzBarWidth ?? BAR_FRACTION) : 12;
   const turned = u.scales?.x?.ori === 1;
+  const stacked = shown(u, below); // a curve hidden from the legend leaves the stack
   const path = new Path2D();
   for (let i = idx0; i <= idx1; i++) {
     const x = xs[i];
@@ -39,7 +40,7 @@ export const barPaths = (below: readonly number[], from?: number): uPlot.Series.
     const at = u.valToPos(x, "x", true);
     const low = from ? u.data[from]?.[i] : 0;
     if (low == null || !Number.isFinite(low)) continue; // a floating bar needs both ends
-    const under = from ? low : below.length ? stackBase(u.data as never, below, i) : 0;
+    const under = from ? low : stacked.length ? stackBase(u.data as never, stacked, i) : 0;
     const base = u.valToPos(under, scale, true);
     const end = u.valToPos(from ? y : under + y, scale, true);
     const [lo, len] = [Math.min(end, base), Math.abs(base - end)];
