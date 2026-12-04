@@ -770,6 +770,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.corner",
       "Annotation.look",
       "AxisFormat.lines",
+      "Dataset.frozenRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
@@ -791,6 +792,17 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "StatMarks.seriesLooks",
       "Workspace.windowPages",
     ]);
+  });
+
+  it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {

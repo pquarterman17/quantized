@@ -65,6 +65,7 @@
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
+// NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` (worksheet display formats): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
@@ -273,7 +274,7 @@ export const DATASET: Classify<Dataset> = {
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G,
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
   protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
 };
 

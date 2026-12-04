@@ -28707,6 +28707,11 @@
             "title": "Cells",
             "type": "array"
           },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
           "kind": {
             "default": "number",
             "enum": [
