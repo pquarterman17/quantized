@@ -61,7 +61,7 @@ export default function WorkbookSheetTabs({ sheets, datasetId }: { sheets: Datas
       <button type="button" className="qzk-sheet-tab" aria-label="Add sheet" title="Add a blank sheet to this workbook" onClick={() => void actions().then((m) => m.addSheet(datasetId))}>
         +
       </button>
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={itemsFor(menu.at)} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={itemsFor(menu.at)} help={{ label: "workbook sheets", query: "library workbooks" }} onClose={() => setMenu(null)} />}
     </div>
   );
 }

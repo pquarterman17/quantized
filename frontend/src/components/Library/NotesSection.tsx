@@ -105,7 +105,7 @@ export default function NotesSection({ query = "" }: { query?: string }) {
           ))}
         </div>
       ))}
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.note, folders)} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.note, folders)} help={{ label: "notes", query: "library items" }} onClose={() => setMenu(null)} />}
     </div>
   );
 }
