@@ -69,10 +69,17 @@ const FIRST_DAY = -719162; // 0001-01-01
 const END_DAY = 2932897; // 10000-01-01
 const p2 = (n: number): string => String(n).padStart(2, "0");
 
+/** `v` seconds in milliseconds: rounded to the millisecond first, then cut to the whole second unless `withMs`. A number that
+ *  came from a fraction of a day lies a hair below its second (12:20:59.9999999), and must not show the minute before. */
+function wholeMs(v: number, withMs: boolean): number {
+  const ms = Math.round(v * 1000);
+  return withMs ? ms : Math.floor(ms / 1000) * 1000;
+}
+
 /** The calendar parts of epoch seconds `v` (milliseconds kept only when `withMs`), or null outside years 1 to 9999. */
 function parts(v: number, withMs: boolean): { y: number; m: number; d: number; hh: number; mi: number; ss: number; ms: number; weekday: number } | null {
   if (!Number.isFinite(v) || Math.abs(v) > 1e12) return null;
-  const total = withMs ? Math.round(v * 1000) : Math.floor(v + 1e-9) * 1000;
+  const total = wholeMs(v, withMs);
   const days = Math.floor(total / MS_PER_DAY);
   if (days < FIRST_DAY || days >= END_DAY) return null;
   const sod = total - days * MS_PER_DAY;
@@ -90,7 +97,7 @@ function parts(v: number, withMs: boolean): { y: number; m: number; d: number; h
 function clock(v: number, pattern: string): string {
   const auto = pattern === AUTO; // the legacy clock: milliseconds only when there are some
   const withMs = pattern === "HH:MM:SS.sss" || auto;
-  const total = withMs ? Math.round(v * 1000) : Math.floor(v + 1e-9) * 1000;
+  const total = wholeMs(v, withMs);
   const sod = ((total % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY; // wraps every 24 h, as the clock axis does
   const hh = Math.floor(sod / 3600000), mi = Math.floor((sod % 3600000) / 60000), ss = Math.floor((sod % 60000) / 1000);
   if (pattern === "HH:MM") return `${p2(hh)}:${p2(mi)}`;

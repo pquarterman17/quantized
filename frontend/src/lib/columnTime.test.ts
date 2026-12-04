@@ -132,6 +132,18 @@ describe("typing and pasting", () => {
 });
 
 describe("converting plain numbers", () => {
+  it("a day number lands on its own second, all day long: never the minute before, and equal times are equal numbers", () => {
+    const day = (46047 - 25569) * 86400;
+    for (let s = 0; s < 86400; s += 7) {
+      expect(convertNumber(46047 + s / 86400, "excel-days", "date")).toEqual({ value: day + s });
+      expect(convertNumber(2440587 + s / 86400, "origin-days", "date")).toEqual({ value: s });
+      expect(convertNumber(s / 86400, "fraction-of-day", "time")).toEqual({ value: s });
+      // The same noise in a number that was not converted here (a formula, an importer).
+      expect(isoText(day + s - 2.4e-7)).toBe(isoText(day + s));
+      expect(formatTimeCell(day + s - 2.4e-7, { kind: "date", pattern: "YYYY-MM-DD HH:MM" })).toBe(formatTimeCell(day + s, { kind: "date", pattern: "YYYY-MM-DD HH:MM" }));
+    }
+  });
+
   it("Excel days, Origin day numbers, fractions of a day, with the 1900 quirk refused", () => {
     expect(convertNumber(25569, "excel-days", "date")).toEqual({ value: 0 });
     expect(convertNumber(46105.5, "excel-days", "date")).toEqual({ value: (46105.5 - 25569) * 86400 });

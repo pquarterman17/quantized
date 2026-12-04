@@ -117,22 +117,25 @@ const ORIGIN_EPOCH_DAY = 2440587;
 const FIRST_SECOND = daysFromCivil(1, 1, 1) * 86400;
 const END_SECOND = daysFromCivil(10000, 1, 1) * 86400;
 
+/** Seconds to the millisecond: a day number times 86400 carries rounding noise that would make equal times unequal. */
+const toMs = (sec: number): number => Math.round(sec * 1000) / 1000;
+
 /** The stored number for plain number `v` read as `unit`, for a column of `kind` (date: epoch seconds; time: seconds since
  *  midnight). Missing cells stay missing. A number that is no date is refused with the reason. */
 export function convertNumber(v: number, unit: NumberUnit, kind: "date" | "time"): TimeParse {
   if (!Number.isFinite(v)) return MISSING;
   if (kind === "time") {
     if (unit === "as-is" || unit === "midnight-seconds") return { value: v };
-    if (unit === "fraction-of-day") return { value: v * 86400 };
+    if (unit === "fraction-of-day") return { value: toMs(v * 86400) };
     const day = unit === "epoch-seconds" ? v / 86400 : v; // a date's time of day: its fraction of a day (Excel and Origin days start at midnight too)
-    return { value: (day - Math.floor(day)) * 86400 };
+    return { value: toMs((day - Math.floor(day)) * 86400) % 86400 };
   }
   let sec: number;
   if (unit === "as-is" || unit === "epoch-seconds") sec = v;
   else if (unit === "excel-days") {
     if (v < EXCEL_FIRST_SAFE) return { error: "an Excel day below 61 is in early 1900, where Excel counts a 29 February that did not exist" };
-    sec = (v - EXCEL_EPOCH_DAY) * 86400;
-  } else if (unit === "origin-days") sec = (v - ORIGIN_EPOCH_DAY) * 86400;
+    sec = toMs((v - EXCEL_EPOCH_DAY) * 86400);
+  } else if (unit === "origin-days") sec = toMs((v - ORIGIN_EPOCH_DAY) * 86400);
   else return { error: `${UNIT_LABELS[unit].toLowerCase()} is a time of day, not a date` };
   return sec >= FIRST_SECOND && sec < END_SECOND ? { value: sec } : { error: "that is outside the years 1 to 9999" };
 }
