@@ -16,8 +16,7 @@ export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
 export { legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead"; // the legend box's look and rows (PlotView.legendLook): drawn by every legend,
-export { legendColumnSizes, legendLookCss } from "./legendLookCss"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`
-export { legendLookWire } from "./legendLookWire";
+export { legendColumnSizes, legendLookCss } from "./legendLookCss"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)

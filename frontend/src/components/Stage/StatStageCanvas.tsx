@@ -11,7 +11,6 @@
 // slotIndexAt`, in the same CSS-pixel frame `draw` lays out in).
 
 import { readLegendLook, type LegendLook } from "../../lib/legendLookRead";
-import { loadMarks, marks } from "../../lib/marksLoader";
 import { useEffect, useRef, type MouseEvent } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
@@ -45,7 +44,6 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const look = readLegendLook(legendLook); // the legend box look: text family and colour, the key's frame and background
-  useEffect(() => { if (legendLook && !marks()) void loadMarks(); }, [legendLook]);
   const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
 
   useEffect(() => {

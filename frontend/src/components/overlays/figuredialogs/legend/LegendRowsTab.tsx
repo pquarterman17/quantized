@@ -37,7 +37,6 @@ export default function LegendRowsTab({ draft, set, own, natural, off }: {
               aria-label={`Legend entry for ${own(r.channel)}`}
               placeholder={own(r.channel)}
               value={r.text}
-              disabled={!!off}
               onChange={(e) => patch(i, { text: e.target.value })}
             />
             {hidden.includes(r.channel) && <span className="qzk-helptext">curve hidden</span>}
@@ -46,7 +45,7 @@ export default function LegendRowsTab({ draft, set, own, natural, off }: {
           </li>
         ))}
       </ul>
-      <div className="qzk-helptext">{off ?? "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
+      <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
       <div><button type="button" className="qz-btn qz-ghost" disabled={!!off} onClick={reset}>Reset to curves</button></div>
     </div>
   );

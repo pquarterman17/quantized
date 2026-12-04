@@ -11,7 +11,7 @@
 
 import type { FigureSpec, TextFontWire } from "./api/figures";
 import { annotationSizePt } from "./figureOverrides";
-import { loadMarks, marks } from "./marksLoader";
+import { legendLookWire } from "./legendLookWire";
 import type { PlotView } from "./plotview";
 import type { AxisKey, AxisLabelStyle } from "./types";
 
@@ -32,8 +32,7 @@ function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
 /** The request's `text_fonts`: the legend's and the plot title's font. EVERY layout sends it (a facet grid, an x-break
  *  figure, a page panel and the flat plot), as each draws the title and the legend; `{}` when neither is set. */
 export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont" | "legendLook">, plotted?: readonly number[]): Pick<FigureSpec, "text_fonts"> {
-  if (st.legendLook && !marks()) void loadMarks(); // (a legend that draws the look has loaded it long before an export asks)
-  const look = st.legendLook ? marks()?.legendLookWire(st.legendLook, plotted) : undefined; // the legend's box, text and rows (lib/legendLookWire.ts, in the marks chunk)
+  const look = legendLookWire(st.legendLook, plotted);
   const legend = { ...fontWire(st.legendFont), ...look };
   const fonts = { legend: Object.keys(legend).length ? (legend as TextFontWire) : undefined, title: fontWire(st.titleFont) };
   return fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {};

@@ -144,10 +144,11 @@ describe("Legend popup: the rows", () => {
     expect(rows(container)).toEqual(["c", "a", "d"]);
   });
 
-  it("greys the rows with a reason on a statistics plot", () => {
+  it("greys the row list with a reason on a statistics plot, but not the entry texts", () => {
     useApp.setState({ statMode: true });
     open();
     expect(screen.getByRole("button", { name: "Reset to curves" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Show row for a" })).toBeDisabled();
+    expect(screen.getByLabelText("Legend entry for a")).not.toBeDisabled(); // a statistics bar chart names its series by these texts (statRenderBar)
   });
 });
