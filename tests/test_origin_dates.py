@@ -186,6 +186,16 @@ def test_a_sheet_that_keeps_numbers_of_the_column_is_refused() -> None:
     assert _stamp(c)["converted"] == []
 
 
+def test_a_value_column_whose_label_is_shared_is_refused() -> None:
+    """``time_columns`` is keyed by label: a second column of it would read as a date too."""
+    c = _run(_book(origin_column_labels=["when", "when"]), [])
+    assert _stamp(c)["converted"] == ["A"] and "label is not unique" in _stamp(c)["kept"]["C"]
+    assert "time_columns" not in c.books[0].metadata and list(c.books[0].values[:, 1]) != []
+    again = _run(_book(origin_column_labels=["temp", "when"], x_column_long="when"), [])
+    assert "C" in _stamp(again)["kept"]  # the X is called "when" too
+    assert _stamp(_run(_book(origin_column_labels=["temp", "when"]), []))["converted"] == ["A", "C"]
+
+
 def test_a_book_with_no_date_column_is_unchanged_but_stamped() -> None:
     plain = _book(kinds={})
     c = _run(plain, [_fig()])

@@ -45,6 +45,7 @@ from quantized.io.origin_dates_figures import (
     analyse_pages,
     convert_figure,
 )
+from quantized.io.origin_project.opju_column_formats import opju_date_columns
 
 __all__ = ["RULE_KEY", "Converted", "convert_project"]
 
@@ -79,6 +80,20 @@ def _located(ds: DataStruct, col: str) -> np.ndarray | None:
     return np.asarray(ds.values, dtype=float)[:, names.index(col)] if col in names else None
 
 
+def _label_shared(ds: DataStruct, col: str) -> bool:
+    """Does another column (a channel, or the X) carry the label of value column ``col``?
+    ``metadata.time_columns`` is keyed by label, so a second column of that label would read as
+    a date too. Labels are compared as Origin names them, before the reader's " (2)" suffix."""
+    meta = ds.metadata
+    names = list(meta.get("origin_column_names") or [])
+    labels = [str(x) for x in (meta.get("origin_column_labels") or ds.labels)]
+    mine = labels[names.index(col)] if names.index(col) < len(labels) else ""
+    others = [lb for j, lb in enumerate(labels) if names[j : j + 1] != [col]]
+    if meta.get("x_column_recovered", True) is True:
+        others.append(str(meta.get("x_column_long") or ""))
+    return mine in others
+
+
 def _judge(ds: DataStruct, col: str, kind: str) -> str | None:
     """Why column ``col`` cannot be converted (None: it can)."""
     meta = ds.metadata
@@ -89,6 +104,8 @@ def _judge(ds: DataStruct, col: str, kind: str) -> str | None:
     v = _located(ds, col)
     if v is None:
         return "the column's numbers are not in the book"
+    if col in (meta.get("origin_column_names") or []) and _label_shared(ds, col):
+        return "its label is not unique in the sheet, and a date flag is kept by label"
     f = v[np.isfinite(v)]
     if f.size == 0:
         return "it holds no number"
@@ -111,8 +128,6 @@ def _candidates(raw: bytes, suffix: str, books: Sequence[DataStruct]) -> dict[Co
             if kind in ("datetime", "time"):
                 cand[(_book_id(ds), str(col))] = str(kind)
     if suffix == ".opju":
-        from quantized.io.origin_project.opju_column_formats import opju_date_columns  # noqa: PLC0415
-
         for book, col in opju_date_columns(raw):
             if book in by_id:
                 cand.setdefault((book, col), "datetime")

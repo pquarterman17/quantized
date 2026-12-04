@@ -81,7 +81,7 @@ export function plotDecorNeeds(
     overlays: overlays > 0,
     ...(isTurned(styles, exchange) ? { turned: true } : {}),
     ...(styles?.some(wantsMarks) ? { marks: true } : {}),
-    ...(payload?.xIsDate === "clock" || payload?.xTimePattern || payload?.yIsDate ? { clock: true } : {}),
+    ...(payload?.xIsDate || payload?.xTimePattern || payload?.yIsDate ? { clock: true } : {}) // a date axis fits its labels in the extras (lib/dateLabelAxis.ts),
   };
 }
 
