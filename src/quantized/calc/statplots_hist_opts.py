@@ -18,7 +18,8 @@ never comes here (the routes keep the named-rule path byte for byte).
   Absent: today's rule (a count, a density while a fit is drawn).
 - **Cumulative**: per series, ``[0, 100 * cumsum(count) / n]`` at the first edge and every bin's
   right edge.
-- **Fit**: ``scipy.stats`` maximum likelihood on the values binned (``statplots_fitdist``), on a
+- **Fit**: ``scipy.stats`` maximum likelihood on the values binned (the note says the left-out
+  values are left out of the fit too) (``statplots_fitdist``), on a
   grid across the edges, scaled to the chosen height (``pdf * n * width`` for counts, ``* 100 *
   width`` for percent, ``* width`` for probability, ``* 1`` for density). One column only.
 """
@@ -156,12 +157,14 @@ def _heights(counts: NDArray[np.float64], width: NDArray[np.float64], kind: str)
     return [float(c) for c in counts / (n * width)]
 
 
-def outside_note(outside: int, edges: Sequence[float]) -> str | None:
-    """The sentence under the plot for the values left out of the first-to-last edge range."""
+def outside_note(outside: int, edges: Sequence[float], fitted: bool = False) -> str | None:
+    """The sentence under the plot for the values left out of the first-to-last edge range
+    (``fitted``: a curve is drawn, and it is fitted to the values inside only)."""
     if outside <= 0:
         return None
     noun, verb = ("value", "is") if outside == 1 else ("values", "are")
-    return f"{outside} {noun} outside {edges[0]:g} to {edges[-1]:g} {verb} not shown"
+    tail = " and left out of the fit" if fitted else ""
+    return f"{outside} {noun} outside {edges[0]:g} to {edges[-1]:g} {verb} not shown{tail}"
 
 
 def histogram_options(
@@ -219,7 +222,8 @@ def histogram_options(
     out: dict[str, Any] = {
         "edges": [float(e) for e in edges], "series": series, "n_bins": int(edges.size - 1),
         "n": sum(s["n"] for s in series), "bins": bins, "height": kind, "caption": CAPTIONS[kind],
-        "outside": outside, "note": outside_note(outside, [float(edges[0]), float(edges[-1])]),
+        "outside": outside,
+        "note": outside_note(outside, [float(edges[0]), float(edges[-1])], fit is not None),
     }
     if fit is not None:
         v = binned[0]

@@ -32,15 +32,14 @@ export function statsHistogram(
   data: number[],
   bins: string | number = "fd",
   fit?: string | null,
-  opts?: object, // the opt-in `fixed` / `height` / `cumulative` fields (`lib/statHistOpts.histWire`)
 ): Promise<CalcResult> {
-  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit } : {}), ...opts });
+  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit } : {}) });
 }
 
 /** Several columns binned on ONE shared set of edges (the multi-column
  *  histogram): the bin rule runs on the pooled values. */
-export function statsHistogramMulti(columns: number[][], bins: string | number = "fd", opts?: object): Promise<CalcResult> {
-  return postJSON("/api/statplots/histogram-multi", { columns, bins, ...opts });
+export function statsHistogramMulti(columns: number[][], bins: string | number = "fd"): Promise<CalcResult> {
+  return postJSON("/api/statplots/histogram-multi", { columns, bins });
 }
 
 /** The backend's Shapiro-Wilk range (calc.stats_tests.shapiro_wilk refuses

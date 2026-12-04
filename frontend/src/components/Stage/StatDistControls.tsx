@@ -13,8 +13,8 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import HistColumnsPicker from "./HistColumnsPicker";
 import StatHistOptControls from "./StatHistOptControls";
 import StatQQControls from "./StatQQControls";
-import { BIN_RULES } from "./useStatStage";
-import { DISTRIBUTIONS, FIT_CURVES } from "../../lib/plotviewSanitize";
+import { BIN_RULES, DISTRIBUTIONS } from "./useStatStage";
+import { FIT_CURVES } from "../../lib/statHistOpts";
 import type { StatStageState } from "./useStatStageTypes";
 
 const CDF_Y: { value: CdfY; label: string }[] = [

@@ -32,13 +32,15 @@ def draw_extras(
     labels: Sequence[str] | None,
     colors: Sequence[str | None] | None,
     opts: Mapping[str, Any] | None,
+    line_width: float = 1.5,
 ) -> None:
     """The fit curve (``h["fit"]``) and the cumulative lines of a ``histogram_options`` result,
-    plus the legend when the plot shows one (several series, or a cumulative line)."""
+    plus the legend when the plot shows one (several series, or a cumulative line). ``line_width``
+    is the export style's, as the plain histogram's fit curve takes it."""
     o = opts or {}
     fit = h.get("fit")
     if fit:
-        ax.plot(fit["x"], fit["pdf"], color="0.1", linewidth=1.5)
+        ax.plot(fit["x"], fit["pdf"], color="0.1", linewidth=line_width)
     series = h["series"]
     handles: list[Any] = []
     names: list[str] = []
@@ -50,7 +52,7 @@ def draw_extras(
             c = own or (colors[i] if colors and i < len(colors) else None)
             name = labels[i] if labels and i < len(labels) else f"column {i + 1}"
             (line,) = right.plot(
-                edges, s["cumulative"], color=c, linewidth=1.5, marker="o", markersize=3,
+                edges, s["cumulative"], color=c, linewidth=line_width, marker="o", markersize=3,
                 label=f"{name} (cumulative %)" if len(series) > 1 else CUM_LABEL,
             )
             handles.append(line)

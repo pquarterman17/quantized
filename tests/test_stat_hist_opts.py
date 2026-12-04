@@ -299,6 +299,54 @@ def test_export_footnote_names_the_left_out_values_and_the_fit() -> None:
     opts = {"fixed": {"width": 5, "begin": 0, "end": 10}, "stack": False}
     note = hist_cut_note([[1.0, 2.0, 3.0, 50.0]], "fd", opts, "gamma")
     assert note is not None
-    assert note.startswith("1 value outside 0 to 10 is not shown; gamma fit: a = ")
+    head = "1 value outside 0 to 10 is not shown and left out of the fit; gamma fit: a = "
+    assert note.startswith(head)
     plain = hist_cut_note([[1.0, 2.0]], "fd", {"stack": False}, "norm")
     assert plain is None  # a plain request gains no note
+
+
+def test_curve_and_cumulative_take_the_styles_line_width_with_and_without_fixed() -> None:
+    """The fitted curve keeps the export style's line width when a bin width is set."""
+    for fixed in (None, {"width": 1, "begin": 0, "end": 40}):
+        opts: dict[str, Any] = {"height": "count", "cumulative": True, "stack": False}
+        if fixed:
+            opts["fixed"] = fixed
+        fig, ax = plt.subplots()
+        draw_histogram_multi(ax, [V], ["v"], "fd", None, opts=opts, fit="gamma", line_width=2.75)
+        assert ax.lines[0].get_linewidth() == 2.75  # the fitted curve
+        assert fig.axes[1].lines[0].get_linewidth() == 2.75  # the cumulative line
+        plt.close(fig)
+
+
+def test_the_note_says_values_outside_are_left_out_of_the_fit() -> None:
+    data = [[1.0, 2.0, 3.0, 4.0, 50.0]]
+    fixed = {"width": 5, "begin": 0, "end": 10}
+    r = histogram_options(data, fixed=fixed, fit="gamma")
+    assert r["note"] == "1 value outside 0 to 10 is not shown and left out of the fit"
+    r2 = histogram_options(data, fixed=fixed)
+    assert r2["note"] == "1 value outside 0 to 10 is not shown"
+    # the fit is the one of the values inside, nothing else
+    inside = sps.gamma.fit([1.0, 2.0, 3.0, 4.0], floc=0)
+    np.testing.assert_allclose(r["fit"]["params"], inside, rtol=1e-9)
+
+
+@pytest.mark.parametrize("style", ["default", "nature"])
+def test_the_figure_path_hands_the_styles_line_width_to_the_curve(
+    style: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import quantized.calc.figure_statplots as fs
+    from quantized.calc.figure_styles import figure_style
+
+    seen: list[float] = []
+    real = fs.draw_histogram_multi
+
+    def spy(*a: Any, **k: Any) -> None:
+        seen.append(k["line_width"])
+        real(*a, **k)
+
+    monkeypatch.setattr(fs, "draw_histogram_multi", spy)
+    fs.render_statplot_figure(
+        "histogram", V.tolist(), fmt="png", style=style, fit="gamma",
+        dist2={"fixed": {"width": 1, "begin": 0, "end": 40}, "stack": False},
+    )
+    assert seen == [figure_style(style).line_width]

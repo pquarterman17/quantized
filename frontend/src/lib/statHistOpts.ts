@@ -8,8 +8,9 @@ export type HistHeight = "count" | "percent" | "probability" | "density";
 export const HIST_HEIGHTS: readonly HistHeight[] = ["count", "percent", "probability", "density"];
 /** The Y axis title each height gives ("Count", "Percent", ...), as `CAPTIONS` on the server. */
 export const HEIGHT_TITLES: Record<HistHeight, string> = { count: "Count", percent: "Percent", probability: "Probability", density: "Density" };
-/** The most bins a fixed width or count may make (`statplots_hist_opts.MAX_BINS`). */
-export const MAX_HIST_BINS = 2000;
+/** The curves a histogram or a CDF is fitted with: the four location-scale ones, then the positive families fitted with the location at 0
+ *  (`calc/statplots_fitdist.py`). The saved `fit` whitelist (`plotviewSanitize.STAT_PICK_VALUES`) lists the same names. */
+export const FIT_CURVES = ["norm", "logistic", "laplace", "uniform", "lognorm", "expon", "weibull_min", "gamma"] as const;
 
 /** Fixed bins: a width OR a number of bins, an optional begin and end (absent: the data's own), the closed side. */
 export interface HistFixed {
@@ -27,22 +28,9 @@ export interface HistOpts {
   cumulative?: boolean;
 }
 
-const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+import { countRefusal, widthRefusal } from "./statOptionRules";
 
-/** The refusal of a bin width: above 0, and not more than `MAX_HIST_BINS` bins over begin..end (the draw's own range when blank). */
-export function widthRefusal(w: number, begin: number | undefined, end: number | undefined): string | null {
-  if (!(w > 0)) return "the bin width must be greater than 0";
-  if (begin === undefined || end === undefined || end <= begin) return null;
-  const n = Math.ceil(Math.round(((end - begin) / w) * 1e9) / 1e9);
-  return n > MAX_HIST_BINS ? `a width of ${w} makes ${n} bins; at most ${MAX_HIST_BINS}` : null;
-}
-export const countRefusal = (n: number): string | null =>
-  Number.isInteger(n) && n >= 1 && n <= MAX_HIST_BINS ? null : `the number of bins must be a whole number from 1 to ${MAX_HIST_BINS}`;
-/** An end must be above the begin; a begin below the end (each given the other, or undefined). */
-export const endRefusal = (end: number, begin: number | undefined): string | null =>
-  begin !== undefined && end <= begin ? "the end must be above the begin" : null;
-export const beginRefusal = (begin: number, end: number | undefined): string | null =>
-  end !== undefined && end <= begin ? "the begin must be below the end" : null;
+const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** A saved fixed-bins spec, kept whole or dropped (a spec with no size, both sizes, or end <= begin is no spec). */
 export function cleanHistFixed(v: unknown): HistFixed | undefined {

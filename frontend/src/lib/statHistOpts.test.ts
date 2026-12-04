@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { cleanDist2Extra } from "./statDist2Extra";
-import {
-  cleanHistFixed, countRefusal, cumulativeRefusal, heightTitle, histOptsOf, histWire, MAX_HIST_BINS, pooledFixed, widthRefusal,
-} from "./statHistOpts";
+import { cleanHistFixed, cumulativeRefusal, heightTitle, histOptsOf, histWire, pooledFixed } from "./statHistOpts";
+import { countRefusal, MAX_HIST_BINS, widthRefusal } from "./statOptionRules";
 
 describe("fixed-bin refusals", () => {
   it("2000 bins pass and 2001 fail", () => {

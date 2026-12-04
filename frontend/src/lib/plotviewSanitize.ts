@@ -142,8 +142,6 @@ export function sanitizeStatMarksByMode(v: unknown): StatMarksByMode {
 /** The Q-Q / histogram-fit distributions and the histogram bin rules the Stat
  *  Stage offers (its pickers' option lists, re-exported by `useStatStage`). */
 export const DISTRIBUTIONS = ["norm", "logistic", "laplace", "uniform"] as const;
-/** The curves a histogram or a CDF is fitted with: the four location-scale ones, then the positive families fitted with the location at 0. */
-export const FIT_CURVES = [...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"] as const;
 export const BIN_RULES = ["fd", "sturges", "scott", "rice", "sqrt", "auto"] as const;
 /** The marginal plot's strips, and the ridgeline's row overlap and KDE bandwidth
  *  (a rule, or scipy's numeric factor as text) — the Stat Stage's option lists. */
@@ -240,7 +238,7 @@ export interface StatPicks {
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto"], dist: DISTRIBUTIONS, bins: BIN_RULES,
-  fit: [null, ...FIT_CURVES], barStack: [true, false], barPercent: [true, false],
+  fit: [null, ...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"], // + the positive families a histogram / CDF fits (`lib/statHistOpts.FIT_CURVES`) barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],

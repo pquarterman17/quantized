@@ -42,6 +42,7 @@ def draw_histogram_multi(
     percent: bool = False,
     opts: dict[str, Any] | None = None,
     fit: str | None = None,
+    line_width: float = 1.5,
 ) -> None:
     """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags,
     ``legend`` (False: no series legend, the plot's own legend setting) and ``breaks``: elided
@@ -76,7 +77,7 @@ def draw_histogram_multi(
         for p in cont.patches:
             p.set_gid(f"hist-bar-{i}")
     if uses_options(o):
-        draw_extras(ax, h, labels, colors, o)
+        draw_extras(ax, h, labels, colors, o, line_width)
     elif len(h["series"]) > 1 and o.get("legend", True):
         ax.legend()
     breaks = (opts or {}).get("breaks")

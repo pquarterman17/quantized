@@ -7,6 +7,7 @@
 // Split out of `useStatStage.ts` (its 500-line cap).
 
 import { statsHistogram, statsHistogramMulti } from "../../lib/api";
+import { statsHistogramMultiOpts, statsHistogramOpts } from "../../lib/api/statsHist";
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { histWire, type HistOpts } from "../../lib/statHistOpts";
 import { finiteOf } from "../../lib/statstage";
@@ -37,12 +38,12 @@ export async function computeHistogramDraw(
   if (cols.length < 2) {
     const finite = finiteOf(data, cols[0]);
     if (finite.length < (fit ? 2 : 1)) throw new Error(fit ? "need ≥ 2 finite values" : "need ≥ 1 finite value");
-    if (opts) return optionsDraw(await statsHistogram(finite, bins, fit, histWire(opts)), [valueLabel], valueLabel, opts);
+    if (opts) return optionsDraw(await statsHistogramOpts(finite, bins, fit, histWire(opts)), [valueLabel], valueLabel, opts);
     return histogramDraw(await statsHistogram(finite, bins, fit), fit, valueLabel);
   }
   const columns = cols.map((c) => finiteOf(data, c));
   if (!columns.some((c) => c.length)) throw new Error("need ≥ 1 finite value");
-  if (opts) return optionsDraw(await statsHistogramMulti(columns, bins, histWire(opts)), labels, valueLabel, opts);
+  if (opts) return optionsDraw(await statsHistogramMultiOpts(columns, bins, histWire(opts)), labels, valueLabel, opts);
   const r = (await statsHistogramMulti(columns, bins)) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
@@ -93,7 +94,7 @@ export async function computeGroupHistogramDraw(
 ): Promise<StatDrawData> {
   const kept = groups.filter((g) => g.values.length > 0);
   if (kept.length < min) throw new Error(min > 1 ? 'splitting a histogram needs at least 2 "group by" levels with a finite value' : "need ≥ 1 finite value");
-  if (opts) return { ...optionsDraw(await statsHistogramMulti(kept.map((g) => g.values), bins, histWire(opts)), kept.map((g) => g.label), valueLabel, opts), values: kept.map((g) => g.values) };
+  if (opts) return { ...optionsDraw(await statsHistogramMultiOpts(kept.map((g) => g.values), bins, histWire(opts)), kept.map((g) => g.label), valueLabel, opts), values: kept.map((g) => g.values) };
   const r = (await statsHistogramMulti(kept.map((g) => g.values), bins)) as unknown as {
     edges: number[];
     series: { counts: number[] }[];

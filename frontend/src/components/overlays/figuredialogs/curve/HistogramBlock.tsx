@@ -6,14 +6,12 @@
 
 import { useMemo, type ReactNode } from "react";
 
-import { histCounts } from "../../../../lib/histSeries";
 import type { HistBins } from "../../../../lib/seriesStyleTypes";
-import { beginRefusal, endRefusal, widthRefusal } from "../../../../lib/statHistOpts";
 import { useApp } from "../../../../store/useApp";
 import { Select } from "../../../primitives";
 import { Checkbox } from "../../../primitives/Checkbox";
-import StatOptionField from "../../../Stage/StatOptionField";
 import type { CurveTabProps } from "./curveTabProps";
+import HistField from "./HistField";
 
 const NORMS = [{ value: "count", label: "Count" }, { value: "probability", label: "Probability" }, { value: "density", label: "Density" }];
 const LAST = [
@@ -31,6 +29,22 @@ export function defaultHist(values: readonly number[]): HistBins {
   return { begin: lo, end: hi, width, closed: "left", lastBin: "full", norm: "count" };
 }
 
+const MAX_BINS = 2000; // as `calc/hist_bins` and the stage's histogram (`statplots_hist_opts.MAX_BINS`)
+const widthRefusal = (w: number, h: HistBins): string | null => {
+  if (!(w > 0)) return "the bin width must be greater than 0";
+  const n = Math.ceil(Math.round(((h.end - h.begin) / w) * 1e9) / 1e9);
+  return n > MAX_BINS ? `a width of ${w} makes ${n} bins; at most ${MAX_BINS}` : null;
+};
+
+/** The one reason a spec refuses a column (`histSeries.histCounts`, which the plot applies): a value outside the first and last edge. */
+function outsideReason(values: readonly number[], h: HistBins): string | null {
+  const ratio = Math.round(((h.end - h.begin) / h.width) * 1e9) / 1e9;
+  const n = Math.max(1, h.lastBin === "whole" ? Math.floor(ratio) : Math.ceil(ratio));
+  const last = h.lastBin === "clip" ? h.end : h.begin + h.width * n;
+  const out = values.filter((v) => Number.isFinite(v) && (v < h.begin || v > last)).length;
+  return out ? `${out} value${out === 1 ? "" : "s"} outside the bins (${h.begin} to ${last})` : null;
+}
+
 function Row({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
   return (
     <label title={title} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
@@ -46,8 +60,7 @@ export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<
   const others = useApp((s) => (s.yKeys?.length ?? 0) > 1);
   const h = style.hist;
   const set = (patch: Partial<HistBins>) => h && setSeriesStyle(channel, { hist: { ...h, ...patch } });
-  const got = h ? histCounts(column, h) : null;
-  const refused = typeof got === "string" ? got : null;
+  const refused = h ? outsideReason(column, h) : null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
       <Checkbox
@@ -59,13 +72,13 @@ export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<
       {h && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <Row label="width" title="The bin width (above 0; at most 2000 bins)">
-            <StatOptionField value={h.width} required label="histogram series bin width" refusal={(w) => widthRefusal(w, h.begin, h.end)} onValue={(width) => width !== undefined && set({ width })} />
+            <HistField value={h.width} label="histogram series bin width" refusal={(w) => widthRefusal(w, h)} onValue={(width) => set({ width })} />
           </Row>
           <Row label="begin" title="The left edge of the first bin">
-            <StatOptionField value={h.begin} required label="histogram series begin" refusal={(n) => beginRefusal(n, h.end)} onValue={(begin) => begin !== undefined && set({ begin })} />
+            <HistField value={h.begin} label="histogram series begin" refusal={(n) => (n >= h.end ? "the begin must be below the end" : null)} onValue={(begin) => set({ begin })} />
           </Row>
           <Row label="end" title="Where the bins end">
-            <StatOptionField value={h.end} required label="histogram series end" refusal={(n) => endRefusal(n, h.begin)} onValue={(end) => end !== undefined && set({ end })} />
+            <HistField value={h.end} label="histogram series end" refusal={(n) => (n <= h.begin ? "the end must be above the begin" : null)} onValue={(end) => set({ end })} />
           </Row>
           <Row label="height" title="What a bar's height is">
             <Select options={NORMS} value={h.norm ?? "count"} aria-label="histogram series height" onChange={(e) => set({ norm: e.target.value as HistBins["norm"] })} />

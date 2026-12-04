@@ -464,7 +464,9 @@ def _draw_statplot(
         draw_cdf(ax, cols, labels, cdf, fit, colors, rug, st.line_width)
         return None
     if kind == "histogram" and is_multi(data):  # several columns, shared bins (figure_hist_multi)
-        draw_histogram_multi(ax, data, labels, bins, colors, opts=hist_opts)  # type: ignore[arg-type]
+        draw_histogram_multi(
+            ax, data, labels, bins, colors, opts=hist_opts, line_width=st.line_width  # type: ignore[arg-type]
+        )
         draw_rug(ax, data, colors, rug)  # type: ignore[arg-type]
         return None
     broken = fit is None and (hist_opts or {}).get("breaks")
@@ -472,7 +474,9 @@ def _draw_statplot(
         # a lone histogram with a count-axis break or the opt-in bins / height / cumulative line:
         # the several-column drawing of one column (it draws the fit curve too)
         one_col = [np.asarray(data, dtype=float).ravel()]
-        draw_histogram_multi(ax, one_col, labels, bins, colors, opts=hist_opts, fit=fit)
+        draw_histogram_multi(
+            ax, one_col, labels, bins, colors, opts=hist_opts, fit=fit, line_width=st.line_width
+        )
         draw_rug(ax, one_col, colors, rug)
         return None
     sample = np.asarray(data, dtype=float).ravel()
