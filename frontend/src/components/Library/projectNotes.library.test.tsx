@@ -92,11 +92,15 @@ describe("notes in the Library", () => {
     expect(useApp.getState().projectNotes).toHaveLength(2);
   });
 
-  it("deleting a folder moves its notes up, never loses them", async () => {
+  it("deleting a folder never loses its notes: they show at the top, and undo puts them back in the folder", async () => {
     useApp.setState({ projectNotes: [{ id: "n1", name: "N", text: "x", created: 1, updated: 1, folderId: "f1" }] });
-    const { folderDeletePatch } = await import("../../store/folderDelete");
-    const patch = folderDeletePatch(useApp.getState(), "f1", "reparent");
-    expect(patch.projectNotes).toEqual([{ id: "n1", name: "N", text: "x", created: 1, updated: 1 }]);
+    render(<Library />);
+    expect(await screen.findByText("in Runs")).toBeInTheDocument();
+    act(() => useApp.getState().deleteFolder("f1"));
+    await waitFor(() => expect(screen.queryByText("in Runs")).toBeNull());
+    expect(screen.getByText("N")).toBeInTheDocument();
+    act(() => useApp.getState().undo());
+    expect(await screen.findByText("in Runs")).toBeInTheDocument();
   });
 
   it("the Library search box finds a note by its text and shows the matching line", async () => {

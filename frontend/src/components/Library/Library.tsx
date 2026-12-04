@@ -49,7 +49,6 @@ const HomeScreen = lazyRegion(() => import("./HomeScreen"), "Library");
 // (query empty, hierarchy empty) — see LibraryFlatRows.tsx's own header for
 // why this is the only static edge that kept DatasetRow.tsx eager.
 const LibraryFlatRows = lazyRegion(() => import("./LibraryFlatRows"), "Library");
-import { runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
@@ -233,7 +232,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       focusActive={libraryFocus.focusActive || contentFilter !== "all"}
     />
   );
-  const background = useLibraryBackgroundMenu(() => createFolder(null, "New Folder"), onImport, () => void runLazy("Loading notes…", () => import("../../store/projectNotesRun")).then((m) => m.newNote()));
+  const background = useLibraryBackgroundMenu(() => createFolder(null, "New Folder"), onImport);
   return (
     <aside
       ref={panelRef}

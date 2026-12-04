@@ -34,11 +34,10 @@ const CollectionsSection = lazyRegion(() => import("./CollectionsSection"), "Lib
 const FigurePdfBar = lazyRegion(() => import("./FigurePdfBar"), "Library");
 const EditableFiguresSection = lazyRegion(() => import("./EditableFiguresSection"), "Library");
 const FiguresSection = lazyRegion(() => import("./FiguresSection"), "Library");
-const NotesSection = lazyRegion(() => import("./NotesSection"), "Library");
+const ProjectNotesSections = lazyRegion(() => import("./ProjectNotesSections"), "Library");
 const OriginFidelitySection = lazyRegion(() => import("./OriginFidelitySection"), "Library");
 const PagesSection = lazyRegion(() => import("./PagesSection"), "Library");
 const ReportsSection = lazyRegion(() => import("./ReportsSection"), "Library");
-const ResultsLogSection = lazyRegion(() => import("./ResultsLogSection"), "Library");
 const SavedFiguresSection = lazyRegion(() => import("./SavedFiguresSection"), "Library");
 const SmartFoldersSection = lazyRegion(() => import("./SmartFoldersSection"), "Library");
 
@@ -89,8 +88,7 @@ export default function LibrarySections(p: LibrarySectionsProps) {
       {flat && figureDocCount > 0 && <SavedFiguresSection />}
       {flat && <PagesSection />}
       {flat && reportCount > 0 && <ReportsSection />}
-      {noteCount > 0 && <NotesSection query={p.query} />}
-      {!p.searchActive && (logCount > 0 || hasOriginBooks) && <ResultsLogSection />}
+      {(noteCount > 0 || logCount > 0 || hasOriginBooks) && <ProjectNotesSections query={p.query} searchActive={p.searchActive} />}
       {!p.searchActive && hasOriginBooks && <BookFamiliesSection />}
       {smartFolderCount > 0 && <SmartFoldersSection onFilterTag={p.onFilterTag} />}
       {collectionCount > 0 && (

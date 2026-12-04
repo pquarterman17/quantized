@@ -10,7 +10,7 @@ import { lazyRegion } from "../../lib/lazyRegion";
 
 const LibraryBackgroundMenu = lazyRegion(() => import("./LibraryBackgroundMenu"), "Library menu");
 
-export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void, onNewNote?: () => void): {
+export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void): {
   onContextMenu: (e: MouseEvent) => void;
   node: ReactNode;
 } {
@@ -20,6 +20,6 @@ export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () =
     e.preventDefault();
     setAt({ x: e.clientX, y: e.clientY });
   };
-  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} onNewFolder={onNewFolder} onImport={onImport} onNewNote={onNewNote} onClose={() => setAt(null)} /> : null;
+  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} onNewFolder={onNewFolder} onImport={onImport} onClose={() => setAt(null)} /> : null;
   return { onContextMenu, node };
 }

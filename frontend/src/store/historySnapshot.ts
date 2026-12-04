@@ -247,7 +247,6 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
     // UI open state outside the snapshot: close the viewer on a report the
     // restore removed (an undone "add report") rather than show nothing.
     openReportId: hasId(snap.reports, s.openReportId) ? s.openReportId : null,
-    openNoteIds: s.openNoteIds.filter((id) => hasId(snap.projectNotes, id)),
     openAnalysisResultId: hasId(snap.analysisResults, s.openAnalysisResultId) ? s.openAnalysisResultId : null,
   };
 }

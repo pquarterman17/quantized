@@ -1,14 +1,14 @@
 // The Library panel's background right-click menu items (UX menus audit N9).
 // Lazy, via useLibraryBackgroundMenu: ContextMenu stays out of the entry chunk.
 
+import { runLazy } from "../../lib/runLazy";
 import ContextMenu from "../overlays/ContextMenu";
 
-export default function LibraryBackgroundMenu({ x, y, onNewFolder, onImport, onNewNote, onClose }: {
+export default function LibraryBackgroundMenu({ x, y, onNewFolder, onImport, onClose }: {
   x: number;
   y: number;
   onNewFolder: () => void;
   onImport: () => void;
-  onNewNote?: () => void;
   onClose: () => void;
 }) {
   return (
@@ -17,7 +17,7 @@ export default function LibraryBackgroundMenu({ x, y, onNewFolder, onImport, onN
       y={y}
       items={[
         { label: "New folder", run: onNewFolder },
-        ...(onNewNote ? [{ label: "New note", run: onNewNote }] : []),
+        { label: "New note", run: () => void runLazy("Opening a new note…", () => import("../../store/projectNotesRun")).then((m) => m.newNote()) },
         { label: "Import data…", run: onImport },
       ]}
       help={{ label: "the Library", query: "library items" }}

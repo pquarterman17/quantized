@@ -6,7 +6,7 @@ import { featuresV034WouldDrop, parseWorkspace, serializeWorkspace } from "./wor
 import { MAX_LOG_ENTRIES, sanitizeProjectNotes, sanitizeResultsLog } from "./projectNotes";
 import { noteMatches, noteSnippet } from "./projectNoteSearch";
 import { shouldAutosave, type AutosaveState } from "../store/autosaveTrigger";
-import { originNotesOf } from "../store/originNotesAdopt";
+import { originNotesOf } from "../store/originNotesRun";
 import type { Dataset } from "./types";
 
 const VIEWPORT = { width: 5000, height: 5000 };
