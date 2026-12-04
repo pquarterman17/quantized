@@ -4,12 +4,14 @@
 import { setTextFont } from "../../store/textFonts";
 import { useApp } from "../../store/useApp";
 import FontFields from "../overlays/figuredialogs/FontFields";
+import TitleLookRow from "./TitleLookRow";
 
 export default function TitleFontRow() {
   const titleFont = useApp((s) => s.titleFont);
   return (
     <div style={{ marginTop: 6 }}>
       <FontFields name="Title" font={titleFont} onChange={(patch) => setTextFont("title", patch)} />
+      <TitleLookRow />
     </div>
   );
 }

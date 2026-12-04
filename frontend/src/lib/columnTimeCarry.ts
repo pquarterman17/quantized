@@ -14,3 +14,12 @@ export function timeFormatsOf(source: Pick<Dataset, "columnProps">): { columnPro
   }
   return Object.keys(out).length ? { columnProps: out } : {};
 }
+
+/** `metadata` with the date / clock flag of column `from` (`time_columns`, keyed by label) moved to its new label `to`, so
+ *  renaming a column never turns a date column back into plain numbers. The same object when there is nothing to move. */
+export function renameTimeColumn(metadata: Record<string, unknown> | undefined, from: string, to: string): Record<string, unknown> | undefined {
+  const named = metadata?.["time_columns"];
+  if (!metadata || from === to || !named || typeof named !== "object" || !Object.hasOwn(named, from)) return metadata;
+  const { [from]: kind, ...rest } = named as Record<string, unknown>;
+  return { ...metadata, time_columns: { ...rest, [to]: kind } };
+}

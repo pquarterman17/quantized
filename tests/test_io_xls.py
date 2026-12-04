@@ -17,12 +17,14 @@ def test_xls_numeric_text_and_date_columns() -> None:
     assert ds.metadata["parser_name"] == "import_xls"
     assert ds.metadata["sheet_name"] == "Scan"
     np.testing.assert_allclose(ds.time, [0, 100, 200, 300, 400, 500])
-    assert list(ds.labels) == ["Moment"]
-    assert list(ds.units) == ["emu"]
+    assert list(ds.labels) == ["Moment", "When"]  # the second date column is a date channel
+    assert list(ds.units)[0] == "emu"
     np.testing.assert_allclose(ds.values[:, 0], [1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+    assert ds.metadata["time_columns"] == {"When": "datetime"}
+    assert ds.values[0, 1] > 1.7e9  # 2024-01-01 as UTC epoch seconds
     text = ds.metadata["text_columns"]
     assert text["Note"][:2] == ["ok", "low"]
-    assert text["When"][0].startswith("2024-01-01")
+    assert "When" not in text
 
 
 def test_xls_one_dataset_per_data_sheet() -> None:

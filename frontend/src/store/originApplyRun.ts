@@ -35,7 +35,7 @@ import {
   topAxisPatch,
 } from "../lib/originOverlayFigure";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
-import { axisTitleLabel, rightTitleLabel } from "../lib/originHiddenTitles";
+import { axisTitleLabel, hiddenTitleStyles, rightTitleLabel } from "../lib/originHiddenTitles";
 import { figureCurveErrorBindings, figureDocumentErrors } from "../lib/originCurveErrorRoles";
 import type { ErrorBinding } from "../lib/errorRoles";
 import { recordedXConflicts, recordedXOmissions } from "../lib/originRecordedX";
@@ -43,7 +43,7 @@ import { originFigureWithSourceMappings } from "../lib/originSources";
 import { originDirection } from "../lib/originAxisDirection";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
 import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
-import type { Dataset, OriginFigure } from "../lib/types";
+import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
@@ -56,6 +56,12 @@ import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { bookErrorLayer } from "./windowDefaults";
 import { withWindowDocumentErrors } from "./windowDocuments";
+
+/** The three title fields an apply writes: the labels (the hidden mark kept) and the "Show title" switch beside them. */
+const titleLabels = (styles: AxisLabelStyles, l: { x: string; y: string; y2?: string }) => {
+  const next = hiddenTitleStyles(styles, l);
+  return { xAxisLabel: l.x, yAxisLabel: l.y, ...(JSON.stringify(next) === JSON.stringify(styles) ? {} : { axisLabelStyles: next }) }; // a figure with no hidden title writes no style
+};
 
 export { originFigureWithSourceMappings } from "../lib/originSources";
 export { runOriginFigureApplyTitled } from "./originApplyTitle"; // names the window an applied page lands on
@@ -276,8 +282,7 @@ export function runOriginFigureApply(
         seriesStyles: overlayCurveStyles(src),
         seriesLabels: overlayCurveLabels(src),
         // Origin's real axis titles ("" falls back to the data-derived label).
-        xAxisLabel: axisTitleLabel("x", main, ...(right ? [right] : [])), // a title Origin hides stays blank (F-330)
-        yAxisLabel: axisTitleLabel("y", main),
+        ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", main, ...(right ? [right] : [])), y: axisTitleLabel("y", main), ...(right && y2.length ? { y2: rightTitleLabel(right) } : {}) }), // a title Origin hides stays blank (F-330)
         // Pin the figure's decoded floating text; replace the page's own so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
         annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
@@ -345,8 +350,7 @@ export function runOriginFigureApply(
         y2AxisLabel: rightTitleLabel(upper.figure, false),
         seriesStyles: { ...baseSel.styles, ...partnerSel.styles },
         seriesLabels: { ...baseSel.labels, ...partnerSel.labels },
-        xAxisLabel: axisTitleLabel("x", lower.figure, upper.figure), // a title Origin hides stays blank (F-330)
-        yAxisLabel: axisTitleLabel("y", lower.figure),
+        ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", lower.figure, upper.figure), y: axisTitleLabel("y", lower.figure), y2: rightTitleLabel(upper.figure, false) }), // a title Origin hides stays blank (F-330)
         // Both layers' marks (lower first) — REPLACE, never stack. The upper
         // layer's marks are tagged axis:1 so they land on y2 (fix #3), not
         // the primary axis lower.figure's own marks stay on.
@@ -417,8 +421,7 @@ export function runOriginFigureApply(
     xScale: scaleFromLog(fig.x_log),
     yScale: scaleFromLog(fig.y_log),
     ...originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt)),
-    xAxisLabel: axisTitleLabel("x", fig), // a title Origin hides stays blank (F-330)
-    yAxisLabel: axisTitleLabel("y", fig),
+    ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", fig), y: axisTitleLabel("y", fig) }), // a title Origin hides stays blank (F-330)
     // Pin the figure's decoded floating text; REPLACE, never stack.
     annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
     regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),

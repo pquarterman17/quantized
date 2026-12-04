@@ -66,12 +66,13 @@ describe("PlotToolbar — shape dock flyout (MAIN #27)", () => {
     expect(screen.getByRole("button", { name: "Choose drawing tool" })).toBeInTheDocument();
   });
 
-  it("clicking the dock button opens a flyout listing all five entries", () => {
+  it("clicking the dock button opens a flyout listing all five entries, and the four many-point tools", () => {
     render(<PlotToolbar {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Choose drawing tool" }));
-    for (const label of [/arrow/i, /line/i, /rectangle/i, /ellipse/i, /text box/i]) {
+    for (const label of [/arrow/i, /rectangle/i, /ellipse/i, /text box/i, /polyline/i, /polygon/i, /curve/i, /freehand/i]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+    expect(screen.getAllByText(/line/i).some((el) => /(^|\s)line$/i.test(el.textContent ?? ""))).toBe(true); // "Line" itself, besides "Polyline"
   });
 
   it("picking 'Arrow' sets the store's drawShapeKind and closes the flyout", () => {

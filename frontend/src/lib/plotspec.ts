@@ -124,7 +124,8 @@ import { groupLevelLabel } from "./categorical";
 import { groupSplitLevels } from "./plotGroupSplit";
 import { channelModelingType, isCategorical } from "./modeling";
 import { specGroupCol, specXKey } from "./plotspecGroupCol";
-import { buildColumns, xTimeFlags, type PlotPayload } from "./plotdata";
+import { buildColumns, type PlotPayload } from "./plotdata";
+import { xTimeFlags } from "./plotXTime";
 import {
   axesBlockHasContent,
   decorBlockHasContent,

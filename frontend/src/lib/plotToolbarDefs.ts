@@ -107,6 +107,10 @@ export const SHAPE_TOOLS: ShapeDef[] = [
   { kind: "distance", glyph: GLYPHS.shapeDistance, label: "Distance" },
   { kind: "angle", glyph: GLYPHS.shapeAngle, label: "Angle" },
   { kind: "scalebar", glyph: GLYPHS.shapeScalebar, label: "Scale bar" },
+  { kind: "polyline", glyph: GLYPHS.shapePolyline, label: "Polyline" },
+  { kind: "polygon", glyph: GLYPHS.shapePolygon, label: "Polygon" },
+  { kind: "curve", glyph: GLYPHS.shapeCurve, label: "Curve" },
+  { kind: "freehand", glyph: GLYPHS.shapeFreehand, label: "Freehand" },
 ];
 
 // ── View: whole-plot view actions + alternate render modes. Each is a named
