@@ -16,7 +16,7 @@ const dataset: Dataset = {
 const box = () => screen.getByRole("checkbox", { name: "Fill under the curves" }) as HTMLInputElement;
 
 beforeEach(() => {
-  useApp.setState({ xKey: null, yKeys: null, y2Keys: null, errKeys: {}, waterfall: 0, waterfallDx: 0, waterfallFill: false, seriesStyles: {}, history: [], future: [], groupKey: null, facetKey: null });
+  useApp.setState({ xKey: null, yKeys: null, y2Keys: null, errKeys: {}, waterfall: 0, waterfallDx: 0, waterfallFill: undefined, seriesStyles: {}, history: [], future: [], groupKey: null, facetKey: null });
 });
 
 describe("Fill under the curves", () => {
@@ -27,7 +27,7 @@ describe("Fill under the curves", () => {
     fireEvent.click(box());
     expect(useApp.getState().waterfallFill).toBe(true);
     useApp.getState().undo();
-    expect(useApp.getState().waterfallFill).toBe(false);
+    expect(useApp.getState().waterfallFill).toBeUndefined(); // off is absent from the file
   });
 
   it("is disabled with the reason for a curve it cannot paint in this order", () => {

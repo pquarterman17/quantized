@@ -52,7 +52,7 @@ export const fillHasStack = (v: Pick<FillView, "waterfall" | "waterfallDx" | "se
 /** `overrides` plus `waterfall_fill` when the view asks for the fill and every curve can take it (the export draws what the canvas draws). */
 export function withFillOverride(
   overrides: FigureOverrides | undefined,
-  v: FillView & { waterfallFill: boolean },
+  v: FillView & { waterfallFill?: boolean },
   plotted: readonly number[],
   skip: boolean,
 ): FigureOverrides | undefined {

@@ -18,12 +18,12 @@ export default function WaterfallFillRow() {
   return (
     <div style={{ marginTop: 6 }}>
       <Checkbox
-        checked={v.waterfallFill}
+        checked={!!v.waterfallFill}
         disabled={!!refusal}
         title="Fill under each curve in the plot's background, down to the bottom of the plot, so a curve hides the ones behind it (the first curve is in front)"
         onChange={(on) => {
           v.recordHistory("waterfall fill"); // one undo step
-          useApp.setState({ waterfallFill: on });
+          useApp.setState({ waterfallFill: on || undefined });
         }}
       >
         Fill under the curves
