@@ -4,6 +4,8 @@
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { seriesKeys } from "../../../lib/formatParts";
+import { portableStyle } from "../../../lib/graphFormat";
 import { histCounts } from "../../../lib/histSeries";
 import type uPlot from "uplot";
 
@@ -107,6 +109,21 @@ describe("Plot details: Draw as histogram", () => {
     fireEvent.change(end, { target: { value: "5" } }); // 9 is above the last edge: the series is refused, and the popup says so
     fireEvent.blur(end);
     expect(await screen.findByText(/1 value outside the bins \(1 to 5\): not drawn/)).toBeInTheDocument();
+  });
+
+  it("says why it is not drawn while another plotted series is no histogram", async () => {
+    useApp.setState({ yKeys: [0, 1] });
+    await openByDoubleClick(0);
+    tab("Fill and bars");
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
+    expect(screen.getByText(/Not drawn until the other series on this plot is a histogram too/)).toBeInTheDocument();
+  });
+
+  it("is a curve option: copy and paste format and templates carry it as they carry `bars`", () => {
+    const hist = { begin: 0, end: 4, width: 1, closed: "left" as const, lastBin: "full" as const, norm: "count" as const };
+    expect(seriesKeys(new Set(["curveOptions"]))).toContain("hist");
+    expect(portableStyle({ hist, bars: true })).toMatchObject({ hist, bars: true });
   });
 
   it("a series that never had a histogram saves no hist key", async () => {

@@ -57,7 +57,8 @@ function Row({ label, title, children }: { label: string; title?: string; childr
 export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<CurveTabProps, "channel" | "style" | "setSeriesStyle">) {
   const values = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data.values);
   const column = useMemo(() => (values ? values.map((r) => r[channel]) : []), [values, channel]);
-  const others = useApp((s) => (s.yKeys?.length ?? 0) > 1);
+  // a histogram shares a plot only with other histograms (`histSeries.histReasons`): name the series that keep it from being drawn
+  const blockers = useApp((s) => (s.yKeys ?? []).filter((k) => k !== channel && !s.seriesStyles[k]?.hist).length);
   const h = style.hist;
   const set = (patch: Partial<HistBins>) => h && setSeriesStyle(channel, { hist: { ...h, ...patch } });
   const refused = h ? outsideReason(column, h) : null;
@@ -93,7 +94,11 @@ export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<
             <Select options={LAST} value={h.lastBin} aria-label="histogram series last bin" onChange={(e) => set({ lastBin: e.target.value as HistBins["lastBin"] })} />
           </Row>
           {refused && <span role="note" style={{ fontSize: 10, color: "var(--danger, #d33)" }}>{refused}: not drawn</span>}
-          {others && <span role="note" style={{ fontSize: 10, color: "var(--text-faint)" }}>Every other series on this plot must be a histogram on the same begin, end and width.</span>}
+          {blockers > 0 && (
+            <span role="note" style={{ fontSize: 10, color: "var(--text-faint)" }}>
+              Not drawn until the other {blockers === 1 ? "series on this plot is" : `${blockers} series on this plot are`} a histogram too, on the same begin, end and width.
+            </span>
+          )}
         </div>
       )}
     </div>

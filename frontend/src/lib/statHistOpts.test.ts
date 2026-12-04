@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { sanitizeStatPicks } from "./plotviewSanitize";
 import { cleanDist2Extra } from "./statDist2Extra";
-import { cleanHistFixed, cumulativeRefusal, heightTitle, histOptsOf, histWire, pooledFixed } from "./statHistOpts";
+import { cleanHistFixed, FIT_CURVES, cumulativeRefusal, heightTitle, histOptsOf, histWire, pooledFixed } from "./statHistOpts";
 import { countRefusal, MAX_HIST_BINS, widthRefusal } from "./statOptionRules";
 
 describe("fixed-bin refusals", () => {
@@ -57,5 +58,12 @@ describe("request fields", () => {
     expect(cumulativeRefusal(true, false)).toMatch(/stacked/);
     expect(cumulativeRefusal(false, true)).toMatch(/broken/);
     expect(cumulativeRefusal(false, false)).toBeNull();
+  });
+});
+
+describe("the saved fit names", () => {
+  it("keep the four new families and their neighbours, and drop an unknown curve", () => {
+    for (const fit of FIT_CURVES) expect(sanitizeStatPicks({ fit, barStack: true, barPercent: true })).toEqual({ fit, barStack: true, barPercent: true });
+    expect(sanitizeStatPicks({ fit: "cauchy" }).fit).toBeUndefined();
   });
 });

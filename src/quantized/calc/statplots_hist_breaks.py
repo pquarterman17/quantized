@@ -65,10 +65,10 @@ def hist_cut_note(
             height=o.get("height"), cumulative=bool(o.get("cumulative")),
             fit=fit if len(data) == 1 else None,
         )
-        opt_note = extra_note(r)
+        opt_note = extra_note(r, "\n")  # one footnote line each
         if not o.get("breaks"):
             return opt_note
-        return "; ".join(n for n in (_cut(data, bins, o), opt_note) if n) or None
+        return "\n".join(n for n in (_cut(data, bins, o), opt_note) if n) or None
     return _cut(data, bins, o)
 
 

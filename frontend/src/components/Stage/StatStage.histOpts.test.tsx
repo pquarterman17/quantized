@@ -114,6 +114,21 @@ describe("histogram options in the Statistics stage", () => {
     await waitFor(() => expect(useApp.getState().statPicks.dist2Extra).toBeUndefined());
   });
 
+  it("is one undo step per change", async () => {
+    render(<StatStage />);
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+    await userEvent.type(field("histogram bin width"), "5");
+    await userEvent.tab();
+    await waitFor(() => expect(useApp.getState().statPicks.dist2Extra?.histFixed).toEqual({ width: 5 }));
+    const before = useApp.getState().history.length;
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "histogram height" }), "density");
+    expect(useApp.getState().history).toHaveLength(before + 1);
+    useApp.getState().undo();
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ histFixed: { width: 5 } });
+    useApp.getState().undo();
+    expect(useApp.getState().statPicks.dist2Extra).toBeUndefined();
+  });
+
   it("offers the new fit curves", async () => {
     render(<StatStage />);
     await waitFor(() => expect(bodies.length).toBeGreaterThan(0));

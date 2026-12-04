@@ -243,8 +243,9 @@ def histogram_options(
     return out
 
 
-def extra_note(result: Mapping[str, Any]) -> str | None:
+def extra_note(result: Mapping[str, Any], sep: str = "; ") -> str | None:
     """The note a ``histogram_options`` result carries under the plot: the left-out values, then
-    the fit's parameters (``None`` for neither)."""
+    the fit's parameters (``None`` for neither), joined by ``sep`` (the figure's footnote stacks
+    them one per line)."""
     parts = [result.get("note"), (result.get("fit") or {}).get("note")]
-    return "; ".join(p for p in parts if p) or None
+    return sep.join(p for p in parts if p) or None

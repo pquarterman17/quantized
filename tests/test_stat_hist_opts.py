@@ -299,7 +299,7 @@ def test_export_footnote_names_the_left_out_values_and_the_fit() -> None:
     opts = {"fixed": {"width": 5, "begin": 0, "end": 10}, "stack": False}
     note = hist_cut_note([[1.0, 2.0, 3.0, 50.0]], "fd", opts, "gamma")
     assert note is not None
-    head = "1 value outside 0 to 10 is not shown and left out of the fit; gamma fit: a = "
+    head = "1 value outside 0 to 10 is not shown and left out of the fit\ngamma fit: a = "
     assert note.startswith(head)
     plain = hist_cut_note([[1.0, 2.0]], "fd", {"stack": False}, "norm")
     assert plain is None  # a plain request gains no note
