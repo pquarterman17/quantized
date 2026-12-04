@@ -33,6 +33,17 @@ from quantized.calc.figure_ticks import axis_tick_formatter
 __all__ = ["apply_stat_axes"]
 
 
+def _main_axes(fig: Any) -> list[Any]:
+    """The axes the screen's X and Y mean: every panel's own axes, but not a twin (a Pareto
+    chart's right-hand percentage axis shares the plot's frame and draws no patch of its own)
+    and not a marginal plot's histogram strips (the screen draws their bars only)."""
+    strips = ("marginal-x-bars", "marginal-y-bars")
+    return [
+        ax for ax in fig.axes
+        if ax.patch.get_visible() and not any(c.get_gid() in strips for c in ax.get_children())
+    ]
+
+
 def _num(v: Any) -> float | None:
     ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
     return float(v) if ok else None
@@ -72,6 +83,8 @@ def _ticks(ax: Any, axis: Any, which: str, side: Mapping[str, Any], px: float | 
         axis.set_major_locator(MultipleLocator(step))
     if extras:
         apply_axis_extras(ax, extras if which == "x" else None, extras if which == "y" else None)
+        # the canvas draws minor ticks on the left and bottom only
+        ax.tick_params(which="minor", top=False, right=False)
 
 
 def _range(ax: Any, which: str, side: Mapping[str, Any]) -> None:
@@ -95,12 +108,13 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
     title_pt = _num(spec.get("titlePx"))
     title_pt = title_pt * 0.75 if title_pt else None
     tick_px = _num(spec.get("tickPx"))
-    for ax in fig.axes:
+    axes = _main_axes(fig)
+    for ax in axes:
         for which, axis, side_name in (("x", ax.xaxis, "bottom"), ("y", ax.yaxis, "left")):
             side = spec.get(which)
             if not isinstance(side, Mapping):
                 continue
-            _title(axis, side, title_pt, len(fig.axes) == 1)
+            _title(axis, side, title_pt, len(axes) == 1)
             _range(ax, which, side)
             _ticks(ax, axis, which, side, tick_px)
             grid = side.get("grid")
@@ -112,5 +126,5 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
             ax.spines["right"].set_visible(False)
             ax.tick_params(top=False, right=False)
     if tick_px is not None:  # one tick-label size for both axes
-        for ax in fig.axes:
+        for ax in axes:
             ax.tick_params(labelsize=tick_px * 0.75)
