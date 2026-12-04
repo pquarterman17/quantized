@@ -770,6 +770,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     expect(safe.sort()).toEqual([
       "Annotation.corner",
       "Annotation.look",
+      "AxisFormat.breakLook",
       "AxisFormat.lines",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",

@@ -53,7 +53,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const FIELD: Record<string, "scale" | "lim" | "reverse" | "step" | "minor" | "format" | "size" | "title" | "grid" | "break"> = {
   title: "title", scale: "scale", from: "lim", to: "lim", reverse: "reverse", increment: "step", minor: "minor",
   mode: "format", digits: "format", prefix: "format", suffix: "format", size: "size", titleSize: "size",
-  gridLines: "grid", gridColor: "grid", gridDash: "grid", breakFrom: "break", breakTo: "break",
+  gridLines: "grid", gridColor: "grid", gridDash: "grid", breakRows: "break", breakOne: "break",
 };
 
 /** The one axis whose tick-label and title size the plot draws with (the canvas has one tick size). */

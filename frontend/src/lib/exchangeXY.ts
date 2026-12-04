@@ -56,6 +56,7 @@ export function exchangeConflict(s: ExchangeState): string {
     : Object.values(s.seriesStyles ?? {}).some((v) => v?.bars === "horizontal") ? "horizontal bars (already turned)"
     : Object.values(s.seriesStyles ?? {}).some((v) => v?.vectors) ? "vector arrows"
     : s.yFmt.breaks?.length || s.y2Fmt?.breaks?.length ? "broken axes"
+    : s.xFmt?.breakLook?.one ? "a broken X axis"
     : s.xFmt?.top ? "a top X axis"
     : s.yAxes?.length ? "Y3+ axes"
     : s.insetMode ? "insets"
@@ -71,8 +72,8 @@ export function exchangeBlocker(s: ExchangeState): string | undefined {
 
 /** The Axis dialog's draft would add a break or a top axis to an exchanged
  *  view: the error to show (and Apply refuses), or "". */
-export function exchangeAxisClash(on: boolean, axis: string, d: Pick<AxisDraft, "breakFrom" | "breakTo" | "topKind">): string {
-  const adds = axis === "x" ? d.topKind !== "none" : d.breakFrom.trim() !== "" || d.breakTo.trim() !== "";
+export function exchangeAxisClash(on: boolean, axis: string, d: Pick<AxisDraft, "breakRows" | "breakOne" | "topKind">): string {
+  const adds = axis === "x" ? d.topKind !== "none" || d.breakOne : d.breakRows.some((r) => r.from.trim() !== "" || r.to.trim() !== "");
   return on && adds ? "A break or a top axis can't be set while X and Y are exchanged (Plot ▸ Exchange X–Y axes)." : "";
 }
 
