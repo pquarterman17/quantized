@@ -44,11 +44,14 @@ def figure_of(artist: Artist) -> Any:
 class RunsOverlay(Artist):
     """Draws ``runs`` about the middle of ``anchor``'s box, turned as ``anchor`` is."""
 
-    def __init__(self, anchor: Text, runs: list[Run], base_pt: float) -> None:
+    def __init__(
+        self, anchor: Text, runs: list[Run], base_pt: float, edge_align: bool = False
+    ) -> None:
         super().__init__()
         self._anchor = anchor
         self._runs = runs
         self._base_pt = base_pt
+        self._edge_align = edge_align  # a plot title: starts / ends at the anchor's edge
         self._ink = anchor.get_color()
         self._weight = anchor.get_fontweight()
         self._style = anchor.get_fontstyle()
@@ -84,6 +87,9 @@ class RunsOverlay(Artist):
         total = sum(widths)
         biggest = max(r.st.get("pt", self._base_pt) for r in self._runs) * px_per_pt
         x = -total / 2
+        if self._edge_align:
+            ha = self._anchor.get_horizontalalignment()
+            x = {"left": -box.width / 2, "right": box.width / 2 - total}.get(ha, x)
         for run, width in zip(self._runs, widths, strict=True):
             size_px = run.st.get("pt", self._base_pt) * px_per_pt
             base = -_BASELINE_EM * biggest
@@ -108,7 +114,9 @@ class RunsOverlay(Artist):
             x += width
 
 
-def attach_runs(anchor: Text, runs: list[Run], thick_is_height: bool = True) -> None:
+def attach_runs(
+    anchor: Text, runs: list[Run], thick_is_height: bool = True, edge_align: bool = False
+) -> None:
     """Draw ``runs`` in place of ``anchor``'s text: the anchor keeps its plain text for the layout
     but is not drawn.
 
@@ -123,7 +131,7 @@ def attach_runs(anchor: Text, runs: list[Run], thick_is_height: bool = True) -> 
         reserve = max(s for _, s in sizes)
     else:
         reserve = sum(n * s for n, s in sizes) / sum(n for n, _ in sizes)
-    overlay = RunsOverlay(anchor, runs, base)
+    overlay = RunsOverlay(anchor, runs, base, edge_align)
     anchor.set_fontsize(reserve)
     anchor.set_alpha(0.0)
     fig = figure_of(anchor)

@@ -45,7 +45,7 @@ from quantized.calc.figure_page_note import keep_on_page
 from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
-from quantized.calc.figure_text_fonts import apply_text_fonts, validate_text_fonts
+from quantized.calc.figure_text_fonts import apply_text_fonts, apply_title_runs, validate_text_fonts
 
 __all__ = ["_apply_overrides", "_validate_overrides", "apply_axis_shape_overrides", "legend_kwargs"]
 
@@ -257,6 +257,7 @@ def _apply_overrides(
     apply_axis_titles(fig, {"x": ax, "y": ax}, ov.get("axis_titles"))
     # The legend and the plot title font (calc.figure_text_fonts).
     apply_text_fonts(ax, ov.get("text_fonts"))
+    apply_title_runs(ax, ov.get("text_fonts"))  # runs inside the plot title (P47)
 
     # Export-fidelity gap (2026-08-11): region shades paint first (they must
     # sit BEHIND the grid/data -- see figure_decor's zorder doc), then

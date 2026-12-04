@@ -61,6 +61,8 @@ interface Case {
   plotTitle?: PlotTitle;
   /** The X title's runs, left to right. */
   runs?: DrawnRun[];
+  /** The plot title's runs, left to right (its DOM element's text and spans). */
+  titleRuns?: DrawnRun[];
 }
 
 const SERIF = "DejaVu Serif";
@@ -103,6 +105,18 @@ const CASES: Case[] = [
       { text: "now", color: null, pt: null, u: true },
     ],
   },
+  {
+    name: "the plot title with a red run and an underlined run",
+    view: { yKeys: [0], plotTitle: "Loop at 5 K now", titleFont: { look: { rich: "<color=#cc0000>Loop</color> at 5 K <u>now</u>" } } },
+    title: "Loop at 5 K now",
+    drawn: {},
+    plotTitle: { family: null, color: null, align: "center", offset: [0, 0] },
+    titleRuns: [
+      { text: "Loop", color: "#cc0000", pt: null, u: false },
+      { text: " at 5 K ", color: null, pt: null, u: false },
+      { text: "now", color: null, pt: null, u: true },
+    ],
+  },
 ];
 
 const viewOf = (c: Case): PlotView => ({ ...defaultPlotView(), ...c.view });
@@ -133,7 +147,7 @@ function drawAll(plugin: uPlot.Plugin, root: HTMLElement): Call[] {
   return calls;
 }
 
-function canvas(c: Case, X_TITLE: string): { axes: Partial<Record<AxisKey, Drawn>>; title: PlotTitle | undefined; runs?: DrawnRun[] } {
+function canvas(c: Case, X_TITLE: string): { axes: Partial<Record<AxisKey, Drawn>>; title: PlotTitle | undefined; runs?: DrawnRun[]; titleRuns?: DrawnRun[] } {
   const view = viewOf(c);
   const channels = effectiveChannels(DS.data, view.yKeys, view.xKey, undefined, view.seriesOrder);
   const payload = buildColumns(DS.data, view.y2Keys, view.xKey, channels);
@@ -148,6 +162,7 @@ function canvas(c: Case, X_TITLE: string): { axes: Partial<Record<AxisKey, Drawn
   const root = document.createElement("div");
   const el = document.createElement("div");
   el.className = "u-title";
+  el.textContent = view.plotTitle; // uPlot writes the plain title here; the plugin swaps the runs in
   root.appendChild(el);
   const plugin = real(asts, style, edit, drawnFlags);
   const calls = drawAll(plugin, root);
@@ -189,7 +204,13 @@ function canvas(c: Case, X_TITLE: string): { axes: Partial<Record<AxisKey, Drawn
         u: k.u,
       }))
     : undefined;
-  return { axes, title, runs };
+  const titleRuns = c.titleRuns
+    ? Array.from(el.childNodes).map((n) => {
+        const e = n as HTMLElement;
+        return { text: n.textContent ?? "", color: e.style?.color ? hex(e.style.color) : null, pt: null, u: !!e.style?.textDecoration?.includes("underline") };
+      })
+    : undefined;
+  return { axes, title, runs, titleRuns };
 }
 
 /** `rgb(r, g, b)` (what a DOM style reads back) as #rrggbb. */
@@ -209,10 +230,11 @@ const X_TITLE = buildColumns(DS.data, null, null, [0]).xLabel;
 
 describe("title look, screen == export", () => {
   it.each(CASES)("canvas: $name", (c) => {
-    const { axes, title, runs } = canvas(c, X_TITLE);
+    const { axes, title, runs, titleRuns } = canvas(c, X_TITLE);
     expect(axes).toEqual(c.drawn);
     expect(title).toEqual(c.plotTitle);
     expect(runs).toEqual(c.runs);
+    expect(titleRuns).toEqual(c.titleRuns);
   });
 
   it.each(CASES)("request: $name says the same", (c) => {
@@ -225,6 +247,7 @@ describe("title look, screen == export", () => {
       expect(st?.color ?? null, key).toBe(want.color);
       if (st?.rotation !== undefined) expect(((st.rotation % 360) + 360) % 360, key).toBe(want.rot);
     }
+    if (c.titleRuns) expect(spec.text_fonts?.title?.rich).toBe(c.view.titleFont?.look?.rich);
     if (c.runs) expect(spec.axis_label_styles?.x?.rich).toBe(c.view.axisLabelStyles?.x?.look?.rich); // sent beside the plain label
     const t = spec.text_fonts?.title;
     if (c.plotTitle) {
@@ -241,7 +264,7 @@ describe("title look, screen == export", () => {
   });
 
   it("matches the committed fixture the backend half reads", () => {
-    const now = { cases: CASES.map((c) => ({ name: c.name, request: request(c), drawn: c.drawn, plot_title: c.plotTitle ?? null, runs: c.runs ?? null })) };
+    const now = { cases: CASES.map((c) => ({ name: c.name, request: request(c), drawn: c.drawn, plot_title: c.plotTitle ?? null, runs: c.runs ?? null, title_runs: c.titleRuns ?? null })) };
     if (process.env.TITLE_LOOK_FIXTURE_WRITE) writeFileSync(FIXTURE, `${JSON.stringify(now, null, 2)}\n`, "utf8");
     expect(JSON.parse(readFileSync(FIXTURE, "utf8"))).toEqual(JSON.parse(JSON.stringify(now)));
   });
