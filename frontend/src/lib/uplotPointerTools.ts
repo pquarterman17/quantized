@@ -15,7 +15,7 @@ import { computeMeasurement, type Measurement } from "./measure";
 import { nearestIndex } from "./plotHitTest";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
-import { stackBase } from "./uplotStack";
+import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
 
 /**
@@ -326,7 +326,7 @@ export function readoutPlugin(
           if (y == null) continue;
           const lbl = u.series[s]?.label;
           const own = y - (shift?.[s] ?? 0);
-          const below = stacks?.[s];
+          const below = stacks?.[s] && shown(u, stacks[s]);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
             y: own,

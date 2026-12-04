@@ -35,12 +35,12 @@ Pure layer: ndarray in, bytes out; no fastapi/pydantic.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
 import numpy as np
 from matplotlib.projections.polar import PolarAxes
-from matplotlib.ticker import FixedFormatter, NullFormatter, ScalarFormatter
+from matplotlib.ticker import FuncFormatter, NullFormatter, ScalarFormatter
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure import _plot_kwargs, style_rc
@@ -93,21 +93,29 @@ def _rim_label_inside(
 ) -> None:
     """Draw the outermost ring's value INSIDE the circle (the canvas does: outside it would stand
     on the angle label of the spoke at the same ray). The other rings keep matplotlib's labels."""
-    sf = ScalarFormatter()
-    sf.create_dummy_axis()
-    sf.axis.set_view_interval(min(rings), max(rings))  # type: ignore[union-attr]
-    sf.set_locs(list(rings))
-    texts = [sf(t) for t in rings]
+    sf: Callable[[float], str]
+    if ax.get_yscale() == "log":
+        sf = CENTRE_LABEL_FMT.format
+    else:
+        linear = ScalarFormatter()
+        linear.create_dummy_axis()
+        linear.axis.set_view_interval(min(rings), max(rings))  # type: ignore[union-attr]
+        linear.set_locs(list(rings))
+        sf = linear
     tol = 1e-12 * max(1.0, abs(hi))
-    rim = [i for i, t in enumerate(rings) if np.isclose(t, hi, rtol=0.0, atol=tol)]
-    if not rim:
+
+    def at_rim(t: float) -> bool:
+        return bool(np.isclose(t, hi, rtol=0.0, atol=tol))
+
+    if not any(at_rim(t) for t in rings):
         return
-    blanked = ["" if i in rim else t for i, t in enumerate(texts)]
-    ax.yaxis.set_major_formatter(FixedFormatter(blanked))
+    # By VALUE, never by position: matplotlib drops the ring at the centre from its ticks, so a
+    # list of texts would name every ring with its inner neighbour's value.
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _pos: "" if at_rim(v) else sf(v)))
     c, s = float(np.cos(np.radians(at))), float(np.sin(np.radians(at)))
     ax.annotate(
-        texts[rim[0]], xy=(np.radians(theta_deg), hi), xytext=(-4.0 if c >= 0 else 4.0, 0.0),
-        textcoords="offset points", ha="right" if c >= 0 else "left",
+        sf(hi), xy=(np.radians(theta_deg), hi), xytext=(-4.0 if c > 1e-9 else 4.0, 0.0),
+        textcoords="offset points", ha="right" if c > 1e-9 else "left",
         va="top" if s >= 0 else "bottom",
     )
 
@@ -210,7 +218,9 @@ def render_polar_figure(
                 ax.text(np.radians(up), lo, CENTRE_LABEL_FMT.format(lo), ha="center", va="center")
         if not labelled:
             ax.yaxis.set_major_formatter(NullFormatter())
-        elif r_label_deg is not None and r_ticks is not None:
+        elif r_scale == "log":  # plain numbers, as the canvas writes them, not powers of ten
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _pos: CENTRE_LABEL_FMT.format(v)))
+        if labelled and r_ticks is not None:
             _rim_label_inside(ax, [float(t) for t in r_ticks if lo <= float(t) <= hi], hi, up, at)
         ax.set_rlabel_position(up)
         spokes = np.arange(0.0, 360.0 - 1e-9, spoke_step_deg)

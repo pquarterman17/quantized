@@ -77,7 +77,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Line" && <LineTab {...props} />}
         {tab === "Symbol" && <SymbolTab {...props} />}
         {tab === "Error bars" && <ErrorBarsTab {...props} errCol={draft.errCol} setErrCol={setErrCol} />}
-        {tab === "Fill and bars" && <FillBarsTab {...props} aboveStyle={aboveStyle} />}
+        {tab === "Fill and bars" && <FillBarsTab {...props} aboveStyle={aboveStyle} styles={draft.styles} />}
         {tab === "Marks" && <MarksTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>

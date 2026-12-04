@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.heavy_import import heavy_imports
+
 __all__ = [
     "apply_text_fonts",
     "reserve_title_room",
@@ -103,6 +105,10 @@ def style_figure(fig: Any, spec: Any) -> None:
     for ax in fig.axes:
         apply_text_fonts(ax, spec)
     style_title(getattr(fig, "_suptitle", None), spec)
+    if spec.get("axes"):  # the page's axis settings (calc.figure_stat_axes)
+        with heavy_imports("quantized.calc.figure_stat_axes"):
+            from quantized.calc.figure_stat_axes import apply_stat_axes
+        apply_stat_axes(fig, spec["axes"])
 
 
 def reserve_title_room(fig: Any, title: Any, spec: Any) -> None:

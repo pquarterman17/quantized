@@ -9,6 +9,7 @@ import {
   sanitizeFigureDocument,
   type FigureDocument,
 } from "./figureDocument";
+import { parkOldStatFigures } from "./statAxesFile";
 
 /** Future editable schemas are skipped; malformed v1 and duplicate ids are dropped. */
 export function parseEditableFigures(value: unknown, datasetIds: ReadonlySet<string>, migrationWarnings: string[]): FigureDocument[] {
@@ -35,5 +36,5 @@ export function parseEditableFigures(value: unknown, datasetIds: ReadonlySet<str
         : document,
     );
   }
-  return documents;
+  return parkOldStatFigures(documents); // an older file's statistics figure parks its X-Y range and titles (lib/statAxesFile)
 }

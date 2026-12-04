@@ -151,6 +151,11 @@ describe("a polar view exports as a polar figure, screen == export", () => {
     expect(spec.series_styles?.[0]).toMatchObject({ legend: "Loop A", width: POLAR_LINE_PX });
   });
 
+  it("an imported Origin dash goes with its marker, so the file draws Origin's lengths as the canvas does", () => {
+    const spec = request({ ...CASES[0], seriesStyles: { 1: { line: "dashed", dash: "origin" } } });
+    expect(spec.series_styles?.[1]).toMatchObject({ line: "dashed", dash: "origin" });
+  });
+
   it("matches the committed fixture the backend half reads", () => {
     const now = fresh();
     if (process.env.POLAR_FIXTURE_WRITE) {

@@ -197,9 +197,8 @@ function draw(
     const style = seriesStyles[ch];
     const color = seriesColor(i, style);
     ctx.strokeStyle = color;
-    const lineWidth = polarLineWidth(style);
-    ctx.lineWidth = lineWidth;
-    const dash = dashOf(style, lineWidth); // an imported curve's own dash lengths scale with its width
+    ctx.lineWidth = polarLineWidth(style);
+    const dash = dashOf(style, ctx.lineWidth);
     if (dash) ctx.setLineDash(dash);
     ctx.beginPath();
     let started = false;
