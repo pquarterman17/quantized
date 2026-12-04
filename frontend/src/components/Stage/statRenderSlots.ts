@@ -16,9 +16,8 @@ import type { AxisSlot } from "../../lib/groupAxis";
 import { categorySlots, type CategorySlot } from "../../lib/statstage";
 import { labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 
-/** The `n=K` caption font is 9 px against the 10 px tick font `labelWidth` measures. */
-const COUNT_FONT_RATIO = 0.9;
 /** Space (px) two kept captions leave between them. */
 export const COUNT_GAP = 4;
 
@@ -93,16 +92,16 @@ export function drawEmptySlotMarkers(
 ) {
   if (!empty.length) return;
   ctx.fillStyle = muted;
-  ctx.font = "italic 10px 'JetBrains Mono', monospace";
+  ctx.font = monoFont((rect.t ?? LEGACY_TEXT).tick, "italic ");
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const i of empty) ctx.fillText("n=0", rect.x + slots[i].cx * rect.w, rect.y + rect.h / 2);
 }
 
 /** "n=<count>" caption above one slot (shared by box / violin / strip / bar). */
-export function drawCountLabel(ctx: CanvasRenderingContext2D, cx: number, top: number, n: number, muted: string) {
+export function drawCountLabel(ctx: CanvasRenderingContext2D, cx: number, top: number, n: number, muted: string, note: number = LEGACY_TEXT.note) {
   ctx.fillStyle = muted;
-  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(note);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.fillText(`n=${n}`, cx, top - 4);
@@ -118,14 +117,15 @@ export function drawSlotCounts(
   groupN: readonly number[],
   muted: string,
 ) {
+  const note = (rect.t ?? LEGACY_TEXT).note;
   const nAt = new Array<number>(plan.slots.length).fill(0);
   plan.groupSlot.forEach((slot, g) => {
     nAt[slot] = groupN[g] ?? 0;
   });
   // Many slots on a narrow plot: captions that would touch are thinned, as the category labels are.
-  const widest = Math.max(0, ...nAt.map((n) => labelWidth(`n=${n}`) * COUNT_FONT_RATIO));
+  const widest = Math.max(0, ...nAt.map((n) => (labelWidth(`n=${n}`) * note) / 10));
   const step = countStep(widest, rect.w / Math.max(1, plan.slots.length), COUNT_GAP);
   plan.slots.forEach((s, i) => {
-    if (i % step === 0) drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y, nAt[i], muted);
+    if (i % step === 0) drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y, nAt[i], muted, note);
   });
 }

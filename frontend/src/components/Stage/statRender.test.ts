@@ -474,7 +474,7 @@ describe("drawCategoryAxis — NESTED tick labels (Group R review finding 1; two
       const rect = plotRect(400, h, box);
       expect(rect.maxBottom).toBeCloseTo(Math.max(48, h * 0.45), 9);
       const usedBottom = h - rect.y - rect.h;
-      const layout = categoryAxisLayout(["g = A", "g = B"], {}, rect.maxBottom);
+      const layout = categoryAxisLayout(["g = A", "g = B"], {}, rect.maxBottom, undefined, rect.t?.tick);
       expect(usedBottom).toBe(layout.bottom);
       // Capped, so smaller than the labels would have gotten uncapped.
       expect(usedBottom).toBeLessThan(categoryAxisLayout(["g = A", "g = B"]).bottom + 1000);

@@ -142,7 +142,7 @@ export function drawBar(
         const barCx = cx + sub.offset * catFullW;
         const hw = sub.halfWidth * catFullW;
         const half = barErrorHalf(d, s, m);
-        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted);
+        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted, rect.t?.note);
         if (!Number.isFinite(s.mean)) return;
         const color = seriesColor(d.colorLevels?.[gi] ?? si); // Color-by: the category's level
         const yTop = vy(Math.max(s.mean, 0));

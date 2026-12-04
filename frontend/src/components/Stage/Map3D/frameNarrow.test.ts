@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MapFigureSpec } from "../../../lib/api/mapFigure";
+import { textSizes } from "../../../lib/niceTicks";
 import { frameFor } from "./render3dAxes";
 import { sceneFromBody } from "./scene3d";
 
@@ -27,7 +28,7 @@ describe("frameFor margins", () => {
     const f = frameFor(scene, V, 800, 600);
     const g = frameFor(scene, V, 1600, 1200);
     // Same box, margins 120 x 90 in both: scale is set by the smaller fit side.
-    expect(f.plot.w).toBe(704);
+    expect(f.plot.w).toBe(800 - Math.round((96 * textSizes(800).tick) / 11)); // the colour bar column grows with the text (item 52)
     expect(g.cam.scale).toBeGreaterThan(f.cam.scale);
   });
 });
