@@ -93,7 +93,7 @@ describe("the groups and panels a text column makes", () => {
       [[0, 1, 2], [6, 7, 8]],
       [[3, 4, 5], [9, 10, 11]],
     ]);
-    expect(panels.map((p) => p.groups.map((g) => g.label))).toEqual([["grp = A", "grp = B"], ["grp = A", "grp = B"]]);
+    expect(panels.map((p) => p.groups.map((g) => g.label))).toEqual([["A", "B"], ["A", "B"]]);
     expect(panels[0].facet).toContain("x");
     expect(panels[1].facet).toContain("y");
   });

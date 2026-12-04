@@ -5,6 +5,7 @@
 // the picks, request and preview live in usePie; the title/format/export row
 // and the preview image are the ternary panel's AuxFigureFrame.
 
+import { releasePagePie } from "../../../lib/piePending";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
 import ToolInputSummary from "../analysisselection/ToolInputSummary";
@@ -12,7 +13,10 @@ import AuxFigureFrame from "../ternary/AuxFigureFrame";
 import { useAuxFigureStore } from "../ternary/auxFigureStore";
 import { usePie } from "./usePie";
 
-const close = () => useAuxFigureStore.setState({ pieOpen: false });
+const close = () => {
+  releasePagePie();
+  useAuxFigureStore.setState({ pieOpen: false });
+};
 
 export default function PiePanel() {
   const p = usePie();

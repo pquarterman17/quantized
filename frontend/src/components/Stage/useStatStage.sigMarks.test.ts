@@ -50,8 +50,8 @@ function posthoc(id: string, labels: string[], key: PosthocResult["key"] = "tuke
   const params = { ...DEFAULT_PARAMS, more: { ...DEFAULT_PARAMS.more, posthoc: key } };
   return statisticalTestAnalysisResult(id, DS, "posthoc", DEFAULT_SELECTION, params, labels, out);
 }
-const GOOD = posthoc("good", ["grp = A", "grp = B", "grp = C"]);
-const WRONG = posthoc("wrong", ["grp = A", "grp = B", "grp = Z"]);
+const GOOD = posthoc("good", ["A", "B", "C"]);
+const WRONG = posthoc("wrong", ["A", "B", "Z"]);
 
 function hook(marks: StatMarksByMode, picks: StatPicks = { mode: "box", cols: COLS }) {
   const p: UseStatStageParams = {
@@ -117,8 +117,8 @@ describe("marks from a saved post-hoc result", () => {
 describe("refusals draw nothing and say why", () => {
   it("a source run on other groups names the groups on each side", async () => {
     const { result } = hook({ box: { sig: sigOf("wrong") } });
-    await waitFor(() => expect(result.current.comparisons.error).toContain('names "grp = Z"'));
-    expect(result.current.comparisons.error).toContain("no p-values for the plot's \"grp = C\"");
+    await waitFor(() => expect(result.current.comparisons.error).toContain('names "Z"'));
+    expect(result.current.comparisons.error).toContain("no p-values for the plot's \"C\"");
     await waitFor(() => expect(result.current.draw?.mode).toBe("box"));
     expect((result.current.draw as { comparisons?: unknown }).comparisons).toBeUndefined();
     expect(result.current.errorNote).toBeNull();

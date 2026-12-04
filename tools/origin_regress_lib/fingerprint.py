@@ -66,10 +66,14 @@ def figure_fp(f: dict[str, Any], idx: int = 0) -> dict[str, Any]:
 
 def book_fp(b: dict[str, Any]) -> dict[str, Any]:
     labels = repr(list(b.get("labels") or []))
+    # A book sent in full (a lazy preview carries id/rows/cols; a loaded
+    # entry carries time/values and the id in its metadata) fingerprints the
+    # same as its preview, so loading a book is not a book_lost + book_gained.
+    values = b.get("values") or []
     return {
-        "id": b.get("id"),
-        "rows": b.get("rows"),
-        "cols": b.get("cols"),
+        "id": b.get("id") or (b.get("metadata") or {}).get("origin_book"),
+        "rows": b.get("rows") if "rows" in b else len(b.get("time") or []),
+        "cols": b.get("cols") if "cols" in b else (len(values[0]) if values else 0),
         "labels": hashlib.sha1(labels.encode("utf-8", "replace")).hexdigest()[:12],
     }
 

@@ -42,7 +42,7 @@ describe("groupsFromColumns", () => {
 describe("groupsByCategory", () => {
   it("partitions the value column by category levels in ascending order", () => {
     const gs = groupsByCategory(DATA, 0, 1);
-    expect(gs.map((g) => g.label)).toEqual(["batch = 0", "batch = 1"]);
+    expect(gs.map((g) => g.label)).toEqual(["0", "1"]);
     expect(gs[0].values).toEqual([10, 11]); // NaN pair dropped
     expect(gs[1].values).toEqual([20, 21, 22]);
   });
@@ -53,12 +53,12 @@ describe("groupsByCategory", () => {
       cat_levels: { 1: ["Reference", "Annealed"] },
     };
     expect(groupsByCategory(categorical, 0, 1).map((g) => g.label)).toEqual([
-      "batch = Reference",
-      "batch = Annealed",
+      "Reference",
+      "Annealed",
     ]);
     expect(groupsByCategoryIndexed(categorical, 0, 1).map((g) => g.label)).toEqual([
-      "batch = Reference",
-      "batch = Annealed",
+      "Reference",
+      "Annealed",
     ]);
   });
 
@@ -67,7 +67,7 @@ describe("groupsByCategory", () => {
     // includes a `channelTypes` override and `inferModelingType`, not just a
     // P1.4 level table. An Origin `.opj` import is exactly that shape: numeric
     // codes plus `origin_text_columns`, NO `cat_levels`. Reading only the level
-    // table (`categorical.groupLevelLabel`) printed "batch = 0" here while
+    // table (`categorical.groupLevelLabel`) printed "0" here while
     // Data Filter and Tabulate printed "Reference" for the same column — the
     // divergence this shares its resolver with them to prevent.
     const origin: DataStruct = {
@@ -81,10 +81,9 @@ describe("groupsByCategory", () => {
     };
     const viaStats = groupsByCategory(origin, 0, 1).map((g) => g.label);
     // The same labels the shared resolver hands Data Filter / Tabulate.
-    const viaSharedResolver = resolveCategoryLabels(origin, 1, [0, 1])
-      .map((text) => `batch = ${text}`);
+    const viaSharedResolver = resolveCategoryLabels(origin, 1, [0, 1]); // the text alone: the axis title names the column
     expect(viaStats).toEqual(viaSharedResolver);
-    expect(viaStats).toEqual(["batch = Reference", "batch = Annealed"]);
+    expect(viaStats).toEqual(["Reference", "Annealed"]);
   });
 });
 
@@ -110,7 +109,7 @@ describe("groupsByCategory honours the user's level ORDER (JMP_GAP J1)", () => {
 
   it("puts the groups in the user's order, values following their labels", () => {
     const gs = groupsByCategory(ordered, 0, 1);
-    expect(gs.map((g) => g.label)).toEqual(["batch = Annealed", "batch = Reference"]);
+    expect(gs.map((g) => g.label)).toEqual(["Annealed", "Reference"]);
     // The VALUES must travel with their label, not just the label list reorder.
     expect(gs[0].values).toEqual([20, 21, 22]);
     expect(gs[1].values).toEqual([10, 11]);
@@ -121,15 +120,15 @@ describe("groupsByCategory honours the user's level ORDER (JMP_GAP J1)", () => {
     // (rowIndex, category). If the two paths ordered differently, a box would
     // sit over another category's points.
     const gs = groupsByCategoryIndexed(ordered, 0, 1);
-    expect(gs.map((g) => g.label)).toEqual(["batch = Annealed", "batch = Reference"]);
+    expect(gs.map((g) => g.label)).toEqual(["Annealed", "Reference"]);
     expect(gs[0].points.map((pt) => pt.rowIndex)).toEqual([3, 4, 5]);
     expect(gs[1].points.map((pt) => pt.rowIndex)).toEqual([0, 1]);
   });
 
   it("still ascends when the dataset carries no order (the previous behaviour)", () => {
     expect(groupsByCategory(DATA, 0, 1).map((g) => g.label)).toEqual([
-      "batch = 0",
-      "batch = 1",
+      "0",
+      "1",
     ]);
   });
 
@@ -181,7 +180,7 @@ describe("membership stays the PARTITION's, not the level table's", () => {
     };
     const gs = groupsByCategory(holey, 0, 1);
     expect(gs).toHaveLength(1);
-    expect(gs[0].label).toBe("batch = Kept");
+    expect(gs[0].label).toBe("Kept");
     expect(gs[0].values).toEqual([10, 12]);
     // And the indexed twin agrees, or a box would face an empty jitter bucket.
     expect(groupsByCategoryIndexed(holey, 0, 1)).toHaveLength(1);

@@ -102,7 +102,7 @@ def build_fixture() -> dict[str, Any]:
         "response": ser,
         "geometry": ridgeline_geometry(ser, 1.0),
         "request": {
-            "kind": "ridgeline", "data": groups, "labels": [f"grp = {g}" for g in GRPS],
+            "kind": "ridgeline", "data": groups, "labels": list(GRPS),
             "fmt": "svg", "ridgeline": {"overlap": 1.0, "bw": "scott"},
             "x_label": "moment", "filename": "ridgeline_moment",
         },
@@ -196,7 +196,7 @@ def test_the_ridges_are_scipys_kde_of_each_level() -> None:
     for g, (name, sub) in zip(c["response"]["groups"], groups, strict=True):
         kde = sps.gaussian_kde(sub["moment"].to_numpy(), bw_method="scott")
         np.testing.assert_allclose(kde(np.asarray(g["x"])), g["density"], rtol=1e-6)
-        assert c["request"]["labels"][GRPS.index(name)] == f"grp = {name}"
+        assert c["request"]["labels"][GRPS.index(name)] == name
 
 
 # -- marginal on facet panels ---------------------------------------------------------------------

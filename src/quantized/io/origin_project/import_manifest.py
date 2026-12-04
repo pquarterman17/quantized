@@ -57,6 +57,7 @@ from quantized.io.origin_project.opju_pareto import apply_pareto
 from quantized.io.origin_project.opju_pareto_colors import apply_pareto_colors
 from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style
+from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_settings
 from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
@@ -115,6 +116,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_kinds(raw_figs, raw, books)
             # ... and their tick labels, sub-groups and box-position proof (opju_stat_label_apply)
             raw_figs = apply_stat_labels(raw_figs, raw, books)
+            # ... and the box's own whisker rule, outliers, mean marker (opju_stat_box_settings)
+            raw_figs = apply_stat_box_settings(raw_figs, raw)
             # a CDF page's axis titles and plot title (F-141)
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a scatter + two histogram strips page: one marginal plot (opju_marginal)

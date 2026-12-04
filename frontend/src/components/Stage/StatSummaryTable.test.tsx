@@ -81,80 +81,80 @@ describe("StatStage summary table — table -> selection", () => {
   it("lists every level, the empty one included, with n and stats", async () => {
     const { grid, row } = await openTable();
     expect(within(grid).getAllByRole("row")).toHaveLength(5); // header + A B C D
-    expect(row("grp = C").getAttribute("aria-selected")).toBe("false");
-    expect(within(row("grp = A")).getAllByRole("gridcell").map((c) => c.textContent).slice(1, 3)).toEqual(["3", "2"]);
+    expect(row("C").getAttribute("aria-selected")).toBe("false");
+    expect(within(row("A")).getAllByRole("gridcell").map((c) => c.textContent).slice(1, 3)).toEqual(["3", "2"]);
     // B: one row excluded — dropped, and n=1.
-    expect(within(row("grp = B")).getAllByRole("gridcell")[1].textContent).toBe("1");
+    expect(within(row("B")).getAllByRole("gridcell")[1].textContent).toBe("1");
   });
 
   it("clicking a group selects its rows (original indices, excluded row left out)", async () => {
     const { row } = await openTable();
-    await userEvent.click(row("grp = B"));
-    await waitFor(() => expect(row("grp = B").getAttribute("aria-selected")).toBe("true"));
+    await userEvent.click(row("B"));
+    await waitFor(() => expect(row("B").getAttribute("aria-selected")).toBe("true"));
     expect(sel()).toEqual({ datasetId: "ds", rows: [3] });
-    await userEvent.click(row("grp = D"));
+    await userEvent.click(row("D"));
     await waitFor(() => expect(sel()?.rows).toEqual([5, 6]));
-    expect(row("grp = B").getAttribute("aria-selected")).toBe("false");
+    expect(row("B").getAttribute("aria-selected")).toBe("false");
   });
 
   it("ctrl-click adds and removes; shift-click selects the run", async () => {
     const { row } = await openTable();
-    await userEvent.click(row("grp = A"));
+    await userEvent.click(row("A"));
     const user = userEvent.setup();
     await user.keyboard("{Control>}");
-    await user.click(row("grp = D"));
+    await user.click(row("D"));
     await user.keyboard("{/Control}");
     await waitFor(() => expect(sel()?.rows).toEqual([0, 1, 2, 5, 6]));
-    fireEvent.click(row("grp = A"), { ctrlKey: true });
+    fireEvent.click(row("A"), { ctrlKey: true });
     await waitFor(() => expect(sel()?.rows).toEqual([5, 6]));
-    fireEvent.click(row("grp = A"));
-    fireEvent.click(row("grp = C"), { shiftKey: true });
+    fireEvent.click(row("A"));
+    fireEvent.click(row("C"), { shiftKey: true });
     await waitFor(() => expect(sel()?.rows).toEqual([0, 1, 2, 3]));
-    expect(row("grp = C").getAttribute("aria-selected")).toBe("true");
+    expect(row("C").getAttribute("aria-selected")).toBe("true");
   });
 
   it("an empty level is selectable and selects nothing — and does not resurrect", async () => {
     const { row } = await openTable();
-    await userEvent.click(row("grp = A"));
+    await userEvent.click(row("A"));
     await waitFor(() => expect(sel()?.rows).toEqual([0, 1, 2]));
-    await userEvent.click(row("grp = C"));
-    await waitFor(() => expect(row("grp = C").getAttribute("aria-selected")).toBe("true"));
+    await userEvent.click(row("C"));
+    await waitFor(() => expect(row("C").getAttribute("aria-selected")).toBe("true"));
     expect(sel()).toBeNull();
     // Something else selects rows: the empty pick is dropped…
     act(() => useApp.getState().setRowSelection([0]));
-    await waitFor(() => expect(row("grp = C").getAttribute("aria-selected")).toBe("false"));
+    await waitFor(() => expect(row("C").getAttribute("aria-selected")).toBe("false"));
     // …and a selection returning to null does not bring it back.
     act(() => useApp.getState().clearRowSelection());
-    await waitFor(() => expect(within(row("grp = A")).getAllByRole("gridcell").at(-1)?.textContent).toBe(""));
-    expect(row("grp = C").getAttribute("aria-selected")).toBe("false");
+    await waitFor(() => expect(within(row("A")).getAllByRole("gridcell").at(-1)?.textContent).toBe(""));
+    expect(row("C").getAttribute("aria-selected")).toBe("false");
   });
 
   it("keyboard: arrows move, Enter picks, Shift+Arrow extends, Escape clears, Delete is consumed", async () => {
     const { row } = await openTable(GlobalHarness);
     const user = userEvent.setup();
-    row("grp = A").focus();
+    row("A").focus();
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(row("grp = B"));
+    expect(document.activeElement).toBe(row("B"));
     await user.keyboard("{Enter}");
     await waitFor(() => expect(sel()?.rows).toEqual([3]));
     await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
     await waitFor(() => expect(sel()?.rows).toEqual([3, 5, 6]));
-    expect(row("grp = B").getAttribute("aria-selected")).toBe("true");
-    expect(row("grp = D").getAttribute("aria-selected")).toBe("true");
+    expect(row("B").getAttribute("aria-selected")).toBe("true");
+    expect(row("D").getAttribute("aria-selected")).toBe("true");
     const del = new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true });
-    row("grp = D").dispatchEvent(del);
+    row("D").dispatchEvent(del);
     expect(del.defaultPrevented).toBe(true);
     expect(useApp.getState().datasets).toHaveLength(2);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(sel()).toBeNull());
-    expect(row("grp = D").getAttribute("aria-selected")).toBe("false");
+    expect(row("D").getAttribute("aria-selected")).toBe("false");
   });
 
   it("Escape declines (does not claim the key) when this table has nothing of its own to clear (review finding 3)", async () => {
     const { row } = await openTable();
     // Nothing selected on THIS dataset, and no local pick.
     const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    row("grp = A").dispatchEvent(esc);
+    row("A").dispatchEvent(esc);
     expect(esc.defaultPrevented).toBe(false);
   });
 
@@ -163,7 +163,7 @@ describe("StatStage summary table — table -> selection", () => {
     // A row selection on "other" — not the dataset behind this table ("ds").
     act(() => useApp.setState({ selection: { datasetId: "other", rows: [0] } }));
     const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    row("grp = A").dispatchEvent(esc);
+    row("A").dispatchEvent(esc);
     // Declined (nothing of THIS table's to clear)…
     expect(esc.defaultPrevented).toBe(false);
     // …and the other dataset's selection is untouched.
@@ -175,21 +175,21 @@ describe("StatStage summary table — selection -> table, and the plot", () => {
   it("a selection made elsewhere shows as all / partial per group", async () => {
     const { row } = await openTable();
     act(() => useApp.getState().setRowSelection([5]));
-    await waitFor(() => expect(within(row("grp = D")).getAllByRole("gridcell").at(-1)?.textContent).toBe("1/2"));
-    expect(row("grp = D").getAttribute("aria-selected")).toBe("false");
+    await waitFor(() => expect(within(row("D")).getAllByRole("gridcell").at(-1)?.textContent).toBe("1/2"));
+    expect(row("D").getAttribute("aria-selected")).toBe("false");
     // Row 4 is excluded: selecting it does not make B look selected.
     act(() => useApp.getState().setRowSelection([4, 5, 6]));
-    await waitFor(() => expect(row("grp = D").getAttribute("aria-selected")).toBe("true"));
-    expect(within(row("grp = B")).getAllByRole("gridcell").at(-1)?.textContent).toBe("");
+    await waitFor(() => expect(row("D").getAttribute("aria-selected")).toBe("true"));
+    expect(within(row("B")).getAllByRole("gridcell").at(-1)?.textContent).toBe("");
   });
 
   it("a dataset switch leaves no stale selection on the table", async () => {
     const { row } = await openTable();
-    await userEvent.click(row("grp = A"));
-    await waitFor(() => expect(row("grp = A").getAttribute("aria-selected")).toBe("true"));
+    await userEvent.click(row("A"));
+    await waitFor(() => expect(row("A").getAttribute("aria-selected")).toBe("true"));
     act(() => useApp.setState({ activeId: "other" }));
-    await waitFor(() => expect(row("grp = A").getAttribute("aria-selected")).toBe("false"));
-    expect(within(row("grp = A")).getAllByRole("gridcell").at(-1)?.textContent).toBe("");
+    await waitFor(() => expect(row("A").getAttribute("aria-selected")).toBe("false"));
+    expect(within(row("A")).getAllByRole("gridcell").at(-1)?.textContent).toBe("");
   });
 
   it("clicking a category slot on the plot selects that group (the plot -> table direction)", async () => {
@@ -201,7 +201,7 @@ describe("StatStage summary table — selection -> table, and the plot", () => {
     // content (P2.6 review finding 10), unlike an arbitrary mid-plot y, which
     // may now miss the box glyph's own drawn extent entirely.
     fireEvent.click(host, { clientX: 515, clientY: 370 });
-    await waitFor(() => expect(row("grp = D").getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(row("D").getAttribute("aria-selected")).toBe("true"));
     expect(sel()?.rows).toEqual([5, 6]);
     // Ctrl-click on slot A's tick label adds it.
     fireEvent.click(host, { clientX: 100, clientY: 370, ctrlKey: true });

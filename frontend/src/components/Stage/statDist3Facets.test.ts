@@ -221,7 +221,7 @@ describe("every panel's canvas draws the fixture geometry", () => {
       const geo = FIX.cases.facetLollipopHorizontal.panels[s].geometry;
       const { sx, sy } = mapper(geo.x_domain, geo.y_domain);
       for (const [a, b] of geo.stems) expect(findPath(paths, [[sx(a[0]), sy(a[1])], [sx(b[0]), sy(b[1])]]), "stem").toBeDefined();
-      expect(texts).toEqual(expect.arrayContaining(["grp = A", "grp = B"]));
+      expect(texts).toEqual(expect.arrayContaining(["A", "B"]));
     });
   });
 

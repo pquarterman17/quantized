@@ -17,6 +17,7 @@
 // only for a stable fallback id/name and in error messages).
 
 import { sanitizeDataStruct } from "./dataStructSanitize";
+import { inFileOrder } from "./bookFileOrder";
 import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFiniteCells";
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
 import { parseDatasetSource } from "./datasetSource";
@@ -298,7 +299,8 @@ export function parseWorkspaceDataset(
   // snapshot (a real "Save workspace" export always resolves it first);
   // validated the same defensive way as every other optional field here.
   const pending = parsePending(dd.pending);
-  if (pending) ds.pending = pending;
+  // F-590: a stub made before the channels stood in the sheet's order is read again in the file's order.
+  if (pending) ds.pending = inFileOrder(ds.data) ? { ...pending, fileOrder: true } : pending;
   const source = parseDatasetSource(dd.source, projectDir);
   if (source) ds.source = source;
   // P1.7 box 5: see the serializer's matching comment in workspace.ts.

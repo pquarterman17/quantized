@@ -18,10 +18,10 @@ export interface PendingTernaryPicks {
 let pending: PendingTernaryPicks | null = null;
 /** An aux-figure workshop's open flag (`auxFigureStore`). */
 export type AuxFigureFlag = "ternaryOpen" | "pieOpen";
-let opener: ((flag: AuxFigureFlag) => void) | null = null;
+let opener: ((flag: AuxFigureFlag, open?: boolean) => void) | null = null;
 
 /** Registered by the aux-figure workshops' open-flag store. */
-export function setTernaryOpener(open: (flag: AuxFigureFlag) => void): void {
+export function setTernaryOpener(open: (flag: AuxFigureFlag, open?: boolean) => void): void {
   opener = open;
 }
 
@@ -35,6 +35,11 @@ export function requestTernaryPicks(picks: PendingTernaryPicks): void {
 /** Open the aux-figure workshop behind `flag`. */
 export function openAuxFigure(flag: AuxFigureFlag): void {
   opener?.(flag);
+}
+
+/** Close the aux-figure workshop behind `flag` (a pie that belonged to a page that is no longer shown). */
+export function closeAuxFigure(flag: AuxFigureFlag): void {
+  opener?.(flag, false);
 }
 
 /** The pending picks for `datasetId` (consumed), else null. */
