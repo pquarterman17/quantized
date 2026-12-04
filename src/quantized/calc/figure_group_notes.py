@@ -93,7 +93,7 @@ def wrap_footnote(fig: Any, text: str) -> str:
     spaces, so a long sentence (the significance marks' test note) is never cut at the edge. A
     footnote that fits is returned unchanged. The width is measured the way it is drawn: small
     italic, from x = 0.01 to 0.99 of the figure."""
-    renderer = fig.canvas.get_renderer()
+    renderer = fig._get_renderer()  # also for a bare Figure, whose canvas has none
     room = 0.98 * float(fig.bbox.width)
     probe = fig.text(0, 0, "", fontsize="small", style="italic")
 
@@ -225,6 +225,8 @@ def supxlabel_above_caveat(
     EVERY panel's second tier instead."""
     if not x_label:
         return
+    if caveat:
+        caveat = wrap_footnote(fig, caveat)  # the lines `add_caveat` draws
     band = _band(fig, caveat, tiered)
     if caveat or tiered:
         fig.supxlabel(x_label, y=band, va="bottom")
