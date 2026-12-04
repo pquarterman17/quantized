@@ -87,7 +87,7 @@ export default function FigureDialogs() {
         <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
-        {open.kind === "axis" ? <AxisDialog key={open.axis} axis={open.axis} onClose={close} />
+        {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
           : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
