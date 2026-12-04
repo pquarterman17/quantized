@@ -1,0 +1,73 @@
+// The notes over a statistics plot through the real canvas component: drawn from the store's `annotations`, selected by a press on
+// them (the X-Y plot's plugin, over the plot's own map), hidden with a notice when their category is not on the axis, and the page's
+// stars left to the page marks. Needs a canvas backend (the suite's jsdom has one).
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { annotationsSettled } from "../../lib/annotationsLoader";
+import { shapesSettled } from "../../lib/shapesLoader";
+import type { Annotation } from "../../lib/types";
+import { useApp } from "../../store/useApp";
+import StatStageCanvas from "./StatStageCanvas";
+import type { StatDrawData } from "./statRender";
+
+const box = (label: string, q: [number, number, number], lo: number, hi: number) =>
+  ({ label, q1: q[0], median: q[1], q3: q[2], iqr: q[2] - q[0], whislo: lo, whishi: hi, mean: q[1], n: 9, fliers: [] });
+const BOX: StatDrawData = { mode: "box", boxes: [box("a", [3, 5, 7], 1, 9), box("b", [4, 6, 8], 2, 10)], valueLabel: "value", groupLabel: "group" };
+const note = (id: string, x: number, pin: string | undefined, text = "AB", extra: Partial<Annotation> = {}): Annotation =>
+  ({ id, x, y: 6, text, corner: true, ...(pin ? { look: { pin } } : {}), ...extra });
+
+function paintedPixels(): number {
+  const canvas = screen.getByTestId("stat-note-canvas") as HTMLCanvasElement;
+  const px = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+  let n = 0;
+  for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+  return n;
+}
+
+class NoopObserver { observe() {} unobserve() {} disconnect() {} }
+
+describe("StatNoteLayer over the stat canvas", () => {
+  beforeEach(async () => {
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = NoopObserver;
+    await Promise.all([annotationsSettled, shapesSettled]);
+    act(() => useApp.setState({ annotations: [], shapes: [], selectedAnnotationId: null, plotTool: "pointer", xLim: null }));
+  });
+
+  it("draws a plot with no objects exactly as before: one canvas, no layer", () => {
+    const { container } = render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(screen.queryByTestId("stat-note-canvas")).toBeNull();
+  });
+
+  it("draws a pinned note over its slot", async () => {
+    act(() => useApp.setState({ annotations: [note("n1", 1.9, "2|label:b")] }));
+    render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    await screen.findByTestId("stat-note-canvas");
+    await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
+  });
+
+  it("counts the notes whose category is gone and says so, never drawing them over another one", async () => {
+    act(() => useApp.setState({ annotations: [note("n1", 1.9, "2|label:removed"), note("n2", 1, undefined, "plain")] }));
+    render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    expect(await screen.findByTestId("stat-notes-note")).toHaveTextContent(/2 notes or shapes not drawn/);
+    expect(paintedPixels()).toBe(0);
+  });
+
+  it("leaves the page's significance stars to the page marks", async () => {
+    act(() => useApp.setState({ annotations: [note("s", 1, undefined, "***", { corner: "tc" })] }));
+    const { container } = render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    await new Promise((r) => setTimeout(r, 100)); // the layer loads
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(screen.queryByTestId("stat-notes-note")).toBeNull();
+  });
+
+  it("stands a note by its data units on a numeric axis (a histogram)", async () => {
+    const hist = { mode: "histogram", edges: [0, 1, 2], counts: [3, 4], density: false, valueLabel: "v" } as unknown as StatDrawData;
+    act(() => useApp.setState({ annotations: [note("n1", 1, undefined, "AB", { y: 3 })] }));
+    render(<StatStageCanvas data={hist} theme="dark" accent="violet" notes />);
+    await screen.findByTestId("stat-note-canvas");
+    // a histogram has a map (numeric x); the note stands where its data units say
+    await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
+  });
+});

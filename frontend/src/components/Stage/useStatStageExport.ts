@@ -65,6 +65,10 @@ export function useStatStageExport(
   fonts.current = wire; // read at click time, like `latest`
   const insetOn = useApp((s) => s.insetMode);
   const insetSaved = useApp((s) => s.inset);
+  const noteList = useApp((s) => s.annotations);
+  const shapeList = useApp((s) => s.shapes);
+  const notesNow = useRef({ annotations: noteList, shapes: shapeList }); // the window's notes and shapes, drawn in the figure as on the stage
+  notesNow.current = { annotations: noteList, shapes: shapeList };
   const inset = useRef<StatStageExportInputs["inset"]>(null);
   inset.current = insetOn ? { saved: insetSaved } : null;
 
@@ -104,7 +108,7 @@ export function useStatStageExport(
       }
       const { inputs: now, error: failure } = latest.current;
       if (failure) throw new Error(failure);
-      if (now) await exportStatStage(fmt, { ...now, inset: inset.current }, signal, { ...out, textFonts: fonts.current, showLegend: legendOn.current, title: titleNow.current });
+      if (now) await exportStatStage(fmt, { ...now, inset: inset.current, notes: out.panelNotes ? { annotations: out.panelNotes.annotations ?? [], shapes: out.panelNotes.shapes ?? [], raw: true } : notesNow.current }, signal, { ...out, textFonts: fonts.current, showLegend: legendOn.current, title: titleNow.current });
     };
     if (out.signal) {
       await work(out.signal);
