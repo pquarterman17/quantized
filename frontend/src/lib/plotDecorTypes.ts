@@ -143,6 +143,12 @@ export interface Annotation {
     i?: true;
     rot?: number;
     bw?: number;
+    /** The text with colour / size / font / underline span tags (`lib/richSpans.ts`), beside the plain `text`; used only while it is that text. */
+    rich?: string;
+    /** On a statistics plot's category axis: the slot the note follows, `<place at pin time>|<slot key>` (`lib/statNotePin.ts`).
+     *  A key that is not on the axis hides the note; it is never drawn over another slot. v0.46.0 keeps `look` whole, reads
+     *  no `pin`, and draws the note at its x on a line plot (SAFE-DROP). */
+    pin?: string;
   };
 }
 
@@ -200,5 +206,5 @@ export interface Shape {
    *  points, `ho` an open head (two strokes, not a filled triangle; an outline for a shape head), `hk` a head of another shape than the arrow (`bar` a cross bar `hw` long, `sq` square, `ci` circle, `di` diamond: centred on the end point, `hl` along the line and `hw` across; absent = the arrow), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
    *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
    *  draws a head at the wrong end, and writes a head of another shape as kind "line" so that it draws a plain line, never an arrowhead where a bar was (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
-  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; hk?: "bar" | "sq" | "ci" | "di"; ds?: import("./objectLookRead").DashKind };
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; hk?: "bar" | "sq" | "ci" | "di"; ds?: import("./objectLookRead").DashKind; /** As `Annotation.look.pin`: the slot the shape follows (its first point). */ pin?: string };
 }

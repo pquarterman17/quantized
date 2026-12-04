@@ -308,7 +308,8 @@ function canvas(c: Case): Drawn[] {
     return [{
       line: (s.width ?? 1) > 0,
       marker: points?.show === true,
-      size: points?.show === true ? (points.size ?? null) : null,
+      // the symbol's own size: a circle is drawn one px wider over its edge (`markers.seriesPoints`), as matplotlib draws it
+      size: points?.show === true ? ((points as { qzSize?: number }).qzSize ?? points.size ?? null) : null,
       step: s.paths === STEP_POST ? "post" as const : null,
       width: (s.width ?? 1) > 0 ? (s.width ?? null) : null,
     }];

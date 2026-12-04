@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "name": "a framed data note: a red run and an underlined run",
+      "annotation": {
+        "x": 100,
+        "y": 120,
+        "text": "Tc = 5 K now",
+        "rich": "<color=#cc0000>Tc</color> = 5 K <u>now</u>",
+        "frame": {
+          "pad": 4,
+          "fill": "#ffffee",
+          "width": 1
+        },
+        "dot": false
+      },
+      "rows": [
+        [
+          {
+            "text": "Tc",
+            "color": "#cc0000",
+            "pt": null,
+            "u": false
+          },
+          {
+            "text": " = 5 K ",
+            "color": null,
+            "pt": null,
+            "u": false
+          },
+          {
+            "text": "now",
+            "color": null,
+            "pt": null,
+            "u": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a text box of two lines: a larger run in the first, a blue run in the second",
+      "annotation": {
+        "x": 60,
+        "y": 80,
+        "text": "Line one\nLine two",
+        "rich": "<size=16>Line</size> one\n<color=#0044cc>Line</color> two",
+        "dot": false,
+        "corner": true
+      },
+      "rows": [
+        [
+          {
+            "text": "Line",
+            "color": null,
+            "pt": 16,
+            "u": false
+          },
+          {
+            "text": " one",
+            "color": null,
+            "pt": null,
+            "u": false
+          }
+        ],
+        [
+          {
+            "text": "Line",
+            "color": "#0044cc",
+            "pt": null,
+            "u": false
+          },
+          {
+            "text": " two",
+            "color": null,
+            "pt": null,
+            "u": false
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a turned, page-pinned note with a font of its own run",
+      "annotation": {
+        "x": 0.5,
+        "y": 0.4,
+        "text": "Moment (emu)",
+        "rotate": 30,
+        "rich": "<font=DejaVu Serif>Moment</font> (emu)",
+        "anchor": "page",
+        "dot": false
+      },
+      "rows": [
+        [
+          {
+            "text": "Moment",
+            "color": null,
+            "pt": null,
+            "u": false
+          },
+          {
+            "text": " (emu)",
+            "color": null,
+            "pt": null,
+            "u": false
+          }
+        ]
+      ]
+    }
+  ]
+}

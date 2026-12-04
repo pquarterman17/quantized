@@ -37,8 +37,10 @@ from quantized.io.origin_project.curve_style_color import (  # noqa: E402
     ocolor_to_rgb,
 )
 from quantized.io.origin_project.curve_style_look import (  # noqa: E402
+    _INSIDE_KINDS,
     DASH_STYLE,
     INTERIOR_FILL,
+    INTERIOR_INSIDE,
 )
 
 INCLUDE_GROUPS = False
@@ -52,6 +54,7 @@ FIELDS = (
     "dash",
     "symbol_transparency",
     "marker_fill",
+    "marker_inside",
     "marker_edge",
     "y_offset",
     "connect",
@@ -188,6 +191,9 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     pct = float(tree.get("/Global/SymbolTransparency", 0) or 0)
     out["symbol_transparency"] = round(1 - pct / 100.0, 3) if shown and pct else None
     out["marker_fill"] = INTERIOR_NAMES.get(str(tree.get(SYM_KEY))) if shown else None
+    inside = INTERIOR_INSIDE.get(int(tree.get(SYM_KEY) or 0))  # F-715: only a closed shape has one
+    closed = int(plot.get("get_kind") or 0) in _INSIDE_KINDS
+    out["marker_inside"] = inside if shown and closed else None
     out["marker_edge"] = edge_color(plot)
     # the plot's own Y offset: its entry of the group's list (0 where the list is shorter or the
     # plot is in no group), in data units
@@ -319,6 +325,7 @@ def compare_file(
                     "dash": curve.get("lineStyle"),
                     "symbol_transparency": curve.get("markerAlpha"),
                     "marker_fill": curve.get("markerFill"),
+                    "marker_inside": curve.get("markerInterior"),
                     "marker_edge": curve.get("markerEdge"),
                     # a decoded curve states no offset when it is 0; "not decoded" is a curve
                     # that carries no style record at all

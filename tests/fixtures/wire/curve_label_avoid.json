@@ -1,0 +1,22 @@
+{
+  "_doc": "Shared by frontend/src/lib/curveLabels.test.ts and tests/test_calc_figure_label_look.py: two curves over x = 0..5, curve 0 (y = 5.0..5.5, six crowded points) labels every point with Avoid overlaps ON, curve 1 (y = 0, 10 .. 50) labels its top 2 plainly with size 12. `wire_points` is the list the export request carries: ordered by |y| desc then row; only curve 0's points are flagged av (they alone are placed with leader lines), curve 1's stay plain labels.",
+  "x": [0, 1, 2, 3, 4, 5],
+  "y0": [5.0, 5.1, 5.2, 5.3, 5.4, 5.5],
+  "y1": [0, 10, 20, 30, 40, 50],
+  "styles": {
+    "0": {"labels": {"mode": "all", "what": "y", "fmt": "fixed", "digits": 1, "avoid": {"leaderDistance": 1.5, "leaderWidth": 0.75, "leaderDashed": false}}},
+    "1": {"labels": {"mode": "top", "what": "y", "topN": 2, "fmt": "fixed", "digits": 1, "size": 12}}
+  },
+  "wire_points": [
+    {"x": 5, "y": 50, "text": "50.0", "s": 1},
+    {"x": 4, "y": 40, "text": "40.0", "s": 1},
+    {"x": 5, "y": 5.5, "text": "5.5", "s": 0, "av": true},
+    {"x": 4, "y": 5.4, "text": "5.4", "s": 0, "av": true},
+    {"x": 3, "y": 5.3, "text": "5.3", "s": 0, "av": true},
+    {"x": 2, "y": 5.2, "text": "5.2", "s": 0, "av": true},
+    {"x": 1, "y": 5.1, "text": "5.1", "s": 0, "av": true},
+    {"x": 0, "y": 5.0, "text": "5.0", "s": 0, "av": true}
+  ],
+  "wire_looks": {"1": {"size": 12}},
+  "wire_avoid": {"leader_distance": 1.5, "leader_width": 0.75, "leader_dashed": false}
+}

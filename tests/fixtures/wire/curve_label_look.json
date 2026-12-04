@@ -1,0 +1,18 @@
+{
+  "_doc": "Shared by tests/test_calc_figure_label_look.py and frontend/src/lib/curveLabels.test.ts: where a point label stands against its point (dx right, dy up, in points; va in matplotlib's names), and what a look reads as (null = no look, a bad value reads as absent).",
+  "slot": [
+    {"look": null, "expect": {"dx": 3, "dy": 3, "ha": "left", "va": "baseline"}},
+    {"look": {"offset": 6}, "expect": {"dx": 6, "dy": 6, "ha": "left", "va": "baseline"}},
+    {"look": {"position": "above"}, "expect": {"dx": 0, "dy": 3, "ha": "center", "va": "bottom"}},
+    {"look": {"position": "below", "offset": 5}, "expect": {"dx": 0, "dy": -5, "ha": "center", "va": "top"}},
+    {"look": {"position": "left", "offset": 0}, "expect": {"dx": -0, "dy": 0, "ha": "right", "va": "center"}},
+    {"look": {"position": "right", "offset": 4}, "expect": {"dx": 4, "dy": 0, "ha": "left", "va": "center"}},
+    {"look": {"position": "centre", "offset": 9}, "expect": {"dx": 0, "dy": 0, "ha": "center", "va": "center"}}
+  ],
+  "read": [
+    {"raw": {"position": "above", "offset": 4, "size": 12, "font": "DejaVu Serif", "color": "#AA0000", "angle": 45}, "expect": {"position": "above", "offset": 4, "size": 12, "font": "DejaVu Serif", "color": "#aa0000", "angle": 45}},
+    {"raw": {"position": "up", "offset": 41, "size": 3, "font": "  ", "color": "red", "angle": 91}, "expect": null},
+    {"raw": {"angle": 0, "size": 72, "offset": 0}, "expect": {"size": 72, "offset": 0}},
+    {"raw": "above", "expect": null}
+  ]
+}
