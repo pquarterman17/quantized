@@ -64,6 +64,16 @@ export function queueFigureTernary(figure: OriginFigure, ds: Dataset | undefined
   return true;
 }
 
+/** The Pie window's options a pie page sets (`PlotView.pie`): its start angle (Origin counts it clockwise from 3 o'clock, the
+ *  options counter-clockwise from there) and direction, when they are not 12 o'clock and clockwise. A start that is not an
+ *  angle is not applied. */
+export function figurePieState(figure: OriginFigure): { pie?: { startAngle?: number; clockwise?: boolean } } {
+  const { azimuth, ccw } = figure.pie ?? {};
+  const turned = typeof azimuth === "number" && Number.isFinite(azimuth) && azimuth >= 0 && azimuth < 360 && azimuth !== 270;
+  const pie = { ...(turned ? { startAngle: (360 - azimuth) % 360 } : {}), ...(ccw === true ? { clockwise: false } : {}) };
+  return Object.keys(pie).length ? { pie } : {};
+}
+
 /** Queue `figure`'s pie / doughnut (`OriginFigure.pie`, opju_pie.py) for the
  *  pie workshop and open it: labels from the X column, one ring per Y column
  *  (the first innermost), Origin's hole. True when queued; the XY stage then

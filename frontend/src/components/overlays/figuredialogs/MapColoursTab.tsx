@@ -14,6 +14,8 @@ interface Props {
   patch: (p: Partial<ColourDraft>) => void;
   colormap: ColormapName;
   pageStops: readonly RGB[] | null;
+  /** A 3-D view paints with the palette only: colours beyond the range, missing cells and the centre are off. */
+  on3d?: boolean;
 }
 
 /** The ramp the draft would paint with, for the preview strip and for seeding the user's own list. */
@@ -31,16 +33,16 @@ const gradient = (cmap: CmapSpec): string => {
   return `linear-gradient(to right, ${Array.from({ length: 17 }, (_, i) => `rgb(${sampleColormap(stops, i / 16).join(",")})`).join(", ")})`;
 };
 
-function EndColour({ label, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
+function EndColour({ label, value, onChange, off }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; off?: boolean }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <Checkbox checked={value !== undefined} onChange={(on) => onChange(on ? "#808080" : undefined)}>{label}</Checkbox>
-      <input type="color" aria-label={`${label} colour`} disabled={value === undefined} value={value ?? "#808080"} onChange={(e) => onChange(e.target.value)} />
+      <Checkbox checked={value !== undefined} disabled={off} onChange={(on) => onChange(on ? "#808080" : undefined)}>{label}</Checkbox>
+      <input type="color" aria-label={`${label} colour`} disabled={off || value === undefined} value={value ?? "#808080"} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
 
-export default function MapColoursTab({ draft, patch, colormap, pageStops }: Props) {
+export default function MapColoursTab({ draft, patch, colormap, pageStops, on3d }: Props) {
   const ramp = draftRamp(draft, colormap, pageStops);
   const [text, setText] = useState<string | null>(null);
   const choice = PALETTE_CHOICES.find((c) => c.key === draft.choice);
@@ -50,7 +52,7 @@ export default function MapColoursTab({ draft, patch, colormap, pageStops }: Pro
     else patch({ choice: c });
     setText(null);
   };
-  const centreOk = canCentre(draft.choice);
+  const centreOk = canCentre(draft.choice) && !on3d;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
@@ -94,14 +96,15 @@ export default function MapColoursTab({ draft, patch, colormap, pageStops }: Pro
       )}
 
       <div className="qzk-field-lbl" style={{ margin: "4px 0 0" }}>Beyond the range</div>
-      <EndColour label="Below the range" value={draft.under} onChange={(under) => patch({ under })} />
-      <EndColour label="Above the range" value={draft.over} onChange={(over) => patch({ over })} />
-      <EndColour label="Missing cells" value={draft.bad} onChange={(bad) => patch({ bad })} />
+      {on3d && <div className="qzk-helptext" role="note">A 3-D view paints with the palette only: colours beyond the range, for missing cells and a centre apply to the 2-D map.</div>}
+      <EndColour label="Below the range" value={draft.under} off={on3d} onChange={(under) => patch({ under })} />
+      <EndColour label="Above the range" value={draft.over} off={on3d} onChange={(over) => patch({ over })} />
+      <EndColour label="Missing cells" value={draft.bad} off={on3d} onChange={(bad) => patch({ bad })} />
       <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }} title={centreOk ? undefined : "A centre applies to a diverging palette (RdBu, Coolwarm, PiYG) or your own colours."}>
         Centre value
         <BufferedNumberField aria-label="Centre value" width={170} disabled={!centreOk} value={draft.centre} onValue={(centre) => patch({ centre })} placeholder="middle of range" />
       </label>
-      {!centreOk && <div className="qzk-helptext">Centring needs a diverging palette (RdBu, Coolwarm, PiYG) or your own colours.</div>}
+      {!centreOk && !on3d && <div className="qzk-helptext">Centring needs a diverging palette (RdBu, Coolwarm, PiYG) or your own colours.</div>}
     </div>
   );
 }

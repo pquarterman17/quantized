@@ -11,7 +11,8 @@
 // and counted, like the scatter's.
 
 import type { DataStruct } from "../../../lib/types";
-import { TERNARY_MPL_CMAP, type TernaryField } from "../../../lib/ternaryProject";
+import { ternaryMplCmap } from "./ternaryPaletteLook";
+import { type TernaryField } from "../../../lib/ternaryProject";
 import { textColumnCells } from "../../../lib/originTextColumnCells";
 import { cellValue, columnAxisLabel, columnLabel } from "./auxColumns";
 import { readPathStyle, type TernaryPathStyle } from "./ternaryPathStyle";
@@ -148,7 +149,7 @@ function buildVector(data: DataStruct, picks: TernaryPicks, opts: PathsOptions, 
       start: s,
       end: e,
       ...(colored
-        ? { values, z_label: columnAxisLabel(data, picks.colorBy as number), cmap: TERNARY_MPL_CMAP[opts.field.cmap] }
+        ? { values, z_label: columnAxisLabel(data, picks.colorBy as number), cmap: ternaryMplCmap(opts.field) }
         : style.color
           ? { color: style.color }
           : {}),

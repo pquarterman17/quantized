@@ -28,7 +28,17 @@ export function statAxisKind(mode: StatMode, axis: StatAxisId): StatAxisKind | n
 }
 
 /** The plot types whose painters take a typed range and a reversed axis; the others fit their own. */
-export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq"];
+export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq", "ridgeline", "sideviolin", "paired", "pareto"];
+/** The plot types and the axis that draw on a log, ln or log2 scale (values are placed through the scale; one at or below zero
+ *  is left out and counted in the plot's note). */
+const SCALE_AXES: Partial<Record<StatMode, "x" | "y">> = { box: "y", strip: "y", bar: "y" };
+const SCALE_WHY: Partial<Record<StatMode, string>> = {
+  violin: "A violin's density cannot be cut at zero on a log axis yet.",
+  histogram: "A histogram's bins are not drawn on a log axis yet.",
+  cdf: "A CDF is not drawn on a log axis yet.",
+  qq: "A Q-Q plot's reference line is straight only on linear axes.",
+};
+
 /** The plot types that draw a break of their Y axis (`lib/statBreaks.breaksApply`). */
 const BREAK_MODES: readonly StatMode[] = ["sideviolin", "paired", "lollipop", "histogram"];
 
@@ -52,7 +62,7 @@ export function sizeOwner(mode: StatMode): "x" | "y" {
 }
 
 /** Why the popup field `key` of `axis` does not apply on `mode` (null = it applies). */
-export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string): string | null {
+export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string, scale = "linear"): string | null {
   const kind = statAxisKind(mode, axis);
   if (kind === null) return "Statistics plots have no right-hand axis.";
   const field = FIELD[key];
@@ -65,7 +75,8 @@ export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string): stri
     return axis === owner ? null : `Statistics plots draw one tick-label and title size; set it on the ${owner.toUpperCase()} axis.`;
   }
   if (kind === "category") return field === "grid" ? "No grid lines across a group axis." : "A group axis shows names, not numbers.";
-  if (field === "scale") return "Log and the other scales are not drawn on statistics plots yet.";
+  if (field === "scale") return SCALE_AXES[mode] === axis ? null : SCALE_WHY[mode] ?? "Only box, strip and bar plots draw on a log scale yet.";
+  if (field === "step" && scale !== "linear") return "A log axis ticks at every power of its base; use the minor ticks.";
   if (field === "lim" || field === "reverse") return RANGE_MODES.includes(mode) ? null : `${cap(NAME[mode])} fits its own range.`;
   return null;
 }

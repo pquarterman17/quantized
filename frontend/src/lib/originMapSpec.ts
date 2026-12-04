@@ -38,4 +38,8 @@ export interface OriginPieSpec {
   x: string;
   y: string[];
   hole: number;
+  /** Start angle, `Geometry/Azimuth`: degrees clockwise from 3 o'clock (opju_pie.py, F-730); absent = 270, 12 o'clock. */
+  azimuth?: number;
+  /** The wedges run counter-clockwise from that start; absent = clockwise. */
+  ccw?: boolean;
 }

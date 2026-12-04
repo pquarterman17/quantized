@@ -11,6 +11,7 @@
 import type { CellLabelFormat } from "./cellLabelOptions";
 import { type CmapSpec, COLORMAPS, type ColormapName, type RGB, sampleColormap } from "./colormap";
 import { MORE_PALETTES } from "./colormapMore";
+import { cleanKind, cleanLevels, cleanLines, type MapKind, type MapLevelsLook, type MapLinesLook } from "./mapLookContour";
 
 export interface PaletteStop {
   /** Position along the ramp, 0 (low end) to 1 (high end). */
@@ -59,6 +60,10 @@ export interface MapBarLook {
 export interface MapLook {
   palette?: MapPaletteLook;
   bar?: MapBarLook;
+  /** Colours, contour lines or filled contours (`lib/mapLookContour.ts`); absent = the Contour toggle decides. */
+  kind?: MapKind;
+  levels?: MapLevelsLook;
+  lines?: MapLinesLook;
 }
 
 export const BAR_DEFAULTS = { show: true, side: "right" as BarSide, width: 5, length: 100 };
@@ -146,7 +151,11 @@ export function cleanMapLook(raw: unknown): MapLook | undefined {
   const o = raw as Record<string, unknown>;
   const palette = cleanPalette(o.palette);
   const bar = cleanBar(o.bar);
-  return palette || bar ? { ...(palette ? { palette } : {}), ...(bar ? { bar } : {}) } : undefined;
+  const kind = cleanKind(o.kind);
+  const levels = cleanLevels(o.levels);
+  const lines = cleanLines(o.lines);
+  const out: MapLook = { ...(palette ? { palette } : {}), ...(bar ? { bar } : {}), ...(kind ? { kind } : {}), ...(levels ? { levels } : {}), ...(lines ? { lines } : {}) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** `views` with every stored look cleaned: the one read boundary, applied by `lib/workspace.ts`. */
@@ -259,3 +268,24 @@ export function resolveBar(b: MapBarLook | undefined): ResolvedBar | undefined {
  *  palette, no stops of its own and no reversal (then the list is rebuilt reversed or replaced, not drawn as it is). */
 export const pagePaletteInUse = (colormap: ColormapName, page: readonly RGB[] | null | undefined, look: MapLook | undefined): readonly RGB[] | undefined =>
   page && colormap === "viridis" && !look?.palette?.name && !look?.palette?.stops && !look?.palette?.reverse ? page : undefined;
+
+/** The colour the canvas paints for value `v` over [lo, hi]: the ramp at its position (centre applied), the under / over
+ *  colour beyond an end, the missing colour for a value a log scale cannot place; null = no colour (transparent). */
+export function paintRgb(v: number | null, lo: number, hi: number, log: boolean, cmap: CmapSpec, paint: PaintLook | null): RGB | null {
+  const t = v === null ? null : rampPosition(v, lo, hi, log, paint?.centre ?? null);
+  if (t === null || v === null) return paint?.bad ?? null;
+  if (v < lo && paint?.under) return paint.under;
+  if (v > hi && paint?.over) return paint.over;
+  return rampColour(cmap, t);
+}
+
+export const MPL_CMAP: Record<string, string> = {
+  viridis: "viridis", magma: "magma", gray: "gray", rdbu: "RdBu_r", plasma: "plasma", inferno: "inferno", cividis: "cividis",
+  rainbow: "rainbow", jet: "jet", coolwarm: "coolwarm", pig: "PiYG", terrain: "terrain",
+};
+
+/** matplotlib's name for palette `key`, reversed on request (`name` <-> `name_r`). */
+export function mplName(key: string, reverse: boolean): string {
+  const base = MPL_CMAP[key] ?? "viridis";
+  return !reverse ? base : base.endsWith("_r") ? base.slice(0, -2) : `${base}_r`;
+}

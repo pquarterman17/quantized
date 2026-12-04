@@ -6,8 +6,12 @@ import type uPlot from "uplot";
 
 import { PERCENT_LIM, PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, sideMembers, stackedAll } from "./barKinds";
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { barPaths } from "./uplotBars";
-import { shown, stackedAreaPaths, stackedBelow } from "./uplotStack";
+import { cleanBarValue } from "./barValues";
+import type { DrawnBar, ValueSeries } from "./uplotBarValues";
+import { resolveDrawColor } from "./contrastColor";
+import { seriesColor } from "./seriesStyleCycle";
+import { floatIsLow, floatLowColumn, shown, stackBase, stackedAreaPaths, stackedBelow } from "./uplotStack";
+import type { SeriesColors } from "./uplotSeries";
 
 type Col = readonly (number | null | undefined)[];
 type Scale = "linear" | "log" | "reciprocal";
@@ -23,38 +27,60 @@ function slotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, i0: number, 
   return gap;
 }
 
-/** Bars of a 100 % stack (`all` and `below` are stacked columns) or, with `side`, bars side by side in their slot. */
-const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { styles: readonly (SeriesStyle | undefined)[]; members: number[] } }): uPlot.Series.PathBuilder =>
+/** Bars of a 100 % stack (`share`: `all` and `below` are stacked columns), bars side by side in their slot (`side`), or plain bars on the
+ *  stacked columns `below` or from the low column `from` (a floating bar): the paths the eager builder draws, here only when the bars carry a
+ *  value (`valued`), which records where each stands for `lib/uplotBarValues.ts`. */
+interface KindOpts {
+  share?: { all: number[]; below: number[] };
+  side?: { styles: readonly (SeriesStyle | undefined)[]; members: number[] };
+  below?: number[];
+  from?: number;
+  valued?: { percent: boolean };
+}
+const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
   (u, sidx, i0, i1) => {
     const xs = u.data[0];
     const scale = u.series[sidx].scale ?? "y";
-    if (opts.share && isLog(u, scale)) return barPaths(opts.share.below)(u, sidx, i0, i1); // a log axis cannot show 0: a plain stack
     const slot = slotPx(u, xs, i0, i1);
     const turned = u.scales?.x?.ori === 1;
-    // A curve hidden from the legend leaves its stack, its share and its group (the export is not sent it).
-    const live = opts.share && { all: shown(u, opts.share.all), below: shown(u, opts.share.below) };
-    const place = opts.side && sideGroup(opts.side.styles, opts.side.members, opts.side.members.filter((j) => u.series[j + 1]?.show !== false), sidx - 1);
-    if (opts.side && !place) return barPaths([])(u, sidx, i0, i1); // alone in its group: a plain bar
+    // A curve hidden from the legend leaves its stack, its share and its group (the export is not sent it). A log axis cannot show 0: a plain stack.
+    const sharing = !!opts.share && !isLog(u, scale);
+    const under = shown(u, opts.share?.below ?? opts.below ?? []);
+    const live = sharing ? { all: shown(u, opts.share!.all), below: under } : null;
+    const place = opts.side && sideGroup(opts.side.styles, opts.side.members, opts.side.members.filter((j) => u.series[j + 1]?.show !== false), sidx - 1); // null: alone, a plain bar
     const g = place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
     const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
+    const drawn: DrawnBar[] = [];
     for (let i = i0; i <= i1; i++) {
       const x = xs[i];
       const y = u.data[sidx][i];
       if (x == null || y == null) continue;
       let from = 0;
       let to = y;
+      let value = y;
       if (live) {
         const s = percentShare(u.data as unknown as Col[], live.all, live.below, sidx, i);
         if (!s) continue; // a share of nothing draws nothing
         [from, to] = s;
-      } else if (!Number.isFinite(y)) continue;
+        value = opts.valued?.percent ? to - from : y;
+      } else if (opts.from != null) {
+        const low = u.data[opts.from]?.[i];
+        if (!fin(low) || !fin(y)) continue; // a floating bar needs both ends
+        [from, to, value] = [low, y, y - low]; // its label is its length
+      } else {
+        if (!Number.isFinite(y)) continue;
+        from = under.length ? stackBase(u.data as never, under, i) : 0;
+        to = from + y;
+      }
       const at = u.valToPos(x, "x", true) + (g ? g.offset * slot : 0);
       const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
       const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
       if (turned) path.rect(lo, at - width / 2, len, width);
       else path.rect(at - width / 2, lo, width, len);
+      if (opts.valued) drawn.push({ across: at, width, from: a, to: b, value });
     }
+    if (opts.valued) (u.series[sidx] as ValueSeries).qzBars = drawn;
     return { stroke: path, fill: path };
   };
 
@@ -98,6 +124,7 @@ export function applyKinds(
   series: uPlot.Series[],
   payloadSeries: readonly { axis?: number }[],
   styles: readonly (SeriesStyle | undefined)[] | undefined,
+  colors?: SeriesColors,
 ): void {
   if (!styles) return;
   const axes = axisOf(payloadSeries);
@@ -106,14 +133,25 @@ export function applyKinds(
     const def = series[i + 1];
     if (!st || !def) return;
     const axis = axes[i] ?? 0;
+    const value = floatIsLow(styles, axes, i) || st.hist ? null : cleanBarValue(st); // the low end of a floating column draws nothing
+    if (value) {
+      // A hex colour is the author's, as typed (white on a dark bar is meant); a token is resolved and kept visible on the plot's background.
+      const own = !value.color ? undefined : value.color.startsWith("#") ? value.color : colors ? resolveDrawColor(seriesColor(i, { color: value.color }), colors.isDarkBg, colors.inkColor) : undefined;
+      (def as ValueSeries).qzValue = { ...value, ink: own ?? colors?.inkColor ?? "#000" };
+    }
     if (st.stack && pct.has(axis)) {
       const all = stackedAll(styles, axes, i);
       const below = stackedBelow(styles, axes, i);
-      if (st.bars) def.paths = barKind({ share: { all, below } });
+      if (st.bars) def.paths = barKind({ share: { all, below }, valued: value ? { percent: value.percent } : undefined });
       else if (st.fill === "under") def.paths = areaShare(all, below);
-    } else if (st.bars && !st.stack) {
-      const members = sideMembers(styles, axes, i);
-      if (members) def.paths = barKind({ side: { styles, members } });
+    } else if (st.bars) {
+      const members = st.stack ? null : sideMembers(styles, axes, i);
+      if (members || value) {
+        def.paths = barKind({
+          side: members ? { styles, members } : undefined, below: stackedBelow(styles, axes, i),
+          from: floatLowColumn(styles, axes, i) ?? undefined, valued: value ? { percent: false } : undefined,
+        });
+      }
     } else if (st.fill === "under" && !st.stack) {
       const base = cleanFillBase(st.fillBase);
       if (base === undefined) return;

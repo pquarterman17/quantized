@@ -695,7 +695,7 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, // wave 50, 52
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", // wave 50, 52
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -774,6 +774,13 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
       "ExportSeriesStyle.bar_side",
+      "ExportSeriesStyle.bar_value",
+      "ExportSeriesStyle.bar_value_color",
+      "ExportSeriesStyle.bar_value_digits",
+      "ExportSeriesStyle.bar_value_fmt",
+      "ExportSeriesStyle.bar_value_share",
+      "ExportSeriesStyle.bar_value_size",
+      "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
@@ -793,6 +800,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.pie",
+      "PlotView.polar",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",

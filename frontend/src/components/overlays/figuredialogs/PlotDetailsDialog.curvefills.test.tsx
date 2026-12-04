@@ -148,7 +148,7 @@ describe("Plot details: baselines, stacks and groups", () => {
     tab("Fill and bars");
     expect(screen.getByRole("checkbox", { name: "Stack on the curves above" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Side by side with the other bars" })).toBeDisabled();
-    expect(screen.getByTitle(/Turn on Bars above/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Turn on Bars above to put this curve/)).toBeInTheDocument();
   });
 
   it("a figure nobody touched keeps its style", async () => {

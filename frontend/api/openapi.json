@@ -15617,6 +15617,185 @@
         "title": "MapLabel",
         "type": "object"
       },
+      "MapLookContour": {
+        "description": "The resolved contours of the map (kind, every level with its tier, the line style, the label\ntexts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).",
+        "properties": {
+          "alpha": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bar_tick_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Tick Text"
+          },
+          "bar_ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Ticks"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "dashes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashes"
+          },
+          "fill_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 402,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Levels"
+          },
+          "kind": {
+            "enum": [
+              "heatLines",
+              "filled",
+              "filledLines",
+              "lines"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Colour"
+          },
+          "label_size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 60.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Size Pt"
+          },
+          "label_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Text"
+          },
+          "levels": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 400,
+            "title": "Levels",
+            "type": "array"
+          },
+          "palette": {
+            "default": false,
+            "title": "Palette",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 400,
+            "title": "Tiers",
+            "type": "array"
+          },
+          "width": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "levels",
+          "tiers"
+        ],
+        "title": "MapLookContour",
+        "type": "object"
+      },
       "MapLookStop": {
         "properties": {
           "at": {
@@ -15672,6 +15851,16 @@
               }
             ],
             "title": "Centre"
+          },
+          "contour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookContour"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "over": {
             "anyOf": [
@@ -21044,6 +21233,22 @@
             ],
             "description": "Draw a polar heatmap/contour (pole figure) instead of polar lines."
           },
+          "r_label_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "const": "off",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Screen angle of the radius labels (90, up, when absent), or 'off'.",
+            "title": "R Label Deg"
+          },
           "r_lim": {
             "anyOf": [
               {
@@ -21065,6 +21270,16 @@
             ],
             "description": "Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).",
             "title": "R Lim"
+          },
+          "r_scale": {
+            "default": "linear",
+            "description": "Radius scale; log needs a positive centre.",
+            "enum": [
+              "linear",
+              "log"
+            ],
+            "title": "R Scale",
+            "type": "string"
           },
           "r_ticks": {
             "anyOf": [
@@ -21091,6 +21306,20 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_step_deg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees between two spokes (45 when absent).",
+            "title": "Theta Step Deg"
+          },
           "theta_unit": {
             "default": "deg",
             "description": "Unit of the angle column (the x channel, or `time`).",
@@ -21112,6 +21341,20 @@
             ],
             "title": "Theta Zero",
             "type": "string"
+          },
+          "theta_zero_deg": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.",
+            "title": "Theta Zero Deg"
           }
         },
         "title": "PolarFigureSpec",
@@ -32225,6 +32468,27 @@
       },
       "_Side": {
         "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
           "fmt": {
             "anyOf": [
               {
@@ -32292,6 +32556,17 @@
             "title": "Reversed",
             "type": "boolean"
           },
+          "scale": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "log",
+              "ln",
+              "log2"
+            ],
+            "title": "Scale",
+            "type": "string"
+          },
           "step": {
             "anyOf": [
               {
@@ -32303,6 +32578,21 @@
               }
             ],
             "title": "Step"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
           },
           "title": {
             "default": "",

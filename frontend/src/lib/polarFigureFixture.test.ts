@@ -145,10 +145,15 @@ describe("a polar view exports as a polar figure, screen == export", () => {
     expect([nx, ny].map((v) => Math.round(v * 1e9) / 1e9)).toEqual([0, -1]);
   });
 
-  it("carries colour, legend renames and the Series-card width (default 1.5 px) — dash and marker are not drawn", () => {
-    const spec = request({ ...CASES[0], seriesStyles: { 1: { color: "#d62728", width: 4, line: "dashed", marker: true } } });
-    expect(spec.series_styles?.[1]).toEqual({ color: "#d62728", width: 4 });
+  it("carries colour, legend renames, the Series-card width (default 1.5 px), the dash and the symbols (size 5 unless set)", () => {
+    const spec = request({ ...CASES[0], seriesStyles: { 1: { color: "#d62728", width: 4, line: "dashed", marker: true, markerShape: "square" } } });
+    expect(spec.series_styles?.[1]).toEqual({ color: "#d62728", width: 4, line: "dashed", marker: true, marker_size: 5, marker_shape: "square" });
     expect(spec.series_styles?.[0]).toMatchObject({ legend: "Loop A", width: POLAR_LINE_PX });
+  });
+
+  it("an imported Origin dash goes with its marker, so the file draws Origin's lengths as the canvas does", () => {
+    const spec = request({ ...CASES[0], seriesStyles: { 1: { line: "dashed", dash: "origin" } } });
+    expect(spec.series_styles?.[1]).toMatchObject({ line: "dashed", dash: "origin" });
   });
 
   it("matches the committed fixture the backend half reads", () => {

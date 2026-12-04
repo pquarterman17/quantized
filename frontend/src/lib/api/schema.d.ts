@@ -14144,6 +14144,53 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
+            /** Colour */
+            colour?: string | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
         /** MapLookStop */
         MapLookStop: {
             /** At */
@@ -14158,6 +14205,7 @@ export interface components {
             bar?: components["schemas"]["MapBarStyle"] | null;
             /** Centre */
             centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
             /** Over */
             over?: string | null;
             /** Stops */
@@ -16277,6 +16325,11 @@ export interface components {
             /** @description Draw a polar heatmap/contour (pole figure) instead of polar lines. */
             polar_map?: components["schemas"]["PolarMapSpec"] | null;
             /**
+             * R Label Deg
+             * @description Screen angle of the radius labels (90, up, when absent), or 'off'.
+             */
+            r_label_deg?: number | "off" | null;
+            /**
              * R Lim
              * @description Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).
              */
@@ -16284,6 +16337,13 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * R Scale
+             * @description Radius scale; log needs a positive centre.
+             * @default linear
+             * @enum {string}
+             */
+            r_scale?: "linear" | "log";
             /**
              * R Ticks
              * @description Radial grid rings; None = matplotlib's own.
@@ -16296,6 +16356,11 @@ export interface components {
              * @enum {string}
              */
             theta_direction?: "ccw" | "cw";
+            /**
+             * Theta Step Deg
+             * @description Degrees between two spokes (45 when absent).
+             */
+            theta_step_deg?: number | null;
             /**
              * Theta Unit
              * @description Unit of the angle column (the x channel, or `time`).
@@ -16310,6 +16375,11 @@ export interface components {
              * @enum {string}
              */
             theta_zero?: "E" | "N" | "W" | "S";
+            /**
+             * Theta Zero Deg
+             * @description Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.
+             */
+            theta_zero_deg?: number | null;
         };
         /**
          * PolarMapSpec
@@ -20453,6 +20523,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
             fmt?: components["schemas"]["_Fmt"] | null;
             grid?: components["schemas"]["_Grid"] | null;
             /** Lim */
@@ -20470,8 +20545,16 @@ export interface components {
              * @default false
              */
             reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
             /** Step */
             step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
             /**
              * Title
              * @default

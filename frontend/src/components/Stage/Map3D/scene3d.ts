@@ -8,7 +8,8 @@
 // coloured by row position; curves = one polyline per curve at its depth). Pure.
 
 import type { MapFigureSpec } from "../../../lib/api/mapFigure";
-import type { ColormapName } from "../../../lib/colormap";
+import { type CmapSpec, COLORMAPS, type ColormapName } from "../../../lib/colormap";
+import { expandStops } from "../../../lib/mapLook";
 import { MAP3D_MAX_POINTS, sampleEvenly } from "../map3dRequest";
 import { planBarColour, type BarColour } from "./barColour3d";
 import { planScatter, type PointExtras } from "./scatterExtras3d";
@@ -26,7 +27,7 @@ interface Base {
   z: Axis3;
   /** Colour range, in z's units (log10 under a log colour scale). */
   clim: [number, number];
-  cmap: ColormapName;
+  cmap: CmapSpec;
   /** z holds log10 of the quantity: ticks read as the value (1e-3, 100). */
   log10: boolean;
   title: string;
@@ -114,6 +115,16 @@ export const VECTOR_LENGTH_LABEL = "Vector length";
 
 const FROM_MPL: Record<string, ColormapName> = { viridis: "viridis", magma: "magma", gray: "gray", RdBu_r: "rdbu" };
 
+/** The ramp the body asks for: the look's own stops, else the colormap name (a reversed one is its table read backwards). */
+function sceneCmap(b: MapFigureSpec): CmapSpec {
+  const stops = b.look?.stops;
+  if (stops && stops.length >= 2) return expandStops(stops);
+  const name = b.cmap ?? "viridis";
+  if (FROM_MPL[name]) return FROM_MPL[name];
+  const back = name === "RdBu" ? "rdbu" : name.endsWith("_r") ? FROM_MPL[name.slice(0, -2)] : undefined;
+  return back ? [...COLORMAPS[back]].reverse() : "viridis";
+}
+
 const fin = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 function extent(arrays: ArrayLike<number>[]): [number, number] {
@@ -144,7 +155,7 @@ function base(b: MapFigureSpec, xs: ArrayLike<number>[], ys: ArrayLike<number>[]
     y: axis(ys, b.y_label ?? ""),
     z,
     clim: lim && lim.length === 2 && lim[0] < lim[1] ? [lim[0], lim[1]] : [z.lo, z.hi],
-    cmap: FROM_MPL[b.cmap ?? "viridis"] ?? "viridis",
+    cmap: sceneCmap(b),
     log10: b.colorbar_log10 === true,
     title: b.title ?? "",
   };
