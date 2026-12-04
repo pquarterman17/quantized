@@ -10,6 +10,7 @@ import { Select } from "../../../primitives";
 import { Checkbox } from "../../../primitives/Checkbox";
 import { NumberField } from "../../../primitives/NumberField";
 import { tabRow, type CurveTabProps } from "./curveTabProps";
+import SymbolShapePicker, { SHAPE_OPTIONS, chosenShape, shapePatch } from "./SymbolShapePicker";
 
 const shapeLabel = (s: MarkerShape) => MARKER_SHAPES.find((m) => m.value === s)?.label ?? s;
 
@@ -29,13 +30,13 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
         {/* An auto glyph gets its own leading "(auto)" entry, so picking that
             same shape below still stores it explicitly. */}
         <Select
-          options={autoShape ? [{ value: "", label: `${shapeLabel(autoShape)} (auto)` }, ...MARKER_SHAPES] : MARKER_SHAPES}
+          options={autoShape ? [{ value: "", label: `${shapeLabel(autoShape)} (auto)` }, ...SHAPE_OPTIONS] : SHAPE_OPTIONS}
           aria-label="Symbol shape"
-          value={autoShape ? "" : (style.markerShape ?? "circle")}
+          value={autoShape ? "" : chosenShape(style)}
           disabled={!on}
           title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"}
           onChange={(e) => {
-            if (e.target.value) setSeriesStyle(channel, { markerShape: e.target.value as MarkerShape });
+            if (e.target.value) setSeriesStyle(channel, shapePatch(e.target.value));
           }}
         />
         <NumberField
@@ -43,6 +44,19 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
           aria-label="Symbol size" title={PT_EXPORT_HINT} onChange={setSize}
         />
       </div>
+      <div style={tabRow}>
+        <span className="qzk-field-lbl" style={{ margin: 0 }}>Edge width</span>
+        <NumberField
+          value={style.markerEdgeWidth != null ? String(style.markerEdgeWidth) : ""} width={44} placeholder="auto" unit="pt"
+          aria-label="Symbol edge width" title="Width of the symbol's edge in points; empty is the automatic 1 pt" disabled={!on}
+          onChange={(v) => {
+            const n = Number(v);
+            if (v.trim() === "") setSeriesStyle(channel, { markerEdgeWidth: undefined });
+            else if (Number.isFinite(n) && n >= 0 && n <= 20) setSeriesStyle(channel, { markerEdgeWidth: n });
+          }}
+        />
+      </div>
+      <SymbolShapePicker value={chosenShape(style)} disabled={!on} onPick={(v) => setSeriesStyle(channel, shapePatch(v))} />
       <SeriesSymbolErrorControls
         channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={on} errors={false}
         drawnColor={ctx.drawnColor} parts="symbol"

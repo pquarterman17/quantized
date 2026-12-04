@@ -19,7 +19,7 @@ describe("LegendSample marker interior", () => {
     expect(fillOf("hollow", "circle")).toBe("none");
     expect(fillOf("hollow", "square")).toBe("none");
     expect(fillOf("solid", "circle")).toBe("#f00");
-    expect(fillOf(undefined, "circle")).toBe("#fff"); // unchanged default
+    expect(fillOf(undefined, "circle")).toBe("#f00"); // the default circle is filled, as the canvas and the export draw it
     expect(fillOf(undefined, "square")).toBe("#f00");
   });
 });

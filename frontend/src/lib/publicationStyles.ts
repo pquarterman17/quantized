@@ -48,6 +48,14 @@ export interface ExportSeriesStyle {
    *  unrecognized value falls back to a circle rather than raising, matching
    *  `line`/`step`'s existing degrade-gracefully contract. */
   marker_shape?: string;
+  /** One of Origin's other shapes (`SeriesStyle.markerKind`); `marker_shape` then holds its older fallback glyph. */
+  marker_kind?: string;
+  /** The symbol edge width, points (`SeriesStyle.markerEdgeWidth`). */
+  marker_edge_width?: number;
+  /** The look of a text symbol (`SeriesStyle.markerTextColor` / `markerTextBold` / `markerTextFont`). */
+  marker_text_color?: string;
+  marker_text_bold?: boolean;
+  marker_text_font?: string;
   /** `SeriesStyle.markerFill` (gap audit 2 #6): `"hollow"` → matplotlib
    *  `markerfacecolor="none"` (`calc.figure._plot_kwargs`). */
   marker_fill?: "solid" | "hollow";
@@ -266,7 +274,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "marker_kind", "marker_edge_width", "marker_text_color", "marker_text_bold", "marker_text_font", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area

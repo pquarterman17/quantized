@@ -27,6 +27,9 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
   const face = interior === "hollow" ? "none" : css(style?.markerFillColor) ?? color;
   const cy = 6;
   const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
+  // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
+  const kind = style?.markerKind && marks()?.kindSwatch(style.markerKind, cx, cy, radius, face, common);
+  if (kind) return kind;
   switch (shape) {
     case "square":
       return <rect x={cx - radius} y={cy - radius} width={radius * 2} height={radius * 2} fill={face} {...common} />;
@@ -34,8 +37,10 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
       return <polygon points={`${cx},${cy - radius} ${cx + radius},${cy + radius} ${cx - radius},${cy + radius}`} fill={face} {...common} />;
     case "downtriangle":
       return <polygon points={`${cx},${cy + radius} ${cx - radius},${cy - radius} ${cx + radius},${cy - radius}`} fill={face} {...common} />;
-    case "diamond":
-      return <polygon points={`${cx},${cy - radius} ${cx + radius},${cy} ${cx},${cy + radius} ${cx - radius},${cy}`} fill={face} {...common} />;
+    case "diamond": { // the square turned 45 degrees (`markers.markerSubpaths`), kept inside the swatch's height
+      const q = Math.min(radius * Math.SQRT2, 5.6);
+      return <polygon points={`${cx},${cy - q} ${cx + q},${cy} ${cx},${cy + q} ${cx - q},${cy}`} fill={face} {...common} />;
+    }
     case "plus":
       return <path d={`M${cx - radius} ${cy}H${cx + radius}M${cx} ${cy - radius}V${cy + radius}`} fill="none" {...common} />;
     case "cross":
@@ -45,8 +50,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
       return <path d={`M${cx - radius} ${cy}H${cx + radius}M${cx} ${cy - radius}V${cy + radius}M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx - d} ${cy + d}L${cx + d} ${cy - d}`} fill="none" {...common} />;
     }
     default:
-      // Match uPlot's built-in circle: series-colour stroke with white fill.
-      return <circle cx={cx} cy={cy} r={radius} fill={filled ? color : interior === "solid" || detailed ? face : interior === "hollow" ? "none" : "#fff"} {...common} />;
+      // Match the canvas circle: series-colour stroke, filled like the export draws it.
+      return <circle cx={cx} cy={cy} r={radius} fill={filled ? color : interior === "solid" || detailed ? face : interior === "hollow" ? "none" : face} {...common} />;
   }
 }
 
@@ -110,7 +115,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}
-      {glyph ? <text className="qzk-lg" x={wide / 2} y="6" fill={color}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style, wide / 2)}
+      {glyph ? <text className="qzk-lg" x={wide / 2} y="6" fill={style?.markerTextColor ?? color} style={{ fontFamily: style?.markerTextFont }}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style, wide / 2)}
     </svg>
   );
 }

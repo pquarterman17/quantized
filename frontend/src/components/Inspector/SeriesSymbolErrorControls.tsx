@@ -9,6 +9,8 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import type { ErrorBarStyle, SeriesStyle } from "../../lib/types";
 import SeriesTextSourceControls from "./SeriesTextSourceControls";
 import { NumberField } from "../primitives/NumberField";
+import { Select } from "../primitives";
+import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 
 type Fill = "auto" | "solid" | "hollow";
@@ -135,6 +137,18 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
                 else if (Number.isFinite(n) && n >= 4 && n <= 72) setSeriesStyle(channel, { markerTextSize: n });
               }}
             />
+          )}
+          {(style.markerText || style.markerTextFrom) && (
+            <>
+              <Select
+                aria-label="Text symbol font" title="Font family of the text symbol"
+                options={[{ value: "sans-serif", label: "Sans" }, { value: "serif", label: "Serif" }, { value: "monospace", label: "Mono" }]}
+                value={style.markerTextFont ?? "sans-serif"}
+                onChange={(e) => setSeriesStyle(channel, { markerTextFont: e.target.value === "sans-serif" ? undefined : (e.target.value as SeriesStyle["markerTextFont"]) })}
+              />
+              <Checkbox checked={style.markerTextBold === true} onChange={(c) => setSeriesStyle(channel, { markerTextBold: c || undefined })}>Bold</Checkbox>
+              <ColorWell label="text" value={style.markerTextColor} series={series} onChange={(c) => setSeriesStyle(channel, { markerTextColor: c })} />
+            </>
           )}
         </div>
       )}
