@@ -60,6 +60,7 @@ from quantized.calc.figure_marks import (
 )
 from quantized.calc.figure_orient import oriented
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_fonts import apply_text_fonts
@@ -182,7 +183,9 @@ def draw_secondary_axes(
     artists: list[Any] = []
     log = resolve_axis_scale(y_scale, False) == "log"
     series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not log)
+    order = CurveOrder(ax2)  # a later curve covers an earlier one, within this axis, as on screen
     for i, (label, y) in enumerate(series):
+        order.mark()
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
@@ -191,7 +194,9 @@ def draw_secondary_axes(
         line, color = draw_marked_series(ax2, xv, yv, label, kw, spec)  # bars here too
         _apply_fill(ax2, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
+    order.close()  # the curves end here: the error bars below are not a curve's
     apply_error_bars(ax2, xv, series, error_spans, artists, series_styles)
+    order.apply()
     resolved_y_scale = resolve_axis_scale(y_scale, False)
     apply_axis_scale(ax2, "y", resolved_y_scale)
     apply_tick_steps(ax2, None, y_step, "linear", resolved_y_scale, ("X", "Y2"))
