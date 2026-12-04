@@ -139,6 +139,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
   // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
   legendFont: G, titleFont: G,
+  // NEW KEY `legendLook` (the legend box: frame, background, text, columns, swatch, row gap, left-out rows and row order): SAFE-DROP,
+  // classified against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so v0.46.0 opens the file
+  // and draws the legend with the preset's look, every row, in drawing order (the curves are untouched, no neighbour is lost). Not gated.
+  legendLook: S,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 

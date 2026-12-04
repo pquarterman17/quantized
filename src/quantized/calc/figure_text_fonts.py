@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.figure_legend_look import style_look, validate_legend_look
+
 __all__ = [
     "apply_text_fonts",
     "reserve_title_room",
@@ -40,6 +42,8 @@ def validate_text_fonts(spec: Any) -> None:
         size = entry.get("size")
         if size is not None and (isinstance(size, bool) or not 0 < float(size) <= 200):
             raise ValueError("text_fonts size must be in (0, 200]")
+        if key == "legend":
+            validate_legend_look(entry)
 
 
 def _style(artist: Any, entry: Mapping[str, Any]) -> None:
@@ -83,6 +87,7 @@ def style_legend(legend: Any, spec: Any) -> None:
     if legend is not None and isinstance(font, Mapping):
         for text in [*legend.get_texts(), legend.get_title()]:
             _style(text, font)
+        style_look(legend, font)
 
 
 def style_colorbar(cax: Any, spec: Any) -> None:

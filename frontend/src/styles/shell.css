@@ -1032,7 +1032,9 @@ body {
 .qzk-gadget-chip .qz-input { width: 84px; height: 22px; padding: 2px 6px; font-size: var(--font-size-sm); }
 .qzk-legend { padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
 .qzk-legend-label { display: inline-block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } /* a 5000-char column name ellipsizes; the full name is the title */
-.qzk-legend-content { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; gap: 4px; overflow: auto; }
+.qzk-legend-content { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; gap: var(--lg-gap, 4px); overflow: auto; }
+.qzk-legend-cols { display: flex; flex-direction: row; gap: 1.2em; align-items: flex-start; } /* PlotView.legendLook columns: one .qzk-legend-col per column, the rows as matplotlib splits them */
+.qzk-legend-col { display: flex; flex-direction: column; gap: var(--lg-gap, 4px); }
 /* Pointer-mode legend sizing: broad invisible edge targets are easy to grab;
    the accent line/corner appears only on hover so a finished figure remains
    clean. Eight handles preserve the opposite edge and support every Origin-
@@ -1105,7 +1107,7 @@ body {
 .qzk-stage[data-narrow-frame] > .qzk-legend .it .qz-icon-btn { display: none; }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: 8px; max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
-.qzk-legend.out .qzk-legend-content { gap: 1px; }
+.qzk-legend.out .qzk-legend-content { gap: var(--lg-gap, 1px); }
 .qzk-legend.out .it { font-size: var(--lg-fs, var(--font-size-sm)); }
 .qzk-legend.out .it .qz-icon-btn { display: none; }
 .qzk-legend.out .qzk-legend-toggle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1115,7 +1117,7 @@ body {
    size"): one step up the density-scaled type ramp from --font-size-sm
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
    comfy) — still density-aware, no new preference. */
-.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: var(--lg-fs, var(--qz-legend-px, 15px)); color: var(--text-dim); }
+.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: var(--lg-fs, var(--qz-legend-px, 15px)); color: var(--lg-color, var(--text-dim)); }
 .qzk-legend.fb .it { font-weight: 700; } /* PlotView.legendFont: --lg-fs is its size, fb / fi its bold and italic */
 .qzk-legend.fi .it { font-style: italic; }
 /* UX8-I: the reorder arrows are chrome inside the figure -- invisible at rest,
@@ -1126,10 +1128,10 @@ body {
 .qzk-legend-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; border-radius: var(--radius-sm); }
 .qzk-legend-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* R2: the floating legend's title heading (the per-panel spatial legend keeps its own). */
-.qzk-legend:not(.qzk-spatial-legend) .qzk-legend-title { font-weight: 700; color: var(--text); }
+.qzk-legend:not(.qzk-spatial-legend) .qzk-legend-title { font-weight: 700; color: var(--lg-color, var(--text)); }
 .qzk-legend .ln { width: 16px; height: 3px; border-radius: 2px; }
 .qzk-legend .qzk-lg { font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; } /* a text symbol's swatch (item 24) */
-.qzk-legend .qzk-legend-sample { width: 24px; height: 12px; flex: 0 0 24px; overflow: visible; border-radius: 0; }
+.qzk-legend .qzk-legend-sample { width: var(--lg-sw, 24px); height: var(--lg-sh, 12px); flex: 0 0 var(--lg-sw, 24px); overflow: visible; border-radius: 0; }
 .qzk-legend .ln.dash { background: none !important; border-top: 2px dashed var(--capture); height: 0; }
 /* Static per-panel Origin legends live inside their own uPlot host. The host
    receives frame CSS vars from frameVarsPlugin, so decoded frame-relative

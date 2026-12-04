@@ -10,6 +10,8 @@
 // mapped to the drawn category slot under it (`statRenderSelection.
 // slotIndexAt`, in the same CSS-pixel frame `draw` lays out in).
 
+import { readLegendLook, type LegendLook } from "../../lib/legendLookRead";
+import { loadMarks, marks } from "../../lib/marksLoader";
 import { useEffect, useRef, type MouseEvent } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
@@ -35,21 +37,27 @@ export interface StatStageCanvasProps {
   onBarDoubleClick?: (series: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
+  /** The legend box look (`PlotView.legendLook`), read when used. */
+  legendLook?: LegendLook;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, legendLook }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const look = readLegendLook(legendLook); // the legend box look: text family and colour, the key's frame and background
+  useEffect(() => { if (legendLook && !marks()) void loadMarks(); }, [legendLook]);
+  const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend);
+    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend, look);
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
-  }, [data, theme, accent, legendFont]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `look` is read through lookKey
+  }, [data, theme, accent, legendFont, lookKey]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;

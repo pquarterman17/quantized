@@ -3209,7 +3209,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -9857,7 +9857,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -28041,7 +28041,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -29765,6 +29765,207 @@
           "c_measured"
         ],
         "title": "TetragonalDistortionRequest",
+        "type": "object"
+      },
+      "TextFontStyle": {
+        "description": "A legend or plot-title font: size / bold / italic, and for the LEGEND its own look\n(``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch\nlength and row gap in ems, and the rows listed (display slots, in order). Absent = the\npreset's.",
+        "properties": {
+          "bg": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg"
+          },
+          "bg_alpha": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Alpha"
+          },
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "frame_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Color"
+          },
+          "frame_width": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points.",
+            "title": "Frame Width"
+          },
+          "hide": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hide"
+          },
+          "italic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Italic"
+          },
+          "one_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Row"
+          },
+          "row_gap": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Row Gap"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font size in points (the Stage sends canvas px x 0.75, as for an annotation).",
+            "title": "Size"
+          },
+          "swatch_len": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Swatch Len"
+          }
+        },
+        "title": "TextFontStyle",
         "type": "object"
       },
       "ThermalMismatchRequest": {

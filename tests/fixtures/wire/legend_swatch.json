@@ -1,0 +1,104 @@
+{
+  "_comment": "One table both sides read: the legend swatch's kind per curve kind. Screen: lib/barSwatch + LegendSample (frontend/src/components/Stage/LegendSample.kind.test.tsx). Export: the handle matplotlib lists (tests/test_export_legend_swatch.py). `both`: the same style on the second curve too (a histogram can only share a plot with histograms).",
+  "cases": [
+    {
+      "name": "a line",
+      "screen": {},
+      "wire": {},
+      "kind": "line"
+    },
+    {
+      "name": "a line with symbols",
+      "screen": {
+        "marker": true,
+        "markerShape": "circle"
+      },
+      "wire": {
+        "marker": true,
+        "marker_shape": "circle"
+      },
+      "kind": "line+symbol"
+    },
+    {
+      "name": "symbols alone",
+      "screen": {
+        "width": 0,
+        "marker": true,
+        "markerShape": "circle"
+      },
+      "wire": {
+        "width": 0,
+        "marker": true,
+        "marker_shape": "circle"
+      },
+      "kind": "line+symbol"
+    },
+    {
+      "name": "plain bars",
+      "screen": {
+        "bars": true
+      },
+      "wire": {
+        "bars": true
+      },
+      "kind": "box"
+    },
+    {
+      "name": "bars with a fill colour",
+      "screen": {
+        "bars": true,
+        "fillColor": "#ffd27f"
+      },
+      "wire": {
+        "bars": true,
+        "fill_color": "#ffd27f"
+      },
+      "kind": "box"
+    },
+    {
+      "name": "a histogram",
+      "screen": {
+        "hist": {
+          "begin": 0,
+          "end": 10,
+          "width": 5,
+          "closed": "left",
+          "lastBin": "full"
+        }
+      },
+      "wire": {
+        "hist": {
+          "begin": 0,
+          "end": 10,
+          "width": 5,
+          "closed": "left",
+          "lastBin": "full"
+        }
+      },
+      "kind": "box",
+      "both": true
+    },
+    {
+      "name": "an area with no look: the export lists its line",
+      "screen": {
+        "fill": "under"
+      },
+      "wire": {
+        "fill": "under"
+      },
+      "kind": "line"
+    },
+    {
+      "name": "an area with a look",
+      "screen": {
+        "fill": "under",
+        "fillAlpha": 0.5
+      },
+      "wire": {
+        "fill": "under",
+        "fill_alpha": 0.5
+      },
+      "kind": "box"
+    }
+  ]
+}

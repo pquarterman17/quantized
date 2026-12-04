@@ -1,0 +1,760 @@
+{
+  "cases": [
+    {
+      "name": "no look: the legend as it always was",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "frame colour and width, background colour and opacity, text colour",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "color": "#223344",
+            "frame_color": "#cc0000",
+            "bg": "#ffffee",
+            "bg_alpha": 0.5,
+            "frame_width": 1.5
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": {
+          "px": 2,
+          "color": "#cc0000"
+        },
+        "bg": {
+          "hex": "#ffffee",
+          "alpha": 0.5
+        },
+        "textColor": "#223344",
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "a background alone, and a frame width of 0 (no line)",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "bg": "#ffff00",
+            "frame_width": 0
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": {
+          "px": 0,
+          "color": null
+        },
+        "bg": {
+          "hex": "#ffff00",
+          "alpha": 1
+        },
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "two columns, a longer swatch, a wider gap",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "columns": 2,
+            "swatch_len": 3,
+            "row_gap": 1
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": [
+          2,
+          1
+        ],
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": 3,
+        "gapEm": 1,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "one row",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "one_row": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": [
+          1,
+          1,
+          1
+        ],
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "a row left out: its curve stays",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "hide": [
+              0
+            ]
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "the legend's own order, and a row left out",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "rows": [
+              2,
+              0,
+              1
+            ],
+            "hide": [
+              1
+            ]
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "rows": [
+          "C",
+          "A"
+        ]
+      }
+    }
+  ]
+}
