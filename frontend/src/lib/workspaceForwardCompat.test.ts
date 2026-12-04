@@ -771,6 +771,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Dataset.protectedSheet",
       "FigureDataState.frozenAt",
       "InsetView.stat",
+      "MapViewState.look",
       "PlotWindow.pageId",
       "Shape.originWidth",
       "StatMarks.boxRule",

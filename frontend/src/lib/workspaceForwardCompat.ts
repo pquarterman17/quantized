@@ -254,6 +254,12 @@ export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text
 export const MAP_VIEW: Classify<MapViewState> = {
   colormap: V, logZ: V, colorLimits: V, slices: V, annotations: V,
   view3d: G, cellLabels: G, scaleBar: G,
+  // `look` (palette extras and the colour bar: lib/mapLook.ts): SAFE-DROP, classified by hand against
+  // `git show v0.46.0:frontend/src/lib/mapView.ts`. Its sanitizeMapView builds the entry field by field and reads no
+  // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
+  // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
+  // slices and the labels beside it are kept. Not gated.
+  look: S,
 };
 
 // A plot recipe's captured map view (`plotRecipes[].map`): 0.34's sanitizeMapView
