@@ -13,7 +13,7 @@ vi.mock("../../../lib/rowstate", async (orig) => {
   return { ...actual, excludedSet: vi.fn(actual.excludedSet) };
 });
 
-const NO_RULES = { filterCol: "", filterOp: ">", filterV1: "", filterV2: "", sort: null };
+const NO_RULES = { view: [], sort: null };
 
 function sheet(y: number[], excludedRows?: number[]): Dataset {
   return {
@@ -40,7 +40,7 @@ describe("resolveWorksheetRows", () => {
   });
 
   it("filters, sorts and excludes together", () => {
-    const rules = { ...NO_RULES, filterCol: "0", filterOp: ">", filterV1: "15", sort: { col: 0, dir: 1 as const } };
+    const rules = { view: [{ col: 0, kind: "cond" as const, op: "gt" as const, a: 15 }], sort: { col: 0, dir: 1 as const } };
     const rows = resolveWorksheetRows(sheet([50, 10, 40, 20, 30], [4]), rules);
     expect(rows.visible).toEqual([0, 2, 3, 4]);
     expect(rows.ordered).toEqual([3, 4, 2, 0]);

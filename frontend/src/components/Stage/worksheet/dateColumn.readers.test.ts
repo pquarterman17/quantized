@@ -8,7 +8,8 @@ import { columnTimeKind } from "../../../lib/columnKind";
 import { makeEpoch } from "../../../lib/formulaCalendar";
 import type { Dataset } from "../../../lib/types";
 import { findCells, replaceCells } from "../../../lib/worksheetFind";
-import { filterTimeHint, sortWorksheetRows, visibleWorksheetRows } from "./worksheetRows";
+import { type FilterDraft, entryOf, timeExample } from "../../../lib/filterDraft";
+import { sortWorksheetRows, visibleWorksheetRows } from "./worksheetRows";
 
 const D = (y: number, m: number, d: number) => makeEpoch(y, m, d);
 const ds: Dataset = {
@@ -44,18 +45,20 @@ describe("find and replace in a date column", () => {
 });
 
 describe("filter, sort and group by on a date column", () => {
-  const rules = (over: Partial<Parameters<typeof visibleWorksheetRows>[2]>) => ({ filterCol: "0", filterOp: ">=", filterV1: "", filterV2: "", ...over });
+  const rows = (draft: Partial<FilterDraft>) => {
+    const r = entryOf(ds, { col: 0, op: ">=", v1: "", v2: "", ...draft });
+    return "entry" in r ? visibleWorksheetRows(ds.data, undefined, [r.entry]) : r;
+  };
 
   it("filters by dates typed in the column's pattern or ISO", () => {
-    expect(visibleWorksheetRows(ds.data, undefined, rules({ filterV1: "01.01.2026" }), ds.columnProps)).toEqual([0, 1, 2]);
-    expect(visibleWorksheetRows(ds.data, undefined, rules({ filterOp: "between", filterV1: "2026-01-01", filterV2: "2026-02-01" }), ds.columnProps)).toEqual([1]);
+    expect(rows({ v1: "01.01.2026" })).toEqual([0, 1, 2]);
+    expect(rows({ op: "between", v1: "2026-01-01", v2: "2026-02-01" })).toEqual([1]);
   });
 
-  it("says why a value that is not a date filters nothing", () => {
-    const r = rules({ filterV1: "31.02.2026" });
-    expect(visibleWorksheetRows(ds.data, undefined, r, ds.columnProps)).toEqual(order);
-    expect(filterTimeHint(ds, r)).toMatchObject({ example: "24.03.2026", note: expect.stringMatching(/does not exist/) });
-    expect(filterTimeHint(ds, rules({ filterCol: "1" }))).toBeUndefined(); // a number column has no hint
+  it("says why a value that is not a date is not a condition, and what to type", () => {
+    expect(rows({ v1: "31.02.2026" })).toMatchObject({ error: expect.stringMatching(/does not exist/) });
+    expect(timeExample(ds, 0)).toBe("24.03.2026");
+    expect(timeExample(ds, 1)).toBeUndefined(); // a number column has no example
   });
 
   it("sorts in time order, and groups by date with the dates as labels", () => {

@@ -1,0 +1,154 @@
+// What a person types for one condition of the worksheet filter, and what is saved for it (the entries of lib/filterEngine.ts).
+// The filter bar and the Data filter window both edit `Dataset.filter`; this is their shared language: the operators a column
+// offers, the typed values read (dates as dates, in the column's pattern or ISO), the entry that is written, and the words on a
+// chip. A condition the old window could hold is written as the old window's predicate (">= 5" is a range, "is one of" on a
+// category is a set), so a file that holds only those still opens in v0.46.0.
+
+import { categoricalLevels } from "./categorical";
+import { columnTimeKind } from "./columnKind";
+import { AUTO, DEFAULT_PATTERN, SAMPLE_INSTANT, type ColumnTime, formatTimeCell } from "./columnTime";
+import { parseTimeCell } from "./columnTimeParse";
+import { columnTypeOf } from "./cellText";
+import type { ColumnFilter, Dataset } from "./types";
+
+export type DraftOp = "=" | "!=" | "<" | "<=" | ">" | ">=" | "between" | "empty" | "full" | "is" | "has" | "starts" | "in";
+
+export const OP_LABEL: Record<DraftOp, string> = {
+  "=": "=", "!=": "≠", "<": "<", "<=": "≤", ">": ">", ">=": "≥", between: "between", empty: "is empty", full: "is not empty",
+  is: "is", has: "contains", starts: "begins with", in: "is one of",
+};
+
+export interface FilterDraft {
+  col: number;
+  op: DraftOp;
+  v1: string;
+  v2: string;
+}
+
+export type ColumnClass = "number" | "category" | "text" | "mixed";
+
+/** What kind of tests column `col` (-1 = X) takes. */
+export function columnClass(ds: Dataset, col: number): ColumnClass {
+  if (col < 0) return "number";
+  if (categoricalLevels(ds.data, col)) return "category";
+  const t = columnTypeOf(ds, col);
+  return t === "number" ? "number" : t;
+}
+
+const NUMBER_OPS: DraftOp[] = ["=", "!=", "<", "<=", ">", ">=", "between", "empty", "full"];
+const TEXT_OPS: DraftOp[] = ["is", "has", "starts", "in", "empty", "full"];
+
+/** The operators offered for a column, in the order shown. */
+export function opsFor(ds: Dataset, col: number): DraftOp[] {
+  const k = columnClass(ds, col);
+  return k === "number" ? NUMBER_OPS : k === "mixed" ? [...NUMBER_OPS.slice(0, 7), "is", "has", "starts", "in", "empty", "full"] : TEXT_OPS;
+}
+
+/** What the operator needs typed: nothing, one value, two values. */
+export const operands = (op: DraftOp): 0 | 1 | 2 => (op === "empty" || op === "full" ? 0 : op === "between" ? 2 : 1);
+
+/** The pattern a typed date is read in: a flagged column (`auto`) reads ISO, like typing into the sheet does. */
+function readIn(ct: ColumnTime | null): ColumnTime | null {
+  return ct && ct.pattern === AUTO ? { kind: ct.kind, pattern: ct.kind === "date" ? "YYYY-MM-DD" : DEFAULT_PATTERN[ct.kind] } : ct;
+}
+
+/** A date, time, month or weekday column: what to type. */
+export function timeExample(ds: Dataset, col: number): string | undefined {
+  const ct = readIn(columnTimeKind(ds, col));
+  return ct ? (ct.kind === "date" ? formatTimeCell(SAMPLE_INSTANT, ct) : ct.kind === "time" ? "15:04" : ct.kind === "month" ? "Mar" : "Tue") : undefined;
+}
+
+function readNumber(ds: Dataset, col: number, text: string): { value: number } | { error: string } {
+  if (text.trim() === "") return { error: "type a value" };
+  const ct = readIn(columnTimeKind(ds, col));
+  if (ct) {
+    const r = parseTimeCell(text, ct);
+    return "value" in r ? { value: r.value } : { error: `"${text}": ${r.error}` };
+  }
+  const v = Number(text);
+  return Number.isFinite(v) ? { value: v } : { error: `"${text}" is not a number` };
+}
+
+/** The texts of an "is one of" list: separated by commas or semicolons. */
+export const splitTexts = (s: string): string[] => [...new Set(s.split(/[;,]/).map((t) => t.trim()).filter((t) => t !== ""))];
+
+/** The entry a draft means, or why it cannot be read. */
+export function entryOf(ds: Dataset, d: FilterDraft): { entry: ColumnFilter } | { error: string } {
+  const { col, op } = d;
+  if (col >= ds.data.labels.length || col < -1) return { error: "pick a column" };
+  if (!opsFor(ds, col).includes(op)) return { error: "that test does not apply to this column" };
+  if (op === "empty" || op === "full") return { entry: { col, kind: "cond", op } };
+  if (op === "is" || op === "has" || op === "starts" || op === "in") {
+    const texts = op === "in" ? splitTexts(d.v1) : [d.v1.trim()].filter((t) => t !== "");
+    if (texts.length === 0) return { error: "type a text" };
+    const levels = categoricalLevels(ds.data, col);
+    if (levels && (op === "is" || op === "in")) {
+      const codes: number[] = [];
+      for (const t of texts) {
+        const at = levels.findIndex((l) => l.toLowerCase() === t.toLowerCase());
+        if (at < 0) return { error: `no level named "${t}"` };
+        if (!codes.includes(at)) codes.push(at);
+      }
+      return { entry: { col, kind: "set", values: codes.sort((a, b) => a - b) } };
+    }
+    return { entry: op === "in" ? { col, kind: "cond", op, texts } : { col, kind: "cond", op, text: texts[0] } };
+  }
+  const a = readNumber(ds, col, d.v1);
+  if ("error" in a) return a;
+  if (op === "between") {
+    const b = readNumber(ds, col, d.v2);
+    if ("error" in b) return b;
+    return { entry: { col, kind: "range", min: Math.min(a.value, b.value), max: Math.max(a.value, b.value) } };
+  }
+  switch (op) {
+    case "=": return { entry: { col, kind: "range", min: a.value, max: a.value } };
+    case ">=": return { entry: { col, kind: "range", min: a.value } };
+    case "<=": return { entry: { col, kind: "range", max: a.value } };
+    case ">": return { entry: { col, kind: "cond", op: "gt", a: a.value } };
+    case "<": return { entry: { col, kind: "cond", op: "lt", a: a.value } };
+    default: return { entry: { col, kind: "cond", op: "ne", a: a.value } };
+  }
+}
+
+const COND_OP: Record<NonNullable<ColumnFilter["op"]>, DraftOp> = { lt: "<", gt: ">", ne: "!=", empty: "empty", full: "full", is: "is", has: "has", starts: "starts", in: "in" };
+
+export function columnName(ds: Dataset, col: number): string {
+  return col < 0 ? String(ds.data.metadata?.["x_column_long"] || ds.data.metadata?.["x_column_name"] || "x") : (ds.data.labels[col] ?? `column ${col + 1}`);
+}
+
+function shown(ds: Dataset, col: number, v: number): string {
+  const ct = columnTimeKind(ds, col);
+  return ct ? formatTimeCell(v, ct) : String(v);
+}
+
+/** The draft that would write `f` again (what editing a chip opens), or null for an entry the editor cannot show. */
+export function draftOf(ds: Dataset, f: ColumnFilter): FilterDraft | null {
+  const col = f.col;
+  if (f.kind === "range") {
+    const { min, max } = f;
+    const lo = Number.isFinite(min) ? shown(ds, col, min as number) : "";
+    const hi = Number.isFinite(max) ? shown(ds, col, max as number) : "";
+    if (lo && hi) return { col, op: min === max ? "=" : "between", v1: lo, v2: hi };
+    return lo ? { col, op: ">=", v1: lo, v2: "" } : hi ? { col, op: "<=", v1: hi, v2: "" } : null;
+  }
+  if (f.kind === "set") {
+    const levels = categoricalLevels(ds.data, col);
+    const names = (f.values ?? []).map((v) => levels?.[v] ?? String(v));
+    return { col, op: names.length === 1 ? "is" : "in", v1: names.join(", "), v2: "" };
+  }
+  if (!f.op) return null;
+  const op = COND_OP[f.op];
+  const v1 = f.op === "in" ? (f.texts ?? []).join(", ") : f.op === "is" || f.op === "has" || f.op === "starts" ? (f.text ?? "") : typeof f.a === "number" ? shown(ds, col, f.a) : "";
+  return { col, op, v1, v2: "" };
+}
+
+/** The words of a chip: "Field ≥ 2", "group is one of lo, hi", "x is empty". */
+export function chipText(ds: Dataset, f: ColumnFilter): string {
+  const name = columnName(ds, f.col);
+  const d = draftOf(ds, f);
+  if (!d) return `${name} (no limit)`;
+  if (d.op === "between") return `${name} between ${d.v1} and ${d.v2}`;
+  if (d.op === "empty" || d.op === "full") return `${name} ${OP_LABEL[d.op]}`;
+  if (d.op === "has" || d.op === "starts" || d.op === "is" || d.op === "in") return `${name} ${OP_LABEL[d.op]} ${d.op === "in" ? d.v1 : `"${d.v1}"`}`;
+  return `${name} ${OP_LABEL[d.op]} ${d.v1}`;
+}

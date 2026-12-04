@@ -1,119 +1,111 @@
-// Presentational filter bar for the Worksheet: pick a column + operator + value
-// to narrow the visible rows. All state lives in the parent (Worksheet); this is
-// a thin props-driven view so the worksheet component stays under the size budget.
+// The worksheet's filter bar: the conditions of the ONE filter as chips (see useSheetFilter for its two lists). Conditions typed
+// here start as "view only" (the grid hides the rows; plots, fits and statistics are not touched); a click moves one to
+// "plots, fits and statistics", the same filter the Data filter window edits. The line at the end always says which rows each
+// part of the filter reaches.
 
-// Row-filter comparison operators: value = predicate key, label = glyph.
-export const OP_OPTIONS: [string, string][] = [
-  [">", ">"],
-  [">=", "≥"],
-  ["<", "<"],
-  ["<=", "≤"],
-  ["==", "="],
-  ["!=", "≠"],
-  ["between", "between"],
-];
+import { useState } from "react";
+
+import { type FilterDraft, draftOf, opsFor } from "../../../lib/filterDraft";
+import { type Join, hasGroups, inUse } from "../../../lib/filterEdit";
+import type { Dataset } from "../../../lib/types";
+import FilterChips from "./FilterChips";
+import FilterCondition from "./FilterCondition";
+import { type FilterList, type SheetFilter } from "./useSheetFilter";
 
 export interface WorksheetFilterBarProps {
-  xName: string;
-  labels: string[];
-  filterCol: string;
-  filterOp: string;
-  filterV1: string;
-  filterV2: string;
-  setFilterCol: (v: string) => void;
-  setFilterOp: (v: string) => void;
-  setFilterV1: (v: string) => void;
-  setFilterV2: (v: string) => void;
-  filterActive: boolean;
-  keptCount: number;
+  ds: Dataset;
+  filter: SheetFilter;
+  /** Rows the grid shows, rows the saved filter drops, rows in the sheet. */
+  shownCount: number;
+  droppedBySaved: number;
   totalCount: number;
   maskedCount: number;
   canExtract: boolean;
   onExtract: () => void;
-  /** A date, time, month or weekday column: what to type, and why the typed value filters nothing (worksheetRows.ts `filterTimeHint`). */
-  time?: { example: string; note: string | null };
 }
 
-export default function WorksheetFilterBar(props: WorksheetFilterBarProps) {
-  const {
-    xName, labels, filterCol, filterOp, filterV1, filterV2,
-    setFilterCol, setFilterOp, setFilterV1, setFilterV2,
-    filterActive, keptCount, totalCount, maskedCount, canExtract, onExtract, time,
-  } = props;
+type Open = { kind: "add" } | { kind: "edit"; list: FilterList; i: number } | null;
+
+export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySaved, totalCount, maskedCount, canExtract, onExtract }: WorksheetFilterBarProps) {
+  const [open, setOpen] = useState<Open>(null);
+  const [join, setJoin] = useState<Join>("and");
+  const total = filter.saved.length + filter.view.length;
+  const fresh: FilterDraft = { col: -1, op: opsFor(ds, -1)[0], v1: "", v2: "" };
+  const savedUsed = inUse(filter.saved).length > 0;
+  const viewUsed = inUse(filter.view).length > 0;
+  const close = () => setOpen(null);
+  const editing = open?.kind === "edit" ? open : null;
 
   return (
     <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "6px 8px",
-        borderBottom: "1px solid var(--border, #333)",
-        flexWrap: "wrap",
-      }}
+      data-filter-bar
+      style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", borderBottom: "1px solid var(--border, #333)", flexWrap: "wrap" }}
     >
-      <span className="qzk-field-lbl" style={{ margin: 0 }}>
-        filter
-      </span>
-      <select
-        className="qz-select"
-        aria-label="filter column"
-        value={filterCol}
-        onChange={(e) => setFilterCol(e.target.value)}
-      >
-        <option value="">(no filter)</option>
-        <option value="-1">{xName}</option>
-        {labels.map((lab, c) => (
-          <option key={lab} value={String(c)}>
-            {lab}
-          </option>
-        ))}
-      </select>
-      {filterCol !== "" && (
-        <>
-          <select
-            className="qz-select"
-            aria-label="filter operator"
-            value={filterOp}
-            onChange={(e) => setFilterOp(e.target.value)}
-          >
-            {OP_OPTIONS.map(([val, glyph]) => (
-              <option key={val} value={val}>
-                {glyph}
-              </option>
-            ))}
-          </select>
-          <input
-            className="qz-input qz-num"
-            aria-label="filter value"
-            placeholder={time?.example ?? "value"}
-            title={time?.note ?? undefined}
-            aria-invalid={time?.note ? true : undefined}
-            value={filterV1}
-            onChange={(e) => setFilterV1(e.target.value)}
-            style={{ width: time ? 140 : 80 }}
-          />
-          {filterOp === "between" && (
-            <input
-              className="qz-input qz-num"
-              aria-label="filter value upper"
-              placeholder={time ? `and ${time.example}` : "and"}
-              value={filterV2}
-              onChange={(e) => setFilterV2(e.target.value)}
-              style={{ width: time ? 140 : 80 }}
-            />
-          )}
-        </>
+      <span className="qzk-field-lbl" style={{ margin: 0 }}>filter</span>
+      <FilterChips
+        ds={ds}
+        entries={filter.saved}
+        listName="saved"
+        editing={editing?.list === "saved" ? editing.i : null}
+        onToggle={(i) => filter.toggle("saved", i)}
+        onEdit={(i) => setOpen({ kind: "edit", list: "saved", i })}
+        onRemove={(i) => filter.remove("saved", i)}
+        moveLabel="view only"
+        onMove={(i) => filter.move("saved", i)}
+      />
+      {filter.saved.length > 0 && filter.view.length > 0 && <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>|</span>}
+      <FilterChips
+        ds={ds}
+        entries={filter.view}
+        listName="view"
+        editing={editing?.list === "view" ? editing.i : null}
+        onToggle={(i) => filter.toggle("view", i)}
+        onEdit={(i) => setOpen({ kind: "edit", list: "view", i })}
+        onRemove={(i) => filter.remove("view", i)}
+        moveLabel="use in plots and fits"
+        onMove={(i) => filter.move("view", i)}
+      />
+      {open?.kind === "add" && (
+        <FilterCondition
+          ds={ds}
+          initial={fresh}
+          join={total > 0 ? join : undefined}
+          setJoin={setJoin}
+          actions={[
+            { label: "Add (view only)", title: "Add the condition: the grid hides the other rows, plots and fits are not changed.", run: (e) => { filter.add(e, join, "view"); close(); } },
+            { label: "Add and use in plots and fits", title: "Add the condition to the filter that plots, fits and statistics follow.", run: (e) => { filter.add(e, join, "saved"); close(); } },
+          ]}
+          onCancel={close}
+        />
       )}
-      {time?.note && <span className="qzk-ds-meta" role="alert" style={{ color: "var(--danger, #e5484d)" }}>{time.note} — the filter is off</span>}
-      {/* Extract the analysis set — shown whenever a filter or a mask narrows it. */}
+      {editing && (
+        <FilterCondition
+          key={`${editing.list}${editing.i}`}
+          ds={ds}
+          initial={draftOf(ds, (editing.list === "saved" ? filter.saved : filter.view)[editing.i]) ?? fresh}
+          actions={[{ label: "Apply", title: "Change this condition.", run: (e) => { filter.replace(editing.list, editing.i, e); close(); } }]}
+          onCancel={close}
+        />
+      )}
+      {!open && (
+        <button type="button" className="qz-btn" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
+          + condition
+        </button>
+      )}
+      {total > 0 && (
+        <button type="button" className="qz-btn" title="Delete every condition of the filter." onClick={filter.clear}>
+          Clear
+        </button>
+      )}
       {canExtract && (
         <button className="qz-btn" onClick={onExtract}>
           Extract →
         </button>
       )}
-      <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-        {filterActive ? `${keptCount} of ${totalCount} rows` : `${totalCount} rows`}
+      <span className="qzk-ds-meta" data-filter-status style={{ color: "var(--text-faint)" }}>
+        {savedUsed ? `Plots, fits and statistics use ${totalCount - droppedBySaved} of ${totalCount} rows` : `${totalCount} rows`}
+        {viewUsed ? ` · the grid shows ${shownCount} (view only: plots and fits are not changed)` : ""}
+        {hasGroups(filter.saved) ? " · groups joined by or" : ""}
         {maskedCount > 0 ? ` · ${maskedCount} masked` : ""}
       </span>
     </div>
