@@ -93,6 +93,7 @@ export function fetchBookData(source: BookSource): Promise<DataStruct> {
   return postJSON<DataStruct>("/api/parsers/books/data", {
     book_id: source.bookId,
     ...(source.kind === "path" ? { path: source.path } : { token: source.token }),
+    ...(source.fileOrder ? { file_order: true } : {}),
   });
 }
 

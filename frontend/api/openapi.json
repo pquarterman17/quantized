@@ -1799,6 +1799,11 @@
             "title": "Book Id",
             "type": "string"
           },
+          "file_order": {
+            "default": false,
+            "title": "File Order",
+            "type": "boolean"
+          },
           "path": {
             "anyOf": [
               {
