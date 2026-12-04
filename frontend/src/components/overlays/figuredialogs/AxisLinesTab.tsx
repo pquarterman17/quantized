@@ -10,7 +10,7 @@ import { DASH_NAMES } from "../../../lib/dashListUi";
 
 const NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const DIRS = [["out", "Out"], ["in", "In"], ["both", "In & out"], ["none", "None"]] as const;
-const GRID_DASHES = ["dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"] as const;
+export const GRID_DASHES = ["dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"] as const;
 const GRID_DASH_NAME: Record<string, string> = { dash: "Dash", dot: "Dot", ...DASH_NAMES };
 
 function Row({ label, children }: { label: string; children: ReactNode }) {

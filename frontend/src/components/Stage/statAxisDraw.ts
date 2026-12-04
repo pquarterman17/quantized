@@ -2,6 +2,7 @@
 // horizontal numeric axis. They apply the page's axis settings (`statAxisPaint`: typed title, step, minor ticks, number
 // format, grid, a reversed or scaled domain) and, with none set, draw exactly what they always drew.
 
+import { gridDash } from "../../lib/axisStyleExtras";
 import { LEGACY_TEXT, monoFont, niceTicks } from "../../lib/niceTicks";
 import type { AxisGrid } from "../../lib/axisFormat";
 import { axisSide, axisTicks, type TickSet } from "./statAxisPaint";
@@ -13,7 +14,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, rect: Rect, grid: AxisGrid, tic
   ctx.save();
   ctx.strokeStyle = grid.color ?? cssVar("--grid-line", "#8884");
   ctx.lineWidth = 1;
-  ctx.setLineDash(grid.dash === "dash" ? [6, 4] : grid.dash === "dot" ? [1.5, 3] : []);
+  ctx.setLineDash(gridDash(grid.dash)); // the X-Y plot's own table, so every kind the popup offers draws here too
   const line = (v: number) => {
     const p = at(v);
     ctx.beginPath();

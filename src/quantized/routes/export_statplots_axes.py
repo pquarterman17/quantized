@@ -14,6 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from quantized.routes.export_figures_schema import GridDash
 from quantized.routes.export_statplots_inset import StatInsetFields
 
 __all__ = ["StatAxes", "StatAxesFields", "StatInsetAxesFields"]
@@ -30,7 +31,7 @@ class _Grid(BaseModel):
     major: bool = False
     minor: bool = False
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
-    dash: Literal["solid", "dash", "dot"] | None = None
+    dash: GridDash | None = None
 
 
 class _Side(BaseModel):

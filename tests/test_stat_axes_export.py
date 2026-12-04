@@ -115,3 +115,15 @@ def test_a_lone_axes_takes_a_typed_title_the_plot_drew_none_for() -> None:
     ax.plot([0, 1], [0, 1])  # a half violin's group axis has no title of its own
     apply_stat_axes(fig, {"x": {"title": "Condition"}})
     assert ax.get_xlabel() == "Condition"
+
+
+DASHES = ["solid", "dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_every_grid_dash_kind_the_popup_offers_is_accepted(dash: str) -> None:
+    route, body = REQUESTS["box"]
+    grid = {"major": True, "minor": False, "dash": dash}
+    view = {"y": {"lim": [0, 9], "grid": grid}}
+    res = client.post(route, json={**body, "fmt": "png", "dpi": 40, "stat_axes": view})
+    assert res.status_code == 200, res.text

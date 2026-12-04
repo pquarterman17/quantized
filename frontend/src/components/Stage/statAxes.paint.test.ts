@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 
 import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
+import { GRID_DASH } from "../../lib/axisStyleExtras";
+import { GRID_DASHES } from "../overlays/figuredialogs/AxisLinesTab";
 import { drawUncaptionedTitles } from "./statAxisDraw";
 import { paintWithAxes } from "./statAxisPaint";
 import { draw, type StatDrawData } from "./statRender";
@@ -58,7 +60,17 @@ describe("the painters with the page's axis settings", () => {
     const axes = view({ yLim: [0, 4], yStep: 2, yFmt: { mode: "fixed", digits: 1, minor: 1, grid: { major: true, minor: true, dash: "dash" } } });
     const { calls, texts } = paint({ ...BOX, axes });
     expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(["0.0", "2.0", "4.0"]));
-    expect(calls.some((c) => c.fn === "setLineDash" && JSON.stringify(c.args[0]) === "[6,4]")).toBe(true);
+    expect(calls.some((c) => c.fn === "setLineDash" && JSON.stringify(c.args[0]) === JSON.stringify(GRID_DASH.dash))).toBe(true);
+  });
+
+  it("every grid dash the popup offers draws a broken line on a statistics canvas, and solid draws a whole one", () => {
+    const dashes = (kind: string) => {
+      const axes = view({ yLim: [0, 4], yStep: 2, yFmt: { mode: "auto", digits: 2, grid: { major: true, minor: false, dash: kind as never } } });
+      const dash = paint({ ...BOX, axes }).calls.filter((c) => c.fn === "setLineDash").map((c) => c.args[0] as number[]);
+      return dash.filter((d) => d.length > 0);
+    };
+    for (const kind of GRID_DASHES) expect(dashes(kind).length, kind).toBeGreaterThan(0);
+    expect(dashes("solid")).toEqual([]);
   });
 
   it("the open frame draws the left and bottom lines only", () => {
