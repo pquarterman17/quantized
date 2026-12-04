@@ -31,6 +31,19 @@ def test_an_inside_is_named(byte: int, name: str) -> None:
         assert "markerFill" not in out  # the fill (open or solid) is the other setting
 
 
+@pytest.mark.parametrize("kind", [6, 7, 8, 9, 10, 20, 0, 13, 21])
+def test_only_a_closed_shape_has_an_inside(kind: int) -> None:
+    """An open glyph, a bar, the sphere (it ignores the interior), a group member's shape 0."""
+    out = style_fields(record(kind=kind, interior=8, symbol_color=1))
+    assert "markerInterior" not in out
+
+
+@pytest.mark.parametrize("kind", [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 44, 100])
+def test_every_closed_shape_has_one(kind: int) -> None:
+    out = style_fields(record(kind=kind, interior=9, symbol_color=1))
+    assert out["markerInterior"] == "halfleft"
+
+
 @pytest.mark.parametrize("byte", [0, 1, 2, 3, 12, 20, 255])
 def test_no_other_value_is_an_inside(byte: int) -> None:
     assert "markerInterior" not in style_fields(record(interior=byte, symbol_color=1))

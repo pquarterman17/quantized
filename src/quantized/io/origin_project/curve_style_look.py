@@ -106,9 +106,17 @@ def marker_fill(record: bytes) -> str | None:
     return INTERIOR_FILL.get(record[_INTERIOR_OFF])
 
 
+# The symbol kinds (byte 23) that have an inside the app draws: the closed shapes it names (square,
+# circle, triangles, diamond, hexagon, star, pentagon; 44 and 100 are squares). Not the sphere (20:
+# Origin's shading ignores the interior and the colours), not an open shape, and not kind 0 (a group
+# member takes the group's shape, which is not read here).
+_INSIDE_KINDS = frozenset({1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 44, 100})
+_KIND_OFF = 23
+
+
 def marker_inside(record: bytes) -> str | None:
-    """``markerInterior`` from the interior byte (4 to 11, F-715); ``None`` for any other value."""
-    if len(record) <= _INTERIOR_OFF:
+    """``markerInterior`` from the interior byte (4 to 11, F-715) of a closed shape."""
+    if len(record) <= _INTERIOR_OFF or record[_KIND_OFF] not in _INSIDE_KINDS:
         return None
     return INTERIOR_INSIDE.get(record[_INTERIOR_OFF])
 
