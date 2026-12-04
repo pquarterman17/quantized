@@ -150,6 +150,10 @@ export interface TopAxis {
   shift?: number;
   wavelength?: number;
   title?: string;
+  /** Tick spacing in the top axis' own unit (absent = automatic), decimals of its labels, and one colour for its line, ticks and labels. */
+  step?: number;
+  digits?: number;
+  color?: string;
 }
 
 export const MAX_AXIS_BREAKS = 4;
@@ -241,6 +245,9 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
       ...(fin(t.shift) ? { shift: t.shift } : {}),
       ...(pos(t.wavelength, 100) ? { wavelength: t.wavelength } : {}),
       ...(typeof t.title === "string" && t.title ? { title: t.title.slice(0, 200) } : {}),
+      ...(pos(t.step, Infinity) ? { step: t.step } : {}),
+      ...(Number.isInteger(t.digits) && pos(t.digits === 0 ? 1 : t.digits, 12) ? { digits: t.digits } : {}),
+      ...(typeof t.color === "string" && /^#[0-9a-f]{6}$/i.test(t.color) ? { color: t.color.toLowerCase() } : {}),
     } } : {}),
   };
 }

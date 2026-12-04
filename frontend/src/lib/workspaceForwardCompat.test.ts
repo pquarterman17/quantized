@@ -867,6 +867,19 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     ]);
   });
 
+  it("AxisFormat.top.step, .digits and .color are NESTED safe-drops: written, read back, and the file keeps the version a plain top axis has", () => {
+    const withTop = (top: Record<string, unknown>): string => {
+      const ws = load();
+      editView(ws, (v) => { v.xFmt = { ...v.xFmt, top } as View["xFmt"]; });
+      return serializeWorkspace(ws);
+    };
+    const plain = withTop({ kind: "linear", factor: 2 });
+    const styled = withTop({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
+    expect(version(styled)).toBe(version(plain));
+    const back = parseWorkspace(styled, VIEWPORT);
+    expect((plotWindow(back).view.xFmt as { top?: unknown }).top).toEqual({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
+  });
+
   it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {
     const ws = load();
     ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } } };

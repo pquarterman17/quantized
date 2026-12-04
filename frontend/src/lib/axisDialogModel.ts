@@ -81,6 +81,10 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   topShift: string;
   topWavelength: string;
   topTitle: string;
+  /** The top axis' tick step and label decimals (blank = automatic) and its colour (blank = the axis colour). */
+  topStep: string;
+  topDigits: string;
+  topColor: string;
   /** G17: custom major positions and labels, comma-separated (blank = auto). */
   tickAt: string;
   tickLabels: string;
@@ -183,6 +187,9 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     topShift: str(fmt.top?.shift),
     topWavelength: str(fmt.top?.wavelength),
     topTitle: fmt.top?.title ?? "",
+    topStep: str(fmt.top?.step),
+    topDigits: str(fmt.top?.digits),
+    topColor: fmt.top?.color ?? "",
     tickAt: fmt.custom?.at.join(", ") ?? "",
     tickLabels: joinLabels(fmt.custom?.labels ?? []),
     cross: str(fmt.cross),
@@ -233,7 +240,7 @@ const num = (s: string): number | null => {
 };
 
 /** The probability unit a scale choice stands for, if any. */
-const probOf = (c: AxisScaleChoice): "fraction" | "percent" | "probit" | "logit" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : c === "probitZ" ? "probit" : c === "logit" ? "logit" : undefined);
+export const probOf = (c: AxisScaleChoice): "fraction" | "percent" | "probit" | "logit" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : c === "probitZ" ? "probit" : c === "logit" ? "logit" : undefined);
 
 /** G17's checks: the probability domain, custom ticks, the crossing.
  *  `other` is `otherAxisKind` of the axis being crossed. */
@@ -270,7 +277,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   const out: string[] = [];
   if (d.title.length > RICH_MAX && hasSpans(d.title)) out.push("A title with colour, size, font or underline runs is limited to 600 characters.");
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
-  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
+  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Top tick step", d.topStep], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
   }
   const lo = num(d.from);
@@ -309,6 +316,10 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
     const range = topRangeProblem(top, lo, hi);
     if (range) out.push(range);
   }
+  if (top && (num(d.topStep) ?? 1) <= 0) out.push("The top axis tick step must be above 0.");
+  const digits = num(d.topDigits);
+  if (top && digits !== null && !(Number.isInteger(digits) && digits >= 0 && digits <= 12)) out.push("The top axis decimals must be a whole number from 0 to 12.");
+  if (top && d.topColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.topColor.trim())) out.push("The top axis color must be #rrggbb, or blank for the axis color.");
   if (top?.kind === "dspacing" && (num(d.topWavelength) ?? 0) > 100) out.push("Wavelength must be at most 100 Å.");
   return out;
 }
@@ -331,8 +342,14 @@ function topOf(d: AxisDraft): TopAxis | undefined {
   const shift = num(d.topShift);
   const wavelength = num(d.topWavelength);
   const title = d.topTitle.trim();
+  const step = num(d.topStep);
+  const digits = num(d.topDigits);
+  const color = d.topColor.trim().toLowerCase();
   return {
     kind: d.topKind,
+    ...(step !== null && step > 0 ? { step } : {}),
+    ...(digits !== null && Number.isInteger(digits) && digits >= 0 && digits <= 12 ? { digits } : {}),
+    ...(/^#[0-9a-f]{6}$/.test(color) ? { color } : {}),
     ...(d.topKind === "expr" ? { expr: d.topExpr.trim() } : {}),
     ...(d.topKind !== "dspacing" && d.topKind !== "expr" && factor !== null ? { factor } : {}),
     ...(d.topKind === "linear" && shift !== null ? { shift } : {}),

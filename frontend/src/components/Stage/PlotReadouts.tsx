@@ -2,6 +2,8 @@
 // region/measure hints, and the region-stats summary panel. Pure presentational
 // (the live values are owned by PlotStage); extracted to keep PlotStage lean.
 
+import { useApp } from "../../store/useApp";
+import { topForward } from "../../lib/axisTop";
 import { formatMeasurement, type Measurement } from "../../lib/measure";
 import type { RegionStats } from "../../lib/regionStats";
 import type { PlotTool } from "../../lib/uplotOpts";
@@ -32,12 +34,14 @@ export default function PlotReadouts(props: Props) {
 }
 
 function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
+  const top = useApp((s) => s.xFmt.top);
   // The keyboard cursor (usePlotKeyboard) reports through the same readout under any other tool.
   if (tool === "cursor" || (readout && tool !== "region" && tool !== "measure" && tool !== "stats")) {
     if (!readout) return null;
     return (
       <div className="qzk-glass qzk-readout">
         <div style={{ color: "var(--text-dim)" }}>x = {readout.xText ?? readout.x.toPrecision(5)}</div>
+        {top && Number.isFinite(topForward(top, readout.x)) && <div style={{ color: "var(--text-dim)" }}>{top.title || "top"} = {top.digits === undefined ? topForward(top, readout.x).toPrecision(5) : topForward(top, readout.x).toFixed(top.digits)}</div>}
         {pointRow && (
           <div style={{ display: "flex", gap: 6, justifyContent: "space-between", color: "var(--text-dim)" }}>
             <span>row {pointRow.row}</span>

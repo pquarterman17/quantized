@@ -50,6 +50,39 @@ TOP_TABLE = [
     ({"kind": "expr", "expr": "1240/x"}, (0, 20), ["1200", "400", "250", "200", "150", "100"]),
 ]
 
+# A typed step / digits (second-x): the SAME rows as axisTop.test.ts's TYPED_TOP_TABLE.
+TYPED_TOP_TABLE = [
+    ({"kind": "linear", "factor": 2, "shift": 1, "step": 5}, (0, 10), ["5", "10", "15", "20"]),
+    (
+        {"kind": "linear", "factor": 2, "shift": 1, "step": 4, "digits": 1},
+        (0, 10),
+        ["4.0", "8.0", "12.0", "16.0", "20.0"],
+    ),
+    ({"kind": "reciprocal", "step": 0.25}, (2, 10), ["0.50", "0.25"]),
+    ({"kind": "linear", "factor": -1, "digits": 2}, (-5, 5), ["4.00", "2.00", "0.00", "-2.00", "-4.00"]),
+    (
+        {"kind": "reciprocal", "factor": 1000, "step": 0.5},
+        (100, 300),
+        ["10.0", "9.5", "9.0", "8.5", "8.0", "7.5", "7.0", "6.5", "6.0", "5.5", "5.0", "4.5", "4.0", "3.5"],
+    ),
+    # a step that would draw over 200 ticks is ignored: the automatic ticks apply
+    (
+        {"kind": "linear", "factor": 2, "shift": 1, "step": 0.01},
+        (0, 10),
+        ["2.5", "5.0", "7.5", "10.0", "12.5", "15.0", "17.5", "20.0"],
+    ),
+]
+
+
+@pytest.mark.parametrize(("top", "rng", "labels"), TYPED_TOP_TABLE)
+def test_typed_step_and_digits_match_the_shared_table(
+    top: dict[str, object], rng: tuple[float, float], labels: list[str]
+) -> None:
+    ticks = top_ticks(top, *rng)
+    assert [label for _pos, _value, label in ticks] == labels
+    for pos, value, _label in ticks:
+        assert top_forward(top, pos) == pytest.approx(value, abs=1e-9)
+
 
 @pytest.mark.parametrize(("top", "rng", "labels"), TOP_TABLE)
 def test_top_ticks_match_the_shared_table(
@@ -292,3 +325,25 @@ def test_expr_top_axis_never_fails_the_render(expr: str, rng: tuple[float, float
         [("a", [1, 2, 3])],
         x_fmt={"mode": "auto", "digits": 2, "top": {"kind": "expr", "expr": expr}},
     )
+
+
+def test_top_label_gap_is_a_share_of_the_axis_as_drawn() -> None:
+    """On a log bottom axis the gap is measured in decades, not in x: the
+    same rule axisStyleExtras gives the canvas (axisStyleExtras.test.ts)."""
+    top = {"kind": "linear", "factor": 0.1, "shift": 2}
+    plain = [lab for _p, _v, lab in top_ticks(top, 1, 1000)]
+    drawn = [lab for _p, _v, lab in top_ticks(top, 1, 1000, lambda x: math.log10(x) / 3)]
+    assert drawn != plain
+    assert len(drawn) >= 5
+
+
+def test_log_x_top_axis_renders_with_colour_step_and_digits() -> None:
+    top = {"kind": "linear", "factor": 0.1, "shift": 2, "step": 20, "digits": 1, "color": "#cc0000"}
+    data = render_figure(
+        [1, 10, 100, 1000],
+        [("a", [1, 2, 3, 4])],
+        fmt="png",
+        x_scale="log",
+        x_fmt={"mode": "auto", "digits": 2, "top": top},
+    )
+    assert data[1:4] == b"PNG"
