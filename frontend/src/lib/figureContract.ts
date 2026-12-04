@@ -127,6 +127,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
   axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
+  panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),
   panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
   polar: canonical("plot.polar", "The polar view's options (lib/polarOptions.ts), kept in the document's view like the pie's."),
   pie: canonical("plot.pie", "The Pie window's options (lib/pieOptions.ts), kept in the document's view like the stat options."),

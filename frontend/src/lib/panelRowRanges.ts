@@ -14,6 +14,8 @@
 // Pure: no store, no React.
 
 import { spatialComposition } from "./compositionSpatial";
+import { panelRangeKey } from "./panelKey";
+import { resolveSpatialViews, type PanelViews } from "./panelViews";
 import type { Composition } from "./composition";
 import type { SpatialPanel } from "./multipanel";
 import { rowRangeLabel, rowRangeRefusal, type RowRange } from "./rowRange";
@@ -28,21 +30,12 @@ export interface PanelWindowView {
   /** The plot's own window (P1): it narrows only the panels drawn from `activeId`'s sheet. */
   rowRange: RowRange | null | undefined;
   panelRowRanges: PanelRowRanges | null | undefined;
+  /** Each panel's own view over the import (lib/panelViews.ts); absent = none. */
+  panelViews?: PanelViews | null;
   activeId: string | null;
 }
 
-const FIG = "fig:";
-const IDX = "idx:";
-
-/** The panel's stable identity (P3): its first `sourceFigureIds` entry, else its position on the page, then the sheet it is
- *  drawn from. A key that does not match a panel of the page is dropped (`staleKeys`), never attached by position. */
-export function panelRangeKey(panel: SpatialPanel, index: number): string {
-  const first = panel.sourceFigureIds?.[0];
-  return `${first !== undefined ? FIG + first : IDX + index}@${panel.datasetId}`;
-}
-
-/** Does `key` belong to a panel of the worksheet `datasetId`? (The shift of a row operation on that sheet.) */
-export const keyIsOnSheet = (key: string, datasetId: string): boolean => key.endsWith(`@${datasetId}`);
+export { keyIsOnSheet, panelRangeKey } from "./panelKey"; // the key lives in its own leaf: the per-panel views (`lib/panelViews.ts`) use the SAME identity
 
 /** The keys of `ranges` that name no panel of `panels` any more. */
 export function staleKeys(ranges: PanelRowRanges | null | undefined, panels: readonly SpatialPanel[]): string[] {
@@ -129,11 +122,14 @@ export interface WindowedSpatial {
  *  Nothing is windowed: the inputs come back untouched, so a page with no window renders as it always did. */
 export function windowSpatialSheets(composition: Composition | null, panels: readonly SpatialPanel[], datasets: readonly Dataset[], view: PanelWindowView): WindowedSpatial {
   const windows = panelWindows(panels, datasets, view);
+  // each panel's own view over the import (keys name the ORIGINAL sheet, so this comes before the window re-point below)
+  const own = resolveSpatialViews(panels, view.panelViews);
+  const shown = own === panels ? composition : spatialComposition(own as SpatialPanel[]);
   const base = view.rowRange ? datasets.map((d) => (d.id === view.activeId ? windowedDataset(d, view.rowRange) : d)) : (datasets as Dataset[]);
   const owned = windows.filter((w) => w.own && w.range);
-  if (owned.length === 0) return { composition, sheets: base, windows };
+  if (owned.length === 0) return { composition: shown, sheets: base, windows };
   const extra: Dataset[] = [];
-  const cut = panels.map((panel, i) => {
+  const cut = own.map((panel, i) => {
     const w = windows[i];
     const ds = datasets.find((d) => d.id === panel.datasetId);
     if (!w.own || !w.range || !ds) return panel;

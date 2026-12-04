@@ -821,6 +821,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.axesParked",
       "PlotView.legendLook",
       "PlotView.moreLegends",
+      "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",
