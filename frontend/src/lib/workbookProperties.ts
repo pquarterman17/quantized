@@ -3,6 +3,7 @@
 // Origin metadata: Tree, Details, Tiles, and this dialog must describe the
 // same hierarchy.
 
+import { shortNameOf } from "./bookShortName";
 import type { LibraryNode } from "./libraryHierarchy";
 import type { FolderNode } from "./types";
 
@@ -12,6 +13,8 @@ export interface WorkbookProperties {
   source: string;
   sourcePath: string | null;
   originBook: string | null;
+  /** The short name (set, or the Origin book's own) and the long name (the workbook's name). */
+  shortName?: string | null;
   availability: string;
   worksheetCount: number;
   artifactCount: number;
@@ -52,6 +55,7 @@ export function workbookProperties(
     source: node.entity.source?.path ? "Linked source" : "No workbook source path recorded",
     sourcePath: node.entity.source?.path ?? null,
     originBook: node.entity.originBook ?? null,
+    shortName: shortNameOf(node.entity) ?? null,
     availability: worksheets.length === 0
       ? "No member worksheets"
       : onDemand

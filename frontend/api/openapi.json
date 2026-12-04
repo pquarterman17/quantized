@@ -17516,6 +17516,11 @@
             "title": "Book",
             "type": "string"
           },
+          "book_long": {
+            "default": "",
+            "title": "Book Long",
+            "type": "string"
+          },
           "dataset": {
             "additionalProperties": true,
             "title": "Dataset",
