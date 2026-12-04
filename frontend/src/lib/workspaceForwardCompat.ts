@@ -151,6 +151,12 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // classified against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so v0.46.0 opens the file
   // and draws the legend with the preset's look, every row, in drawing order (the curves are untouched, no neighbour is lost). Not gated.
   legendLook: S,
+  // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
+  // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
+  // the plain polar plot. Every value it holds is an angle or radius the plot's own labels still state truthfully (a different orientation or
+  // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
+  // safe-drop can excuse (it needs the next file-version step).
+  polar: S,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 

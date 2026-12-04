@@ -16277,6 +16277,11 @@ export interface components {
             /** @description Draw a polar heatmap/contour (pole figure) instead of polar lines. */
             polar_map?: components["schemas"]["PolarMapSpec"] | null;
             /**
+             * R Label Deg
+             * @description Screen angle of the radius labels (90, up, when absent), or 'off'.
+             */
+            r_label_deg?: number | "off" | null;
+            /**
              * R Lim
              * @description Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).
              */
@@ -16284,6 +16289,13 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * R Scale
+             * @description Radius scale; log needs a positive centre.
+             * @default linear
+             * @enum {string}
+             */
+            r_scale?: "linear" | "log";
             /**
              * R Ticks
              * @description Radial grid rings; None = matplotlib's own.
@@ -16296,6 +16308,11 @@ export interface components {
              * @enum {string}
              */
             theta_direction?: "ccw" | "cw";
+            /**
+             * Theta Step Deg
+             * @description Degrees between two spokes (45 when absent).
+             */
+            theta_step_deg?: number | null;
             /**
              * Theta Unit
              * @description Unit of the angle column (the x channel, or `time`).
@@ -16310,6 +16327,11 @@ export interface components {
              * @enum {string}
              */
             theta_zero?: "E" | "N" | "W" | "S";
+            /**
+             * Theta Zero Deg
+             * @description Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.
+             */
+            theta_zero_deg?: number | null;
         };
         /**
          * PolarMapSpec
