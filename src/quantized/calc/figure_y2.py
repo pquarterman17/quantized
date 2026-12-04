@@ -32,7 +32,11 @@ from quantized.calc.figure import _plot_kwargs, draw_series_axes
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_bars import stacked_series
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
-from quantized.calc.figure_decor import _apply_region_shades, _split_region_shades_by_axis
+from quantized.calc.figure_decor import (
+    _apply_ref_lines,
+    _apply_region_shades,
+    _split_region_shades_by_axis,
+)
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_inset import apply_inset
@@ -334,6 +338,8 @@ def render_with_secondary_axis(
     # After the y2 limits (audit #11): a shade's log-floor clamp and its
     # off-scale warning read the FINAL secondary range.
     _apply_region_shades(ax2, secondary_shades)
+    if y2_series:
+        _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True)
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):

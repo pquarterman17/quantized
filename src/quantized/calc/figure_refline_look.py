@@ -87,7 +87,7 @@ def label_spec(axis: str, pos: str = "s", side: str = "a") -> dict[str, Any]:
     """Where a label stands: ``frac`` along the plot (x for a horizontal line, y up for a vertical
     one), ``dx`` / ``dy`` px offsets (canvas, y down), ``dy_em`` in font heights, ``ha`` / ``va``.
     """
-    if axis == "y":
+    if axis in ("y", "y2"):
         table = {"s": (0.0, "left", 4), "m": (0.5, "center", 0), "e": (1.0, "right", -4)}
         frac, ha, dx = table[pos]
         va, dy = ("bottom", -3) if side == "a" else ("top", 3)
