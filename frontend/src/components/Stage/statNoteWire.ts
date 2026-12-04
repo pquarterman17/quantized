@@ -2,7 +2,7 @@
 // out once more on a detached canvas to get the map the screen uses (`statNoteFrame`): the figure therefore reads the same axes, the
 // same slot keys and the same pins as the layer over the stage (`StatNoteLayer`), and a note whose category is not on the axis is left
 // out of both. The axes the canvas drew are sent too (`stat_axes.domain`), so that the figure spans exactly the screen's axis.
-import { viewOverrides } from "../../lib/figureViewOverrides";
+import { liveViewOverrides } from "../../lib/figureViewOverrides";
 import { readNoteLook } from "../../lib/objectLookRead";
 import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
 import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
@@ -13,7 +13,7 @@ import { draw, type StatDrawData } from "./statRender";
 /** An axis the page set nothing on (`lib/statAxisView`). */
 const NEUTRAL: StatAxisSide = { lim: null, reversed: false, scale: "linear", step: null, minor: 0, fmt: null, title: "", titleStyle: "", grid: null };
 
-type OverrideView = Parameters<typeof viewOverrides>[0];
+type OverrideView = ReturnType<Parameters<typeof liveViewOverrides>[0]>;
 
 /** The notes and shapes as the X-Y plot's figure puts them on the wire: its own mapping (`viewOverrides`), over a view that holds nothing else. */
 function wire(annotations: readonly Annotation[], shapes: readonly Shape[]): { annotations: object[]; shapes: object[] } {
@@ -21,7 +21,7 @@ function wire(annotations: readonly Annotation[], shapes: readonly Shape[]): { a
     legendTitle: "", showLegend: false, legendPos: "auto", annotations, shapes, refLines: [], regionShades: [], xLim: null, yLim: null, y2Lim: null,
     showGrid: false, showAxisBox: true, xScale: "linear", yScale: "linear", xReversed: false, exchangeXY: false, insetMode: false,
   } as unknown as OverrideView;
-  const out = viewOverrides(view, []);
+  const out = liveViewOverrides(() => view);
   return { annotations: out?.annotations ?? [], shapes: out?.shapes ?? [] };
 }
 

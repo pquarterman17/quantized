@@ -9,7 +9,7 @@ import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenuLazy";
-import { createAnnotationFromDialog } from "./annotationShapeActions";
+import { loadObjectMenus } from "./objectMenusLoader";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
@@ -158,7 +158,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
   const addHere = () => {
     if (!here || !frame) return;
     const look = frame.keys ? { pin: pinAt(here.dx, frame.keys) } : undefined;
-    void createAnnotationFromDialog({ x: here.dx, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) });
+    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) }));
   };
 
   return (
