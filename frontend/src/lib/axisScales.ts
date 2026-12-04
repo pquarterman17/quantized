@@ -22,7 +22,7 @@ export type ProbUnit = NonNullable<AxisFormat["prob"]>;
 /** Origin's probability-axis majors, in percent. */
 export const PROB_TICKS_PCT: readonly number[] = [0.01, 0.1, 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 99.9, 99.99];
 
-const scaleOf = (unit: ProbUnit): number => (unit === "percent" ? 100 : 1);
+const scaleOf = (unit: ProbUnit): number => (unit === "fraction" ? 1 : 100);
 
 /** Is `v` inside the probability axis' open domain? */
 export const inProbDomain = (v: number, unit: ProbUnit): boolean => Number.isFinite(v) && v > 0 && v < scaleOf(unit);
@@ -78,10 +78,28 @@ export function normInv(p: number): number {
 }
 
 /** A probability axis' position of `v` (NaN off the domain: not drawn). */
-export const probForward = (v: number, unit: ProbUnit): number => (inProbDomain(v, unit) ? normInv(v / scaleOf(unit)) : NaN);
+export function probForward(v: number, unit: ProbUnit): number {
+  if (!inProbDomain(v, unit)) return NaN;
+  const f = v / scaleOf(unit);
+  return unit === "logit" ? Math.log(f / (1 - f)) : normInv(f); // Logit: ln(p / (1 - p)); the others: the normal quantile
+}
 
 /** The value at probability-axis position `z`. */
-export const probBackward = (z: number, unit: ProbUnit): number => normCdf(z) * scaleOf(unit);
+export const probBackward = (z: number, unit: ProbUnit): number => (unit === "logit" ? 1 / (1 + Math.exp(-z)) : normCdf(z)) * scaleOf(unit);
+
+/** Origin's Probit scale labels its majors in probit units, z + 5 (3, 4, 5, 6, 7), at the values whose z is a whole number
+ *  less 5. Every other probability scale labels the value itself. */
+export const probLabel = (v: number, unit: ProbUnit): string => (unit === "probit" ? String(Number((normInv(v / 100) + 5).toPrecision(8))) : String(Number(v.toPrecision(12))));
+
+/** The Probit scale's majors inside `[lo, hi]` (percent): the values at z + 5 = 0, 1, 2 ... 10. */
+const probitTicks = (lo: number, hi: number): number[] => {
+  const out: number[] = [];
+  for (let k = 0; k <= 10; k++) {
+    const v = Number((normCdf(k - 5) * 100).toPrecision(12));
+    if (v >= lo && v <= hi && v > 0 && v < 100) out.push(v);
+  }
+  return out;
+};
 
 const EPS = 1e-9;
 
@@ -162,6 +180,7 @@ export function probTicks(min: number, max: number, unit: ProbUnit, room?: numbe
 
 function probTicksAll(min: number, max: number, unit: ProbUnit): number[] {
   const [lo, hi] = min <= max ? [min, max] : [max, min];
+  if (unit === "probit") return probitTicks(lo, hi);
   const k = scaleOf(unit);
   const inside = (v: number) => v >= lo - EPS * k && v <= hi + EPS * k && inProbDomain(v, unit);
   const std = [...decades(lo - EPS * k, hi + EPS * k, unit), ...PROB_TICKS_PCT.map((t) => p12((t / 100) * k)).filter(inside)].sort((a, b) => a - b);

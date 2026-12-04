@@ -49,6 +49,8 @@ export interface OriginCurve {
   /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
   connect?: "spline";
   markerFill?: "solid" | "hollow";
+  /** What a closed symbol shows inside (record byte 24 = 4 to 11, F-715): a plus, an X, a line or half in the other colour. */
+  markerInterior?: "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
   markerAlpha?: number;
   markerEdge?: string;
   markerFillColor?: string;
@@ -172,6 +174,8 @@ export interface OriginFigure {
   legend_labels?: string[];
   /** Indices of `curves` the layer's legend text does not name: each gets an empty caption, which the legend drops as a row (F-501). */
   legend_unlisted?: number[];
+  /** The layer's legend boxes told apart (F-750): each box's plots (0-based, as `legend_labels` counts them) and its top-left in data coordinates, the first box first. Absent: one merged legend. */
+  legend_boxes?: { plots: number[]; pos: { x: number; y: number } }[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode
    *  #52; `io/origin_project/figure_text._parse_legend_title`). "" / absent =
    *  the legend carries no title line. Strictly the Legend object's OWN text,

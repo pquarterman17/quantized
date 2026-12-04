@@ -9,7 +9,7 @@ import FontFields from "../FontFields";
 import type { LegendDraft } from "./legendDraft";
 import type { SetLegend } from "./LegendBoxTab";
 
-export default function LegendTextTab({ draft, set }: { draft: LegendDraft; set: SetLegend }) {
+export default function LegendTextTab({ draft, set, extra = false }: { draft: LegendDraft; set: SetLegend; /** A legend after the first: size, bold and italic are the first legend's. */ extra?: boolean }) {
   const [fonts, setFonts] = useState<FigureFonts | null>(null);
   useEffect(() => {
     let live = true;
@@ -19,7 +19,7 @@ export default function LegendTextTab({ draft, set }: { draft: LegendDraft; set:
   const note = fontNote(fonts, draft.family || undefined);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <FontFields name="Legend" font={draft.font} onChange={(patch) => set("font", { ...draft.font, ...patch })} />
+      {extra ? <div className="qzk-helptext">Size, bold and italic follow the first legend.</div> : <FontFields name="Legend" font={draft.font} onChange={(patch) => set("font", { ...draft.font, ...patch })} />}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <label className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }} htmlFor="legend-family">Font</label>
         <Select

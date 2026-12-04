@@ -689,7 +689,7 @@ describe("forward compatibility with v0.34.0", () => {
     const kept = Object.keys(SERIES_STYLE).filter((k) => SERIES_STYLE[k as keyof typeof SERIES_STYLE] === "kept-by-034");
     expect(kept.length).toBeGreaterThan(0);
     const style = {
-      markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
+      markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
@@ -771,6 +771,9 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.look",
       "AxisFormat.breakLook",
       "AxisFormat.lines",
+      "AxisFormat.pattern",
+      "AxisFormat.percent",
+      "AxisFormat.thousands",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
@@ -795,8 +798,11 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.fill_base",
       "ExportSeriesStyle.fill_color",
       "ExportSeriesStyle.fill_pattern",
+      "ExportSeriesStyle.jitter_x",
+      "ExportSeriesStyle.jitter_y",
       "ExportSeriesStyle.line_alpha",
       "ExportSeriesStyle.marker_edge_width",
+      "ExportSeriesStyle.marker_interior",
       "ExportSeriesStyle.marker_kind",
       "ExportSeriesStyle.marker_text_bold",
       "ExportSeriesStyle.marker_text_color",
@@ -810,6 +816,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.legendLook",
+      "PlotView.moreLegends",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",

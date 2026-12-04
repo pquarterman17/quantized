@@ -44,7 +44,7 @@ import type { StatExportOut, StatStageRequest } from "../../lib/statStageBridge"
 import { axisStyleWire, categoricalErrorWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
 import { finiteOf, type IndexedGroupSpec, type StatMode } from "../../lib/statstage";
-import type { DataStruct } from "../../lib/types";
+import type { Annotation, DataStruct, Shape } from "../../lib/types";
 import { comparisonWire } from "./statExportDomain";
 import { barMarksWire } from "./statBarMarks";
 import { cdfExportSpec } from "./statCdfExport";
@@ -63,6 +63,7 @@ import type { FacetDraw } from "./useStatStageCompute";
 export { canvasYDomain } from "./statExportDomain";
 export { onAxis } from "./statOnAxis";
 import { onAxis } from "./statOnAxis";
+import { statNoteExport } from "./statNoteWire";
 import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
@@ -231,8 +232,9 @@ function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: St
   const legend = out.showLegend === false ? { show_legend: false } : {};
   const title = out.title ? { title: out.title } : {}; // the plot's title: a flat figure and a facet grid both draw it
   const axes = out.statAxes ? { stat_axes: out.statAxes } : {}; // the page's axis settings, as the canvas drew them (lib/statAxisView)
+  const notes = out.statNotes ? { stat_notes: out.statNotes } : {}; // the plot's notes and shapes (statNoteWire)
   const r: StatStageRequest =
-    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title, ...axes } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend, ...axes } };
+    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title, ...axes, ...notes } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend, ...axes, ...notes } };
   if (out.deliver) return out.deliver(r, signal);
   return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
 }
@@ -379,6 +381,8 @@ export interface StatStageExportInputs extends FacetedExportInputs {
    *  can lag a "then by" change (it is null while recomputing), so the
    *  nested-axis flag comes from here when given, never from a pending draw. */
   nestLabel?: string | null;
+  /** The plot's notes and drawn shapes (the store's `annotations` / `shapes`), drawn in a flat figure as on the stage. */
+  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[]; raw?: boolean };
   /** The magnifier inset when it is on (the saved window and placement); absent = off. */
   inset?: { saved: InsetView | null } | null;
 }
@@ -392,6 +396,8 @@ export async function exportStatStage(
   const { mode, draw } = o;
   const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
   out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
+  const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw);
+  if (notes) out = { ...out, statAxes: notes.axes, statNotes: notes.notes }; // the figure spans the screen's axis and draws what the canvas draws
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
   const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)

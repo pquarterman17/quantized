@@ -1,0 +1,263 @@
+{
+  "_comment": "Boxes (x, y, w, h; px, y down) in, offsets out: lib/legendClear.ts and calc/figure_legend_clear.py read this one table.",
+  "cases": [
+    {
+      "name": "one legend is not touched",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "clear boxes are not touched",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ],
+        [
+          200,
+          10,
+          100,
+          60
+        ],
+        [
+          10,
+          200,
+          100,
+          60
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "a box over the first moves right until clear",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ],
+        [
+          60,
+          20,
+          100,
+          60
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          56,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "touching is not overlapping",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ],
+        [
+          110,
+          10,
+          100,
+          60
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "no room on the right: down below it, at its own left",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          300,
+          60
+        ],
+        [
+          200,
+          20,
+          150,
+          40
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          56
+        ]
+      ]
+    },
+    {
+      "name": "moved right it lands on a third box: moved on",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ],
+        [
+          150,
+          10,
+          60,
+          60
+        ],
+        [
+          60,
+          20,
+          80,
+          40
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          156,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "a second further box clears both",
+      "frame": [
+        0,
+        0,
+        400,
+        300
+      ],
+      "gap": 6,
+      "boxes": [
+        [
+          10,
+          10,
+          100,
+          60
+        ],
+        [
+          60,
+          20,
+          100,
+          60
+        ],
+        [
+          70,
+          30,
+          100,
+          60
+        ]
+      ],
+      "expect": [
+        [
+          0,
+          0
+        ],
+        [
+          56,
+          0
+        ],
+        [
+          152,
+          0
+        ]
+      ]
+    }
+  ]
+}

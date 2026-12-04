@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { markerSubpaths, seriesPoints } from "./markers";
+import { edgeClip } from "./uplotPointClip";
 import { symbolPoints } from "./symbolDetails";
 
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
@@ -162,6 +163,15 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
         expect(half({ marker: true, markerSize: 8, markerShape: "square" })).toBeCloseTo(4 * ratio, 6);
         expect(half({ marker: true, markerSize: 8, markerShape: "triangle" })).toBeCloseTo(4 * ratio, 6);
         expect(half({ marker: true, markerSize: 8, markerShape: "plus" })).toBeCloseTo(4 * ratio, 6);
+      }
+      // the clip that keeps a glyph off the axes leaves room for the larger glyph too
+      const rects: number[][] = [];
+      g.Path2D = class { rect(...a: number[]) { rects.push(a); } };
+      for (const ratio of [1, 2]) {
+        Object.defineProperty(window, "devicePixelRatio", { value: ratio, configurable: true });
+        rects.length = 0;
+        edgeClip({ stroke: null as never, fill: null }, { bbox: { left: 100, top: 50, width: 400, height: 300 } } as never, 8);
+        expect(rects[0]).toEqual([100 - 5 * ratio, 50 - 5 * ratio, 400 + 10 * ratio, 300 + 10 * ratio]);
       }
     } finally {
       if (dpr) Object.defineProperty(window, "devicePixelRatio", dpr); else delete (window as { devicePixelRatio?: number }).devicePixelRatio;

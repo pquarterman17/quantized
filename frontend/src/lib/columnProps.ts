@@ -188,7 +188,7 @@ export function parseNumberPattern(pattern: string): ParsedPattern | string {
 }
 
 /** Group the integer digits of an unsigned fixed-notation string in threes. */
-function group(fixed: string): string {
+export function group(fixed: string): string {
   const [int, frac] = fixed.split(".");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return frac === undefined ? grouped : `${grouped}.${frac}`;
@@ -207,9 +207,14 @@ export function formatEngineering(v: number, digits: number): string {
   return `${mant.toFixed(digits)}e${exp < 0 ? "-" : "+"}${Math.abs(exp)}`;
 }
 
-function formatPattern(v: number, p: ParsedPattern): string {
+/** `toFixed`, except that from 1e21 up (where `toFixed` itself turns to exponent form with no decimals) the
+ *  value reads `1.00e+21` with the same decimals: the rule the export's twin (calc/number_pattern.py) shares. */
+export const fixedText = (x: number, d: number): string => (Math.abs(x) >= 1e21 ? x.toExponential(Math.min(d, 20)) : x.toFixed(d));
+
+/** `v` drawn in a parsed pattern: a worksheet cell and an axis label alike (pinned with calc/number_pattern.py). */
+export function formatPattern(v: number, p: ParsedPattern): string {
   const x = p.percent ? v * 100 : v;
-  const neg = x < 0 && Number(Math.abs(x).toFixed(p.decimals)) !== 0;
+  const neg = x < 0 && Number(fixedText(Math.abs(x), p.decimals)) !== 0;
   const a = Math.abs(x);
   let body: string;
   if (p.expDigits > 0) {
@@ -217,10 +222,13 @@ function formatPattern(v: number, p: ParsedPattern): string {
     const sign = e.startsWith("-") ? "-" : "+";
     body = `${mant}E${sign}${e.replace(/^[+-]/, "").padStart(p.expDigits, "0")}`;
   } else {
-    const [int, frac] = a.toFixed(p.decimals).split(".");
-    const padded = int.padStart(p.minInt, "0");
-    body = frac === undefined ? padded : `${padded}.${frac}`;
-    if (p.thousands) body = group(body);
+    body = fixedText(a, p.decimals);
+    if (a < 1e21) {
+      const [int, frac] = body.split(".");
+      const padded = int.padStart(p.minInt, "0");
+      body = frac === undefined ? padded : `${padded}.${frac}`;
+      if (p.thousands) body = group(body);
+    }
   }
   return `${neg ? "-" : ""}${p.prefix}${body}${p.percent ? "%" : ""}${p.suffix}`;
 }

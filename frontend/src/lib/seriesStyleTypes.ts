@@ -46,6 +46,9 @@ export type MarkerShape =
   | "star";
 /** The shapes Origin has beyond `MarkerShape` (`lib/symbolGeometry.ts`): stored in `SeriesStyle.markerKind`, beside a
  *  `markerShape` that holds the nearest older glyph for a release that does not know them. */
+/** What a closed symbol shows inside (item 55, Origin's Symbol > Interior): a dot, a plus, an X, a line across it or half of it in the
+ *  FILL colour (the other half in the edge colour). Plain (unset) is `markerFill`'s solid or open. */
+export type MarkerInterior = "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
 export type MarkerKind = "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
 
 /** A per-channel styling override for the plot. Keyed in the store by the
@@ -67,6 +70,12 @@ export interface SeriesStyle {
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
   /** The width of the symbol's edge, points (Origin's Symbol > Edge Thickness); unset = auto, today's 1 pt line. */
   markerEdgeWidth?: number;
+  /** The inside of a closed symbol (`MarkerInterior`); `lib/symbolPainter.ts` draws it (and the jitter), `markerFill` stays its older fallback. */
+  markerInterior?: MarkerInterior;
+  /** Jitter (item 55, Origin's Symbol > Jitter): each symbol moves by a seeded random share of the plot's width / height, up to this
+   *  fraction (0 to 0.25); the line and the data stay. The same row always moves the same way (`symbolPainter.jitterUnit`). */
+  jitterX?: number;
+  jitterY?: number;
   /** One of Origin's other shapes (`MarkerKind`); wins over `markerShape`, which then holds its fallback glyph. */
   markerKind?: MarkerKind;
   /** Fill under/between curves (MAIN #13). `"none"`/undefined = no fill
