@@ -23,6 +23,14 @@ const ds = () => st().datasets[0];
 const head = (c: number) => document.querySelector<HTMLElement>(`.qzk-grid-header [data-col="${c}"]`)!;
 const roleOf = (c: number) => head(c).querySelector(".role")!.textContent;
 
+/** Type `text` into the formula bar and press Add column (the text is set whole: typing it key by key lost its first key under load). */
+async function addColumn(text: string): Promise<void> {
+  const before = ds().formulas?.length ?? 0;
+  fireEvent.change(screen.getByRole("textbox", { name: "Formula" }), { target: { value: text } });
+  await userEvent.setup().click(await screen.findByRole("button", { name: "Add column" }));
+  await waitFor(() => expect(ds().formulas?.length, st().status).toBe(before + 1), { timeout: 4000 });
+}
+
 async function setShort(col: number, name: string): Promise<void> {
   fireEvent.doubleClick(head(col));
   const input = await screen.findByLabelText(/^Short name,/);
@@ -63,33 +71,24 @@ describe("short names", () => {
   });
 
   it("a formula typed in the formula bar accepts the short name or the letter, and is stored with the letter", async () => {
-    const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await setShort(0, "mom");
-    for (const text of ["mom * 2", "A * 2"]) {
-      await user.clear(screen.getByRole("textbox", { name: "Formula" }));
-      await user.type(screen.getByRole("textbox", { name: "Formula" }), text);
-      await user.click(screen.getByRole("button", { name: "Add column" }));
-    }
+    for (const text of ["mom * 2", "A * 2"]) await addColumn(text);
     await waitFor(() => expect(ds().formulas?.length, st().status).toBe(2), { timeout: 4000 });
     expect(ds().formulas!.map((f) => f.expr)).toEqual(["A * 2", "A * 2"]); // by letter: v0.46.0 reads the same formula
     expect(ds().data.values.map((r) => [r[2], r[3]])).toEqual([[2, 2], [4, 4], [6, 6]]);
   });
 
   it("a rename leaves every stored formula valid and the new name works", async () => {
-    const user = userEvent.setup();
     render(<WorksheetPane datasetId="b" />);
     await setShort(0, "mom");
-    await user.type(screen.getByRole("textbox", { name: "Formula" }), "mom + 1");
-    await user.click(screen.getByRole("button", { name: "Add column" }));
+    await addColumn("mom + 1");
     await waitFor(() => expect(ds().formulas?.length).toBe(1));
     await setShort(0, "moment2");
     expect(ds().formulas![0].expr).toBe("A + 1");
     expect(ds().data.values.map((r) => r[2])).toEqual([2, 3, 4]);
     expect(roleOf(0)).toContain("moment2");
-    await user.clear(screen.getByRole("textbox", { name: "Formula" }));
-    await user.type(screen.getByRole("textbox", { name: "Formula" }), "moment2 * 10");
-    await user.click(screen.getByRole("button", { name: "Add column" }));
+    await addColumn("moment2 * 10");
     await waitFor(() => expect(ds().formulas?.length).toBe(2));
     expect(ds().formulas![1].expr).toBe("A * 10");
   });
