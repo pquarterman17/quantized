@@ -31,7 +31,7 @@ export default function FilterChips({ ds, entries, listName, onToggle, onEdit, o
     <>
       {entries.map((f, i) => {
         const text = chipText(ds, f);
-        const issue = f.off ? null : entryIssue(f, ds.data);
+        const issue = f.off ? null : entryIssue(ds, f);
         const prev = entries[i - 1];
         return (
           <Fragment key={`${i}:${text}`}>

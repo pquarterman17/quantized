@@ -1,3 +1,4 @@
+import { applicableFilter } from "../../../lib/datafilter";
 import { failingRows } from "../../../lib/filterEngine";
 import { excludedSet } from "../../../lib/rowstate";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
@@ -11,15 +12,15 @@ export interface WorksheetRowRules {
 
 /** The rows the view-only conditions keep (all rows when there are none). Depends only on
  * the data and the conditions, so callers can memoise on exactly those. */
-export function visibleWorksheetRows(
-  data: Dataset["data"],
-  pending: Dataset["pending"],
-  view: readonly ColumnFilter[],
-): number[] {
+export function visibleWorksheetRows(ds: Pick<Dataset, "data" | "pending" | "channelTypes">, view: readonly ColumnFilter[]): number[] {
+  const { data, pending } = ds;
   const textRows = textColumnRowCount(worksheetTextColumns(data, pending));
-  const all = Array.from({ length: Math.max(data.time.length, textRows) }, (_, i) => i);
-  if (!view.length) return all;
-  const dropped = failingRows([...view], data);
+  const rows = Math.max(data.time.length, textRows); // the grid can be longer than the numbers (a longer text column): those rows read as blank cells
+  const all = Array.from({ length: rows }, (_, i) => i);
+  // The same entries a saved filter would use (a range on a nominal column is not used there, so not here either), the same engine.
+  const used = applicableFilter({ ...ds, id: "", name: "", filter: [...view] });
+  if (!used.length) return all;
+  const dropped = failingRows(used, data, rows);
   return dropped.size ? all.filter((row) => !dropped.has(row)) : all;
 }
 
@@ -64,7 +65,7 @@ export function analysisWorksheetRows(visible: number[], excluded: ReadonlySet<n
  * full Origin book. This must not reuse indices calculated from a sampled
  * preview: those indices describe preview positions, not source rows. */
 export function resolveWorksheetRows(source: Dataset, rules: WorksheetRowRules) {
-  const visible = visibleWorksheetRows(source.data, source.pending, rules.view);
+  const visible = visibleWorksheetRows(source, rules.view);
   // Built ONCE: rebuilding it per row was O(rows × excluded).
   const analysis = analysisWorksheetRows(visible, excludedSet(source));
   return { visible, analysis, ordered: sortWorksheetRows(visible, source.data, rules.sort) };

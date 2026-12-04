@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { CELL_MASK_KEY } from "./cellMask";
 import { filteredOutRows } from "./datafilter";
 import { entryIssue, failingRows } from "./filterEngine";
-import type { ColumnFilter, DataStruct } from "./types";
+import type { ColumnFilter, DataStruct, Dataset } from "./types";
 
 const data = (time: number[], cols: number[][], extra: Partial<DataStruct> = {}): DataStruct =>
   ({ time, values: time.map((_, r) => cols.map((c) => c[r])), labels: cols.map((_, i) => `c${i}`), units: cols.map(() => ""), metadata: {}, ...extra }) as DataStruct;
+const asSheet = (d: DataStruct): Dataset => ({ id: "t", name: "t", data: d });
 const out = (f: ColumnFilter[], d: DataStruct) => [...failingRows(f, d)].sort((a, b) => a - b);
 
 describe("filter engine", () => {
@@ -30,11 +31,11 @@ describe("filter engine", () => {
     const c = data([0, 1, 2, 3], [[0, 1, 2, 1]], { cat_levels: { 0: ["Alpha", "beta", "Gamma"] } });
     expect(out([{ col: 0, kind: "cond", op: "starts", text: "AL" }], c)).toEqual([1, 2, 3]);
     expect(out([{ col: 0, kind: "cond", op: "in", texts: ["BETA", "gamma"] }], c)).toEqual([0]);
-    expect(entryIssue({ col: 0, kind: "cond", op: "gt", a: 1 }, c)).toMatch(/category/);
+    expect(entryIssue(asSheet(c), { col: 0, kind: "cond", op: "gt", a: 1 })).toMatch(/category/);
     expect(out([{ col: 0, kind: "cond", op: "gt", a: 1 }], c)).toEqual([]); // inert, never empties the sheet
   });
   it("a text test on a number column is left out with a reason", () => {
-    expect(entryIssue({ col: 0, kind: "cond", op: "is", text: "x" }, d)).toMatch(/no text/);
+    expect(entryIssue(asSheet(d), { col: 0, kind: "cond", op: "is", text: "x" })).toMatch(/no text/);
     expect(out([{ col: 0, kind: "cond", op: "is", text: "x" }], d)).toEqual([]);
   });
   it("off conditions are kept but say nothing; groups are OR-ed, entries in a group AND-ed", () => {

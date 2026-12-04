@@ -47,7 +47,7 @@ describe("find and replace in a date column", () => {
 describe("filter, sort and group by on a date column", () => {
   const rows = (draft: Partial<FilterDraft>) => {
     const r = entryOf(ds, { col: 0, op: ">=", v1: "", v2: "", ...draft });
-    return "entry" in r ? visibleWorksheetRows(ds.data, undefined, [r.entry]) : r;
+    return "entry" in r ? visibleWorksheetRows(ds, [r.entry]) : r;
   };
 
   it("filters by dates typed in the column's pattern or ISO", () => {

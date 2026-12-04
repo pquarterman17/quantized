@@ -9,6 +9,7 @@ import { columnTimeKind } from "./columnKind";
 import { AUTO, DEFAULT_PATTERN, SAMPLE_INSTANT, type ColumnTime, formatTimeCell } from "./columnTime";
 import { parseTimeCell } from "./columnTimeParse";
 import { columnTypeOf } from "./cellText";
+import { kindFor } from "./datafilter";
 import type { ColumnFilter, Dataset } from "./types";
 
 export type DraftOp = "=" | "!=" | "<" | "<=" | ">" | ">=" | "between" | "empty" | "full" | "is" | "has" | "starts" | "in";
@@ -83,34 +84,40 @@ export function entryOf(ds: Dataset, d: FilterDraft): { entry: ColumnFilter } | 
     if (texts.length === 0) return { error: "type a text" };
     const levels = categoricalLevels(ds.data, col);
     if (levels && (op === "is" || op === "in")) {
+      // A level set is used only where the column's type says category (kindFor); under an override the same test is a condition on the labels.
       const codes: number[] = [];
       for (const t of texts) {
         const at = levels.findIndex((l) => l.toLowerCase() === t.toLowerCase());
         if (at < 0) return { error: `no level named "${t}"` };
         if (!codes.includes(at)) codes.push(at);
       }
+      if (kindFor(ds, col) !== "set") return { entry: op === "in" ? { col, kind: "cond", op, texts } : { col, kind: "cond", op, text: texts[0] } };
       return { entry: { col, kind: "set", values: codes.sort((a, b) => a - b) } };
     }
     return { entry: op === "in" ? { col, kind: "cond", op, texts } : { col, kind: "cond", op, text: texts[0] } };
   }
   const a = readNumber(ds, col, d.v1);
   if ("error" in a) return a;
+  // The old window's range is used only on a continuous column (kindFor); on a nominal one (a temperature column of 100, 200, 300 K)
+  // the same test is written as a condition, which is used whatever the column's type. Both read the same.
+  const range = kindFor(ds, col) === "range";
   if (op === "between") {
     const b = readNumber(ds, col, d.v2);
     if ("error" in b) return b;
-    return { entry: { col, kind: "range", min: Math.min(a.value, b.value), max: Math.max(a.value, b.value) } };
+    const [lo, hi] = [Math.min(a.value, b.value), Math.max(a.value, b.value)];
+    return { entry: range ? { col, kind: "range", min: lo, max: hi } : { col, kind: "cond", op: "btw", a: lo, b: hi } };
   }
   switch (op) {
-    case "=": return { entry: { col, kind: "range", min: a.value, max: a.value } };
-    case ">=": return { entry: { col, kind: "range", min: a.value } };
-    case "<=": return { entry: { col, kind: "range", max: a.value } };
+    case "=": return { entry: range ? { col, kind: "range", min: a.value, max: a.value } : { col, kind: "cond", op: "eq", a: a.value } };
+    case ">=": return { entry: range ? { col, kind: "range", min: a.value } : { col, kind: "cond", op: "ge", a: a.value } };
+    case "<=": return { entry: range ? { col, kind: "range", max: a.value } : { col, kind: "cond", op: "le", a: a.value } };
     case ">": return { entry: { col, kind: "cond", op: "gt", a: a.value } };
     case "<": return { entry: { col, kind: "cond", op: "lt", a: a.value } };
     default: return { entry: { col, kind: "cond", op: "ne", a: a.value } };
   }
 }
 
-const COND_OP: Record<NonNullable<ColumnFilter["op"]>, DraftOp> = { lt: "<", gt: ">", ne: "!=", empty: "empty", full: "full", is: "is", has: "has", starts: "starts", in: "in" };
+const COND_OP: Record<NonNullable<ColumnFilter["op"]>, DraftOp> = { lt: "<", gt: ">", ne: "!=", ge: ">=", le: "<=", eq: "=", btw: "between", empty: "empty", full: "full", is: "is", has: "has", starts: "starts", in: "in" };
 
 export function columnName(ds: Dataset, col: number): string {
   return col < 0 ? String(ds.data.metadata?.["x_column_long"] || ds.data.metadata?.["x_column_name"] || "x") : (ds.data.labels[col] ?? `column ${col + 1}`);
@@ -138,6 +145,7 @@ export function draftOf(ds: Dataset, f: ColumnFilter): FilterDraft | null {
   }
   if (!f.op) return null;
   const op = COND_OP[f.op];
+  if (f.op === "btw") return { col, op, v1: typeof f.a === "number" ? shown(ds, col, f.a) : "", v2: typeof f.b === "number" ? shown(ds, col, f.b) : "" };
   const v1 = f.op === "in" ? (f.texts ?? []).join(", ") : f.op === "is" || f.op === "has" || f.op === "starts" ? (f.text ?? "") : typeof f.a === "number" ? shown(ds, col, f.a) : "";
   return { col, op, v1, v2: "" };
 }

@@ -13,7 +13,7 @@ import { isActive } from "./datafilter";
 import { filterNeedsNewFile } from "./workspaceValueGates";
 import type { ColumnFilter, DataFilter } from "./types";
 
-const OPS = new Set(["lt", "gt", "ne", "empty", "full", "is", "has", "starts", "in"]);
+const OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw", "empty", "full", "is", "has", "starts", "in"]);
 const MAX_GROUP = 99;
 const MAX_TEXTS = 200;
 const MAX_TEXT = 200;
@@ -45,9 +45,13 @@ export function sanitizeFilter(candidate: unknown, nChannels: number): DataFilte
     } else if (o.kind === "cond" && typeof o.op === "string" && OPS.has(o.op)) {
       const op = o.op as NonNullable<ColumnFilter["op"]>;
       f = { col, kind: "cond", op };
-      if (op === "lt" || op === "gt" || op === "ne") {
+      if (op === "lt" || op === "gt" || op === "ne" || op === "ge" || op === "le" || op === "eq" || op === "btw") {
         if (typeof o.a === "number" && Number.isFinite(o.a)) f.a = o.a;
         else f = null;
+        if (f && op === "btw") {
+          if (typeof o.b === "number" && Number.isFinite(o.b)) f.b = o.b;
+          else f = null;
+        }
       } else if (op === "is" || op === "has" || op === "starts") {
         if (text(o.text)) f.text = o.text;
         else f = null;

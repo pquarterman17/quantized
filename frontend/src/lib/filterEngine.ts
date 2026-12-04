@@ -16,8 +16,9 @@
 
 import { categoricalLevels, labelForCode } from "./categorical";
 import { CELL_MASK_KEY } from "./cellMask";
+import { kindFor } from "./datafilter";
 import { slot } from "./filterEngineSlot";
-import type { ColumnFilter, DataFilter, DataStruct } from "./types";
+import type { ColumnFilter, DataFilter, DataStruct, Dataset } from "./types";
 
 type Pass = (row: number) => boolean;
 
@@ -34,7 +35,7 @@ function cellsOf(data: DataStruct, col: number): Cells {
   const levels = col >= 0 ? categoricalLevels(data, col) : null;
   const side = col >= 0 ? (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col] : undefined;
   const texts = Array.isArray(side) ? (side as unknown[]) : null;
-  const num = col < 0 ? (r: number) => data.time[r] : (r: number) => data.values[r]?.[col] ?? Number.NaN;
+  const num = col < 0 ? (r: number) => data.time[r] ?? Number.NaN : (r: number) => data.values[r]?.[col] ?? Number.NaN;
   const text = (r: number): string | undefined => {
     if (levels) return labelForCode(levels, num(r)) ?? undefined;
     const t = texts?.[r];
@@ -43,22 +44,31 @@ function cellsOf(data: DataStruct, col: number): Cells {
   return { num, text, texty: !!levels || !!texts?.some((t) => typeof t === "string" && t !== ""), levels: !!levels };
 }
 
-const NUMBER_OPS = new Set(["lt", "gt", "ne"]);
+const NUMBER_OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw"]);
 const TEXT_OPS = new Set(["is", "has", "starts", "in"]);
 
-/** Why `f` is not used on `data` (shown on its chip), or null when it applies. A range and a set are never inert here: the old
- *  window's own rule for them (`applicableFilter`) already ran. */
-export function entryIssue(f: ColumnFilter, data: DataStruct): string | null {
-  if (f.kind !== "cond") return null;
-  if (f.col >= 0 && f.col >= data.labels.length) return "the column is gone";
+/** Why a condition is not used on `data` (a test of the other kind of column), or null. */
+function condIssue(f: ColumnFilter, data: DataStruct): string | null {
   const c = cellsOf(data, f.col);
-  if (f.op && NUMBER_OPS.has(f.op) && c.levels) return "the column is a category now: a number test does not apply";
-  if (f.op && TEXT_OPS.has(f.op) && !c.texty) return "the column holds no text: a text test does not apply";
+  if (f.op && NUMBER_OPS.has(f.op) && c.levels) return "the column is a category now: a number test does not apply; delete this condition and add a text test";
+  if (f.op && TEXT_OPS.has(f.op) && !c.texty) return "the column holds no text: a text test does not apply; delete this condition and add a number test";
   return null;
 }
 
+/** Why entry `f` of `ds`'s filter is NOT used, shown on its chip (null: it is). ONE rule with the readers: a range or a level set is
+ *  used exactly when `applicableFilter` (lib/datafilter.ts) keeps it, which is `kindFor`; a condition when its test fits the column's
+ *  cells. A test in the bar is only ever a range / set where the column's type says so, a condition otherwise. */
+export function entryIssue(ds: Dataset, f: ColumnFilter): string | null {
+  if (f.col >= 0 && !(f.col in ds.data.labels)) return "the column is gone";
+  if (f.kind === "cond") return condIssue(f, ds.data);
+  if (f.kind === kindFor(ds, f.col)) return null;
+  return f.kind === "range"
+    ? "the column is a category or nominal column now: a range does not apply; set its type back to Continuous, or delete this condition and add it again"
+    : "the column is continuous now: a level list does not apply; set its type back to Category, or delete this condition and add it again";
+}
+
 function compile(f: ColumnFilter, data: DataStruct): Pass | null {
-  if (f.off || entryIssue(f, data)) return null;
+  if (f.off || (f.kind === "cond" && condIssue(f, data))) return null;
   const c = cellsOf(data, f.col);
   const { num, text } = c;
   if (f.kind === "range") {
@@ -80,6 +90,11 @@ function compile(f: ColumnFilter, data: DataStruct): Pass | null {
     case "lt": return Number.isFinite(a) ? (r) => num(r) < a : null; // NaN compares false; +-Inf is blank: the next lines say so
     case "gt": return Number.isFinite(a) ? (r) => num(r) > a : null;
     case "ne": return Number.isFinite(a) ? (r) => Number.isFinite(num(r)) && num(r) !== a : null;
+    // The same tests as a range, for a column whose type is not continuous: a range there is not used (kindFor), these are.
+    case "ge": return Number.isFinite(a) ? (r) => num(r) >= a : null;
+    case "le": return Number.isFinite(a) ? (r) => num(r) <= a : null;
+    case "eq": return Number.isFinite(a) ? (r) => num(r) === a : null;
+    case "btw": return Number.isFinite(a) && Number.isFinite(f.b) ? (r) => num(r) >= a && num(r) <= (f.b as number) : null;
     case "empty": return (r) => !Number.isFinite(num(r)) && text(r) === undefined;
     case "full": return (r) => Number.isFinite(num(r)) || text(r) !== undefined;
     case "is": case "has": case "starts": {
@@ -100,7 +115,7 @@ function compile(f: ColumnFilter, data: DataStruct): Pass | null {
   }
 }
 
-// `lt` / `gt` above compare a +-Inf cell as a number; the old filter and every analysis read it as blank, so the strict bounds do too.
+// The number tests compare a +-Inf cell as a number; the old filter and every analysis read it as blank, so these tests do too.
 const finite = (p: Pass | null, num: (r: number) => number): Pass | null => (p ? (r) => Number.isFinite(num(r)) && p(r) : null);
 
 /** The row of `filter` as groups of compiled tests; entries that are off or inert are left out. */
@@ -108,7 +123,7 @@ function groupsOf(filter: DataFilter, data: DataStruct): Pass[][] {
   const groups = new Map<number, Pass[]>();
   for (const f of filter) {
     let p = compile(f, data);
-    if (p && f.kind === "cond" && (f.op === "lt" || f.op === "gt")) p = finite(p, cellsOf(data, f.col).num);
+    if (p && f.kind === "cond" && NUMBER_OPS.has(f.op ?? "")) p = finite(p, cellsOf(data, f.col).num);
     if (!p) continue;
     const g = Number.isInteger(f.g) ? (f.g as number) : 0;
     (groups.get(g) ?? groups.set(g, []).get(g)!).push(p);
@@ -117,11 +132,11 @@ function groupsOf(filter: DataFilter, data: DataStruct): Pass[][] {
 }
 
 /** The rows of `data` that `filter` drops. Empty when no entry is in use. */
-export function failingRows(filter: DataFilter, data: DataStruct): Set<number> {
+export function failingRows(filter: DataFilter, data: DataStruct, rows = data.time.length): Set<number> {
   const out = new Set<number>();
   const groups = groupsOf(filter, data);
   if (groups.length === 0) return out;
-  const n = data.time.length;
+  const n = rows; // the grid can show more rows than the numbers have (a longer text column): those read as blank cells
   if (groups.length === 1) {
     const g = groups[0];
     for (let r = 0; r < n; r++) {

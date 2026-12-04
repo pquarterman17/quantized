@@ -34,10 +34,10 @@ describe("1,000,000 rows", () => {
     expect(tOr).toBeLessThan(1000);
   });
   it("the bar's view-only conditions: the rows the grid keeps", () => {
-    const [rows, t] = time1(() => visibleWorksheetRows(ds.data, undefined, filter.slice(0, 2)));
+    const [rows, t] = time1(() => visibleWorksheetRows(ds, filter.slice(0, 2)));
     console.log(`1M rows, view-only conditions: visibleWorksheetRows ${t.toFixed(0)} ms (${rows.length} shown)`);
     expect(t).toBeLessThan(1000);
-    const [, t0] = time1(() => visibleWorksheetRows(ds.data, undefined, []));
+    const [, t0] = time1(() => visibleWorksheetRows(ds, []));
     console.log(`1M rows, no condition: visibleWorksheetRows ${t0.toFixed(0)} ms`);
   });
 });

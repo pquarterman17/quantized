@@ -351,8 +351,8 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   // Memoised on the data and the rules only, never the whole Dataset: a rename
   // or an exclusion toggle must not re-sort 1M rows (audit, 1M x 6).
   const filtered = useMemo(
-    () => visibleWorksheetRows(ds.data, ds.pending, sheetFilter.view),
-    [ds.data, ds.pending, sheetFilter.view],
+    () => visibleWorksheetRows({ data: ds.data, pending: ds.pending, channelTypes: ds.channelTypes }, sheetFilter.view),
+    [ds.data, ds.pending, ds.channelTypes, sheetFilter.view],
   );
   const sorted = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
   const { order, hiddenRows, frozenRows } = useRowView(ds, sorted); // hidden rows leave the display order only

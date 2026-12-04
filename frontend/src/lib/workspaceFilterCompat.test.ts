@@ -99,3 +99,31 @@ describe("the plot path finds the engine when a project with conditions is opene
     expect(slot.engine).not.toBeNull();
   });
 });
+
+describe("no condition is ever read without its engine", () => {
+  const sheetWithCondition = { time: [0, 1, 2], values: [[1], [2], [3]], labels: ["a"], units: [""], metadata: {} };
+
+  it("a reader that somehow finds no engine fails CLOSED (every row dropped), never 'drops nothing'", async () => {
+    vi.resetModules();
+    const { filteredOutRows } = await import("./datafilter");
+    const { slot } = await import("./filterEngineSlot");
+    expect(slot.engine).toBeNull();
+    expect([...filteredOutRows([{ col: 0, kind: "cond", op: "gt", a: 1 }], sheetWithCondition)]).toEqual([0, 1, 2]);
+    expect([...filteredOutRows([{ col: 0, kind: "range", min: 2 }], sheetWithCondition)]).toEqual([0]); // the old window's predicates need no engine
+  });
+
+  // Every way a saved filter reaches a sheet (checked one by one): each loads the codec chunk or the worker path's engine import first.
+  const entry: [string, () => Promise<unknown>][] = [
+    ["the codec (autosave recovery, desktop double-click and Open recent, native open, append project, late restore)", async () => (await import("./workspaceCodecLazy")).workspaceCodec()],
+    ["a book transfer (append from another project)", () => import("./workbookTransfer")],
+  ];
+  for (const [name, load] of entry) {
+    it(`registers the engine: ${name}`, async () => {
+      vi.resetModules();
+      const { slot } = await import("./filterEngineSlot");
+      expect(slot.engine).toBeNull();
+      await load();
+      expect(slot.engine).not.toBeNull();
+    });
+  }
+});
