@@ -9570,7 +9570,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -12061,7 +12061,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -19026,7 +19026,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -19738,6 +19738,57 @@ export interface components {
             c_measured: number;
             /** C Relaxed */
             c_relaxed?: number | null;
+        };
+        /**
+         * TextFontStyle
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
+         *     (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
+         *     length and row gap in ems, and the rows listed (display slots, in order). Absent = the
+         *     preset's.
+         */
+        TextFontStyle: {
+            /** Bg */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** Hide */
+            hide?: number[] | null;
+            /** Italic */
+            italic?: boolean | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows?: number[] | null;
+            /**
+             * Size
+             * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
+             */
+            size?: number | null;
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
         };
         /** ThermalMismatchRequest */
         ThermalMismatchRequest: {

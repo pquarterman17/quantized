@@ -68,6 +68,7 @@
 // `remapFigureViewChannels`, which reuses `remapViewChannels` rather than
 // re-deriving the four rules.
 
+import type { LegendLook } from "./legendLookRead";
 import type { OriginDesignation } from "./columnmeta";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureBindings, FigureViewState } from "./figureDocument";
@@ -352,6 +353,8 @@ export interface ViewChannelState {
   yAxisOf?: Record<number, number>;
   /** Point labels (lib/pointLabels.ts): `key` is the label COLUMN; optional for older callers. */
   pointLabels?: PointLabels | null;
+  /** The legend's left-out rows and row order are channel lists (lib/legendLookRead.ts); optional for older callers. */
+  legendLook?: LegendLook;
 }
 
 /** The label column follows a shift; when it WAS the removed column there is no
@@ -391,7 +394,16 @@ export function remapViewChannels(v: ViewChannelState, removedCol: ColumnShift):
     errKeys,
     ...(v.yAxisOf ? { yAxisOf: remapKeyedRecordDense(v.yAxisOf, removedCol) } : {}),
     ...(v.pointLabels !== undefined ? { pointLabels: remapPointLabels(v.pointLabels, removedCol) } : {}),
+    ...(v.legendLook ? { legendLook: remapLegendLook(v.legendLook, removedCol) } : {}),
   };
+}
+
+/** The legend's channel lists follow a column removal: a row stays with its curve, the row of the removed column goes. */
+function remapLegendLook(l: LegendLook, removedCol: ColumnShift): LegendLook {
+  const { hide, order, ...rest } = l;
+  const h = hide && remapChannelList(hide, removedCol);
+  const o = order && remapChannelList(order, removedCol);
+  return { ...rest, ...(h?.length ? { hide: h } : {}), ...(o?.length ? { order: o } : {}) };
 }
 
 /** Remap a saved `FigureDocument`'s `plot.view` copy of its still-channel-
@@ -421,6 +433,7 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
       seriesLabels: view.seriesLabels,
       yAxisOf: view.yAxisOf,
       pointLabels: view.pointLabels,
+      legendLook: view.legendLook,
     },
     removedCol,
   );
@@ -428,6 +441,7 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
     ...view,
     yAxisOf: remapped.yAxisOf ?? view.yAxisOf,
     pointLabels: remapped.pointLabels ?? null,
+    ...(remapped.legendLook ? { legendLook: remapped.legendLook } : {}),
     hiddenChannels: remapped.hiddenChannels,
     seriesOrder: remapped.seriesOrder,
     seriesStyles: remapped.seriesStyles,

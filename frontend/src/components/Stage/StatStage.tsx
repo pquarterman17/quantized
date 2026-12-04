@@ -80,6 +80,7 @@ export default function StatStage() {
   const accent = useApp((s) => s.accent);
   const titleFont = useApp((s) => s.titleFont); // a facet grid's panel titles and legends (#1276)
   const legendFont = useApp((s) => s.legendFont);
+  const legendLook = useApp((s) => s.legendLook);
   const showLegend = useApp((s) => s.showLegend);
   const plotTitle = useApp((s) => s.plotTitle);
   const setStatMode = useApp((s) => s.setStatMode);
@@ -186,6 +187,7 @@ export default function StatStage() {
         errorNote={st.errorNote}
         titleFont={titleFont}
         legendFont={legendFont}
+        legendLook={legendLook}
         showInset={insetMode && !insetWhy}
         showLegend={showLegend}
         title={plotTitle}
