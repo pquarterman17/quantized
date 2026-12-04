@@ -65,9 +65,9 @@ describe("stacking", () => {
       series: [{ axis: 0 }, { axis: 0 }],
     } as unknown as PlotPayload;
     const reach = errorReach(payload, undefined, undefined, [{ stack: true }, { stack: true }]);
-    expect(reach).toEqual([
-      { series: 0, on: 0, rows: [[5, 0], [4, 0]] },
-      { series: 1, on: 0, rows: [[8, 5], [6, 4]] },
+    expect(reach?.map(({ rowsFor, ...e }) => ({ ...e, again: typeof rowsFor }))).toEqual([
+      { series: 0, on: 0, rows: [[5, 0], [4, 0]], again: "function" },
+      { series: 1, on: 0, rows: [[8, 5], [6, 4]], again: "function" },
     ]);
     expect(errorReach(payload, undefined, undefined, [{}, {}])).toBeNull();
   });

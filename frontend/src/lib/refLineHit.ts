@@ -1,14 +1,14 @@
 /** A reference line the pointer is over (for drag hit-testing). */
 export interface RefLineHit {
   id: string;
-  axis: "x" | "y";
+  axis: "x" | "y" | "y2";
 }
 
 /** Pick the reference line nearest the pointer within `tol` px, or null. Each
  * candidate carries its on-axis pixel: x-lines are vertical (compare pointer.x),
  * y-lines horizontal (compare pointer.y). Ties resolve to the closest. */
 export function pickRefLine(
-  candidates: { id: string; axis: "x" | "y"; px: number }[],
+  candidates: { id: string; axis: "x" | "y" | "y2"; px: number }[],
   pointer: { x: number; y: number },
   tol = 6,
 ): RefLineHit | null {
