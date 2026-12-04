@@ -33,6 +33,23 @@ class MapBarStyle(BaseModel):
     italic: bool = False
 
 
+class MapLookContour(BaseModel):
+    """The resolved contours of the map (kind, every level with its tier, the line style, the label
+    texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``)."""
+
+    kind: Literal["heatLines", "filled", "filledLines", "lines"]
+    levels: list[float] = Field(max_length=400)
+    # 0 minor, 1 major, 2 thick (every n-th major), one per level
+    tiers: list[int] = Field(max_length=400)
+    colour: str | None = Field(default=None, pattern=_HEX)
+    palette: bool = False
+    width: float = Field(default=1.0, gt=0, le=12, allow_inf_nan=False)
+    dash: list[float] | None = Field(default=None, max_length=16)
+    label_text: list[str] | None = Field(default=None, max_length=400)
+    label_size_pt: float | None = Field(default=None, gt=0, le=60, allow_inf_nan=False)
+    label_colour: str | None = Field(default=None, pattern=_HEX)
+
+
 class MapLookStyle(BaseModel):
     stops: list[MapLookStop] | None = Field(default=None, min_length=2, max_length=128)
     under: str | None = Field(default=None, pattern=_HEX)
@@ -40,3 +57,4 @@ class MapLookStyle(BaseModel):
     bad: str | None = Field(default=None, pattern=_HEX)
     centre: float | None = Field(default=None, allow_inf_nan=False)
     bar: MapBarStyle | None = None
+    contour: MapLookContour | None = None

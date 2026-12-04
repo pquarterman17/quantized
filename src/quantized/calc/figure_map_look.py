@@ -16,6 +16,9 @@ side along it).
 
 from __future__ import annotations
 
+import hashlib
+import json
+import threading
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -27,8 +30,11 @@ from quantized.calc.cell_labels import format_cell_value
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_map_page import page_ticks
 
-__all__ = ["look_bar", "look_colormap", "look_centre", "place_look_bar"]
+__all__ = ["look_bar", "look_cmap_name", "look_colormap", "look_centre", "place_look_bar"]
 
+_REGISTERED: list[str] = []
+_REGISTER_LOCK = threading.Lock()
+_MAX_REGISTERED = 32
 _GAP = 0.012  # figure fraction between the plot's decorations and the bar
 
 
@@ -36,6 +42,27 @@ def look_bar(look: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     """The look's bar settings, or ``None`` when no bar option is saved (the legacy bar)."""
     bar = (look or {}).get("bar")
     return bar if bar else None
+
+
+def look_cmap_name(cmap: str, look: Mapping[str, Any] | None) -> str:
+    """``cmap``, or the registry name of the look's own stops.
+
+    The 3-D renderers look a colormap up by NAME, so the user's list is registered under a name
+    made from its content (at most 32 are kept)."""
+    stops = (look or {}).get("stops")
+    if not stops:
+        return cmap
+    key = hashlib.sha1(json.dumps(stops, sort_keys=True).encode()).hexdigest()[:12]  # noqa: S324
+    name = f"qz_look_{key}"
+    with _REGISTER_LOCK:
+        if name not in _REGISTERED:
+            cm = look_colormap(cmap, {"stops": stops})
+            assert isinstance(cm, Colormap)
+            colormaps.register(cm, name=name, force=True)
+            _REGISTERED.append(name)
+            while len(_REGISTERED) > _MAX_REGISTERED:
+                colormaps.unregister(_REGISTERED.pop(0))
+    return name
 
 
 def look_colormap(colors: Colormap | str, look: Mapping[str, Any] | None) -> Colormap | str:

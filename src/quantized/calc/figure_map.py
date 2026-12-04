@@ -46,7 +46,14 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
-from quantized.calc.figure_map_look import look_bar, look_centre, look_colormap, place_look_bar
+from quantized.calc.figure_map_contour import draw_look_contours, look_contour
+from quantized.calc.figure_map_look import (
+    look_bar,
+    look_centre,
+    look_cmap_name,
+    look_colormap,
+    place_look_bar,
+)
 from quantized.calc.figure_map_marks import draw_marks as _draw_marks
 from quantized.calc.figure_map_page import apply_page, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
@@ -63,6 +70,7 @@ _CONTOUR_SOURCES = ("grid", "points", "curves")
 # Scattered-source kinds: the two tri-contours, and a 3-D scatter of the raw
 # points themselves (never a regridded surface sampled as points).
 _POINTS_KINDS = ("contour", "contourf", "scatter3d")
+_NO_HEAT = ("filled", "filledLines", "lines")  # the look's kinds that draw no heat map
 
 
 # A contour level count/list above this is a typo or an attack: `np.linspace`
@@ -206,6 +214,8 @@ def render_map_figure(
     """
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
+    if kind in EXT_3D_KINDS or kind in _3D_KINDS:
+        cmap = look_cmap_name(cmap, look)  # a 3-D view takes the look's own stops
     if kind in EXT_3D_KINDS or (kind == "scatter3d" and scatter_active(ext)):
         # 3-D bars / vectors / scatter extras: calc.figure_map3d_ext(_render)
         return render_ext_figure(
@@ -315,11 +325,16 @@ def render_map_figure(
             ax = axes_3d(fig)
         else:
             ax = fig.subplots()
-        mappable = _draw(
+        contour = look_contour(look) if kind == "heatmap" and contour_source == "grid" else None
+        mappable = None if contour and contour["kind"] in _NO_HEAT else _draw(
             ax, kind, x, y, z, z_min, z_max, colors, levels, level_scale,
             label_contours, contour_source=contour_source,
             max_lines=max_lines, curve_list=curve_list,
         )
+        if contour:
+            mappable = draw_look_contours(
+                ax, x, y, z, contour, colors, clim or (z_min, z_max), look, mappable
+            )
         if kind == "scatter3d" and drop_lines:
             draw_drop_lines(ax, x, y, z)
         if kind in _3D_KINDS:
