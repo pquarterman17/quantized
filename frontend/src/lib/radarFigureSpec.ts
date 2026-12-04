@@ -11,6 +11,7 @@ import type { FigureDocumentRenderOpts, FigureRenderOpts } from "./figureSpec";
 import { pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { POLAR_CANVAS, polarLineWidth } from "./polar";
+import { buildPolarFigureSpec } from "./polarFigureSpec";
 import { radarModel } from "./radarModel";
 import { radarWire } from "./radarOptions";
 import type { DataStruct, Dataset } from "./types";
@@ -50,10 +51,13 @@ export function buildRadarFigureSpec(st: RadarSpecView, ds: Dataset, stem: strin
   } as FigureSpec;
 }
 
-// A saved (Library) figure of a radar chart, exported: its document's view carries `polarMode` and `chart`, and the XY builder would draw
-// rows against X. A frozen document reads only its snapshot, never the live sheet's exclusions.
-/** The radar request for `document`, or null when its view is not a radar chart. */
-export function radarDocumentSpec(
+// A saved (Library) figure of a polar-family plot (radar, or the plain polar plot), exported: its document's view carries `polarMode`
+// (and `chart`), and the XY builder (`figureSpec.buildFigureSpecFromDocument`) would draw rows against X, a different picture. A
+// frozen document reads only its snapshot, never the live sheet's exclusions. (The polar MAP's mode lives in its stage, not in the
+// view, so a document cannot tell it from the plain polar plot.)
+
+/** The polar-family request for `document`, or null when its view is a plain XY plot. */
+export function polarDocumentSpec(
   document: FigureDocument,
   dataset: Dataset | null | undefined,
   data: DataStruct,
@@ -61,16 +65,17 @@ export function radarDocumentSpec(
   stem: string,
   overrides: FigureDocumentRenderOpts,
 ): FigureSpec | null {
-  if (!view.polarMode || view.chart?.kind !== "radar") return null;
+  if (!view.polarMode) return null;
   const frozen = document.data.mode === "frozen";
   const ds = (frozen || !dataset ? { id: document.id, name: document.name, data } : { ...dataset, data }) as Dataset;
-  const spec = buildRadarFigureSpec(view, ds, stem, {
+  const opts = {
     fmt: overrides.fmt ?? document.output.format,
     style: overrides.style ?? document.output.stylePreset,
     dpi: overrides.dpi ?? document.output.dpi,
     title: overrides.title ?? view.plotTitle,
     greyscale: overrides.greyscale,
-  });
+  };
+  const spec = view.chart?.kind === "radar" ? buildRadarFigureSpec(view, ds, stem, opts) : buildPolarFigureSpec(view, ds, stem, opts);
   const filename = overrides.filename === undefined ? document.output.filename : overrides.filename;
   return { ...spec, transparent: overrides.transparent ?? document.output.transparent, filename: filename ?? stem };
 }

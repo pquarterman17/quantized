@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
+import matplotlib as mpl
 import numpy as np
 from matplotlib.projections.polar import PolarAxes
 from numpy.typing import ArrayLike, NDArray
@@ -42,6 +43,7 @@ from quantized.calc.figure_styles import figure_style
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 WRAP = 18  # the canvas' RADAR_WRAP
 MAX_SPOKES = 60  # the canvas' RADAR_MAX_SPOKES
+WEB_GID = "radar-web"  # tags the rings and spokes (the tests tell the web from the curves)
 FILL_ALPHA = 0.25  # the canvas' RADAR_FILL_ALPHA (an area's translucency)
 
 
@@ -160,14 +162,35 @@ def render_radar_figure(
         ax.set_xticks([])
         ax.set_yticks([])
         ax.spines["polar"].set_visible(False)
-        web = "0.55"
+        # The web is the other plots' grid: matplotlib's grid colour and width at the style's grid
+        # translucency (0.25 when the style has none); the rim a little stronger.
+        web = mpl.rcParams["grid.color"]
+        web_lw = float(mpl.rcParams["grid.linewidth"])
+        web_alpha = st.grid_alpha if st.grid_alpha > 0 else 0.25
         closed_th = np.append(th, th[0])
         for j in range(1, rings + 1):
             if grid or j == rings:
-                ax.plot(closed_th, np.full(n + 1, j / rings), color=web, linewidth=0.8, zorder=1)
+                rim = j == rings
+                ax.plot(
+                    closed_th,
+                    np.full(n + 1, j / rings),
+                    color=web,
+                    linewidth=web_lw * (1.6 if rim else 1.0),
+                    alpha=min(1.0, web_alpha * (2.0 if rim else 1.0)),
+                    zorder=1,
+                    gid=WEB_GID,
+                )
         if grid:
             for t in th:
-                ax.plot([t, t], [0.0, 1.0], color=web, linewidth=0.8, zorder=1)
+                ax.plot(
+                    [t, t],
+                    [0.0, 1.0],
+                    color=web,
+                    linewidth=web_lw,
+                    alpha=web_alpha,
+                    zorder=1,
+                    gid=WEB_GID,
+                )
         for k in range(n):
             c, s = float(np.cos(th[k])), float(np.sin(th[k]))
             ax.annotate(
@@ -235,7 +258,14 @@ def render_radar_figure(
                 )
                 first = False
         if title:
-            ax.set_title(safe_mathtext_label(title), pad=24)
+            # the normal title gap above the top spoke's name block (its lines and 8 pt)
+            top_lines = max(
+                (len(wrap_name(names[k])) for k in range(n) if np.sin(th[k]) > 0.25), default=0
+            )
+            gap = 6.0 + (
+                8.0 + top_lines * 1.25 * float(mpl.rcParams["font.size"]) if top_lines else 0.0
+            )
+            ax.set_title(safe_mathtext_label(title), pad=gap)
         ax.legend(
             frameon=st.legend_box,
             fontsize=st.legend_font_size,

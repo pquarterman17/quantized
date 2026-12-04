@@ -8,7 +8,7 @@ import { polarLineWidth } from "../../lib/polar";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import { wrapName, radarRuns } from "../../lib/radarOptions";
 import type { RadarModel } from "../../lib/radarModel";
-import { seriesColor } from "../../lib/uplotOpts";
+import { resolvePlotBg, seriesColor } from "../../lib/uplotOpts";
 import type { PolarCurveStyle } from "./PolarStageCore";
 
 export interface RadarCurveStyle extends PolarCurveStyle {
@@ -20,6 +20,8 @@ export interface RadarLayout { cx: number; cy: number; R: number }
 
 /** Fill translucency: the screen's area fill (`uplotFill.ts`), as the export's `_FILL_ALPHA`. */
 export const RADAR_FILL_ALPHA = 0.25;
+/** The rim's width, px (the grid's is 1, as on the other plots). */
+export const RADAR_RIM_PX = 1.6;
 
 function cssVar(name: string, fallback: string): string {
   if (typeof getComputedStyle !== "function") return fallback;
@@ -49,6 +51,7 @@ export function drawRadar(
   ctx.clearRect(0, 0, W, H);
   const ink = cssVar("--text", "#e6e6e6");
   const muted = cssVar("--text-dim", "#9aa");
+  const grid = resolvePlotBg().gridColor;
   const t = textSizes(W);
   const message = (text: string) => {
     ctx.fillStyle = muted;
@@ -62,17 +65,47 @@ export function drawRadar(
   if (!model.data) return null;
   const g = model.g;
 
-  ctx.font = monoFont(t.tick);
   const lines = model.names.map((nm) => wrapName(nm));
-  const lineH = t.tick + 2;
-  const widest = Math.max(...lines.flat().map((l) => ctx.measureText(l).width), 0);
-  const maxLines = Math.max(...lines.map((l) => l.length), 1);
-  const legendW = Math.max(...model.curves.map((c) => ctx.measureText(c.name).width), 0) + 34;
+  const legendW = Math.min(Math.max(...model.curves.map((c) => ctx.measureText(c.name).width), 0) + 34, Math.max(70, W * 0.3));
   const top = 52 + (opts.title ? t.title + 12 : 0), bottom = model.note ? t.note + 14 : 8;
-  const padX = widest + 16, padY = maxLines * lineH + 10;
   const rightRoom = legendW + 8;
-  const R = Math.max(10, Math.min((W - rightRoom) / 2 - padX, (H - top - bottom) / 2 - padY));
-  const lay: RadarLayout = { cx: (W - rightRoom) / 2, cy: top + (H - top - bottom) / 2, R };
+  const areaW = W - rightRoom, areaH = H - top - bottom, cy = top + areaH / 2;
+  let cx = areaW / 2;
+  // The radius grows until the widest spoke name, the title and the legend just fit (the rule the export uses: matplotlib's
+  // tight layout): bisect on R, the box of every name checked against the free area. A window too small for the names at the
+  // normal size shrinks the names (down to 8 px) before it shrinks the chart to nothing.
+  let px = t.tick;
+  let lineH = px + 2;
+  const nameBox = (k: number, R: number) => {
+    const a = (g.angles[k] * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const ls = lines[k];
+    const w = Math.max(...ls.map((l) => ctx.measureText(l).width));
+    const x = cx + R * c + c * 8;
+    const x0 = c > 0.25 ? x : c < -0.25 ? x - w : x - w / 2;
+    const y0 = cy - R * s - s * (6 + lineH / 2) - (s > 0.25 ? (ls.length - 1) * lineH : s < -0.25 ? 0 : ((ls.length - 1) * lineH) / 2);
+    return { x0, x1: x0 + w, y0, top: y0 - lineH / 2, bottom: y0 + (ls.length - 1) * lineH + lineH / 2, x, align: (c > 0.25 ? "left" : c < -0.25 ? "right" : "center") as CanvasTextAlign, ls };
+  };
+  const fits = (R: number) => Array.from({ length: g.n }, (_v, k) => nameBox(k, R)).every((b) => b.x0 >= 2 && b.x1 <= areaW - 2 && b.top >= top && b.bottom <= top + areaH);
+  const MIN_R = Math.min(40, Math.min(areaW, areaH) / 3);
+  const solve = (): number => {
+    ctx.font = monoFont(px);
+    lineH = px + 2;
+    const hi0 = Math.max(MIN_R, Math.min(areaW, areaH) / 2);
+    if (fits(hi0)) return hi0;
+    let lo = MIN_R, hi = hi0;
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    return lo;
+  };
+  // Names shrink (to 9 px) while the chart would be under 60 % of the free width or height.
+  let R = solve();
+  while (px > 9 && R < 0.3 * Math.min(areaW, areaH)) { px -= 1; R = solve(); }
+  // The names are not symmetric (a long one at one side): slide the centre to balance the two margins, then let R grow into them.
+  for (let pass = 0; pass < 2; pass++) {
+    const boxes = Array.from({ length: g.n }, (_v, k) => nameBox(k, R));
+    cx += (2 - Math.min(...boxes.map((b) => b.x0)) - (areaW - 2 - Math.max(...boxes.map((b) => b.x1)))) / 2;
+    R = solve();
+  }
+  const lay: RadarLayout = { cx, cy, R };
   const P = (k: number, p: number) => radarPoint(model, lay, k, p);
 
   if (opts.title) {
@@ -80,13 +113,13 @@ export function drawRadar(
     ctx.font = monoFont(t.title);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(opts.title, lay.cx, 54);
+    ctx.fillText(opts.title, lay.cx, 54, W - 16);
   }
   // Web: a polygon per ring, a line per spoke.
-  ctx.strokeStyle = muted;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = grid;
   for (let j = 1; j <= g.rings; j++) {
     if (!opts.showGrid && j < g.rings) continue; // the rim always stands
+    ctx.lineWidth = j === g.rings ? RADAR_RIM_PX : 1; // the other plots' grid width; the rim a little stronger
     ctx.beginPath();
     for (let k = 0; k < g.n; k++) {
       const [x, y] = P(k, j / g.rings);
@@ -96,22 +129,19 @@ export function drawRadar(
     ctx.stroke();
   }
   if (opts.showGrid) {
+    ctx.lineWidth = 1;
     ctx.beginPath();
     for (let k = 0; k < g.n; k++) { const [x, y] = P(k, 1); ctx.moveTo(lay.cx, lay.cy); ctx.lineTo(x, y); }
     ctx.stroke();
   }
   // Spoke names, outside the rim, by the side the spoke points to.
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.tick);
+  ctx.font = monoFont(px);
   for (let k = 0; k < g.n; k++) {
-    const a = (g.angles[k] * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-    const [x, y] = P(k, 1);
-    const gap = 8;
-    ctx.textAlign = c > 0.25 ? "left" : c < -0.25 ? "right" : "center";
+    const b = nameBox(k, lay.R);
+    ctx.textAlign = b.align;
     ctx.textBaseline = "middle";
-    const ls = lines[k];
-    const y0 = y - s * (6 + lineH / 2) - (s > 0.25 ? (ls.length - 1) * lineH : s < -0.25 ? 0 : ((ls.length - 1) * lineH) / 2);
-    ls.forEach((l, i) => ctx.fillText(l, x + c * gap, y0 + i * lineH));
+    b.ls.forEach((l, i) => ctx.fillText(l, b.x, b.y0 + i * lineH));
   }
   // Tick labels: each carries the true value of the spoke it stands on.
   ctx.fillStyle = muted;
@@ -163,7 +193,7 @@ export function drawRadar(
     ctx.lineTo(x + 20, y);
     ctx.stroke();
     ctx.fillStyle = ink;
-    ctx.fillText(c.name, x + 26, y);
+    ctx.fillText(c.name, x + 26, y, Math.max(10, legendW - 34));
   });
   if (model.note) {
     ctx.fillStyle = muted;

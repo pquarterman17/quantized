@@ -67,7 +67,7 @@ def test_every_vertex_lands_where_the_canvas_draws_it(
     for line in ax.get_lines():
         theta, r = line.get_data()
         # the web (rings, spokes) is grey; the curves carry the series colours
-        if line.get_color() == "0.55":
+        if line.get_gid() == "radar-web":
             continue
         got += [_unit_disk(ax, float(t), float(v)) for t, v in zip(theta, r, strict=True)]
     assert len(got) == len(want)
