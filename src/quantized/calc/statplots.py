@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 from scipy import stats as sps
 
 from quantized.calc.box_rule import check_rule, percentile, whiskers
+from quantized.calc.statplots_fitdist import POSITIVE_FAMILIES, fit_distribution, fit_note
 from quantized.calc.statplots_qq import (
     band_edges,
     check_qq_options,
@@ -363,12 +364,7 @@ def histogram(
         "bins": bins,
     }
     if fit is not None:
-        rv = getattr(sps, fit, None)
-        if not isinstance(rv, sps.rv_continuous):
-            # A name like 'kstest' resolves to a plain function, not a
-            # distribution; it would blow up on rv.fit(...) with AttributeError.
-            raise ValueError(f"unknown distribution '{fit}'")
-        params = rv.fit(v)
+        rv, params = fit_distribution(v, fit)
         grid = np.linspace(float(v.min()), float(v.max()), 256)
         pdf = np.asarray(rv.pdf(grid, *params), dtype=float)
         out["fit"] = {
@@ -377,6 +373,8 @@ def histogram(
             "x": [float(x) for x in grid],
             "pdf": [float(p) for p in pdf],
         }
+        if fit in POSITIVE_FAMILIES:  # the new families name their parameters under the plot
+            out["fit"]["note"] = fit_note(fit, params)
     return out
 
 
