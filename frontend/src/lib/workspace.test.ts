@@ -944,6 +944,25 @@ describe("workspace pending lazy-book reference (ORIGIN_FILE_DECODE_PLAN #38)", 
     expect(restored.pending).toEqual(ds.pending);
   });
 
+  // F-590: a stub made before the channels stood in the sheet's order is read again in the file's order.
+  it("marks a stub without the sheet-order stamp as file order, and one with it not", () => {
+    const meta = (extra: Record<string, unknown>) => ({ origin_column_names: ["B", "D", "C"], ...extra });
+    const old = makeDataset("a", "old stub");
+    old.data = { ...old.data, metadata: meta({}) };
+    old.pending = { kind: "path", path: "/data/p.opju", bookId: "Book2", rows: 5, cols: 3 };
+    const fresh = makeDataset("b", "new stub");
+    fresh.data = { ...fresh.data, metadata: meta({ origin_channel_order: "sheet" }) };
+    fresh.pending = { ...old.pending };
+    const one = makeDataset("c", "one channel");
+    one.data = { ...one.data, metadata: { origin_column_names: ["B"] } };
+    one.pending = { ...old.pending };
+    const [a, b, c] = parse(ser([old, fresh, one]));
+    expect(a.pending).toEqual({ ...old.pending, fileOrder: true });
+    expect(b.pending).toEqual(fresh.pending);
+    expect(c.pending).toEqual(one.pending);
+    expect(parse(ser([a]))[0].pending).toEqual({ ...old.pending, fileOrder: true }); // survives a second save
+  });
+
   // BUG-006 site 9's flag through the SAVE/LOAD hop. Round 4 deleted
   // `parsePending`'s `previewSampled` spread and the whole suite stayed green, so
   // nothing pinned it: save a workspace, reload, and every pending book silently

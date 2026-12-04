@@ -61,6 +61,7 @@
   "column_comments": {},
   "origin_text_columns": {},
   "origin_report_sheets": {},
+  "origin_channel_order": "sheet",
   "origin_project_dates": {
    "created": "2020-06-14T10:58:49",
    "modified": "2020-06-14T10:58:49"
@@ -103,6 +104,7 @@
     "column_comments": {},
     "origin_text_columns": {},
     "origin_report_sheets": {},
+    "origin_channel_order": "sheet",
     "origin_project_dates": {
      "created": "2020-06-14T10:58:49",
      "modified": "2020-06-14T10:58:49"
@@ -175,6 +177,7 @@
     "column_comments": {},
     "origin_text_columns": {},
     "origin_report_sheets": {},
+    "origin_channel_order": "sheet",
     "origin_folder_path": []
    },
    "rows": 3,
@@ -239,6 +242,7 @@
     "column_comments": {},
     "origin_text_columns": {},
     "origin_report_sheets": {},
+    "origin_channel_order": "sheet",
     "origin_folder_path": []
    },
    "rows": 5,

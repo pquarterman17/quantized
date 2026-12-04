@@ -60,7 +60,7 @@ grey `#XXXXXX`).
   bytes: `opju_style_record.py`, ledger F-580).
 - **LZ4:** `<name> <short property list> <unpacked size varint> <packed size
   varint> <block>`: `opju_blocks.lz4_block(src, size)` must give exactly `size`
-  bytes. `_BCO2` (box options), `_LGS2`, `ZCOLORS`, `Bracket...`, `LaTeX...` are
+  bytes. `_BCO2` (box options), `_LGS2` (a WORKSHEET layer record, never a graph layer's: it is not the group record, F-625), `ZCOLORS`, `Bracket...`, `LaTeX...` are
   such objects; `_SEPD` blocks hold whole saved windows (F-582).
 - Then prove each field at a FIXED offset with specimens that differ in one
   setting, and judge every object of the corpus. Never write a "grammar" for a

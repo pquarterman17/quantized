@@ -252,6 +252,8 @@ def _import_with_books(
                 payload["books"] = [
                     _book_primary_marker(b)
                     if _origin_book_id(b) == primary_id
+                    else _book_payload(b)
+                    if b.metadata.get("origin_channels_moved")
                     else _book_preview_payload(b)
                     for b in books
                 ]
