@@ -29,7 +29,7 @@ describe("AnnotationEditor — label de-densification (item 9)", () => {
       (el) => el.textContent,
     );
     // The font size is a POINT value on the export wire, so its visible label says so.
-    const visible = FIELDS.map((f) => (f === "font size" ? "font size (pt)" : f));
+    const visible = [...FIELDS.map((f) => (f === "font size" ? "font size (pt)" : f)), "text colour", "font", "rotation (deg)"];
     expect(visibleLabels).toEqual([...visible, ...visible]);
   });
 });
@@ -71,5 +71,30 @@ describe("AnnotationEditor — remove focus safety", () => {
     const event = new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true });
     document.activeElement?.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
+  });
+});
+
+describe("AnnotationEditor: the note's own look (plan item 56)", () => {
+  it("writes colour, family, bold, italic, rotation and the frame line width into the export keys, and clears them", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, frame: { fill: "#fff" } }]} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("annotation 1 text colour"), { target: { value: "#ff0000" } });
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ color: "#ff0000" })]);
+    fireEvent.change(screen.getByLabelText("annotation 1 font family"), { target: { value: "Georgia" } });
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ family: "Georgia" })]);
+    fireEvent.click(screen.getByLabelText("annotation 1 bold"));
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ bold: true })]);
+    fireEvent.click(screen.getByLabelText("annotation 1 italic"));
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ italic: true })]);
+    fireEvent.change(screen.getByLabelText("annotation 1 rotation"), { target: { value: "30" } });
+    fireEvent.blur(screen.getByLabelText("annotation 1 rotation"));
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ rotate: 30 })]);
+    fireEvent.change(screen.getByLabelText("annotation 1 frame line width"), { target: { value: "2" } });
+    fireEvent.blur(screen.getByLabelText("annotation 1 frame line width"));
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ frame: { fill: "#fff", width: 2 } })]);
+    rerender(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, color: "#ff0000", bold: true }]} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText("annotation 1 bold"));
+    expect(onChange.mock.lastCall![0][0]).not.toHaveProperty("bold", true);
+    expect(screen.queryByLabelText("annotation 1 frame line width")).toBeNull(); // no text box: no line to size
   });
 });

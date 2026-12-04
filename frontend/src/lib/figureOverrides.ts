@@ -65,7 +65,14 @@ export interface FigureOverrides {
     anchor?: "page";
     /** MAIN #27 "text box": a bbox behind the text —
      *  `calc.figure_overrides._apply_overrides`'s `ann.get("frame")` branch. */
-    frame?: NonNullable<import("./types").Annotation["frame"]>;
+    frame?: NonNullable<import("./types").Annotation["frame"]> & { width?: number };
+    /** The note's own look as the popup and the Figure Builder's annotation editor set it (`calc.figure_note_look`): colour, font
+     *  family, bold, italic, rotation in degrees counter-clockwise, and (in `frame.width`) the frame's line in points. */
+    color?: string;
+    family?: string;
+    bold?: true;
+    italic?: true;
+    rotate?: number;
     /** `false` hides the anchor dot (absent = dot, the legacy look). */
     dot?: false;
     /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
@@ -109,7 +116,7 @@ export interface FigureOverrides {
    *  secondary-axis concept, unlike `RegionShade` below. See
    *  `calc.figure_decor._apply_ref_lines`. */
   ref_lines?: {
-    axis: "x" | "y";
+    axis: "x" | "y" | "y2";
     value: number;
     label?: string;
     /** UI-only identity retained when a saved export is reopened as an
