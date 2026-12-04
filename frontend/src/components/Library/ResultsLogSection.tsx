@@ -13,6 +13,7 @@ import { logTime, resultsLogAsText } from "../../lib/resultsLogText";
 import { runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
+import { Button } from "../primitives";
 
 /** The distinct imported Origin logs (the same text on several books of one project shows once), as [first book's name, text]. */
 function importedLogs(datasets: readonly { name: string; data: { metadata?: unknown } }[]): [string, string][] {
@@ -68,15 +69,15 @@ export default function ResultsLogSection() {
               {e.data && <div className="qzk-fig-meta">on {e.data}</div>}
               {e.summary && <div className="qzk-fig-meta">{e.summary}</div>}
               {e.resultId && alive.has(e.resultId) && (
-                <button className="qz-link-btn" onClick={() => useApp.setState({ openAnalysisResultId: e.resultId })}>Open result</button>
+                <Button onClick={() => useApp.setState({ openAnalysisResultId: e.resultId })}>Open result</Button>
               )}
             </div>
           ))}
           {log.length > 0 && (
             <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-              <button onClick={() => void copy()}>Copy</button>
-              <button onClick={exportText}>Export as text</button>
-              <button onClick={() => void clear()}>Clear</button>
+              <Button onClick={() => void copy()}>Copy</Button>
+              <Button onClick={exportText}>Export as text</Button>
+              <Button variant="danger" onClick={() => void clear()}>Clear</Button>
             </div>
           )}
         </div>
