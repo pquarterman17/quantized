@@ -55,6 +55,9 @@ export function withResolvedAxes(view: StatAxisView, faceted: boolean): StatAxis
   return r ? { ...view, x: { ...view.x, ...r.x }, y: { ...view.y, ...r.y } } : view;
 }
 
+/** The caption of an axis: nothing where the page proves its title hidden, else the typed title, else the plot's own `name`. */
+export const axisCaption = (side: StatAxisSide | null, name: string): string => (side?.blank ? "" : side?.title || name);
+
 /** The settings of the horizontal ("x") or vertical ("y") screen axis in this paint, or null. */
 export const axisSide = (role: "x" | "y"): StatAxisSide | null => current?.[role] ?? null;
 

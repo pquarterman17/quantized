@@ -42,6 +42,7 @@ class _Side(BaseModel):
     minor: int = Field(default=0, ge=0, le=20)
     fmt: _Fmt | None = None
     title: str = Field(default="", max_length=300)
+    blank: bool = False  # the page proves the title hidden: no caption
     titleStyle: str = Field(default="", max_length=20)
     grid: _Grid | None = None
     # The axis as the canvas drew it: its span (low end first) and its major tick values.

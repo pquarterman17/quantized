@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { groupedBarSlots, seriesStat } from "../../lib/barMatrix";
+import { barGeometry } from "../../lib/barGeometry";
+import { seriesStat } from "../../lib/barMatrix";
 import { deterministicJitter } from "../../lib/jitter";
 import { errorBounds, resolveStatMarks, type ResolvedStatMarks } from "../../lib/statMarks";
 import { barValueDomain, boxStatsClient, categorySlots } from "../../lib/statstage";
@@ -102,9 +103,8 @@ describe("grouped bars: raw points and the summary marker", () => {
   });
   const geometry = () => {
     const slot = categorySlots(1)[0];
-    const catFullW = slot.halfWidth * 2 * RECT.w;
-    const sub = groupedBarSlots(1)[0];
-    return { cx: RECT.x + slot.cx * RECT.w + sub.offset * catFullW, hw: sub.halfWidth * catFullW };
+    const sub = barGeometry(1, false)[0]; // the shared bar rule (lib/barGeometry): the export's, in slots
+    return { cx: RECT.x + slot.cx * RECT.w + sub.offset * RECT.w, hw: (sub.width * RECT.w) / 2 };
   };
 
   it("all: every point, jittered by (row, category) times the bar's half-width", () => {
