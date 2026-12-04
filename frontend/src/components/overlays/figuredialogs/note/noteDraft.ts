@@ -1,6 +1,7 @@
 // The note popup's draft (plan item 56, P62 to P65) and what Apply writes: pure functions between an `Annotation` and the
 // strings its fields hold, so the popup can be tested without rendering it. Sizes are typed in points; the store keeps CSS px
 // (`size`, `frame.pad`) as it always did, and the line width in points (`look.bw`).
+import { readNoteLook } from "../../../../lib/objectLookRead";
 import type { Annotation } from "../../../../lib/types";
 
 export const DEFAULT_NOTE_PT = 9; // the plot's note size, 12 px
@@ -42,7 +43,7 @@ export const noteHasLines = (a: Pick<Annotation, "corner" | "text">): boolean =>
 
 export function draftFromNote(a: Annotation): NoteDraft {
   const f = a.frame;
-  const look = a.look ?? {};
+  const look = readNoteLook(a.look) ?? {};
   return {
     text: noteHasLines(a) ? a.text.replace(/\r?\n/g, "\\n") : a.text,
     sizePt: a.size ? ptOfPx(a.size) : look.pt && !look.fw ? String(look.pt) : String(DEFAULT_NOTE_PT),
@@ -78,7 +79,7 @@ export function notePatch(
   if (touched.has("sizePt") && pt !== undefined && pt > 0) out.size = Math.round(pt * PX_PER_PT);
   const touchedFrame = FRAME_KEYS.some((k) => touched.has(k));
   if (LOOK_KEYS.some((k) => touched.has(k)) || touchedFrame) {
-    const look: NonNullable<Annotation["look"]> = { ...a.look };
+    const look: NonNullable<Annotation["look"]> = { ...readNoteLook(a.look) };
     if (touched.has("family")) { if (d.family) look.family = d.family; else delete look.family; }
     if (touched.has("bold")) { if (d.bold) look.b = true; else delete look.b; }
     if (touched.has("italic")) { if (d.italic) look.i = true; else delete look.i; }

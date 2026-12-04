@@ -48,7 +48,7 @@ export default function RefLineDialog({ id, onClose }: { id: string; onClose: ()
             </div>
             <div style={row}>
               <label className="qzk-field-lbl" style={lbl} htmlFor="refline-dash">Dash</label>
-              <Select id="refline-dash" aria-label="Reference line dash" options={[{ value: "default", label: "Dashed (default)" }, ...SHAPE_DASHES.map((d) => ({ value: d.id, label: d.label }))]} value={draft.dash} onChange={(e) => set("dash", e.target.value as RefDash)} />
+              <Select id="refline-dash" aria-label="Reference line dash" options={[{ value: "default", label: "Dashed (default)" }, ...SHAPE_DASHES.filter((d) => d.id !== "dash").map((d) => ({ value: d.id, label: d.label }))]} value={draft.dash} onChange={(e) => set("dash", e.target.value as RefDash)} />
             </div>
             <div style={row}>
               <label className="qzk-field-lbl" style={lbl} htmlFor="refline-op">Opacity (%)</label>

@@ -43,8 +43,9 @@ def validate_note_looks(annotations: Any) -> None:
                 raise ValueError(f"annotation {key} must be true or false")
         if ann.get("rotate") is not None and not _finite(ann["rotate"]):
             raise ValueError("annotation rotate must be a finite number of degrees")
-        width = (ann.get("frame") or {}).get("width")
-        if width is not None and (not _finite(width) or width < 0):
+        frame = ann.get("frame")
+        width = frame.get("width") if isinstance(frame, Mapping) else None
+        if width is not None and (not _finite(width) or not 0 <= width <= 50):
             raise ValueError("annotation frame width must be a number of points, 0 or more")
 
 

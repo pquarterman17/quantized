@@ -35,8 +35,8 @@ describe("a line's style", () => {
     expect(refLineStyle({}, "#888")).toEqual({ stroke: "#888", width: 1, dash: [5, 4], alpha: 1 });
   });
   it("its own colour, width, dash and opacity", () => {
-    expect(refLineStyle({ look: { c: "#f00", w: 3, ds: "solid", o: 0.5 } }, "#888")).toEqual({ stroke: "#f00", width: 3, dash: [], alpha: 0.5 });
-    expect(refLineStyle({ look: { ds: "dot" } }, "#888").dash).toEqual([2, 4]);
+    expect(refLineStyle({ look: { c: "#ff0000", w: 3, ds: "solid", o: 0.5 } }, "#888")).toEqual({ stroke: "#ff0000", width: 3, dash: [], alpha: 0.5 });
+    expect(refLineStyle({ look: { ds: "dotted" } }, "#888").dash).toEqual([2, 4]);
   });
   it("the value is the label only when none is typed", () => {
     expect(refLabelText({ value: 3.14159, look: { sv: true } })).toBe("3.142");
@@ -79,7 +79,7 @@ describe("drawing reference lines", () => {
   it("colour, width, dash and opacity of its own", () => {
     const rec = drawLines([{ id: "a", axis: "x", value: 50, look: { c: "#ff0000", w: 3, ds: "dashdot", o: 0.4 } }]);
     expect(rec.widths).toEqual([3]);
-    expect(rec.dashes.at(-1)).toEqual([9, 4, 2, 4]);
+    expect(rec.dashes.at(-1)).toEqual([8, 4, 2, 4]);
     expect(rec.alphas).toEqual([0.4]);
     expect(rec.strokeStyles).toEqual(["#ff0000"]);
   });

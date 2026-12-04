@@ -35,7 +35,7 @@ export interface RefLine {
    *  ("s" start, "m" middle, "e" end), `la` which side ("a" above a horizontal line / right of a vertical one, "b" the other),
    *  `sv` the value as the text when `label` is empty. All absent = today's pixels. v0.46.0's sanitizer reads none of them and
    *  drops them: a plainer line, never a wrong one (SAFE-DROP, `workspaceForwardCompat.ts`). */
-  look?: { c?: string; w?: number; ds?: "solid" | import("./shapeStyle").ShapeDash; o?: number; lp?: "s" | "m" | "e"; la?: "a" | "b"; sv?: true };
+  look?: { c?: string; w?: number; ds?: "solid" | import("./objectLookRead").DashKind; o?: number; lp?: "s" | "m" | "e"; la?: "a" | "b"; sv?: true };
 }
 
 /** A filled rectangular region pinned at data coordinates (Origin `Rect*`
@@ -193,5 +193,5 @@ export interface Shape {
    *  points, `ho` an open head (two strokes, not a filled triangle), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
    *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
    *  draws a head at the wrong end (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
-  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./shapeStyle").ShapeDash };
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./objectLookRead").DashKind };
 }

@@ -12,6 +12,7 @@ import { canvasToView } from "./uplotTurnView";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
+import { readNoteLook } from "./objectLookRead";
 import { notePivot, noteRotation } from "./noteRotate";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import type { Annotation, Shape } from "./types";
@@ -181,14 +182,14 @@ export interface AnnotationLayout {
  *  plot's width, so the note keeps Origin's size relative to the plot; never below the plot's own note size, so a small plot
  *  stays readable. `undefined` for any other note, and for one whose size the user set (`a.size`). */
 export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string): number | undefined {
-  const { pt, fw } = a.look ?? {};
+  const { pt, fw } = readNoteLook(a.look) ?? {};
   if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
   return Math.max(fontPx(baseFont), (pt * plotWidthPx) / fw);
 }
 
 /** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
 const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "scales">>): AnnotationLayout => {
-  const rot = noteRotation(a, u.scales?.x?.ori === 1);
+  const rot = noteRotation({ look: readNoteLook(a.look) }, u.scales?.x?.ori === 1);
   return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
 };
 
@@ -219,12 +220,13 @@ export function annotationLayout(
     a.anchor === "page"
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
+  const look = readNoteLook(a.look); // a damaged key is absent (lib/objectLookRead.ts)
   const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont);
-  const font = annotationFont(baseFont, size, a.look);
+  const font = annotationFont(baseFont, size, look);
   u.ctx.font = font;
   if (a.corner && a.text) {
     // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
-    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, a.look));
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, look));
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
     // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
@@ -241,7 +243,7 @@ export function annotationLayout(
   const textWidth = !a.text
     ? 0
     : rich
-      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, a.look))
+      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, look))
       : u.ctx.measureText(a.text).width;
   const { x: tx, align } = clampAnnotationLabelX(px, textWidth, 6, 0, canvasW);
   const lineHeight = fontPx(font) * 1.3;

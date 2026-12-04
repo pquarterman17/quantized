@@ -177,7 +177,7 @@
     "look": {
      "c": "#ff0000",
      "w": 2,
-     "ds": "dot",
+     "ds": "dotted",
      "o": 0.5,
      "lp": "m",
      "la": "b",
@@ -188,7 +188,7 @@
     "label": "1235",
     "color": "#ff0000",
     "width": 2,
-    "dash_style": "dot",
+    "dash_style": "dotted",
     "opacity": 0.5,
     "label_pos": "m",
     "label_side": "b"

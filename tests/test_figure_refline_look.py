@@ -60,13 +60,13 @@ def test_a_plain_line_is_as_before() -> None:
 
 
 def test_colour_width_dash_and_opacity() -> None:
-    rl = {"axis": "x", "value": 5.0, "color": "#ff0000", "width": 2, "dash_style": "dot",
+    rl = {"axis": "x", "value": 5.0, "color": "#ff0000", "width": 2, "dash_style": "dotted",
           "opacity": 0.5}
     (line,) = _refs(_render(ref_lines=[rl]))
     assert line.get_color() == "#ff0000" and line.get_linewidth() == pytest.approx(2)
     assert line.get_alpha() == pytest.approx(0.5)
     on, off = line._unscaled_dash_pattern[1]  # noqa: SLF001
-    assert (on, off) == pytest.approx((2 * 0.75 / 2, 4 * 0.75 / 2))
+    assert (on, off) == pytest.approx((2 / 2, 4 / 2))
 
 
 def test_solid_has_no_dash() -> None:

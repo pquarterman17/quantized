@@ -24,7 +24,7 @@ const F = JSON.parse(
 describe("the numbers the export shares", () => {
   it("the dash list", () => {
     for (const [id, px] of Object.entries(F.dashes)) expect(SHAPE_DASHES.find((d) => d.id === id)?.px).toEqual(px);
-    expect(SHAPE_DASHES.map((d) => d.id)).toEqual(["solid", ...Object.keys(F.dashes)]);
+    expect(SHAPE_DASHES.map((d) => d.id)).toEqual(["solid", "dash", ...Object.keys(F.dashes)]); // "dash" is the one older shape dash, not a kind
   });
   it.each(F.ends)("which ends carry a head: $name", (c) => {
     expect(headEnds({ kind: c.kind, ...(c.hd ? { look: { hd: c.hd } } : {}) })).toEqual({ start: c.start, end: c.end });
@@ -85,7 +85,7 @@ describe("drawing the heads", () => {
   it("a dash style draws its pattern; a dash: true shape keeps its one dash", () => {
     expect(shapeDashPx({ dash: true })).toEqual([9, 5]);
     expect(shapeDashPx({ dash: true, look: { ds: "dashdot" } })).toEqual(F.dashes.dashdot);
-    expect(draw({ id: "a", kind: "line", ...L, dash: true, look: { ds: "dot" } }).dashes[0]).toEqual(F.dashes.dot);
+    expect(draw({ id: "a", kind: "line", ...L, dash: true, look: { ds: "dotted" } }).dashes[0]).toEqual(F.dashes.dotted);
     expect(shapeDashPx({})).toEqual([]);
   });
 });

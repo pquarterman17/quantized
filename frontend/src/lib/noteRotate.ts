@@ -2,6 +2,7 @@
 // which point it turns about and how a canvas point maps through the turn, shared by the drawing (lib/annotationNoteDraw.ts),
 // the hit test and the selection outline. The export turns about the same point (`calc/figure_note_look.py`: the text is
 // aligned on its anchor, then rotated about it, `rotation_mode="anchor"`), pinned by `tests/fixtures/wire/note_look.json`.
+import { readNoteLook } from "./objectLookRead";
 import type { Annotation } from "./types";
 
 export interface Pt { x: number; y: number }
@@ -9,7 +10,7 @@ interface Box { left: number; top: number; width: number; height: number }
 
 /** The note's rotation in degrees, 0 for none, a non-finite value or a turned plot (a turned plot draws labels upright). */
 export function noteRotation(a: Pick<Annotation, "look">, turned = false): number {
-  const r = a.look?.rot;
+  const r = readNoteLook(a.look)?.rot;
   return !turned && typeof r === "number" && Number.isFinite(r) && r % 360 !== 0 ? r : 0;
 }
 

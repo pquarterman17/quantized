@@ -39,7 +39,8 @@
         "family": "Times New Roman",
         "bold": true,
         "italic": true,
-        "rotate": 30
+        "rotate": 30,
+        "color": "#ff0000"
       }
     },
     {

@@ -1,6 +1,7 @@
 // A reference line's look beyond the dashed ink-coloured hairline every line had (plan item 56, P77): colour, width, dash,
 // opacity, and its label's place. Pure and uPlot-free; the export's twin is `calc/figure_refline_look.py`, and
 // `tests/fixtures/wire/refline_look.json` pins both to the same numbers (the label spec, the dash px).
+import { readRefLook } from "./objectLookRead";
 import { fmtRefValue } from "./refLineLookWire";
 import { SHAPE_DASHES } from "./shapeStyle";
 import type { RefLine } from "./types";
@@ -11,18 +12,21 @@ export const LEGACY_REF_DASH: readonly number[] = [5, 4];
 export interface RefLineStyle { stroke: string; width: number; dash: number[]; alpha: number }
 
 export function refLineStyle(ln: Pick<RefLine, "look">, ink: string): RefLineStyle {
-  const k = ln.look;
+  const k = readRefLook(ln.look);
   const dash = k?.ds === undefined ? LEGACY_REF_DASH : (SHAPE_DASHES.find((d) => d.id === k.ds)?.px ?? LEGACY_REF_DASH);
   return { stroke: k?.c ?? ink, width: k?.w ?? 1, dash: [...dash], alpha: k?.o ?? 1 };
 }
 
 /** The label text: the typed one, else the value when the line shows it. */
 export function refLabelText(ln: Pick<RefLine, "label" | "value" | "look">): string | undefined {
-  return ln.label || (ln.look?.sv ? fmtRefValue(ln.value) : undefined);
+  return ln.label || (readRefLook(ln.look)?.sv ? fmtRefValue(ln.value) : undefined);
 }
 
 /** Whether the line's label has a look of its own (a place, or the value as the text): else it stands where it always did. */
-export const hasLabelLook = (ln: Pick<RefLine, "look">): boolean => !!ln.look && (ln.look.lp !== undefined || ln.look.la !== undefined || ln.look.sv === true);
+export const hasLabelLook = (ln: Pick<RefLine, "look">): boolean => {
+  const k = readRefLook(ln.look);
+  return !!k && (k.lp !== undefined || k.la !== undefined || k.sv === true);
+};
 
 /** Where a label stands, as the export reads it: `frac` is the place along the line (0..1 of the plot: x for a horizontal line, y
  *  up for a vertical one), `dx` / `dy` an offset in canvas px (y down) and `dyEm` one in font heights (a first line stands one line

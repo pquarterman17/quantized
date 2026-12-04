@@ -3,6 +3,7 @@
 // (`lib/shapeStyle.ts` says why), and a fill's own opacity is the alpha of its colour (`#rrggbbaa`, which the canvas and the
 // export both read natively and which an older release draws the same).
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity } from "../../../../lib/shapeLook";
+import { readShapeLook } from "../../../../lib/objectLookRead";
 import { defaultHeadPt, headEnds, shapeDashId } from "../../../../lib/shapeStyle";
 import type { ShapeDash } from "../../../../lib/shapeStyle";
 import type { Shape } from "../../../../lib/types";
@@ -11,7 +12,7 @@ export type HeadChoice = "none" | "start" | "end" | "both";
 export interface ShapeDraft {
   stroke: string | undefined;
   widthPt: string;
-  dash: "solid" | ShapeDash;
+  dash: "solid" | "dash" | ShapeDash;
   /** Percent, of the whole shape (line and fill). */
   opacity: string;
   heads: HeadChoice;
@@ -41,15 +42,16 @@ export function draftFromShape(s: Shape): ShapeDraft {
   const fill = s.fill;
   const m = fill ? HEX.exec(fill) : null;
   const d = defaultHeadPt(s.width ?? DEFAULT_SHAPE_WIDTH);
+  const k = readShapeLook(s.look);
   return {
     stroke: s.stroke && HEX.test(s.stroke) ? s.stroke.slice(0, 7) : undefined,
     widthPt: String(s.width ?? DEFAULT_SHAPE_WIDTH),
     dash: shapeDashId(s),
     opacity: String(Math.round((s.opacity ?? defaultShapeOpacity(s.kind)) * 100)),
     heads: headChoiceOf(s),
-    headLen: String(s.look?.hl ?? d.len),
-    headWid: String(s.look?.hw ?? d.wid),
-    headOpen: !!s.look?.ho,
+    headLen: String(k?.hl ?? d.len),
+    headWid: String(k?.hw ?? d.wid),
+    headOpen: !!k?.ho,
     noFill: fill === "none" || fill === "transparent" || fill === "",
     fill: m ? `#${m[1]}`.toLowerCase() : undefined,
     fillOpacity: String(m?.[2] ? Math.round((parseInt(m[2], 16) / 255) * 100) : 100),
@@ -71,19 +73,19 @@ export function shapePatch(
   if (touched.has("widthPt") && w !== undefined && w >= 0.1) out.width = r2(w);
   const op = num(d.opacity);
   if (touched.has("opacity") && op !== undefined && op >= 0 && op <= 100) out.opacity = op / 100;
-  const look = { ...s.look } as NonNullable<Shape["look"]>;
+  const look = { ...readShapeLook(s.look) } as NonNullable<Shape["look"]>;
   let lookTouched = false;
   if (touched.has("dash")) {
     out.dash = d.dash === "solid" ? undefined : true; // `dash: true` stays so an older release draws its one dash
     if (d.dash === "solid" || d.dash === "dash") delete look.ds;
-    else look.ds = d.dash;
+    else look.ds = d.dash as NonNullable<Shape["look"]>["ds"];
     lookTouched = true;
   }
   if (isHeadKind(s.kind) && HEAD_KEYS.some((k) => touched.has(k))) {
     lookTouched = true;
     // A size shown as the usual one is stored only once it is typed (or was stored already).
-    const hl = touched.has("headLen") || s.look?.hl !== undefined ? num(d.headLen) : undefined;
-    const hw = touched.has("headWid") || s.look?.hw !== undefined ? num(d.headWid) : undefined;
+    const hl = touched.has("headLen") || look.hl !== undefined ? num(d.headLen) : undefined;
+    const hw = touched.has("headWid") || look.hw !== undefined ? num(d.headWid) : undefined;
     delete look.hd;
     delete look.hl;
     delete look.hw;

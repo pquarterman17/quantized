@@ -13,6 +13,7 @@ import {
   overPointerToCanvas,
 } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
+import { readNoteLook } from "./objectLookRead";
 import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
 
 import type { Annotation } from "./types";
@@ -345,7 +346,7 @@ export function annotationPlugin(
           const layout = annotationLayout(u, a, font);
           if (!layout) continue;
           const { px, py } = layout;
-          const ink = typeof a.look?.color === "string" ? a.look.color : color; // an imported note's own colour (F-471)
+          const ink = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
           // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
           // anchor is tested in CANVAS pixels (the view's transform is its own inverse, `canvasToView`), never against the
           // canvas's width, which culled an anchor near the top of a tall canvas early.

@@ -7,8 +7,8 @@ reason (``drawn_shapes_refused``), never drawn as something else:
 
 - **Direction.** The two points are in drawing order, so a sloped line has its true diagonal. An
   arrow has ONE head in the app: a head at the end is drawn as is, a head at the start is drawn
-  with the two points swapped, a head at both ends is an arrow with ``head: "both"`` (the app draws a head at each end,
-  plan item 56), no head is a
+  with the two points swapped, a head at both ends is an arrow with ``head: "both"`` (the app
+  draws a head at each end, plan item 56), no head is a
   line, and a curved arrow (four points) is refused as ``curve``. The head's TYPE is not carried
   (one filled head).
 - **Attach.** Data units pass through; layer fractions (attach 0, y from the

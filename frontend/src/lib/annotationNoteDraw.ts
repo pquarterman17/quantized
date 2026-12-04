@@ -13,12 +13,16 @@ import {
   resolveFrameStroke,
   type AnnotationLayout,
 } from "./annotationGeometry";
+import { readNoteLook } from "./objectLookRead";
 import { notePivot } from "./noteRotate";
 import { DESCENT_EM, drawRich } from "./richtextCanvas";
 import type { Annotation } from "./types";
 
 /** A frame width in points as canvas px (1 pt = 4/3 px); an absent width is the one-pixel line every frame had. */
-export const noteBorderPx = (look: Annotation["look"]): number => (look?.bw === undefined ? 1 : Math.max(0, look.bw) * (4 / 3));
+export const noteBorderPx = (raw: Annotation["look"]): number => {
+  const look = readNoteLook(raw);
+  return look?.bw === undefined ? 1 : look.bw * (4 / 3);
+};
 
 /** Draw an annotation's `frame` (MAIN #27's "text box") — a filled+stroked rect BEHIND its text, padded around the SAME
  *  `annotationBox` the hit-test and selection outline use. A fill of "none" draws no fill, a width of 0 no line. */
@@ -39,7 +43,7 @@ export function drawNoteFrame(
   ctx.globalAlpha = resolveFrameOpacity(frame);
   ctx.strokeStyle = resolveFrameStroke(frame, inkColor);
   ctx.lineWidth = line;
-  if (fill !== "none") {
+  if (fill !== "none" && !/^#[0-9a-f]{6}00$/i.test(fill)) { // none or a clear colour: no background
     ctx.fillStyle = fill;
     ctx.fillRect(x, y, w, h);
   }
@@ -68,6 +72,7 @@ export function drawNoteBody(
   layout: AnnotationLayout,
   o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean },
 ): void {
+  const look = readNoteLook(a.look);
   withNoteTurn(ctx, layout, a.corner, () => {
     if (a.text && a.frame) drawNoteFrame(ctx, annotationBox(layout), a, o.frameInk, o.paper);
     if (!a.text) return;
@@ -81,13 +86,13 @@ export function drawNoteBody(
       if (row.rich) {
         // The SAME shared canvas renderer the axis-label plugin draws with; it draws on the alphabetic baseline, so the
         // bottom baseline `lineY` is converted as uplotRichLabels.ts does.
-        const richFont = annotationRichFont(o.font, layout.size ?? a.size, a.look);
+        const richFont = annotationRichFont(o.font, layout.size ?? a.size, look);
         const drawX = turned ? left : align === "right" ? tx - row.width : tx;
         ctx.save();
         drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink);
         ctx.restore();
       } else {
-        ctx.font = annotationFont(o.font, layout.size ?? a.size, a.look);
+        ctx.font = annotationFont(o.font, layout.size ?? a.size, look);
         ctx.fillStyle = o.ink;
         ctx.textAlign = turned ? "left" : align;
         ctx.fillText(row.text, turned ? left : tx, lineY);

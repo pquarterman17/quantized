@@ -18,6 +18,7 @@
 import type uPlot from "uplot";
 
 import { pickRefLine, type RefLineHit } from "./refLineHit";
+import { readShadeOpacity } from "./objectLookRead";
 import { openFigureDialog } from "../store/figureDialogs";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
@@ -61,7 +62,7 @@ export function drawRegionShades(u: uPlot, shades: readonly RegionShade[]): void
   ctx.rect(left, top, width, height);
   ctx.clip();
   for (const s of shades) {
-    ctx.globalAlpha = s.opacity ?? REGION_SHADE_ALPHA;
+    ctx.globalAlpha = readShadeOpacity(s.opacity) ?? REGION_SHADE_ALPHA;
     if (![s.x1, s.x2].every(Number.isFinite)) continue;
     if (!s.fullHeight && ![s.y1, s.y2].every(Number.isFinite)) continue;
     const yScale = s.axis === 1 && hasY2 ? "y2" : "y";

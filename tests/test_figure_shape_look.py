@@ -18,7 +18,7 @@ from matplotlib.patches import FancyArrowPatch
 import quantized.calc.figure as fig_mod
 from quantized.calc.figure import render_figure
 from quantized.calc.figure_shape_look import (
-    DASHES_PX,
+    DASHES_PT,
     default_head_pt,
     has_head_look,
     head_ends,
@@ -53,7 +53,7 @@ def _shape_artists(fig: Any) -> list[Any]:
 
 
 def test_the_dash_table_is_the_canvas_one() -> None:
-    assert {k: list(v) for k, v in DASHES_PX.items()} == F["dashes"]
+    assert {k: list(v) for k, v in DASHES_PT.items()} == F["dashes"]
 
 
 @pytest.mark.parametrize("c", F["ends"], ids=lambda c: c["name"])
@@ -70,7 +70,7 @@ def test_the_usual_head(c: dict[str, Any]) -> None:
 def test_dash_is_in_points_over_the_line_width() -> None:
     offset, pattern = shape_linestyle({"dash_style": "dashdot"}, 2.0)
     assert offset == 0
-    assert pattern == pytest.approx(tuple(p * 0.75 / 2.0 for p in F["dashes"]["dashdot"]))
+    assert pattern == pytest.approx(tuple(p / 2.0 for p in F["dashes"]["dashdot"]))
     assert shape_linestyle({"dash": True}, 1.5) == "--"
     assert shape_linestyle({}, 1.5) == "-"
 
@@ -114,10 +114,10 @@ def test_untouched_arrows_and_lines_draw_as_before() -> None:
 
 def test_a_dash_style_is_the_pattern_in_points() -> None:
     dotted = {"kind": "line", "x1": 2, "y1": 2, "x2": 15, "y2": 15, "dash": True}
-    (line,) = _shape_artists(_render([{**dotted, "dash_style": "dot", "width": 3}]))
-    assert not has_head_look({"dash_style": "dot"})
+    (line,) = _shape_artists(_render([{**dotted, "dash_style": "dotted", "width": 3}]))
+    assert not has_head_look({"dash_style": "dotted"})
     on, off = line._unscaled_dash_pattern[1]  # noqa: SLF001
-    assert (on, off) == pytest.approx((2 * 0.75 / 3, 4 * 0.75 / 3))
+    assert (on, off) == pytest.approx((2 / 3, 4 / 3))
 
 
 @pytest.mark.parametrize(

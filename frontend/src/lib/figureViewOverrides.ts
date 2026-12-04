@@ -19,7 +19,8 @@ import type { StoreGet } from "./exportActive";
 import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
 import { layersWire } from "./graphLayersWire";
 import { insetWire } from "./inset";
-import { noteLookWire } from "./noteLookWire";
+import { readShadeOpacity } from "./objectLookRead";
+import { noteLookWire, noteWidth } from "./noteLookWire";
 import { refLineLookWire } from "./refLineLookWire";
 import { shapeLookWire } from "./shapeLookWire";
 import { overlaysWire, overlayViewRefusal } from "./plotOverlays";
@@ -97,10 +98,9 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       y: a.y,
       text: a.text,
       ...(a.size ? { size: annotationSizePt(a.size) } : {}),
-      ...(a.look?.color ? { color: a.look.color } : {}), // an imported note's own colour, as on screen (F-471): on the wire only, never a saved override
-      ...(a.look ? noteLookWire(a.look) : {}), // the note popup's look: family, bold, italic, rotation
+      ...noteLookWire(a.look), // the note's own colour (F-471) and the popup's look: family, bold, italic, rotation; on the wire only, never a saved override
       ...(a.anchor === "page" ? { anchor: "page" as const } : {}),
-      ...(a.frame ? { frame: a.look?.bw === undefined ? a.frame : { ...a.frame, width: a.look.bw } } : {}),
+      ...(a.frame ? { frame: noteWidth(a.look) === undefined ? a.frame : { ...a.frame, width: noteWidth(a.look) } } : {}),
       ...(a.dot === false ? { dot: false as const } : {}),
       ...(a.corner ? { corner: a.corner === "tc" || a.corner === "bc" ? a.corner : (true as const) } : {}),
     }));
@@ -121,7 +121,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       ...(s.opacity != null ? { opacity: s.opacity } : {}),
       ...(s.width != null ? { width: s.width } : {}),
       ...(s.dash ? { dash: s.dash } : {}),
-      ...(s.look ? shapeLookWire(s.look) : {}), // heads and dash style (plan item 56)
+      ...shapeLookWire(s.look), // heads and dash style (plan item 56)
     }));
   // Export-fidelity gap (2026-08-11): fixed X/Y reference lines (Hc/Tc
   // markers…), wire-shaped (no `id` — same reasoning as `shapes` above).
@@ -160,7 +160,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       fill: r.fill,
       ...(r.axis === 1 ? { axis: 1 as const } : {}),
       ...(r.fullHeight ? { full_height: true } : {}),
-      ...(r.opacity !== undefined ? { opacity: r.opacity } : {}),
+      ...(readShadeOpacity(r.opacity) !== undefined ? { opacity: readShadeOpacity(r.opacity) } : {}),
     }));
   // A null side is auto for that side (half-open, P2.8 residual (b)) and rides
   // the wire as null: matplotlib's own `set_xlim(None, hi)` autoscales it.

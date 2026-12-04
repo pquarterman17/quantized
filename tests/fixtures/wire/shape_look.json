@@ -1,22 +1,22 @@
 {
-  "_doc": "A drawn shape's own dash and arrow heads (plan item 56). Screen: Shape.look { hd, hl, hw, ho, ds } -> frontend/src/lib/shapeStyle.ts + shapeLookWire.ts; export: calc/figure_shape_look.py reads the flat wire keys. Asserted by tests/test_figure_shape_look.py and frontend/src/lib/shapeLook.test.ts. 'dashes' is the canvas px pattern of each dash style; the export draws it in points (px x 0.75) divided by the line width. 'ends' is which ends carry a head for a kind and a stored choice. 'default_head' is the length and full width in points of the head an arrow has when it sets none, for a line width. 'wire' maps a stored look to the wire keys.",
+  "_doc": "A drawn shape's own dash and arrow heads (plan item 56). Screen: Shape.look { hd, hl, hw, ho, ds } -> frontend/src/lib/shapeStyle.ts + shapeLookWire.ts; export: calc/figure_shape_look.py reads the flat wire keys. Asserted by tests/test_figure_shape_look.py and frontend/src/lib/shapeLook.test.ts. 'dashes' is the pattern of each dash kind in points (the names and lengths of curve-line's dashList.ts), the same numbers on screen and in the export, absolute: the export divides them by the line width. 'ends' is which ends carry a head for a kind and a stored choice. 'default_head' is the length and full width in points of the head an arrow has when it sets none, for a line width. 'wire' maps a stored look to the wire keys.",
   "dashes": {
-    "dash": [
-      9,
-      5
+    "dashed": [
+      8,
+      4
     ],
-    "dot": [
+    "dotted": [
       2,
       4
     ],
     "dashdot": [
-      9,
+      8,
       4,
       2,
       4
     ],
     "dashdotdot": [
-      9,
+      8,
       4,
       2,
       4,
@@ -25,11 +25,17 @@
     ],
     "shortdash": [
       4,
-      3
+      2
     ],
     "shortdot": [
-      1.5,
-      3
+      1,
+      2
+    ],
+    "shortdashdot": [
+      4,
+      2,
+      1,
+      2
     ]
   },
   "ends": [
@@ -98,14 +104,14 @@
         "hl": 10,
         "hw": 6,
         "ho": true,
-        "ds": "dot"
+        "ds": "dotted"
       },
       "wire": {
         "heads": "se",
         "head_len": 10,
         "head_wid": 6,
         "head_open": true,
-        "dash_style": "dot"
+        "dash_style": "dotted"
       }
     }
   ]

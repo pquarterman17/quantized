@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from typing import Any
 
 __all__ = [
-    "DASHES_PX",
+    "DASHES_PT",
     "default_head_pt",
     "has_head_look",
     "head_ends",
@@ -28,14 +28,19 @@ __all__ = [
     "validate_shape_look",
 ]
 
-#: The dash list, canvas px (``frontend/src/lib/shapeStyle.ts`` ``SHAPE_DASHES``).
-DASHES_PX: dict[str, tuple[float, ...]] = {
-    "dash": (9, 5),
-    "dot": (2, 4),
-    "dashdot": (9, 4, 2, 4),
-    "dashdotdot": (9, 4, 2, 4, 2, 4),
-    "shortdash": (4, 3),
-    "shortdot": (1.5, 3),
+#: The dash kinds, in points: the names and lengths of the ``curve-line`` lane's ``dashList.ts``
+#: (``frontend/src/lib/shapeStyle.ts`` ``SHAPE_DASHES`` is the canvas twin; both are replaced by
+#: that module when it lands). The same numbers on screen and here, absolute: matplotlib multiplies
+#: a dash by the line width, so each length is divided by it. The one older shape dash
+#: (``dash: true``) and the reference line's (5 on, 4 off) are not kinds and stay as they were.
+DASHES_PT: dict[str, tuple[float, ...]] = {
+    "dashed": (8, 4),
+    "dotted": (2, 4),
+    "dashdot": (8, 4, 2, 4),
+    "dashdotdot": (8, 4, 2, 4, 2, 4),
+    "shortdash": (4, 2),
+    "shortdot": (1, 2),
+    "shortdashdot": (4, 2, 1, 2),
 }
 _PX_TO_PT = 0.75
 _HEAD_KEYS = ("heads", "head_len", "head_wid", "head_open")
@@ -48,7 +53,7 @@ def _num(v: Any) -> bool:
 def validate_shape_look(sh: Mapping[str, Any]) -> None:
     """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
     heads = sh.get("heads")
-    if heads is not None and heads not in ("s", "e", "se"):
+    if heads is not None and not (isinstance(heads, str) and heads in ("s", "e", "se")):
         raise ValueError("shape heads must be 's', 'e' or 'se'")
     for key in ("head_len", "head_wid"):
         v = sh.get(key)
@@ -57,8 +62,8 @@ def validate_shape_look(sh: Mapping[str, Any]) -> None:
     if sh.get("head_open") is not None and not isinstance(sh["head_open"], bool):
         raise ValueError("shape head_open must be true or false")
     ds = sh.get("dash_style")
-    if ds is not None and ds not in DASHES_PX:
-        raise ValueError(f"shape dash_style must be one of {sorted(DASHES_PX)}")
+    if ds is not None and not (isinstance(ds, str) and ds in DASHES_PT):
+        raise ValueError(f"shape dash_style must be one of {sorted(DASHES_PT)}")
 
 
 def has_head_look(sh: Mapping[str, Any]) -> bool:
@@ -101,9 +106,10 @@ def head_style(sh: Mapping[str, Any], width: float) -> str | None:
 
 
 def shape_linestyle(sh: Mapping[str, Any], width: float) -> Any:
-    """The matplotlib linestyle of the shape: its own dash style as an on-off pattern in points that
-    is the canvas' px pattern, else the one dash a ``dash: true`` shape always had, else solid."""
+    """The matplotlib linestyle of the shape: its own dash kind as an absolute on-off pattern in
+    points (divided by the width), else the one dash a ``dash: true`` shape always had, else
+    solid."""
     style = sh.get("dash_style")
-    if style in DASHES_PX and width > 0:
-        return (0, tuple(p * _PX_TO_PT / width for p in DASHES_PX[style]))
+    if style in DASHES_PT and width > 0:
+        return (0, tuple(p / width for p in DASHES_PT[style]))
     return "--" if sh.get("dash") else "-"

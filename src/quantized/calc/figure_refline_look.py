@@ -14,10 +14,11 @@ placement and dash. Pure layer.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 from typing import Any
 
-from quantized.calc.figure_shape_look import DASHES_PX
+from quantized.calc.figure_shape_look import DASHES_PT
 
 __all__ = [
     "LEGACY_DASH",
@@ -31,7 +32,7 @@ __all__ = [
 #: The dash every reference line had, canvas px (on, off).
 LEGACY_DASH = (5.0, 4.0)
 _PX_TO_PT = 0.75
-_HEX = 7
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def _num(v: Any) -> bool:
@@ -41,9 +42,7 @@ def _num(v: Any) -> bool:
 def validate_ref_look(rl: Mapping[str, Any]) -> None:
     """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
     color = rl.get("color")
-    if color is not None and not (
-        isinstance(color, str) and len(color) == _HEX and color[0] == "#"
-    ):
+    if color is not None and not (isinstance(color, str) and _HEX.fullmatch(color)):
         raise ValueError("ref_lines color must be a '#RRGGBB' color string")
     width = rl.get("width")
     if width is not None and (not _num(width) or not 0 < width <= 50):
@@ -52,11 +51,13 @@ def validate_ref_look(rl: Mapping[str, Any]) -> None:
     if opacity is not None and (not _num(opacity) or not 0 <= opacity <= 1):
         raise ValueError("ref_lines opacity must be between 0 and 1")
     ds = rl.get("dash_style")
-    if ds is not None and ds != "solid" and ds not in DASHES_PX:
+    if ds is not None and not (isinstance(ds, str) and (ds == "solid" or ds in DASHES_PT)):
         raise ValueError("ref_lines dash_style must be 'solid' or a dash name")
-    if rl.get("label_pos") is not None and rl["label_pos"] not in ("s", "m", "e"):
+    pos = rl.get("label_pos")
+    if pos is not None and not (isinstance(pos, str) and pos in ("s", "m", "e")):
         raise ValueError("ref_lines label_pos must be 's', 'm' or 'e'")
-    if rl.get("label_side") is not None and rl["label_side"] not in ("a", "b"):
+    side = rl.get("label_side")
+    if side is not None and not (isinstance(side, str) and side in ("a", "b")):
         raise ValueError("ref_lines label_side must be 'a' or 'b'")
 
 
@@ -64,15 +65,14 @@ def ref_line_style(
     rl: Mapping[str, Any], default_color: str, default_width: float
 ) -> dict[str, Any]:
     """The ``axvline`` / ``axhline`` keywords for the line's colour, width, dash and opacity. The
-    dash is the canvas' px pattern in points divided by the width (matplotlib multiplies it)."""
+    dash kind is its absolute pattern in points divided by the width (matplotlib multiplies it)."""
     width = float(rl["width"]) if rl.get("width") is not None else default_width
     style = rl.get("dash_style")
     kw: dict[str, Any] = {"color": rl.get("color") or default_color, "linewidth": width}
     if style == "solid":
         kw["linestyle"] = "-"
     else:
-        px = DASHES_PX[style] if style in DASHES_PX else LEGACY_DASH
-        kw["dashes"] = tuple(p * _PX_TO_PT / width for p in px) if style else px
+        kw["dashes"] = tuple(p / width for p in DASHES_PT[style]) if style else LEGACY_DASH
     if rl.get("opacity") is not None:
         kw["alpha"] = float(rl["opacity"])
     return kw

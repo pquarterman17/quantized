@@ -3,6 +3,7 @@
 // re-exported from there, so no importer changed. Pure; never throws.
 
 import type { LegendPos } from "./plotview";
+import { readNoteLook, readRefLook, readShapeLook } from "./objectLookRead";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
 import type { Annotation, AxisLabelOffsets, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
 
@@ -129,7 +130,7 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       // true (a corner note) or "tc" / "bc" (F-365): a truthy value is kept as it is (kept this short on purpose: the eager
       // bundle has no room), and every reader treats anything but those two as the top-left corner.
       ...(o.corner ? { corner: o.corner as Annotation["corner"] } : {}),
-      ...(o.look ? { look: o.look as Annotation["look"] } : {}), // an imported note's size and colour (F-471): kept as it is, read by the lazy drawing and export
+      ...(readNoteLook(o.look) ? { look: readNoteLook(o.look) } : {}), // an imported note's size and colour (F-471) and the popup's look: read key by key, a damaged key is absent
     });
   }
   return out;
@@ -193,7 +194,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
-      ...(o.look ? { look: o.look as Shape["look"] } : {}), // the shape's heads and dash (plan item 56): kept as it is, read by the lazy drawing and export
+      ...(readShapeLook(o.look) ? { look: readShapeLook(o.look) } : {}), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),
       ...(typeof o.fill === "string" ? { fill: o.fill } : {}),
@@ -287,7 +288,8 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
       };
       line.stick = next;
     }
-    if (raw.look && typeof raw.look === "object") line.look = raw.look as RefLine["look"]; // colour, width, dash, label look (plan item 56): kept as it is
+    const look = readRefLook(raw.look); // colour, width, dash, label look (plan item 56): read key by key
+    if (look) line.look = look;
     lines.push(line);
   }
   return lines;

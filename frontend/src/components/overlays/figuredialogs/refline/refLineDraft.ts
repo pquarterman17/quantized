@@ -1,6 +1,7 @@
 // The reference-line popup's draft (plan item 56, P77) and what Apply writes: pure functions between a `RefLine` and the strings
 // its fields hold. Only what the user touched is written; a field shown as the default (the dashed ink hairline, the label where it
 // always stood) is never turned into a stored value.
+import { readRefLook } from "../../../../lib/objectLookRead";
 import type { RefLine } from "../../../../lib/types";
 
 export type RefDash = "default" | NonNullable<NonNullable<RefLine["look"]>["ds"]>;
@@ -19,7 +20,7 @@ export interface RefLineDraft {
 const num = (s: string): number | undefined => (s.trim() !== "" && Number.isFinite(Number(s)) ? Number(s) : undefined);
 
 export function draftFromRefLine(ln: RefLine): RefLineDraft {
-  const k = ln.look ?? {};
+  const k = readRefLook(ln.look) ?? {};
   return {
     color: k.c,
     width: String(k.w ?? 1),
@@ -35,7 +36,7 @@ export function draftFromRefLine(ln: RefLine): RefLineDraft {
 export function refLinePatch(ln: RefLine, d: RefLineDraft, touched: ReadonlySet<keyof RefLineDraft>): Partial<Omit<RefLine, "id">> {
   const out: Partial<Omit<RefLine, "id">> = {};
   if (touched.has("label")) out.label = d.label.trim() === "" ? undefined : d.label;
-  const look = { ...ln.look } as NonNullable<RefLine["look"]>;
+  const look = { ...readRefLook(ln.look) } as NonNullable<RefLine["look"]>;
   let any = false;
   const w = num(d.width);
   if (touched.has("color")) { if (d.color) look.c = d.color; else delete look.c; any = true; }

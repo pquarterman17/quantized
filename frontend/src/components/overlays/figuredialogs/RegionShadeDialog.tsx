@@ -2,6 +2,7 @@
 // "Format…" in the Region shades card. Same shell as the other object popups.
 import { useRef, useState } from "react";
 
+import { readShadeOpacity } from "../../../lib/objectLookRead";
 import { REGION_SHADE_ALPHA } from "../../../lib/uplotOverlays";
 import { useApplySession } from "../../../lib/useApplySession";
 import { formatRegionShade } from "../../../store/objectFormat";
@@ -12,7 +13,7 @@ import ColorField from "./ColorField";
 export default function RegionShadeDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const shade = useApp((s) => s.regionShades.find((r) => r.id === id));
   const [fill, setFill] = useState<string | undefined>(shade?.fill);
-  const [opacity, setOpacity] = useState(String(Math.round((shade?.opacity ?? REGION_SHADE_ALPHA) * 100)));
+  const [opacity, setOpacity] = useState(String(Math.round((readShadeOpacity(shade?.opacity) ?? REGION_SHADE_ALPHA) * 100)));
   const touched = useRef(new Set<"fill" | "opacity">());
   const inSession = useApplySession("format region shade");
   if (!shade) return <div className="qzk-ds-meta">This shaded region no longer exists.</div>;
