@@ -105,8 +105,12 @@ export function spatialPanelOpts(
     ...PATH_BUILDER_OPTS,
   }, !!p.inset);
   opts.cursor = boxCursor(opts, ctx.tool, { key: ctx.syncKey }); // a Select rows box belongs to its own panel
+  // uPlot's sync mirrors a zoom of one panel's X and Y scale onto every panel of the group, and (with its scales off) still moves every panel's
+  // crosshair to the same pixel: these are independent panels of other data, so it is off. The panels that share a range (a flush stack, a link)
+  // keep their zoom AND their crosshair in step through `spatialLinkSync`, the one mechanism.
+  opts.cursor = { ...opts.cursor, sync: { ...opts.cursor.sync!, scales: [null, null] as unknown as [string, string], filters: { pub: () => false, sub: () => false } } };
   // the cell finds its plot again for a double-click on a curve (`spatialPanelHit`)
-  opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), (u) => void ((u.root as { qzPlot?: uPlot }).qzPlot = u)] };
+  opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), (u) => void Object.assign(u.root, { qzPlot: u, qzIndex: i })] };
   // Only a panel that actually owns decoded legend content needs the
   // frame-variable bridge. Keeping it conditional leaves every other
   // spatial uPlot's plugin set byte-for-byte unchanged.

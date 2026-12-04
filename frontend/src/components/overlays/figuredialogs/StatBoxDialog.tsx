@@ -1,4 +1,4 @@
-// One box of a statistics box plot (plan item 53): its look, from a double-click on it. Tabs Box, Whiskers, Marks, Points and Spacing, each with
+// One box of a statistics box plot (plan item 53): its look, from a double-click on it. Tabs Box, Whiskers, Marks, Points, Connect, Curve and Spacing, each with
 // "Apply to: this group / all groups" (the gap and the pitch are the plot's, so they ride with "all groups"). The look is saved on
 // `PlotView.statMarks.box.seriesLooks` by the group's NAME (`lib/boxLook`: the key `*` is every group), so a reorder or a hidden level
 // keeps it on its own box; the canvas is `Stage/statBoxLookPaint.ts` and the export `calc/figure_box_look.py`. The pitch is the field an
@@ -15,13 +15,14 @@ import { setStatMarks, setStatPicks } from "../../../store/statLevelOptions";
 import { useApp } from "../../../store/useApp";
 import { Select } from "../../primitives";
 import ApplyButtons from "./ApplyButtons";
+import { ConnectTab, CurveTab } from "./StatBoxConnectTab";
 import { MarksTab } from "./StatBoxMarksTab";
 import { PointsTab } from "./StatBoxPointsTab";
 import { SpacingTab } from "./StatBoxSpacingTab";
 import { BoxTab, WhiskersTab } from "./StatBoxTabs";
 import PopupTabs from "./PopupTabs";
 
-const TABS = ["Box", "Whiskers", "Marks", "Points", "Spacing"] as const;
+const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing"] as const;
 type Tab = (typeof TABS)[number];
 
 /** `look` with `patch` laid over it; a key set to undefined is removed. */
@@ -81,6 +82,13 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
         {tab === "Whiskers" && <WhiskersTab look={look} set={set} base={base} />}
         {tab === "Marks" && <MarksTab look={look} set={set} base={base} outliersDefault={(stored?.points ?? "outliers") === "outliers"} />}
         {tab === "Points" && <PointsTab look={look} set={set} base={base} pointsShown={stored?.points === "all"} jitter={stored?.jitter === false ? 0 : (stored?.jitterWidth ?? 0.7)} />}
+        {tab === "Connect" && (
+          <ConnectTab
+            connect={drafts.all.connect} scopeAll={scope === "all"} hasSubgroups={hasSubgroups} groupColumn={picks.cols?.group != null}
+            setConnect={(c) => setDrafts((d) => ({ ...d, all: merged(d.all, { connect: c }) }))}
+          />
+        )}
+        {tab === "Curve" && <CurveTab look={look} set={set} base={base} />}
         {tab === "Spacing" && (
           <SpacingTab
             look={look} set={set} base={base} gap={drafts.all.gap} hasSubgroups={hasSubgroups} scopeAll={scope === "all"} pitch={pitch} setPitch={setPitch}
