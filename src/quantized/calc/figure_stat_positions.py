@@ -16,16 +16,20 @@ from collections.abc import Sequence
 __all__ = ["positions_or_slots"]
 
 
-def positions_or_slots(x_positions: Sequence[float] | None, n: int) -> list[float]:
+def positions_or_slots(
+    x_positions: Sequence[float] | None, n: int, span: float | None = None,
+) -> list[float]:
     """The x of each of ``n`` slots: ``x_positions`` (finite, strictly increasing, inside the axis
-    ``0.5 .. n + 0.5``) or 1 .. n. Anything else is refused, never drawn somewhere else."""
+    ``0.5 .. 0.5 + span``, ``span`` being ``n`` unless the user set a gap between groups) or 1 .. n.
+    Anything else is refused, never drawn somewhere else."""
     if x_positions is None:
         return [float(i) for i in range(1, n + 1)]
     xs = [float(x) for x in x_positions]
     if len(xs) != n:
         raise ValueError(f"x_positions must have one entry per group ({n}), got {len(xs)}")
-    if not all(math.isfinite(x) and 0.5 <= x <= n + 0.5 for x in xs):
-        raise ValueError("x_positions must lie inside the axis 0.5 .. n + 0.5")
+    top = 0.5 + (n if span is None else float(span))
+    if not math.isfinite(top) or not all(math.isfinite(x) and 0.5 <= x <= top for x in xs):
+        raise ValueError("x_positions must lie inside the axis 0.5 .. 0.5 + span")
     if any(b <= a for a, b in zip(xs, xs[1:], strict=False)):
         raise ValueError("x_positions must be strictly increasing")
     return xs
