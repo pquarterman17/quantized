@@ -26,8 +26,13 @@ export function fontFamily(font: string): string {
 
 type NoteFontLook = Pick<NonNullable<Annotation["look"]>, "family" | "b" | "i">;
 
-/** A family name as a CSS font-family entry: quoted, with the quote and backslash characters taken out. */
-const cssFamily = (name: string): string => `"${name.replace(/["\\]/g, "")}"`;
+/** A chosen family as CSS font-family entries: the name, quoted (quote and backslash characters taken out), and behind it a
+ *  family of the same class, so that a serif or fixed-width font the browser lacks (the export's own "DejaVu Serif") is not
+ *  drawn without serifs. A sans-serif name has none: the plot's own font follows it. */
+export const cssFamily = (name: string): string => {
+  const kind = /mono|courier|consol/i.test(name) ? ", monospace" : /sans/i.test(name) ? "" : /serif|times|georgia|garamond|cambria|palatino|roman|stix/i.test(name) ? ", serif" : "";
+  return `"${name.replace(/["\\]/g, "")}"${kind}`;
+};
 
 /** Per-annotation font override: `size` (px) replaces the base font's
  *  leading `<n>px`, keeping the family — absent/zero and no `look` returns `baseFont`

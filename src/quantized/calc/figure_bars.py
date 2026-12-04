@@ -14,8 +14,18 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_kinds import (
+    SLOT_ATTR,
+    XY_BARS_ATTR,
+    bar_slot,
+    percent_on,
+    percent_shares,
+    side_by_side,
+    side_geometry,
+)
 from quantized.calc.figure_bar_look import apply_look, bar_fraction, read_look
 from quantized.calc.figure_hist import resolve_hist
+from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = ["BAR_FRACTION", "draw_series", "floating_series", "mark_isolated", "stacked_series"]
 
@@ -59,6 +69,8 @@ def stacked_series(
     xv: NDArray[np.float64],
     series: Sequence[tuple[str, Any]],
     series_styles: Sequence[Mapping[str, Any] | None] | None,
+    *,
+    percent_ok: bool = True,
 ) -> tuple[Sequence[tuple[str, Any]], Sequence[Mapping[str, Any] | None] | None]:
     """Resolve ``stack`` (frontend ``lib/uplotStack.ts``): a stacked series sits
     on the running total of the stacked series before it (a missing value adds
@@ -66,10 +78,22 @@ def stacked_series(
     autoscale follow it) and its style gains ``stack_base`` (the total below),
     where a bar starts and a fill-under begins. Without ``stack`` the inputs
     come back untouched. A floating column (:func:`floating_series`) is
-    resolved first."""
+    resolved first. ``stack_percent`` (``figure_bar_kinds``) turns the stack into shares of its
+    sum, 0 to 100 (``stack_true`` keeps the true running total for the total labels);
+    ``percent_ok`` False (a log axis) draws it plain and says so."""
     series_styles = resolve_hist(series, floating_series(series, series_styles))
+    series_styles = side_by_side(series, series_styles)
     if not series_styles or not any(s and s.get("stack") for s in series_styles):
         return series, series_styles
+    shares = None
+    if percent_on(series_styles):
+        if percent_ok:
+            shares = percent_shares(series, series_styles, len(xv))
+        else:
+            note_figure_warning(
+                "A 100 % stack needs a linear axis; this one is drawn as a plain stack "
+                "in true values."
+            )
     total = np.zeros(len(xv))
     out: list[tuple[str, Any]] = []
     styles: list[Mapping[str, Any] | None] = []
@@ -82,8 +106,16 @@ def stacked_series(
         yv = np.asarray(y, dtype=float)
         if yv.shape != total.shape:
             raise ValueError("A stacked series must have one value per X row.")
-        out.append((label, total + yv))  # NaN where this series has no value
-        styles.append({**spec, "stack_base": total.copy()})
+        if shares is not None:
+            whole, valid = shares
+            with np.errstate(divide="ignore", invalid="ignore"):
+                top = np.where(valid, 100.0 * (total + yv) / whole, np.nan)
+                low = np.where(valid, 100.0 * total / whole, np.nan)
+            out.append((label, top))
+            styles.append({**spec, "stack_base": low, "stack_true": total + yv})
+        else:
+            out.append((label, total + yv))  # NaN where this series has no value
+            styles.append({**spec, "stack_base": total.copy()})
         total = total + np.where(np.isfinite(yv), yv, 0.0)
     return out, styles
 
@@ -129,10 +161,18 @@ def draw_series(
         floor = np.zeros(len(xv)) if base is None else np.asarray(base, dtype=float)
         keep = np.isfinite(xv) & np.isfinite(yv) & np.isfinite(floor)
         look = read_look(spec)  # wave 50: fill, pattern, border, bar width (figure_bar_look)
+        slot = bar_slot(xv)
+        side = side_geometry(spec, slot or 1.0)  # side by side: narrower, off the X by its place
+        width, shift = side or (_bar_width(xv, bar_fraction(spec, BAR_FRACTION)), 0.0)
         bars = ax.bar(
-            xv[keep], (yv - floor)[keep], width=_bar_width(xv, bar_fraction(spec, BAR_FRACTION)),
+            xv[keep] + shift, (yv - floor)[keep], width=width,
             label=label, color=kw.get("color"), alpha=None if look else 0.7, bottom=floor[keep],
         )
+        if slot is not None:
+            setattr(bars, SLOT_ATTR, slot)  # figure_bar_kinds.bar_room
+        if not spec.get("float_low") and spec.get("float") is None:  # not a floating column
+            # Zero in an automatic range (figure_autoscale): a stack always, a plain bar if spread.
+            setattr(bars, XY_BARS_ATTR, "stack" if base is not None else "zero")
         if look:
             line_pt = float(kw.get("linewidth", 1.5))
             apply_look(bars.patches, kw.get("color"), look, alpha=0.7, line_pt=line_pt)

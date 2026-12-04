@@ -150,7 +150,7 @@ describe("the Statistics stage and its export carry the page's titles and range"
   it("box with a shown x title", async () => {
     const spec = await exportSpec("strip");
     expect(spec).toMatchObject({ kind: "strip", y_label: "Range", x_label: "Depth" });
-    expect(spec.y_domain).not.toEqual([-0.5, 3.5]); // a strip has no axis-limit option
+    expect(spec.y_domain).toEqual([-0.5, 3.5]); // the page's own Y range reaches a strip through the view's yLim, as it reaches a box (statistics plots obey the page's axis settings)
   });
 });
 

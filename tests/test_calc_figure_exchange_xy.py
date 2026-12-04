@@ -220,10 +220,11 @@ def test_vertical_bars_with_errors_or_a_line_range_over_their_values_only(
 ) -> None:
     """Regression (main's limits): the bar baseline (0) and widths must not enter the
     autoscale -- the screen ranges to the series values and error ends, and the category
-    axis to the data (1..5)."""
+    axis to the data (1..5) plus half a slot each side."""
     ax = _vertical_bars(extra)
     assert ax.get_ylim() == pytest.approx(expect, abs=1.5)
-    assert ax.get_xlim() == pytest.approx((1.0, 5.0))
+    # Half a slot of room before the first bar and after the last (wave 52): the whole bars show.
+    assert ax.get_xlim() == pytest.approx((0.5, 5.5))
 
 
 def test_exchange_with_axis_breaks_fails_closed() -> None:

@@ -8,7 +8,7 @@
 
 import type uPlot from "uplot";
 
-import { cleanLines, lineShown, withoutOpposite, type AxisLines, type TickDir, type TickLook } from "./axisLines";
+import { cleanLines, lineShown, withoutOpposite, type AxisLines, type SpecialTick, type TickDir, type TickLook } from "./axisLines";
 import { growSize, ptToPx } from "./axisStyleExtras";
 
 /** What one kind of tick draws: css px outward and inward of the axis line, and its width. */
@@ -27,6 +27,7 @@ export interface LinesPlan {
   lineWidth: number;
   color: string | null;
   major: TickExtent;
+  majorDir: TickDir;
   minor: TickExtent;
   opposite: { line: boolean; ticks: boolean; labels: boolean } | null;
 }
@@ -45,18 +46,22 @@ export function tickExtent(look: TickLook | undefined, dir: TickDir, kind: "majo
 }
 
 /** The plan of an axis' `lines` (`legacyDir` = `AxisFormat.ticks`), or null when it has none worth drawing. */
-export function linesPlan(raw: unknown, legacyDir: TickDir | undefined, allowOpposite: boolean): LinesPlan | null {
+export function linesPlan(raw: unknown, legacyDir: TickDir | undefined, allowOpposite: boolean, frame = false): LinesPlan | null {
   const clean: AxisLines | undefined = cleanLines(raw);
   const l = allowOpposite ? clean : withoutOpposite(clean);
-  if (!l) return null;
+  // Tick labels alone (`axisLabelsDraw`) leave the line and the ticks to uPlot.
+  if (!l || !(l.line || l.major || l.minor || l.opposite || l.special)) return null;
   const dir = l.major?.dir ?? legacyDir ?? "out";
+  // With the axis box on, the box's line of this axis takes a styled axis line (a width or a colour) as well.
+  const boxLine = frame && allowOpposite && (l.line?.width !== undefined || l.line?.color !== undefined);
   return {
     show: lineShown(l.line),
     lineWidth: ptToPx(l.line?.width ?? 0.75),
     color: l.line?.color ?? null,
     major: tickExtent(l.major, dir, "major"),
+    majorDir: dir,
     minor: tickExtent(l.minor, l.minor?.dir ?? dir, "minor"),
-    opposite: l.opposite ? { line: !!l.opposite.line, ticks: !!l.opposite.ticks, labels: !!l.opposite.labels } : null,
+    opposite: boxLine || l.opposite ? { line: l.opposite?.line ?? boxLine, ticks: !!l.opposite?.ticks, labels: !!l.opposite?.labels } : null,
   };
 }
 
@@ -71,7 +76,7 @@ export function applyLinesToAxis(axis: uPlot.Axis, plan: LinesPlan): void {
 
 /** The axis on the opposite side that carries the tick LABELS (top of X, right of Y): it follows the primary axis'
  *  ticks and text exactly. Its ticks and line are drawn by `drawLines`. Null when it needs no band of its own. */
-export function oppositeAxis(primary: uPlot.Axis, idx: number, plan: LinesPlan): uPlot.Axis | null {
+export function oppositeAxis(primary: uPlot.Axis, idx: number, plan: LinesPlan, blank = false): uPlot.Axis | null {
   const o = plan.opposite;
   if (!o || !(o.labels || (o.ticks && plan.major.out > 0))) return null;
   const px = o.labels ? null : Math.ceil(plan.major.out) + 2;
@@ -92,7 +97,8 @@ export function oppositeAxis(primary: uPlot.Axis, idx: number, plan: LinesPlan):
     ticks: { show: false },
     border: { show: false },
     splits: (u) => mirror(u)._splits ?? [],
-    values: o.labels ? (u) => mirror(u)._values ?? [] : (_u, splits) => splits.map(() => ""),
+    // `blank`: the primary's labels are drawn by `axisLabelsDraw`, on both sides.
+    values: o.labels && !blank ? (u) => mirror(u)._values ?? [] : (_u, splits) => splits.map(() => ""),
   };
 }
 
@@ -117,6 +123,8 @@ export interface LinesEdge {
   edge: number;
   majors: readonly number[];
   minors: readonly number[];
+  /** Typed ticks with a colour or a length of their own (`lines.special`). */
+  special?: readonly SpecialTick[];
 }
 
 function stroke(u: uPlot, color: string, widthPx: number): void {
@@ -140,17 +148,20 @@ function line(u: uPlot, horizontal: boolean, edge: number): void {
   ctx.stroke();
 }
 
-function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent, edge: number, inward: number, color: string): void {
+function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent, edge: number, inward: number, color: string, own?: (v: number) => { t: TickExtent; color: string } | null): void {
   if (!t.on) return;
   const pr = devicePixelRatio || 1;
   const { left, top, width, height } = u.bbox;
   const [lo, hi] = e.horizontal ? [left, left + width] : [top, top + height];
   stroke(u, color, t.width);
   for (const v of values) {
+    const o = own?.(v);
+    if (o) stroke(u, o.color, o.t.width);
     const p = u.valToPos(v, e.key, true);
     if (!Number.isFinite(p) || p < lo - 1 || p > hi + 1) continue; // minors run past the ends of the majors
-    const a = edge - inward * t.out * pr;
-    const b = edge + inward * t.inn * pr;
+    const tk = o?.t ?? t;
+    const a = edge - inward * tk.out * pr;
+    const b = edge + inward * tk.inn * pr;
     u.ctx.beginPath();
     if (e.horizontal) {
       u.ctx.moveTo(p, a);
@@ -160,6 +171,7 @@ function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent,
       u.ctx.lineTo(b, p);
     }
     u.ctx.stroke();
+    if (o) stroke(u, color, t.width);
   }
 }
 
@@ -170,7 +182,13 @@ export function drawLines(u: uPlot, plan: LinesPlan, ink: string, e: LinesEdge):
     stroke(u, color, plan.lineWidth);
     line(u, e.horizontal, e.edge);
   }
-  ticks(u, e, e.majors, plan.major, e.edge, e.inward, color);
+  const own = (v: number): { t: TickExtent; color: string } | null => {
+    const sp = e.special?.find((s) => (s.color || s.length !== undefined) && Math.abs(s.at - v) <= 1e-9 * Math.max(1, Math.abs(v)));
+    if (!sp) return null;
+    const t = sp.length === undefined ? plan.major : { ...tickExtent({ length: sp.length }, plan.majorDir, "major"), width: plan.major.width };
+    return { t, color: sp.color ?? color };
+  };
+  ticks(u, e, e.majors, plan.major, e.edge, e.inward, color, own);
   ticks(u, e, e.minors, plan.minor, e.edge, e.inward, color);
   const o = plan.opposite;
   if (!o) return;
@@ -182,7 +200,7 @@ export function drawLines(u: uPlot, plan: LinesPlan, ink: string, e: LinesEdge):
     line(u, e.horizontal, opposite);
   }
   if (o.ticks) {
-    ticks(u, e, e.majors, plan.major, opposite, -e.inward, color);
+    ticks(u, e, e.majors, plan.major, opposite, -e.inward, color, own);
     ticks(u, e, e.minors, plan.minor, opposite, -e.inward, color);
   }
 }

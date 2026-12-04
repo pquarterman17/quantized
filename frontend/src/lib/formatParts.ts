@@ -93,7 +93,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   seriesLabels: "never",
   // What is plotted, and from where: data, never pasted.
   xKey: "never", yKeys: "never", groupKey: "never", facetKey: "never", errKeys: "never", seriesOrder: "never",
-  hiddenChannels: "never", rowRange: "never", panelRowRanges: "never", pointLabels: "never", overlays: "never",
+  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", pie: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
@@ -128,6 +128,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   rugLength: "curveOptions", rugOpacity: "curveOptions", rowStates: "curveOptions",
   fillColor: "curveOptions", fillAlpha: "curveOptions", fillPattern: "curveOptions", patternColor: "curveOptions", patternWidth: "curveOptions",
   patternGap: "curveOptions", edgeColor: "curveOptions", edgeWidth: "curveOptions", barWidth: "curveOptions",
+  fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 

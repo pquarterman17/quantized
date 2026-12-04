@@ -4,6 +4,7 @@
 import { withValidLayers } from "./graphLayersSanitize";
 import type { OriginFigureEntry } from "./originFigures";
 import type { PlotWindow } from "./plotview";
+import { parkOldStatWindows } from "./statAxesFile";
 import { sanitizeDocumentBackedPlotWindows } from "./windowDocumentPersistence";
 import { parseWindowPages, type WindowPageRefs } from "./workspaceWindowPages";
 
@@ -19,7 +20,7 @@ export function parseWorkspaceWindows(
   viewport?: { width: number; height: number },
 ): { plotWindows: PlotWindow[]; focusedWindowId: string | null; windowPages: WindowPageRefs | undefined } {
   const parsedWindows = sanitizeDocumentBackedPlotWindows(o.plotWindows, dsIds, warnings, viewport);
-  const plotWindows = parsedWindows.map(withValidLayers);
+  const plotWindows = parkOldStatWindows(parsedWindows.map(withValidLayers)); // an older file's statistics window parks its X-Y range and titles (lib/statAxesFile)
   for (const [i, w] of plotWindows.entries()) {
     if (parsedWindows[i].view.exchangeXY && !w.view.exchangeXY) warnings.push(noExchange(`graph "${w.title || `Graph ${i + 1}`}"`));
   }

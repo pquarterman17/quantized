@@ -1218,6 +1218,16 @@
       "AxisLinesSpec": {
         "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
         "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLabelsSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "line": {
             "anyOf": [
               {
@@ -1257,6 +1267,21 @@
                 "type": "null"
               }
             ]
+          },
+          "special": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SpecialTickSpec"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Special"
           }
         },
         "title": "AxisLinesSpec",
@@ -3177,6 +3202,17 @@
             "default": false,
             "title": "Stacked",
             "type": "boolean"
+          },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
           },
           "style": {
             "default": "default",
@@ -9839,7 +9875,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
+            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
             "title": "Series Styles"
           },
           "style": {
@@ -20297,6 +20333,11 @@
       },
       "PieFigureRequest": {
         "properties": {
+          "clockwise": {
+            "default": true,
+            "title": "Clockwise",
+            "type": "boolean"
+          },
           "colors": {
             "anyOf": [
               {
@@ -20323,6 +20364,50 @@
             ],
             "title": "Dpi"
           },
+          "edge_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Colors"
+          },
+          "edge_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Widths"
+          },
           "filename": {
             "default": "pie",
             "title": "Filename",
@@ -20340,6 +20425,34 @@
             "title": "Hole",
             "type": "number"
           },
+          "label_parts": {
+            "default": [
+              "percent"
+            ],
+            "items": {
+              "enum": [
+                "name",
+                "value",
+                "percent"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Label Parts",
+            "type": "array"
+          },
+          "label_place": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off",
+              "slice",
+              "beside"
+            ],
+            "title": "Label Place",
+            "type": "string"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -20347,6 +20460,40 @@
             "maxItems": 2000,
             "title": "Labels",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "min_percent": {
+            "default": 3.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Percent",
+            "type": "number"
+          },
+          "percent_decimals": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Percent Decimals",
+            "type": "integer"
+          },
+          "pull": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull"
           },
           "rings": {
             "items": {
@@ -20360,6 +20507,20 @@
             "title": "Rings",
             "type": "array"
           },
+          "size": {
+            "default": 1.0,
+            "maximum": 1.0,
+            "minimum": 0.2,
+            "title": "Size",
+            "type": "number"
+          },
+          "start_angle": {
+            "default": 90.0,
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Start Angle",
+            "type": "number"
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -20369,6 +20530,19 @@
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "value_decimals": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Decimals"
           }
         },
         "required": [
@@ -26320,6 +26494,107 @@
         "title": "SourceStatResponse",
         "type": "object"
       },
+      "SpecialGridSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "SpecialGridSpec",
+        "type": "object"
+      },
+      "SpecialTickSpec": {
+        "description": "One typed tick with a look of its own (``calc.axis_lines``), found by its position.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecialGridSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SpecialTickSpec",
+        "type": "object"
+      },
       "SpectraPcaRequest": {
         "properties": {
           "center": {
@@ -27374,6 +27649,56 @@
         "title": "StandardCurveRequest",
         "type": "object"
       },
+      "StatAxes": {
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "const": false,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "tickPx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickpx"
+          },
+          "titlePx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titlepx"
+          },
+          "x": {
+            "$ref": "#/components/schemas/_Side"
+          },
+          "y": {
+            "$ref": "#/components/schemas/_Side"
+          }
+        },
+        "title": "StatAxes",
+        "type": "object"
+      },
       "StatInset": {
         "properties": {
           "at": {
@@ -28203,6 +28528,17 @@
             "default": false,
             "title": "Show Points",
             "type": "boolean"
+          },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
           },
           "style": {
             "default": "default",
@@ -30312,6 +30648,58 @@
         "title": "TickFormatSpec",
         "type": "object"
       },
+      "TickLabelsSpec": {
+        "properties": {
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          }
+        },
+        "title": "TickLabelsSpec",
+        "type": "object"
+      },
       "TickLookSpec": {
         "description": "One kind of tick (``calc.axis_lines``): direction, length and width in points.",
         "properties": {
@@ -31904,6 +32292,91 @@
         "title": "YoudenRequest",
         "type": "object"
       },
+      "_Fmt": {
+        "properties": {
+          "digits": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Digits",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "fixed",
+              "sci",
+              "eng",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Prefix",
+            "type": "string"
+          },
+          "suffix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "title": "_Fmt",
+        "type": "object"
+      },
+      "_Grid": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "major": {
+            "default": false,
+            "title": "Major",
+            "type": "boolean"
+          },
+          "minor": {
+            "default": false,
+            "title": "Minor",
+            "type": "boolean"
+          }
+        },
+        "title": "_Grid",
+        "type": "object"
+      },
       "_Segment": {
         "additionalProperties": false,
         "properties": {
@@ -31937,6 +32410,103 @@
           "cluster"
         ],
         "title": "_Segment",
+        "type": "object"
+      },
+      "_Side": {
+        "properties": {
+          "fmt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Fmt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Grid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lim": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lim"
+          },
+          "minor": {
+            "default": 0,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Minor",
+            "type": "integer"
+          },
+          "reversed": {
+            "default": false,
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "titleStyle": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Titlestyle",
+            "type": "string"
+          }
+        },
+        "title": "_Side",
         "type": "object"
       },
       "quantized__routes__diffusion__DiffusionLengthRequest": {
@@ -35615,7 +36185,7 @@
     },
     "/api/export/pie-figure": {
       "post": {
-        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's preview and export, and an Origin pie / doughnut layer's\npublication path (``calc.figure_pie``).",
+        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's export, and an Origin pie / doughnut layer's publication path\n(``calc.figure_pie``).",
         "operationId": "export_pie_figure_api_export_pie_figure_post",
         "requestBody": {
           "content": {
@@ -35648,6 +36218,50 @@
           }
         },
         "summary": "Export Pie Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/pie-figure-map": {
+      "post": {
+        "description": "The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each\nwedge's place in it (``ring``, ``index``, centre, radii in pixels, angles\nin degrees), from the same draw. ``fmt`` is ignored (always PNG).",
+        "operationId": "export_pie_figure_map_api_export_pie_figure_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Pie Figure Map Api Export Pie Figure Map Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Pie Figure Map",
         "tags": [
           "export"
         ]

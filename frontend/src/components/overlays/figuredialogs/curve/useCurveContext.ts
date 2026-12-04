@@ -22,6 +22,8 @@ export interface CurveContext {
   drawnColor?: string;
   /** The plotted channel drawn just before this one (a floating bar's low end). */
   above?: number;
+  /** The plotted channel drawn just after this one (the next curve a fill can run down to). */
+  next?: number;
 }
 
 export function useCurveContext(channel: number): CurveContext {
@@ -45,5 +47,6 @@ export function useCurveContext(channel: number): CurveContext {
     cycle: { on, channels: cycleChannels },
     drawnColor: ramped[channel]?.color,
     above: cycleChannels[cycleChannels.indexOf(channel) - 1],
+    next: channels[channels.indexOf(channel) + 1],
   };
 }

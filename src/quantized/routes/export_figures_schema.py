@@ -79,7 +79,9 @@ SERIES_STYLES_DOC = (
     "`line_front` (true: the line over its symbols), for a plain line only "
     "(`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / "
     "`pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a "
-    "bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). "
+    "bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); "
+    "`fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a "
+    "100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). "
     "An entry is a loose dict (never a strict "
     "pydantic sub-model): a bad or unrecognized value in ANY key degrades "
     "gracefully -- dropped, or rendered with matplotlib's default -- rather "
@@ -297,6 +299,28 @@ class OppositeSpec(BaseModel):
     labels: bool | None = None
 
 
+class TickLabelsSpec(BaseModel):
+    show: bool | None = None
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    family: str | None = Field(default=None, max_length=64)
+    bold: bool | None = None
+
+
+class SpecialGridSpec(BaseModel):
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    width: float | None = Field(default=None, gt=0, le=8)
+    dash: GridDash | None = None
+
+
+class SpecialTickSpec(BaseModel):
+    """One typed tick with a look of its own (``calc.axis_lines``), found by its position."""
+
+    at: float = Field(allow_inf_nan=False)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    length: float | None = Field(default=None, ge=0, le=24)
+    grid: SpecialGridSpec | None = None
+
+
 class AxisLinesSpec(BaseModel):
     """The Axis popup's "Line & ticks" fields (``calc.axis_lines``)."""
 
@@ -304,6 +328,8 @@ class AxisLinesSpec(BaseModel):
     major: TickLookSpec | None = None
     minor: TickLookSpec | None = None
     opposite: OppositeSpec | None = None
+    labels: TickLabelsSpec | None = None
+    special: list[SpecialTickSpec] | None = Field(default=None, max_length=50)
 
 
 class AxisGridSpec(BaseModel):

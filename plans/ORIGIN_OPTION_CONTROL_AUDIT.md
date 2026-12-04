@@ -16,10 +16,10 @@ their own data with a control in quantized.
 
 | Verdict | Meaning | Rows |
 |---|---|---|
-| Have | A control with the same reach | 109 |
-| Partial | A control with a smaller range, or in only some places | 101 |
-| Import only | An imported page draws it; no control sets it | 20 |
-| Missing | No control and, in most cases, no drawing | 74 |
+| Have | A control with the same reach | 159 |
+| Partial | A control with a smaller range, or in only some places | 77 |
+| Import only | An imported page draws it; no control sets it | 13 |
+| Missing | No control and, in most cases, no drawing | 55 |
 | Unsure | Origin has to be asked first | 2 |
 | Not applicable | Nothing a user would set | 5 |
 | **All** | | **311** |
@@ -39,20 +39,20 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 ## Curves on an X-Y plot
 
-28 have, 23 partial, 3 import only, 11 missing.
+38 have, 19 partial, 3 import only, 5 missing.
 
 ### Line
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
 | C2 | Line > Color list / increment by curve | Partial | 55 | located (F-545: group record not decoded; tree `LineColorList`, `Increment/*`) | Plot > "Color gradient..." (`commands/plotStyleCommands.ts:24`, also graph right-click `plotMenu.ts:373`) -> `ColorGradientDialog.tsx` | Spreads ONE of 6 maps (viridis, plasma, magma, cividis, coolwarm, turbo) over the N curves, optional reverse / order by number in legend. No user colour list, no Origin palettes, no "by first".; Default colours are the fixed 8 `--series-n` tokens. |
-| C4 | Line > Style (dash) | Partial | 55 | yes (`lineStyle`; F-430) | PD > Line > "Line style" segmented, `LineTab.tsx:89` | solid, dashed, dotted. Origin: 7 dash kinds + custom list (101).; F-430/F-435: dash-dot kinds are drawn dashed, 101 solid. |
+| C4 | Line > Style (dash) | Have | 55 | yes (`lineStyle`; F-430) | PD > Line > "Dash" (2026-12-04, #1468): Origin's seven kinds and a custom list of lengths; on screen, in the legend and in the export | closed |
 | C5 | Group increment: dash list, symbol list (stepped by curve) | Partial | 55 | located (F-545; tree `LineStyleList`, `ShapeList`, `CustomLineStyleList`) | Preferences > Plot > "Vary dash and marker" + "Subgroup size", `components/overlays/PlotStylePrefRows.tsx:47,51` | One fixed cycle: dash `solid, dashed, dotted`, 8 marker shapes (`lib/seriesStyleCycle.ts:86,100`). No user-defined list, no "increment by first".; Switch is a preference, not on the curve or the graph. |
-| C6 | Line > Connect: Spline | Partial | 55 | yes (`connect:"spline"`, F-451) | PD > Marks > "Connect", `SeriesMarkMapControls.tsx:144`; preset "Spline + symbol" `lib/plotTypePresets.ts:37,154` | Natural cubic only, X strictly ascending, <= 20,000 pts. Origin also has B-spline, Bezier, monotone (F-451 not mapped).; The control sits on the Marks tab, not the Line tab. |
-| C7 | Line > Connect: Step (pre / mid / post) | Partial | 55 | yes (`plotType` step, step_pre, step_mid) | (a) Figure Builder > Series > "mode: Step" + "step align" `workshops/figurebuilder/SeriesPropertiesPanel.tsx:93,105`; (b) Plot > Plot type... preset "Step line" `plotTypePresets.ts:35,152` (post only, all curves); (c) Graph Builder step mark `workshops/graphbuilder/GraphBuilderPanel.tsx:162` | pre / mid / post all exist.; Not in Plot Details: a user who double-clicks a curve cannot set step or its alignment. |
-| C9 | Line > Connect: segments (2-pt, 3-pt, "connect by subset") | Missing | 55 | located (F-046: values 2/3 not read; tree `Line/ConnectBySubset`) | none | Search: `segment`, `ConnectBySubset`, `connect`, `subset` over components, store, lib, commands: only spline notes and unrelated hits. |
-| C12 | Line > Double (compound) line | Partial | 55 | located (tree `LineCompoundStyleList`) | PD > Line > "double", `SeriesLineStyleControls.tsx:53` | Two parallel strokes, one separation in pt. Origin has several compound kinds (thick-thin etc.).; Not read from Origin. |
-| C13 | Line > Transparency | Missing | 55 | located (tree `LineTransparency`: 25, 65, 70 percent used) | none | Search: `lineAlpha`, `line opacity`, `line transparency`, `strokeAlpha`, `Transparency` over components, store, lib, commands: nothing for lines (only symbol fill opacity). |
+| C6 | Line > Connect: Spline | Have | 55 | yes (`connect:"spline"`, F-451) | PD > Line > "Connect" (2026-12-04, #1468): straight, spline, monotone, B-spline | closed |
+| C7 | Line > Connect: Step (pre / mid / post) | Have | 55 | yes (`plotType` step, step_pre, step_mid) | PD > Line > "Connect" (2026-12-04, #1468): step before, middle, after | closed |
+| C9 | Line > Connect: segments (2-pt, 3-pt, "connect by subset") | Have | 55 | located (F-046: values 2/3 not read; tree `Line/ConnectBySubset`) | PD > Line > "Connect" (2026-12-04, #1468): 2-point and 3-point segments | closed |
+| C12 | Line > Double (compound) line | Have | 55 | located (tree `LineCompoundStyleList`) | PD > Line > "Double line" (2026-12-04, #1468): thin-thin, thick-thin, thin-thick, with the separation | closed |
+| C13 | Line > Transparency | Have | 55 | located (tree `LineTransparency`: 25, 65, 70 percent used) | PD > Line > "Transparency" (2026-12-04, #1468); symbols, fills and error bars keep their own | closed |
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|
@@ -88,9 +88,9 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
 | C27 | Fill area under the curve | Partial | 55 | yes (`plotType` area) | PD > Fill and bars > "Fill" = Under (to zero), `SeriesFillColorControls.tsx:225-244` | Baseline is always y = 0. Origin can fill to the axis bottom, to a value, or to the next curve. |
-| C29 | Fill colour | Missing | 55 | located (tree `FillColorList`, `Global/PatternColor`) | none | Always the curve's own colour at a fixed translucency (`seriesStyleTypes.ts` doc of `fill`).; Search: `fillColor`, `fill colour`, `fillAlpha`, `fillOpacity` over components, store, lib: only symbol fill (`lib/symbolDetails.ts`). An imported Origin fill colour is lost. |
-| C30 | Fill transparency and pattern | Missing | 55 | located (tree `PatternTransparency`, `FillStyle`, `PatternStyleList`) | none | Search: `pattern`, `hatch`, `fillPattern`, `PatternTransparency`: nothing for series. |
-| C31 | Fill border (line round the area / bar) | Missing | 55 | located (tree `BorderColor`, `BorderWidth`, `BorderStyle`) | none | Same search. Bars: see "being built" row below. |
+| C29 | Fill colour | Have | 55 | located (tree `FillColorList`, `Global/PatternColor`) | PD > Fill and bars > "Fill colour" (2026-12-04, #1470); an imported page's is read | closed |
+| C30 | Fill transparency and pattern | Have | 55 | located (tree `PatternTransparency`, `FillStyle`, `PatternStyleList`) | PD > Fill and bars > opacity, pattern with colour, width and spacing (2026-12-04, #1470) | closed |
+| C31 | Fill border (line round the area / bar) | Have | 55 | located (tree `BorderColor`, `BorderWidth`, `BorderStyle`) | PD > Fill and bars > border colour and width, bars only (2026-12-04, #1470); an area's outline is its line | closed |
 | C32 | Stacked area | Partial | 55 | yes (`plotType` stacked_area) | Plot > Plot type... "Stacked Area" tile (`plotCommands.ts:378`, `lib/plotTypes.ts:54,169`) | Sets `stack` on every plotted curve. No per-curve stack switch, no percent stacked area. |
 
 | ID | Option | Verdict | Control |
@@ -103,7 +103,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 |---|---|---|---|---|---|---|
 | C34 | Grouped (side by side per X) | Partial | 55 | yes (`bar_layout` grouped) | Stat Stage: Plot > Plot type... "Column / Bar" (categorical bars of the X column's levels). On the X-Y stage nothing offsets several bar curves. | X-Y bar curves are drawn on top of each other at the same X: `lib/uplotBars.ts:28-47` has one width and no offset. |
 | C36 | 100 % stacked | Partial | 55 | yes (`bar_layout` percent) | Plot type... preset "100% stacked column" `plotTypePresets.ts:39,85` | Categorical Stat bars only. X-Y stacked bars and areas have no percent mode. |
-| C38 | Bar fill colour, border colour and width, pattern, bar width | Missing | 55 | located (tree `BorderColor`, `FillStyle`, ...) | none today (series colour fills; width fixed at 0.6 of the smallest X gap, `uplotBars.ts:14`; no border) | **being built** (lane `bar-looks`); verdict as of this tree. |
+| C38 | Bar fill colour, border colour and width, pattern, bar width | Have | 55 | located (tree `BorderColor`, `FillStyle`, ...) | PD > Fill and bars (2026-12-04, #1470): fill, opacity, pattern, border, bar width | closed |
 | C39 | Gap between bars / overlap | Missing | 55 | no | none | Origin: gap and overlap in percent. App: fixed 0.6.; Search: `barGap`, `barWidth`, `gapWidth`, `overlap`, `dodge` over components, lib, `src/quantized/calc`. Part of the `bar-looks` area ("width"), UNSURE whether that lane includes gap and overlap. |
 | C40 | Labels on bars (value on top) | Partial | 55 | no | Right panel > "Point labels" > "Label column", `Inspector/PointLabelsCard.tsx:42` | A label column is printed at points; no "show the Y value" choice.; UNSURE: whether the label layout places text at the top of a bar series (not traced). |
 
@@ -160,7 +160,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 ## Axes, titles, legend, notes, shapes and the page
 
-35 have, 34 partial, 6 import only, 20 missing, 1 not applicable.
+52 have, 23 partial, 5 import only, 15 missing, 1 not applicable.
 
 ### Axes
 
@@ -169,13 +169,13 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | P4 | Scale type Probability | Partial | 54 | no (oracle `y_type` 3 on 158 layers, not read; I did not verify that 3 is Probability) | Type "Probability (0–1)" / "Probability (%)", `AxisDialog.tsx:40-41` | normal-quantile axis, fraction or percent; Origin's separate "Probit" scale (probit units) has no entry. Linear-based only: `fmt.prob` requires a linear axis (`lib/axisScales.ts`). |
 | P5 | Scale type Probit, Logit, Offset reciprocal | Missing | 54 | no | none | Search: `logit`, `offset reciprocal`, `offsetReciprocal` over `components`, `lib`, `store`, `commands`: 0 hits. |
 | P6 | Scale type Discrete / category axis | Partial | 54 | partly (text X column -> `metadata.x_category_labels`, F-076) | none to choose; automatic when the X column is text (`lib/categoricalTickFormatter` in `lib/categoricalTicks.ts`, `PlotPayload.xCategories`) | X only, text columns; No Type entry "Category", no category Y axis. |
-| P12 | Tick direction in / out / both / none | Partial | 54 | no (F-473) | Axis popup > Direction `AxisDialog.tsx:205` (Out, In, In & out); Preferences > Plot default direction (`lib/plotStylePrefs.ts`) | no "None"; major and minor share it; Figure Builder offers only in / out (`components/workshops/figurebuilder/PropertyPanels.tsx` "tick direction"). Search `ticks: "none"`, "no ticks": none. |
-| P13 | Tick length and width | Partial | 54 | no (F-473) | Figure Builder > Axes & ticks > "tick length" (`PropertyPanels.tsx`, `FigureOverrides.ticks.len`) | length only, export only; Live plot: no control. Width: none. Search `tickLen`, `tick width`, `tickWidth`: only that panel. |
-| P14 | Axis line width and colour (also frame) | Missing | 54 | no (F-473) | none | Search: `axisLineWidth`, `axis line`, `axisColor`, `axis colour`, `frameWidth` over `components`, `lib`, `store`, `commands`: only comments and the 3-D map renderer. Ink colour is the theme's. |
-| P15 | Opposite axis shown (top / right line, ticks, labels) | Partial | 54 | no | "Axis box (frame)" tick box, `components/Inspector/AxesCard.tsx:72` (all four sides together); Figure Builder "top spine" / "right spine" (`PropertyPanels.tsx`, `FigureOverrides.spines`) | frame on/off; spines export only; Opposite axis ticks and labels cannot be turned on separately from the frame. |
+| P12 | Tick direction in / out / both / none | Have | 54 | no (F-473) | Axis popup > Line & ticks > major and minor direction, with None (2026-12-04, #1473) | closed |
+| P13 | Tick length and width | Have | 54 | no (F-473) | Axis popup > Line & ticks > length and width, major and minor (2026-12-04, #1473) | closed |
+| P14 | Axis line width and colour (also frame) | Have | 54 | no (F-473) | Axis popup > Line & ticks > axis line: show, width, colour (2026-12-04, #1473) | closed |
+| P15 | Opposite axis shown (top / right line, ticks, labels) | Have | 54 | no | Axis popup > Line & ticks > the opposite side's line, ticks and labels, each on its own (2026-12-04, #1473) | closed |
 | P16 | Axis breaks | Partial | 54 | no (ledger has no row) | Y / Y2: Axis popup > Break from / to `AxisDialog.tsx:197-198` (one stretch edited); X: menu Plot > Layout > "Break x-axis at gaps…" (`commands/plotCommands.ts:257`) as side-by-side panels; Figure Builder x-axis breaks | up to `MAX_AXIS_BREAKS = 4` (`lib/axisFormat.ts:123`), dialog edits the first; no gap size, no scale change after the break; X break is panels, not one axis. |
-| P18 | Grid colour and dash | Partial | 54 | no | Axis popup > Grid color, Grid dash `AxisDialog.tsx:235-236` | one colour and one dash (solid / dash / dot) for major AND minor; Origin keeps major and minor separate. |
-| P19 | Grid width | Missing | 54 | no | none | `lib/axisStyleExtras.ts:66` fixes `width: 1`. Search `gridWidth`: 0 hits. |
+| P18 | Grid colour and dash | Have | 54 | no | Axis popup > Scale and Line & ticks (2026-12-04, #1473): major and minor grid, each with colour and dash | closed |
+| P19 | Grid width | Have | 54 | no | Axis popup > Line & ticks > grid width, major and minor (2026-12-04, #1473) | closed |
 | P21 | Tick labels on / off | Missing | 54 | no | none | Search `showTickLabels`, `hideTickLabels`, `tick labels off`, `labels: false`: 0 hits. A blank typed label keeps the number. |
 | P22 | Tick label font and size | Partial | 54 | no | Axis popup > Label size (pt) `AxisDialog.tsx:226`; Figure Builder "tick label size" and global "font name" (`figurebuilder/TypographyPanel.tsx`) | size per axis; family one for the whole figure, export only |
 | P23 | Tick label colour | Missing | 54 | no | none | Search `tickColor`, `labelColor`, `tick label colo`: 0 hits. |
@@ -254,10 +254,10 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| P62 | Note text colour | Import only | 56 | yes (`color`) | none (`Annotation.look.color` is set only by the Origin apply) | Search `annotation.*color`, `updateAnnotation(... color` over components: 0. |
-| P63 | Note font name, bold, italic | Missing | 56 | no | none (bold / italic only through `$\mathbf{}$` markup) | - |
-| P64 | Note rotation | Missing | 56 | no (oracle `rotate` read; rotated notes are skipped, F-339) | none | Search `rotat` in `lib/plotDecorTypes.ts`, `uplotOverlays.ts`, objectMenus: 0. |
-| P65 | Note background and frame | Partial | 56 | no | right-click > Frame > None / Subtle / Solid + Opacity 25-100 % (`objectMenus.tsx:66-90`); Figure Builder `AnnotationEditor.tsx` (frame fill, stroke, opacity, padding) | live: 3 presets, fixed surface colour; builder: free colours |
+| P62 | Note text colour | Have | 56 | yes (`color`) | Note popup (double-click) > Text > colour (2026-12-04, #1474) | closed |
+| P63 | Note font name, bold, italic | Have | 56 | no | Note popup > Text > font, bold, italic (2026-12-04, #1474) | closed |
+| P64 | Note rotation | Have | 56 | no (oracle `rotate` read; rotated notes are skipped, F-339) | Note popup > Text > rotation in degrees (2026-12-04, #1474) | closed |
+| P65 | Note background and frame | Have | 56 | no | Note popup > Frame (2026-12-04, #1474): line or line and fill, colours, width, padding, opacity | closed |
 | P67 | Label outside the frame, "(a)" | Partial | 56 | yes (`page_notes`, F-366) | single plot: a page-pinned text note dragged to the margin. Figure page: Panel labels format and position (`components/workshops/figurepage/FigurePageView.tsx:230-243`: "(a)", "a)", "a.", "(A)", "A)", "A.", none; nw / ne / outside) and per-panel text `:282`. Spatial imported page: move, edit, delete only (`components/Stage/PageTextLayer.tsx`) | Spatial page: no way to ADD a page label (`lib/pageLabelEdit.ts` has edit and delete only). UNSURE whether a page-pinned note can be dragged outside the plot frame on a single plot. |
 
 | ID | Option | Verdict | Control |
@@ -270,15 +270,15 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| P69 | Arrow: one or two heads, head size | Missing | 56 | partly (`drawn_shapes` arrow: head at end only; double head refused `double_head`; `data_marks.head` read, "not drawn yet") | none: one fixed head, `8 + 2 × width` px (`lib/uplotShapes.ts:111`, `lib/arrowhead.ts`) | Search `doubleHead`, `headSize`, `arrowhead`, `head_length`: only the one drawing routine. |
-| P70 | Stroke colour | Partial | 56 | yes (`stroke`) | right-click shape > Stroke swatches (10 series colours + ink) `objectMenus.tsx:145-165`; Figure Builder `ShapePropertiesPanel.tsx` colour field (free colour) | live: palette only |
-| P71 | Stroke width | Partial | 56 | yes (`width`) | right-click > Width 1 / 2 / 3 pt (`objectMenus.tsx:164`); Figure Builder numeric | live: three values |
-| P72 | Stroke dash | Partial | 56 | yes (`dash`, boolean) | right-click > "Dashed" toggle (`annotationShapeActions.ts:286`) | solid or one dash; Origin has seven dashes (F-430 for curves). |
-| P73 | Fill colour | Partial | 56 | yes (`fill`) | right-click > Fill swatches (rect, ellipse only) `objectMenus.tsx:152`; Figure Builder | live: palette |
-| P74 | Opacity | Partial | 56 | yes (`opacity`) | right-click > Opacity 25 / 50 / 75 / 100 % (`objectMenus.tsx:156`); Figure Builder numeric 0-1 | live: four steps |
+| P69 | Arrow: one or two heads, head size | Have | 56 | partly (`drawn_shapes` arrow: head at end only; double head refused `double_head`; `data_marks.head` read, "not drawn yet") | Shape popup > Heads (2026-12-04, #1474): start, end or both, kind, length and width | closed |
+| P70 | Stroke colour | Have | 56 | yes (`stroke`) | Shape popup > Line > any colour (2026-12-04, #1474) | closed |
+| P71 | Stroke width | Have | 56 | yes (`width`) | Shape popup > Line > width in pt (2026-12-04, #1474) | closed |
+| P72 | Stroke dash | Have | 56 | yes (`dash`, boolean) | Shape popup > Line > the dash kinds of a curve (2026-12-04, #1474) | closed |
+| P73 | Fill colour | Have | 56 | yes (`fill`) | Shape popup > Fill > any colour or none (2026-12-04, #1474) | closed |
+| P74 | Opacity | Have | 56 | yes (`opacity`) | Shape popup > opacity of line and fill in percent (2026-12-04, #1474) | closed |
 | P75 | Curve, polygon, freehand, polyline | Missing | 56 | no (`drawn_shapes_refused.curve`) | none on a graph (polygon exists only as a map ROI, `MapPolygonOverlay.tsx`) | `Shape.kind` is arrow / line / rect / ellipse / 4 measures (`lib/plotDecorTypes.ts:140`). |
-| P76 | Region shades / bands | Partial | 56 | yes (`region_shades`, `.opj`) | Inspector > Region shades card `components/Inspector/RegionShadesCard.tsx` (x1 x2 y1 y2, fill colour `:99`, axis `:109`, full height) | opacity fixed; The Origin `Rect` fill transparency is undecoded and the render alpha is fixed (`lib/plotDecorTypes.ts:39-41`). |
-| P77 | Reference lines | Partial | 56 | no | Inspector > Reference lines card, axis X/Y + value (`components/Inspector/RefLinesCard.tsx:57-76`) | position only; Fixed 1 px solid in the ink colour (`lib/uplotOverlays.ts:24-26`): no colour, width, dash, label (label only on generated XRD lines). Primary axes only. |
+| P76 | Region shades / bands | Have | 56 | yes (`region_shades`, `.opj`) | Shaded region popup (from its card) (2026-12-04, #1474): colour, opacity, label; not by double-click on the plot yet | closed |
+| P77 | Reference lines | Partial | 56 | no | Reference line popup (double-click) (2026-12-04, #1474): colour, width, dash, opacity, label; first Y axis only | A line on the second Y axis. |
 | P78 | Brackets and significance marks | Partial | 53 | yes (`stat_brackets`, F-427; `stat_box`) | Stat stage only: `components/Stage/StatSigControls.tsx` ("p-values from": a statistics result or a worksheet) | S: none (draw lines plus text by hand). |
 | P79 | Any drawn object on the Stat stage | Missing | 53 | - | none (see K2) | - |
 
@@ -295,7 +295,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | P85 | Build a multi-panel page from one's own data | Partial | 57 | n/a | Plot > Export > "Multi-panel export…" (`fileCommands.ts:273`): grid up to 4 × 4 (`PAGE_MAX_GRID`), row / column gap `FigurePageView.tsx:195`, resize mode, style, format; Stage: "Toggle stacked layout", "Facet by column…" | Panels are saved figures or plot windows, one per slot. |
 | P86 | Linked / shared axes | Partial | 57 | no | Figure page "Link X / Link Y axes" `:213`, "Align labels" `:221`; stack mode shares X; plot windows: "Link X axis with…" (`lib/plotMenu.ts:374`) | Windows link by zoom sync only. |
 | P90 | Panel labels | Partial | 57 | yes (`page_notes`) | Figure page (N8); spatial page: edit / move / delete only | fixed list of 6 label styles |
-| P91 | Frame around a panel | Partial | 54 | no | "Axis box (frame)" `AxesCard.tsx:72`, plot-wide | No per-panel frame, no frame colour or width. |
+| P91 | Frame around a panel | Partial | 54 | no | Axis popup > Line & ticks (2026-12-04, #1473): the opposite lines with the axis line's width and colour | A frame with a colour and width of its own. |
 | P92 | Layer width and height inside the page | Partial | 57 | yes (`frame`) | Figure Builder > Page & canvas "axes box margins" left / right / top / bottom (`CanvasPanel.tsx`, `FigureOverrides.margins`); Page setup margins | figure fractions, export only; Live plot fills its window. |
 
 | ID | Option | Verdict | Control |
@@ -323,7 +323,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 ## Statistics plots, maps, pie, polar and the rest
 
-29 have, 24 partial, 6 import only, 33 missing, 1 not applicable.
+41 have, 22 partial, 3 import only, 26 missing, 1 not applicable.
 
 ### Box plot (Origin plot 206, template Box)
 
@@ -386,11 +386,11 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| S42 | Histogram bin width, begin, end (Stat Stage histogram) | Missing | 53 | yes only for a histogram layer of a multi-layer page (`curve.histBins`, F-255, F-283) and marginal strips (`bin_x`, `bin_y`); not for a one-layer Stat page | "bins" rule select: fd, sturges, scott, rice, sqrt, auto (`StatDistControls.tsx:86`, list `lib/plotviewSanitize.ts:143`) | rule only; Fixed width and start exist only for marginal strips (`StatDist2ExtraControls.tsx:29-37`). Searched `binWidth`, `histBins`, `binStart` in components |
-| S43 | Histogram series on an imported multi-layer page (begin, end, width, closed side, last bin, norm) | Import only | 53 | yes `histBins` | none: `SeriesStyle.hist` is written only by the importer (`lib/originCurveText.ts:76`) | Searched `hist:` writers over lib, store, components: only the importer. Closed side ("left" / "right") and last-bin rule have no control anywhere |
-| S44 | Counts, probability, density | Missing | 53 | yes (`HistBins.norm`, `DataHeight`) | none on the Stat histogram: counts by default; density only while a fit is on; 100 percent when split and stacked | Y-axis caption in `statRenderHist.ts:46` |
-| S45 | Cumulative histogram (counts and cumulative percent on a right axis) | Partial | 53 | yes (HISTPROB pairing, `plot_kinds.md` "Histogram + probabilities") | CDF mode (Proportion / Count, `StatDistControls.tsx:95`) is a separate plot | A user cannot build the combined two-axis page that import draws |
-| S46 | Distribution curve over the histogram | Partial | 53 | located (oracle `Distribution/CurveType` 0, 2, 8) | "fit" none / norm / logistic / laplace / uniform (`StatDistControls.tsx:58`) | 4 curves; No lognormal, exponential, Weibull |
+| S42 | Histogram bin width, begin, end (Stat Stage histogram) | Have | 53 | yes only for a histogram layer of a multi-layer page (`curve.histBins`, F-255, F-283) and marginal strips (`bin_x`, `bin_y`); not for a one-layer Stat page | Statistics toolbar of a histogram > "Bins: fixed" (2026-12-04, #1476): width or number, begin, end, closed side | closed |
+| S43 | Histogram series on an imported multi-layer page (begin, end, width, closed side, last bin, norm) | Have | 53 | yes `histBins` | PD > Fill and bars > "Draw as histogram" (2026-12-04, #1476): bins, height, closed side, last bin | closed |
+| S44 | Counts, probability, density | Have | 53 | yes (`HistBins.norm`, `DataHeight`) | Statistics toolbar of a histogram > "Height" (2026-12-04, #1476): count, percent, probability, density | closed |
+| S45 | Cumulative histogram (counts and cumulative percent on a right axis) | Have | 53 | yes (HISTPROB pairing, `plot_kinds.md` "Histogram + probabilities") | Statistics toolbar of a histogram > "cumulative %" (2026-12-04, #1476): a line on a right axis, 0 to 100 | closed |
+| S46 | Distribution curve over the histogram | Have | 53 | located (oracle `Distribution/CurveType` 0, 2, 8) | Statistics toolbar of a histogram > "fit" (2026-12-04, #1476): also lognormal, exponential, Weibull, gamma, with their parameters | closed |
 | S50 | Q-Q statistics box (Mean, SD, N, AD, P) and legend | Missing | 53 | located (`ParamTable`; F-201, F-245) | none | - |
 | S51 | Marginal plot: margin kind, bin rule, bin width and start, split, colour and size by | Partial | 53 | yes (`plotType marginal`, `bin_x`, `bin_y`, F-160) | `StatDist2Controls.tsx:93-118`, `StatDist2ExtraControls.tsx:29-52` | margins histogram / box / rug; Origin also draws density / violin margins (oracle `marginal/*` names) |
 
@@ -407,7 +407,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 |---|---|---|---|---|---|---|
 | S53 | Mean with SD, SE or CI from the raw values | Partial | 53 | n/a (Origin keeps error columns; read as `yErr`) | "error bars" none / SD / SE / 95% CI, plus "from column" (`StatMarksControls.tsx:156`) | CI level fixed 95 percent; Origin's `CIProbability` is settable; not here |
 | S57 | Group table under the axis | Partial | 53 | no | "summary" opens a side dock (`StatStage.tsx:312`, `StatSummaryTable.tsx`); "n" captions (`StatStage.tsx:307`) | Pareto alone has a table under the axis |
-| S58 | Bar fill, border, pattern, width, gap | Missing | 53 | partial (`bar_marks_not_decoded`) | none on the Stat bar | - |
+| S58 | Bar fill, border, pattern, width, gap | Partial | 53 | partial (`bar_marks_not_decoded`) | Double-click a bar > "Bar look" (2026-12-04, #1470): fill, opacity, pattern, border, per series | Width and gap of the bars are the chart's own. |
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|
@@ -419,18 +419,18 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| S59 | Palette choice | Partial | 58 | yes for a framed heat map (`map_scale.colors`) | Map tab toolbar "map" select (`components/Stage/MapToolbar.tsx:247-253`) | viridis, magma, gray, rdbu (`lib/colormap.ts:59`); Origin has many palettes |
-| S60 | Custom colour list | Import only | 58 | yes `map_scale` colours and range (`lib/mapPageView.ts:61-64`) | none | Searched `customColormap`, `cmapColors`, `palette` writers: only `mapPageView` reads it |
-| S61 | Flip (reverse) palette | Missing | 58 | no | none | Searched `reverse`, `flip` with colormap: none |
+| S59 | Palette choice | Have | 58 | yes for a framed heat map (`map_scale.colors`) | Colour map popup (double-click the colour bar) > Colours (2026-12-04, #1475): 12 palettes | closed |
+| S60 | Custom colour list | Have | 58 | yes `map_scale` colours and range (`lib/mapPageView.ts:61-64`) | Colour map popup > Colours > own colours (2026-12-04, #1475): stops with place and colour, as a list to copy and paste; starts from the imported list | closed |
+| S61 | Flip (reverse) palette | Have | 58 | no | Colour map popup > Colours > "Reversed" (2026-12-04, #1475) | closed |
 | S62 | Number of levels | Partial | 58 | no (`map_scale_not_decoded`) | Inspector > 2-D map > Contour lines > "Levels" (`components/Inspector/MapCard.tsx:97`), only while "Contour lines" is on | 4, 6, 8, 12, 16, 20; Heat map itself is continuous |
 | S63 | Level values (custom levels, minor levels) | Missing | 58 | no | none | The export route accepts a list (`src/quantized/calc/figure_map.py:72-78`); no UI sends one |
-| S66 | Colour above and below the range, missing-value colour | Missing | 58 | no | none | Limits saturate; empty cells are blank |
+| S66 | Colour above and below the range, missing-value colour | Have | 58 | no | Colour map popup > Colours > below, above and missing (2026-12-04, #1475) | closed |
 | S67 | Filled contour, contour lines only, heat map | Partial | 58 | yes (`figure.map.kind`) | toolbar "Contours" toggle (`MapToolbar.tsx:264`) adds lines over the heat map | heat map or heat map + lines; Route has line contour with labels (`figure_map.py` `kind contour`, `label_contours`); UI never sends them |
 | S68 | Contour line labels | Missing | 58 | no | none on the map; the ternary contour has "line labels" (`TernaryFieldControls.tsx:114-119`) | - |
 | S69 | Contour line colours, width, style | Missing | 58 | no | none | - |
-| S70 | Colour bar shown or hidden | Missing | 58 | yes, as a colour-bar layer (read only for its title: `map_colorbar_of`) | none: always drawn (`MapStage.tsx:329`, `mapColorbar.ts`) | - |
-| S71 | Colour bar title | Import only | 58 | yes `map_colorbar_title` | none on the 2-D map: text is channel label, unit and " - log" (`mapColorbar.ts:60-62`) | Only the 3D panel has a "Z label" field (`Map3dPanel.tsx:93`) |
-| S72 | Colour bar tick labels, size, position | Missing | 58 | no | none: 14 px bar on the right, round ticks (`mapColorbar.ts:23-52`) | - |
+| S70 | Colour bar shown or hidden | Have | 58 | yes, as a colour-bar layer (read only for its title: `map_colorbar_of`) | Colour map popup > Colour bar > show or hide (2026-12-04, #1475) | closed |
+| S71 | Colour bar title | Have | 58 | yes `map_colorbar_title` | Colour map popup > Colour bar > title (2026-12-04, #1475) | closed |
+| S72 | Colour bar tick labels, size, position | Have | 58 | no | Colour map popup > Colour bar > side, size, tick step, number format, text (2026-12-04, #1475) | closed |
 | S73 | Image (plot 220) | Partial | 58 | yes (opens as heat map) | gallery "Contour / Heatmap", palette gray | No true-colour (RGB) image display found |
 | S75 | Matrix from a worksheet range | Missing | 58 | yes (matrix books import) | none found: a map needs X, Y, Z columns on a grid; "Map gridding..." makes a map from XYZ | Searched `to matrix`, `convert to matrix`, `matrix sheet`: none (UNSURE 3) |
 | S76 | 3D surface, 3D scatter, bars, vectors, waterfall (map views) | Partial | 58 | no (3D out of scope in the parity plan) | Map tab "3D" button (`MapToolbar.tsx:274`), panel kind select, elevation, azimuth, style, labels (`Map3dPanel.tsx:75-103`), extra fields (`Map3dExtFields.tsx`) | 5 kinds; Origin 3D options not decoded, so equality is unknown |
@@ -470,19 +470,19 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 ## Worksheets, books and stored analysis
 
-17 have, 20 partial, 5 import only, 10 missing, 3 not applicable, 2 unsure.
+28 have, 13 partial, 2 import only, 9 missing, 3 not applicable, 2 unsure.
 
 ### Worksheet columns
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
 | W1 | Column short name (A, B, ...) | Missing | 60 | yes (`origin_column_names`, `windows.py` 0x12) | none. Letters are derived from position (`W/GridHeader.tsx:125`). | Origin lets you rename the short name; formulas use it; Search: `short name`, `shortName`, `renameColumn`, `rename column` over components, store, lib, commands: only read-side hits. The column-list editor (`components/workshops/sheetstructure/ColumnList.tsx`) edits the long name, not a short name. Low value. |
-| W4 | Comments | Partial | 60 | yes (`column_comments`; label rows from the third on are joined, F-491) | same editor, field "Comments" | Origin's cell is multi-line; the editor field is a single-line `<input>` (`HeaderEditor.tsx:110`); An imported multi-line comment shows with its line breaks removed in the one-line field. UNSURE: whether the grid header keeps the `\n` display. |
+| W4 | Comments | Have | 60 | yes (`column_comments`; label rows from the third on are joined, F-491) | Header editor, "Comments" of several lines (2026-12-04, #1471); a Comments row in an export on request | closed |
 | W5 | User-defined label rows (user parameters) | Partial | 60 | yes, but folded into the comment (docs line 1252: rows below Comments "not distinguished from further comment lines") | `HeaderEditor.tsx:170` ("New parameter" name and value per column, remove button), `lib/userParams.ts`; used by "Legend label from parameters..." and "Order curves by parameter..." (`W/worksheetEditMenus.ts:63-65`), "Sort columns by label" (`:90`) | one value per parameter per column; no row-height or visibility toggle; Imported user rows arrive as comment lines, so they are not turned into parameters. |
 | W6 | Sampling interval (x0, dx; "Set Sampling Interval") | Import only | 60 | yes (curve fields `xStart`/`xStep`, `opju_column_interval.py`; sampling name/unit NOT decoded) | none as a column property. An imported page draws it (`lib/originOverlayFigure.ts:165` `rowNumberView`). Equivalent by hand: "Fill column with > linear sequence" Start/Step (`W/worksheetEditMenus.ts:56`, `W/worksheetDialogs.ts:75`) which writes an explicit X column. | Search: `sampling`, `xStart`, `xStep` (only axis tick step and the importer hit), `x increment`, `row number`. A user cannot plot a column "against its own index with x0 and dx" without an X column. |
-| W8 | Designation group, subject | Import only | 60 | yes (`windows.py:72-73`, codes 7 and 8) | none: `SET_AS_CHOICES` (`lib/setAsChoices.ts:10-18`) lists only seven entries. The store accepts them (`store/columnDesignationActions.ts:36`) and plots skip them (`lib/selectionplot.ts:87`, `lib/plotSetup.ts:85`). | Search: `"group"`, `"subject"`, `Set As` over components/store/lib. Smallest fix: add two entries to `SET_AS_CHOICES`. |
-| W10 | Column width | Partial | 60 | located (docs line 1219: u32 at 0x00 "display width", not decoded) | drag the header edge, double-click to autofit (`W/GridHeader.tsx:222-229`, `W/useColResize.ts`) | pixels; no numeric field; session state only (`W/useWorksheetView.ts:236`, comment "widths are SESSION state only"); Not saved in `.dwk`. |
-| W12 | Number format (decimal places, scientific, engineering, thousands separators, custom) | Partial | 60 | located (docs line 1225: 0x1E high nibble 0 decimal, 1 sci, 2 engineering, 3 with separators, 5 custom; not surfaced) | right-click header > "Number format..." (`W/worksheetEditMenus.ts:61` > `W/worksheetDialogs.ts:54`): Auto, Decimal places, Scientific, Significant digits, one Digits field | decimals 0-17, sci 0-17, sig 1-17. Missing: engineering, thousands separators, custom, per-column currency; Imported formats are not applied either. |
+| W8 | Designation group, subject | Have | 60 | yes (`windows.py:72-73`, codes 7 and 8) | Header menu > Set As > Group, Subject (2026-12-04, #1471) | closed |
+| W10 | Column width | Have | 60 | located (docs line 1219: u32 at 0x00 "display width", not decoded) | Drag a header edge or "Column width..." (2026-12-04, #1471); saved with the sheet | closed |
+| W12 | Number format (decimal places, scientific, engineering, thousands separators, custom) | Have | 60 | located (docs line 1225: 0x1E high nibble 0 decimal, 1 sci, 2 engineering, 3 with separators, 5 custom; not surfaced) | Header menu > Number format (2026-12-04, #1471): also engineering, percent, thousands separators, a custom pattern | closed |
 | W13 | Column type: Numeric / Text / Text & Numeric | Partial | 60 | yes (`origin_text_columns`, offset 30 low nibble, F-571) | none to convert a column's storage type. Cells commit only numbers (`W/useCellEdit.ts` `commit`: "false when it is not a number"). Text columns arise from import, "Recode..." (`W/WorksheetMenus.tsx:201`) and "Text to columns..." (`:80`). The corner "Modeling type" select (`W/ColumnTypeSelect.tsx`, `W/columnTypeMenu.ts`) is continuous / ordinal / nominal for statistics, not storage. | no Text & Numeric (mixed) column; A user cannot type a label into a numeric column. |
 | W14 | Date and Time column formats (Date, Time) | Missing | 60 | yes (`origin_column_formats`, `opj_books.py:42`, written at `:372`) but NO consumer: `origin_column_formats` appears nowhere in `frontend/src` or in the routes | none per column. Only the X column: timestamps (`metadata.time_is_datetime`) draw as `YYYY-MM-DD HH:MM:SS` (`W/cellFormat.ts:103`) and a time-of-day X (`time_is_clock`). Global "Date format" pref (`components/overlays/PrefsNumbersPane.tsx:76`): browser locale or ISO. | Read but never applied: an imported Date column shows Julian day numbers (hint says `unix_epoch_day` 2440587). Search: `column_formats`, `unix_epoch_day`, `"datetime"`, `date format`, `dateFormat`. Smallest fix: apply the hint when the grid formats a value column. |
 | W15 | Date display string (date only, with time, 0x1F sub-format) | Missing | 60 | located (docs line 1226, "not decoded") | none (see row 14) | - |
@@ -507,13 +507,13 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| W25 | Masked cells (one cell) | Import only | 60 | yes (`origin_masked_cells`, F-551) | none. Only whole rows can be masked. | Search: `maskCell`, `mask cell`, `cellMask`, `masked cell` over components, store, lib: only `originOverlayMask`/`rowSidecars` read it. B-38 is a provisional owner decision. The worksheet itself shows the cell unmasked. |
+| W25 | Masked cells (one cell) | Have | 60 | yes (`origin_masked_cells`, F-551) | Cell menu > Mask cell(s) (2026-12-04, #1471); left out of plots, fits and statistics | closed |
 | W26 | Worksheet data filter (column conditions) | Partial | 60 | yes, only the `>` strict operator is proven (F-119, B-37); `<` and `<=` left out | two controls. (a) filter bar above the grid, one column + one operator + 1 or 2 values (`W/WorksheetFilterBar.tsx:6-14`, mounted `W/WorksheetPane.tsx:255`), session state (`W/useWorksheetView.ts:231`). (b) palette "Data filter..." (`commands/dataCommands.ts:197` > `components/workshops/datafilter/DataFilterPanel.tsx`): range per continuous column, level checklist per categorical column, ANDed, saved on the dataset. | Missing: OR between columns, text "contains / starts with" in the panel, a free expression, strict versus inclusive bound; An imported filter is applied only to imported page curves (B-37), not to the worksheet or the dataset `filter`. |
-| W27 | Hidden rows (Row > Hide) | Missing | 60 | no | none; filter and Exclude do the same job without a manual hide | Search: `hide row`, `hiddenRows`, `hidden row`. Row menu lists Mask, Exclude, Keep only, Use as row range, Plot only these rows, Extract, Insert, Delete, Move (`W/worksheetMenuModel.ts`, `W/rowSelectionMenu.ts`, `W/worksheetEditMenus.ts:112-127`). |
+| W27 | Hidden rows (Row > Hide) | Have | 60 | no | Row menu > Hide row(s), Show all rows (2026-12-04, #1471) | closed |
 | W28 | Row labels | Unsure | 60 | no | none as an object. Stand-ins: the "label" designation (row 7) feeding "Point labels" (`components/Inspector/PointLabelsCard.tsx`) | UNSURE: I did not confirm that Origin has a separate row-label feature beyond a Label-designated column; if not, this row is `n/a`. Owner or Origin check needed. |
 | W29 | Cell text formatting (font, bold, colour, alignment) | Missing | 60 | no | none; conditional format only (row 21) | Cell notes exist (`W/cellNoteMenu.ts`) but are comments, not formatting. |
 | W30 | Merged cells | Unsure | 60 | no | none | UNSURE: I could not confirm Origin merges data cells in a worksheet. No hit for `merge cells`, `mergeCells` outside Stat axes. |
-| W31 | Frozen rows or columns | Partial | 60 | no | right-click header > "Freeze through column" / "Unfreeze columns" (`W/columnViewMenu.ts:67,75`); saved as `Dataset.frozenCols` | columns only; no frozen rows (no `frozenRows`) |
+| W31 | Frozen rows or columns | Have | 60 | no | Header menu > Freeze through column; row menu > Freeze through row (2026-12-04, #1471) | closed |
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|
@@ -524,7 +524,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| W33 | Several sheets per book | Partial | 61 | yes (`origin_book` with `@N`, `origin_books`) | File > "Import as sheets of one workbook..." (`commands/fileCommands.ts:88`); "Combine workbooks" dialog (`components/overlays/CombineWorkbooksDialog.tsx`); "Extract rows... to a new sheet" (`W/rowSelectionMenu.ts:36-37`). Sheet tabs under the grid (`W/SheetTabs.tsx`) are keyed on Origin metadata (`lib/grouping.originSheetGroups`). | no "Add sheet" to an existing workbook found; UNSURE: whether sheet tabs show for a user-made multi-sheet workbook (the header comment says Origin families only). Search: `Add sheet`, `New sheet`, `New worksheet`. |
+| W33 | Several sheets per book | Have | 61 | yes (`origin_book` with `@N`, `origin_books`) | A "+" tab, the menu of a sheet tab, and "Add sheet" in the Library (2026-12-04, #1472) | closed |
 | W35 | Book long name (and short name) | Partial | 61 | yes (`origin_book_long`) | Library workbook right-click > "Rename..." (`lib/workbookContextActions.ts:152`); "Properties" dialog is read-only (`components/Library/WorkbookPropertiesDialog.tsx`) | one name; Origin has short name plus long name |
 | W37 | Matrix book: dimensions, X and Y coordinates | Partial | 58 | yes (`origin_matrix`: rows, cols, `x_range`, `y_range`, `coordinates_recovered`) | the matrix arrives as a flat X, Y, Z worksheet (`src/quantized/io/origin_project/opj_matrix.py:138-158`); no matrix object, no "Set X/Y values". User route: type X, Y, Z columns, then "Map gridding..." (`commands/analysisCommands.ts:93`) or the scatter-to-map button (`components/Stage/ScatterMapButton.tsx:11`); a grid map opens through "Open map" (`lib/datasetContextActions.ts:44`) | no matrix window with image view and editable coordinates; Search: `matrix`, `virtual`, `Matrix from` over commands, components, store, lib. |
 | W38 | Several matrix objects (matrix sheets) | Partial | 58 | yes | same as row 33 (each sheet is a dataset) | - |
@@ -532,9 +532,9 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | W40 | Virtual matrix (map over a worksheet range) | Import only | 58 | located (`VM...` records, 195 to 206, reported undecoded, docs line 1078) | none. import only, no new controls (2026-12-04, #1465: 54 of 59 map plots of virtual matrices open) | As of this tree they are not read, so "import only" means "will be, no control". Nearest control: row 37 route. |
 | W41 | Embedded graph in a sheet or cell | Missing | 61 | located (`opju_embedded_pages.py`; `FitLine*` and `Residual*` graphs and 39 stored sparklines have headers, 528 sparklines have none) | none: a graph is its own page; no way to embed one in a sheet | Search: `embedded graph`, `in-cell`, `incell`, `graph in cell`. |
 | W42 | Report sheets (fit report with `cell://` links) | Partial | 61 | yes (`origin_report_sheets`) | read only in Inspector (`components/Inspector/OriginProvenanceCard.tsx:135`). A user's own fit report: Curve fit > "Fit report" (`components/workshops/curvefit/FitReportSection.tsx`) and result books (`components/workshops/resultbook/`) | no live-linked report sheet |
-| W44 | Notes windows | Partial | 61 | yes (`origin_notes`, `src/quantized/io/origin_project/notes.py`) | imported text is read only (`OriginProvenanceCard.tsx:127`). The user's own: one free-text box per dataset (Inspector card, `components/Inspector/NotesCard.tsx`); File "New note" does not exist (Search: `new note`, `createNote`, `notes window`). | no separate note windows, no rich text |
-| W45 | Results log | Import only | 61 | yes (`origin_results_log`, `origin_results_log_records`) | imported log is read only with a copy button (`OriginProvenanceCard.tsx:131,310`). No log of the user's own operations. Saved analysis results are objects instead (`components/workshops/analysisresults/AnalysisResultPanel.tsx`). | Search: `results log`, `resultsLog`, `session log`, `activity log`. |
-| W48 | Project and folder comments | Partial | 61 | no | folder right-click "Properties..." has a notes field and an accent colour (`folderRowMenu.ts:82`, `lib/types.ts` `FolderNode.notes`) | folders yes; no project-level comment; Not read on import. |
+| W44 | Notes windows | Have | 61 | yes (`origin_notes`, `src/quantized/io/origin_project/notes.py`) | Library > Notes; File > Project > New note (2026-12-04, #1472); the notes of an Origin project are copied into it | closed |
+| W45 | Results log | Have | 61 | yes (`origin_results_log`, `origin_results_log_records`) | Library > Results log (2026-12-04, #1472): the user's analyses after the imported log | closed |
+| W48 | Project and folder comments | Have | 61 | no | File > Project > Project properties... (2026-12-04, #1472) | closed |
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|

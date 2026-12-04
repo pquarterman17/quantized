@@ -25,6 +25,7 @@ export default function AuxFigureFrame({
   problem,
   preview,
   alt,
+  onPreviewDoubleClick,
 }: {
   title: string;
   setTitle: (title: string) => void;
@@ -35,6 +36,8 @@ export default function AuxFigureFrame({
   problem: string | null;
   preview: FigurePreview;
   alt: string;
+  /** A double-click on the picture (the Pie window opens its slice popup from it). */
+  onPreviewDoubleClick?: (e: React.MouseEvent<HTMLImageElement>) => void;
 }) {
   return (
     <>
@@ -76,6 +79,8 @@ export default function AuxFigureFrame({
         <img
           src={preview.preview}
           alt={alt}
+          onDoubleClick={onPreviewDoubleClick}
+          title={onPreviewDoubleClick ? "Double-click a slice to edit it" : undefined}
           style={{ display: "block", width: "100%", marginTop: 10, opacity: preview.busy ? 0.6 : 1 }}
         />
       )}
