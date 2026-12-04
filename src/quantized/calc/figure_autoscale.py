@@ -62,6 +62,7 @@ from matplotlib.container import BarContainer, ErrorbarContainer
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import pad_for_bubbles
+from quantized.calc.figure_connect import ROWS_ATTR
 from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_overlay_scale import is_overlay
 from quantized.calc.figure_ticks import _pow10
@@ -171,6 +172,14 @@ def _scan_range(lo: float, hi: float, axis: str) -> tuple[float, float]:
     )
 
 
+def _col(line: Any, which: int) -> NDArray[np.float64]:
+    """Column ``which`` (0 = x, 1 = y) of what the line stands for: its data rows, else its path."""
+    rows = getattr(line, ROWS_ATTR, None)
+    if rows is not None:
+        return np.asarray(rows[which], dtype=float)
+    return np.asarray(line.get_xdata() if which == 0 else line.get_ydata(), dtype=float)
+
+
 def _x_scanned(axes: list[Any], turned: bool = False) -> bool:
     """Does the canvas range x by its full scan? It does for a non-ascending
     x (``xIsAscending``), an x with a missing value, and for an x whose first or last row no series
@@ -180,17 +189,14 @@ def _x_scanned(axes: list[Any], turned: bool = False) -> bool:
         lines = [ln for ln in a.lines if ln.get_transform() == a.transData and id(ln) not in caps]
         if not lines:
             continue
-        xs = np.asarray(lines[0].get_ydata() if turned else lines[0].get_xdata(), dtype=float)
+        xs = _col(lines[0], 1 if turned else 0)
         if xs.size and not np.all(np.isfinite(xs)):
             return True  # a blank x anywhere: the canvas scans (`xSortedFast`)
         finite = xs[np.isfinite(xs)]
         if finite.size > 1 and np.any(np.diff(finite) < 0):
             return True
-        ys = [
-            np.asarray(ln.get_xdata() if turned else ln.get_ydata(), dtype=float)
-            for ln in lines
-            if len(ln.get_ydata() if turned else ln.get_xdata()) == len(xs)
-        ]
+        cols = [_col(ln, 0 if turned else 1) for ln in lines]
+        ys = [c for c in cols if len(c) == len(xs)]
         for r in (0, len(xs) - 1):
             if xs.size and ys and not any(np.isfinite(y[r]) for y in ys if y.size > r):
                 return True

@@ -29,6 +29,8 @@ export type FigureDialog =
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
+  /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
+  | { kind: "statBar"; series: string }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));

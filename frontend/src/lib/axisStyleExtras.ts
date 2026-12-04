@@ -14,13 +14,19 @@ import type uPlot from "uplot";
 import { inheritedAxisFormat, type AxisFormat, type AxisGrid, type TopAxis } from "./axisFormat";
 import type { AxisExtrasContext } from "./axisBreakExtras";
 import { topTicks, type TopTick } from "./axisTop";
+import { dashPattern } from "./dashList";
 
 /** Grid dash patterns, css px: the export's `DASHES` (pt) at 96/72. */
-export const GRID_DASH: Record<NonNullable<AxisGrid["dash"]>, number[]> = {
+export const GRID_DASH: Record<"solid" | "dash" | "dot", number[]> = {
   solid: [],
   dash: [5.3, 3.3],
   dot: [1.3, 2.7],
 };
+
+/** The css-px dash of a grid kind: the first three are the old table, the rest the shared dash list's (`lib/dashList.ts`). */
+export function gridDash(kind: AxisGrid["dash"]): number[] {
+  return kind === "solid" || kind === "dash" || kind === "dot" ? GRID_DASH[kind] : kind ? dashPattern(kind) ?? [] : [];
+}
 
 /** pt -> css px, as the tick-label size converts. */
 export const ptToPx = (pt: number): number => (pt * 96) / 72;
@@ -30,7 +36,7 @@ export interface AxisLook {
   /** Outward offset, css px (0 = none). */
   offset: number;
   /** Minor grid lines to draw (null = none). */
-  minorGrid: { stroke: string; dash: number[]; per: number } | null;
+  minorGrid: { stroke: string; dash: number[]; per: number; width: number; alpha: number } | null;
   /** The tick colour uPlot would have used (for the ticks drawn here). */
   tickStroke: string;
 }
@@ -43,7 +49,7 @@ export function lookFormat(fmt: AxisFormat, idx: number, ctx?: AxisExtrasContext
 
 type SizeFn = Extract<NonNullable<uPlot.Axis["size"]>, (...args: never[]) => unknown>;
 
-function growSize(axis: uPlot.Axis, by: (u: uPlot, values: string[]) => number): void {
+export function growSize(axis: uPlot.Axis, by: (u: uPlot, values: string[]) => number): void {
   const base = axis.size;
   axis.size = (u, values, idx, cycle) => {
     const b = typeof base === "function" ? (base as SizeFn)(u, values, idx, cycle) : base ?? 50;
@@ -61,10 +67,21 @@ export function applyAxisLook(axis: uPlot.Axis, idx: number, fmt: AxisFormat, sc
     ctx.scales[key] = { ...ctx.scales[key], dir: -1 };
   }
   if (fmt.grid) {
-    const stroke = fmt.grid.color ?? tickStroke;
-    const dash = GRID_DASH[fmt.grid.dash ?? "solid"];
-    axis.grid = { show: fmt.grid.major, stroke, width: 1, dash };
-    if (fmt.grid.minor && scale === "linear") minorGrid = { stroke, dash, per: fmt.minor && fmt.minor > 0 ? fmt.minor : 1 };
+    const g = fmt.grid;
+    const stroke = g.color ?? tickStroke;
+    const dash = gridDash(g.dash);
+    const width = g.width ? ptToPx(g.width) : 1;
+    axis.grid = { show: g.major, stroke, width, dash };
+    // The minor lines take the major look unless they have their own; an own colour is drawn at full strength.
+    if (g.minor && scale === "linear") {
+      minorGrid = {
+        stroke: g.minorColor ?? stroke,
+        dash: g.minorDash ? gridDash(g.minorDash) : dash,
+        per: fmt.minor && fmt.minor > 0 ? fmt.minor : 1,
+        width: g.minorWidth ? ptToPx(g.minorWidth) : width,
+        alpha: g.minorColor ? 1 : 0.5,
+      };
+    }
   }
   if (idx === 0 && fmt.rotate) {
     const rad = (Math.abs(fmt.rotate) * Math.PI) / 180;
@@ -123,8 +140,8 @@ export function drawMinorGrid(u: uPlot, key: string, horizontal: boolean, majors
   const step = (majors[1] - majors[0]) / (grid.per + 1);
   ctx.save();
   ctx.strokeStyle = grid.stroke;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = pr;
+  ctx.globalAlpha = grid.alpha;
+  ctx.lineWidth = grid.width * pr;
   ctx.setLineDash(grid.dash.map((d) => d * pr));
   for (let v = majors[0] - step * grid.per; v <= majors[majors.length - 1] + step * grid.per; v += step) {
     if (majors.some((m) => Math.abs(m - v) < step / 2)) continue;
