@@ -1,0 +1,39 @@
+{
+  "*": [
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'hbar'",
+      "reason": "Symbol kind 9 is Origin's short horizontal bar (F-713). SPEC: Origin's own contact sheet (specimens_w52.md section 1, kind 9). COM: curve_style_compare.py over the whole oracle, symbol 2,499 equal and 0 different with the name table extended. The figure used to draw its default circle. 3 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'vbar'",
+      "reason": "Symbol kind 10 is Origin's short vertical bar (F-713). SPEC: specimens_w52.md section 1, kind 10. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 18 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'lefttriangle'",
+      "reason": "Symbol kind 15 is a triangle pointing left (F-713). SPEC: specimens_w52.md section 1, kind 15. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 8 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'righttriangle'",
+      "reason": "Symbol kind 16 is a triangle pointing right (F-713). SPEC: specimens_w52.md section 1, kind 16. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 5 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'hexagon'",
+      "reason": "Symbol kind 17 is a hexagon (F-713). SPEC: specimens_w52.md section 1, kind 17. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 18 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'fivestar'",
+      "reason": "Symbol kind 18 is a filled five-point star (F-713; the app's older `star` is the asterisk of kind 8). SPEC: specimens_w52.md section 1, kind 18. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 15 curves."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "symbol None -> 'pentagon'",
+      "reason": "Symbol kind 19 is a pentagon (F-713). SPEC: specimens_w52.md section 1, kind 19. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 10 curves."
+    }
+  ]
+}
