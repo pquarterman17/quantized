@@ -6,7 +6,7 @@
 // spline or a size / colour map, so the row says so and stays out of the way.
 
 import { lineStyleApplies, validLength } from "../../lib/lineStyleSanitize";
-import type { SeriesStyle } from "../../lib/types";
+import type { DoubleKind, SeriesStyle } from "../../lib/types";
 import { NumberField } from "../primitives/NumberField";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 
@@ -14,6 +14,12 @@ type Order = "behind" | "front";
 const ORDER_OPTS: { value: Order; label: string; ariaLabel: string }[] = [
   { value: "behind", label: "Behind", ariaLabel: "Line behind the symbols" },
   { value: "front", label: "In front", ariaLabel: "Line in front of the symbols" },
+];
+
+const KIND_OPTS: { value: DoubleKind; label: string; ariaLabel: string }[] = [
+  { value: "thin-thin", label: "══", ariaLabel: "Thin and thin" },
+  { value: "thick-thin", label: "▬─", ariaLabel: "Thick and thin" },
+  { value: "thin-thick", label: "─▬", ariaLabel: "Thin and thick" },
 ];
 
 interface Props {
@@ -28,7 +34,15 @@ const grp = { display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: 
 const row = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 
 export default function SeriesLineStyleControls({ channel, style, setSeriesStyle, markers }: Props) {
-  if (!lineStyleApplies(style) || style.width === 0) return null;
+  if (style.width === 0) return null;
+  if (!lineStyleApplies(style)) {
+    // Say why the options are not here instead of leaving them out (a bar, a stack, a connect or a step has no such line).
+    return style.doubleLine != null || style.symbolGap != null || style.lineFront ? (
+      <div className="qzk-ds-meta" style={{ marginTop: 8, whiteSpace: "normal" }}>
+        Gap, double line and order are drawn on a plain line only (not with bars, stacks, a connect or a step): they are kept but not drawn.
+      </div>
+    ) : null;
+  }
   const length = (key: "symbolGap" | "doubleLine") => (v: string) => {
     const n = Number(v);
     if (v.trim() === "" || n === 0) setSeriesStyle(channel, { [key]: undefined });
@@ -56,6 +70,14 @@ export default function SeriesLineStyleControls({ channel, style, setSeriesStyle
         onChange={length("doubleLine")}
       />
       </span>
+      {style.doubleLine != null && (
+        <SegmentedControl<DoubleKind>
+          options={KIND_OPTS}
+          aria-label="Double line kind"
+          value={style.doubleKind ?? "thin-thin"}
+          onChange={(v) => setSeriesStyle(channel, { doubleKind: v === "thin-thin" ? undefined : v })}
+        />
+      )}
     </div>
       {markers && (
         <div style={row}>

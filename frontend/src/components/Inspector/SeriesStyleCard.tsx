@@ -27,12 +27,16 @@ import { pickSeriesYError } from "../../store/pickSeriesYError";
 import SeriesFillColorControls from "./SeriesFillColorControls";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
 import SeriesBarsControl from "./SeriesBarsControl";
+import SeriesConnectControl from "./SeriesConnectControl";
+import SeriesLineAlphaControl from "./SeriesLineAlphaControl";
 import SeriesLineStyleControls from "./SeriesLineStyleControls";
 import SeriesSymbolErrorControls from "./SeriesSymbolErrorControls";
+import { DASH_NAMES } from "../../lib/dashListUi";
+import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
-const LINE_NAMES: Record<LineStyle, string> = { solid: "Solid", dashed: "Dashed", dotted: "Dotted" };
+const LINE_NAMES: Record<LineStyle, string> = { ...DASH_NAMES, dashed: "Dashed", dotted: "Dotted" };
 const LINE_OPTS: { value: LineStyle; label: string; ariaLabel: string }[] = [
   { value: "solid", label: "──", ariaLabel: LINE_NAMES.solid },
   { value: "dashed", label: "╌╌", ariaLabel: LINE_NAMES.dashed },
@@ -301,6 +305,9 @@ function StyleRow({
           markers={style.marker ?? false} errors={errCol != null} drawnColor={drawnColor}
         />
 
+        <SeriesDashControl channel={channel} style={style} drawnLine={drawnLine} setSeriesStyle={setSeriesStyle} />
+        <SeriesLineAlphaControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
+        <SeriesConnectControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
         <SeriesLineStyleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={style.marker ?? false} />
 
         <SeriesFillColorControls

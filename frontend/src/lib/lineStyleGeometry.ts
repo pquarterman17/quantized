@@ -95,7 +95,19 @@ export function offsetPiece(piece: readonly Pt[], h: number): Pt[] {
   });
 }
 
-/** The strokes to draw for a line: the gapped pieces, each doubled when `sep` > 0 (left copy, then right). */
+/** A thick stroke of a compound line is two strokes of the line width this many widths apart (1.9 times as thick). */
+export const THICK_SPREAD = 0.9;
+
+/** The offsets (left of the direction of travel positive) of the strokes of a double line `sep` between the centres
+ *  of its two strokes; `w` is the line width in the same unit. A thick stroke is two abutting strokes. */
+export function compoundOffsets(sep: number, kind: string, w: number): number[] {
+  const half = (THICK_SPREAD * w) / 2;
+  if (!(w > 0) || kind === "thin-thin" || (kind !== "thick-thin" && kind !== "thin-thick")) return [sep / 2, -sep / 2];
+  return kind === "thick-thin" ? [sep / 2 + half, sep / 2 - half, -sep / 2] : [sep / 2, -sep / 2 + half, -sep / 2 - half];
+}
+
+/** The strokes to draw for a line: the gapped pieces, each doubled when `sep` > 0 (left copy, then right; a compound
+ *  `kind` thickens one of them, `w` the line width in the same unit). */
 export function lineStrokes(
   xs: ArrayLike<number>,
   ys: ArrayLike<number>,
@@ -103,8 +115,11 @@ export function lineStrokes(
   radius: number,
   gap: number,
   sep: number,
+  kind = "thin-thin",
+  w = 0,
 ): Pt[][] {
   const pieces = gappedPieces(xs, ys, marked, radius, gap);
   if (!(sep > 0)) return pieces;
-  return pieces.flatMap((p) => [offsetPiece(p, sep / 2), offsetPiece(p, -sep / 2)]);
+  const offsets = compoundOffsets(sep, kind, w);
+  return pieces.flatMap((p) => offsets.map((h) => offsetPiece(p, h)));
 }

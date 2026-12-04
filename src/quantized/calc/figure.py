@@ -22,6 +22,7 @@ from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
 )
+from quantized.calc.figure_dash import dash_linestyle
 from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_fonts import effective_style, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
@@ -86,6 +87,8 @@ def _plot_kwargs(
         kw["linewidth"] = width
     if spec.get("line") in _LINESTYLE:
         kw["linestyle"] = _LINESTYLE[spec["line"]]
+    elif (dashes := dash_linestyle(spec, kw["linewidth"])) is not None:
+        kw["linestyle"] = dashes
     if (ds := step_drawstyle(spec.get("step"))) is not None:
         kw["drawstyle"] = ds
     if spec.get("marker"):
