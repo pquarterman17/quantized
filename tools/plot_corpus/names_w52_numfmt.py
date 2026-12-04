@@ -43,7 +43,7 @@ def records(path: Path) -> dict[str, bytes]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dir", type=Path, default=Path("C:/Users/patri/origin_specimens_w52/numfmt"))
+    ap.add_argument("--dir", type=Path, default=Path.home() / "origin_specimens_w52/numfmt")
     args = ap.parse_args()
     read = json.loads((args.dir / "readback.json").read_text(encoding="utf-8"))
     ctl = records(args.dir / "ctl.opju")

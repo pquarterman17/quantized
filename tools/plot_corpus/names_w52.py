@@ -4,7 +4,7 @@ One owned ``Origin.Application`` instance (``origin_session.OriginSession``). Ev
 builds a
 NEW graph of our own with LabTalk, lets Origin export it as a PNG and reads the value back; nothing
 is loaded from the corpus and nothing is committed (output goes under ``--out``, default
-``C:/Users/patri/origin_specimens_w52``, refused inside the repo or ``test-data``).
+``~/origin_specimens_w52``, refused inside the repo or ``test-data``).
 
     uv run --no-project --with pywin32 --with numpy --with pillow python \
         tools/plot_corpus/names_w52.py <question> [--out DIR]
@@ -38,7 +38,7 @@ from names_w52_measure import (  # noqa: E402
 from origin_session import OriginSession  # noqa: E402
 from variant_specimens import refuse_out  # noqa: E402
 
-DEFAULT_OUT = Path("C:/Users/patri/origin_specimens_w52")
+DEFAULT_OUT = Path.home() / "origin_specimens_w52"
 GREY, BLACK = 20, 1  # Origin colour list indices (gray, black)
 
 
