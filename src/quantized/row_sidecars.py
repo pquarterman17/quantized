@@ -48,6 +48,7 @@ __all__ = [
     "CELL_MASK_KEY",
     "CELL_LOOKS_KEY",
     "CELL_NOTES_KEY",
+    "IMAG_KEY",
     "INPUT_ROW_RANGE_KEY",
     "ROW_INDEXED_SIDECARS",
     "SOURCE_ROWS_KEY",
@@ -71,6 +72,11 @@ CELL_LOOKS_KEY = "__quantized_cell_looks"
 #: It is row-indexed (listed in ROW_INDEXED_SIDECARS, so every slicer carries it) and PRIVATE
 #: like the notes: project file only, no export writes it.
 CELL_MASK_KEY = "__quantized_masked_cells"
+
+#: A complex column's imaginary part (frontend ``lib/complexColumn.ts``),
+#: ``{channel: [number or None per row]}``; the real part is the channel itself.
+#: Row-indexed, PRIVATE like the mask: the file exports write the pair as two columns.
+IMAG_KEY = "__quantized_imaginary"
 
 #: A subset worksheet's link back to its source rows,
 #: ``{source: datasetId, rows: {childRow: identity}}`` (frontend ``lib/sourceRowLink.ts``).
@@ -98,6 +104,7 @@ ROW_INDEXED_SIDECARS = (
     "origin_complex_imaginary",
     "origin_masked_cells",
     "__quantized_masked_cells",  # the worksheet's masked cells == CELL_MASK_KEY below
+    "__quantized_imaginary",  # a complex column's imaginary part == IMAG_KEY below
 )
 
 
@@ -108,7 +115,7 @@ def sidecar_blank(key: str) -> str | None:
     are NUMBERS, one per row, whose blank is ``None`` (JSON ``null``); a ``""``
     there would put a string in a numeric column.
     """
-    return None if key == "origin_complex_imaginary" else ""
+    return None if key in ("origin_complex_imaginary", IMAG_KEY) else ""
 
 
 def _is_boolean(i: Any) -> bool:

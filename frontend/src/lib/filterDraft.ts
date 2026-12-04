@@ -33,7 +33,7 @@ export function columnClass(ds: Dataset, col: number): ColumnClass {
   if (col < 0) return "number";
   if (categoricalLevels(ds.data, col)) return "category";
   const t = columnTypeOf(ds, col);
-  return t === "number" ? "number" : t;
+  return t === "complex" ? "number" : t; // a complex column's own values are Re(Z), as its name says: tests read the real part
 }
 
 const NUMBER_OPS: DraftOp[] = ["=", "!=", "<", "<=", ">", ">=", "between", "empty", "full"];

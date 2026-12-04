@@ -271,6 +271,7 @@ export function parseWorkspaceDataset(
   if (frozenCols) ds.frozenCols = frozenCols;
   const frozenRows = sanitizeFrozenRows(dd.frozenRows);
   if (frozenRows) ds.frozenRows = frozenRows;
+  if (Array.isArray(dd.labelRows)) ds.labelRows = dd.labelRows.filter((k): k is string => typeof k === "string"); // validated again where it is read (lib/labelRowsView.ts)
   const colFormulas = sanitizeColumnFormulas(dd.colFormulas, ds.data.labels.length - (ds.formulas?.length ?? 0));
   if (colFormulas) ds.colFormulas = colFormulas;
   const cellRules = sanitizeCellRules(dd.cellRules, ds.data.labels.length);

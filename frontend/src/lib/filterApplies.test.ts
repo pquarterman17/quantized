@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { CELL_MASK_KEY } from "./cellMask";
 import { applicableFilter, kindFor } from "./datafilter";
-import { entryOf, type FilterDraft } from "./filterDraft";
+import { entryOf, opsFor, type FilterDraft } from "./filterDraft";
 import { entryIssue } from "./filterEngine";
 import { channelModelingType } from "./modeling";
 import { droppedRows } from "./rowstate";
@@ -103,5 +103,13 @@ describe("what the bar writes is always used", () => {
     const ds = { ...over, filter: [cond.entry] };
     expect(entryIssue(ds, cond.entry)).toBeNull();
     expect(droppedRows(ds).size).toBe(8); // the Mid rows
+  });
+  it("a complex column takes number tests, on its real part", () => {
+    const sheet = base(col((i) => i * 1.5), {}, { columnProps: { 0: { type: "complex" } } });
+    expect(opsFor(sheet, 0)).toContain("between");
+    const r = entryOf(sheet, { col: 0, op: ">=", v1: "6", v2: "" });
+    if (!("entry" in r)) throw new Error(r.error);
+    expect(entryIssue(sheet, r.entry)).toBeNull();
+    expect(droppedRows({ ...sheet, filter: [r.entry] }).size).toBe(4); // Re(Z) = 0, 1.5, 3, 4.5
   });
 });

@@ -3,6 +3,7 @@
 // the full-precision doubles, never the text the grid showed).
 
 import { cellTextAt, type ColumnType, type TextEdit, withCellTexts } from "./cellText";
+import { complexToMixed, toComplex } from "./complexConvert";
 import { type DecimalMark, planToNumbers, readMixedCell } from "./columnTypeConvert";
 import type { DataStruct } from "./types";
 
@@ -17,6 +18,8 @@ export interface ConvertOptions {
 /** `data` with column `col` changed from type `from` to type `to`. */
 export function convertColumnData(data: DataStruct, col: number, from: ColumnType, to: ColumnType, o: ConvertOptions): DataStruct {
   if (from === to) return data;
+  if (from === "complex") return convertColumnData(complexToMixed(data, col), col, "mixed", to, o); // each cell becomes its number, or its a + bi text
+  if (to === "complex") return toComplex(data, col, o);
   const rows = data.values.length;
   const texts: string[] = [];
   const numbers: number[] = [];

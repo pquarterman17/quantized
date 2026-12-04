@@ -12,7 +12,6 @@ import type { LookMap } from "../../../lib/cellLooks";
 import { isCategoricalChannel } from "../../../lib/categorical";
 import { effectiveDesignations, type OriginDesignation } from "../../../lib/columnmeta";
 import { isRederived } from "../../../lib/rederived";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import type { Dataset } from "../../../lib/types";
 import { openFigureDialog } from "../../../store/figureDialogs";
 import { deleteRowsAt, insertRowsAbove, moveWorksheetRows } from "../../../store/moveRows";
@@ -23,6 +22,7 @@ import { sortWorksheetRows } from "../../../store/sortRows";
 import { deleteColumns, insertColumn, moveColumn } from "../../../store/worksheetColumns";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { CORNER_COL } from "./GridHeader";
+import { labelRowItems } from "./labelRowsMenu";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
 import { columnFormatDialog } from "./columnFormatDialog";
@@ -32,6 +32,7 @@ import { legendFromParamsDialog, orderByParamDialog } from "./worksheetParamDial
 import { sortColumnsDialog } from "./sortColumnsDialog";
 import { modelingTypeItems } from "./columnTypeMenu";
 import { columnTypeItems } from "./columnTypeItems";
+import { complexItems } from "./complexItems";
 import { cellRulesItems } from "./cellRulesDialog";
 import { rowStyleItems } from "./rowStyleDialog";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
@@ -52,6 +53,7 @@ import { useApp } from "../../../store/useApp";
 import { subsetItems, subsetSourceName } from "./subsetMenu";
 import { editRefusalNotice } from "../../../lib/rederived";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export type WorksheetMenu =
   | { kind: "col" | "row" | "cell"; target: number; /** the cell's column */ col?: number; x: number; y: number }
@@ -108,6 +110,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
         onClose={onClose}
         items={[
           { label: "Select all rows", run: () => view.setRowSelection([...view.order]) },
+          ...labelRowItems(ds),
           { label: "Clear selection", disabled: none, title: none ? "Nothing is selected." : undefined, run: () => { view.clearRowSelection(); view.clearColSelection(); } },
         ]}
       />
@@ -179,10 +182,12 @@ function columnItems(
           { separator: true } as const,
           ...modelingTypeItems(targets, ds.channelTypes, (cols, t) => setColumnsModelingType(ds.id, cols, t)),
           ...columnTypeItems(ds, targets),
+          ...complexItems(ds, targets, view),
         ]),
     ...(colView ? [{ separator: true } as const, ...columnViewItems(colView, targets)] : []),
     ...cellRulesItems(ds, targets),
     ...lookItems(ds, { kind: "cols", cols: targets }, looks),
+    ...labelRowItems(ds),
     ...(readOnly ? [] : rowStyleItems(ds, col)),
     ...(readOnly
       ? []
@@ -193,6 +198,7 @@ function columnItems(
           setColumnValues: (c) => onSetColumnValues({ kind: "column", col: c }),
           fill: (kind) => void fillColumnsDialog(ds, targets, kind),
           setRowCount: () => void setRowCountDialog(ds),
+          samplingInterval: () => void runLazy("Loading…", () => import("./samplingIntervalDialog")).then((m) => m.samplingIntervalDialog(ds, col), onLoadFailure),
           numberFormat: () => void columnFormatDialog(ds, targets),
           legendFromParams: () => void legendFromParamsDialog(ds, targets),
           orderByParam: () => void orderByParamDialog(ds, targets),

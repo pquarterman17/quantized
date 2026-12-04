@@ -16,6 +16,8 @@ import { defaultDenseChannels } from "../../lib/plotdata";
 import { MAX_EXTRA_Y } from "../../lib/multiY";
 import { setSeriesYAxis } from "../../lib/multiYEdit";
 import type { ChannelRole, Dataset, ModelingType } from "../../lib/types";
+import { ROW_NUMBER_LABEL, rowNumberChannel } from "../../lib/rowNumberColumn";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { SliderRow } from "../primitives/SliderRow";
 import BufferedNumberField from "../primitives/BufferedNumberField";
@@ -104,8 +106,14 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
       `legend labels from "${describeLabelRow(row)}" (${Object.keys(labelsMap).length} channels)`,
     );
   };
+  const ROW_NUMBER_PICK = "rows";
   const xDefaultLabel = String(meta?.["x_column_long"] || meta?.["x_column_name"] || "Index");
 
+  // "Row number" is no channel yet on a sheet without the column: choosing it adds the column and makes it the X (store/rowNumberX).
+  const pickX = (v: string): void => {
+    if (v === ROW_NUMBER_PICK) void runLazy("Adding the row number column…", () => import("../../store/rowNumberX")).then((m) => m.pickRowNumberX(active.id), onLoadFailure);
+    else setXKey(v === "" ? null : Number(v));
+  };
   const apply = (next: number[], dropped: number[]) => {
     // Keep at least one *plotted* (non-x) channel — the x channel is filtered out.
     if (next.filter((x) => x !== xKey).length === 0) return;
@@ -160,11 +168,12 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
         <Select
           style={{ flex: 1 }}
           value={xKey == null ? "" : String(xKey)}
-          onChange={(e) => setXKey(e.target.value === "" ? null : Number(e.target.value))}
+          onChange={(e) => pickX(e.target.value)}
           title="Channel to use as the plot's x-axis (default = the dataset's x column)"
           options={[
             { value: "", label: `${xDefaultLabel} (default)` },
             ...labels.map((lab, i) => ({ value: String(i), label: units[i] ? `${lab} (${units[i]})` : lab })),
+            ...(rowNumberChannel(active) === null ? [{ value: ROW_NUMBER_PICK, label: ROW_NUMBER_LABEL }] : []), // a sheet without the column: choosing it adds it
           ]}
         />
       </div>
