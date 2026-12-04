@@ -94,6 +94,37 @@ describe("per-fit recalculation mode", () => {
     await vi.waitFor(() => expect(st().datasets[0].fitSpec?.params).toEqual([9, 9]));
   });
 
+  it("a request made by the engine itself during a pass never counts as asking: a When asked fit stays as it is", async () => {
+    useApp.setState({ recalcMode: "auto", datasets: [ds("manual"), { ...ds("auto"), id: "b" }], staleFits: ["a", "b"] });
+    const pass = st().recalcNow({ auto: true });
+    void st().recalcNow({ auto: true }); // mid-pass, as a fit() column's refresh asks
+    await pass;
+    await vi.waitFor(() => expect(st().staleFits).toEqual(["a"]));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(st().datasets[0].fitSpec?.params).toEqual([2, 0]);
+    expect(st().datasets[1].fitSpec?.params).toEqual([9, 9]);
+  });
+
+  it("Automatic on a sheet that itself waits for Recalculate: the fit waits with it and is refitted after the sheet", async () => {
+    vi.useFakeTimers();
+    useApp.setState({ recalcMode: "manual", datasets: [ds("auto")], staleDatasets: ["a"], staleFits: ["a"] });
+    await st().recalcNow({ auto: true });
+    expect(fitModel).not.toHaveBeenCalled(); // a refit of the old sheet would read Current beside a sheet that is out of date
+    expect(st().staleFits).toEqual(["a"]);
+  });
+
+  it("a fit that leaves Never counts as out of date: nothing watched its data meanwhile", async () => {
+    useApp.setState({ datasets: [ds("off")] });
+    edit(5);
+    expect(st().staleFits).toEqual([]);
+    setFitRecalc("a", "manual");
+    expect(st().staleFits).toEqual(["a"]);
+    expect(fitModel).not.toHaveBeenCalled();
+    setFitRecalc("a", "off");
+    setFitRecalc("a", "auto");
+    await vi.waitFor(() => expect(st().datasets[0].fitSpec?.params).toEqual([9, 9]));
+  });
+
   it("the mode is saved and reopened; a file without it reads as no mode", () => {
     useApp.setState({ datasets: [ds("off")] });
     const text = serializeWorkspace({ datasets: st().datasets });

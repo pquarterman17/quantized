@@ -47,7 +47,7 @@ type SliceGet = () => AppState;
 // or re-schedule (the loop would otherwise feed itself).
 let _recalcTimer: ReturnType<typeof setTimeout> | null = null;
 let _recalcInProgress = false;
-let _recalcPending = false; // #3: request mid-pass -> follow-up pass, not a no-op
+let _recalcPending: false | { auto: boolean } = false; // #3: request mid-pass -> follow-up pass, not a no-op
 let _recalcEverything = false; // audit #22: the next pass marks everything first
 
 export interface RecalcEngineSlice {
@@ -130,7 +130,7 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
       // #3: a request that arrives mid-pass (refreshFitRefsFor's own call,
       // reached from inside recomputeStaleFits below) sets the pending flag
       // for a follow-up pass below, rather than the silent no-op it used to be.
-      if (_recalcInProgress) return void (_recalcPending = true);
+      if (_recalcInProgress) return void (_recalcPending = { auto: options?.auto === true && (!_recalcPending || _recalcPending.auto) }); // asked once = asked
       _recalcInProgress = true;
       try {
         // The pass itself is a lazy chunk (bundle budget): it only ever runs
@@ -161,7 +161,9 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
         for (const id of drainUserTouches()) {
           try { get().touchDataset(id); } catch { /* a dataset deleted mid-pass: nothing to mark */ }
         }
-        if (_recalcPending) void ((_recalcPending = false), get().recalcNow());
+        const again = _recalcPending;
+        _recalcPending = false;
+        if (again) void get().recalcNow(again);
       }
     },
     setFitSpec: (id, spec, rowIdentities) => {

@@ -28,5 +28,5 @@ export function recheckAfterBookInstall(
   const marked = markStale(s.staleDatasets, staleAnalysisOutputs(mine, s.datasets));
   if (marked === s.staleDatasets) return;
   set({ staleDatasets: marked });
-  if (s.recalcMode === "auto") void get().recalcNow();
+  if (s.recalcMode === "auto") void get().recalcNow({ auto: true });
 }

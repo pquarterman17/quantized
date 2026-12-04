@@ -28,6 +28,7 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet, automatic
     const mode = d?.fitSpec?.recalc ?? (automatic ? get().recalcMode : "manual");
     if (d?.fitSpec?.recalc === "off") { set((s) => ({ staleFits: s.staleFits.filter((x) => x !== id) })); continue; }
     if (automatic && mode !== "auto") continue;
+    if (automatic && get().recalcMode !== "auto" && get().staleDatasets.includes(id)) continue; // its own sheet still waits to be recalculated
     if (!d?.fitSpec) {
       set((s) => ({ staleFits: s.staleFits.filter((x) => x !== id) }));
       continue;
