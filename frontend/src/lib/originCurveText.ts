@@ -46,7 +46,8 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha"> | undefined,
+  figure?: { y_log: boolean },
 ): SeriesStyle | null {
   if (!curve) return null;
   const out: SeriesStyle = {};
@@ -110,6 +111,8 @@ export function originCurveSeriesStyle(
   }
   // Origin fills this curve's Y error as a band (record offset 28, opju_error_bars.py)
   if (curve.errBand) out.errorBar = { band: true };
+  // F-450: where Origin draws the curve, in data units; only on a linear Y axis (the unit on a log axis is not proven, so the figure keeps its note).
+  if (figure && !figure.y_log && typeof curve.yOffset === "number" && Number.isFinite(curve.yOffset) && curve.yOffset) out.yOffset = curve.yOffset;
   return Object.keys(out).length > 0 ? { ...out, ...sized } : null;
 }
 // A leading swatch marker Origin's own legend text carries per curve

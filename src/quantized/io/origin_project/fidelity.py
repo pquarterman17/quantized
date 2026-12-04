@@ -238,8 +238,11 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
             omissions.append("some_curve_colors")
     if not (fig.get("frame") and fig.get("page")):
         omissions.append("layer_geometry")
-    if isinstance(curves, list) and any(isinstance(c, dict) and c.get("yOffset") for c in curves):
-        omissions.append("curve_offset_not_drawn")  # Origin shifts these curves (F-450)
+    if fig.get("y_log") and isinstance(curves, list) and any(
+        isinstance(c, dict) and c.get("yOffset") for c in curves
+    ):
+        # F-450: the app draws the offset on a linear Y axis; on a log axis Origin's unit is not proven
+        omissions.append("curve_offset_not_drawn")
     if isinstance(curves, list) and any(
         isinstance(c, dict) and (c.get("barFill") == "gradient" or c.get("barByPoint"))
         for c in curves
