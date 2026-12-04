@@ -20,6 +20,13 @@ export const groupShapesOn = (o: Obj): boolean => !!o.centroid || !!o.hull || (i
  *  would draw against the raw values (a numeric column picked as Category, or a text column whose level order is not its codes'):
  *  a wrong picture. So such a file is v11 (`NEW_SINCE_V046RC3`). A Category axis with none of them reads as plain numbers there. */
 export const CATEGORY_ORDINALS = "AxisFormat.category=ordinals";
+/** A curve read on the SECOND X axis (`SeriesStyle.topX` with `AxisFormat.top.own`, lib/topXCurves.ts). v0.46.0 keeps the style key and ignores it, and
+ *  its sanitizer drops `own`, so it would draw the curve against the BOTTOM axis, at positions the top axis labels contradict: a wrong picture.
+ *  So such a file is v11 (`NEW_SINCE_V046RC3`). A top axis with `own` and no flagged curve draws the same there. */
+export const TOP_X_CURVES = "SeriesStyle.topX";
+export const topXCurvesOn = (v: Obj): boolean =>
+  isObj(v.xFmt) && isObj(v.xFmt.top) && v.xFmt.top.own === true && isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.topX === true);
+
 export const categoryOrdinalsOn = (v: Obj): boolean => {
   const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
   const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);

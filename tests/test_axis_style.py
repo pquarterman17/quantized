@@ -402,3 +402,28 @@ def test_the_export_route_keeps_the_top_axis_step_digits_and_colour() -> None:
     assert b"#cc0000" not in client.post("/api/export/figure", json=plain).content
     bad = {**body, "x_fmt": {"mode": "auto", "digits": 2, "top": {**top, "color": "red"}}}
     assert client.post("/api/export/figure", json=bad).status_code == 422
+
+
+def test_a_curve_on_the_top_x_axis_is_drawn_at_its_top_position_through_the_route() -> None:
+    """The wire the canvas shares (a `curve_offsets` x pair, a linear top axis) moves the curve."""
+    from fastapi.testclient import TestClient
+
+    from quantized.app import create_app
+
+    data = {
+        "time": [10.0, 20.0, 30.0],
+        "values": [[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]],
+        "labels": ["A", "B"],
+        "units": ["", ""],
+        "metadata": {},
+    }
+    top = {"kind": "linear", "factor": 2, "shift": 10, "own": True, "title": "top"}
+    body = {"dataset": data, "fmt": "svg", "x_fmt": {"mode": "auto", "digits": 2, "top": top}}
+    client = TestClient(create_app())
+    plain = client.post("/api/export/figure", json=body)
+    moved = client.post(
+        "/api/export/figure",
+        json={**body, "curve_offsets": [{}, {"x_factor": 0.5, "x_offset": -5.0}]},
+    )
+    assert plain.status_code == moved.status_code == 200
+    assert plain.content != moved.content

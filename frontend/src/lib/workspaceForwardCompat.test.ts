@@ -254,6 +254,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   "Map3dView.ext": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "bars3d", ext: { barW: 0.5 } } } }; },
   "Map3dView.kind=bars_vectors": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "vectors3d" } } }; },
+  "SeriesStyle.topX": (ws) => editView(ws, (v) => { v.xFmt = { ...v.xFmt, top: { kind: "linear", factor: 2, own: true } } as View["xFmt"]; v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], topX: true } }; }), // a curve v0.46.0 would draw against the bottom axis
   "AxisFormat.category=ordinals": (ws) => editView(ws, (v) => { v.yFmt = { ...v.yFmt, category: true }; v.yLim = [0, 3]; }), // positions v0.46.0 would draw as values
   "PlotOverlays.groupShapes": (ws) => editView(ws, (v) => { v.overlays = { line: null, smoother: null, ellipse: { level: 0.95, kind: "mean" }, hull: true }; }),
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
@@ -720,7 +721,7 @@ describe("forward compatibility with v0.34.0", () => {
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
-      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, topX: true, // wave 53 (curve offsets); topX gates only with a top axis that takes curves (TOP_X_CURVES)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();

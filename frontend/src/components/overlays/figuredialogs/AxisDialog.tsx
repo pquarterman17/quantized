@@ -25,6 +25,7 @@ import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
 import AxisBreakTable from "./AxisBreakTable";
 import AxisColorField from "./AxisColorField";
+import AxisTopOwn from "./AxisTopOwn";
 import AxisTitleField from "./AxisTitleField";
 import AxisTitleLook, { TopTitleLook } from "./AxisTitleLook";
 import { titleLookWhy, titleStyleWhy } from "../../../lib/titleLookWhy";
@@ -165,7 +166,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
     <Row label={label} mark={mark(k)}>
       <input
         className="qz-input qz-num"
@@ -349,6 +350,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           {draft.topKind === "linear" && text("topShift", "Shift", "0")}
           {draft.topKind === "dspacing" && text("topWavelength", "Wavelength (Å)", CU_KALPHA)}
           {draft.topKind !== "none" && text("topTitle", "Title", draft.topKind === "dspacing" ? "d (Å)" : "none")}
+          {draft.topKind === "linear" && <AxisTopOwn draft={draft} set={set} />}
           {draft.topKind !== "none" && text("topStep", "Tick step", "auto")}
           {draft.topKind !== "none" && text("topDigits", "Decimals", "auto")}
           {draft.topKind !== "none" && <Row label="Top axis color"><AxisColorField label="Top axis color" value={draft.topColor} onChange={(v) => set("topColor", v)} /></Row>}

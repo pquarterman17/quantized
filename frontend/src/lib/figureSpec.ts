@@ -48,7 +48,7 @@ import { breakCompositionFromData } from "./facet";
 import { facetSplitChannels } from "./facetDomains";
 import { pointLabelsOverride } from "./figurePointLabels";
 import { marks } from "./marksLoader";
-import { perSeriesXSpec } from "./figureSpecPerSeriesX";
+import { perSeriesXSpec } from "./figureSpecPerSeriesX"; import { topXAff } from "./topXCurves";
 // The screen-parity override projection moved to lib/figureViewOverrides.ts to
 // fund P3.3 against the 500-line ceiling. Imported, NOT re-exported (no barrel pulling it in).
 import { pageViewOverrides } from "./figureViewOverrides";
@@ -399,7 +399,7 @@ function buildFigureSpecForView(
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see
     // lib/logOffset.ts; never together with the waterfall below.
     ...(encoding ? {} : logOffsetWire({ plotted, seriesStyles: st.seriesStyles, waterfall: st.waterfall, view: cycleView, groupCol })),
-    ...(encoding ? {} : curveOffsetWire({ plotted, view: st, cycle: cycleView, groupCol, perSeriesX: data !== sheetData })), // each curve's own offset and factor (lib/curveOffsets.ts)
+    ...(encoding ? {} : curveOffsetWire({ plotted, view: { ...st, topAff: topXAff(st) }, cycle: cycleView, groupCol, perSeriesX: data !== sheetData })), // each curve's own offset and factor (lib/curveOffsets.ts)
     // BUG-013: the canvas' per-series waterfall stagger — see lib/waterfallOffset.ts.
     ...(encoding ? {} : waterfallWire({
       data,

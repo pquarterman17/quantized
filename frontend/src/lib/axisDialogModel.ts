@@ -83,6 +83,8 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   topTitle: string;
   /** The top axis' tick step and label decimals (blank = automatic) and its colour (blank = the axis colour). */
   topStep: string;
+  /** Linear top axis only: curves flagged `topX` are drawn against it (lib/topXCurves.ts). */
+  topOwn: boolean;
   topDigits: string;
   topColor: string;
   /** G17: custom major positions and labels, comma-separated (blank = auto). */
@@ -188,6 +190,7 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     topWavelength: str(fmt.top?.wavelength),
     topTitle: fmt.top?.title ?? "",
     topStep: str(fmt.top?.step),
+    topOwn: fmt.top?.own === true,
     topDigits: str(fmt.top?.digits),
     topColor: fmt.top?.color ?? "",
     tickAt: fmt.custom?.at.join(", ") ?? "",
@@ -347,6 +350,7 @@ function topOf(d: AxisDraft): TopAxis | undefined {
   const color = d.topColor.trim().toLowerCase();
   return {
     kind: d.topKind,
+    ...(d.topKind === "linear" && d.topOwn ? { own: true } : {}),
     ...(step !== null && step > 0 ? { step } : {}),
     ...(digits !== null && Number.isInteger(digits) && digits >= 0 && digits <= 12 ? { digits } : {}),
     ...(/^#[0-9a-f]{6}$/.test(color) ? { color } : {}),

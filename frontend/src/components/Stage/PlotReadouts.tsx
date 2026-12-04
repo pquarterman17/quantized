@@ -40,8 +40,8 @@ function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
     if (!readout) return null;
     return (
       <div className="qzk-glass qzk-readout">
-        <div style={{ color: "var(--text-dim)" }}>x = {readout.xText ?? readout.x.toPrecision(5)}</div>
-        {top && Number.isFinite(topForward(top, readout.x)) && <div style={{ color: "var(--text-dim)" }}>{top.title || "top"} = {top.digits === undefined ? topForward(top, readout.x).toPrecision(5) : topForward(top, readout.x).toFixed(top.digits)}</div>}
+        <div style={{ color: "var(--text-dim)" }}>{readout.onTop ? "top x" : "x"} = {readout.xText ?? readout.x.toPrecision(5)}</div>
+        {top && !readout.onTop && Number.isFinite(topForward(top, readout.x)) && <div style={{ color: "var(--text-dim)" }}>{top.title || "top"} = {top.digits === undefined ? topForward(top, readout.x).toPrecision(5) : topForward(top, readout.x).toFixed(top.digits)}</div>}
         {pointRow && (
           <div style={{ display: "flex", gap: 6, justifyContent: "space-between", color: "var(--text-dim)" }}>
             <span>row {pointRow.row}</span>

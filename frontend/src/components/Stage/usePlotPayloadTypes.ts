@@ -16,6 +16,8 @@ export interface PlotPayloadParams {
   xScale: AxisScale;
   y2Scale?: AxisScale | null; // the right axis' own scale: a curve on it reads its offset in decades when it is log (lib/logOffset.curveAff)
   xKey: number | null;
+  /** The affine curves flagged `topX` are drawn at (lib/topXCurves.ts `topXAff`), absent where the top axis takes no curves. */
+  topAff?: [number, number];
   /** The user picked Category (`AxisFormat.category`) for X / the left Y: their columns show their levels (lib/catLevels.ts). */
   xCategory?: boolean;
   yCategory?: boolean;

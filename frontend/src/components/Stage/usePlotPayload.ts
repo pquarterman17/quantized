@@ -160,7 +160,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // A curve's own offset / factor (lib/curveStage.ts, lazy): off with a waterfall, a split or a per-series-X sheet, which are in charge.
   const curveOn = offsetsApply && !blockRows && !p.waterfallDx && anyCurveOffset(p.seriesStyles);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
-  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys]);
+  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, p.topAff?.[0], p.topAff?.[1]]);
 
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
   const composedPayload = useMemo(
