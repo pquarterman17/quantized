@@ -71,7 +71,7 @@ export function formatNumber(v: number | undefined, f: NumberFormat): string {
   if (f.kind === "decimal") return v.toFixed(digits);
   if (f.kind === "sci") return v.toExponential(digits);
   if (f.kind === "sig") return v.toPrecision(digits);
-  return "—"; // eng, percent and custom are drawn by lib/numberFormatCustom.ts (the grid's formatter)
+  return "â€”"; // eng, percent and custom are drawn by lib/numberFormatCustom.ts (the grid's formatter)
 }
 
 /** `props` with column `col`'s entry patched; a field set to `undefined` is

@@ -79,7 +79,7 @@ export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): 
     return formatCellNumber(sample, f, formatNumber);
   };
   const p = await askParams(
-    cols.length > 1 ? `Number format — ${cols.length} columns` : "Number format",
+    cols.length > 1 ? `Number format â€” ${cols.length} columns` : "Number format",
     [
       { key: "kind", label: "Display", type: "select", options, default: NUMBER_FORMAT_LABELS[current?.kind ?? "auto"] },
       { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits" },
@@ -90,7 +90,7 @@ export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): 
         preview: show,
       },
     ],
-    { confirmLabel: "Apply", message: "Display only — the stored numbers, copies, exports and plots keep full precision." },
+    { confirmLabel: "Apply", message: "Display only â€” the stored numbers, copies, exports and plots keep full precision." },
   );
   if (!p) return;
   const format = read(p);
