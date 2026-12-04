@@ -82,11 +82,7 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
       if (annotation.anchor === "page") next.anchor = "page";
       if (annotation.dot === false) next.dot = false;
       if (annotation.corner) next.corner = annotation.corner as typeof next.corner; // see plotviewDecor: any truthy value, read as the top-left corner unless "tc" / "bc"
-      if (typeof annotation.color === "string" && /^#[0-9a-f]{6}$/i.test(annotation.color)) next.color = annotation.color;
-      if (typeof annotation.family === "string" && annotation.family && annotation.family.length <= 120) next.family = annotation.family;
-      if (annotation.bold === true) next.bold = true;
-      if (annotation.italic === true) next.italic = true;
-      if (finite(annotation.rotate) !== undefined && finite(annotation.rotate) !== 0 && Math.abs(finite(annotation.rotate)!) <= 3600) next.rotate = finite(annotation.rotate);
+      if (record(annotation.look)) next.look = annotation.look as typeof next.look; // read key by key where it is used (lib/objectLookRead)
       const frame = record(annotation.frame);
       if (frame) {
         const cleaned: NonNullable<typeof next.frame> = {};
@@ -94,7 +90,6 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
         if (typeof frame.stroke === "string") cleaned.stroke = frame.stroke;
         if (finite(frame.opacity) !== undefined && finite(frame.opacity)! >= 0 && finite(frame.opacity)! <= 1) cleaned.opacity = finite(frame.opacity);
         if (finite(frame.pad) !== undefined && finite(frame.pad)! >= 0) cleaned.pad = finite(frame.pad);
-        if (finite(frame.width) !== undefined && finite(frame.width)! >= 0 && finite(frame.width)! <= 50) cleaned.width = finite(frame.width);
         if (Object.keys(cleaned).length) next.frame = cleaned;
       }
       return [next];
@@ -135,7 +130,7 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
       const rl = record(value);
       const axis = rl?.axis;
       const v = rl ? finite(rl.value) : undefined;
-      if (!rl || (axis !== "x" && axis !== "y" && axis !== "y2") || v === undefined) return [];
+      if (!rl || (axis !== "x" && axis !== "y") || v === undefined) return [];
       const next: NonNullable<FigureOverrides["ref_lines"]>[number] = { axis, value: v };
       if (typeof rl.label === "string" && rl.label) next.label = rl.label.slice(0, 256);
       if (typeof rl.group_id === "string" && rl.group_id) next.group_id = rl.group_id.slice(0, 128);

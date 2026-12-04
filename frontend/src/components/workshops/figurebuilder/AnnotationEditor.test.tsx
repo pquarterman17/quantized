@@ -75,26 +75,27 @@ describe("AnnotationEditor — remove focus safety", () => {
 });
 
 describe("AnnotationEditor: the note's own look (plan item 56)", () => {
-  it("writes colour, family, bold, italic, rotation and the frame line width into the export keys, and clears them", () => {
+  it("writes colour, family, bold, italic, rotation and the frame line width into the look, keeps what is there, and clears them", () => {
     const onChange = vi.fn();
-    const { rerender } = render(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, frame: { fill: "#fff" } }]} onChange={onChange} />);
+    const { rerender } = render(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, frame: { fill: "#fff" }, look: { pt: 14 } }]} onChange={onChange} />);
+    const lastLook = () => onChange.mock.lastCall![0][0].look;
     fireEvent.change(screen.getByLabelText("annotation 1 text colour"), { target: { value: "#ff0000" } });
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ color: "#ff0000" })]);
+    expect(lastLook()).toEqual({ pt: 14, color: "#ff0000" });
     fireEvent.change(screen.getByLabelText("annotation 1 font family"), { target: { value: "Georgia" } });
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ family: "Georgia" })]);
+    expect(lastLook()).toEqual({ pt: 14, family: "Georgia" });
     fireEvent.click(screen.getByLabelText("annotation 1 bold"));
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ bold: true })]);
+    expect(lastLook()).toEqual({ pt: 14, b: true });
     fireEvent.click(screen.getByLabelText("annotation 1 italic"));
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ italic: true })]);
+    expect(lastLook()).toEqual({ pt: 14, i: true });
     fireEvent.change(screen.getByLabelText("annotation 1 rotation"), { target: { value: "30" } });
     fireEvent.blur(screen.getByLabelText("annotation 1 rotation"));
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ rotate: 30 })]);
+    expect(lastLook()).toEqual({ pt: 14, rot: 30 });
     fireEvent.change(screen.getByLabelText("annotation 1 frame line width"), { target: { value: "2" } });
     fireEvent.blur(screen.getByLabelText("annotation 1 frame line width"));
-    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ frame: { fill: "#fff", width: 2 } })]);
-    rerender(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, color: "#ff0000", bold: true }]} onChange={onChange} />);
+    expect(lastLook()).toEqual({ pt: 14, bw: 2 });
+    rerender(<AnnotationEditor annotations={[{ text: "A", x: 1, y: 2, look: { b: true } }]} onChange={onChange} />);
     fireEvent.click(screen.getByLabelText("annotation 1 bold"));
-    expect(onChange.mock.lastCall![0][0]).not.toHaveProperty("bold", true);
+    expect(onChange.mock.lastCall![0][0].look).toBeUndefined();
     expect(screen.queryByLabelText("annotation 1 frame line width")).toBeNull(); // no text box: no line to size
   });
 });

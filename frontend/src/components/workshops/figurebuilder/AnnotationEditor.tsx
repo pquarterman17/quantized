@@ -136,7 +136,7 @@ export default function AnnotationEditor({
             min={0}
             onValue={(pad) => updateAnnotationFrame(index, { pad })}
           />
-          <AnnotationLookFields annotation={annotation} index={index} update={(change) => updateAnnotation(index, change)} updateFrame={(change) => updateAnnotationFrame(index, change)} />
+          <AnnotationLookFields annotation={annotation} index={index} update={(change) => updateAnnotation(index, change)} />
           <button
             className="qz-btn qz-ghost qz-sm"
             aria-label={`Remove annotation ${index + 1}`}

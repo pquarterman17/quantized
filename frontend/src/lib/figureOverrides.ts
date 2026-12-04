@@ -65,20 +65,16 @@ export interface FigureOverrides {
     anchor?: "page";
     /** MAIN #27 "text box": a bbox behind the text —
      *  `calc.figure_overrides._apply_overrides`'s `ann.get("frame")` branch. */
-    frame?: NonNullable<import("./types").Annotation["frame"]> & { width?: number };
-    /** The note's own look as the popup and the Figure Builder's annotation editor set it (`calc.figure_note_look`): colour, font
-     *  family, bold, italic, rotation in degrees counter-clockwise, and (in `frame.width`) the frame's line in points. */
-    color?: string;
-    family?: string;
-    bold?: true;
-    italic?: true;
-    rotate?: number;
+    frame?: NonNullable<import("./types").Annotation["frame"]>;
     /** `false` hides the anchor dot (absent = dot, the legacy look). */
     dot?: false;
     /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
      *  (`calc.figure_note_text`); absent = the dot-and-label look. `"tc"` / `"bc"`: the point is the top /
      *  bottom CENTRE of the box (Origin's anchor 4 / 6, F-365). */
     corner?: true | "tc" | "bc";
+    /** The note's own look, the nested shape of `Annotation.look` (the Figure Builder's annotation editor writes it; `calc.figure_note_look`
+     *  reads it beside the flat keys a plot's own notes send). Read key by key (`lib/objectLookRead`) where it is used. */
+    look?: import("./types").Annotation["look"];
   }[];
   /** Manual axis breaks (gap #21, export-side): elided `[lo, hi]` x-ranges,
    *  rendered as twinned panels with diagonal break glyphs

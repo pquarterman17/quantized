@@ -1,5 +1,5 @@
-"""A reference line of the second Y axis in the export (plan item 56, P77): on the twin axes at its value
-there, never on the primary; a plot with no second axis draws none (as the screen)."""
+"""A reference line of the second Y axis in the export (plan item 56, P77): on the twin axes at its
+value there, never on the primary; a plot with no second axis draws none (as the screen)."""
 
 from __future__ import annotations
 

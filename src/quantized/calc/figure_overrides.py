@@ -34,7 +34,12 @@ from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_logguard import off_log
-from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, validate_note_looks
+from quantized.calc.figure_note_look import (
+    frame_bbox,
+    note_look_kwargs,
+    validate_note_looks,
+    with_look,
+)
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
@@ -261,7 +266,8 @@ def _apply_overrides(
     _apply_region_shades(ax, ov.get("region_shades"))
     _apply_ref_lines(ax, ov.get("ref_lines"))
 
-    for i, ann in enumerate(ov.get("annotations", [])):
+    for i, raw_ann in enumerate(ov.get("annotations", [])):
+        ann = with_look(raw_ann)  # the editor's nested look, as the flat keys
         # MAIN #18: a per-annotation `size` (points on the wire: the view->
         # override mapper converts the canvas px, the pointer tool's corner-handle
         # font-size resize) wins over the property panel's global
