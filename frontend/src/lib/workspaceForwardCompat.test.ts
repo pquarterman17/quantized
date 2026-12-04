@@ -690,7 +690,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(kept.length).toBeGreaterThan(0);
     const style = {
       markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
-      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
+      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], colorScale: { levels: 4 }, sizeMin: 1, sizeMax: 9, sizeScale: "sqrt", dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
@@ -789,6 +789,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.bar_value_size",
       "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.color_scale",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
       "ExportSeriesStyle.drop_color",
@@ -813,6 +814,9 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",
+      "ExportSeriesStyle.size_max",
+      "ExportSeriesStyle.size_min",
+      "ExportSeriesStyle.size_scale",
       "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",
@@ -820,6 +824,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.axesParked",
       "PlotView.legendLook",
       "PlotView.moreLegends",
+      "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",

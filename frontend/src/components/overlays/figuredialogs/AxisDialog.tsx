@@ -34,6 +34,11 @@ import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../li
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import { NUM_LOOKS } from "../../../lib/axisNumberLook";
 import { statAxisWhy } from "../../../lib/statAxisFields";
+import { spatialPanelsOf } from "../../../lib/composition";
+import { axisDraft } from "../../../lib/axisDialogModel";
+import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, panelAxisWhy, type PanelAxisDrafts } from "../../../lib/panelAxisCommit";
+import { resetPanelView } from "../../../store/panelViewSet";
+import { usePanelScope } from "./usePanelScope";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 
@@ -89,38 +94,54 @@ const TICKS: { value: AxisDraft["ticks"]; label: string }[] = [
   { value: "none", label: "None" },
 ];
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children, mark }: { label: string; children: ReactNode; mark?: string | null }) {
   return (
     <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "130px 1fr", alignItems: "center", gap: 8 }}>
-      <span>{label}</span>
+      <span>{label}{mark ? <span title={mark} aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}>●</span> : null}</span>
       {children}
     </label>
   );
 }
 
-export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: () => void }) {
+const PAGE_AXES = "This page's panels have their own axes: double-click one to change it.";
+const PANEL_SCALES = ["linear", "log"];
+
+export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; scope?: { panel: string }; onClose: () => void }) {
+  const ctx = usePanelScope(scope);
+  const onPage = useApp((s) => !scope && spatialPanelsOf(s.composition) !== null); // the page-level popup of an imported page
   // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
-  const stat = useApp((s) => (s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
-  const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
+  const stat = useApp((s) => (!scope && s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
+  const hasY2 = useApp((s) => !scope && (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
   const frame = useApp((s) => s.showAxisBox);
-  const blocked = useApp((s) => (s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
-  const lookWhy = useApp((s) => titleLookWhy(s));
-  const styleWhy = useApp((s) => titleStyleWhy(s));
+  const blocked = useApp((s) => (scope ? "an imported panel takes these from the page: set them on the page's Axis popup." : s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
+  const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
+  const styleWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleStyleWhy(s)));
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
   const [section, setSection] = useState<"scale" | "lines" | "labels">("scale");
   const [current, setCurrent] = useState<AxisId>(axis);
   // One draft per axis tab, made the first time the tab is shown.
-  const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: currentAxisDraft(axis) }));
-  const draft = drafts[current] ?? currentAxisDraft(current);
-  const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? currentAxisDraft(current)) }));
-  const errors = axisDraftsErrors(drafts);
+  const fresh = (a: AxisId): AxisDraft => {
+    return (scope && (a === "x" || a === "y") ? currentPanelDraft(scope.panel, a) : null) ?? currentAxisDraft(a);
+  };
+  const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: fresh(axis) }));
+  const [grid, setGrid] = useState<boolean>(() => ctx?.grid ?? false);
+  const draft = drafts[current] ?? fresh(current);
+  const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? fresh(current)) }));
+  const errors = ctx ? panelAxisErrors(drafts as PanelAxisDrafts, ctx) : axisDraftsErrors(drafts);
+  // a field the panel overrides: marked, with the import's value in its tooltip
+  const mark = (k: keyof AxisDraft): string | null => {
+    if (!ctx || (current !== "x" && current !== "y")) return null;
+    const now = axisDraft(ctx.view, current)[k];
+    const was = axisDraft(ctx.baseView, current)[k];
+    return JSON.stringify(now) === JSON.stringify(was) ? null : `Set on this panel; Origin's value was ${was === "" ? "automatic" : String(was)}`;
+  };
   const metadata = useActiveDataset()?.data.metadata;
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
-  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : null);
+  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
   const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
-    <Row label={label}>
+    <Row label={label} mark={mark(k)}>
       <input
         className="qz-input qz-num"
         aria-label={`${AXIS_NAMES[current]} ${label}`}
@@ -133,7 +154,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
     </Row>
   );
   const select = <K extends "scale" | "mode" | "numLook" | "ticks" | "gridLines" | "gridDash" | "topKind">(k: K, label: string, options: { value: AxisDraft[K]; label: string }[]) => (
-    <Row label={label}>
+    <Row label={label} mark={mark(k)}>
       <select
         className="qz-select"
         aria-label={`${AXIS_NAMES[current]} ${label}`}
@@ -153,21 +174,26 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const pickScale = (v: string) =>
     setDraft((d) => (current === "y2" ? pickY2Scale(d, v, followingY2Draft()) : { ...d, sameAsY: false, scale: v as AxisDraft["scale"] }));
   const switchAxis = (next: AxisId) => {
-    setDrafts((all) => (all[next] ? all : { ...all, [next]: currentAxisDraft(next) }));
+    setDrafts((all) => (all[next] ? all : { ...all, [next]: fresh(next) }));
     setCurrent(next);
   };
   const inSession = useApplySession("edit axes");
   /** Write every edited axis; false (and nothing written) while a draft is invalid. */
   const apply = (): boolean => {
     if (errors.length) return false;
-    inSession(() => commitAxisDrafts(drafts));
+    if (scope) {
+      const done = inSession(() => commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid));
+      if (!done.ok) return false;
+    } else inSession(() => commitAxisDrafts(drafts));
     // Show what was applied: each field reads back as a fresh popup would show it.
-    setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, currentAxisDraft(a as AxisId)])));
+    setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
     return true;
   };
 
+  if (scope && !ctx) return <p className="qzk-analysis-input-issue warning" role="status">This panel is no longer on the page.</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
+      {ctx && <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`}</div>}
       <div role="tablist" aria-label="Axis" style={{ display: "flex", gap: 4 }}>
         {(hasY2 ? (["x", "y", "y2"] as const) : (["x", "y"] as const)).map((a) => (
           <button
@@ -202,10 +228,10 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} spansWhy={lookWhy} />
-      <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} />
-      <Row label="Type">
+      <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} showWhy={scope ? (panelAxisWhy("titleShow", current, ctx)) : lookWhy} />
+      <Row label="Type" mark={mark("scale")}>
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
-          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => !stat || LOG_SCALES.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
       {text("from", "From")}
@@ -233,6 +259,13 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         </Row>
       )}
       <AxisBreakTable axis={current} draft={draft} set={set} why={why("breakRows")} name={AXIS_NAMES[current]} />
+      {ctx && (
+        <Row label="Grid" mark={ctx.own?.showGrid !== undefined ? `Set on this panel; the page's grid is ${ctx.pageGrid ? "on" : "off"}` : null}>
+          <input type="checkbox" aria-label="Panel grid" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
+        </Row>
+      )}
+      {ctx && ctx.sharesX && current === "x" && <div className="qzk-helptext" role="note">{panelAxisWhy("title", "x", ctx)}</div>}
+      {ctx && ctx.run.length > 1 && current === "x" && <div className="qzk-helptext" role="note">{`This X axis is drawn once for panels ${ctx.run.map((r) => r.index + 1).join(", ")}: a change of its range, scale or step applies to all of them.`}</div>}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
       {text("increment", "Major increment")}
       {text("anchor", "Anchor ticks at", "off, e.g. 0.5")}
@@ -293,7 +326,14 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           {errors.join(" ")}
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 4 }}>
+      <div style={{ display: "flex", gap: 6, justifyContent: ctx ? "space-between" : "flex-end", marginTop: 4 }}>
+        {ctx && (
+          <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
+            inSession(() => resetPanelView(ctx.key, ctx.run.filter((r) => r.key !== ctx.key).map((r) => r.key)));
+            setGrid(currentPanelGrid(ctx.key));
+            setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
+          }}>Reset this panel</button>
+        )}
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} disabled={errors.length > 0} />
       </div>
     </div>

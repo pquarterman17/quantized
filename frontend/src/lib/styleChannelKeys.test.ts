@@ -24,7 +24,7 @@ const KINDS: Record<
 > = {
   width: "number", markerSize: "number", colorBy: "column", logOffset: "number", xOffset: "number", yOffset: "number", xFactor: "number", yFactor: "number", barGap: "number", barValueDigits: "number", barValueSize: "number",
   markerAlpha: "number", markerEdgeWidth: "number", jitterX: "number", jitterY: "number", markerEvery: "number", markerTextSize: "number", markerTextFrom: "column", rampRank: "number", sizeBy: "column",
-  dropWidth: "number", dropEvery: "number", rugLength: "number", rugOpacity: "number", symbolGap: "number", lineAlpha: "number", doubleLine: "number",
+  sizeMin: "number", sizeMax: "number", dropWidth: "number", dropEvery: "number", rugLength: "number", rugOpacity: "number", symbolGap: "number", lineAlpha: "number", doubleLine: "number",
   fillAlpha: "number", patternWidth: "number", patternGap: "number", edgeWidth: "number", barWidth: "number", fillBase: "number",
   "fill.vs": "column",
   "labels.key": "column", "labels.topN": "number", "labels.every": "number", "labels.digits": "number", "labels.offset": "number", "labels.size": "number", "labels.angle": "number",
