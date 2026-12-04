@@ -2,6 +2,7 @@
 // popup). Lazy: `PlotLegend` loads it on the first right-click, so the legend itself pays for none of these items at first paint.
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { openFigureDialog } from "../../store/figureDialogs";
+import { addMoreLegend, newLegendRefusal } from "../../store/moreLegends";
 import { useApp } from "../../store/useApp";
 
 export interface LegendRowMenuTarget { x: number; y: number; channel: number; i: number }
@@ -29,6 +30,7 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   const onY2 = (y2Keys ?? []).includes(menu.channel);
   const items: ContextMenuItem[] = [
     { label: "Legend formatting…", run: () => openFigureDialog({ kind: "legend" }) },
+    { label: "Move to a new legend", run: () => { const id = addMoreLegend([menu.channel]); if (id) openFigureDialog({ kind: "legend", id }); }, disabled: !!newLegendRefusal(), title: newLegendRefusal() ?? "Takes this curve out of the first legend into a legend of its own" },
     { separator: true },
     { label: "Rename…", run: () => onRename(menu.channel) },
     { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1 },

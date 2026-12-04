@@ -21,7 +21,7 @@ function everyFieldChanged(): PlotView {
     yScale: "log", xScale: "reciprocal", showGrid: false, showLegend: false, legendPos: "sw",
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
     axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true, look: { family: "DejaVu Serif", color: "#cc0000", rot: 30, hide: true, rich: "<u>Field</u> (T)" } }, y: { bold: true, look: { rot: 0 } }, top: { bold: true, look: { family: "DejaVu Sans" } } },
-    legendFont: { size: 13, bold: true }, legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
+    legendFont: { size: 13, bold: true }, moreLegends: [{ id: "legend2", at: [0.1, 0.2], title: "Second", look: { frameColor: "#336699", frameWidth: 1, bg: "#ffffee", bgOpacity: 0.8, columns: 2, family: "Georgia", color: "#112233", swatch: 2, gap: 0.5 }, rows: [2, 0] }], legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true, axesParked: { yLim: [5, 6] },
     inset: { x: [1, 2], y: [3, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.4], lines: false },
     // Origin gap audit 3 #15: one of each layer kind, every field non-default.
@@ -53,7 +53,7 @@ function everyFieldChanged(): PlotView {
     shapes: [{ id: "sh", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#111", opacity: 0.5, width: 2, dash: true }],
     seriesStyles: { 1: { color: "#123456", width: 3 } }, seriesRamp: { map: "plasma", reverse: true, order: "value" }, overlays: { line: { band: "prediction", level: 0.9 }, smoother: { span: 0.4 }, ellipse: { level: 0.68 } }, pointLabels: { key: 2, mode: "selected", topN: 7 }, seriesLabels: { 1: "lab" }, errKeys: { 1: 2 },
     seriesOrder: [1], hiddenChannels: [2],
-    waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelFit: "window",
+    waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelViews: { "fig:fig-d-0@d": { xLim: [1, 5], yLog: true, yLim: [1, 100], xAxisLabel: "Q", fmt: { x: { digits: 3 } }, showGrid: false } }, panelFit: "window",
     pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
   };
 }

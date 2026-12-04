@@ -700,12 +700,14 @@ describe("forward compatibility with v0.34.0", () => {
     expect(kept.length).toBeGreaterThan(0);
     const style = {
       markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
-      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
+      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], colorScale: { levels: 4 }, sizeMin: 1, sizeMax: 9, sizeScale: "sqrt", dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
+      vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, // wave 50, 52, 53
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -781,6 +783,10 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.look",
       "AxisFormat.breakLook",
       "AxisFormat.lines",
+      "AxisFormat.pattern",
+      "AxisFormat.percent",
+      "AxisFormat.recipOffset",
+      "AxisFormat.thousands",
       "Dataset.filterHide",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
@@ -794,6 +800,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.bar_value_size",
       "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.color_scale",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
       "ExportSeriesStyle.drop_color",
@@ -818,12 +825,17 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",
+      "ExportSeriesStyle.size_max",
+      "ExportSeriesStyle.size_min",
+      "ExportSeriesStyle.size_scale",
       "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.legendLook",
+      "PlotView.moreLegends",
+      "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",

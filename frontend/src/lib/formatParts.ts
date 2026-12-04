@@ -83,7 +83,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   xLim: "limitsX", xStep: "limitsX", yLim: "limitsY", yStep: "limitsY", y2Lim: "limitsY2", y2Step: "limitsY2",
   yAxes: "extraAxes", yAxisOf: "extraAxes",
   y2Keys: "extraAxes", // only ever changes to take a curve OFF Y2 onto a Y3+ axis (lib/graphFormatMultiY.ts)
-  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend",
+  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend", moreLegends: "never",
   seriesStyles: "series", seriesRamp: "colorCurves",
   showGrid: "colorGrid",
   showLegend: "legend", legendPos: "legend", legendStatic: "legend", legendXY: "legend", legendFrameXY: "legend", legendSize: "legend",
@@ -93,7 +93,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   seriesLabels: "never",
   // What is plotted, and from where: data, never pasted.
   xKey: "never", yKeys: "never", groupKey: "never", facetKey: "never", errKeys: "never", seriesOrder: "never",
-  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
+  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
@@ -109,7 +109,7 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales", recipOffset: "scales",
   size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 
@@ -133,7 +133,8 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never", rows: "never", // rows: one sheet's positions (lib/curveRows.ts), like the plot-wide window
+  xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
+  colorBy: "never", colorScale: "never", colormap: "never", sizeBy: "never", sizeRange: "never", sizeMin: "never", sizeMax: "never", sizeScale: "never", vectors: "never", rampRank: "never", originPt: "never", rows: "never", // rows: one sheet's positions (lib/curveRows.ts), like the plot-wide window
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */

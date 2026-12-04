@@ -52,6 +52,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.peakRecipes",
   "qz.plotPerfPrefs",
   "qz.plotRecipes",
+  "qz.myCurveLists", // the curve lists dialog's "my list" (lib/myCurveLists.ts); colours, dashes and symbol names only
   "qz.plotStylePrefs", // reserved: PREFS_AUDIT lane 2, plot style defaults (lib/plotStylePrefs.ts)
   "qz.prefs",
   "qz.presetLastUsed", // per-tool last-run settings (lib/presetLastUsed.ts)

@@ -100,17 +100,10 @@ function referencedChannels(view: LiveViewSource): number[] {
  *  this module goes out of its way to avoid for axis limits and the y2
  *  family. Other style fields (colour, width, line, marker, …) are
  *  untouched and still remembered. */
+const OWN_OFFSET = /^(logOffset|[xy](Offset|Factor))$/;
 function stripLogOffset(styles: Record<number, SeriesStyle>): Record<number, SeriesStyle> {
-  const out: Record<number, SeriesStyle> = {};
-  for (const [ch, style] of Object.entries(styles)) {
-    if (style && "logOffset" in style) {
-      const { logOffset: _drop, ...rest } = style;
-      out[Number(ch)] = rest;
-    } else {
-      out[Number(ch)] = style;
-    }
-  }
-  return out;
+  const drop = (s: SeriesStyle) => Object.fromEntries(Object.entries(s).filter(([k]) => !OWN_OFFSET.test(k))) as SeriesStyle;
+  return Object.fromEntries(Object.entries(styles).map(([ch, s]) => [ch, s ? drop(s) : s]));
 }
 
 /** Project a capture source down to EXACTLY the nine fields this module

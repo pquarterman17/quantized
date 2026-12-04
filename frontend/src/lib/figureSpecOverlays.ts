@@ -45,7 +45,7 @@ import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
 import type { ExportSeriesStyle } from "./publicationStyles";
-import { overlayDecadesFromStyles } from "./logOffset";
+import { curveXOn, overlayAffine } from "./curveOffsets";
 import { exportLogOffsetsApply } from "./logOffsetWire";
 import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
@@ -68,6 +68,7 @@ export type OverlayView = Pick<
   PlotView,
   | "xKey" | "yKeys" | "seriesOrder" | "hiddenChannels" | "seriesStyles" | "waterfall"
   | "groupKey" | "facetKey" | "stackMode" | "polarMode" | "statMode" | "plotTemplate"
+  | "waterfallDx" | "xScale" | "yScale" | "y2Scale" | "y2Keys" // a curve's own offset reads its axes (lib/curveOffsets.ts)
 > & Partial<Pick<PlotView, "rowRange">>;
 
 /** What is not view state: the analysis overlays (store state the canvas reads
@@ -215,15 +216,16 @@ function appendOverlays(
   // same view, the spec's `group_col`), NOT the presence of
   // `spec.log_offsets` (omitted when no LISTED channel is offset).
   const offsetsApply = exportLogOffsetsApply(view, null); // group_col: null (a grouped spec returned above)
-  const factorFor = (o: { binding?: OverlayBinding | null }): number =>
-    offsetsApply ? 10 ** overlayDecadesFromStyles(o.binding, view.seriesStyles, layout.shown, []) : 1;
+  if (offsetsApply && curveXOn(view, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
+  const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
+    offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
   const present = candidates.flatMap(([label, o, points]) => {
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
     return [
-      { label, legend: label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, factor: factorFor(o) },
+      { label, legend: label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
       ...edges.map((e, k) => ({
-        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, factor: factorFor(o),
+        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, aff: affFor(o),
       })),
     ];
   });
@@ -236,7 +238,7 @@ function appendOverlays(
     ...row.slice(0, width),
     ...present.map((o) => {
       const v = rows[i] < 0 ? null : o.y[rows[i]];
-      return v == null || !Number.isFinite(v) ? Number.NaN : v * o.factor;
+      return v == null || !Number.isFinite(v) ? Number.NaN : v * o.aff[0] + o.aff[1];
     }),
   ]);
   // The canvas colours each display series by its position: channels, then

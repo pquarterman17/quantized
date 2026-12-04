@@ -10,9 +10,12 @@ import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
 import { copyLook } from "./symbolLook";
+import { cleanColorScale, colorScaleWire } from "./colorScale";
+import { sizeFixedWire } from "./sizescatter";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
+import { readVectors } from "./vectorGeometry";
 import { kindsWire } from "./barKindsWire";
 import { dropWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
@@ -127,6 +130,8 @@ export function buildExportStyles(
     if (ebHex) spec.error_color = ebHex;
     if (eb?.band) spec.error_band = true; // gap audit 4 G8
     if (eb?.box) spec.error_box = true; // item 24
+    const vec = st?.vectors ? readVectors(st) : null;
+    if (vec) Object.assign(spec, { vectors: vec }); // item 55: wire-only like `hist`; the columns are channel indices the server resolves (`calc/figure_vectors`)
     if (st?.hist) Object.assign(spec, { hist: st.hist }); // F-255: wire-only, binned by calc/figure_hist (not an ExportSeriesStyle key: it is never persisted)
     if (st?.rampRank != null) spec.ramp_rank = st.rampRank; // G1: greyscale greys in the gradient's order
     // Gap audit 4 G10: edge / fill colours resolved to hex like the error colour;
@@ -151,7 +156,7 @@ export function buildExportStyles(
     if (st?.step) spec.step = st.step;
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph
     // rides with it: a size-by series draws its points whether or not `marker` is on.
-    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape });
+    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape }, sizeFixedWire(st)); // wave 53: + the fixed range and the square root
     if (st?.dropLines) Object.assign(spec, { drop_lines: st.dropLines }, dropWire(st)); // wave 53: + colour, width, dash, every n-th
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
@@ -164,6 +169,8 @@ export function buildExportStyles(
     if (st?.colorBy != null) {
       spec.color_by = st.colorBy;
       spec.colormap = st.colormap ?? "viridis";
+      const look = cleanColorScale(st.colorScale); // wave 53: palette, range, levels, colours beyond it, the key
+      if (look) spec.color_scale = colorScaleWire(look, st.colormap ?? "viridis");
     }
     return Object.keys(spec).length > 0 ? spec : null;
   });

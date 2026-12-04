@@ -76,3 +76,26 @@ def test_a_malformed_shape_is_refused() -> None:
     bad = {"shapes": [{"kind": "blob", "x1": 0, "y1": 0, "x2": 1, "y2": 1}]}
     res = client.post(route, json={**body, "fmt": "svg", "stat_notes": bad})
     assert res.status_code in (400, 422), res.text
+
+
+def test_a_title_share_follows_the_figures_own_title_size() -> None:
+    route, body = REQUESTS["box"]
+    note = {"x": 1, "y": 5, "text": "TITLESHARE", "corner": True}
+    small = {"annotations": [{**note, "size_title": 0.5}]}
+    large = {"annotations": [{**note, "size_title": 1.5}]}
+    a = client.post(route, json={**body, "fmt": "svg", "stat_notes": small})
+    b = client.post(route, json={**body, "fmt": "svg", "stat_notes": large})
+    assert a.status_code == b.status_code == 200
+    assert a.text != b.text
+
+
+@pytest.mark.parametrize("kind", ["box", "bar"])
+def test_a_notes_formatted_parts_reach_the_figure(kind: str) -> None:
+    route, body = REQUESTS[kind]
+    note = {"x": 1, "y": 3, "text": "AB", "corner": True}
+    plain = client.post(route, json={**body, "fmt": "svg", "stat_notes": {"annotations": [note]}})
+    rich = {**note, "rich": "<color=#ff0000>A</color>B"}
+    res = client.post(route, json={**body, "fmt": "svg", "stat_notes": {"annotations": [rich]}})
+    assert res.status_code == 200, res.text
+    assert "#ff0000" in res.text.lower() and "#ff0000" not in plain.text.lower()
+

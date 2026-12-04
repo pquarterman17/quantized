@@ -130,6 +130,8 @@ export interface SpatialPanel {
   /** A statistics layer (an Origin violin on a multi-layer page, `lib/originStatLayer`): the cell hosts the Stat stage's own
    *  drawing of `picks` over `datasetId` instead of a uPlot, and the page export draws the same through the statplot figure. */
   stat?: { picks: import("./plotviewSanitize").StatPicks };
+  /** This panel's own grid switch over the page's (`PlotView.panelViews`, lib/panelViews.ts); absent = the page's. */
+  showGrid?: boolean;
   row: number;
   col: number;
   /** Set when this layer is an INSET of another panel (its frame lies inside

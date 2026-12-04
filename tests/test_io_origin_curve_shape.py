@@ -87,14 +87,15 @@ def test_style_fields_carry_the_offset_and_keep_every_other_key() -> None:
 
 
 def test_a_figure_with_an_offset_curve_says_origin_shifts_it() -> None:
-    def fig(curves: list[dict[str, object]]) -> dict[str, object]:
-        return {"name": "Graph1", "layer": 1, "curves": curves}
+    def fig(curves: list[dict[str, object]], y_log: bool) -> dict[str, object]:
+        return {"name": "Graph1", "layer": 1, "curves": curves, "y_log": y_log}
 
-    for curves, expect in (
-        ([{"y": "B", "style": "line", "yOffset": 5.0}], True),
-        ([{"y": "B", "style": "line"}, {"y": "D", "style": "line"}], False),
-    ):
-        figures, manifest = assess_origin_figures([fig(curves)], container="opju")
+    shifted = [{"y": "B", "style": "line", "yOffset": 5.0}]
+    plain = [{"y": "B", "style": "line"}, {"y": "D", "style": "line"}]
+    # A linear Y axis draws the offset (F-450: no note); a log axis keeps the note.
+    cases = ((shifted, True, True), (shifted, False, False), (plain, True, False))
+    for curves, y_log, expect in cases:
+        figures, manifest = assess_origin_figures([fig(curves, y_log)], container="opju")
         codes = [o for f in figures for o in f["fidelity"]["omissions"]]
         assert ("curve_offset_not_drawn" in codes) is expect
         assert ("curve_offset_not_drawn" in manifest["omissions"]) is expect

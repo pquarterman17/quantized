@@ -29,11 +29,14 @@ import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPl
 import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { hasNumberLook, numberLookValues } from "./tickFormats";
+import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
 export { pushExtraYAxes } from "./uplotMultiY";
-export { clockXAxis } from "./clockTicks"; // the `clock` X tick mode rides this chunk
+import { clockXAxis } from "./clockTicks";
+export { clockXAxis }; // the `clock` X tick mode rides this chunk
 
 type TickValues = NonNullable<uPlot.Axis["values"]>;
 type ValuesFn = Extract<TickValues, (...args: never[]) => unknown>;
@@ -106,6 +109,9 @@ export function applyAxisExtras(
   const extras: Extra[] = [];
   axes.forEach((axis, idx) => {
     const fmt = fmts[idx];
+    const tp = ctx && idx < 2 ? (idx ? [ctx.payload.yIsDate, ctx.payload.yTimePattern] : [ctx.payload.xIsDate, ctx.payload.xTimePattern]) : [];
+    if (idx === 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[1] ?? "linear", ctx?.steps[1], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y
+    if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
     const own = lookFormat(fmt, idx, ctx);
     // G17: log2 and probability scales (a probit axis draws as "probit").
@@ -115,6 +121,7 @@ export function applyAxisExtras(
       axis.values = lnValues;
       axis.filter = keepEveryLabel; // uPlot's own log filter would blank some powers of e
     }
+    if (hasNumberLook(fmt) && !fmt.prob) axis.values = numberLookValues(fmt); // thousands, percent, a pattern: before divide-by, so those wrap it
     // Before divide-by, so the divided labels wrap the break's own formatter.
     const breaks = activeBreaks(idx, fmt.breaks, scale, ctx, idx === 0 && fmt.breakLook?.one === true);
     if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx, readBreakLook(fmt.breakLook, breaks).rows);

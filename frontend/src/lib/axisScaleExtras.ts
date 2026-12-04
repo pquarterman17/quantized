@@ -15,9 +15,10 @@ import type uPlot from "uplot";
 import type { AxisFormat } from "./axisFormat";
 import type { AxisExtrasContext } from "./axisBreakExtras";
 import { divideFont } from "./axisDivideLabel";
+import { inRecipDomain, recipAutoRange, recipBackward, recipForward, recipTicks } from "./axisOffsetRecip";
 import {
   crossPosition, customTicksIn, drawableOn, inProbDomain, log2Label, log2Ticks, plainLabel,
-  probAutoRange, probBackward, probForward, probTicks, type ProbUnit,
+  probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
@@ -57,6 +58,13 @@ export function probExtent(payload: AxisExtrasContext["payload"], idx: number, u
   return hi >= lo ? [lo, hi] : null;
 }
 
+/** The length of the axis on scale `key`, CSS px, as uPlot has just laid it out (`bbox`; the plot element's own size is only
+ *  set after the ticks are chosen, so reading it left a resized plot's labels unthinned). */
+function axisRoom(u: uPlot, key: string): number {
+  const px = u.scales?.[key]?.ori === 0 ? u.bbox?.width : u.bbox?.height;
+  return (px ?? 0) / (devicePixelRatio || 1);
+}
+
 function applyProb(axis: uPlot.Axis, idx: number, unit: ProbUnit, ctx: AxisExtrasContext): void {
   const key = keyOf(axis, idx);
   const prev = ctx.scales[key] ?? {};
@@ -83,13 +91,52 @@ function applyProb(axis: uPlot.Axis, idx: number, unit: ProbUnit, ctx: AxisExtra
   };
   // The axis' length on screen: its labels are thinned to what it can hold (the export does the same from its axes box).
   axis.splits = (u, _i, min, max) => {
-    const over = u.over as HTMLElement | undefined;
-    const room = over ? (u.scales?.[key]?.ori === 0 ? over.clientWidth : over.clientHeight) : 0;
+    const room = axisRoom(u, key);
     return probTicks(min, max, unit, room > 0 ? room : undefined);
   };
-  axis.values = (_u, splits) => splits.map((v) => (v == null ? "" : plainLabel(v)));
+  axis.values = (_u, splits) => splits.map((v) => (v == null ? "" : probLabel(v, unit)));
   // uPlot's default filter for distr >= 3 keeps only 1/2/5 x 10^n.
   axis.filter = (_u, splits) => splits;
+}
+
+/** The Offset reciprocal scale on an axis: its own positions, auto range, majors and plain labels (`lib/axisOffsetRecip.ts`). */
+function applyOffsetRecip(axis: uPlot.Axis, idx: number, c: number, ctx: AxisExtrasContext): void {
+  const key = keyOf(axis, idx);
+  const prev = ctx.scales[key] ?? {};
+  const own = key === "x" ? 0 : key === "y" ? 1 : Number(key.slice(1));
+  let lo = Infinity, hi = -Infinity;
+  const scan = (col: ArrayLike<number | null | undefined>) => {
+    for (let r = 0; r < col.length; r++) {
+      const v = col[r];
+      if (v != null && inRecipDomain(v, c)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    }
+  };
+  if (own === 0) scan(ctx.payload.data[0] ?? []);
+  else for (let s = 1; s < ctx.payload.data.length; s++) if ((ctx.payload.series[s - 1]?.axis ?? 0) === own - 1 && !ctx.hidden?.[s - 1]) scan(ctx.payload.data[s]);
+  const auto = (): uPlot.Range.MinMax => recipAutoRange(hi >= lo ? lo : null, hi >= lo ? hi : null, c);
+  const typed = prev.range;
+  ctx.scales[key] = {
+    ...prev,
+    distr: 100,
+    fwd: (v: number) => recipForward(v, c),
+    bwd: (z: number) => recipBackward(z, c),
+    // A typed limit off the domain cannot be drawn: that side is auto.
+    range: (u, dMin, dMax) => {
+      if (!ctx.typed[idx] || typed == null) return auto();
+      const got = typeof typed === "function" ? typed(u, dMin, dMax, key) : typed;
+      const r: readonly (number | null)[] = Array.isArray(got) ? got : [null, null];
+      const [a, b] = auto() as [number, number];
+      const side = (v: number | null, d: number): number => (v != null && inRecipDomain(v, c) ? v : d);
+      const l = side(r[0], a), h = side(r[1], b);
+      return l < h ? [l, h] : [a, b];
+    },
+  };
+  axis.splits = (u, _i, min, max) => {
+    const room = axisRoom(u, key);
+    return recipTicks(min, max, c, room > 0 ? room : undefined);
+  };
+  axis.values = (_u, splits) => splits.map((v) => (v == null ? "" : plainLabel(v)));
+  axis.filter = (_u, splits) => splits; // uPlot's default filter for a custom distribution keeps only 1 / 2 / 5 x 10^n
 }
 
 /** The smallest gap between consecutive splits (the formatter's increment). */
@@ -159,6 +206,10 @@ export function applyScaleExtras(axis: uPlot.Axis, idx: number, fmt: AxisFormat,
     // decade filter on a log scale, which blanked 4, 8, 64 ... while the
     // export labels every power of 2 (found by the multi-Y wire fixture).
     axis.filter = keepEveryLabel;
+  }
+  if (fmt.recipOffset !== undefined && scale === "linear" && ctx) {
+    applyOffsetRecip(axis, idx, fmt.recipOffset, ctx);
+    return "probit"; // drawn through a custom position function, as a probability axis is
   }
   if (effectiveScale(scale, fmt) !== "probit" || !fmt.prob || !ctx) return scale;
   applyProb(axis, idx, fmt.prob, ctx);

@@ -15,7 +15,7 @@ import { applyAxisExtras } from "./axisExtras";
 import type { AxisFormat } from "./axisFormat";
 import {
   crossPosition, customTicksIn, drawableOn, log2Label, log2Ticks, plainLabel,
-  probAutoRange, probBackward, probForward, probTicks, type ProbUnit,
+  probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/axis_scales.json");
@@ -56,7 +56,8 @@ const fx = JSON.parse(readFileSync(FIXTURE, "utf8")) as {
 
 const close = (got: readonly number[], want: readonly number[]) => {
   expect(got.length).toBe(want.length);
-  got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+  // the fixture keeps 10 significant digits, so a value above 10 is held to the same relative width
+  got.forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(5e-10 * Math.max(1, Math.abs(want[i]))));
 };
 
 describe("axis_scales.json: the shared math", () => {
@@ -64,7 +65,7 @@ describe("axis_scales.json: the shared math", () => {
     close(probAutoRange(c.data?.[0] ?? null, c.data?.[1] ?? null, c.unit), c.autoRange);
     const ticks = probTicks(c.autoRange[0], c.autoRange[1], c.unit);
     close(ticks, c.ticks);
-    expect(ticks.map(plainLabel)).toEqual(c.labels);
+    expect(ticks.map((v) => probLabel(v, c.unit))).toEqual(c.labels);
     c.samples.forEach((v, i) => {
       const want = c.forward[i];
       if (want === null) expect(probForward(v, c.unit)).toBeNaN();
@@ -76,6 +77,16 @@ describe("axis_scales.json: the shared math", () => {
   it.each(fx.probThin)("probability $unit over $view thinned for a $room px axis", (c) => {
     close(probTicks(c.view[0], c.view[1], c.unit, c.room), c.ticks);
     expect(probTicks(c.view[0], c.view[1], c.unit, c.room).length).toBeLessThanOrEqual(probTicks(c.view[0], c.view[1], c.unit).length);
+  });
+
+  it.each(["fraction", "percent", "logit"] as const)("%s: a thinned axis keeps 50 and reads symmetrically at every length", (unit) => {
+    const k = unit === "fraction" ? 1 : 100;
+    for (const room of [120, 160, 250, 400]) {
+      const ticks = probTicks(0.0001 * k, 0.9999 * k, unit, room);
+      expect(ticks).toContain(0.5 * k);
+      const mirrored = ticks.filter((t) => t !== 0.5 * k).map((t) => Number((k - t).toPrecision(9)));
+      expect(mirrored.sort((a, b) => a - b)).toEqual(ticks.filter((t) => t !== 0.5 * k).sort((a, b) => a - b));
+    }
   });
 
   it.each(fx.log2)("log2 over $view", (c) => {
@@ -146,7 +157,7 @@ describe("axis_scales.json: the canvas draws what the export drew", () => {
     const plugin = applyAxisExtras(axes, [xFmt, yFmt], [(c.x_scale ?? "linear") as "linear", (c.y_scale ?? "linear") as "linear"], "#000", ctx);
     expect(plugin).not.toBeNull();
     // A probability axis thins its labels to the length the export drew it at.
-    const u = (c.room === undefined ? {} : { over: { clientWidth: c.room, clientHeight: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
+    const u = (c.room === undefined ? {} : { bbox: { width: c.room, height: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
     // The range the screen draws: the probability axis' own auto range, or the typed view.
     const range = ctx.scales[key].range;
     const lim = typeof range === "function" ? (range as Range)(u, null, null, key) : (range as [number, number]);

@@ -164,6 +164,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     active,
     yScale,
     xScale,
+    y2Scale,
     xKey,
     yKeys,
     groupKey,
@@ -185,11 +186,8 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     derivOverlay,
     selection: displaySelection,
     defaultTrace,
-    // P3.4 zoom-refetch residual: the committed X view window — a committed
-    // zoom/pan on a server-decimated payload triggers a windowed re-fetch
-    // (see usePlotPayload's own doc). PlotStage already reads `xLim` for
-    // PlotViewport's own prop below; threading the same value through here
-    // is what makes that re-fetch reachable at all.
+    // P3.4 zoom-refetch residual: the committed X window; a zoom/pan on a server-decimated
+    // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
     xLim,
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });

@@ -2,6 +2,7 @@
 // plot that uses none of them must not pay for.
 
 import type { ColorScatterSpec } from "./colorscatter";
+import { cleanColorScale, resolveColorScale } from "./colorScale";
 import { fmtNum } from "./format";
 import { padBubbleScales } from "./bubblePad"; // bubble axis padding
 import { buildSizeKey, sizeDiameter, sizeLegendEntries } from "./sizescatter";
@@ -17,7 +18,8 @@ export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
 export { legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead"; // the legend box's look and rows (PlotView.legendLook): drawn by every legend,
-export { legendColumnSizes, legendLookCss } from "./legendLookCss"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
+export { legendColumnSizes, legendLookCss } from "./legendLookCss";
+export { inColumns } from "./legendColumns"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
 export { applyKinds, percentArgs } from "./uplotBarKinds";
 export { barReach } from "./uplotBarReach"; // ... and what a bar brings into an automatic range // wave 52: fill baseline, 100 % stack, side-by-side bars
 import { barValuePlugins } from "./uplotBarValues";
@@ -26,6 +28,7 @@ import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)
 /** Plan item 24 (Stage/usePlotPayload); a histogram series' style also says `bars` (histSeries.histBars). */
 export const withMarkerTexts = (...a: Parameters<typeof markerTexts>): ReturnType<typeof markerTexts> => histBars(markerTexts(...a));
+export const withVectors = vectorRows; // item 55 (Stage/usePlotPayload)
 export { facetTextRefusal, facetTextStyles } from "./facetMarkerTexts"; // ... and the facet grid
 export { withSpecTexts } from "./markerTextSpec"; // ... the finished export request (figureSpec)
 export { padMarkerTextWire } from "./markerTextWire"; // ... a grey-excluded export pads them (excludedRowsExport)
@@ -34,6 +37,9 @@ import { colorScatterFill, paintColorPoint } from "./colorscatter";
 import { dropLinePlugins, seriesStrokeColor } from "./uplotDropLines";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { rugPlugins } from "./uplotRug";
+import { vectorPlugins } from "./uplotVectors";
+export { vectorReach } from "./uplotVectors"; // item 55: the arrows' ends in an automatic range
+import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
 import { textSymbolPlugins, textSymbolSpec } from "./uplotTextSymbols";
 import { painterPlugins } from "./symbolPainter";
@@ -115,7 +121,7 @@ export function marksPlugins(
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 
@@ -131,12 +137,21 @@ export function withSizes(
 ): Map<number, ColorScatterSpec> {
   let out = base;
   plotted.forEach((ch, p) => {
+    // Wave 53: the series' own colour scale (`lib/colorScale.ts`) over the column's range, one object for the points and the key.
+    const look = cleanColorScale(styles[ch]?.colorScale);
+    const spec = styles[ch]?.colorBy == null ? undefined : out.get(p + 1);
+    if (!look || !spec || spec.flat) return;
+    if (out === base) out = new Map(base);
+    const scale = resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
+    out.set(p + 1, { ...spec, scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) }); // the key reads the scale's own range and title
+  });
+  plotted.forEach((ch, p) => {
     const style = styles[ch];
     const sizeCh = style?.sizeBy;
     if (sizeCh == null) return;
-    const key = buildSizeKey(ds, sizeCh, style?.sizeRange);
+    const key = buildSizeKey(ds, sizeCh, style?.sizeRange, style);
     if (!key) return;
-    const have = base.get(p + 1);
+    const have = out.get(p + 1);
     if (!have && style?.colorBy != null) return; // its colour column is empty: nothing drawn here
     const spec: ColorScatterSpec = have
       ? { ...have }

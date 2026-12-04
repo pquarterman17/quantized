@@ -1,0 +1,411 @@
+{
+  "cases": [
+    {
+      "name": "a second legend: its place, title, look and rows in its own order; the first keeps the others",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "hide": [
+              0,
+              2
+            ],
+            "more": [
+              {
+                "at": [
+                  0.1,
+                  0.25
+                ],
+                "title": "Second",
+                "frame_color": "#336699",
+                "frame_width": 1.125,
+                "rows": [
+                  2,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "transparent": false,
+        "filename": "more"
+      },
+      "drawn": {
+        "first": [
+          "B"
+        ],
+        "more": [
+          {
+            "rows": [
+              "C",
+              "A"
+            ],
+            "at": [
+              0.1,
+              0.25
+            ],
+            "title": "Second",
+            "frame": {
+              "px": 1.5,
+              "color": "#336699"
+            },
+            "columns": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a row in both legends",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "more": [
+              {
+                "at": [
+                  0.5,
+                  0.5
+                ],
+                "rows": [
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        "transparent": false,
+        "filename": "more"
+      },
+      "drawn": {
+        "first": [
+          "A",
+          "B",
+          "C"
+        ],
+        "more": [
+          {
+            "rows": [
+              "B"
+            ],
+            "at": [
+              0.5,
+              0.5
+            ],
+            "title": null,
+            "frame": null,
+            "columns": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "two further legends, one in two columns",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "hide": [
+              0,
+              1,
+              2
+            ],
+            "more": [
+              {
+                "at": [
+                  0.05,
+                  0.05
+                ],
+                "columns": 2,
+                "rows": [
+                  0,
+                  1,
+                  2
+                ]
+              },
+              {
+                "at": [
+                  0.6,
+                  0.7
+                ],
+                "title": "Third",
+                "rows": [
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        "transparent": false,
+        "filename": "more"
+      },
+      "drawn": {
+        "first": [],
+        "more": [
+          {
+            "rows": [
+              "A",
+              "B",
+              "C"
+            ],
+            "at": [
+              0.05,
+              0.05
+            ],
+            "title": null,
+            "frame": null,
+            "columns": [
+              2,
+              1
+            ]
+          },
+          {
+            "rows": [
+              "C"
+            ],
+            "at": [
+              0.6,
+              0.7
+            ],
+            "title": "Third",
+            "frame": null,
+            "columns": null
+          }
+        ]
+      }
+    }
+  ]
+}

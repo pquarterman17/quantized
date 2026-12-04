@@ -77,9 +77,10 @@ export function clockXAxis(
   scale: AxisScale,
   xStep: number | null | undefined,
   tickPx: number,
+  vertical = false,
 ): { values: (u: uPlot, splits: number[]) => string[]; splits?: uPlot.Axis.Splits; space: number } | null {
   if (fmt?.mode !== "clock" || scale !== "linear") return null;
-  const space = 8 * tickPx * 0.6 + 12; // "00:00:00"
+  const space = vertical ? 30 : 8 * tickPx * 0.6 + 12; // "00:00:00"; a Y axis: uPlot's own 30 px between labels
   let step = 0;
   const splits: uPlot.Axis.Splits = (_u, _axisIdx, scaleMin, scaleMax, foundIncr, foundSpace) => {
     const perUnit = foundIncr > 0 && foundSpace > 0 ? foundSpace / foundIncr : 0;

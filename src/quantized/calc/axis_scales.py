@@ -38,9 +38,11 @@ import numpy as np
 from matplotlib.ticker import Formatter, FuncFormatter, Locator, NullFormatter, NullLocator
 from numpy.typing import NDArray
 
+from quantized.calc.axis_prob_thin import PROB_MIN_GAP_PX, thin_by_importance
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
+    "PROB_MIN_GAP_PX",
     "PROB_TICKS_PCT",
     "apply_custom_ticks",
     "apply_scale_extras",
@@ -54,6 +56,7 @@ __all__ = [
     "prob_auto_range",
     "prob_backward",
     "prob_forward",
+    "prob_label",
     "prob_ticks",
     "thin_prob_ticks",
     "prob_unit_of",
@@ -79,14 +82,17 @@ PROB_TICKS_PCT: tuple[float, ...] = (
     99.9,
     99.99,
 )
+#: Origin's Logit majors, in percent (the picture of its Logit axis).
+LOGIT_TICKS_PCT: tuple[float, ...] = (0.01, 0.1, 1, 5, 10, 25, 50, 75, 90, 95, 99, 99.9, 99.99)
 _EPS = 1e-9
+_PROB_UNITS = ("fraction", "percent", "probit", "logit")
 _NORMAL = NormalDist()
 _SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 _PROB_AXES: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
 
 
 def _scale(unit: str) -> float:
-    return 100.0 if unit == "percent" else 1.0
+    return 1.0 if unit == "fraction" else 100.0
 
 
 def in_prob_domain(v: float, unit: str) -> bool:
@@ -96,7 +102,11 @@ def in_prob_domain(v: float, unit: str) -> bool:
 
 def prob_forward(v: float, unit: str) -> float:
     """A probability axis' position of ``v`` (NaN off the domain)."""
-    return _NORMAL.inv_cdf(v / _scale(unit)) if in_prob_domain(v, unit) else math.nan
+    if not in_prob_domain(v, unit):
+        return math.nan
+    f = v / _scale(unit)
+    # Logit: ln(p / (1 - p)); the others: the normal quantile (``axisScales.ts``'s ``probForward``)
+    return math.log(f / (1 - f)) if unit == "logit" else _NORMAL.inv_cdf(f)
 
 
 def _norm_cdf(z: float) -> float:
@@ -110,7 +120,26 @@ def _norm_cdf(z: float) -> float:
 
 def prob_backward(z: float, unit: str) -> float:
     """The value at probability-axis position ``z``."""
-    return _norm_cdf(z) * _scale(unit) if math.isfinite(z) else math.nan
+    if not math.isfinite(z):
+        return math.nan
+    if unit == "logit":
+        p = 1 / (1 + math.exp(-max(z, -700.0)))
+    else:
+        p = _norm_cdf(z)
+    return p * _scale(unit)
+
+
+def prob_label(v: float, unit: str) -> str:
+    """A major's label: Origin's Probit scale labels in probit units (z + 5), the rest the value."""
+    if unit == "probit":
+        return str(float(f"{_NORMAL.inv_cdf(v / 100) + 5:.8g}")).removesuffix(".0")
+    return plain_label(v)
+
+
+def _probit_ticks(lo: float, hi: float) -> list[float]:
+    """The Probit scale's majors in ``[lo, hi]`` (percent): the values at z + 5 = 0 .. 10."""
+    vals = (_p12(_norm_cdf(k - 5) * 100) for k in range(11))
+    return [v for v in vals if lo <= v <= hi and 0 < v < 100]
 
 
 def prob_unit_of(axis: Any) -> str | None:
@@ -179,30 +208,20 @@ def _p12(v: float) -> float:
     return float(f"{v:.12g}")
 
 
-PROB_MIN_GAP_PX = 20.0
-"""The least gap (px at 96 to the inch) between two probability labels."""
-
-
 def thin_prob_ticks(
     ticks: list[float], vmin: float, vmax: float, unit: str, room: float | None
 ) -> list[float]:
-    """``ticks`` thinned so no two sit closer than ``PROB_MIN_GAP_PX`` on an
-    axis ``room`` px long over ``[vmin, vmax]`` (the screen's
-    ``thinProbTicks``): the outermost keep their place first, the crowded
-    middle (0.4 / 0.5 / 0.6) gives way."""
+    """``ticks`` thinned to what an axis ``room`` px long holds (the screen's ``thinProbTicks``):
+    by importance and in pairs, 50 first (``calc.axis_prob_thin``)."""
     if room is None or len(ticks) < 3 or not room > 0:
         return ticks
     span = abs(prob_forward(vmax, unit) - prob_forward(vmin, unit))
     if not span > 0:
         return ticks
-    ppz = room / span
-    zs = [prob_forward(t, unit) for t in ticks]
-    order = sorted(range(len(ticks)), key=lambda i: (-round(abs(zs[i]) * 1e9), i))
-    kept: list[int] = []
-    for i in order:
-        if all(abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9 for j in kept):
-            kept.append(i)
-    return [ticks[i] for i in sorted(kept)]
+    k = _scale(unit)
+    shares = [float(f"{min(t / k, 1 - t / k) * 100:.9g}") for t in ticks]
+    keep = thin_by_importance(shares, [prob_forward(t, unit) for t in ticks], room / span)
+    return [ticks[i] for i in keep]
 
 
 def prob_ticks(vmin: float, vmax: float, unit: str, room: float | None = None) -> list[float]:
@@ -215,12 +234,15 @@ def _prob_ticks_all(vmin: float, vmax: float, unit: str) -> list[float]:
     """The majors inside ``[vmin, vmax]``: the standard ones, or -- on a view
     too narrow to hold two -- even steps of the value."""
     lo, hi = min(vmin, vmax), max(vmin, vmax)
+    if unit == "probit":
+        return _probit_ticks(lo, hi)
     k = _scale(unit)
 
     def inside(v: float) -> bool:
         return lo - _EPS * k <= v <= hi + _EPS * k and in_prob_domain(v, unit)
 
-    std = [v for v in (_p12(t / 100 * k) for t in PROB_TICKS_PCT) if inside(v)]
+    majors = LOGIT_TICKS_PCT if unit == "logit" else PROB_TICKS_PCT
+    std = [v for v in (_p12(t / 100 * k) for t in majors) if inside(v)]
     std = sorted([*_decades(lo - _EPS * k, hi + _EPS * k, unit), *std])
     if len(std) >= 2 or not hi > lo:
         return std
@@ -279,7 +301,7 @@ def drawable_on(v: float, scale: str, fmt: Mapping[str, Any] | None) -> bool:
     if scale in ("log", "reciprocal"):
         return v > 0
     prob = (fmt or {}).get("prob")
-    if scale == "linear" and prob in ("fraction", "percent"):
+    if scale == "linear" and prob in _PROB_UNITS:
         return in_prob_domain(v, str(prob))
     return True
 
@@ -378,18 +400,23 @@ def _apply_prob(ax: Any, which: str, axis: Any, unit: str) -> None:
         from scipy.special import ndtr, ndtri
     k = _scale(unit)
 
+    logit = unit == "logit"
+
     def fwd(v: Any) -> NDArray[np.float64]:
         arr = np.asarray(v, dtype=float)
         ok = (arr > 0) & (arr < k)
         safe = np.where(ok, arr / k, 0.5)
-        return np.asarray(np.where(ok, ndtri(safe), np.nan), dtype=float)
+        pos = np.log(safe / (1 - safe)) if logit else ndtri(safe)
+        return np.asarray(np.where(ok, pos, np.nan), dtype=float)
 
     def bwd(z: Any) -> NDArray[np.float64]:
-        return np.asarray(ndtr(np.asarray(z, dtype=float)) * k, dtype=float)
+        zz = np.asarray(z, dtype=float)
+        p = 1 / (1 + np.exp(-np.clip(zz, -700, 700))) if logit else ndtr(zz)
+        return np.asarray(p * k, dtype=float)
 
     (ax.set_xscale if which == "x" else ax.set_yscale)("function", functions=(fwd, bwd))
     axis.set_major_locator(_FuncLocator(lambda a, b: prob_ticks(a, b, unit, _axis_room_px(axis))))
-    axis.set_major_formatter(FuncFormatter(plain_label))
+    axis.set_major_formatter(FuncFormatter(lambda v, _p=None: prob_label(v, unit)))
     axis.set_minor_locator(NullLocator())
     axis.set_minor_formatter(NullFormatter())
     (ax.set_xlim if which == "x" else ax.set_ylim)(lo, hi)
@@ -401,7 +428,15 @@ def apply_scale_extras(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[
     returns the drawn scale ("probit" for a probability axis). A probability
     type wins over a log scale (the screen's rule: the first-plot auto-log)."""
     prob = fmt.get("prob")
-    if scale in ("linear", "log") and prob in ("fraction", "percent"):
+    c = fmt.get("recipOffset")  # a typed number, validated on the wire
+    if scale == "linear" and not prob and isinstance(c, int | float) and math.isfinite(c):
+        # Origin's Offset reciprocal (function-level import: that module imports this one)
+        with heavy_imports("quantized.calc.axis_offset_recip"):
+            from quantized.calc.axis_offset_recip import apply_offset_recip
+
+        apply_offset_recip(ax, which, axis, float(c))
+        return "probit"  # drawn through a custom position function, as a probability axis is
+    if scale in ("linear", "log") and prob in _PROB_UNITS:
         _apply_prob(ax, which, axis, str(prob))
         return "probit"
     if scale == "log" and fmt.get("base") == "2":

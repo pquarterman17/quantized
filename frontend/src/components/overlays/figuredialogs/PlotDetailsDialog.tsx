@@ -1,7 +1,7 @@
 // Origin's Plot Details for ONE curve (gap audit 2 #8, plan item 50 / OG23):
 // the whole curve editor. Double-click a curve on the Stage (or its right-click
 // > Plot Details...) to edit everything the right panel's Series style card
-// holds, in tabs: Line, Symbol, Error bars, Fill and bars, Marks, Labels.
+// holds, in tabs: Line, Symbol, Error bars, Fill and bars, Marks, Labels, Vectors, Offset.
 //
 // All tabs edit ONE draft (`curve/useCurveDraft.ts`); Apply writes it through
 // the store's own setters and keeps the popup open, OK applies and closes,
@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
+import { openFigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";
 import { commitCurveDraft } from "../../../store/commitCurveDraft";
 import ErrorBarsTab from "./curve/ErrorBarsTab";
@@ -21,13 +22,15 @@ import LabelsTab from "./curve/LabelsTab";
 import LineTab from "./curve/LineTab";
 import MarksTab from "./curve/MarksTab";
 import RowsTab from "./curve/RowsTab";
+import OffsetTab from "./curve/OffsetTab";
 import SymbolTab from "./curve/SymbolTab";
+import VectorsTab from "./curve/VectorsTab";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
 import { useApplySession } from "../../../lib/useApplySession";
 
-const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
+const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors", "Offset", "Rows"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlotDetailsDialog({ channel, onClose }: { channel: number; onClose: () => void }) {
@@ -82,12 +85,19 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Fill and bars" && <FillBarsTab {...props} aboveStyle={aboveStyle} styles={draft.styles} />}
         {tab === "Marks" && <MarksTab {...props} />}
         {tab === "Labels" && <LabelsTab {...props} />}
+        {tab === "Vectors" && <VectorsTab {...props} />}
+        {tab === "Offset" && <OffsetTab {...props} />}
         {tab === "Rows" && <RowsTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>
-          Reset style
-        </button>
+        <span style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>
+            Reset style
+          </button>
+          <button type="button" className="qz-btn qz-ghost" title="The colours, dashes and symbols the graph's curves take in turn (applies this curve's edits first)" onClick={() => { apply(); openFigureDialog({ kind: "colorGradient" }); }}>
+            Curve lists…
+          </button>
+        </span>
         <span style={{ display: "flex", gap: 6 }}>
           <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
         </span>
