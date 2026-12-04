@@ -53,7 +53,7 @@ describe("applying a heat-map page", () => {
   it("opens the dataset's map window and leaves the XY stage's axes, titles and notes alone", async () => {
     useApp.getState().applyOriginFigure("L1");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1", "L1");
     const s = useApp.getState();
     expect(s.annotations).toEqual([]); // the page's 100 cell notes are the map's, not the zigzag plot's
     expect(s.xAxisLabel).toBe("keep");
@@ -71,14 +71,14 @@ describe("applying a heat-map page", () => {
     useApp.setState({ plotWindows: [{ id: "w1", kind: "plot", datasetId: "other", z: 1, title: "" }] } as never);
     useApp.getState().applyOriginFigure("L1");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledWith("d1", "L1");
     expect(hidePlotPane).not.toHaveBeenCalled();
   });
 
   it("treats the colour-bar layer's row as its map: the same window, never the bar's matrix", async () => {
     useApp.getState().applyOriginFigure("L2");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1", "L1");
   });
 
   it("keeps a contour page's contours on", async () => {
@@ -86,7 +86,7 @@ describe("applying a heat-map page", () => {
     useApp.getState().applyOriginFigure("L1");
     await flush();
     expect(useApp.getState().contourOn).toBe(true);
-    expect(openMapWindowFor).toHaveBeenCalledWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledWith("d1", "L1");
   });
 
   it("opens the Map tab in classic layout", () => {
@@ -99,6 +99,24 @@ describe("applying a heat-map page", () => {
   it("fails closed for a page with another layer: it keeps the XY apply", async () => {
     const extra = entry("L3", 3, { map: undefined, curves: [{ book: "Matrix01", x: "X", y: "Y" }] as never });
     useApp.setState({ originFigures: [...PAGE, extra] } as never);
+    useApp.getState().applyOriginFigure("L1");
+    await flush();
+    expect(openMapWindowFor).not.toHaveBeenCalled();
+  });
+
+  it("opens a page of several maps as one map window per layer, each bound to its own layer's look", async () => {
+    // two map layers, neither the colour bar of the other: a multi-panel map page
+    const two = [entry("L1", 1), entry("L2", 2)];
+    useApp.setState({ originFigures: two } as never);
+    useApp.getState().applyOriginFigure("L2"); // any row of the page opens the whole page
+    await flush();
+    expect(openMapWindowFor.mock.calls).toEqual([["d1", "L1"], ["d2", "L2"]]);
+    expect(hidePlotPane).toHaveBeenCalledExactlyOnceWith("w1");
+  });
+
+  it("fails closed for a page of two maps when one of them cannot be drawn as a map", async () => {
+    const two = [entry("L1", 1), entry("L2", 2)];
+    useApp.setState({ originFigures: two, datasets: [matrix("d1", "Matrix01")] } as never);
     useApp.getState().applyOriginFigure("L1");
     await flush();
     expect(openMapWindowFor).not.toHaveBeenCalled();
