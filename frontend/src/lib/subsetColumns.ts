@@ -9,7 +9,8 @@
 // spreadsheet import carries (`all_column_names`, `label_rows`) and the cell notes are renumbered here, so the
 // checklist works on an ordinary file; only the parser declarations of a channel list stay refused.
 
-import { CELL_MASK_KEY, CELL_NOTES_KEY } from "./rowSidecars";
+const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
+import { CELL_NOTES_KEY } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 /** Metadata that is indexed by channel and that a column drop does NOT renumber (so a drop is refused): a

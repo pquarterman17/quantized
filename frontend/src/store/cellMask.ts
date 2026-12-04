@@ -4,8 +4,6 @@
 // covers it with no new snapshot field. Refused on a protected or re-derived sheet and deferred on a lazy
 // (pending) book, exactly as a cell edit is. The model (and why a masked cell is a NaN cell) is lib/cellMask.ts.
 
-import { asAlreadyComputed } from "../lib/formulaInputs";
-import { computeFormulasIncremental } from "../lib/formulaIncremental";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import { allMasked, type MaskCell, withMask } from "../lib/cellMask";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
@@ -36,7 +34,7 @@ export function setCellsMasked(id: string, cells: readonly MaskCell[], mask: boo
   }
   get().recordHistory(mask ? "mask cells" : "unmask cells");
   useApp.setState((s) => ({
-    datasets: s.datasets.map((d) => (d.id === id ? rebuilt(d, res.data, cells) : d)),
+    datasets: s.datasets.map((d) => (d.id === id ? rebuilt(d, res.data) : d)),
   }));
   get().touchDataset(id);
   const left = res.refused ? ` (the rest were left: ${res.refused})` : "";
@@ -51,16 +49,11 @@ export function unmaskAllCells(id: string): number {
 }
 
 /** The dataset with `data` swapped in: a saved fit was measured from the old numbers, so its table goes (as for a
- *  typed value); computed columns recalculate over the changed rows; the plot's cell cache is told which cells moved. */
-function rebuilt(d: Dataset, data: Dataset["data"], cells: readonly MaskCell[]): Dataset {
+ *  typed value); computed columns recalculate; the plot's cell cache is told which cells moved. */
+function rebuilt(d: Dataset, data: Dataset["data"]): Dataset {
   let next: Dataset = { ...d, data, peakTable: undefined };
-  if (d.formulas?.length) {
-    const rows = [...new Set(cells.map((c) => c.row))];
-    const inc = computeFormulasIncremental(asAlreadyComputed(data), d.formulas, rows, d.formulaErrors);
-    next = inc
-      ? { ...next, data: inc.data, formulaErrors: Object.keys(inc.errors).length ? inc.errors : undefined }
-      : recompute(next);
-  }
+  if (d.formulas?.length) next = recompute(next); // a full pass: a mask is a rare, deliberate edit
+
   noteCellEdit(d.data, next.data);
   return next;
 }

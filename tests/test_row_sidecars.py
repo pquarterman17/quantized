@@ -469,24 +469,23 @@ def test_complex_imaginary_gap_is_none_never_a_string() -> None:
 
 
 class TestMaskedCellsSidecar:
-    """The worksheet's masked cells (frontend ``lib/cellMask.ts``): ``{col: {row: value}}`` follows the rows."""
+    """The worksheet's masked cells (frontend ``lib/cellMask.ts``): ``{channel: [number or "" per row]}`` is one
+    of the row-indexed sidecars, so every slicer carries it with the rows."""
 
     def test_slice_renumbers_and_drops_rows_that_left(self) -> None:
         from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
 
-        meta = {CELL_MASK_KEY: {"0": {"1": 12.5, "3": 7.0}, "2": {"0": 1.0}}, "keep": 1}
+        meta = {CELL_MASK_KEY: {"0": ["", 12.5, "", 7.0], "2": [1.0]}, "keep": 1}
         out = slice_row_sidecars(meta, [3, 1])  # a reorder that also drops rows 0 and 2
-        assert out[CELL_MASK_KEY] == {"0": {"0": 7.0, "1": 12.5}}
+        assert out[CELL_MASK_KEY] == {"0": [7.0, 12.5]}
         assert out["keep"] == 1
 
-    def test_malformed_values_read_as_no_mask(self) -> None:
+    def test_a_column_the_slice_empties_is_removed(self) -> None:
         from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
 
-        meta = {CELL_MASK_KEY: {"0": {"0": "text", "1": True, "2": 3.0}}}
-        assert slice_row_sidecars(meta, [0, 1, 2])[CELL_MASK_KEY] == {"0": {"2": 3.0}}
-        assert slice_row_sidecars({CELL_MASK_KEY: [1, 2]}, [0])[CELL_MASK_KEY] == {}
+        assert slice_row_sidecars({CELL_MASK_KEY: {"0": ["", 5.0]}}, [])[CELL_MASK_KEY] == {}
 
     def test_dropped_when_rows_are_replaced(self) -> None:
         from quantized.row_sidecars import CELL_MASK_KEY, drop_row_sidecars
 
-        assert CELL_MASK_KEY not in drop_row_sidecars({CELL_MASK_KEY: {"0": {"0": 1.0}}})
+        assert CELL_MASK_KEY not in drop_row_sidecars({CELL_MASK_KEY: {"0": [1.0]}})

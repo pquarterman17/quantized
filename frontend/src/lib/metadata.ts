@@ -2,7 +2,7 @@
 // sample, temperature, comments, raw header keys…) for the Inspector card. Pure
 // + testable; the card just renders these rows.
 
-import { CELL_MASK_KEY, CELL_NOTES_KEY, FIT_ROW_IDENTITIES, INPUT_ROW_RANGE_KEY, PREVIEW_SOURCE_ROWS, SOURCE_ROWS_KEY } from "./rowSidecars";
+import { PREVIEW_SOURCE_ROWS } from "./rowSidecars";
 
 /** Format a metadata value for display: scalars as-is, objects/arrays as compact
  *  JSON, null/undefined as a dash. */
@@ -47,16 +47,13 @@ const HIDDEN_METADATA_KEYS = new Set([
   "x_column_unrecovered_reason",
   "origin_worksheet_unavailable",
   PREVIEW_SOURCE_ROWS,
-  FIT_ROW_IDENTITIES,
-  CELL_NOTES_KEY,
-  CELL_MASK_KEY,
-  INPUT_ROW_RANGE_KEY,
-  SOURCE_ROWS_KEY,
   "first_plot", // wiring: the import-time first-plot pick (lib/firstPlot.ts)
 ]);
 
+/** Every private `__quantized_` sidecar key (fit row ids, cell notes, masked cells, input row range, source rows) is
+ *  wiring too, hidden by its prefix so a new one needs no entry here. */
 export function isHiddenMetadataKey(key: string): boolean {
-  return HIDDEN_METADATA_KEYS.has(key);
+  return key.startsWith("__quantized_") || HIDDEN_METADATA_KEYS.has(key);
 }
 
 /** A parser's `notes` (one sentence per import problem, e.g. dropped rows —

@@ -39,7 +39,8 @@ import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../..
 import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
-import { CELL_MASK_KEY, CELL_NOTES_KEY } from "../../../lib/rowSidecars";
+import { CELL_MASK_KEY } from "../../../lib/cellMask";
+import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
 import GridStatsFooter from "./GridStatsFooter";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
@@ -96,7 +97,7 @@ export interface GridViewportProps {
   /** Read-only Origin text columns (item 8) — see module doc above. */
   textCols: TextColumn[];
   /** Per-column width overrides (MAIN_PLAN #3), keyed by column index (-1 =
-   *  the pinned x column). Saved with the sheet (`Dataset.sheetView`), owned by useWorksheetView; empty →
+   *  the pinned x column). Saved with the sheet (`Dataset.columnProps[col].width`), owned by useWorksheetView; empty →
    *  the uniform-width fast path (windowing is one divide, no offsets). */
   colWidths?: Record<number, number>;
   /** Live width update during a header-edge drag. */

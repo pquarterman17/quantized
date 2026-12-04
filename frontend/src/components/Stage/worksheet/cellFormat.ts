@@ -6,6 +6,7 @@
 
 import { formatNumber } from "../../../lib/columnProps";
 import { formatCellNumber } from "../../../lib/numberFormatCustom";
+export { NUMBER_FORMAT_LABELS, formatCellNumber, parseNumberPattern } from "../../../lib/numberFormatCustom"; // one importer of the lib module keeps it in this chunk
 import { isDateOnly } from "../../../lib/dateOnly";
 import { fmtCfg } from "../../../lib/format";
 export { useFormatEpoch } from "../../../lib/useFormatEpoch";

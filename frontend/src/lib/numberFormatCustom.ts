@@ -19,6 +19,17 @@
 
 import type { NumberFormat } from "./columnProps";
 
+/** The menu wording for each kind (the format dialog's select). */
+export const NUMBER_FORMAT_LABELS: Record<NumberFormat["kind"] | "auto", string> = {
+  auto: "Auto",
+  decimal: "Decimal places",
+  sci: "Scientific",
+  eng: "Engineering",
+  sig: "Significant digits",
+  percent: "Percent",
+  custom: "Custom pattern",
+};
+
 const MAX_PATTERN = 40;
 const MAX_DECIMALS = 17;
 const PATTERN = /^([^0#]*)((?:#,)?#*0+)(?:\.(0+))?(?:E\+(0+))?(%?)([^0#]*)$/;

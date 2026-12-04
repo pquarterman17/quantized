@@ -152,8 +152,8 @@ describe("useWorksheetView — per-column widths (MAIN_PLAN #3)", () => {
     const { result, rerender } = renderHook(({ d }) => useWorksheetView(d), { initialProps: { d: ds } });
     const before = useApp.getState().history.length;
     act(() => result.current.autofitCol(0));
-    // The fitted width is saved with the sheet (Dataset.sheetView), as one undo step.
-    const saved = useApp.getState().datasets[0].sheetView?.colWidths?.[0];
+    // The fitted width is saved with the sheet (Dataset.columnProps), as one undo step.
+    const saved = useApp.getState().datasets[0].columnProps?.[0]?.width;
     expect(saved).toBeGreaterThan(0);
     expect(useApp.getState().history).toHaveLength(before + 1);
     rerender({ d: useApp.getState().datasets[0] });

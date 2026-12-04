@@ -1,4 +1,4 @@
-// A worksheet's column widths (MAIN_PLAN #3, W10): the widths saved with the sheet (`Dataset.sheetView`) with the
+// A worksheet's column widths (MAIN_PLAN #3, W10): the widths saved with the sheet (`Dataset.columnProps[col].width`) with the
 // live drag draft laid over them. A header-edge drag only moves the draft; the release writes it to the sheet as
 // one undo step, so a half-finished drag never reaches the store or the .dwk. Its own file because
 // useWorksheetView.ts is over its size budget.
@@ -21,7 +21,11 @@ export interface ColumnWidths {
 export function useColumnWidths(ds: Dataset): ColumnWidths {
   const [draft, setDraft] = useState<Record<number, number>>({});
   const draftRef = useRef(draft); // the drag's pointerup reads it from a listener made at pointerdown
-  const colWidths = useMemo(() => ({ ...ds.sheetView?.colWidths, ...draft }), [ds.sheetView, draft]);
+  const colWidths = useMemo(() => {
+    const saved: Record<number, number> = {};
+    for (const [k, p] of Object.entries(ds.columnProps ?? {})) if (p.width !== undefined) saved[Number(k)] = clampColWidth(p.width);
+    return { ...saved, ...draft };
+  }, [ds.columnProps, draft]);
   // A draft is a gesture on one sheet: a dataset switch drops it (saved widths belong to their sheet).
   useEffect(() => {
     draftRef.current = {};

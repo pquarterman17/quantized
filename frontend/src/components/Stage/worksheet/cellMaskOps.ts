@@ -3,6 +3,7 @@
 
 import { maskedCount, maskedValue } from "../../../lib/cellMask";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
+import * as maskStore from "../../../store/cellMask";
 import type { Dataset } from "../../../lib/types";
 
 export interface MaskOps {
@@ -15,7 +16,7 @@ export interface MaskOps {
   unmaskAll: () => void;
 }
 
-const lazyStore = () => runLazy("Loading masks…", () => import("../../../store/cellMask"));
+const lazyStore = () => runLazy("Loading masks…", () => Promise.resolve(maskStore)); // already in the worksheet chunk
 
 /** The mask operations for `rows` x `cols` (source rows, value columns; X and computed columns are skipped). */
 export function maskOps(ds: Dataset | undefined, rows: readonly number[], cols: readonly number[]): MaskOps {

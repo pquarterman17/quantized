@@ -75,8 +75,8 @@ import type { FigureEncoding } from "./figureEncoding";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
-import type { SheetView } from "./worksheetSheetView";
-import { CELL_MASK_KEY, CELL_NOTES_KEY } from "./rowSidecars";
+const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
+import { CELL_NOTES_KEY } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 
@@ -251,8 +251,6 @@ export interface DatasetChannelState {
   frozenCols?: number;
   /** Conditional-format rules by column (lib/worksheetRulesModel.ts). */
   cellRules?: CellRules;
-  /** Saved column widths (lib/worksheetSheetView.ts). */
-  sheetView?: SheetView;
   /** The cell-notes sidecar is keyed by channel (`CELL_NOTES_KEY`, -1 is X), so it follows a column change
    *  here. Input: the dataset AFTER the caller rebuilt its data. Output: a new `data`, present ONLY when notes
    *  exist, so spreading the result over the dataset never replaces a newer `data` with a stale one. */
@@ -269,14 +267,6 @@ function remapNotesData(data: DataStruct | undefined, shift: ColumnShift): DataS
     if (!metadata[key]) delete metadata[key];
   }
   return { ...data, metadata };
-}
-
-function remapSheetView(v: SheetView | undefined, shift: ColumnShift): SheetView | undefined {
-  if (!v?.colWidths) return v;
-  const { colWidths: own, ...rest } = v;
-  const colWidths = remapKeyedRecord(own, shift);
-  const next = colWidths ? { ...rest, colWidths } : rest;
-  return Object.keys(next).length ? next : undefined;
 }
 
 export function remapDatasetChannels(
@@ -305,7 +295,6 @@ export function remapDatasetChannels(
     hiddenCols: remapHiddenCols(d.hiddenCols, removedCol),
     frozenCols: remapFrozenCols(d.frozenCols, removedCol),
     cellRules: remapKeyedRecord(d.cellRules, removedCol),
-    sheetView: remapSheetView(d.sheetView, removedCol),
   };
 }
 

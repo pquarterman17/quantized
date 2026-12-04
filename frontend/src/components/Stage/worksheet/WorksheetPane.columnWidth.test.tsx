@@ -1,5 +1,5 @@
 // Column widths are saved with the sheet (W10): a header-edge drag and the Column width... dialog write
-// `Dataset.sheetView.colWidths` as one undo step; the widths follow column insert / delete / move, round-trip a
+// `Dataset.columnProps[col].width` as one undo step; the widths follow column insert / delete / move, round-trip a
 // saved workspace, and a draft drag never touches the store until the pointer is released.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -26,7 +26,11 @@ const sheet = (): Dataset => ({
   },
 });
 const st = () => useApp.getState();
-const widths = () => st().datasets[0].sheetView?.colWidths;
+const widths = () => {
+  const out: Record<number, number> = {};
+  for (const [k, p] of Object.entries(st().datasets[0].columnProps ?? {})) if (p.width !== undefined) out[Number(k)] = p.width;
+  return Object.keys(out).length ? out : undefined;
+};
 const header = (col: number) => document.querySelector<HTMLElement>(`[role="columnheader"][data-col="${col}"]`)!;
 
 beforeEach(() => {
@@ -95,7 +99,8 @@ describe("Column width... dialog", () => {
 
 describe("saved with the sheet", () => {
   it("follows column insert, delete and move", () => {
-    useApp.setState({ datasets: [{ ...sheet(), sheetView: { colWidths: { [-1]: 90, 0: 100, 1: 150, 2: 200 } } }] });
+    const props = Object.fromEntries(Object.entries({ [-1]: 90, 0: 100, 1: 150, 2: 200 }).map(([k, width]) => [k, { width }]));
+    useApp.setState({ datasets: [{ ...sheet(), columnProps: props }] });
     insertColumn("w", 1);
     expect(widths()).toEqual({ [-1]: 90, 0: 100, 2: 150, 3: 200 });
     deleteColumns("w", [2]);
@@ -103,17 +108,28 @@ describe("saved with the sheet", () => {
     moveColumn("w", 0, 2);
     expect(widths()).toEqual({ [-1]: 90, 1: 200, 2: 100 });
     deleteColumns("w", [1, 2]);
-    expect(st().datasets[0].sheetView).toEqual({ colWidths: { [-1]: 90 } });
+    expect(widths()).toEqual({ [-1]: 90 });
   });
 
   it("round-trips a workspace, dropping out-of-range columns and clamping", () => {
-    const d = { ...sheet(), sheetView: { colWidths: { 0: 140, 2: 99999, 9: 150 } } } as Dataset;
+    const d = { ...sheet(), columnProps: { 0: { width: 140 }, 2: { width: 99999 }, 9: { width: 150 }, 1: { comment: "kept", width: -5 } } } as Dataset;
     const json = JSON.parse(serializeWorkspace({ datasets: [d] }));
-    expect(json.datasets[0].sheetView).toEqual(d.sheetView);
-    expect(parseWorkspaceDataset(json.datasets[0], 0).sheetView).toEqual({ colWidths: { 0: 140, 2: 640 } });
+    expect(json.datasets[0].columnProps[0]).toEqual({ width: 140 });
+    const back = parseWorkspaceDataset(json.datasets[0], 0);
+    expect(back.columnProps?.[0]).toEqual({ width: 140 });
+    expect(back.columnProps?.[1]).toEqual({ comment: "kept" }); // a nonsense width is dropped, the neighbour kept
+    expect(back.columnProps?.[9]).toBeUndefined(); // outside the sheet
+    expect(back.columnProps?.[2]?.width).toBe(99999); // stored as written; clamped to 640 where it is drawn
   });
 
-  it("a sheet without widths writes no sheetView key at all", () => {
-    expect(JSON.parse(serializeWorkspace({ datasets: [sheet()] })).datasets[0]).not.toHaveProperty("sheetView");
+  it("a sheet without widths writes no columnProps key at all", () => {
+    expect(JSON.parse(serializeWorkspace({ datasets: [sheet()] })).datasets[0]).not.toHaveProperty("columnProps");
+  });
+
+  it("a saved width is drawn clamped to the limits", () => {
+    const d = { ...sheet(), columnProps: { 1: { width: 99999, comment: "c" } } } as Dataset;
+    useApp.setState({ datasets: [d] });
+    render(<WorksheetPane datasetId="w" />);
+    expect(header(1).style.width).toBe("640px");
   });
 });

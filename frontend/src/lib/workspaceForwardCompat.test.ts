@@ -764,18 +764,18 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "Dataset.sheetView", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
+    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
   });
 
-  it("Dataset.sheetView (saved column widths) is safe-drop: written, does not gate the file, and a layout is all an older release loses", () => {
+  it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {
     const ws = load();
-    ws.datasets[0] = { ...ws.datasets[0], sheetView: { colWidths: { 0: 150 } } };
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } } };
     const text = serializeWorkspace(ws);
-    const saved = JSON.parse(text) as { datasets: { sheetView?: unknown }[] };
-    expect(saved.datasets[0].sheetView).toEqual({ colWidths: { 0: 150 } });
-    expect(featuresV034WouldDrop(saved)).toEqual([]);
-    expect(version(text)).toBe(4);
-    expect(parseWorkspace(text, VIEWPORT).datasets[0].sheetView).toEqual({ colWidths: { 0: 150 } });
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {

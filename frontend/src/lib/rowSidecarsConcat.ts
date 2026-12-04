@@ -6,7 +6,7 @@
 // are unchanged, and Rollup bundles this file with the lazy chunks that use
 // it. architecture.test.ts ("re-exported lazy half") keeps eager modules off it.
 
-import { CELL_MASK_KEY, CELL_NOTES_KEY, FIT_ROW_IDENTITIES, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS, SOURCE_ROWS_KEY, sidecarBlank } from "./rowSidecars";
+import { CELL_NOTES_KEY, FIT_ROW_IDENTITIES, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS, SOURCE_ROWS_KEY, sidecarBlank } from "./rowSidecars";
 
 /** A copy of `metadata` with every row-indexed sidecar key REMOVED — and
  *  `PREVIEW_SOURCE_ROWS` with them.
@@ -31,7 +31,6 @@ export function withoutRowSidecars(metadata: Record<string, unknown>): Record<st
   delete out[FIT_ROW_IDENTITIES];
   delete out[SOURCE_ROWS_KEY]; // a merge's rows come from several sheets: no single source to link
   delete out[CELL_NOTES_KEY]; // rebuilt by `concatRowSidecars`, which offsets each part's notes
-  delete out[CELL_MASK_KEY]; // and its masked values
   return out;
 }
 
@@ -102,20 +101,17 @@ export function concatRowSidecars(parts: readonly SidecarPart[]): Record<string,
   }
   // Cell notes are sparse `{col: {row: text}}`: each part's rows move by the rows before it. Columns stay as they
   // are (a merge keeps the first dataset's column layout and refuses a different column count).
-  // The masked-cell sidecar (`{col: {row: value}}`, numbers) moves the same way.
-  for (const [key, usable] of [[CELL_NOTES_KEY, (v: unknown) => typeof v === "string" && v !== ""], [CELL_MASK_KEY, (v: unknown) => typeof v === "number" && Number.isFinite(v)]] as const) {
-    const moved: Record<string, Record<string, unknown>> = {};
-    let offset = 0;
-    for (const part of parts) {
-      for (const [col, rows] of Object.entries(Object(part.metadata[key]))) {
-        for (const [row, v] of Object.entries(Object(rows))) {
-          if (usable(v) && Number(row) < part.rowCount) (moved[col] ??= {})[String(offset + Number(row))] = v;
-        }
+  const notes: Record<string, Record<string, string>> = {};
+  let offset = 0;
+  for (const part of parts) {
+    for (const [col, rows] of Object.entries(Object(part.metadata[CELL_NOTES_KEY]))) {
+      for (const [row, text] of Object.entries(Object(rows))) {
+        if (typeof text === "string" && text && Number(row) < part.rowCount) (notes[col] ??= {})[String(offset + Number(row))] = text;
       }
-      offset += Math.max(0, part.rowCount);
     }
-    if (Object.keys(moved).length) out[key] = moved;
+    offset += Math.max(0, part.rowCount);
   }
+  if (Object.keys(notes).length) out[CELL_NOTES_KEY] = notes;
   return out;
 }
 

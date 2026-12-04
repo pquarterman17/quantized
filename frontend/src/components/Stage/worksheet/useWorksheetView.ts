@@ -154,7 +154,7 @@ export interface WorksheetView {
   addSelectionToPlot: () => void;
 
   // Per-column widths + drag resize (MAIN_PLAN #3). The saved widths
-  // (`Dataset.sheetView`) with the live drag draft over them; the draft is
+  // (`Dataset.columnProps[col].width`) with the live drag draft over them; the draft is
   // written to the sheet, as one undo step, when the drag ends.
   colWidths: Record<number, number>;
   setColWidth: (col: number, width: number) => void;

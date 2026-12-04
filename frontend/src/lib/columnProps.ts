@@ -35,22 +35,13 @@ export interface ColumnProps {
   spec?: SpecLimits;
   /** Free-text tags, in the order typed. */
   tags?: string[];
+  /** The column's width in pixels (-1 = X), saved with the sheet; absent = the default width. View only. */
+  width?: number;
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own
  *  per-column precision, components/Stage/worksheet/cellFormat.ts). */
 export const NUMBER_FORMAT_KINDS: readonly NumberFormat["kind"][] = ["decimal", "sci", "eng", "sig", "percent", "custom"];
-
-/** The menu wording for each kind (the format dialog's select). */
-export const NUMBER_FORMAT_LABELS: Record<NumberFormat["kind"] | "auto", string> = {
-  auto: "Auto",
-  decimal: "Decimal places",
-  sci: "Scientific",
-  eng: "Engineering",
-  sig: "Significant digits",
-  percent: "Percent",
-  custom: "Custom pattern",
-};
 
 /** The largest digit count any kind accepts (toFixed/toPrecision's own limit
  *  is higher, but no lab number has more than double precision's 17). */
@@ -85,6 +76,7 @@ export function patchColumnProps(
   const next: ColumnProps = { ...props?.[col], ...patch };
   if (next.comment === undefined || next.comment === "") delete next.comment;
   if (next.format === undefined) delete next.format;
+  if (next.width === undefined) delete next.width;
   const spec = cleanSpec(next.spec);
   if (spec) next.spec = spec;
   else delete next.spec;
@@ -106,7 +98,7 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const c = Number(k);
     if (!Number.isInteger(c) || c < -1 || c >= width || !v || typeof v !== "object") continue;
-    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
+    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
     const kind = entry.format?.kind;
     const format =
       typeof kind === "string" && (NUMBER_FORMAT_KINDS as readonly string[]).includes(kind) && typeof entry.format?.digits === "number"
@@ -114,11 +106,12 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
             kind: kind as NumberFormat["kind"],
             digits: clampDigits(kind as NumberFormat["kind"], entry.format.digits),
             ...(entry.format.thousands === true ? { thousands: true } : {}),
-            ...(typeof entry.format.pattern === "string" && entry.format.pattern.length <= 40 ? { pattern: entry.format.pattern } : {}),
+            ...(typeof entry.format.pattern === "string" ? { pattern: entry.format.pattern } : {}), // parsed (and bounded) where it is drawn
           }
         : undefined;
     const comment = typeof entry.comment === "string" && entry.comment !== "" ? entry.comment : undefined;
-    out = patchColumnProps(out, c, { comment, format, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
+    const px = typeof entry.width === "number" && entry.width > 0 && entry.width < 1e5 ? Math.round(entry.width) : undefined; // clamped where it is read
+    out = patchColumnProps(out, c, { comment, format, width: px, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
   }
   return out;
 }

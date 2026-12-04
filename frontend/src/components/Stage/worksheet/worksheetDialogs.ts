@@ -5,8 +5,8 @@
 // (./SetColumnValuesDialog.tsx).
 
 import { channelLetter } from "../../../lib/formula";
-import { NUMBER_FORMAT_KINDS, NUMBER_FORMAT_LABELS, formatNumber, type NumberFormat } from "../../../lib/columnProps";
-import { formatCellNumber, parseNumberPattern } from "../../../lib/numberFormatCustom";
+import { NUMBER_FORMAT_KINDS, formatNumber, type NumberFormat } from "../../../lib/columnProps";
+import { NUMBER_FORMAT_LABELS, formatCellNumber, parseNumberPattern } from "./cellFormat";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
 import { noteDialog } from "../../../lib/dialogReopen";
@@ -106,7 +106,7 @@ export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): 
 /** Column width... : one pixel width for every column in `cols` (-1 is X), saved with the sheet; "back to default" resets. */
 export async function columnWidthDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
   noteDialog("Column width", ds, cols, columnWidthDialog);
-  const now = ds.sheetView?.colWidths?.[cols[0]] ?? DEFAULT_COL_WIDTH;
+  const now = ds.columnProps?.[cols[0]]?.width ?? DEFAULT_COL_WIDTH;
   const p = await askParams(
     cols.length > 1 ? `Column width — ${cols.length} columns` : "Column width",
     [

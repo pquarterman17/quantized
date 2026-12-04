@@ -17,7 +17,7 @@
 // Loaded with the worksheet pane (a lazy chunk), never at first paint.
 
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
-import { NUMBER_FORMAT_LABELS, patchColumnProps } from "../lib/columnProps";
+import { patchColumnProps } from "../lib/columnProps";
 import { channelLetter } from "../lib/formula";
 import { baseColumns } from "../lib/formulaInputs";
 import { lit } from "../lib/macro";
@@ -295,6 +295,6 @@ export function setColumnFormat(id: string, cols: readonly number[], format: Num
       return { ...d, columnProps };
     }),
   }));
-  const what = format ? `${NUMBER_FORMAT_LABELS[format.kind].toLowerCase()}${format.kind === "custom" ? ` ${format.pattern}` : ` (${format.digits})`}` : "Auto";
+  const what = format ? `${format.kind === "custom" ? `pattern ${format.pattern}` : `${format.kind} (${format.digits})`}` : "Auto";
   get().setStatus(`number format ${what} on ${targets.length} column${targets.length === 1 ? "" : "s"} — display only`);
 }

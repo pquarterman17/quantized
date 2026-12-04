@@ -109,8 +109,8 @@ export interface GridRowProps {
   tintOf?: CellTint;
   /** The cell-notes sidecar `{ [col]: { [row]: text } }` (lib/cellNotes.ts): a noted cell shows a corner mark and the note on hover. */
   notes?: Record<string, Record<string, string>>;
-  /** The masked-cells sidecar `{ [col]: { [row]: number } }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
-  masked?: Record<string, Record<string, number>>;
+  /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
+  masked?: Record<string, (number | "")[]>;
   /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
   inWindow?: boolean;
 }
@@ -260,7 +260,8 @@ export default function GridRow({
     const levels = catLevels?.(col) ?? null; // the grid's callback hides a computed column's table, but a mirror's
     const mark = cursor?.mark(cursor.pos, col) ?? null;
     const note = notes?.[col]?.[r];
-    const hidden = col >= 0 && Number.isNaN(value ?? Number.NaN) && !entry ? masked?.[col]?.[r] : undefined; // a mask counts only while its cell is blank
+    const maskedNumber = col >= 0 && !entry ? masked?.[col]?.[r] : undefined;
+    const hidden = typeof maskedNumber === "number" && Number.isNaN(value ?? Number.NaN) ? maskedNumber : undefined; // a mask counts only while its cell is blank
     const tint = !colSelected && !mark && !entry && !levels && col >= 0 ? tintOf?.(col, value) : undefined;
     return (
       <div
