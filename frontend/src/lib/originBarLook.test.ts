@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { originBarLookFields, withBarSeriesLooks } from "./originBarLook";
 import { originCurveSeriesStyle } from "./originCurveText";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
 
 describe("originBarLookFields", () => {
@@ -56,7 +57,8 @@ describe("withBarSeriesLooks", () => {
   };
 
   it("keys each series by the name the stage shows: the legend caption, else the column", () => {
-    const out = withBarSeriesLooks({ statMode: true as const, statPicks: { mode: "bar" as const } }, selection, ds);
+    const state: { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } = { statMode: true, statPicks: { mode: "bar" } };
+    const out = withBarSeriesLooks(state, selection, ds);
     expect(out.statMarks?.bar?.seriesLooks).toEqual({
       A: { color: "#C0C0C0", edgeColor: "#000000" },
       Treated: { color: "#7F469B", fillColor: "#FFFFFF", fillPattern: "cross" },

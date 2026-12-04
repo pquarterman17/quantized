@@ -24,6 +24,7 @@ import type { BoxStat, StatMode } from "./statstage";
 import { NESTED_LABEL_SEP } from "./statschooser";
 import { tCritical95 } from "./tdist";
 import type { ComparisonDisplay, ComparisonMethod } from "./statComparisons";
+import { type BoxRule, cleanBoxRule } from "./boxRule";
 import { normalizeSig, type SigMarks } from "./sigMarks";
 import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 
@@ -48,6 +49,8 @@ export interface ResolvedStatMarks {
   sig?: SigMarks;
   /** The look of each series of a bar chart, by the series' name (`lib/statSeriesLooks`); absent = the palette, as before. */
   seriesLooks?: SeriesLooks;
+  /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
+  boxRule?: BoxRule;
 }
 
 /** Characters per line when category labels wrap (screen and export). With
@@ -80,6 +83,11 @@ const lookField = (raw: unknown): { seriesLooks?: SeriesLooks } => {
   return seriesLooks ? { seriesLooks } : {};
 };
 
+const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
+  const boxRule = cleanBoxRule(raw);
+  return boxRule ? { boxRule } : {};
+};
+
 /** Resolve the persisted (sparse) marks for `mode`. Bar's error bars
  *  default to SE (its long-standing mean +/- SEM); box / strip's to the 95% CI
  *  (the mean marker's long-standing interval). */
@@ -99,6 +107,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
     ...lookField(marks.seriesLooks),
+    ...boxRuleField(marks.boxRule),
   };
 }
 

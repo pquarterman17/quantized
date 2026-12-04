@@ -278,7 +278,7 @@ Guards: F-049, F-100 rows. Other codes (232, 241, 249, ...) are unmapped.
 | F-500 to F-505 | Automatic axis titles, legend presence and listing, log-axis notes: see [ledger/auto_titles.md](ledger/auto_titles.md). |
 | F-650 to F-658 | The fill, border and pattern of columns and bars: see [ledger/bar_looks.md](ledger/bar_looks.md). |
 
-Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534 and F-600 to F-605 (box pages, heat-map pages, drawn objects, notes and legends,
+Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534, F-600 to F-605 and F-620 to F-623 (box pages, heat-map pages, drawn objects, notes and legends,
 page size and sizes) live in [ledger/page_object_rows.md](ledger/page_object_rows.md). Add new rows of those areas there.
 
 ### 2.10 Plot kinds: columns, bars, stacks, histograms (#787)

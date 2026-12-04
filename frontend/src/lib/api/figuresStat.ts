@@ -2,6 +2,7 @@
 // (`routes/export_statplots`), split out of `figures.ts` (its 500-line module
 // ceiling). `figures.ts` re-exports everything here, so no importer changed.
 
+import type { BoxRule } from "../boxRule";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
@@ -112,6 +113,7 @@ export interface StatplotFigureSpec {
   jitter_width?: number | null;
   summary?: "none" | "mean" | "median" | null;
   error_bars?: "none" | "sd" | "se" | "ci95" | null;
+  box_rule?: BoxRule | null; // a box's quartile and whisker rule (lib/boxRule), absent: the default
   axis_style?: CategoryAxisStyleWire | null;
   /** Per group: the connect-means line lifts BEFORE it (a hidden empty level
    *  sat there). Absent = only empty groups and nested boundaries break it. */

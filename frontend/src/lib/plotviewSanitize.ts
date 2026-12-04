@@ -59,6 +59,8 @@ export interface StatMarks {
   sig?: unknown;
   /** The look of each series of a bar chart, by series name (wave 50); held as saved, validated where read (`lib/statSeriesLooks`). */
   seriesLooks?: unknown;
+  /** A box's quartile and whisker rule (`lib/boxRule`). Held as saved, like `sig`; `boxRule.cleanBoxRule` validates it where it is read. */
+  boxRule?: unknown;
 }
 
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
@@ -78,8 +80,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
-    if (typeof o.sig === "object" && o.sig) out.sig = o.sig;
-    if (typeof o.seriesLooks === "object" && o.seriesLooks) out.seriesLooks = o.seriesLooks;
+    for (const k of ["sig", "boxRule", "seriesLooks"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }
   return out as StatMarks;
 }

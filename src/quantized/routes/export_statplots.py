@@ -56,6 +56,7 @@ from quantized.routes.export_statplots_dist3 import (
 from quantized.routes.export_statplots_facet import StatplotFacet
 from quantized.routes.export_statplots_inset import StatInsetFields
 from quantized.routes.export_statplots_marks import (
+    BoxRuleFields,
     ComparisonMarks,
     LegendAt,
     LegendLoc,
@@ -165,17 +166,16 @@ class StatplotFigureRequest(StatInsetFields):
     legend_loc: LegendLoc | None = None
     legend_at: LegendAt | None = None
     legend_rows: Literal[1, 2] | None = None
-    # Per group: lift the connect-means line BEFORE it (a hidden empty level
-    # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
+    # Per group: lift the connect-means line BEFORE it (the screen's AxisSlot.gapBefore).
     connect_breaks: list[bool] | None = None
-    # P2.6 box 1 (calc.figure_stat_marks): raw-point visibility, jitter
-    # width (fraction of the glyph half-width; 0 = none), the summary marker
-    # and the mean's error bars. None = the request before these fields,
-    # rendered as before (`show_points` / `show_mean_ci` keep their meaning).
+    # P2.6 box 1 (calc.figure_stat_marks): raw-point visibility, jitter width (fraction of the glyph
+    # half-width; 0 = none), the summary marker, the mean's error bars. None = the request before
+    # these fields (`show_points` / `show_mean_ci` keep their meaning).
     points: Literal["all", "outliers", "none"] | None = None
     jitter_width: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: Literal["none", "mean", "median"] | None = None
     error_bars: Literal["none", "sd", "se", "ci95"] | None = None
+    box_rule: BoxRuleFields | None = None  # a box's quartile and whisker rule (calc.box_rule)
     axis_style: CategoryAxisStyle | None = None
     # P2.6 review finding 2: an explicit y-axis range (the canvas's own
     # box/strip value domain, `Stage/statStageExport.canvasYDomain`),
@@ -203,6 +203,7 @@ class StatplotFigureRequest(StatInsetFields):
         fields = {
             "points": self.points, "jitter_width": self.jitter_width,
             "summary": self.summary, "error_bars": self.error_bars,
+            "box_rule": self.box_rule.rule() if self.box_rule else None,
         }
         out = {k: v for k, v in fields.items() if v is not None}
         return out or None
