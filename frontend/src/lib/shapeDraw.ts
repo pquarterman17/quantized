@@ -28,7 +28,7 @@ export function shapeDrawStyle(s: Shape, ink: string): ResolvedShapeStyle {
   const width = s.width ?? DEFAULT_SHAPE_WIDTH;
   return {
     stroke: resolveShapeStroke(s, ink),
-    fill: s.kind === "rect" || s.kind === "ellipse" ? resolveShapeFill(s, ink) : "transparent",
+    fill: s.kind === "rect" || s.kind === "ellipse" || s.kind === "polygon" ? resolveShapeFill(s, ink) : "transparent",
     opacity: resolveShapeOpacity(s),
     width,
     dash: shapeDashPx(s),

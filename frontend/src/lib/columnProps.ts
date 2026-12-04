@@ -13,7 +13,7 @@
 // and plots keep full precision, exactly as Origin's display format does.
 
 import { cleanSpec, cleanTags, type SpecLimits } from "./columnSpecs";
-import { type TimeKind, isKnownPattern, isTimeKind } from "./columnTime";
+import { type TimeKind, isKnownPattern, isTimeKind } from "./columnTimeKinds";
 
 /** A worksheet column's DISPLAY number format (Origin's Column Properties ›
  *  Display): fixed decimal places, scientific, or significant digits. Only

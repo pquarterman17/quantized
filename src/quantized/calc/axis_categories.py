@@ -13,10 +13,10 @@ before the heavy renderer loads (as ``calc.axis_dates`` does for dates).
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
-from quantized.calc.axis_dates import is_date_only
+from quantized.calc.axis_dates import is_date_only, x_time_kind
 
 __all__ = [
     "CATEGORY_MODE",
@@ -80,14 +80,24 @@ class XAxisKind(NamedTuple):
 
 
 def x_axis_kind(
-    metadata: Mapping[str, Any], x_key: object, time: Iterable[float] | None = None
+    metadata: Mapping[str, Any],
+    x_key: object,
+    time: Iterable[float] | None = None,
+    *,
+    labels: Sequence[str] = (),
+    x_time: Mapping[str, Any] | None = None,
+    x_values: Iterable[float] | None = None,
 ) -> XAxisKind:
-    """The X axis kind of ``metadata``'s dataset: timestamps (``calc.axis_dates``)
-    or Origin text categories (only while ``time`` is still their axis)."""
-    is_datetime = x_key is None and metadata.get("time_is_datetime") is True
+    """The X axis kind of ``metadata``'s dataset: dates or a time of day
+    (``calc.axis_dates.x_time_kind``: any column, not only the sheet's own X) or Origin
+    text categories (only while ``time`` is still their axis). ``x_values`` are the plotted
+    X's own values (a picked column); without them ``time`` stands in."""
+    kind = x_time_kind(metadata, x_key, labels, x_time)
+    is_datetime = kind == "date"
+    values = x_values if x_values is not None else time
     return XAxisKind(
         is_datetime,
         x_category_labels(metadata, x_key, time),
-        x_key is None and metadata.get("time_is_clock") is True,
-        is_datetime and time is not None and is_date_only(time),
+        kind == "time",
+        is_datetime and values is not None and is_date_only(values),
     )

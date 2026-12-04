@@ -8,6 +8,7 @@
 import {
   NUMBER_FORMAT_KINDS,
   NUMBER_FORMAT_LABELS,
+  type NumericFormatKind,
   formatCellNumber,
   formatNumber,
   parseNumberPattern,
@@ -46,6 +47,8 @@ export async function columnFormatDialog(ds: Dataset, cols: readonly number[]): 
   const first = cols[0] < 0 ? ds.data.time : ds.data.values.map((row) => row[cols[0]]);
   const sample = first.find((v) => Number.isFinite(v)) ?? 1234.5678;
 
+  /** Each field is shown only for the displays that read it. */
+  const on = (...ks: (NumericFormatKind | TimeKind)[]) => ({ key: "kind", is: ks.map((k) => labels[k]) });
   const kindOf = (p: ParamValues) => kinds[Math.max(0, options.indexOf(String(p.kind)))];
   const timeOf = (p: ParamValues): ColumnTime | null => {
     const k = kindOf(p);
@@ -88,19 +91,21 @@ export async function columnFormatDialog(ds: Dataset, cols: readonly number[]): 
     cols.length > 1 ? `Format — ${cols.length} columns` : "Format",
     [
       { key: "kind", label: "Display", type: "select", options, default: labels[now?.kind ?? current?.kind ?? (origin === "origin-days" ? "date" : origin ? "time" : "auto")] },
-      { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits" },
-      { key: "thousands", label: "Thousands separators", type: "boolean", default: current?.thousands === true, hint: "Decimal places and Percent only" },
+      { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits", showIf: on("decimal", "sci", "eng", "sig", "percent") },
+      { key: "thousands", label: "Thousands separators", type: "boolean", default: current?.thousands === true, hint: "Decimal places and Percent only", showIf: on("decimal", "percent") },
       {
         key: "pattern", label: "Custom pattern", type: "text", default: current?.kind === "custom" ? current.pattern ?? "#,##0.00" : "#,##0.00", placeholder: "#,##0.00",
         hint: "Custom pattern only: 0 and # for digits, one dot, E+0, %, and text around them (for example $#,##0.00 or 0.0E+00)",
+        showIf: on("custom"),
       },
-      { key: "datePattern", label: "Date pattern", type: "select", options: [...patternsOf("date")], optionLabels: patternLabels("date"), default: datePattern === "auto" ? DEFAULT_PATTERN.date : datePattern, hint: "Date only" },
-      { key: "timePattern", label: "Time pattern", type: "select", options: [...patternsOf("time")], optionLabels: patternLabels("time"), default: now?.kind === "time" && now.pattern !== "auto" ? now.pattern : DEFAULT_PATTERN.time, hint: "Time of day only" },
-      { key: "namePattern", label: "Month or weekday as", type: "select", options: [...patternsOf("month")], optionLabels: NAME_LABELS, default: (now?.kind === "month" || now?.kind === "weekday") ? now.pattern : "number", hint: "Month and Weekday only" },
+      { key: "datePattern", label: "Date pattern", type: "select", options: [...patternsOf("date")], optionLabels: patternLabels("date"), default: datePattern === "auto" ? DEFAULT_PATTERN.date : datePattern, hint: "Date only", showIf: on("date") },
+      { key: "timePattern", label: "Time pattern", type: "select", options: [...patternsOf("time")], optionLabels: patternLabels("time"), default: now?.kind === "time" && now.pattern !== "auto" ? now.pattern : DEFAULT_PATTERN.time, hint: "Time of day only", showIf: on("time") },
+      { key: "namePattern", label: "Month or weekday as", type: "select", options: [...patternsOf("month")], optionLabels: NAME_LABELS, default: (now?.kind === "month" || now?.kind === "weekday") ? now.pattern : "number", hint: "Month and Weekday only", showIf: on("month", "weekday") },
       {
         key: "numbers", label: "The numbers are", type: "select", options: UNITS.map((u) => UNIT_LABELS[u]), default: UNIT_LABELS[origin ?? "as-is"],
         hint: "Date and Time of day only: what the column's numbers mean now (a text column is read as text)",
-        preview: show,
+        showIf: on("date", "time"),
+        preview: show, // the sample line stays whatever is shown
       },
     ],
     { confirmLabel: "Apply", message: "Display only for numbers. A date, time, month or weekday keeps its number: dates are seconds since 1970 (UTC), times seconds since midnight, months 1 to 12, weekdays 1 (Sunday) to 7." },

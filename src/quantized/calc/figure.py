@@ -39,6 +39,7 @@ from quantized.calc.figure_legend_order import (
 )
 from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
+from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
@@ -167,7 +168,9 @@ def draw_series_axes(
     resolved_y_scale = resolve_axis_scale(y_scale, y_log)
     plain = resolved_y_scale == "log"  # a 100 % stack cannot show 0 on a log axis
     series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not plain)
+    order = CurveOrder(ax)  # a later curve covers an earlier one, as on screen
     for i, (label, y) in enumerate(series):
+        order.mark()
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         if spec and spec.get("color_by") is not None:
@@ -190,7 +193,9 @@ def draw_series_axes(
         collect_drop(drops, xv, yv, spec, color)
         _apply_fill(ax, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
+    order.close()  # the curves end here: the error bars below are not a curve's
     apply_error_bars(ax, xv, series, error_spans, artists, series_styles)
+    order.apply()
     tag_series_slots(artists)  # the legend's waterfall row order (figure_legend_order)
     apply_axis_scale(ax, "x", resolved_x_scale)
     apply_axis_scale(ax, "y", resolved_y_scale)

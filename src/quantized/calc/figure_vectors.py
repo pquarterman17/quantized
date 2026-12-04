@@ -206,14 +206,8 @@ class VectorArrows(Collection):
                 seg = (p0, _pt(self._tf.transform(q)))
             if seg is None or not np.isfinite(np.asarray(seg)).all():
                 continue
-            o = head_outline(
-                look["head"],
-                seg[1],
-                seg[0],
-                look["head_len"] * k,
-                look["head_wid"] * k,
-                look["open"],
-            )
+            kind = ("ao" if look["open"] else "ar") if look["head"] == "tri" else look["head"]
+            o = head_outline(kind, seg[1], seg[0], look["head_len"] * k, look["head_wid"] * k)
             filled = o is not None and not look["open"] and o["type"] in ("polygon", "ellipse")
             if self._part == "fill":
                 if filled and o is not None:

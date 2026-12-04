@@ -25,6 +25,8 @@ import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
 import AxisColorField from "./AxisColorField";
 import AxisTitleField from "./AxisTitleField";
+import AxisTitleLook, { TopTitleLook } from "./AxisTitleLook";
+import { titleLookWhy, titleStyleWhy } from "../../../lib/titleLookWhy";
 import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
@@ -98,6 +100,8 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
   const frame = useApp((s) => s.showAxisBox);
   const blocked = useApp((s) => (s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
+  const lookWhy = useApp((s) => titleLookWhy(s));
+  const styleWhy = useApp((s) => titleStyleWhy(s));
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
   const [section, setSection] = useState<"scale" | "lines" | "labels">("scale");
   const [current, setCurrent] = useState<AxisId>(axis);
@@ -111,7 +115,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic">, label: string, placeholder = "auto") => (
     <Row label={label}>
       <input
         className="qz-input qz-num"
@@ -194,6 +198,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
+      <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} />
       <Row label="Type">
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
           {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => !stat || LOG_SCALES.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -283,6 +288,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           {draft.topKind === "linear" && text("topShift", "Shift", "0")}
           {draft.topKind === "dspacing" && text("topWavelength", "Wavelength (Å)", CU_KALPHA)}
           {draft.topKind !== "none" && text("topTitle", "Title", draft.topKind === "dspacing" ? "d (Å)" : "none")}
+          {draft.topKind !== "none" && <TopTitleLook draft={draft} set={set} why={lookWhy} />}
         </>
       )}
       </>)}

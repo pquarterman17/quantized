@@ -21,17 +21,17 @@ __all__ = ["HEAD_KINDS", "EndMarker", "head_outline", "outline_path"]
 
 #: The wire's ``head_kind`` values (the screen's ``look.hk``).
 HEAD_KINDS = ("bar", "sq", "ci", "di")
+#: The arrow head as an outline too (``ar`` filled, ``ao`` open): the heads of a polyline or a curve
+#: are drawn by ``EndMarker`` from the path's own end tangent (``calc.figure_shape_path``).
 
 Point = tuple[float, float]
 
 
 def head_outline(
-    kind: str, tip: Point, frm: Point, length: float, width: float, open_head: bool = False
+    kind: str, tip: Point, frm: Point, length: float, width: float
 ) -> dict[str, Any] | None:
     """The outline of head ``kind`` at ``tip`` of the line coming from ``frm`` (any one unit for
-    all lengths); ``None`` when the two points coincide. ``"tri"`` (the arrow's own head, used by
-    the vector curves: ``lib/shapeDraw.drawHead``) has its tip ON ``tip`` and its base ``length``
-    back along the line; ``open_head`` makes it two strokes (a ``"polyline"``)."""
+    all lengths); ``None`` when the two points coincide."""
     d = math.hypot(tip[0] - frm[0], tip[1] - frm[1])
     if d == 0:
         return None
@@ -42,11 +42,12 @@ def head_outline(
         return [tip[0] + ux * a + nx * b, tip[1] + uy * a + ny * b]
 
     hl, hw = length / 2, width / 2
-    if kind == "tri":
-        base = [at(-length, hw), at(0, 0), at(-length, -hw)]
-        if open_head:
-            return {"type": "polyline", "points": base}
-        return {"type": "polygon", "points": [at(0, 0), base[0], base[2]]}
+    if kind in ("ar", "ao"):  # the tip stands on `tip`, the base `length` behind it
+        base = (-length, width / 2)
+        pts = [at(0, 0), at(base[0], base[1]), at(base[0], -base[1])]
+        if kind == "ar":
+            return {"type": "polygon", "points": pts}
+        return {"type": "polyline", "points": [pts[1], pts[0], pts[2]]}
     if kind == "bar":
         return {"type": "segment", "points": [at(0, hw), at(0, -hw)]}
     if kind == "sq":
@@ -70,9 +71,8 @@ def outline_path(o: dict[str, Any]) -> Path:
 
 def _path(o: dict[str, Any]) -> Path:
     if o["type"] in ("segment", "polyline"):
-        if len(o["points"]) > 2:
-            return Path(o["points"], [Path.MOVETO, *[Path.LINETO] * (len(o["points"]) - 1)])
-        return Path(o["points"], [Path.MOVETO, Path.LINETO])
+        n = len(o["points"])
+        return Path(o["points"], [Path.MOVETO, *[Path.LINETO] * (n - 1)])
     if o["type"] == "polygon":
         pts = [*o["points"], o["points"][0]]
         return Path(pts, [Path.MOVETO, *[Path.LINETO] * (len(pts) - 2), Path.CLOSEPOLY])
@@ -101,7 +101,7 @@ class EndMarker(Patch):
         alpha: float,
         filled: bool,
     ) -> None:
-        stroke = kind == "bar" or not filled
+        stroke = kind in ("bar", "ao") or not filled
         super().__init__(
             transform=IdentityTransform(),
             facecolor="none" if stroke else color,
@@ -120,11 +120,14 @@ class EndMarker(Patch):
             if renderer is not None
             else (fig.dpi / 72.0 if fig is not None else 1.0)
         )
-        tip = tuple(self._tf.transform(self._tip))
-        frm = tuple(self._tf.transform(self._frm))
+        tip, frm = self._display_pair()
         o = head_outline(self._kind, tip, frm, self._len * scale, self._wid * scale)
         if o is not None:
             self._the_path = _path(o)
+
+    def _display_pair(self) -> tuple[Point, Point]:
+        """The end point and the point the line comes from, in display px."""
+        return tuple(self._tf.transform(self._tip)), tuple(self._tf.transform(self._frm))
 
     def get_path(self) -> Path:
         return self._the_path

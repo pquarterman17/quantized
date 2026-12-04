@@ -18,6 +18,7 @@
 
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { patchColumnProps } from "../lib/columnProps";
+import { renameTimeColumn } from "../lib/columnTimeCarry";
 import { channelLetter } from "../lib/formula";
 import { baseColumns } from "../lib/formulaInputs";
 import { lit } from "../lib/macro";
@@ -255,6 +256,7 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
           ...data,
           labels: label ? data.labels.map((l, i) => (i === col ? label : l)) : data.labels,
           units: unit !== undefined ? data.units.map((u, i) => (i === col ? unit : u)) : data.units,
+          ...(label ? { metadata: renameTimeColumn(data.metadata, data.labels[col], label) } : {}), // a date column keeps its flag
         };
       } else if (col < 0) {
         const meta = { ...data.metadata };

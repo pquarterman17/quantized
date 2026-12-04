@@ -10,7 +10,7 @@ import type { Shape } from "./types";
  *  reads as visibly translucent OVER the data it's marking, never hiding
  *  it). */
 export function defaultShapeOpacity(kind: Shape["kind"]): number {
-  return kind === "rect" || kind === "ellipse" ? 0.35 : 1;
+  return kind === "rect" || kind === "ellipse" || kind === "polygon" ? 0.35 : 1;
 }
 
 export function resolveShapeOpacity(shape: Pick<Shape, "kind" | "opacity">): number {
