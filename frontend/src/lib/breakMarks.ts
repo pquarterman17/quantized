@@ -11,7 +11,7 @@ import { buildColorByColumns, type ColorScatterSpec } from "./colorscatter";
 import { breakPayloads, type BreakPanel } from "./facet";
 import { withSizes } from "./marksImpl";
 import { buildColumns, maskExcludedPayload } from "./plotdata";
-import { analysisData, droppedRows } from "./rowstate";
+import { analysisData, droppedRows, hiddenOnPlot } from "./rowstate";
 import { sizeDiameter } from "./sizescatter";
 import type { Dataset, SeriesStyle } from "./types";
 
@@ -48,7 +48,7 @@ export function greyBreakPanels(
   source: { breaks: readonly [number, number][]; xKey: number | null },
 ): BreakPanel[] {
   const dropped = droppedRows(view);
-  if (dropped.size === 0 || panels.length === 0) return panels;
+  if (dropped.size === 0 || panels.length === 0 || hiddenOnPlot(view).size) return panels; // filtered rows hidden on the plot: no grey beside them
   const channels = panels[0].channels;
   const cut = breakPayloads(view.data, source.xKey, channels, source.breaks);
   const locals = cut.map((f) => {

@@ -49,7 +49,7 @@ import { curveXOn, overlayAffine } from "./curveOffsets";
 import { exportLogOffsetsApply } from "./logOffsetWire";
 import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
-import { droppedRows } from "./rowstate";
+import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
 import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacement";
 import { windowOverlayInputs } from "./figureRowRange";
@@ -123,8 +123,9 @@ function wireRows(spec: FigureSpec, ds: Dataset, grey: boolean): number[] | null
   for (let r = 0; r < n; r++) if (!dropped.has(r)) kept.push(r);
   if (dropped.size === 0) return len === n ? kept : null;
   if (len === kept.length) return kept;
-  // `withExcludedGhosts` re-orders the rows as [...kept, ...lost].
-  if (grey && len === n) return [...kept, ...new Array<number>(n - kept.length).fill(-1)];
+  // `withExcludedGhosts` re-orders the rows as [...kept, ...lost]; `lost` leaves out the rows the Data filter hides on the plot.
+  const ghosts = dropped.size - hiddenOnPlot(ds).size;
+  if (grey && len === kept.length + ghosts) return [...kept, ...new Array<number>(ghosts).fill(-1)];
   return null;
 }
 

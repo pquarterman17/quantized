@@ -36,7 +36,7 @@ import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib
 import { applyLogOffsets } from "../../lib/logOffset";
 import { legendUnitOnAxis } from "../../lib/legendUnitOnAxis";
 import { useRowWindow } from "../../lib/rowWindowLoader";
-import { droppedRows } from "../../lib/rowstate";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import { useStableByValue } from "../../lib/useStableValue";
 import { useLogOffsetScaling, useOffsetErrorBars, useOffsetErrorSpans, useOffsetLabelList } from "./usePlotPayloadLogOffsets";
 import { useEncodedLists, useStageEncoding } from "./usePlotEncoding";
@@ -115,6 +115,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     useMemo(() => droppedRows(active), [active]),
     (set) => [...set].join(","),
   );
+  // The Data filter's "hide filtered rows on the plot": those rows are drawn nowhere, not even greyed.
+  const filterHidden = useMemo(() => hiddenOnPlot(active), [active]);
 
   const groupCol = canvasGroupCol(p.groupKey, p.y2Keys); // P1.5: degrades to ungrouped + y2 (lib/plotGroupSplit)
 
@@ -165,6 +167,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
             id: activeId ?? null,
             waterfall,
             dropped,
+            hidden: filterHidden,
             excludedDisplay: p.excludedDisplay,
             fitOverlay: scaledFitOverlay,
             baselineOverlay: scaledBaselineOverlay,
@@ -184,7 +187,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       scaledDerivOverlay,
       waterfall,
       activeId,
-      dropped,
+      dropped, filterHidden,
       p.excludedDisplay,
       selection,
       rowRange, rowWindow,

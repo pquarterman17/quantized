@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { histBars, histCounts, histEdges, histNote, histPaths, histReasons, histSpec, withHistograms } from "./histSeries";
 import { blocksDecimation, usesMarks } from "./marksLoader";
@@ -152,8 +152,7 @@ describe("the refusal is said, not silent", () => {
   it("puts the one sentence on the status line", async () => {
     const { useApp } = await import("../store/useApp");
     withHistograms(payload([[1, 200]]), [0], { 0: style(spec) });
-    await Promise.resolve();
-    expect(useApp.getState().status).toBe("Histogram of A: 1 value outside the bins (-30 to 90); not drawn");
+    await vi.waitFor(() => expect(useApp.getState().status).toBe("Histogram of A: 1 value outside the bins (-30 to 90); not drawn"));
   });
 });
 
