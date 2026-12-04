@@ -873,7 +873,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
   it("AxisFormat.top.step, .digits and .color are NESTED safe-drops: written, read back, and the file keeps the version a plain top axis has", () => {
     const withTop = (top: Record<string, unknown>): string => {
       const ws = load();
-      editView(ws, (v) => { v.xFmt = { ...v.xFmt, top } as View["xFmt"]; });
+      editView(ws, (v) => { v.xFmt = { ...v.xFmt, top } as unknown as View["xFmt"]; });
       return serializeWorkspace(ws);
     };
     const plain = withTop({ kind: "linear", factor: 2 });
