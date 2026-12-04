@@ -64,12 +64,12 @@ def test_csv_and_tsv_round_trip(tmp_path: Path, delim: str) -> None:
     ds = import_csv(path)
     assert ds.metadata["x_column_name"] == "Temperature"
     assert ds.metadata["x_column_unit"] == "K"
-    assert ds.labels == ("Resistance",) and ds.units == ("Ohm",)
+    assert ds.labels == ("Resistance", "Logged") and ds.units[0] == "Ohm"  # "Logged": a date channel now
     np.testing.assert_allclose(ds.time, [10.0 + 5 * i for i in range(N)])
     assert np.isnan(ds.values[2, 0])
     text = ds.metadata["text_columns"]
     assert text["Sample"] == [f"S{i % 3}" for i in range(N)]
-    assert text["Logged"][1] == "2026-03-01 12:01:00"
+    assert ds.metadata["time_columns"] == {"Logged": "datetime"} and ds.values[1, 1] == T0 + 60.0  # a date channel now
     # the file's column order is kept
     assert ds.metadata["all_column_names"] == ["Temperature", "Sample", "Resistance", "Logged"]
 
@@ -84,9 +84,9 @@ def test_xlsx_round_trip_with_one_tab_per_sheet(tmp_path: Path) -> None:
     assert wb["run 1"]["A3"].value == 10
     ds = import_excel(path)
     assert ds.metadata["x_column_name"] == "Temperature" and ds.metadata["x_column_unit"] == "K"
-    assert ds.labels == ("Resistance",) and ds.units == ("Ohm",)
+    assert ds.labels == ("Resistance", "Logged") and ds.units[0] == "Ohm"  # "Logged": a date channel now
     assert ds.metadata["text_columns"]["Sample"][:3] == ["S0", "S1", "S2"]
-    assert ds.metadata["text_columns"]["Logged"][0] == "2026-03-01 12:00:00"
+    assert ds.metadata["time_columns"] == {"Logged": "datetime"}
 
 
 def test_a_date_x_column_reimports_as_dates(tmp_path: Path) -> None:

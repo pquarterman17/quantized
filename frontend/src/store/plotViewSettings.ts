@@ -47,6 +47,7 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
+import { refuseTimeOnY } from "../lib/dateOnY";
 import type { HalfLim } from "../lib/axisLim";
 import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
@@ -257,7 +258,12 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       set({ groupKey });
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
-    setYKeys: (yKeys) => {
+    setYKeys: (picked) => {
+      // A date or time-of-day column is never a Y curve: refused with the reason (lib/dateOnY.ts).
+      const { keys, why } = picked ? refuseTimeOnY(get().datasets.find((d) => d.id === get().activeId), picked) : { keys: null, why: [] as string[] };
+      if (why.length) get().setStatus(`not plotted on Y: ${why.join("; ")}`);
+      if (picked && picked.length > 0 && keys && keys.length === 0) return;
+      const yKeys = picked ? keys : null;
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },

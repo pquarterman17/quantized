@@ -24,7 +24,7 @@ export function flagKind(metadata: Meta, labels: readonly string[], col: number)
   const named = metadata?.["time_columns"];
   const label = labels[col];
   const entry = named && typeof named === "object" && label !== undefined ? (named as Record<string, unknown>)[label] : undefined;
-  return entry === "clock" ? "time" : null;
+  return entry === "clock" ? "time" : entry === "datetime" ? "date" : null; // "datetime": a second date column of a CSV or Excel import (io/_date_columns.py)
 }
 
 export interface KindSource {

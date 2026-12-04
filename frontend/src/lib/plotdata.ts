@@ -5,14 +5,14 @@
 import type uPlot from "uplot";
 
 import { plotSeries } from "./api";
-import { isDateOnly } from "./dateOnly";
+import { xTimeFlags } from "./plotXTime";
 import { categoryLevels, resolveCategoryLabels } from "./barlayout";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
 import { isChannelIndex, mapColumn } from "./plotColumnOps";
 export { rowsInXRange } from "./plotColumnOps"; // its home moved to ./plotColumnOps (module-size pin)
-import type { BaselineOverlay, ChannelRole, DataStruct, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
+import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
 import { waterfallApplies, waterfallStep } from "./waterfallOffset";
 
 export interface PlotSeriesSpec {
@@ -116,12 +116,6 @@ export function buildColumns(
   };
 }
 
-/** The payload's `xIsDate`, only when set (payloads compare deep-equal): the plotted x (`xKey`, null = `ds.time`)
- *  is a timestamp column (`"date"`: every value midnight), or `"clock"` a time-of-day one. */
-export function xTimeFlags(ds: DataStruct, xKey: number | null): Pick<PlotPayload, "xIsDate"> {
-  const m = xKey == null ? ds.metadata : undefined, d = m?.["time_is_datetime"] === true ? (isDateOnly(ds.time) ? "date" : true) : m?.["time_is_clock"] === true && "clock";
-  return d ? { xIsDate: d } : {};
-}
 
 /** The xCategories PRODUCER (gap #20 residual): the field and its consumer
  *  (`lib/uplotOpts.ts`'s `categoricalTickFormatter`) already existed; nothing
@@ -604,6 +598,7 @@ export async function fetchPlot(
   xMin: number | null = null,
   xMax: number | null = null,
   signal?: AbortSignal,
+  columnProps?: Dataset["columnProps"],
 ): Promise<PlotPayload> {
   // No rows (a live graph whose curves are all unresolved): nothing to ask the
   // server -- it answers 422 for labels without rows. The client builder gives
@@ -625,7 +620,7 @@ export async function fetchPlot(
       signal,
     );
     const data = r.kept ? (await import("./plotUngap")).ungap(r.data, r.kept) as typeof r.data : r.data;
-    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey) });
+    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps) });
   } catch (err) {
     // An intentional cancellation (a newer commit superseded this fetch)
     // must never be treated as "we're offline" -- the offline fallback below

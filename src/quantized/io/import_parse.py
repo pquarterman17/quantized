@@ -313,7 +313,12 @@ def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
             matrix[i, k] = layout._to_float(row[k])
     time_notes: list[str] = []
     for k, fmt in enumerate(time_formats):
-        if fmt != "text":
+        if fmt == "date":  # a date column: direct import's rule and parser (`_date_column`)
+            epochs = date_column_epochs([r[k] if k < len(r) else None for r in data_tokens])
+            if epochs is not None:
+                matrix[:, k] = epochs
+                time_notes.append(f"Column '{names[k]}' was read as dates (UTC epoch seconds); a date with slashes is read month first.")
+        elif fmt != "text":
             kind = time_kinds[k] or "clock"
             cells = [r[k] if k < len(r) else "" for r in data_tokens]
             col = tod.convert_time_column(cells, fmt, kind, settings.unwrap_midnight)

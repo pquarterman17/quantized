@@ -185,6 +185,7 @@ export const FIGURE_DOC_FIELD_CONTRACT = {
 export const FIGURE_SPEC_FIELD_CONTRACT = {
   dataset: derived(null, "Resolve or snapshot bound data when building the render request."),
   x_key: derived("bindings.x.channel"),
+  x_time: derived(null, "The kind and pattern of the plotted X column, read from the worksheet column format at request time (lib/figureXTime.ts); nothing is stored on the document."),
   y_keys: derived("bindings.y.channels"),
   x_log: unsupported("Legacy wire fallback; derive x_scale instead of storing a duplicate boolean."),
   y_log: unsupported("Legacy wire fallback; derive y_scale instead of storing a duplicate boolean."),

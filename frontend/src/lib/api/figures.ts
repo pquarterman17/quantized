@@ -74,6 +74,8 @@ export interface FigureEncodingSpec {
 export interface FigureSpec {
   dataset: DataStruct;
   x_key?: number | string;
+  /** The plotted X column's kind (date, time of day) from the worksheet's column format (lib/figureXTime.ts). */
+  x_time?: { kind: "date" | "time"; pattern: string };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;

@@ -11,6 +11,9 @@ The wizard instead offers, per detected column (``TIME_FORMATS``):
 * ``text`` -- today's behaviour: the column stays text (a ``label``);
 * ``seconds`` -- seconds since midnight (a duration column: its seconds);
 * ``elapsed`` -- seconds from the first row's value, starting at 0;
+* ``date`` -- a column of DATES (not a time of day) as UTC epoch seconds, by direct import's own
+  rule (``_date_column.date_column_epochs``); offered, never proposed, so a file's default roles
+  do not move;
 * ``clock`` -- seconds since midnight, with ``metadata["time_is_clock"]``
   when it is the X axis, so the plot labels it ``HH:MM:SS`` (the ``clock``
   tick mode: time of day only, never a date).
@@ -35,6 +38,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from quantized.io import _delimited_layout as layout
+from quantized.io._date_column import date_column_epochs
 
 __all__ = [
     "NUMERIC_TIME_FORMATS",
@@ -50,8 +54,8 @@ __all__ = [
 ]
 
 #: The per-column choices, in the order the wizard offers them.
-TIME_FORMATS = ("clock", "seconds", "elapsed", "text")
-NUMERIC_TIME_FORMATS = frozenset({"clock", "seconds", "elapsed"})
+TIME_FORMATS = ("clock", "seconds", "elapsed", "date", "text")
+NUMERIC_TIME_FORMATS = frozenset({"clock", "seconds", "elapsed", "date"})
 #: The format the wizard proposes for a detected column of each kind: a
 #: clock column reads as the file shows it (Excel's own default for a time
 #: cell is a time-of-day format); a ``[h]:mm:ss`` duration has no time of
@@ -97,14 +101,15 @@ def _filled(cell: str) -> bool:
 
 def _column_kind(cells: Sequence[str]) -> str | None:
     """``"clock"``/``"duration"`` when at least 80% of the filled cells are
-    time-only cells, else ``None`` (direct import's 80% date rule)."""
+    time-only cells, ``"date"`` when the column reads as dates (direct import's own date
+    rule), else ``None`` (direct import's 80% date rule)."""
     filled = [c for c in cells if _filled(c)][:_SAMPLE]
     if not filled:
         return None
     parsed = [parse_time_of_day(c) for c in filled]
     good = [p for p in parsed if p is not None]
     if 5 * len(good) < 4 * len(filled):
-        return None
+        return "date" if date_column_epochs(cells) is not None else None
     return "duration" if any(d for _, d in good) else "clock"
 
 
@@ -189,7 +194,9 @@ def guess_time_formats(
         return None
     out: list[str | None] = []
     for k, kind in enumerate(kinds):
-        if kind == "clock":
+        if kind == "date":
+            out.append("text")  # offered, never proposed: a guess must not move a file's default roles
+        elif kind == "clock":
             cells = [r[k].strip() for r in data_tokens[:_SAMPLE] if k < len(r)]
             sure = all(_UNMISTAKABLE.search(c) for c in cells if parse_time_of_day(c))
             out.append("clock" if sure else "text")
@@ -220,7 +227,7 @@ def resolve_formats(
     out: list[str] = []
     for k, kind in enumerate(kinds):
         f = formats[k] if formats is not None and k < len(formats) else None
-        if kind is None or f is None or f not in NUMERIC_TIME_FORMATS:
+        if kind is None or f is None or f not in NUMERIC_TIME_FORMATS or (f == "date") != (kind == "date"):
             out.append("text")
         else:
             out.append("seconds" if f == "clock" and kind == "duration" else f)
