@@ -10,14 +10,14 @@ layout). Absent = nothing set, the figure as it always was.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from quantized.routes.export_figures_schema import GridDash
 from quantized.routes.export_statplots_inset import StatInsetFields
 
-__all__ = ["StatAxes", "StatAxesFields", "StatInsetAxesFields"]
+__all__ = ["StatAxes", "StatAxesFields", "StatInsetAxesFields", "StatNotes"]
 
 
 class _Fmt(BaseModel):
@@ -57,10 +57,21 @@ class StatAxes(BaseModel):
     titlePx: float | None = Field(default=None, gt=0, le=200)
 
 
+class StatNotes(BaseModel):
+    """The plot's notes and shapes in the axes' own units, as the line figures carry them."""
+
+    annotations: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+    shapes: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+
+
 class StatAxesFields(BaseModel):
     stat_axes: StatAxes | None = Field(
         default=None,
         description="The page's axis settings as the statistics canvas draws them.",
+    )
+    stat_notes: StatNotes | None = Field(
+        default=None,
+        description="The plot's notes and shapes, resolved to the axes' units as drawn.",
     )
 
 
