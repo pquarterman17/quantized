@@ -1,0 +1,155 @@
+"""Draws the boxes that carry a look into an exported box plot (plan item 53).
+
+The export twin of ``frontend/src/components/Stage/statBoxLookPaint.ts``: both read ONE wire
+object per group (``frontend/src/lib/boxLook.ts``'s ``BoxLookWire``: every colour a hex, every
+width in points, the box width in slot units) and the glyph of :mod:`figure_box_glyph`. A group
+with a look has its ``boxplot`` artists removed and drawn again here; a group with none is left
+exactly as ``boxplot`` drew it, so a plot nobody touched is byte-identical.
+
+The symbols (outliers, mean, median, percentiles) take the app's marker shapes. One screen px is
+one point here, as for every width in the app. Pure layer: no fastapi/pydantic imports."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import numpy as np
+from matplotlib.colors import to_rgba
+
+from quantized.calc.box_rule import percentile
+from quantized.calc.figure_box_glyph import box_glyph
+from quantized.calc.figure_symbol_kinds import KIND_OUTLINE, apply_symbol_kind, asterisk_path
+
+__all__ = ["apply_box_looks", "draw_mark", "percentile_value"]
+
+_MARKERS = {
+    "circle": "o",
+    "square": "s",
+    "triangle": "^",
+    "downtriangle": "v",
+    "diamond": "D",
+    "plus": "+",
+    "cross": "x",
+}
+_Z = 2.0  # boxplot's own line zorder
+
+
+def _stroke(
+    ax: Any,
+    lines: Sequence[Sequence[tuple[float, float]]],
+    colour: str,
+    width: float,
+    dash: Sequence[float] | None = None,
+) -> None:
+    # absolute points: matplotlib scales a dash tuple by the line width
+    style: Any = (0, tuple(d / width for d in dash)) if dash else "-"
+    for line in lines:
+        xs, ys = zip(*line, strict=True)
+        ax.plot(
+            xs,
+            ys,
+            color=colour,
+            linewidth=width,
+            linestyle=style,
+            zorder=_Z,
+            solid_capstyle="butt",
+            dash_capstyle="butt",
+            solid_joinstyle="miter",
+            dash_joinstyle="miter",
+            scalex=False,
+            scaley=False,
+        )
+
+
+def draw_mark(ax: Any, mark: Mapping[str, Any], x: float, y: float) -> None:
+    """One symbol of ``mark["size"]`` points centred on (x, y): the fill (``None`` = open) and a
+    1 pt edge, as the canvas draws it."""
+    shape = str(mark["shape"])
+    marker: Any = _MARKERS.get(shape, "o")
+    if shape == "star":
+        marker = asterisk_path()
+    fill = mark.get("fill")
+    (line,) = ax.plot(
+        [x],
+        [y],
+        linestyle="none",
+        marker=marker,
+        markersize=float(mark["size"]),
+        markerfacecolor=fill if fill else "none",
+        markeredgecolor=mark["edge"],
+        markeredgewidth=1.0,
+        zorder=_Z + 1,
+        scalex=False,
+        scaley=False,
+    )
+    if shape in KIND_OUTLINE:
+        apply_symbol_kind(line, {"marker_kind": shape})
+
+
+def percentile_value(values: np.ndarray, p: float | str, quantile: str = "linear") -> float:
+    """The value of a percentile symbol: ``min``, ``max`` or the ``p``-th percent point."""
+    if values.size == 0:
+        return float("nan")
+    if p == "min":
+        return float(values.min())
+    if p == "max":
+        return float(values.max())
+    return percentile(values, float(p), quantile)
+
+
+def apply_box_looks(
+    ax: Any,
+    parts: Mapping[str, list[Any]],
+    looks: Sequence[Mapping[str, Any] | None],
+    groups: Sequence[np.ndarray],
+    stats: Sequence[Mapping[str, Any]],
+    ticks: Sequence[float],
+    quantile: str = "linear",
+) -> None:
+    """Replace the ``boxplot`` glyph of every group that has a look by the look's glyph and marks.
+    ``looks``, ``groups``, ``stats`` (``statplots.box_stats``) and ``ticks`` are parallel."""
+    if len(looks) != len(groups):
+        raise ValueError("box_looks must have one entry per plotted group")
+    fliers = parts.get("fliers", [])
+    for i, look in enumerate(looks):
+        if look is None:
+            continue
+        for art in (
+            parts["boxes"][i],
+            *parts["whiskers"][2 * i : 2 * i + 2],
+            *parts["caps"][2 * i : 2 * i + 2],
+            parts["medians"][i],
+        ):
+            art.remove()
+        if i < len(fliers):
+            fliers[i].remove()
+        cx, s = float(ticks[i]), stats[i]
+        g = box_glyph(s, cx, float(look["width"]) / 2.0, str(look["style"]), float(look["cap"]))
+        dash = look.get("whisker_dash")
+        _stroke(ax, g["whiskers"], look["whisker"], float(look["whisker_width"]), dash)
+        _stroke(ax, g["caps"], look["whisker"], float(look["whisker_width"]))
+        if g["body"] is not None:
+            xs, ys = zip(*g["body"], strict=True)
+            ax.fill(
+                xs,
+                ys,
+                facecolor=to_rgba(look["fill"], float(look["fill_alpha"])),
+                edgecolor=look["edge"],
+                linewidth=float(look["edge_width"]),
+                joinstyle="miter",
+                zorder=_Z,
+            )
+        _stroke(ax, g["ibeam"], look["edge"], float(look["edge_width"]))
+        _stroke(ax, [g["median"]], look["median"], float(look["median_width"]))
+        if look.get("outliers"):
+            for f in s["fliers"]:
+                draw_mark(ax, look["outliers"], cx, float(f))
+        if look.get("mean") and np.isfinite(s["mean"]):
+            draw_mark(ax, look["mean"], cx, float(s["mean"]))
+        if look.get("median_mark"):
+            draw_mark(ax, look["median_mark"], cx, float(s["median"]))
+        for p in look.get("percentiles") or []:
+            v = percentile_value(np.asarray(groups[i], dtype=float), p["p"], quantile)
+            if np.isfinite(v):
+                draw_mark(ax, p, cx, v)

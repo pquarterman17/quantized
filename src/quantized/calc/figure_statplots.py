@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from quantized.calc.figure_box_draw import draw_boxes
+from quantized.calc.figure_box_looked import looked_boxes
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
 from quantized.calc.figure_count_labels import thinned_counts
@@ -105,6 +106,7 @@ def render_statplot_figure(
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
     page_marks: dict[str, Any] | None = None,  # an Origin page's legend + stars
     x_positions: list[float] | None = None,  # box x of an Origin page (figure_stat_positions)
+    box_layout: Mapping[str, Any] | None = None,  # {looks, span}: figure_box_look, the axis span
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -253,7 +255,7 @@ def render_statplot_figure(
             show_mean_ci=show_mean_ci, show_connect_means=show_connect_means, show_n=show_n,
             connect_breaks=connect_breaks, marks=marks, axis_style=axis_style, colors=colors,
             comparisons=comparisons, cdf=cdf, rug=rug, hist_opts=dist2, page_marks=page_marks,
-            x_positions=x_positions,
+            x_positions=x_positions, box_layout=box_layout,
         )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         lift_title(ax)
@@ -345,6 +347,7 @@ def _draw_statplot(
     hist_opts: dict[str, Any] | None = None,
     page_marks: dict[str, Any] | None = None,
     x_positions: list[float] | None = None,
+    box_layout: Mapping[str, Any] | None = None,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -359,7 +362,8 @@ def _draw_statplot(
             raise ValueError(f"{kind} needs a non-empty list of groups")
         all_groups, all_idx = clean_groups_with_indices(data, point_row_indices)
         check_aligned(colors, len(all_groups), "group")
-        all_ticks: list[float] = positions_or_slots(x_positions, len(all_groups))
+        span = (box_layout or {}).get("span") or len(all_groups)  # the axis runs 0.5 .. 0.5 + span
+        all_ticks: list[float] = positions_or_slots(x_positions, len(all_groups), span)
         cat_labels = labels or [f"group {i + 1}" for i in range(len(all_groups))]
         empty = [g.size == 0 for g in all_groups]
         # Only FILLED slots get a glyph; an empty one keeps its tick (below).
@@ -397,6 +401,8 @@ def _draw_statplot(
             parts = draw_boxes(ax, groups, ticks, labels, tk, mk.box_rule, box_kw)
             if tint is not None:
                 color_boxes(parts, tint)
+            if box_layout and box_layout.get("looks"):  # item 53: boxes with a look
+                looked_boxes(ax, parts, box_layout["looks"], groups, ticks, mk.box_rule)
         elif kind == "violin":
             # A new-style request draws the screen's glyph width (the points'
             # jitter is scaled to it); matplotlib's own default is 0.5. Its
@@ -416,15 +422,10 @@ def _draw_statplot(
             ax.set_xticks(all_ticks)
             ax.set_xticklabels(cat_labels)
         if kind == "strip" or any(empty) or x_positions is not None:
-            ax.set_xlim(0.5, len(all_groups) + 0.5)
-        # Review finding 10: `box_stats` (quantiles/whiskers/mean/sem/CI) is
-        # the SAME expensive-ish per-group computation all three of these
-        # want -- computed ONCE here and shared, rather than once each,
-        # whenever at least one of them actually needs it (an outliers
-        # scatter reads the Tukey whiskers; a summary marker or the
-        # connect-means line reads the mean; a new-style violin's inner
-        # glyph reads the quartiles). A LEGACY violin with no points/summary
-        # needs none of this, so it stays skipped entirely.
+            ax.set_xlim(0.5, 0.5 + span)
+        # Review finding 10: `box_stats` is computed ONCE and shared by the outliers scatter, the
+        # summary marker, the connect-means line and a new-style violin's inner glyph (a legacy
+        # violin with no points or summary needs none of it).
         connect_wanted = kind in ("box", "strip") and show_connect_means and len(groups) > 1
         inner = kind == "violin" and mk.violin_quartiles
         need_stats = mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
@@ -447,7 +448,7 @@ def _draw_statplot(
                 ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
             )
         draw_comparisons(ax, comparisons, all_ticks)
-        draw_page_marks(ax, len(all_ticks), page_marks)
+        draw_page_marks(ax, span, page_marks)
         mark_empty_slots(ax, all_ticks, empty)
         if show_n:
             captions = [f"n={int(g.size)}" for g in all_groups]

@@ -1,0 +1,241 @@
+// The look of the boxes of a statistics box plot (plan item 53, S5-S8, S10, S14-S18): style, fill, border, median and whisker lines, the
+// symbols for outliers, mean, median and up to four percentiles, and the width of a box and the gap between groups. Saved on
+// `StatMarks.seriesLooks` of the box mode (`statMarks.box.seriesLooks`, the place a bar chart keeps its own series looks), KEYED BY THE
+// LEVEL'S NAME (the box's label), with the key `*` for every group. A level that is really called `*` (or `**`, ...) is stored with one more
+// star (`levelKey`), so the key `*` can only mean "all groups". Every key is optional; absent = the plot as it was drawn before.
+//
+// The screen (`Stage/statBoxLookPaint.ts`) and the export (`calc/figure_box_look.py`) read ONE resolved wire object per group
+// (`boxLooksWire`: every colour a hex, every width in points), and the outline of a glyph is `lib/boxGlyph.ts` (twin
+// `calc/figure_box_glyph.py`), pinned by `tests/fixtures/wire/box_glyph.json`. Lazy-only: the eager sanitizer holds the object as saved
+// and this module validates it where it is read (`statMarks.resolveStatMarks`).
+//
+// FORWARD COMPATIBILITY: the key is `seriesLooks`, SAFE-DROP (see `workspaceForwardCompatStat.ts`): v0.46.0 keeps listed keys only.
+
+import { DASH_KINDS } from "./dashListUi";
+import { dashPattern, validDashList } from "./dashList";
+import { KIND_OUTLINE } from "./symbolGeometry";
+import type { BoxStyle } from "./boxGlyph";
+
+export { BOX_STYLES, type BoxStyle } from "./boxGlyph";
+
+/** The key that means "every group". */
+export const ALL_GROUPS = "*";
+/** The storage key of a level: its name, except a name made of stars only, which gets one more star (so it never reads as "all groups"). */
+export const levelKey = (name: string): string => (/^\*+$/.test(name) ? `*${name}` : name);
+
+/** The symbols a mark may use: the app's marker list (`lib/markerShapes.ts`) and Origin's other kinds (`lib/symbolGeometry.ts`). */
+export const MARK_SHAPES: readonly string[] = ["circle", "square", "triangle", "downtriangle", "diamond", "plus", "cross", "star", ...Object.keys(KIND_OUTLINE)];
+/** The shapes with no inside: drawn with their edge colour only. */
+export const OPEN_MARK_SHAPES: ReadonlySet<string> = new Set(["plus", "cross", "star", "hbar", "vbar"]);
+
+export interface MarkLook {
+  on?: boolean;
+  shape?: string;
+  /** Points across. */
+  size?: number;
+  /** Fill colour; absent = the box's colour. */
+  fill?: string;
+  edge?: string;
+}
+export type PercentileKey = number | "min" | "max";
+export interface PercentileLook extends MarkLook {
+  p: PercentileKey;
+}
+
+export interface BoxLook {
+  style?: BoxStyle;
+  fillColor?: string;
+  fillAlpha?: number;
+  edgeColor?: string;
+  edgeWidth?: number;
+  medianColor?: string;
+  medianWidth?: number;
+  whiskerColor?: string;
+  whiskerWidth?: number;
+  whiskerLine?: (typeof DASH_KINDS)[number];
+  whiskerDash?: number[];
+  /** Cap length in percent of the box width (0 = no caps). */
+  capLength?: number;
+  /** The box width in percent of its slot. */
+  width?: number;
+  /** The empty space between groups in percent of a slot (absent: the slots stay evenly spaced). */
+  gap?: number;
+  outliers?: MarkLook;
+  mean?: MarkLook;
+  median?: MarkLook;
+  percentiles?: PercentileLook[];
+}
+export type BoxLooks = Record<string, BoxLook>;
+
+export const MAX_LEVELS = 64;
+export const MAX_LABEL = 200;
+export const MAX_PERCENTILES = 4;
+/** The look each part has when the user sets nothing: what the box has always been drawn with, on screen. */
+export const BOX_DEFAULTS = { fillAlpha: 0.28, edgeWidth: 1.25, medianWidth: 2, whiskerWidth: 1.25, capLength: 50, width: 60 } as const;
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const num = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+const colour = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
+const STYLES: readonly unknown[] = ["box", "ibeam", "diamond", "notched"];
+
+function cleanMark(raw: unknown): MarkLook | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const out: MarkLook = {};
+  if (typeof o.on === "boolean") out.on = o.on;
+  if (typeof o.shape === "string" && MARK_SHAPES.includes(o.shape)) out.shape = o.shape;
+  if (num(o.size, 1, 30)) out.size = o.size;
+  if (colour(o.fill)) out.fill = o.fill.toLowerCase();
+  if (colour(o.edge)) out.edge = o.edge.toLowerCase();
+  return Object.keys(out).length ? out : undefined;
+}
+
+const validP = (p: unknown): p is PercentileKey => p === "min" || p === "max" || num(p, 0, 100);
+
+function cleanPercentiles(raw: unknown): PercentileLook[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: PercentileLook[] = [];
+  for (const e of raw.slice(0, MAX_PERCENTILES)) {
+    const m = cleanMark(e);
+    const p = (e as { p?: unknown } | null)?.p;
+    if (validP(p)) out.push({ p, ...m });
+  }
+  return out.length ? out : undefined;
+}
+
+const NUMBERS: readonly (readonly [keyof BoxLook, number, number])[] = [
+  ["fillAlpha", 0, 1], ["edgeWidth", 0.1, 10], ["medianWidth", 0.1, 10], ["whiskerWidth", 0.1, 10], ["capLength", 0, 100], ["width", 5, 100], ["gap", 0, 300],
+];
+const COLOURS = ["fillColor", "edgeColor", "medianColor", "whiskerColor"] as const;
+
+/** One level's look, keeping only the keys that validate (a wrong type, an out-of-range number or an unknown name is dropped). */
+export function cleanBoxLook(raw: unknown): BoxLook | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (STYLES.includes(o.style)) out.style = o.style;
+  for (const k of COLOURS) if (colour(o[k])) out[k] = (o[k] as string).toLowerCase();
+  for (const [k, lo, hi] of NUMBERS) if (num(o[k], lo, hi)) out[k] = o[k];
+  if (typeof o.whiskerLine === "string" && (DASH_KINDS as readonly string[]).includes(o.whiskerLine)) {
+    if (o.whiskerLine !== "custom") out.whiskerLine = o.whiskerLine;
+    else if (validDashList(o.whiskerDash)) Object.assign(out, { whiskerLine: "custom", whiskerDash: [...o.whiskerDash] });
+  }
+  for (const k of ["outliers", "mean", "median"] as const) {
+    const m = cleanMark(o[k]);
+    if (m) out[k] = m;
+  }
+  const pcts = cleanPercentiles(o.percentiles);
+  if (pcts) out.percentiles = pcts;
+  return Object.keys(out).length ? (out as BoxLook) : undefined;
+}
+
+/** The looks held in a saved `statMarks.box.seriesLooks`; `undefined` when none is left. */
+export function normalizeBoxLooks(raw: unknown): BoxLooks | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const out: BoxLooks = {};
+  for (const [key, entry] of Object.entries(raw).slice(0, MAX_LEVELS)) {
+    const look = key.length <= MAX_LABEL ? cleanBoxLook(entry) : undefined;
+    if (look) out[key] = look;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The look of the group named `name`: the look of "all groups" with the group's own keys laid over it. */
+export function lookOf(looks: BoxLooks | undefined, name: string): BoxLook | undefined {
+  if (!looks) return undefined;
+  const all = looks[ALL_GROUPS];
+  const own = looks[levelKey(name)];
+  return all && own ? { ...all, ...own } : (own ?? all);
+}
+
+/** The keys that change how the glyph is drawn (the gap between groups moves boxes, it does not restyle one). */
+export function hasGlyphLook(look: BoxLook | undefined): look is BoxLook {
+  return !!look && Object.keys(look).some((k) => k !== "gap");
+}
+
+// ---- the wire: one resolved object per group ----
+
+export interface MarkWire {
+  shape: string;
+  size: number;
+  fill: string | null;
+  edge: string;
+}
+export interface BoxLookWire {
+  style: BoxStyle;
+  fill: string;
+  fill_alpha: number;
+  edge: string;
+  edge_width: number;
+  median: string;
+  median_width: number;
+  whisker: string;
+  whisker_width: number;
+  whisker_dash: number[] | null;
+  /** Half of a cap in percent of the half box width. */
+  cap: number;
+  /** The box width in slot units (the screen's `slot.halfWidth * 2`). */
+  width: number;
+  outliers: MarkWire | null;
+  mean: MarkWire | null;
+  median_mark: MarkWire | null;
+  percentiles: (MarkWire & { p: PercentileKey })[];
+}
+
+const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size: number }> = {
+  outliers: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
+};
+
+function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
+  if (!(m?.on ?? visible)) return null;
+  const shape = m?.shape ?? def.shape;
+  const edge = m?.edge ?? base;
+  return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge };
+}
+
+/** The wire object of a group drawn in `base` (a hex): every unset part takes the screen's long-standing default. `outliersShown`: the
+ *  plot's own points setting shows outliers, so the group's outlier symbol is on unless the look says otherwise. */
+export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean): BoxLookWire {
+  const D = BOX_DEFAULTS;
+  const width = (look.width ?? D.width) / 100;
+  const edgeW = look.edgeWidth ?? D.edgeWidth;
+  const whiskerWidth = look.whiskerWidth ?? D.whiskerWidth;
+  const dash = dashPattern(look.whiskerLine, look.whiskerDash, whiskerWidth);
+  return {
+    style: look.style ?? "box",
+    fill: look.fillColor ?? base,
+    fill_alpha: look.fillAlpha ?? D.fillAlpha,
+    edge: look.edgeColor ?? base,
+    edge_width: edgeW,
+    median: look.medianColor ?? base,
+    median_width: look.medianWidth ?? D.medianWidth,
+    whisker: look.whiskerColor ?? base,
+    whisker_width: whiskerWidth,
+    whisker_dash: dash && dash.length ? dash : null,
+    cap: look.capLength ?? D.capLength,
+    width,
+    outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown),
+    mean: markWire(look.mean, MARK_DEFAULT.mean, base, false),
+    median_mark: markWire(look.median, MARK_DEFAULT.median, base, false),
+    percentiles: (look.percentiles ?? []).flatMap((p) => {
+      const w = markWire(p, typeof p.p === "number" ? { shape: "cross", size: 6 } : { shape: "hbar", size: 8 }, base, false);
+      return w ? [{ ...w, p: p.p }] : [];
+    }),
+  };
+}
+
+/** The export's `box_looks`: one wire object per plotted group (null where the group has no glyph look), or `undefined` when none has. */
+export function boxLooksWire(looks: BoxLooks | undefined, labels: readonly string[], bases: readonly string[], outliersShown: boolean): (BoxLookWire | null)[] | undefined {
+  if (!looks) return undefined;
+  const rows = labels.map((label, i) => {
+    const look = lookOf(looks, label);
+    return hasGlyphLook(look) ? boxLookWire(look, bases[i] ?? "#000000", outliersShown) : null;
+  });
+  return rows.some(Boolean) ? rows : undefined;
+}
+
+/** The nominal width of a box in percent of its slot, the one the width field starts from. */
+export const DEFAULT_WIDTH = BOX_DEFAULTS.width;
+
+/** Do the looks ask for a percentile symbol (which needs the group's raw values, not only its box statistics)? */
+export const looksNeedValues = (looks: BoxLooks | undefined): boolean => Object.values(looks ?? {}).some((l) => !!l.percentiles?.length);

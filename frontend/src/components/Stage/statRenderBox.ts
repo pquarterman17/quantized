@@ -42,6 +42,7 @@ import {
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
+import { boxLooksOf, paintLookedBox } from "./statBoxLookPaint";
 import { clipToView } from "./statViewClip";
 import { axisDomain, valueY } from "./statAxisPaint";
 import { boxDrawn, stripDrawn } from "./statScaleValues";
@@ -237,13 +238,17 @@ export function drawBoxesWithMarks(
 
   const vy = valueY(rect, domain);
   const clipped = clipToView(ctx, rect, d.view);
+  const looks = boxLooksOf(d, m); // plan item 53: the boxes the user gave a look are painted by statBoxLookPaint
 
   d.boxes.forEach((b, i) => {
     const slot = slots[i];
     const cx = rect.x + slot.cx * rect.w;
-    const hw = slot.halfWidth * rect.w;
+    const wire = looks?.[i] ?? null;
+    const hw = slot.halfWidth * rect.w; // the points' jitter follows the slot, not a box the user made wider
     const color = glyphColor(d.colorLevels, i);
 
+    if (wire) paintLookedBox(ctx, b, cx, (wire.width / 2) * (rect.w / plan.span), vy, wire, d.points?.[i]?.points.map((p) => p.value) ?? null, m.boxRule?.quantile);
+    else {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -285,6 +290,7 @@ export function drawBoxesWithMarks(
         ctx.arc(cx, vy(f), FLIER_RADIUS, 0, 2 * Math.PI);
         ctx.fill();
       }
+    }
     }
 
     const pointsGroup = d.points?.[i];

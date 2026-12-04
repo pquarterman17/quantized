@@ -1,12 +1,14 @@
 // The canvas's y-domain and the comparison marks as the export request carries
 // them. Split out of `statStageExport.ts` (on the 500-line ceiling).
 
+import type { BoxLookWire } from "../../lib/boxLook";
 import { mergeLim } from "../../lib/statAxisView";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
 import { positionsWire } from "../../lib/statGroupPositions";
+import { boxLooksOf } from "./statBoxLookPaint";
 import { pageMarksWire } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 
@@ -38,7 +40,20 @@ function autoYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | null): [n
 /** `{ comparisons }` (and the page marks, `pageMarksWire`) for the request when `draw` carries brackets or letters
  *  (the laid-out geometry itself, posted verbatim: screen and figure share
  *  ONE layout), else nothing. */
-export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> & ReturnType<typeof positionsWire> {
+export interface BoxLayoutWire {
+  box_layout?: { looks: (BoxLookWire | null)[]; span?: number };
+}
+
+/** Plan item 53: the box looks (one wire object per plotted box) and the axis span a gap between groups made, when the draw has either. */
+export function boxLayoutWire(draw: StatDrawData | null): BoxLayoutWire {
+  if (!draw || draw.mode !== "box") return {};
+  const looks = boxLooksOf(draw, drawMarks(draw));
+  const first = draw.slots?.[0];
+  const span = first?.span !== undefined && draw.slots?.every((s) => typeof s.x === "number") ? first.span : undefined;
+  return looks || span !== undefined ? { box_layout: { looks: looks ?? [], ...(span !== undefined ? { span } : {}) } } : {};
+}
+
+export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> & ReturnType<typeof positionsWire> & BoxLayoutWire {
   const c = draw && !isPlainDraw(draw) ? draw.comparisons : null;
-  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)), ...positionsWire(draw && "slots" in draw ? draw.slots : null) }; // + an Origin page's legend and stars
+  return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)), ...positionsWire(draw && "slots" in draw ? draw.slots : null), ...boxLayoutWire(draw) }; // + an Origin page's legend and stars
 }

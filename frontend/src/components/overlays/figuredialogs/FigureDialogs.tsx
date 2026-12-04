@@ -31,6 +31,7 @@ import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
 import StatBarDialog from "./StatBarDialog";
+import StatBoxDialog from "./StatBoxDialog";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
 
@@ -50,6 +51,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   refLine: "Reference line",
   regionShade: "Shaded region",
   statBar: "Bar look",
+  statBox: "Box look",
   colorMap: "Colour map",
   pie: "Pie chart",
   polar: "Polar plot",
@@ -97,6 +99,7 @@ export default function FigureDialogs() {
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
+          : open.kind === "statBox" ? <StatBoxDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
