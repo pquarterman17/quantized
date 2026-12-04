@@ -113,6 +113,7 @@ export function parseFitSpec(v: unknown): FitSpec | undefined {
   // Which starts the data chose (lib/fitAutoStart.ts): indices into `p0`, else absent, so a Recalculate keeps the recorded start.
   const auto = numbers(fs.autoStart);
   if (p0 && auto?.length && auto.every((i) => Number.isInteger(i) && i >= 0 && i < p0.length)) spec.autoStart = [...new Set(auto)].sort((a, b) => a - b);
+  if (fs.recalc === "auto" || fs.recalc === "manual" || fs.recalc === "off") spec.recalc = fs.recalc;
   const lower = bounds(fs.lower);
   if (lower) spec.lower = lower;
   const upper = bounds(fs.upper);
