@@ -14,7 +14,7 @@ const QUARTILES: { value: BoxQuantile; label: string }[] = [
   { value: "np", label: "weighted np" },
 ];
 const WHISKERS = [
-  { value: "iqr", label: "IQR x coefficient" },
+  { value: "iqr", label: "IQR × coefficient" },
   { value: "range", label: "min to max" },
   { value: "pct:5:95", label: "5th to 95th percentile" },
   { value: "pct:10:90", label: "10th to 90th percentile" },
