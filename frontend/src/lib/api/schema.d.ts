@@ -12139,6 +12139,7 @@ export interface components {
             x_step?: number | null;
             /** X Step Hint */
             x_step_hint?: number | null;
+            x_time?: components["schemas"]["XTime"] | null;
             y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y2 Keys */
             y2_keys?: (number | string)[] | null;
@@ -20388,6 +20389,24 @@ export interface components {
              * @enum {string}
              */
             symmetry?: "cubic" | "inversion" | "none";
+        };
+        /**
+         * XTime
+         * @description ``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the
+         *     column's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own
+         *     date ticks.
+         */
+        XTime: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "date" | "time";
+            /**
+             * Pattern
+             * @default
+             */
+            pattern?: string;
         };
         /** XrayCalcRequest */
         XrayCalcRequest: {

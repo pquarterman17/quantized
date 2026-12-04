@@ -11,6 +11,13 @@ describe("timeFormatOptions", () => {
     expect(timeFormatOptions("clock").map((o) => o.value)).toEqual(["clock", "seconds", "elapsed", "text"]);
   });
 
+  it("offers Date or Text for a column of dates, and choosing Date makes it a number column", () => {
+    expect(timeFormatOptions("date").map((o) => o.value)).toEqual(["date", "text"]);
+    const stamp = { ...TIME, time_kind: "date" as const, role: "y" as const };
+    expect(withTimeFormat([stamp, { ...TEMP, role: "x" }], 0, "date").roles).toEqual(["y", "x"]);
+    expect(withTimeFormat([stamp, { ...TEMP, role: "x" }], 0, "date").time_formats).toEqual(["date", null]);
+  });
+
   it("never offers a time of day for a duration", () => {
     expect(timeFormatOptions("duration").map((o) => o.value)).toEqual(["seconds", "elapsed", "text"]);
   });

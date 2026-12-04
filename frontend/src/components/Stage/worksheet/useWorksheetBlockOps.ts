@@ -13,6 +13,7 @@
 import { copyText } from "../../../lib/clipboard";
 import { columnTimeKind } from "../../../lib/columnKind";
 import { isoText } from "../../../lib/columnTime";
+import { parseTimeCell } from "../../../lib/columnTimeParse";
 import { setNoteClip } from "../../../lib/cellNotesClip";
 import { copyTableAsync, tableToHtml, tableToPlain } from "../../../lib/clipboardTable";
 import { trimGrid } from "../../../lib/clipboardTrim";
@@ -123,7 +124,10 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     rows: src.rowCount,
     writableCols: src.writableCols,
     levelsAt: src.levelsAt,
-    timeAt: (c) => (ds ? columnTimeKind(ds, c) : null), // dates, times, months and weekdays are read as such
+    timeParse: (c, text) => {
+      const ct = ds ? columnTimeKind(ds, c) : null;
+      return ct ? parseTimeCell(text, ct) : null; // dates, times, months and weekdays are read as such
+    },
   };
   const hasBlock = rows.length > 0 && cols.length > 0;
 
