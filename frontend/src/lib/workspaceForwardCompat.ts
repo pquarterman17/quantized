@@ -154,14 +154,11 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
-  // NEW KEY `legendLook` (the legend box: frame, background, text, columns, swatch, row gap, left-out rows and row order): SAFE-DROP,
-  // classified against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so v0.46.0 opens the file
-  // and draws the legend with the preset's look, every row, in drawing order (the curves are untouched, no neighbour is lost). Not gated.
+  // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,
-  // NEW KEY `moreLegends` (the legends after the first: place, title, look, rows): SAFE-DROP, classified against
-  // `git show v0.46.0:frontend/src/lib/plotview.ts`: sanitizePlotView picks known keys, so v0.46.0 opens the file with the first legend
-  // only, listing EVERY row (the first legend's own left-out rows are `legendLook`, dropped the same way). The curves are untouched, so
-  // nothing is drawn wrong and no neighbour is lost; the extra boxes are the only loss. Not gated.
+  // NEW KEY `moreLegends` (the legends after the first): SAFE-DROP against the same file: v0.46.0 opens the file with the first legend only, listing
+  // EVERY row (its left-out rows are `legendLook`, dropped the same way); the curves are untouched, only the extra boxes are lost. Not gated.
   moreLegends: S,
   // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
   // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
