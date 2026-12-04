@@ -14,11 +14,14 @@ from typing import Any
 
 import numpy as np
 from matplotlib.lines import Line2D
+from matplotlib.transforms import ScaledTranslation
 
-__all__ = ["CUM_LABEL", "draw_extras", "uses_options"]
+__all__ = ["CUM_LABEL", "draw_extras", "legend_row_pad", "lift_title", "uses_options"]
 
 CUM_LABEL = "Cumulative %"
 _OPTION_KEYS = ("fixed", "height", "cumulative")
+_ROW_GID = "hist-legend-row"
+_ROW_PT = 2.0  # points between the frame, the legend row above it and the title over both
 
 
 def uses_options(opts: Mapping[str, Any] | None) -> bool:
@@ -71,9 +74,32 @@ def draw_extras(
             # a cumulative line ends in the upper right corner and no corner is free: one row
             # above the frame, left-aligned with it, no box, in the order the canvas draws
             # (``Stage/statLegendFont.drawLegendRow``)
-            ax.legend(
-                entries, labels_, loc="lower left", bbox_to_anchor=(0, 1.02), ncol=len(entries),
-                borderaxespad=0, frameon=False,
+            lift = ScaledTranslation(0, _ROW_PT / 72, ax.figure.dpi_scale_trans)
+            row = ax.legend(
+                entries, labels_, loc="lower left", bbox_to_anchor=(0, 1),
+                bbox_transform=ax.transAxes + lift, ncol=len(entries), borderaxespad=0,
+                frameon=False,
             )
+            row.set_gid(_ROW_GID)
         else:
             ax.legend(entries, labels_)
+
+
+def legend_row_pad(ax: Any) -> float | None:
+    """The points a title must rise above the axes to clear the legend row of a cumulative line, or
+    None (there is no such row: the title keeps its own place)."""
+    row = ax.get_legend()
+    if row is None or row.get_gid() != _ROW_GID:
+        return None
+    size = max(t.get_fontsize() for t in row.get_texts())
+    return float(size * (1.25 + 2 * row.borderpad) + 4 * _ROW_PT)
+
+
+def lift_title(ax: Any) -> None:
+    """Put the title above the legend row again once both have their final fonts (the pad
+    ``legend_row_pad`` gave it was the one of the row's size at that time)."""
+    pad = legend_row_pad(ax)
+    t = ax.title
+    if pad is not None and t.get_text():
+        size, weight, slant = t.get_fontsize(), t.get_fontweight(), t.get_fontstyle()
+        ax.set_title(t.get_text(), pad=pad, fontsize=size, fontweight=weight, fontstyle=slant)

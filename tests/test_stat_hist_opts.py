@@ -18,6 +18,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from quantized.app import create_app  # noqa: E402
 from quantized.calc.figure_hist_multi import draw_histogram_multi  # noqa: E402
+from quantized.calc.figure_hist_opts import legend_row_pad, lift_title  # noqa: E402
+from quantized.calc.figure_text_fonts import apply_text_fonts  # noqa: E402
 from quantized.calc.statplots import histogram, histogram_multi  # noqa: E402
 from quantized.calc.statplots_cdf import cdf_series  # noqa: E402
 from quantized.calc.statplots_hist_opts import (  # noqa: E402
@@ -263,6 +265,33 @@ def test_export_bars_and_cumulative_equal_the_screen_result() -> None:
     assert anchor.y0 > 1.0  # above it
     texts = [t.get_text() for t in ax.get_legend().get_texts()]
     assert texts == ["v", "w", "Cumulative %"]  # one neutral key: each line has its series' colour
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("size", [8, 20])
+def test_a_title_stands_above_the_legend_row_of_a_cumulative_line(size: int) -> None:
+    opts = {"fixed": {"width": 2, "begin": 0, "end": 40}, "cumulative": True, "stack": False}
+    fig, ax = plt.subplots()
+    draw_histogram_multi(ax, [V, W], ["v", "w"], "fd", ["#1f77b4", "#ff7f0e"], opts=opts)
+    ax.set_title("A title wide enough to meet the legend row", pad=legend_row_pad(ax))
+    apply_text_fonts(ax, {"legend": {"size": size}, "title": {"size": 15, "italic": True}})
+    lift_title(ax)
+    fig.tight_layout()
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    row = ax.get_legend().get_window_extent(renderer)
+    title = ax.title.get_window_extent(renderer)
+    assert row.y0 >= ax.get_window_extent(renderer).y1  # the row is above the frame
+    assert title.y0 >= row.y1 and title.y1 <= fig.bbox.y1  # the title above the row, on the page
+    assert (ax.title.get_fontsize(), ax.title.get_fontstyle()) == (15, "italic")
+    plt.close(fig)
+
+
+def test_any_other_legend_leaves_the_title_where_it_was() -> None:
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], label="a")
+    ax.legend()
+    assert legend_row_pad(ax) is None
     plt.close(fig)
 
 

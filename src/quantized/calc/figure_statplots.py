@@ -29,7 +29,7 @@ from quantized.calc.figure_group_notes import (
     mark_empty_slots,
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, draw_histogram_one, is_multi
-from quantized.calc.figure_hist_opts import uses_options
+from quantized.calc.figure_hist_opts import legend_row_pad, lift_title, uses_options
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
@@ -256,6 +256,7 @@ def render_statplot_figure(
             x_positions=x_positions,
         )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
+        lift_title(ax)
         fig.tight_layout(rect=rect[0])  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
@@ -304,7 +305,7 @@ def draw_statplot_axes(
     if between is not None:
         between()
     if title:
-        pad = outside_legend_pad(draw.get("page_marks"))  # an outside legend takes the title row
+        pad = outside_legend_pad(draw.get("page_marks")) or legend_row_pad(ax)  # a legend up there
         if pad is None:
             ax.set_title(title)
         else:
