@@ -10,6 +10,9 @@
 // the panel keeps the import's value. Pure: no store, no React.
 
 import type { AxisFormat } from "./axisFormat";
+import type { SeriesStyle } from "./seriesStyleTypes";
+import { cleanLineStyle } from "./lineStyleSanitize";
+import { cleanSymbols } from "./symbolSanitize";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
 import { sharesXWithPanelBelow } from "./panelLayout";
@@ -36,7 +39,24 @@ export interface PanelView {
   fmt?: { x?: PanelFmt; y?: PanelFmt };
   /** The panel's grid, over the page's. */
   showGrid?: boolean;
+  /** One curve's look over the import's, by the curve's own channel (the panel's sheet): only the keys the user changed, `null` = that key
+   *  taken away. Follows a column removal, insert or move (`lib/styleChannelRemap.remapPanelViews`). */
+  seriesStyles?: Record<number, PanelStyle>;
+  /** One curve's legend text, by channel. */
+  seriesLabels?: Record<number, string>;
+  /** `false` hides this panel's legend (the page's switch must be on). */
+  showLegend?: false;
+  /** The panel's legend title; "" = none. */
+  legendTitle?: string;
 }
+
+/** The curve keys a panel takes (the Line and Symbol tabs of the curve popup); the rest of a `SeriesStyle` is the page's business. */
+export const PANEL_STYLE_KEYS = [
+  "color", "width", "line", "dash", "marker", "markerSize", "markerShape", "markerKind", "markerFill", "markerFillColor", "markerEdge",
+  "markerEdgeWidth", "markerInterior", "markerAlpha", "markerEvery", "markerText", "markerTextSize", "markerTextColor", "markerTextBold",
+  "markerTextFont", "jitterX", "jitterY", "connect", "symbolGap", "lineFront", "doubleLine", "doubleKind", "lineAlpha",
+] as const;
+export type PanelStyle = { [K in (typeof PANEL_STYLE_KEYS)[number]]?: SeriesStyle[K] | null };
 
 export type PanelViews = Record<string, PanelView>;
 
@@ -45,6 +65,32 @@ const lim = (v: unknown): [number, number] | undefined => (Array.isArray(v) && v
 const step = (v: unknown): number | undefined => (fin(v) && v > 0 ? v : undefined);
 const bool = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.length <= 600 ? v : undefined);
+
+const MAX_CURVES = 64;
+const channel = (k: string): number | undefined => (/^\d{1,4}$/.test(k) ? Number(k) : undefined);
+/** One curve's keys, validated as the rest of the app validates a style it reads (`cleanSymbols`, `cleanLineStyle`); a null stays a null. */
+function styleOf(raw: unknown): PanelStyle | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const nulls = PANEL_STYLE_KEYS.filter((k) => o[k] === null);
+  const set: Record<string, unknown> = {};
+  for (const k of PANEL_STYLE_KEYS) if (o[k] !== undefined && o[k] !== null && !(typeof o[k] === "string" && (o[k] as string).length > 40)) set[k] = o[k];
+  const clean = cleanLineStyle(cleanSymbols(set as SeriesStyle)) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of PANEL_STYLE_KEYS) if (clean[k] !== undefined) out[k] = clean[k];
+  for (const k of nulls) out[k] = null;
+  return Object.keys(out).length ? (out as PanelStyle) : undefined;
+}
+function perCurve<T>(raw: unknown, one: (v: unknown) => T | undefined): Record<number, T> | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const out: Record<number, T> = {};
+  for (const k of Object.keys(raw).slice(0, MAX_CURVES)) {
+    const ch = channel(k);
+    const v = ch === undefined ? undefined : one((raw as Record<string, unknown>)[k]);
+    if (ch !== undefined && v !== undefined) out[ch] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 
 const MODES = ["auto", "fixed", "sci", "eng"];
 /** One tick-format entry as stored, or undefined: the value type each key takes, anything else dropped. */
@@ -84,6 +130,8 @@ export function ownPanelView(views: PanelViews | null | undefined, key: string):
   const out: PanelView = {
     xLim: lim(o.xLim), yLim: lim(o.yLim), xLog: bool(o.xLog), yLog: bool(o.yLog), xStep: step(o.xStep), yStep: step(o.yStep),
     xAxisLabel: text(o.xAxisLabel), yAxisLabel: text(o.yAxisLabel), showGrid: bool(o.showGrid),
+    seriesStyles: perCurve(o.seriesStyles, styleOf), seriesLabels: perCurve(o.seriesLabels, (v) => (typeof v === "string" && v.length <= 200 ? v : undefined)),
+    showLegend: o.showLegend === false ? false : undefined, legendTitle: typeof o.legendTitle === "string" && o.legendTitle.length <= 200 ? o.legendTitle : undefined,
     ...(fx || fy ? { fmt: { ...(fx ? { x: fx } : {}), ...(fy ? { y: fy } : {}) } } : {}),
   };
   for (const k of Object.keys(out) as (keyof PanelView)[]) if (out[k] === undefined) delete out[k];
@@ -100,6 +148,20 @@ function mergeFmt(base: Partial<AxisFormat> | undefined, own: PanelFmt | undefin
 
 /** A log axis cannot start at or below zero: such an override is not applied (the popup refuses to write one). */
 const logOk = (log: boolean | undefined, range: [number, number]): boolean => !log || (range[0] > 0 && range[1] > 0);
+
+/** The import's curve styles with each curve's override over them; a null takes that key away. */
+function mergeStyles(base: Record<number, SeriesStyle> | undefined, own: Record<number, PanelStyle>): Record<number, SeriesStyle> {
+  const out: Record<number, SeriesStyle> = { ...base };
+  for (const [ch, patch] of Object.entries(own)) {
+    const merged: Record<string, unknown> = { ...out[Number(ch)] };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) delete merged[k];
+      else merged[k] = v;
+    }
+    out[Number(ch)] = merged as SeriesStyle;
+  }
+  return out;
+}
 
 /** The panel with its override folded into the fields the readers read; `own` undefined = the very same object. */
 export function applyPanelView(p: SpatialPanel, own: PanelView | undefined): SpatialPanel {
@@ -120,6 +182,10 @@ export function applyPanelView(p: SpatialPanel, own: PanelView | undefined): Spa
     ...(own.yAxisLabel !== undefined ? { yAxisLabel: own.yAxisLabel === "" ? undefined : own.yAxisLabel } : {}),
     ...(fmtX || fmtY ? { fmt: { ...p.fmt, ...(fmtX ? { x: fmtX } : {}), ...(fmtY ? { y: fmtY } : {}) } } : {}),
     ...(own.showGrid !== undefined ? { showGrid: own.showGrid } : {}),
+    ...(own.seriesStyles ? { seriesStyles: mergeStyles(p.seriesStyles, own.seriesStyles) } : {}),
+    ...(own.seriesLabels ? { seriesLabels: { ...p.seriesLabels, ...own.seriesLabels } } : {}),
+    ...(own.showLegend === false ? { showLegend: false } : {}),
+    ...(own.legendTitle !== undefined ? { legendTitle: own.legendTitle || undefined } : {}),
   };
 }
 

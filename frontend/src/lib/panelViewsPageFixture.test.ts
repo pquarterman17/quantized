@@ -37,15 +37,17 @@ const sheet: Dataset = {
   data: { time: Array.from({ length: N }, (_v, r) => r + 1), values: Array.from({ length: N }, (_v, r) => [(r + 1) ** 2]), labels: ["y"], units: [""], metadata: {} },
 };
 const panel = (col: number, fig: string) => ({
-  datasetId: "d1", xKey: null, yKeys: [0], xLim: [0, 40] as [number, number], yLim: [0, 1700] as [number, number], xLog: false, yLog: false, row: 0, col, sourceFigureIds: [fig],
+  datasetId: "d1", xKey: null, yKeys: [0], seriesLabels: { 0: "rate" }, seriesStyles: { 0: { color: "#336699", width: 2 } }, xLim: [0, 40] as [number, number], yLim: [0, 1700] as [number, number], xLog: false, yLog: false, row: 0, col, sourceFigureIds: [fig],
   pageRect: { left: 0.05 + 0.3 * col, top: 0.2, width: 0.28, height: 0.6 },
 });
-const PANELS = [panel(0, "G/a"), panel(1, "G/b"), panel(2, "G/c")];
+// panel 2 carries a coloured region of the import (it was on the screen and missing from the page)
+const SHADE = { id: "s", x1: 10, x2: 20, y1: 0, y2: 500, fill: "#ff0000", opacity: 0.3 };
+const PANELS = [panel(0, "G/a"), { ...panel(1, "G/b"), regionShades: [SHADE] }, panel(2, "G/c")];
 const KEYS = PANELS.map(panelRangeKey);
 const VIEWS = {
-  [KEYS[0]]: { xLim: [5, 20], yAxisLabel: "Rate" },
+  [KEYS[0]]: { xLim: [5, 20], yAxisLabel: "Rate", seriesStyles: { 0: { color: "#cc0000" } }, seriesLabels: { 0: "Own" } },
   [KEYS[1]]: { yLog: true, yLim: [1, 2000], showGrid: false },
-  [KEYS[2]]: { xAxisLabel: "Q", xStep: 10, fmt: { x: { mode: "sci", digits: 1 } } },
+  [KEYS[2]]: { xAxisLabel: "Q", xStep: 10, fmt: { x: { mode: "sci", digits: 1 } }, showLegend: false },
 };
 
 function setup(): void {
@@ -55,9 +57,9 @@ function setup(): void {
 
 /** What each panel must draw: the import's value unless the panel overrides it. */
 const WANT = [
-  { xlim: [5, 20], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: null, ylabel: "Rate", grid: true },
-  { xlim: [0, 40], ylim: [1, 2000], xscale: "linear", yscale: "log", xlabel: null, ylabel: "y", grid: false },
-  { xlim: [0, 40], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: "Q", ylabel: "y", grid: true },
+  { xlim: [5, 20], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: null, ylabel: "Rate", grid: true, legend: ["Own"], color: "#cc0000", shades: 0 },
+  { xlim: [0, 40], ylim: [1, 2000], xscale: "linear", yscale: "log", xlabel: null, ylabel: "y", grid: false, legend: ["rate"], color: "#336699", shades: 1 },
+  { xlim: [0, 40], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: "Q", ylabel: "y", grid: true, legend: null, color: "#336699", shades: 0 },
 ];
 
 beforeEach(() => {
@@ -82,6 +84,8 @@ describe("Export page with per-panel views", () => {
       WANT.map((w) => [w.xlim, w.ylim, false, w.yscale === "log", w.xlabel, w.ylabel, w.grid]),
     );
     expect(got[2].xstep).toBe(10);
+    const wire = (await request()).panels.map((p) => ({ legend: (p.figure.overrides?.legend as { show?: boolean }).show ? (p.figure.series_styles as { legend?: string; color?: string }[])[0].legend : null, color: (p.figure.series_styles as { color?: string }[])[0].color, shades: (p.figure.overrides?.region_shades as unknown[] | undefined)?.length ?? 0 }));
+    expect(wire).toEqual(WANT.map((w) => ({ legend: w.legend?.[0] ?? null, color: w.color, shades: w.shades })));
     expect(got[2].xfmt).toMatchObject({ mode: "sci", digits: 1 });
     expect(got[0].xstep).toBeUndefined(); // the import has no step: none is invented
   });

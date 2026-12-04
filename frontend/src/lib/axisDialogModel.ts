@@ -41,7 +41,7 @@ import type { AxisFormat, AxisScale, TickMode } from "./types";
 export type GridLines = "plot" | "none" | "major" | "minor" | "both";
 export type TopKind = "none" | TopAxis["kind"];
 
-export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit" | "offsetRecip";
+export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit" | "offsetRecip" | "category";
 
 export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   scale: AxisScaleChoice;
@@ -125,7 +125,8 @@ const round4 = (v: number): number => Math.round(v * 1e4) / 1e4;
  *  exactly (axisPatch compares the draft with this display string); an edited
  *  one converts pt x 4/3. */
 const pxToPtStr = (px: number | null | undefined): string => (px == null || !Number.isFinite(px) ? "" : String(round2((px * 72) / 96)));
-const str = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? "" : String(v));
+/** A number as the popup shows it: the shortest text that reads back as the same number to 12 digits (an import's 0.15500000000000003 is 0.155). */
+const str = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? "" : String(Number(v.toPrecision(12))));
 
 function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly (number | null)[] | null; step: number | null; fmt: AxisFormat } {
   if (axis === "x") return { scale: view.xScale, lim: view.xLim, step: view.xStep, fmt: view.xFmt };
@@ -135,6 +136,7 @@ function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly 
 
 function scaleChoice(scale: AxisScale, fmt: AxisFormat): AxisScaleChoice {
   if (scale === "linear" && fmt.recipOffset !== undefined) return "offsetRecip";
+  if (scale === "linear" && fmt.category) return "category";
   if (scale === "log") return fmt.base === "e" ? "ln" : fmt.base === "2" ? "log2" : "log";
   if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : fmt.prob === "probit" ? "probitZ" : fmt.prob === "logit" ? "logit" : "probit";
   return scale;
@@ -290,7 +292,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (axis === "x" && d.breakOne && d.topKind !== "none") out.push("A top axis cannot be drawn on an X axis broken as one axis.");
   if (axis !== "x" || d.breakOne) {
     out.push(...breakRowsErrors(d.breakRows));
-    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && d.scale !== "offsetRecip" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
+    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && d.scale !== "offsetRecip" && d.scale !== "category" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
   if (num(d.titleRotate) !== null && Math.abs(num(d.titleRotate) as number) > 360) out.push("Title rotation must be between -360 and 360 degrees.");
   if (d.titleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.titleColor.trim())) out.push("Title color must be #rrggbb, or blank for the axis color.");
@@ -357,6 +359,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     digits: num(d.digits) ?? base.digits,
     ...numLookFmt(d),
     ...recipFmt(d),
+    ...(d.scale === "category" ? { category: true as const } : {}),
     // An Origin "Divide by" draws no "×factor" mark (divideMark: false); it
     // stays Origin's while the factor is untouched, a new factor is the user's.
     ...(div !== null && div !== 1 ? { divide: div, ...(base.divideMark === false && base.divide === div ? { divideMark: false } : {}) } : {}),
@@ -380,7 +383,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(gridOf(d) ? { grid: gridOf(d) } : {}),
     ...(axis === "x" && topOf(d) ? { top: topOf(d) } : {}),
   };
-  const scale: AxisScale = d.scale === "ln" || d.scale === "log2" ? "log" : prob || d.scale === "offsetRecip" ? "linear" : (d.scale as AxisScale);
+  const scale: AxisScale = d.scale === "ln" || d.scale === "log2" ? "log" : prob || d.scale === "offsetRecip" || d.scale === "category" ? "linear" : (d.scale as AxisScale);
   const lo = num(d.from);
   const hi = num(d.to);
   const step = num(d.increment);

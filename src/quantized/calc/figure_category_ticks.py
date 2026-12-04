@@ -36,14 +36,19 @@ class CategoryFormatter(Formatter):
 
 
 def category_step(
-    labels: Sequence[str], axis_pt: float, font_pt: float, span: float | None = None
+    labels: Sequence[str],
+    axis_pt: float,
+    font_pt: float,
+    span: float | None = None,
+    vertical: bool = False,
 ) -> int:
     """Smallest integer step (in categories) at which labels of the longest
     text's width fit side by side across ``axis_pt`` points showing ``span``
     X units (default: one unit per label). The screen computes the same
     ``ceil(slot / pitch)`` from uPlot's px per unit (``categoricalXAxis``)."""
     longest = max((len(s) for s in labels), default=1)
-    slot = longest * font_pt * _GLYPH_EM + _GAP_PT
+    # a Y label lies across its axis: two font sizes a level (the screen's `categoricalXAxis`)
+    slot = 2 * font_pt if vertical else longest * font_pt * _GLYPH_EM + _GAP_PT
     pitch = axis_pt / (span if span and span > 0 else max(len(labels), 1))
     return max(1, math.ceil(slot / pitch - 1e-9)) if pitch > 0 else 1
 
@@ -53,7 +58,10 @@ class CategoryLocator(Locator):
     step computed at DRAW time from the axis's own view interval and width
     (an axis range set after the format, e.g. Origin's 0.5..12.5, counts)."""
 
-    def __init__(self, labels: Sequence[str], base: int, font_pt: float) -> None:
+    def __init__(
+        self, labels: Sequence[str], base: int, font_pt: float, vertical: bool = False
+    ) -> None:
+        self.vertical = vertical
         self.labels = [str(s) for s in labels]
         self.base = int(base)
         self.font_pt = font_pt
@@ -62,8 +70,15 @@ class CategoryLocator(Locator):
         axis: Any = self.axis  # a real matplotlib Axis once the locator is set on one
         lo, hi = sorted(axis.get_view_interval()) if axis else (self.base, self.base)
         ax: Any = getattr(axis, "axes", None)
-        axis_pt = float(ax.get_position().width * ax.figure.get_figwidth() * 72.0) if ax else 0.0
-        step = category_step(self.labels, axis_pt, self.font_pt, hi - lo)
+        box = ax.get_position() if ax else None
+        axis_pt = 0.0
+        if box is not None:
+            axis_pt = float(
+                box.height * ax.figure.get_figheight() * 72.0
+                if self.vertical
+                else box.width * ax.figure.get_figwidth() * 72.0
+            )
+        step = category_step(self.labels, axis_pt, self.font_pt, hi - lo, self.vertical)
         first = self.base + max(0, math.ceil((lo - self.base - 1e-9) / step)) * step
         last = min(hi + 1e-9, self.base + len(self.labels) - 1)
         out: list[float] = []
@@ -74,13 +89,12 @@ class CategoryLocator(Locator):
         return out
 
 
-def apply_category_axis(ax: Any, fmt: Mapping[str, Any]) -> None:
-    """Label ``ax``'s X at integer positions with ``fmt["labels"]``, thinned
-    to what the axis width holds."""
+def apply_category_axis(ax: Any, fmt: Mapping[str, Any], which: str = "x") -> None:
+    """Label ``ax``'s X (or Y) at integer positions with ``fmt["labels"]``, thinned
+    to what the axis length holds."""
     labels = [str(s) for s in fmt.get("labels", [])]
     base = int(fmt.get("base", 1))
-    font_pt = (
-        float(ax.xaxis.get_ticklabels()[0].get_fontsize()) if ax.xaxis.get_ticklabels() else 10.0
-    )
-    ax.xaxis.set_major_formatter(CategoryFormatter(labels, base))
-    ax.xaxis.set_major_locator(CategoryLocator(labels, base, font_pt))
+    axis = ax.xaxis if which == "x" else ax.yaxis
+    font_pt = float(axis.get_ticklabels()[0].get_fontsize()) if axis.get_ticklabels() else 10.0
+    axis.set_major_formatter(CategoryFormatter(labels, base))
+    axis.set_major_locator(CategoryLocator(labels, base, font_pt, which == "y"))

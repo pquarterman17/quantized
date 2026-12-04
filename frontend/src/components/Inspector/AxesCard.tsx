@@ -9,6 +9,7 @@
 import AxisLimits from "./AxisLimits";
 import AxisScaleControls from "./AxisScaleControls";
 import LegendControls from "./LegendControls";
+import PageAxisGate from "./PageAxisGate";
 import TickFormat from "./TickFormat";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { PLOT_TEMPLATES } from "../../lib/plotTemplates";
@@ -62,7 +63,7 @@ export default function AxesCard() {
   const setShowAxisBox = useApp((s) => s.setShowAxisBox);
   return (
     <Card title="Axes" defaultOpen={false} helpTopic="axis scale">
-      {popup ? <AxisLaunchers /> : <AxisScaleControls />}
+      {popup ? <AxisLaunchers /> : <PageAxisGate><AxisScaleControls /></PageAxisGate>}
       <label className="qz-check">
         <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} />
         Grid lines
@@ -80,7 +81,7 @@ export default function AxesCard() {
           onChange={(e) => setPlotTemplate(e.target.value)}
         />
       </label>
-      {!popup && <AxisLimits />}
+      {!popup && <PageAxisGate><AxisLimits /></PageAxisGate>}
       {!popup && <TickFormat />}
     </Card>
   );

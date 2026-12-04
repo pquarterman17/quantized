@@ -13,6 +13,7 @@ import type { AxisScale } from "../../lib/types";
 import { openFigureDialog, type AxisId } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import { Select } from "../primitives";
+import PageAxisGate from "./PageAxisGate";
 import { NumberField } from "../primitives/NumberField";
 import RichLabelInput from "../primitives/RichLabelInput";
 import { setAxisTitleText } from "../../store/axisTitleText";
@@ -81,6 +82,7 @@ export default function AxisQuickFields({ axis }: { axis: AxisId }) {
 
   return (
     <div className="qzk-sel-fields">
+      <PageAxisGate>
       <label className="qzk-field-lbl">
         Scale
         <Select
@@ -98,6 +100,7 @@ export default function AxisQuickFields({ axis }: { axis: AxisId }) {
       </div>
       <span className="qzk-field-lbl">Title</span>
       <RichLabelInput value={title} name={`Selected ${short} axis title`} placeholder="auto" onCommit={setTitle} />
+      </PageAxisGate>
       <button type="button" className="qz-btn" onClick={() => openFigureDialog({ kind: "axis", axis })}>
         {AXIS_NAMES[axis]} settings…
       </button>
