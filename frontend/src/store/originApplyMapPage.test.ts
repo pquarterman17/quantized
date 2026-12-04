@@ -53,7 +53,7 @@ describe("applying a heat-map page", () => {
   it("opens the dataset's map window and leaves the XY stage's axes, titles and notes alone", async () => {
     useApp.getState().applyOriginFigure("L1");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1", "L1");
     const s = useApp.getState();
     expect(s.annotations).toEqual([]); // the page's 100 cell notes are the map's, not the zigzag plot's
     expect(s.xAxisLabel).toBe("keep");
@@ -71,14 +71,14 @@ describe("applying a heat-map page", () => {
     useApp.setState({ plotWindows: [{ id: "w1", kind: "plot", datasetId: "other", z: 1, title: "" }] } as never);
     useApp.getState().applyOriginFigure("L1");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledWith("d1", "L1");
     expect(hidePlotPane).not.toHaveBeenCalled();
   });
 
   it("treats the colour-bar layer's row as its map: the same window, never the bar's matrix", async () => {
     useApp.getState().applyOriginFigure("L2");
     await flush();
-    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledExactlyOnceWith("d1", "L1");
   });
 
   it("keeps a contour page's contours on", async () => {
@@ -86,7 +86,7 @@ describe("applying a heat-map page", () => {
     useApp.getState().applyOriginFigure("L1");
     await flush();
     expect(useApp.getState().contourOn).toBe(true);
-    expect(openMapWindowFor).toHaveBeenCalledWith("d1");
+    expect(openMapWindowFor).toHaveBeenCalledWith("d1", "L1");
   });
 
   it("opens the Map tab in classic layout", () => {

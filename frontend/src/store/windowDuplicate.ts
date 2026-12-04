@@ -30,6 +30,7 @@ export function duplicateOf(s: AppState, src: PlotWindow, newId: string, view: P
     // all-pinned set where every Library click spawns a new window.
     pinned: false,
     ...(src.snapshot ? { snapshot: src.snapshot } : src.panel ? { panel: src.panel } : {}),
+    ...(src.mapFigureId ? { mapFigureId: src.mapFigureId } : {}),
   };
   if (dup.kind === "plot") {
     dup.document = createPlotWindowDocument(newId, title, plotWindowDatasetId(src), view, {

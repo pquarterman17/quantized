@@ -365,6 +365,9 @@ export interface PlotWindow {
    *  snapshot's "frozen means frozen" convention. Absent on every other
    *  kind. Mirrors `snapshot`'s "kind-specific extra payload" shape. */
   panel?: { datasetIds: string[]; layout: PanelLayout };
+  /** kind:"map" only: the Origin figure entry (`OriginFigureEntry.id`) whose page look this map window shows, for a matrix
+   *  that several pages draw (`lib/mapPageView.ts`). Optional: absent, the look is the dataset's single page, if it has one. */
+  mapFigureId?: string;
 }
 
 

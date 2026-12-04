@@ -40,8 +40,10 @@ export async function openActiveMapWindow(): Promise<MapWindowResult> {
   return openMapWindowFor(useApp.getState().activeId);
 }
 
-/** `openActiveMapWindow` for an explicit dataset (a Library click on a map, which leaves `activeId` alone). */
-export async function openMapWindowFor(datasetId: string | null): Promise<MapWindowResult> {
+/** `openActiveMapWindow` for an explicit dataset (a Library click on a map, which leaves `activeId` alone). `figureId` is the
+ *  Origin page opening it: the window that shows THAT page comes forward, else one that names no page yet is given it, else
+ *  the page gets a window of its own (a matrix several pages draw is one window per page, each in its own page's look). */
+export async function openMapWindowFor(datasetId: string | null, figureId?: string): Promise<MapWindowResult> {
   const ds = datasetId ? useApp.getState().datasets.find((d) => d.id === datasetId) : undefined;
   if (!ds) {
     useApp.getState().setStatus(NO_DATASET, "warn");
@@ -56,8 +58,10 @@ export async function openMapWindowFor(datasetId: string | null): Promise<MapWin
     s.setStatus(refused, "warn");
     return { refused };
   }
-  const existing = s.plotWindows.find((w) => w.kind === "map" && w.datasetId === live.id);
+  const ofData = s.plotWindows.filter((w) => w.kind === "map" && w.datasetId === live.id);
+  const existing = figureId === undefined ? ofData[0] : (ofData.find((w) => w.mapFigureId === figureId) ?? ofData.find((w) => w.mapFigureId === undefined));
   const id = existing?.id ?? s.createDocumentWindow("map", live.id);
+  if (figureId !== undefined && existing?.mapFigureId !== figureId) useApp.setState((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, mapFigureId: figureId } : w)) }));
   const ref = plotRef(id);
   if (!existing && typeof window !== "undefined" && window.innerWidth < SMALL_SCREEN_PX) applyLayout((l) => float(l, ref), false);
   else reopenRef(ref, false); // opening a window is not a layout edit: the template does not learn from it

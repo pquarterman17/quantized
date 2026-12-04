@@ -22,9 +22,11 @@ export interface MapPage {
 
 const DEFAULT_CMAP: ColormapName = "viridis";
 
-export function useMapPage(raw: Dataset | null, picked: ColormapName, limits: HalfLim | null): MapPage {
+export function useMapPage(raw: Dataset | null, picked: ColormapName, limits: HalfLim | null, windowId?: string): MapPage {
   const entries = useApp((s) => s.originFigures);
-  const view = useMemo(() => mapPageView(entries, raw?.id ?? null), [entries, raw?.id]);
+  // the page this window shows (set when a page opened it); absent = the dataset's single page
+  const figureId = useApp((s) => (windowId === undefined ? undefined : s.plotWindows.find((w) => w.id === windowId)?.mapFigureId));
+  const view = useMemo(() => mapPageView(entries, raw?.id ?? null, figureId), [entries, raw?.id, figureId]);
   const active = useMemo(() => {
     if (!raw || !view?.native || raw.data.metadata?.map_grid === "native") return raw;
     return { ...raw, data: { ...raw.data, metadata: { ...raw.data.metadata, map_grid: "native" } } };

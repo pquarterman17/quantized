@@ -41,7 +41,7 @@ function nameMapWindow(set: SliceSet, get: SliceGet, id: string, name: string, d
 async function openAndName(
   m: typeof import("./windowLayoutMap"), set: SliceSet, get: SliceGet, layer: OriginFigureEntry, ds: Dataset, plotId: string | undefined,
 ): Promise<void> {
-  const result = await m.openMapWindowFor(ds.id);
+  const result = await m.openMapWindowFor(ds.id, layer.id);
   if (!result || "refused" in result) return;
   if (plotId) m.hidePlotPane(plotId);
   // The map window (the import opens one for a matrix book, this open may make another) carries the page's name
