@@ -5,10 +5,9 @@ Split into its own router file (rather than staying in
 god-module ceiling — it reached 493 lines once JMP_GAP J5's box/strip mark
 fields landed on ``StatplotFigureRequest`` (the same reason
 ``export_figures_aux.py`` and ``export_page.py`` were split out earlier).
-(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure``
-route this comment used to also name, was deleted in the fix-round-3 cleanup
-(R5/R6) — a shadow duplicate of ``export_figures.py``'s ``FigureRequest.facets``
-branch with zero frontend consumers, which had already drifted from it.)
+(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure`` route, was
+deleted in the fix-round-3 cleanup (R5/R6): a drifted shadow duplicate of
+``export_figures.py``'s ``FigureRequest.facets`` branch with no frontend consumer.)
 
 The cut follows the same seam ``export_figures_aux.py`` used: these routes
 take PRE-AGGREGATED arrays (per-group samples, a category x series matrix),
@@ -19,9 +18,8 @@ mode — which is why they travel together.
 
 Wraps ``calc.figure_statplots`` (box/violin/Q-Q/probability/histogram/strip),
 ``calc.figure_categorical`` (grouped/stacked bars) and ``calc.figure_facets``
-(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No
-formatting logic here — renderers own it. Filenames are sanitized before
-reaching the Content-Disposition header.
+(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No formatting logic here —
+renderers own it. Filenames are sanitized before reaching the Content-Disposition header.
 """
 
 from __future__ import annotations
@@ -419,10 +417,7 @@ class CategoricalFigureRequest(StatInsetFields):
     # by series) and the palette as hex -- see StatplotFigureRequest.
     color_levels: list[int | None] | None = None
     palette: list[str] | None = None
-    # Wave 50: the look of each SERIES' bars (fill, pattern, border, its own colour), one entry per
-    # series or null -- `calc.figure_bar_look`; absent = the bars as before. Loose dicts: a bad
-    # value reads as absent, never a 422.
-    series_looks: list[dict[str, Any] | None] | None = None
+    series_looks: list[dict[str, Any] | None] | None = None  # per-series look, calc.figure_bar_look
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
 
     def bar_marks(self) -> dict[str, Any] | None:

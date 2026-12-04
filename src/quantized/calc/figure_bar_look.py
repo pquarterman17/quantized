@@ -24,14 +24,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from matplotlib.colors import to_rgba
-
 from quantized.calc.figure_patterns import (
     DEFAULT_WIDTH_PT,
     HEX,
     MAX_WIDTH_PT,
     hatch_string,
 )
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "BAR_FRACTION_MAX",
@@ -111,11 +110,11 @@ def _paint(look: Look, base: Any, alpha: float, line_pt: float, area: bool) -> d
     border (its line is the series' stroke and the canvas cannot outline an area): ``edge_*`` are
     read for bars only.
     """
-    face = (
-        "none"
-        if look.fill == "none"
-        else to_rgba(look.fill or base, look.alpha if look.alpha is not None else alpha)
-    )
+    face: Any = "none"
+    if look.fill != "none":
+        with heavy_imports("matplotlib.colors"):  # not at startup
+            from matplotlib.colors import to_rgba
+        face = to_rgba(look.fill or base, look.alpha if look.alpha is not None else alpha)
     width = 0.0 if area else (look.edge_width if look.edge_width is not None else line_pt)
     edge: Any = "none" if look.edge == "none" or width <= 0 else (look.edge or base)
     out: dict[str, Any] = {
