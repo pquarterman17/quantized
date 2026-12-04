@@ -21,6 +21,23 @@ export interface SizeKey {
   hi: number;
   minPx: number;
   maxPx: number;
+  /** Wave 53: the position along the range goes through a square root (the area grows with the value). */
+  sqrt?: boolean;
+}
+
+/** The fixed column range and scale a style asks for (`SeriesStyle.sizeMin` / `sizeMax` / `sizeScale`), validated where it is read:
+ *  a bound that is not a finite number, or a pair with min >= max, reads as absent (the column's own range). */
+export function sizeFixed(s: { sizeMin?: unknown; sizeMax?: unknown; sizeScale?: unknown } | undefined): { min?: number; max?: number; sqrt: boolean } {
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  let [min, max] = [n(s?.sizeMin), n(s?.sizeMax)];
+  if (min !== undefined && max !== undefined && min >= max) [min, max] = [undefined, undefined];
+  return { min, max, sqrt: s?.sizeScale === "sqrt" };
+}
+
+/** The wire keys of the fixed range and the square root (only what `sizeFixed` accepts). */
+export function sizeFixedWire(s: Parameters<typeof sizeFixed>[0]): Record<string, unknown> {
+  const f = sizeFixed(s);
+  return { ...(f.min !== undefined ? { size_min: f.min } : {}), ...(f.max !== undefined ? { size_max: f.max } : {}), ...(f.sqrt ? { size_scale: "sqrt" } : {}) };
 }
 
 /** A usable `[min, max]` px range (0 < min <= max), else the default. */
@@ -31,7 +48,7 @@ export function sizeRange(r: readonly number[] | undefined): [number, number] {
 }
 
 /** The size key of `channel` over every row, or null when it has no finite value. */
-export function buildSizeKey(ds: DataStruct, channel: number, range?: readonly number[]): SizeKey | null {
+export function buildSizeKey(ds: DataStruct, channel: number, range?: readonly number[], fixed?: Parameters<typeof sizeFixed>[0]): SizeKey | null {
   let lo = Infinity;
   let hi = -Infinity;
   for (const row of ds.values) {
@@ -43,14 +60,18 @@ export function buildSizeKey(ds: DataStruct, channel: number, range?: readonly n
   if (lo > hi) return null;
   const [minPx, maxPx] = sizeRange(range);
   const label = withUnit(ds.labels[channel] ?? `channel ${channel}`, ds.units[channel]);
-  return { channel, label, lo, hi, minPx, maxPx };
+  const f = sizeFixed(fixed);
+  const key: SizeKey = { channel, label, lo: f.min ?? lo, hi: f.max ?? hi, minPx, maxPx };
+  if (f.sqrt) key.sqrt = true;
+  return key;
 }
 
 /** One row's marker diameter, or null for a non-finite value (no point). A
  *  constant column reads mid-range. Port: `figure_sizes.size_diameters`. */
 export function sizeDiameter(key: SizeKey, v: number | null | undefined): number | null {
   if (v == null || !Number.isFinite(v)) return null;
-  const t = key.hi > key.lo ? (v - key.lo) / (key.hi - key.lo) : 0.5;
+  let t = key.hi > key.lo ? Math.min(1, Math.max(0, (v - key.lo) / (key.hi - key.lo))) : 0.5;
+  if (key.sqrt) t = Math.sqrt(t);
   return key.minPx + t * (key.maxPx - key.minPx);
 }
 

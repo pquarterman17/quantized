@@ -26,6 +26,7 @@ import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
 import PieDialog from "./PieDialog";
+import PointFormatDialog from "./PointFormatDialog";
 import PolarDialog from "./PolarDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
@@ -41,7 +42,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   layerContents: "Layer contents",
   plotSetup: "Plot setup",
   plotType: "Plot type",
-  colorGradient: "Color gradient",
+  colorGradient: "Color gradient and curve lists",
   stackCurves: "Stack curves",
   legend: "Legend",
   panelCurve: "Panel curve",
@@ -51,6 +52,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   regionShade: "Shaded region",
   statBar: "Bar look",
   colorMap: "Colour map",
+  pointFormat: "Format point",
   pie: "Pie chart",
   polar: "Polar plot",
 };
@@ -96,6 +98,7 @@ export default function FigureDialogs() {
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
+          : open.kind === "pointFormat" ? <PointFormatDialog key={`${open.datasetId}:${open.channel}:${open.row}`} datasetId={open.datasetId} channel={open.channel} row={open.row} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />

@@ -5,6 +5,7 @@
 
 import { colormap, normalize } from "./colormap";
 import type { ColorScatterSpec } from "./colorscatter";
+import { scaleRgb } from "./scaleRgb";
 import { FILLED_SHAPES, markerSubpaths } from "./markers";
 import type { MarkerShape } from "./types";
 
@@ -15,6 +16,10 @@ import type { MarkerShape } from "./types";
 export function colorScatterFill(spec: ColorScatterSpec, i: number): string | null {
   const own = spec.fills?.[i]; // G24: a row's own colour wins
   if (own) return own;
+  if (spec.scale) {
+    const c = scaleRgb(spec.scale, spec.z[i]); // wave 53: the series' own colour scale (`lib/colorScale.ts`)
+    return c ? `rgb(${c[0]}, ${c[1]}, ${c[2]})` : null;
+  }
   const t = normalize(spec.z[i] ?? NaN, spec.lo, spec.hi, false);
   if (t == null) return null;
   const [r, g, b] = colormap(spec.colormap, t);
