@@ -255,6 +255,7 @@ def test_export_bars_and_cumulative_equal_the_screen_result() -> None:
     assert right.get_ylim() == (0.0, 100.0) and right.get_ylabel() == "Cumulative %"
     np.testing.assert_allclose(right.lines[0].get_ydata(), want["series"][0]["cumulative"])
     np.testing.assert_allclose(right.lines[0].get_xdata(), want["edges"])
+    assert ax.get_legend()._loc == 2  # upper left: the cumulative line ends in the upper right
     texts = [t.get_text() for t in ax.get_legend().get_texts()]
     assert texts == ["v", "w", "v (cumulative %)", "w (cumulative %)"]
     plt.close(fig)

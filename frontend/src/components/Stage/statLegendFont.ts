@@ -55,6 +55,7 @@ export function drawLegendKey(
   rect: { x: number; y: number; w: number; h: number },
   rows: readonly { label: string; color: string }[],
   ink: string,
+  side: "left" | "right" = "right",
 ): void {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
@@ -62,7 +63,7 @@ export function drawLegendKey(
   const pitch = legendRowPitch();
   const widest = Math.max(0, ...rows.map((r) => (ctx.measureText?.(r.label)?.width ?? 0)));
   // The painters' own 120 px inset stays the least; a wide key reaches further left, never past the plot's left edge.
-  const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
+  const left = side === "left" ? rect.x + 8 : Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
   rows.forEach((r, k) => {
     const y = rect.y + 10 + k * pitch;
     ctx.fillStyle = r.color;

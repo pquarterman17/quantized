@@ -44,6 +44,7 @@ import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlot
 import { clipToView } from "./statViewClip";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
 import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
+import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom, xTitleDy, yTitleX } from "./statTextLayout";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
@@ -247,6 +248,8 @@ export type Rect = {
   maxBottom?: number;
   /** The text sizes this plot is drawn with (`lib/niceTicks.textSizes(w)`); absent = the legacy 10/11 px. */
   t?: TextSizes;
+  /** The canvas width `plotRect` was made for (the histogram wraps its note to it). */
+  canvasW?: number;
 };
 
 export function cssVar(name: string, fallback: string): string {
@@ -280,11 +283,12 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
     : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
+  const noteRoom = data?.mode === "histogram" ? noteBand(data.note, w, t) : 0; // the histogram's own note, under its X title
   const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
-    : pm.bottom;
+    : pm.bottom + noteRoom;
   const top = MARGIN.top + legendBand(data, rectW); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   return {
     x: left,
@@ -293,6 +297,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     h: Math.max(1, h - top - bottom),
     maxBottom,
     t,
+    canvasW: w,
   };
 }
 

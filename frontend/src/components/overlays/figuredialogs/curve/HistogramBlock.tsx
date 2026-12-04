@@ -3,9 +3,14 @@
 // `calc/hist_bins.py`). Until now only an Origin import wrote it. Here: width, begin, end, height, the closed side and the last
 // bin. A value outside begin..end refuses the series (the status line says so), so the reason is shown here too, as you type.
 // Edited over the popup's draft like every curve tab; Apply commits it with the rest.
+// A histogram shares a plot only with other histograms on one begin, end, width and last-bin rule (`histSeries.histReasons`), so with
+// several curves plotted "Draw all plotted curves as histograms" (ticked) turns them all on over their pooled range, and a typed begin,
+// end, width or last bin goes to every plotted histogram. Unticked, ticking this curve alone is refused here with that reason rather
+// than applied: it would draw nothing.
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
+import { effectiveChannels } from "../../../../lib/plotdata";
 import type { HistBins } from "../../../../lib/seriesStyleTypes";
 import { useApp } from "../../../../store/useApp";
 import { Select } from "../../../primitives";
@@ -18,14 +23,15 @@ const LAST = [
   { value: "full", label: "full width" }, { value: "clip", label: "ends at end" }, { value: "whole", label: "whole bins only" },
 ];
 
-/** The spec a histogram starts from: the column's own range over about sqrt(n) bins, so no value is outside. */
-export function defaultHist(values: readonly number[]): HistBins {
+/** The spec a histogram starts from: the range of `values` (the plotted columns together, as overlaid histograms must share one) over
+ *  about sqrt(n) bins of the longest, so no value is outside. */
+export function defaultHist(values: readonly number[], rows = values.length): HistBins {
   const v = values.filter(Number.isFinite);
   if (!v.length) return { begin: 0, end: 1, width: 0.1, closed: "left", lastBin: "full", norm: "count" };
   const lo = Math.min(...v);
   const hi = Math.max(...v);
   if (hi === lo) return { begin: lo - 0.5, end: lo + 0.5, width: 1, closed: "left", lastBin: "full", norm: "count" };
-  const width = Number(((hi - lo) / Math.max(1, Math.ceil(Math.sqrt(v.length)))).toPrecision(6));
+  const width = Number(((hi - lo) / Math.max(1, Math.ceil(Math.sqrt(rows)))).toPrecision(6));
   return { begin: lo, end: hi, width, closed: "left", lastBin: "full", norm: "count" };
 }
 
@@ -54,22 +60,59 @@ function Row({ label, title, children }: { label: string; title?: string; childr
   );
 }
 
+const SHARED = ["begin", "end", "width", "lastBin"] as const;
+const WHY_NOT_ALONE = "A histogram shares a plot only with other histograms: tick \"Draw all plotted curves as histograms\", or make the other curves histograms first";
+
 export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<CurveTabProps, "channel" | "style" | "setSeriesStyle">) {
   const values = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data.values);
+  const active = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data);
+  const yKeys = useApp((s) => s.yKeys);
+  const xKey = useApp((s) => s.xKey);
+  const seriesOrder = useApp((s) => s.seriesOrder);
+  const roles = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.channelRoles);
+  const stored = useApp((s) => s.seriesStyles);
+  const plotted = useMemo(() => (active ? effectiveChannels(active, yKeys, xKey, roles, seriesOrder) : [channel]), [active, yKeys, xKey, roles, seriesOrder, channel]);
+  const columnOf = (k: number) => (values ? values.map((r) => r[k]) : []);
   const column = useMemo(() => (values ? values.map((r) => r[channel]) : []), [values, channel]);
-  // a histogram shares a plot only with other histograms (`histSeries.histReasons`): name the series that keep it from being drawn
-  const blockers = useApp((s) => (s.yKeys ?? []).filter((k) => k !== channel && !s.seriesStyles[k]?.hist).length);
+  const others = plotted.filter((k) => k !== channel);
+  const missing = others.filter((k) => !stored[k]?.hist); // the other plotted curves that are no histogram yet
+  const [all, setAll] = useState(true);
+  const [refused, setRefused] = useState<string | null>(null);
   const h = style.hist;
-  const set = (patch: Partial<HistBins>) => h && setSeriesStyle(channel, { hist: { ...h, ...patch } });
-  const refused = h ? outsideReason(column, h) : null;
+  const turnOn = () => {
+    if (others.length && !all && missing.length) return setRefused(WHY_NOT_ALONE);
+    setRefused(null);
+    const members = others.length && all ? plotted : [channel];
+    const spec = defaultHist(members.flatMap(columnOf), Math.max(...members.map((k) => columnOf(k).length)));
+    // one shared range for them all; each keeps the height and closed side it had
+    for (const k of members) setSeriesStyle(k, { hist: { ...spec, norm: stored[k]?.hist?.norm ?? spec.norm, closed: stored[k]?.hist?.closed ?? spec.closed } });
+  };
+  const turnOff = () => {
+    setRefused(null);
+    for (const k of others.length && all ? plotted : [channel]) setSeriesStyle(k, { hist: undefined });
+  };
+  const set = (patch: Partial<HistBins>) => {
+    if (!h) return;
+    // begin, end, width and the last-bin rule are one value for every plotted histogram; height and side are the curve's own
+    const shared = SHARED.some((key) => key in patch);
+    const targets = !shared ? [channel] : others.length && all ? plotted : [channel, ...others.filter((k) => stored[k]?.hist)];
+    for (const k of targets) setSeriesStyle(k, { hist: { ...(k === channel ? h : stored[k]?.hist ?? h), ...patch } });
+  };
+  const outside = h ? outsideReason(column, h) : null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
       <Checkbox
         checked={!!h} title="Bin this series' own Y values and draw the counts as bars (every series on the plot must then be a histogram)"
-        onChange={(on) => setSeriesStyle(channel, { hist: on ? defaultHist(column) : undefined })}
+        onChange={(on) => (on ? turnOn() : turnOff())}
       >
         Draw as histogram
       </Checkbox>
+      {others.length > 0 && (
+        <Checkbox checked={all} onChange={setAll} title="Every plotted curve becomes a histogram on one shared begin, end, width and last bin; unticked, only this curve changes">
+          Draw all plotted curves as histograms
+        </Checkbox>
+      )}
+      {refused && <span role="alert" style={{ fontSize: 10, color: "var(--danger, #d33)" }}>{refused}</span>}
       {h && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <Row label="width" title="The bin width (above 0; at most 2000 bins)">
@@ -93,12 +136,7 @@ export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<
           <Row label="last bin" title="When the range is not a whole number of widths">
             <Select options={LAST} value={h.lastBin} aria-label="histogram series last bin" onChange={(e) => set({ lastBin: e.target.value as HistBins["lastBin"] })} />
           </Row>
-          {refused && <span role="note" style={{ fontSize: 10, color: "var(--danger, #d33)" }}>{refused}: not drawn</span>}
-          {blockers > 0 && (
-            <span role="note" style={{ fontSize: 10, color: "var(--text-faint)" }}>
-              Not drawn until the other {blockers === 1 ? "series on this plot is" : `${blockers} series on this plot are`} a histogram too, on the same begin, end and width.
-            </span>
-          )}
+          {outside && <span role="note" style={{ fontSize: 10, color: "var(--danger, #d33)" }}>{outside}: not drawn</span>}
         </div>
       )}
     </div>

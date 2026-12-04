@@ -61,4 +61,5 @@ def draw_extras(
         right.set_ylabel(CUM_LABEL)
     if (len(series) > 1 or handles) and o.get("legend", True):
         bars, bar_names = ax.get_legend_handles_labels()
-        ax.legend([*bars, *handles], [*bar_names, *names])
+        # a cumulative line ends in the upper right corner, so its legend stands upper left
+        ax.legend([*bars, *handles], [*bar_names, *names], loc="upper left" if handles else "best")

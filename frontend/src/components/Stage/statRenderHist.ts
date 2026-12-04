@@ -4,12 +4,14 @@
 // per column in its own series colour with a name legend. The export draws the
 // same (`calc/figure_hist_multi.py`).
 
+import { LEGACY_TEXT } from "../../lib/niceTicks";
 import { cutNote } from "../../lib/axisBreakCut";
 import { stackGeometry } from "../../lib/statDist3";
 import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
 import { cumulativeRows, drawCumulative } from "./statHistCumulative";
+import { drawHistNote } from "./statHistNote";
 import { drawLegendKey } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
@@ -80,7 +82,8 @@ export function drawHistogram(
   const multi = !!d.series && d.series.length > 1;
   if ((multi || lines.length) && d.showLegend !== false) {
     const named = multi ? d.series! : [{ label: d.valueLabel }]; // a lone histogram's bars take its column's name beside the line
-    drawLegendKey(ctx, rect, [...named.map((set, k) => ({ label: set.label, color: barColors[k] })), ...lines], ink);
+    // a cumulative line ends in the upper right corner, so its legend stands upper left
+    drawLegendKey(ctx, rect, [...named.map((set, k) => ({ label: set.label, color: barColors[k] })), ...lines], ink, lines.length ? "left" : "right");
   }
 
   if (d.fit && d.fit.x.length) {
@@ -97,4 +100,5 @@ export function drawHistogram(
   }
   if (d.rug) drawRug(ctx, rect, d.rug, xDomain);
   if (clipped) ctx.restore();
+  drawHistNote(ctx, rect, d.note, rect.canvasW ?? rect.x + rect.w + 20, rect.t ?? LEGACY_TEXT, muted); // under the X title, in the room `plotRect` left
 }

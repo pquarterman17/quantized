@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { seriesKeys } from "../../../lib/formatParts";
 import { portableStyle } from "../../../lib/graphFormat";
-import { histCounts } from "../../../lib/histSeries";
+import { histCounts, histReasons } from "../../../lib/histSeries";
 import type uPlot from "uplot";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
@@ -68,6 +68,7 @@ const select = (label: string, value: string) => fireEvent.change(screen.getByLa
 
 describe("Plot details: Draw as histogram", () => {
   it("starts from the column's own range, edits width, begin, end, height and sides, and is one undo step", async () => {
+    useApp.setState({ yKeys: [0] }); // one curve plotted
     await openByDoubleClick(0);
     tab("Fill and bars");
     expect(screen.queryByLabelText("histogram series bin width")).toBeNull(); // off until asked
@@ -95,6 +96,7 @@ describe("Plot details: Draw as histogram", () => {
   });
 
   it("refuses a width of more than 2000 bins and an end below the begin beside the field, and says when a value is outside", async () => {
+    useApp.setState({ yKeys: [0] }); // one curve plotted
     await openByDoubleClick(0);
     tab("Fill and bars");
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
@@ -111,13 +113,39 @@ describe("Plot details: Draw as histogram", () => {
     expect(await screen.findByText(/1 value outside the bins \(1 to 5\): not drawn/)).toBeInTheDocument();
   });
 
-  it("says why it is not drawn while another plotted series is no histogram", async () => {
-    useApp.setState({ yKeys: [0, 1] });
+  it("with two curves plotted, ticking it turns both into histograms on one shared range, and one Undo brings both lines back", async () => {
+    useApp.setState({ yKeys: [0, 2] });
     await openByDoubleClick(0);
     tab("Fill and bars");
-    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Draw all plotted curves as histograms" })).toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
-    expect(screen.getByText(/Not drawn until the other series on this plot is a histogram too/)).toBeInTheDocument();
+    const width = screen.getByRole("textbox", { name: "histogram series bin width" });
+    fireEvent.change(width, { target: { value: "2" } }); // a typed width is shared
+    fireEvent.blur(width);
+    apply();
+    const [a, b] = [styles()[0]?.hist, styles()[2]?.hist];
+    expect(a).toBeDefined();
+    expect(b).toMatchObject({ begin: a!.begin, end: a!.end, width: 2, lastBin: a!.lastBin });
+    expect(a).toMatchObject({ width: 2, begin: 1, end: 9 }); // pooled over both columns (1..9 and 5..9)
+    // the plot draws both: no refusal for either (every value inside the shared bins, one shape)
+    const col = (k: number) => DS.data.values.map((r) => r[k]);
+    expect(histReasons([col(0), col(2)], [a, b])).toEqual([null, null]);
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]?.hist).toBeUndefined();
+    expect(styles()[2]?.hist).toBeUndefined();
+  });
+
+  it("unticked, refuses to make one curve a histogram beside a line, with the reason, and applies nothing", async () => {
+    useApp.setState({ yKeys: [0, 2] });
+    await openByDoubleClick(0);
+    tab("Fill and bars");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Draw all plotted curves as histograms" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/shares a plot only with other histograms/);
+    expect(screen.queryByRole("textbox", { name: "histogram series bin width" })).toBeNull();
+    apply();
+    expect(styles()[0]?.hist).toBeUndefined();
   });
 
   it("is a curve option: copy and paste format and templates carry it as they carry `bars`", () => {

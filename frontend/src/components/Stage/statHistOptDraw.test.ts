@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { draw, plotRect, type StatDrawData } from "./statRender";
 import { optionsDraw } from "./statHistOptDraw";
 import { stackWire } from "./statHistMulti";
+import { noteLines } from "./statHistNote";
+import { drawNote } from "./statDrawNote";
+import { drawLegendKey } from "./statLegendFont";
 
 const RESPONSE = {
   edges: [0, 5, 10], height: "percent", note: "1 value outside 0 to 10 is not shown",
@@ -94,5 +97,39 @@ describe("export wire", () => {
   });
   it("sends nothing new for a draw made with no option", () => {
     expect(stackWire({ mode: "histogram", edges: [0, 1], counts: [1], density: false, valueLabel: "v" })).toEqual({});
+  });
+});
+
+describe("the note and the legend place", () => {
+  const base = hist(optionsDraw({ ...RESPONSE, fit: undefined, note: null }, ["a", "b"], "v", { height: "percent", cumulative: true }));
+  const note1 = "1 value outside 0 to 10 is not shown";
+  const note2 = "7 values outside 0 to 14 are not shown and left out of the fit\ngamma fit: a = 3.48464, loc = 0, scale = 1.67848";
+  it("leaves the plot room for one, two and wrapped lines, wide and narrow, and none without a note", () => {
+    for (const w of [1100, 700]) {
+      const none = plotRect(w, 600, base);
+      const one = plotRect(w, 600, { ...base, note: note1 });
+      const two = plotRect(w, 600, { ...base, note: note2 });
+      expect(one.h).toBeLessThan(none.h);
+      expect(two.h).toBeLessThan(one.h);
+      expect(noteLines(note2, w, one.t!).length).toBeGreaterThanOrEqual(2);
+    }
+    expect(noteLines(note2, 700, plotRect(700, 600, base).t!).every((l) => l.length <= Math.floor(684 / (0.6 * plotRect(700, 600, base).t!.tick)))).toBe(true);
+  });
+  it("paints the note below the X title, inside the canvas, and the stage's card carries none", () => {
+    const { texts } = paint({ ...base, note: note1 });
+    expect(texts).toContain(note1);
+    expect(drawNote({ ...base, note: note1 })).toBeNull();
+  });
+  it("puts a cumulative line's legend upper left, and a plain legend where it was", () => {
+    const rects: number[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (_t, k: string) => (k === "fillRect" ? (x: number) => rects.push(x) : k === "measureText" ? () => ({ width: 10 }) : () => {}),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    const rect = { x: 60, y: 20, w: 500, h: 300 };
+    drawLegendKey(ctx, rect, [{ label: "v", color: "red" }], "#000", "left");
+    drawLegendKey(ctx, rect, [{ label: "v", color: "red" }], "#000");
+    expect(rects[0]).toBe(68);
+    expect(rects[1]).toBeGreaterThan(400);
   });
 });
