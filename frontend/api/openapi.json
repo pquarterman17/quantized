@@ -31047,7 +31047,9 @@
               {
                 "enum": [
                   "fraction",
-                  "percent"
+                  "percent",
+                  "probit",
+                  "logit"
                 ],
                 "type": "string"
               },

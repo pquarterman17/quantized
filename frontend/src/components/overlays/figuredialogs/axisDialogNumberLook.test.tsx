@@ -45,3 +45,23 @@ describe("Axis popup: Decimal style", () => {
     expect(useApp.getState().yFmt).toEqual({ mode: "auto", digits: 2 });
   });
 });
+
+describe("Axis popup: Probit and Logit types", () => {
+  it("applies each type in percent, refuses a limit off (0, 100), and Linear takes it back", () => {
+    openFigureDialog({ kind: "axis", axis: "y" });
+    render(<FigureDialogs />);
+    const type = screen.getByRole("combobox", { name: "Y axis Type" });
+    for (const [choice, prob] of [["logit", "logit"], ["probitZ", "probit"]] as const) {
+      fireEvent.change(type, { target: { value: choice } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Y axis From" }), { target: { value: "0" } });
+      expect(screen.getByRole("alert")).toHaveTextContent("strictly between 0 and 100 %");
+      fireEvent.change(screen.getByRole("textbox", { name: "Y axis From" }), { target: { value: "0.5" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Y axis To" }), { target: { value: "99.5" } });
+      fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+      expect(useApp.getState()).toMatchObject({ yScale: "linear", yFmt: { prob }, yLim: [0.5, 99.5] });
+    }
+    fireEvent.change(type, { target: { value: "linear" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().yFmt).not.toHaveProperty("prob");
+  });
+});

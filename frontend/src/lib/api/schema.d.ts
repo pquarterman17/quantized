@@ -19939,7 +19939,7 @@ export interface components {
             /** Prefix */
             prefix?: string | null;
             /** Prob */
-            prob?: ("fraction" | "percent") | null;
+            prob?: ("fraction" | "percent" | "probit" | "logit") | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */

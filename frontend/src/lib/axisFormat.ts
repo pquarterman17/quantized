@@ -43,7 +43,9 @@ export interface AxisFormat {
   /** Gap audit 4 G17 (`lib/axisScales.ts`, `calc/axis_scales.py`): on a
    *  LINEAR axis, Origin's "Probability" scale -- positions by the normal
    *  quantile (probit) of a fraction in (0, 1) or a percent in (0, 100); */
-  prob?: "fraction" | "percent";
+  prob?: "fraction" | "percent" | "probit" | "logit";
+  // (item 54, P5, `lib/axisScales.ts`: "probit" and "logit" are Origin's Probit and Logit scales, values in percent. An older
+  // release drops these two values and draws a plain linear axis with the true tick labels.)
   /** The decimal ("fixed") format's number looks (`lib/tickFormats.ts`, `calc/number_pattern.py`): commas in the
    *  integer digits; percent (the value x 100 and a "%": 0.5 reads "50%"); a custom pattern (the worksheet's own
    *  language, lib/columnProps.ts), which then decides every digit. Ride on mode "fixed", so an older release
@@ -203,7 +205,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(ticks === "in" || ticks === "out" || ticks === "both" ? { ticks } : {}),
     ...(pos(size, 72) ? { size } : {}),
     ...(base === "e" || base === "2" ? { base } : {}),
-    ...(fmt.prob === "fraction" || fmt.prob === "percent" ? { prob: fmt.prob } : {}),
+    ...(fmt.prob === "fraction" || fmt.prob === "percent" || fmt.prob === "probit" || fmt.prob === "logit" ? { prob: fmt.prob } : {}),
     ...(mode === "fixed" && fmt.thousands === true ? { thousands: true } : {}),
     ...(mode === "fixed" && fmt.percent === true ? { percent: true } : {}),
     ...(mode === "fixed" && typeof fmt.pattern === "string" && fmt.pattern.length <= 40 ? { pattern: fmt.pattern } : {}),

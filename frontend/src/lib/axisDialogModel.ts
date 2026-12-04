@@ -40,7 +40,7 @@ import type { AxisFormat, AxisScale, TickMode } from "./types";
 export type GridLines = "plot" | "none" | "major" | "minor" | "both";
 export type TopKind = "none" | TopAxis["kind"];
 
-export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct";
+export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit";
 
 export interface AxisDraft extends LinesDraft, NumLookDraft {
   scale: AxisScaleChoice;
@@ -134,7 +134,7 @@ function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly 
 
 function scaleChoice(scale: AxisScale, fmt: AxisFormat): AxisScaleChoice {
   if (scale === "log") return fmt.base === "e" ? "ln" : fmt.base === "2" ? "log2" : "log";
-  if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : "probit";
+  if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : fmt.prob === "probit" ? "probitZ" : fmt.prob === "logit" ? "logit" : "probit";
   return scale;
 }
 
@@ -228,14 +228,14 @@ const num = (s: string): number | null => {
 };
 
 /** The probability unit a scale choice stands for, if any. */
-const probOf = (c: AxisScaleChoice): "fraction" | "percent" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : undefined);
+const probOf = (c: AxisScaleChoice): "fraction" | "percent" | "probit" | "logit" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : c === "probitZ" ? "probit" : c === "logit" ? "logit" : undefined);
 
 /** G17's checks: the probability domain, custom ticks, the crossing.
  *  `other` is `otherAxisKind` of the axis being crossed. */
 function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined, lo: number | null, hi: number | null): string[] {
   const out: string[] = [];
   const prob = probOf(d.scale);
-  const span = prob === "percent" ? "0 and 100 %" : "0 and 1";
+  const span = prob && prob !== "fraction" ? "0 and 100 %" : "0 and 1";
   if (prob && ((lo !== null && !inProbDomain(lo, prob)) || (hi !== null && !inProbDomain(hi, prob)))) out.push(`A probability axis needs limits strictly between ${span}.`);
   if (prob && hasBreakRows(d.breakRows)) out.push("A probability axis cannot have a break.");
   const at = listOf(d.tickAt);
@@ -250,7 +250,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
   if (d.cross.trim() !== "") {
     const c = num(d.cross);
     const [scale, unit] = (other ?? "linear").split(":");
-    const otherFmt: AxisFormat = { mode: "auto", digits: 2, ...(unit === "fraction" || unit === "percent" ? { prob: unit } : {}) };
+    const otherFmt: AxisFormat = { mode: "auto", digits: 2, ...(unit === "fraction" || unit === "percent" || unit === "probit" || unit === "logit" ? { prob: unit } : {}) };
     if (c === null) out.push("Cross at must be a number.");
     else if (!drawableOn(c, scale === "prob" ? "linear" : scale, otherFmt)) out.push(`The ${axis === "x" ? "Y" : "X"} axis cannot show ${c} (its scale), so this axis cannot cross there.`);
     if (num(d.offset)) out.push("An axis that crosses the other cannot also be offset.");

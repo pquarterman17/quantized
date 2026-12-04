@@ -410,7 +410,7 @@ class TickFormatSpec(BaseModel):
     top: TopAxisSpec | None = None
     # Gap audit 4 G17: probability scale, custom ticks, axis crossing
     # (``calc.axis_scales``, ``calc.axis_cross``).
-    prob: Literal["fraction", "percent"] | None = None
+    prob: Literal["fraction", "percent", "probit", "logit"] | None = None
     custom: CustomTicksSpec | None = None
     cross: float | None = None
     # Item 54: axis line, tick look and opposite side (``calc.axis_lines``). An invalid

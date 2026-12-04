@@ -21,7 +21,7 @@ function scaleChoice(a: ExtraYAxis): string {
   if (a.scale === null) return SCALES[0];
   if (a.scale === "reciprocal") return "Reciprocal";
   if (a.scale === "log") return a.fmt?.base === "2" ? "Log2" : a.fmt?.base === "e" ? "Ln" : "Log10";
-  return a.fmt?.prob ? "Probability (%)" : "Linear";
+  return a.fmt?.prob === "probit" ? "Probit" : a.fmt?.prob === "logit" ? "Logit" : a.fmt?.prob ? "Probability (%)" : "Linear";
 }
 
 const num = (v: unknown): number | null => {

@@ -45,6 +45,8 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "reciprocal", label: "Reciprocal (1/x)" },
   { value: "probit", label: "Probability (0–1)" },
   { value: "probitPct", label: "Probability (%)" },
+  { value: "probitZ", label: "Probit (z + 5)" },
+  { value: "logit", label: "Logit" },
 ];
 /** The scales a statistics plot draws (the others are not offered there). */
 const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
