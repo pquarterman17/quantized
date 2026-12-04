@@ -133,3 +133,26 @@ def test_a_dash_style_is_the_pattern_in_points() -> None:
 def test_malformed_look_keys_are_refused(bad: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         validate_shape_look({"kind": "line", **bad})
+
+
+def test_a_dashed_line_with_filled_heads_dashes_the_shaft_only() -> None:
+    fig = _render([
+        {"kind": "line", "x1": 2, "y1": 2, "x2": 15, "y2": 15, "heads": "se", "dash": True,
+         "dash_style": "dotted", "width": 3},
+    ])
+    ax = fig.axes[0]
+    shaft = [a for a in ax.lines if str(a.get_gid()).startswith("shape:")]
+    heads = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+    assert len(shaft) == 1 and len(heads) == 1
+    assert shaft[0].get_linestyle() != "-"
+    # the head is a filled triangle with no outline, so no dash can break it into blobs
+    assert heads[0].get_edgecolor()[3] == 0 and heads[0].get_gid() is None
+    assert heads[0].get_facecolor()[3] > 0
+
+
+def test_open_heads_keep_one_patch() -> None:
+    fig = _render([
+        {"kind": "line", "x1": 2, "y1": 2, "x2": 15, "y2": 15, "heads": "e", "head_open": True},
+    ])
+    assert not [a for a in fig.axes[0].lines if str(a.get_gid()).startswith("shape:")]
+    assert len([p for p in fig.axes[0].patches if isinstance(p, FancyArrowPatch)]) == 1

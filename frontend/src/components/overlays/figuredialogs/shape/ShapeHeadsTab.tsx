@@ -12,6 +12,7 @@ const CHOICES: { value: HeadChoice; label: string }[] = [
 ];
 
 export default function ShapeHeadsTab({ draft, set }: { draft: ShapeDraft; set: SetShape }) {
+  const dashed = draft.dash !== "solid";
   const off = draft.heads === "none";
   const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
   const lbl = { margin: 0, minWidth: 96 } as const;
@@ -28,7 +29,7 @@ export default function ShapeHeadsTab({ draft, set }: { draft: ShapeDraft; set: 
           <label className="qzk-field-lbl" style={{ margin: 0 }} htmlFor="shape-hw">Width (pt)</label>
           <input id="shape-hw" type="text" className="qz-input" style={{ width: 64 }} value={draft.headWid} onChange={(e) => set("headWid", e.target.value)} />
         </div>
-        <Checkbox checked={draft.headOpen} ariaLabel="Open head" onChange={(v) => set("headOpen", v)}>Open head (two strokes, not filled)</Checkbox>
+        <Checkbox checked={draft.headOpen} ariaLabel="Open head" disabled={dashed && !draft.headOpen} title={dashed ? "Open heads are for solid lines: the export draws a dashed line with an open head differently from the screen." : undefined} onChange={(v) => set("headOpen", v)}>Open head (two strokes, not filled)</Checkbox>
       </fieldset>
       {off && <div className="qzk-helptext">Pick where the head goes to set its size.</div>}
     </div>

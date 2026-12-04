@@ -81,6 +81,13 @@ describe("Shape popup", () => {
     expect(viewOverrides(st())!.shapes![0]).toMatchObject({ heads: "se", head_len: 14, head_open: true });
   });
 
+  it("an open head is not offered on a dashed line, with its reason (the export draws that differently)", () => {
+    open();
+    fireEvent.change(screen.getByLabelText("Shape dash"), { target: { value: "dotted" } });
+    tab("Heads");
+    expect(screen.getByRole("checkbox", { name: "Open head" })).toBeDisabled();
+  });
+
   it("a rectangle has a fill tab with a colour and an opacity of its own, and no heads tab", () => {
     useApp.setState({ shapes: [{ id: "s1", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1 }] });
     open();

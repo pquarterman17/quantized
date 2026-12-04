@@ -27,6 +27,7 @@ from quantized.calc.figure_measure_shapes import (
 from quantized.calc.figure_shape_look import (
     has_head_look,
     head_style,
+    headed_artists,
     shape_linestyle,
     validate_shape_look,
 )
@@ -143,37 +144,24 @@ def _apply_shapes(
 
         looked = has_head_look(sh) and kind in ("arrow", "line")
         heads = head_style(sh, width) if looked else None
-        if kind == "arrow" and (heads is not None or not has_head_look(sh)):
+        if kind in ("arrow", "line") and heads is not None:
+            for art in headed_artists(
+                p1, p2, transform=transform, style=heads, stroke=stroke, width=width,
+                linestyle=dash, opacity=opacity, gid=gid, open_heads=bool(sh.get("head_open")),
+            ):
+                ax.add_artist(art)
+        elif kind == "arrow" and not has_head_look(sh):
             patch = FancyArrowPatch(
                 p1,
                 p2,
                 transform=transform,
-                # a head set in the popup: sizes in points (``mutation_scale=1``)
-                arrowstyle=heads or "-|>",
-                mutation_scale=(
-                    1.0 if heads else float(sh.get("head_pt", ARROW_HEAD_PT)) + width * 4
-                ),
+                arrowstyle="-|>",
+                mutation_scale=float(sh.get("head_pt", ARROW_HEAD_PT)) + width * 4,
                 # matplotlib's FancyArrowPatch default shrinkA/shrinkB=2pt
                 # insets BOTH ends from the given points (meant for
                 # "annotate near, not touching, an object") -- WYSIWYG with
                 # the screen's canvas draw (no shrink at all) needs the
                 # endpoints to land EXACTLY where dragged.
-                shrinkA=0,
-                shrinkB=0,
-                color=stroke,
-                linewidth=width,
-                linestyle=dash,
-                alpha=opacity,
-            )
-            patch.set_gid(gid)
-            ax.add_patch(patch)
-        elif kind == "line" and heads is not None:
-            patch = FancyArrowPatch(
-                p1,
-                p2,
-                transform=transform,
-                arrowstyle=heads,
-                mutation_scale=1.0,
                 shrinkA=0,
                 shrinkB=0,
                 color=stroke,

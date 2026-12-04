@@ -18,10 +18,14 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch
+
 __all__ = [
     "DASHES_PT",
     "default_head_pt",
     "has_head_look",
+    "headed_artists",
     "head_ends",
     "head_style",
     "shape_linestyle",
@@ -113,3 +117,40 @@ def shape_linestyle(sh: Mapping[str, Any], width: float) -> Any:
     if style in DASHES_PT and width > 0:
         return (0, tuple(p / width for p in DASHES_PT[style]))
     return "--" if sh.get("dash") else "-"
+
+
+def headed_artists(
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    *,
+    transform: Any,
+    style: str,
+    stroke: str,
+    width: float,
+    linestyle: Any,
+    opacity: float,
+    gid: str,
+    open_heads: bool,
+) -> list[Any]:
+    """The artists of a line with heads set in the popup. One arrow patch when the line is solid
+    or the heads are open. A dashed line with filled heads is a dashed ``Line2D`` (the gid, so it
+    is the hit target) plus a heads-only patch: matplotlib would dash the head's outline too,
+    which the canvas, with its solid filled triangles, does not."""
+    common: dict[str, Any] = {"transform": transform, "alpha": opacity}
+    if linestyle == "-" or open_heads:
+        patch = FancyArrowPatch(
+            p1, p2, arrowstyle=style, mutation_scale=1.0, shrinkA=0, shrinkB=0,
+            color=stroke, linewidth=width, linestyle=linestyle, **common,
+        )
+        patch.set_gid(gid)
+        return [patch]
+    shaft = Line2D(
+        [p1[0], p2[0]], [p1[1], p2[1]], color=stroke, linewidth=width, linestyle=linestyle,
+        **common,
+    )
+    shaft.set_gid(gid)
+    heads = FancyArrowPatch(
+        p1, p2, arrowstyle=style, mutation_scale=1.0, shrinkA=0, shrinkB=0,
+        facecolor=stroke, edgecolor="none", linewidth=0, **common,
+    )
+    return [shaft, heads]
