@@ -120,22 +120,23 @@ def test_the_colour_of_a_plot_without_symbols_is_its_line_colour() -> None:
     assert out["color"] == "#515151" and out["markerEdge"] == "#EF0000"
 
 
-def test_the_increment_colour_of_a_plain_line_reads_the_line_field() -> None:
-    """The auto line colour (placeholder 0x81010151) of a size-0 line + symbol plot resolves by
-    its group role, as a line's does; the symbol field (palette 0 = black) is not what it draws."""
+def test_the_first_list_colour_of_a_plain_line_reads_the_line_field() -> None:
+    """The line colour of a size-0 line + symbol plot is the plain grey ``0x01515151`` the file
+    stores (never a placeholder: three equal bytes are one packed token, F-580); the symbol field
+    (palette 0 = black) is not what it draws."""
     rec = record(
         style=LINE_SYMBOL,
         kind=1,
         size500=0,
         symbol_color=0,
-        line_color=0x81010151,
+        line_color=0x01515151,
         role=0x09,
         term=0x1E,
     )
     curves: list[dict[str, str | float]] = [dict(style_fields(rec))]
-    assert "color" not in curves[0]
-    apply_increment_colors(curves, [rec])
     assert curves[0]["color"] == SYSTEM_COLOR_LIST[0] == "#515151"
+    apply_increment_colors(curves, [rec])
+    assert curves[0]["color"] == "#515151"  # a plot in no group is read as stored
 
 
 def test_a_scatter_with_shape_none_is_left_alone() -> None:

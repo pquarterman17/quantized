@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from origin_packing import pack_record
 from quantized.io.origin_project.container import OriginProjectError
 from quantized.io.origin_project.templates import (
     _series_style,
@@ -171,20 +172,16 @@ def _chunks_to_519(*chunks: bytes, reached: int) -> bytes:
 
 
 def _curve_token_otpu() -> bytes:
-    """A unified id-token (``01 01 01 80 03 <id-chunk>``) whose sparse stream
-    completes a 519-byte style record: kind=circle(2), style byte 0xC9
-    (scatter), symbol color -> "#F14040"."""
-    record = _chunks_to_519(
-        bytes([0x80, 0x03, 0x07, 0x00, 0x21]),  # skip 3 -> id u16 @4 + byte @6
-        bytes([0x8D, 0x01, 0x02]),  # skip 16 -> kind=2 (circle) @23
-        bytes([0xB1, 0x01, 0xC9]),  # skip 52 -> style byte c9 @76
-        bytes([0xBF, 0x00, 0xBF, 0x00, 0xBF, 0x00]),  # 3 chained 66-zero skips -> @275
-        bytes([0x98, 0x01, 0xF7]),  # skip 27 -> sentinel lead f7 @302
-        bytes([0xC0, 0xFF]),  # RLE: 3x ff @303-305 (completes 0xFFFFFFF7)
-        bytes([0x05, 0xF1, 0x40, 0x40, 0x01, 0xFF]),  # bare literal: color+term @306-310
-        reached=311,
-    )
-    return b"\x01\x01\x01" + record
+    """A curve token (the packed object of a 519-byte record, ``origin_packing``): kind=circle(2),
+    style byte 0xC9 (scatter), symbol sentinel fill and symbol colour -> "#F14040"."""
+    rec = bytearray(519)
+    rec[0] = 1
+    rec[4:7] = (7).to_bytes(2, "little") + bytes([0x21])
+    rec[23], rec[76] = 2, 0xC9
+    rec[302:306] = bytes([0xF7, 0xFF, 0xFF, 0xFF])
+    rec[306:311] = bytes([0xF1, 0x40, 0x40, 0x01, 0xFF])
+    rec[380:510] = bytes((i * 7) % 251 + 1 for i in range(130))
+    return pack_record(bytes(rec))[0]
 
 
 def _synthetic_otpu(*parts: bytes) -> bytes:

@@ -24,14 +24,15 @@ from pathlib import Path
 import pytest
 
 from origin_corpus import origin_corpus_dir
+from origin_packing import pack_record
 from quantized.io.origin_project.curve_style_color import (
     ORIGIN_PALETTE,
     SYSTEM_COLOR_LIST,
     apply_increment_colors,
     ocolor_to_rgb,
-    opju_style_record,
     style_fields,
 )
+from quantized.io.origin_project.opju_style_record import opju_style_record
 
 _TD = origin_corpus_dir()
 _GT = _TD / "specimens" / "ground_truth"
@@ -159,7 +160,7 @@ def test_style_fields_fail_closed_gates() -> None:
     # auto symbol AND auto / placeholder line on disk: no color key, never a
     # guessed default (an explicit line colour is read through, see
     # test_auto_symbol_colour_follows_an_explicit_line_colour)
-    for line in (0xFFFFFFF7, 0x81010151):
+    for line in (0xFFFFFFF7, 0x81FF0000):  # auto, and a colour type that is neither palette nor RGB
         assert "color" not in style_fields(_record(kind=2, style=0xC9, line_color=line))
     # byte 310 not 0xff AND an explicit (non-sentinel) fill colour at 302:
     # the bubble-specimen shape, whose visible colour is the fill -> no color
@@ -227,10 +228,10 @@ def test_style_fields_515_byte_variant_reads_the_same_offsets() -> None:
 
 # ── synthetic: auto/increment colour resolution (§13.2 #2) ────────────────────
 
-_PLACEHOLDER = 0x81010151  # the exact increment-placeholder u32 (pixel-verified)
+_FIRST = 0x01515151  # the list's first colour, stored in every head and old-form member
 
 
-def _inc_record(role: int, line_color: int = _PLACEHOLDER) -> bytes:
+def _inc_record(role: int, line_color: int = _FIRST) -> bytes:
     buf = bytearray(_record(kind=0, style=0xC8, line_color=line_color))
     buf[6] = role
     return bytes(buf)
@@ -243,7 +244,7 @@ def _curves_for(records: list[bytes]) -> list[dict[str, str | float]]:
 
 
 def test_increment_group_walks_the_system_color_list() -> None:
-    """head (0x29) + members (0x19) with the 0x81010151 placeholder take
+    """head (0x29) + members (0x19) that store the list's first colour take
     SYSTEM_COLOR_LIST[0..k] in plot order (render-pixel oracle:
     style_group/style_group12 specimens)."""
     recs = [_inc_record(0x29)] + [_inc_record(0x19) for _ in range(3)]
@@ -251,14 +252,13 @@ def test_increment_group_walks_the_system_color_list() -> None:
     assert colors == list(SYSTEM_COLOR_LIST[:4])
 
 
-def test_increment_standalone_takes_first_list_color_and_groups_reset() -> None:
-    """An ungrouped placeholder (role 0x09) always renders the FIRST list
-    colour (style_ungrouped specimen: all 8 curves #515151); a standalone
-    plot also ends any open group, and a following head restarts at 0."""
+def test_increment_standalone_reads_as_stored_and_groups_reset() -> None:
+    """A plot in no group stores #515151 and is drawn in it (style_ungrouped specimen: all 8
+    curves); it also ends any open group, and a following head restarts at 0."""
     recs = [
         _inc_record(0x29),
         _inc_record(0x19),  # group: [0], [1]
-        _inc_record(0x09),  # standalone: [0]
+        _inc_record(0x09),  # standalone: as stored
         _inc_record(0x29),
         _inc_record(0x19),  # new group: [0], [1]
     ]
@@ -273,16 +273,16 @@ def test_increment_standalone_takes_first_list_color_and_groups_reset() -> None:
 
 
 def test_increment_fail_closed_cases() -> None:
-    """Never guessed: an explicit colour is untouched, a non-placeholder
-    0x81-typed value stays unresolved, an unrecognized role byte abstains,
-    a member without a preceding head abstains, and members past the
-    12-entry verified list stay unresolved (no wrap-guess)."""
+    """Never guessed: an explicit colour is untouched, a colour of a type that is neither
+    palette nor RGB stays unresolved, a member without a preceding head abstains, a member of the
+    newer form (0x10) reads as stored, and members past the 12-entry verified list stay
+    unresolved (no wrap-guess)."""
     explicit = _inc_record(0x29, line_color=14)  # palette orange, in a group
     assert _curves_for([explicit])[0]["color"] == "#FF8000"
-    foreign = _inc_record(0x29, line_color=0x81FF0000)  # unknown 0x81 payload
+    foreign = _inc_record(0x29, line_color=0x81FF0000)  # unknown colour type
     assert "color" not in _curves_for([foreign])[0]
-    unknown_role = _inc_record(0x42)
-    assert "color" not in _curves_for([unknown_role])[0]
+    newer = _curves_for([_inc_record(0x20), _inc_record(0x10), _inc_record(0x10)])
+    assert [c["color"] for c in newer] == ["#515151"] * 3
     orphan_member = _inc_record(0x19)  # member with no head
     assert "color" not in _curves_for([orphan_member])[0]
     big_group = [_inc_record(0x29)] + [_inc_record(0x19) for _ in range(13)]
@@ -291,57 +291,88 @@ def test_increment_fail_closed_cases() -> None:
     assert colors[12] is None and colors[13] is None
 
 
-# ── synthetic: the CPYUA sparse-stream reconstructor ──────────────────────────
+# ── synthetic: a packed grey is a colour of a line, a scatter or a line + symbol plot (F-580) ──
 
 
-def _chunks_to_519(*chunks: bytes, reached: int) -> bytes:
-    """Append chained zero-length skip chunks so the stream completes the
-    519-byte record exactly, as every validated real stream does."""
-    stream = b"".join(chunks)
-    pad = 519 - reached
-    tail = b""
-    while pad > 0:
-        step = min(pad, 0x3F + 3)
-        if step < 3:  # a skip chunk can't encode <3; fold into the previous one
-            raise AssertionError("fixture reached-position must leave >=3 to pad")
-        tail += bytes([0x80 + step - 3, 0x00])
-        pad -= step
-    return stream + tail
+@pytest.mark.parametrize("style", [0xC8, 0xC9, 0xCA])
+def test_a_packed_grey_is_read_as_the_grey_it_is_on_a_judged_plot_kind(style: int) -> None:
+    """``0x01BDBDBD`` was ``0x810101BD`` to the old chunk grammar (three equal bytes are one
+    packed token) and read as no colour: line, scatter and line + symbol plots are judged against
+    Origin's read-back (``curve_style_compare``: colour 0 different) and read it."""
+    rec = _record(kind=2 if style != 0xC8 else 0, style=style, line_color=0x01BDBDBD)
+    rec = bytearray(rec)
+    struct.pack_into("<I", rec, 306, 0x01BDBDBD)
+    assert style_fields(bytes(rec))["color"] == "#BDBDBD"
 
 
-def test_opju_style_record_reconstructs_the_opj_layout() -> None:
-    """A sparse stream exercising all three chunk kinds (tagged skip+literal,
-    c0-c3 RLE, bare literal continuation) reconstructs the fixed record: id
-    at 4, kind at 23, style byte at 76, sentinel+color+terminator at 302-310."""
-    stream = _chunks_to_519(
-        bytes([0x80, 0x03, 0x07, 0x00, 0x21]),  # skip 3 -> id u16 @4 + byte @6
-        bytes([0x8D, 0x01, 0x02]),  # skip 16 -> kind=2 (circle) @23
-        bytes([0xB1, 0x01, 0xC9]),  # skip 52 -> style byte c9 @76
-        bytes([0xBF, 0x00, 0xBF, 0x00, 0xBF, 0x00]),  # 3 chained 66-zero skips -> @275
-        bytes([0x98, 0x01, 0xF7]),  # skip 27 -> sentinel lead f7 @302
-        bytes([0xC0, 0xFF]),  # RLE: 3x ff @303-305 (completes 0xFFFFFFF7)
-        bytes([0x05, 0xF1, 0x40, 0x40, 0x01, 0xFF]),  # bare literal: color+term @306-310
-        reached=311,
-    )
-    rec = opju_style_record(stream, 0)
-    assert rec is not None
-    assert struct.unpack_from("<H", rec, 4)[0] == 7
-    assert struct.unpack_from("<I", rec, 302)[0] == 0xFFFFFFF7
-    assert style_fields(rec) == {
-        "style": "scatter", "symbol": "circle", "color": "#F14040", "markerFill": "solid",
+def test_a_grey_of_a_column_plot_is_not_a_colour_but_the_list_first_one_stays() -> None:
+    """A column's colour is its fill, not the line field: no plot of that kind ever had a packed
+    grey read, so none is claimed now (``LSA_fig6`` Graph1: orange bars in Origin, ``#515151`` in
+    the line field). The list's first colour read by the old placeholder rule stays."""
+    grey = _record(kind=0, style=0xCB, line_color=0x01BDBDBD)
+    assert "color" not in style_fields(grey)
+    first = _record(kind=0, style=0xCB, line_color=0x01515151)
+    assert style_fields(first)["color"] == "#515151"
+    rec = bytearray(_record(kind=1, style=0xCB, line_color=0x01515151))
+    assert "color" not in style_fields(bytes(rec))  # its automatic symbols are not its colour
+
+
+# ── synthetic: the packed curve object ────────────────────────────────────────
+
+
+def _stored(**fields: int) -> bytes:
+    """A 519-byte record as Origin stores it: it opens ``01`` and the id chunk sits at 4."""
+    buf = bytearray(519)
+    buf[0] = 1
+    struct.pack_into("<H", buf, 4, 7)
+    buf[6] = 0x21
+    buf[23], buf[76] = 2, 0xC9
+    struct.pack_into("<I", buf, 302, 0xFFFFFFF7)
+    struct.pack_into("<I", buf, 306, 0x01DF6F1A)
+    buf[310] = 0xFF
+    for name, value in fields.items():
+        buf[int(name[1:])] = value
+    return bytes(buf)
+
+
+def test_opju_style_record_expands_the_packed_object_exactly() -> None:
+    """The record is the object ``80 <clen> <tokens>`` expanded by the file's own packing, so
+    what was written comes back byte for byte: id at 4, kind at 23, style byte at 76,
+    sentinel + colour + terminator at 302-310."""
+    rec = _stored()
+    b, tp = pack_record(rec, prefix=b"\x00\x0a")
+    got = opju_style_record(b, tp)
+    assert got == rec
+    assert struct.unpack_from("<H", got, 4)[0] == 7
+    assert style_fields(got) == {
+        "style": "scatter", "symbol": "circle", "color": "#1A6FDF", "markerFill": "solid",
     }  # fmt: skip
 
 
-def test_opju_style_record_incomplete_stream_is_none() -> None:
-    """A stream that ends (0x00 / unknown escape / truncation) before the
-    record completes must NOT decode -- a partial reconstruction would
-    misread unreached zeros as palette black."""
-    good = _chunks_to_519(bytes([0x80, 0x03, 0x07, 0x00, 0x21]), reached=7)
-    assert opju_style_record(good, 0) is not None
-    assert opju_style_record(good[:-1], 0) is None  # truncated final chunk
-    assert opju_style_record(good[:20], 0) is None  # stream stops mid-record
-    bad = bytes([0x80, 0x03, 0x07, 0x00, 0x21, 0x00])  # explicit terminator byte
-    assert opju_style_record(bad, 0) is None
+def test_three_equal_bytes_are_one_token_so_a_grey_reads_as_a_grey() -> None:
+    """``51 51 51`` packs to ``c0 51`` and a chunk grammar lost the stream after it: the line
+    colour field ``0x01515151`` read as ``0x81010151`` (F-580). The packing reads it right."""
+    rec = bytearray(_stored())
+    rec[23], rec[76] = 0, 0xC8
+    struct.pack_into("<I", rec, 362, 0x01515151)
+    b, tp = pack_record(bytes(rec))
+    assert bytes([0xC0, 0x51]) in b
+    got = opju_style_record(b, tp)
+    assert got is not None and struct.unpack_from("<I", got, 362)[0] == 0x01515151
+    assert style_fields(got)["color"] == "#515151"
+
+
+def test_opju_style_record_that_does_not_expand_to_a_record_is_none() -> None:
+    """A stream that is not consumed exactly, or does not expand to 519 or 515 bytes, is no
+    record at all: a partial reconstruction would misread unreached zeros as palette black."""
+    b, tp = pack_record(_stored())
+    assert opju_style_record(b, tp) is not None
+    assert opju_style_record(b[:-1], tp) is None  # the last token is cut
+    assert opju_style_record(b + b"\x00", tp - 1) is None  # no object frames this position
+    short, stp = pack_record(_stored()[:-8])
+    assert opju_style_record(short, stp) is None  # 511 bytes
+    long_, ltp = pack_record(_stored() + bytes(8))
+    assert opju_style_record(long_, ltp) is None  # 527 bytes
 
 
 # ── realdata: the captured curve_style.json oracle ────────────────────────────

@@ -18,11 +18,11 @@ from typing import Any
 import pytest
 
 from opju_fixture import block, header
+from origin_packing import TOKEN_TAG_POS, curve_token
 from quantized.io.origin_project.fidelity import assess_origin_figures
 from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.opju_curve_token_x import (
     HIDDEN_IN_ORIGIN,
-    X_FIELD,
     token_hidden,
     token_x,
     token_x_id,
@@ -80,33 +80,31 @@ def test_embedded_header_does_not_steal_the_host_books_columns() -> None:
 # ── item 70: the token's own X ─────────────────────────────────────────────────
 
 
-def _token(y: int, x: int | None, flag: int = 0xBA) -> bytes:
-    """A sparse curve record: the ``80 03 <y> 09`` id chunk (offsets 4-6), then
-    a zero skip to offset 35 and ``<x u16> 21 61`` (offsets 35-38)."""
-    out = bytes([flag, 1, 1, 1, 0x80, 0x03]) + y.to_bytes(2, "little") + b"\x09"
-    if x is not None:
-        out += bytes([0x80 + (X_FIELD - 7 - 3), 0x04]) + x.to_bytes(2, "little") + b"\x21\x61"
-    return out + b"\x00"
+def _token(y: int, x: int | None) -> bytes:
+    """A curve token: the packed object of a 519-byte record with the Y id chunk (offsets 4-6) and,
+    for an ``x``, the X column id and its ``21 61`` pair at offsets 35-38 (``origin_packing``)."""
+    return curve_token(y, x)
 
 
 def test_token_x_id_reads_offset_35_and_requires_the_marker() -> None:
     tok = _token(3, 0x0943)
-    assert token_x_id(tok, 4) == 0x0943
-    assert token_x_id(_token(3, 0), 4) == 0  # no X column (row numbers)
-    assert token_x_id(_token(3, None), 4) is None  # record ends early
-    assert token_x_id(tok.replace(b"\x21\x61", b"\x21\x21"), 4) == 0x0943  # EIS form
+    assert token_x_id(tok, TOKEN_TAG_POS) == 0x0943
+    assert token_x_id(_token(3, 0), TOKEN_TAG_POS) == 0  # no X column (row numbers)
+    assert token_x_id(_token(3, None), TOKEN_TAG_POS) is None  # record ends early
+    assert token_x_id(tok.replace(b"\x21\x61", b"\x21\x21"), TOKEN_TAG_POS) == 0x0943  # EIS form
     bad = tok.replace(b"\x21\x61", b"\x30\x61")
-    assert token_x_id(bad, 4) is None  # Y-error pair: not decoded
+    assert token_x_id(bad, TOKEN_TAG_POS) is None  # Y-error pair: not decoded
 
 
 def test_token_x_outcomes() -> None:
     ids = {1: ("B1", "A"), 2: ("B1", "B"), 3: ("B1", "C"), 9: ("B2", "A")}
-    assert token_x(_token(3, 2), 4, "B1", 1, ids) == (2, "")
-    assert token_x(_token(3, 1), 4, "B1", 1, ids) == (1, "")
-    assert token_x(_token(3, None), 4, "B1", 1, ids) == (1, "")  # undecodable: unchanged
-    assert token_x(_token(3, 0), 4, "B1", 1, ids)[1] == "x_not_a_column"
-    assert token_x(_token(3, 44), 4, "B1", 1, ids)[1] == "x_column_unknown"
-    assert token_x(_token(3, 9), 4, "B1", 1, ids)[1] == "x_other_book"
+    assert token_x(_token(3, 2), TOKEN_TAG_POS, "B1", 1, ids) == (2, "")
+    assert token_x(_token(3, 1), TOKEN_TAG_POS, "B1", 1, ids) == (1, "")
+    got = token_x(_token(3, None), TOKEN_TAG_POS, "B1", 1, ids)
+    assert got == (1, "")  # undecodable: unchanged
+    assert token_x(_token(3, 0), TOKEN_TAG_POS, "B1", 1, ids)[1] == "x_not_a_column"
+    assert token_x(_token(3, 44), TOKEN_TAG_POS, "B1", 1, ids)[1] == "x_column_unknown"
+    assert token_x(_token(3, 9), TOKEN_TAG_POS, "B1", 1, ids)[1] == "x_other_book"
 
 
 def _blob(*tokens: bytes) -> bytes:
@@ -206,17 +204,17 @@ def _hide(tok: bytes, pair: bytes = b"\x21\x21") -> bytes:
 
 def test_token_hidden_reads_offset_38() -> None:
     tok = _token(3, 2)
-    assert not token_hidden(tok, 4)  # 21 61: shown
-    assert token_hidden(_hide(tok), 4)  # 21 21: hidden
-    assert token_hidden(_hide(tok, b"\x30\x21"), 4)  # a hidden Y-error plot
-    assert token_x_id(_hide(tok), 4) == 2  # the X still decodes
+    assert not token_hidden(tok, TOKEN_TAG_POS)  # 21 61: shown
+    assert token_hidden(_hide(tok), TOKEN_TAG_POS)  # 21 21: hidden
+    assert token_hidden(_hide(tok, b"\x30\x21"), TOKEN_TAG_POS)  # a hidden Y-error plot
+    assert token_x_id(_hide(tok), TOKEN_TAG_POS) == 2  # the X still decodes
     # fail closed: no X field, or any other byte, is not "hidden"
-    assert not token_hidden(_token(3, None), 4)
-    assert not token_hidden(_hide(tok, b"\x21\x60"), 4)
-    assert not token_hidden(_hide(tok, b"\x21\x01"), 4)
+    assert not token_hidden(_token(3, None), TOKEN_TAG_POS)
+    assert not token_hidden(_hide(tok, b"\x21\x60"), TOKEN_TAG_POS)
+    assert not token_hidden(_hide(tok, b"\x21\x01"), TOKEN_TAG_POS)
     # offset 38 = 21 without its corpus partner byte at 37 is not "hidden"
-    assert not token_hidden(_hide(tok, b"\x00\x21"), 4)
-    assert not token_hidden(_hide(tok, b"\x61\x21"), 4)
+    assert not token_hidden(_hide(tok, b"\x00\x21"), TOKEN_TAG_POS)
+    assert not token_hidden(_hide(tok, b"\x61\x21"), TOKEN_TAG_POS)
 
 
 def _omitted_all(fig: dict[str, Any]) -> list[tuple[str, str, str, str]]:

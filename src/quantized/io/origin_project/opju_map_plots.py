@@ -48,12 +48,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from quantized.io.origin_project.curve_style_color import opju_style_record
 from quantized.io.origin_project.opju_column_fixed import record_prefix
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, column_id_records, token_id
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_map_scale import decode_map_scale
 from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
+from quantized.io.origin_project.opju_style_record import opju_style_record
 
 __all__ = [
     "MAP_NOT_DECODED",

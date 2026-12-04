@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from origin_packing import pack_record
 from quantized.io.origin_project import opju_ridgeline_style as rs
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style, legend_flag
 from test_io_origin_opju_stat_plots import _figures
@@ -207,33 +208,37 @@ def test_a_page_that_lost_a_ridge_reads_no_colours(monkeypatch: pytest.MonkeyPat
     assert "colors" not in out["ridge"]
 
 
-def _stream(plot_type: int, tail: bytes) -> bytes:
-    """A sparse curve stream whose plot type lands on record offset 76, then ``tail``."""
-    first = bytes([0xBF, 1, 0xAA])  # skip 66 zeros from offset 1, one literal: offset 68
-    second = bytes([0x85, 1, plot_type])  # skip 8 zeros: the literal sits at offset 76
-    return first + second + tail
+def _stream(plot_type: int, length: int = 560) -> tuple[bytes, int]:
+    """A packed curve object whose record is ``length`` bytes (a current one is 519: another
+    length is the ridgeline's inline GUID tail) and whose plot type lands on offset 76;
+    ``(file bytes, tag_pos)``."""
+    rec = bytearray(length)
+    rec[0], rec[76] = 1, plot_type
+    rec[200:230] = bytes(range(1, 31))  # a record holds style fields, never a bare run of zeros
+    return pack_record(bytes(rec), prefix=b"\x00")
 
 
-def test_plot_type_prefix_reads_an_unwalkable_tail() -> None:
-    from quantized.io.origin_project.curve_style_color import opju_style_record
+def test_plot_type_prefix_reads_a_record_of_another_length() -> None:
     from quantized.io.origin_project.opju_plot_kinds import rowless_kind
     from quantized.io.origin_project.opju_style_prefix import plot_type_prefix
+    from quantized.io.origin_project.opju_style_record import opju_style_record
 
-    b = _stream(121, b"\x00\x00")  # a 00 where a chunk tag belongs
-    assert opju_style_record(b, 0) is None  # the full walk refuses it
-    rec = plot_type_prefix(b, 0)
+    b, tp = _stream(121)
+    assert opju_style_record(b, tp) is None  # the record reader refuses a 560-byte record
+    rec = plot_type_prefix(b, tp)
     assert rec is not None and rec[76] == 121
-    assert rowless_kind("x_not_a_column", None, b, 0) == "ridgeline"
-    assert rowless_kind("", None, b, 0) is None  # only a record with no X column
-    assert plot_type_prefix(b"\x00\x00", 0) is None  # a stream broken before the type reads nothing
+    assert rowless_kind("x_not_a_column", None, b, tp) == "ridgeline"
+    assert rowless_kind("", None, b, tp) is None  # only a record with no X column
+    assert plot_type_prefix(b"\x00\x00", 0) is None  # no object frames it: nothing read
     # 206 gives the row-less kind; its box / violin / strip is the page template's next
     # (opju_stat_plots fails closed to box_kind_not_decoded when the template names none)
-    assert rowless_kind("x_not_a_column", None, _stream(206, b"\x00\x00"), 0) == "box"
+    b206, tp206 = _stream(206)
+    assert rowless_kind("x_not_a_column", None, b206, tp206) == "box"
     # NEG: 219 is shared by a histogram and a marginal strip and no evidence covers a
     # prefix-read 219, so its prefix gives nothing
-    unwalkable_219 = _stream(219, b"\x00\x00")
-    assert plot_type_prefix(unwalkable_219, 0) is not None
-    assert rowless_kind("x_not_a_column", None, unwalkable_219, 0) is None
+    b219, tp219 = _stream(219)
+    assert plot_type_prefix(b219, tp219) is not None
+    assert rowless_kind("x_not_a_column", None, b219, tp219) is None
 
 
 @pytest.mark.realdata
