@@ -1,10 +1,8 @@
 """What the plotted X column holds, as a figure request carries it.
 
 The worksheet's column format (a date, a time of day) lives in the frontend's ``columnProps``,
-which the
-server never sees: a request that draws a date axis carries the kind and pattern of its X column
-here.
-Without it the importers' flags decide (``calc.axis_dates.x_time_kind``).
+which the server never sees: a request that draws a date axis carries the kind and pattern of
+its X column here. Without it the importers' flags decide (``calc.axis_dates.x_time_kind``).
 """
 
 from __future__ import annotations
@@ -21,8 +19,8 @@ __all__ = ["XTime", "XTimeFields", "resolve_x_axis"]
 
 class XTime(BaseModel):
     """``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the
-    column's display
-    pattern (a closed list in ``lib/columnTime.ts``): the axis draws its own date ticks."""
+    column's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own
+    date ticks."""
 
     kind: Literal["date", "time"]
     pattern: str = ""

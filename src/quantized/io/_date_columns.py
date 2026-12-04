@@ -6,10 +6,8 @@ label). A column here is read by the same strict rule and the same parser as the
 written into the numeric matrix so it joins the data channels like any other number column, and
 recorded as ``metadata["time_columns"][label] = "datetime"`` (the key the frontend's one column
 reader, ``lib/columnKind.ts``, reads, as it does a clock column). Nothing is guessed: a column
-that is
-not mostly dates stays as it was, and a slash date is read month first, as for the X column (the
-note
-says so).
+that is not mostly dates stays as it was, and a slash date is read month first, as for the X
+column (the note says so).
 
 Pure ``io`` layer: no fastapi/pydantic.
 """
