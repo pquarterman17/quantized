@@ -29,7 +29,7 @@ describe("header-row editor", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Long name, A" }), { target: { value: "Signal" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Units, A" }), { target: { value: "mV" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Comments, A" }), { target: { value: "probe 1" } });
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Comments, A" }), { key: "Enter", ctrlKey: true }); // Enter alone is a new line there
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Comments, A" }), { key: "Enter" }); // Enter applies, as in every other field
     const ds = useApp.getState().datasets[0];
     expect(ds.data.labels[0]).toBe("Signal");
     expect(ds.data.units[0]).toBe("mV");
@@ -45,9 +45,7 @@ describe("header-row editor", () => {
     const box = screen.getByRole("textbox", { name: "Comments, A" });
     expect(box.tagName).toBe("TEXTAREA");
     fireEvent.change(box, { target: { value: "probe 1\nmoved up by 2 mm\nsee log" } });
-    fireEvent.keyDown(box, { key: "Enter" }); // a plain Enter does not apply
-    expect(screen.getByRole("dialog", { name: "Edit header of A" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    fireEvent.keyDown(box, { key: "Enter" }); // a plain Enter applies
     expect(useApp.getState().datasets[0].columnProps).toEqual({ 0: { comment: "probe 1\nmoved up by 2 mm\nsee log" } });
     const cell = screen.getByText(/^probe 1/);
     expect(cell.textContent).toBe("probe 1 …");
@@ -55,6 +53,23 @@ describe("header-row editor", () => {
     // Reopened, the field holds all three lines.
     fireEvent.doubleClick(document.querySelector("[role=columnheader][data-col='0']")!);
     expect((screen.getByRole("textbox", { name: "Comments, A" }) as HTMLTextAreaElement).value).toBe("probe 1\nmoved up by 2 mm\nsee log");
+  });
+
+  it("Ctrl+Enter and Alt+Enter add a line at the caret and do not apply; the field says so and is two lines high", () => {
+    render(<WorksheetPane datasetId="w" />);
+    fireEvent.doubleClick(document.querySelector("[role=columnheader][data-col='0']")!);
+    const box = screen.getByRole("textbox", { name: "Comments, A" }) as HTMLTextAreaElement;
+    expect(box.rows).toBe(2);
+    expect(box.title).toMatch(/Shift\+Enter, Ctrl\+Enter or Alt\+Enter adds a line/);
+    fireEvent.change(box, { target: { value: "ab" } });
+    box.setSelectionRange(1, 1);
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    expect(box.value).toBe("a\nb");
+    box.setSelectionRange(2, 2); // the caret lands after the break (the editor restores it on the next frame)
+    fireEvent.keyDown(box, { key: "Enter", altKey: true });
+    expect(box.value).toBe("a\n\nb");
+    expect(screen.getByRole("dialog", { name: "Edit header of A" })).toBeInTheDocument();
+    expect(useApp.getState().history).toHaveLength(0);
   });
 
   it("an imported multi-line comment shows its first line and keeps the rest", () => {

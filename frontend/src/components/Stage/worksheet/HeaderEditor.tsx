@@ -118,7 +118,8 @@ export default function HeaderEditor({
     </label>
   );
 
-  // Comments are multi-line (Origin's cell is): Enter is a new line there, Ctrl/Cmd+Enter applies.
+  // Comments are multi-line (Origin's cell is) but Enter keeps its meaning everywhere in this editor: it applies.
+  // Shift+Enter, Ctrl+Enter and Alt+Enter (Cmd+Enter on a Mac) add a line.
   const comments = (
     <label style={{ display: "grid", gridTemplateColumns: "84px 1fr", alignItems: "start", gap: 6 }}>
       <span title="Comments">Comments</span>
@@ -127,14 +128,21 @@ export default function HeaderEditor({
         aria-label={`Comments, ${name}`}
         rows={2}
         value={note}
+        title="Enter applies. Shift+Enter, Ctrl+Enter or Alt+Enter adds a line."
+        placeholder="Enter applies; Shift+Enter adds a line"
         onChange={(e) => setNote(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            apply();
-          }
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return apply();
+          // Shift+Enter is a line break natively; the other chords are not, so insert it at the caret.
+          const t = e.currentTarget;
+          const next = `${note.slice(0, t.selectionStart)}${String.fromCharCode(10)}${note.slice(t.selectionEnd)}`;
+          setNote(next);
+          const caret = t.selectionStart + 1;
+          requestAnimationFrame(() => t.setSelectionRange(caret, caret));
         }}
-        style={{ resize: "vertical" }}
+        style={{ resize: "vertical", minHeight: "3.4em", lineHeight: 1.4 }}
       />
     </label>
   );
