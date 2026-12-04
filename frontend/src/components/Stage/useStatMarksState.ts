@@ -12,8 +12,9 @@
 // (qq/histogram); the hook still holds a slot for them in `localMarks` so a
 // mode switch never drops what was already set for one.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import { type BoxRule, cleanBoxRule } from "../../lib/boxRule";
 import type { StatMarksByMode, StatMarksMode } from "../../lib/plotviewSanitize";
 import type { StatMarks } from "../../lib/statMarks";
 import type { StatMode } from "../../lib/statstage";
@@ -22,16 +23,20 @@ import type { UseStatStageParams } from "./useStatStageTypes";
 export function useStatMarksState(
   mode: StatMode,
   params: Pick<UseStatStageParams, "marks" | "onMarksChange">,
-): { marksMode: StatMarksMode | null; marks: StatMarks | null; patchMarks: (patch: StatMarks, label?: string) => void } {
+): { marksMode: StatMarksMode | null; marks: StatMarks | null; patchMarks: (patch: StatMarks, label?: string) => void; boxRule: BoxRule | undefined } {
   const marksMode: StatMarksMode | null =
     mode === "box" || mode === "violin" || mode === "strip" || mode === "bar" ? mode : null;
   const [localMarks, setLocalMarks] = useState<StatMarksByMode>({});
   const marksByMode = params.marks ?? localMarks;
   const marks = marksMode ? marksByMode[marksMode] ?? null : null;
+  // The box's quartile / whisker rule changes numbers (the other marks do not), so it is part of what the stage computes: keyed by
+  // content, a patch to any other mark never re-fetches the box stats.
+  const ruleKey = JSON.stringify(marks?.boxRule ?? null);
+  const boxRule = useMemo(() => cleanBoxRule(JSON.parse(ruleKey)), [ruleKey]);
   const patchMarks = (patch: StatMarks, label?: string) => {
     if (!marksMode) return;
     if (params.onMarksChange) params.onMarksChange(marksMode, patch, label);
     else setLocalMarks((m) => ({ ...m, [marksMode]: { ...m[marksMode], ...patch } }));
   };
-  return { marksMode, marks, patchMarks };
+  return { marksMode, marks, patchMarks, boxRule };
 }

@@ -9,6 +9,7 @@
 //    refuses the whole set: a binding with a hole proves nothing.
 //  - The X column as a box rides with the dataset and the plotted columns it stood between.
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
+import { cleanBoxRule, type BoxRule } from "./boxRule";
 import type { OriginFigure } from "./originFigureTypes";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
@@ -76,15 +77,36 @@ export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: stri
   return { ...(legendLabels && bind ? { legendLabels, legendBind: bind } : {}), ...(stars ? { stars } : {}), ...(x ? { xBox: x } : {}) };
 }
 
-/** A box page's own marks as the Stat Stage's existing options (F-604), only what the importer proved: Origin's outliers shown or hidden
- *  (`points` "outliers" / "none") and its mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none). A setting the
- *  stage has no option for (whisker rule, quantile rule, dots beside the box) is NOT seeded, and hidden outliers are seeded only under 1.5 x IQR whiskers: the page then lists it (`box_whisker_rule_differs`). */
+const PCT_PAIR: Record<number, [number, number]> = { 1: [10, 90], 2: [5, 95], 3: [1, 99] };
+
+/** Origin's whisker and quantile settings as the stage's box rule (F-620): `WhiskerRange` 6 coefficient x IQR, 7 min to max, 0 none,
+ *  1 / 2 / 3 the 10 / 90, 5 / 95, 1 / 99 percentiles, 4 / 5 mean +/- coefficient x SD / SE (the coefficient is read as the multiplier:
+ *  Origin reports no whisker ends, so that reading is judged by the picture, not by a number); `quantile` "default" is Origin's own rule
+ *  (EDF with averaging), an unread quantile stays the app's linear one. `undefined` when the rule is the app's default. */
+export function boxRuleSeed(box: OriginFigure["stat_box"]): BoxRule | undefined {
+  if (!box) return undefined;
+  const k = box.whisker_coeff;
+  const whisker: BoxRule =
+    box.whisker === 6 ? { whisker: "iqr", k }
+    : box.whisker === 7 ? { whisker: "range" }
+    : box.whisker === 0 ? { whisker: "none" }
+    : box.whisker === 4 ? { whisker: "sd", k }
+    : box.whisker === 5 ? { whisker: "se", k }
+    : box.whisker in PCT_PAIR ? { whisker: "pct", lo: PCT_PAIR[box.whisker][0], hi: PCT_PAIR[box.whisker][1] }
+    : {};
+  return cleanBoxRule({ ...whisker, ...(box.quantile === "default" ? { quantile: "avg" } : {}) });
+}
+
+/** A box page's own marks as the Stat Stage's options (F-604, F-620): Origin's outliers shown or hidden (`points` "outliers" / "none"), its
+ *  mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none), and its whisker and quantile rule (`boxRule`, see
+ *  `boxRuleSeed`). Dots beside the box are not seeded: the page then lists it (`box_whisker_rule_differs`). */
 export function boxMarksSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
   if (!box) return undefined;
+  const boxRule = boxRuleSeed(box);
   const marks = {
-    // none only where the app's 1.5 x IQR whiskers are Origin's: with another rule the extremes are not drawn, so keep the outliers
-    points: !box.outliers && box.whisker === 6 && box.whisker_coeff === 1.5 ? ("none" as const) : ("outliers" as const),
+    points: !box.outliers ? ("none" as const) : ("outliers" as const),
     ...(box.mean ? { summary: "mean" as const, errorBars: "none" as const } : {}),
+    ...(boxRule ? { boxRule } : {}),
   };
   return { box: marks };
 }

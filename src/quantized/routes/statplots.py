@@ -31,6 +31,7 @@ from quantized.calc.statplots_ridgeline import (
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._payload import to_jsonable
 from quantized.routes.export_statplots_dist2 import BinWidth
+from quantized.routes.export_statplots_marks import BoxRuleFields
 
 router = APIRouter(prefix="/api/statplots", tags=["statplots"])
 
@@ -43,13 +44,15 @@ class BoxRequest(BaseModel):
     groups: list[list[float]]
     labels: list[str] | None = None
     whis: float | str = 1.5
+    rule: BoxRuleFields | None = None  # quartile and whisker rule (calc.box_rule); None: default
 
 
 @router.post("/box")
 def box_route(req: BoxRequest) -> dict[str, Any]:
     """Box/whisker stats for one or more groups (matplotlib-compatible)."""
     try:
-        return _wrap(grouped_box_stats(req.groups, labels=req.labels, whis=req.whis))
+        rule = req.rule.rule() if req.rule else None
+        return _wrap(grouped_box_stats(req.groups, labels=req.labels, whis=req.whis, rule=rule))
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

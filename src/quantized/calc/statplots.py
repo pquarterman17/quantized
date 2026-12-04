@@ -26,6 +26,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc.box_rule import check_rule, percentile, whiskers
 from quantized.calc.statplots_qq import (
     band_edges,
     check_qq_options,
@@ -100,8 +101,12 @@ def box_stats(
     data: NDArray[np.float64] | list[float],
     *,
     whis: float | str = 1.5,
+    rule: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Box-and-whisker statistics matching ``matplotlib.cbook.boxplot_stats``.
+
+    ``rule`` (``calc.box_rule``) picks another quantile and whisker rule; without it the numbers
+    are exactly the default described here. A ``rule`` wins over ``whis``.
 
     Quartiles use linear interpolation (numpy default / matplotlib boxplot).
     ``whis`` is either the IQR multiplier for Tukey whiskers (default 1.5 —
@@ -112,9 +117,17 @@ def box_stats(
     v = _finite(data)
     if v.size == 0:
         raise ValueError("box_stats needs at least one finite value")
-    q1, med, q3 = (float(x) for x in np.percentile(v, [25, 50, 75]))
+    if rule is not None:
+        r = check_rule(rule)
+        q1, med, q3 = (percentile(v, p, r["quantile"]) for p in (25, 50, 75))
+    else:
+        r = None
+        q1, med, q3 = (float(x) for x in np.percentile(v, [25, 50, 75]))
     iqr = q3 - q1
-    if whis == "range":
+    if r is not None:
+        sd0 = float(v.std(ddof=1)) if v.size >= 2 else float("nan")
+        whislo, whishi = whiskers(v, q1, q3, float(v.mean()), sd0, r)
+    elif whis == "range":
         whislo, whishi = float(v.min()), float(v.max())
     else:
         k = float(whis)
@@ -123,6 +136,8 @@ def box_stats(
         whislo = float(below.min()) if below.size else q1
         whishi = float(above.max()) if above.size else q3
     fliers = v[(v < whislo) | (v > whishi)]
+    if r is not None and r["whisker"] in ("range", "none"):
+        fliers = v[:0]
     mean = float(v.mean())
     n = int(v.size)
     # Mean +/- 95% CI (JMP_GAP J5 #2): a t-based CI, mean +/- t(0.975, n-1)*sem
@@ -152,6 +167,7 @@ def box_stats(
         "n": n,
         "fliers": [float(x) for x in np.sort(fliers)],
         "whis": whis,
+        **({"rule": r} if r is not None else {}),
     }
 
 
@@ -189,13 +205,14 @@ def grouped_box_stats(
     *,
     labels: list[str] | None = None,
     whis: float | str = 1.5,
+    rule: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """``box_stats`` for each group; the payload a grouped box plot consumes."""
     if labels is not None and len(labels) != len(groups):
         raise ValueError("labels length must match the number of groups")
     boxes = []
     for i, g in enumerate(groups):
-        stats = box_stats(np.asarray(g, dtype=float), whis=whis)
+        stats = box_stats(np.asarray(g, dtype=float), whis=whis, rule=rule)
         stats["label"] = labels[i] if labels else f"group {i + 1}"
         boxes.append(stats)
     return {"boxes": boxes, "n_groups": len(boxes)}

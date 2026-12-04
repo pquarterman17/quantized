@@ -37,7 +37,6 @@ import { lazyRegion } from "../../lib/lazyRegion";
 import { DATASET_DND } from "../Library/dnd";
 import PlotStage, { type PlotStageProps } from "../Stage/PlotStage";
 import { MapWindow, WorksheetWindow } from "./DocumentWindow";
-import PlotWindowFrame from "./PlotWindowFrame";
 // E-c1 bundle pass: a fresh session has exactly one (focused) window, so the
 // unfocused-window renderer — which drags in the whole alt-modes cluster
 // (BackgroundAltModes -> useStatStage/StatStageCanvas/statRender) — loads on
@@ -50,6 +49,15 @@ const BackgroundPlotWindow = lazyRegion(() => import("./BackgroundPlotWindow"), 
 // DocumentWindow's Map/Worksheet content — UX-003 FIXED: each now has its own
 // error boundary and a retry that recreates the lazy() promise.
 const PanelPlotWindow = lazyRegion(() => import("./PanelPlotWindow"), "Window");
+
+// Bundle diet slice 38: the MDI chrome (title bar, resize edges, gesture hook,
+// title buttons) draws only when there are two or more windows, or the sole
+// one is restored down; the default first paint (one maximized window)
+// renders `PlotStage` alone, with none of it in the DOM. The frame loads the
+// moment the canvas mounts (the effect below), so a window made or restored a
+// moment later finds it in; a chunk that will not load shows the region's
+// own "failed to load" card with a Retry.
+const PlotWindowFrame = lazyRegion(() => import("./PlotWindowFrame"), "Window frame");
 
 // Bundle diet slice 5 (plans/BUNDLE_HEADROOM.md): the frozen-snapshot window
 // renderer, same class as the two seams above. `kind: "snapshot"` is reached
@@ -74,6 +82,11 @@ export default function WindowCanvas() {
   const pendingHydration = useWindowHydration((s) => s.pending);
 
   const hostRef = useRef<HTMLDivElement>(null);
+  // Warm the frame chunk now; a failure is reported by the region itself when
+  // a frame is first drawn, and each mount of it retries.
+  useEffect(() => {
+    PlotWindowFrame.preload().catch(() => undefined);
+  }, []);
   const boundsRef = useRef<{ width: number; height: number } | null>(null);
   const [bounds, setBounds] = useState<{ width: number; height: number } | undefined>(undefined);
   // Item 14: a Library dataset drag hovering the EMPTY canvas background
