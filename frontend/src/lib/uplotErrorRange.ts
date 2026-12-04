@@ -58,8 +58,19 @@ export function errorReach(
       if (rows.some((e) => e.length)) out.push({ series: i, on: axis === "x" ? "x" : s.axis ?? 0, rows });
     }
   });
-  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles)); // stacked totals
+  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles), ...barRoom(payload, styles)); // stacked totals, bar room
   return out.length ? out : null;
+}
+
+/** Half a slot of room before the first bar and after the last, on an automatic X range (wave 52): the slot is the smallest gap between
+ *  X values, as the bar's own width rule (`calc/figure_bar_kinds.bar_room` is the export's). Histograms size themselves. */
+function barRoom(payload: PlotPayload, styles: readonly (SeriesStyle | undefined)[]): BarEnds[] {
+  const xs = payload.data[0] as Col;
+  const sorted = xs.filter(ok).sort((a, b) => a - b);
+  let slot = Infinity;
+  for (let k = 1; k < sorted.length; k++) if (sorted[k] > sorted[k - 1]) slot = Math.min(slot, sorted[k] - sorted[k - 1]);
+  return payload.series.flatMap((_, i) => !Number.isFinite(slot) || !styles[i]?.bars || styles[i]?.hist ? []
+    : [{ series: i, on: "x" as const, rows: xs.map((x, r) => (ok(x) && ok(payload.data[i + 1]?.[r]) ? [x - slot / 2, x + slot / 2] : [])) }]);
 }
 
 /** Widen [min, max] by `e`'s ends over rows [r0, r1], skipping ends <= `floor`. */

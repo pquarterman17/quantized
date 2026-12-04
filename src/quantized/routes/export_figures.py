@@ -70,6 +70,7 @@ from quantized.routes.export_figures_labels import (
     apply_offset_disclosure_to_renames,
     derived_axis_label,
     legend_unit_on_axis,
+    percent_titles,
     series_legends,
     series_names,
     solo_axis_label,
@@ -361,8 +362,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     plot_series = apply_log_offsets(plot.series, req.log_offsets)  # P2.3 decade offsets
     # BUG-014 rename is verbatim (see series_legends/series_names' docs); the
     # offset disclosure (finding 6) is applied separately for that reason.
-    legends = series_legends(req.series_styles, len(plot_series))
-    offsets = req.log_offsets
+    legends, offsets = series_legends(req.series_styles, len(plot_series)), req.log_offsets
     titled = apply_offset_disclosure_to_renames(
         series_names(plot_series, legends), legends, offsets
     )
@@ -381,7 +381,8 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
         req.waterfall_offsets,
     )
     styles = resolve_style_channels(ds, req.y_keys, req.series_styles)
-    styles = mark_overlay_styles(styles, overlays)  # never in the autoscale (figure_overlay_scale)
+    styles = mark_overlay_styles(styles, overlays)  # no autoscale (figure_overlay_scale)
+    y_label, y2_label = percent_titles(req, styles, plot_series, y_label, y2_label)
     y2_mask = [s.axis == 1 for s in plot.series]
     spans = scale_error_spans(req.error_spans, req.log_offsets)  # finding 3
     x, series, styles, spans = apply_waterfall_x_offsets(  # Origin's X step: one x block per series

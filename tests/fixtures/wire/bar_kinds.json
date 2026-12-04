@@ -1,0 +1,32 @@
+{
+  "_doc": "Shared by tests/test_calc_figure_bar_kinds.py and frontend/src/lib/barKinds.test.ts: the 100 % share of a stack row, the place of a side-by-side bar in its slot, the baseline of a fill, the room of the first and last bar, and the title of a share axis.",
+  "title": "Share of total (%)",
+  "share": {
+    "columns": {"A": [2, 1, 0, 3], "B": [2, 1, 0, -1], "C": [4, 2, 0, 2]},
+    "expect": {
+      "A": [[0, 25], [0, 25], null, null],
+      "B": [[25, 50], [25, 50], null, null],
+      "C": [[50, 100], [50, 100], null, null]
+    },
+    "_note": "row 2 sums to zero, row 3 holds a negative value: neither has a share"
+  },
+  "side": [
+    {"count": 3, "gap": 0, "share": 0.6, "width": 0.2, "offsets": [-0.2, 0, 0.2]},
+    {"count": 2, "gap": 0.5, "share": 0.6, "width": 0.24, "offsets": [-0.18, 0.18]},
+    {"count": 2, "gap": 0, "share": 1, "width": 0.5, "offsets": [-0.25, 0.25]}
+  ],
+  "baseline": [
+    {"base": "axis", "log": false, "min": 3, "to": 3, "said": false},
+    {"base": 5, "log": false, "min": 3, "to": 5, "said": false},
+    {"base": 0, "log": false, "min": 3, "to": 0, "said": false},
+    {"base": -2, "log": false, "min": 3, "to": -2, "said": false},
+    {"base": -1, "log": true, "min": 3, "to": 3, "said": true},
+    {"base": 0, "log": true, "min": 3, "to": 3, "said": true},
+    {"base": 10, "log": true, "min": 3, "to": 10, "said": false}
+  ],
+  "room": [
+    {"xs": [1, 2, 4], "ends": [0.5, 4.5]},
+    {"xs": [0, 10, 20, 30], "ends": [-5, 35]},
+    {"xs": [0, 0.5, 3], "ends": [-0.25, 3.25]}
+  ]
+}

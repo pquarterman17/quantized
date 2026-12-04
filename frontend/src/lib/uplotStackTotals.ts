@@ -13,6 +13,7 @@
 import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { percentShare } from "./barKinds";
 import { seriesStrokeColor } from "./uplotDropLines";
 
 export const STACK_TOTAL_PT = 9;
@@ -51,6 +52,10 @@ function below(styles: readonly (SeriesStyle | undefined)[], u: uPlot, i: number
   return out;
 }
 
+/** Every stacked data column on the scale `key`. */
+const stackedKeys = (styles: readonly (SeriesStyle | undefined)[], u: uPlot, key: string): number[] =>
+  styles.flatMap((s, j) => (s?.stack && (u.series[j + 1]?.scale ?? "y") === key ? [j + 1] : []));
+
 export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] | undefined): uPlot.Plugin[] {
   if (!styles?.some((s) => s?.stack && s.stackTotal && s.bars !== "horizontal")) return [];
   return [{
@@ -61,7 +66,9 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
         const k = window.devicePixelRatio || 1;
         ctx.save();
         ctx.beginPath();
-        ctx.rect(left, top, width, height);
+        // A 100 % stack's totals stand above its top edge, outside the plot, as in the export: its clip opens upward.
+        const up = styles.some((o) => o?.stack && o.stackPercent) ? ((STACK_TOTAL_PT * 2 * 96) / 72) * k : 0;
+        ctx.rect(left, top - up, width, height + up);
         ctx.clip();
         ctx.textAlign = "center";
         ctx.font = `${((STACK_TOTAL_PT * 96) / 72) * k}px sans-serif`;
@@ -69,10 +76,15 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
           if (!st?.stack || !st.stackTotal || st.bars === "horizontal" || u.series[i + 1]?.show === false) return;
           const key = u.series[i + 1]?.scale ?? "y";
           ctx.fillStyle = seriesStrokeColor(u, i + 1);
+          // A 100 % stack: the label sits at the share's edge and keeps the TRUE total (a share of nothing has no edge).
+          const flagged = styles.some((o, j) => o?.stack && o.stackPercent && (u.series[j + 1]?.scale ?? "y") === key); // one flag makes the axis a share
+          const share = flagged && (u.scales[key]?.distr as number | undefined) !== 3 ? stackedKeys(styles, u, key) : null;
           for (const t of stackTotals(u.data[0] as Col, u.data as unknown as Col[], i + 1, below(styles, u, i))) {
+            const at = share ? percentShare(u.data as unknown as Col[], share, below(styles, u, i), i + 1, t.row)?.[1] : t.total;
+            if (at == null) continue;
             ctx.textBaseline = t.total < 0 ? "top" : "bottom";
             const gap = ((STACK_TOTAL_GAP_PT * 96) / 72) * k * (t.total < 0 ? 1 : -1);
-            ctx.fillText(t.text, u.valToPos(u.data[0][t.row] as number, "x", true), u.valToPos(t.total, key, true) + gap);
+            ctx.fillText(t.text, u.valToPos(u.data[0][t.row] as number, "x", true), u.valToPos(at, key, true) + gap);
           }
         });
         ctx.restore();

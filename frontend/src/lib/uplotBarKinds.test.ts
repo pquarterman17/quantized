@@ -1,0 +1,138 @@
+// What the canvas draws for the fill baseline, the 100 % stack and the side-by-side bars (wave 52), through the real series builder and the
+// real options builder, with the marks chunk loaded: the paths, `fillTo`, the 0 to 100 range, the title, and nothing changed without a flag.
+
+import { beforeAll, describe, expect, it } from "vitest";
+import type uPlot from "uplot";
+
+import { loadMarks } from "./marksLoader";
+import type { PlotPayload } from "./plotdata";
+import type { SeriesStyle } from "./seriesStyleTypes";
+import { buildSeriesDefs } from "./uplotSeries";
+import { marks } from "./marksLoader";
+
+class FakePath {
+  rects: number[][] = [];
+  rect(...r: number[]) { this.rects.push(r); }
+  moveTo() {}
+  lineTo() {}
+  closePath() {}
+}
+const COLORS = { accentColor: "#8b5cf6", inkColor: "#000", inkDimColor: "#666", isDarkBg: false };
+
+beforeAll(async () => {
+  (globalThis as unknown as { Path2D: unknown }).Path2D = FakePath;
+  await loadMarks();
+});
+
+const payload = (axes: number[] = [0, 0, 0]): PlotPayload => ({
+  data: [[1, 2, 3], [2, 1, 0], [2, 1, 0], [4, 2, 0]], series: axes.map((axis, i) => ({ label: `S${i}`, unit: "", axis })),
+  xLabel: "X", xUnit: "",
+} as unknown as PlotPayload);
+
+const series = (styles: SeriesStyle[], p = payload()) =>
+  buildSeriesDefs(p, { seriesStyles: styles }, p.series.map((s) => s.label), true, COLORS).series;
+
+/** A uPlot stand-in: the pixel of a value is the value itself, so a rect reads straight back as data. */
+function fakeU(p: PlotPayload, log = false): uPlot {
+  return {
+    data: p.data, series: [{}, ...p.series.map(() => ({ scale: "y" }))], scales: { x: {}, y: { distr: log ? 3 : 1, min: 0 } },
+    valToPos: (v: number) => v,
+  } as unknown as uPlot;
+}
+const rects = (b: unknown, u: uPlot, s: number): number[][] => ((b as (u: uPlot, s: number, a: number, z: number) => { stroke: FakePath })(u, s, 0, 2).stroke).rects;
+
+describe("a 100 % stack", () => {
+  const styles: SeriesStyle[] = [0, 1, 2].map((i) => ({ bars: true, stack: true, ...(i === 1 ? { stackPercent: true } : {}) }));
+
+  it("draws every stacked bar as its share, from where the share below ends (one flagged curve flags the axis)", () => {
+    const p = payload();
+    const s = series(styles, p);
+    const u = fakeU(p);
+    // row 0: 2 / 2 / 4 of 8 -> series 1 stands from 25 to 50 (a rect is x, y, w, h)
+    const r = rects(s[2].paths, u, 2);
+    expect(r[0].slice(1)).toEqual([25, expect.any(Number), 25]);
+    expect(r[1].slice(1, 4)[0]).toBe(25);
+    expect(r).toHaveLength(2); // row 2 sums to zero: a share of nothing draws no bar
+  });
+
+  it("an unflagged plot keeps the plain stacked path", () => {
+    const plain = series(styles.map((s) => ({ ...s, stackPercent: undefined })));
+    const flagged = series(styles);
+    expect(flagged[2].paths).not.toBe(plain[2].paths);
+    expect(plain[2].paths).toBeDefined();
+  });
+
+  it("a log axis draws the stack plain, in true values", () => {
+    const p = payload();
+    const s = series(styles, p);
+    const r = rects(s[2].paths, fakeU(p, true), 2);
+    expect(r[0].slice(1)).toEqual([2, expect.any(Number), 2]); // from the total below (2), its own height (2): true values
+  });
+});
+
+describe("bars side by side", () => {
+  it("stand apart inside the slot, each narrower, the group centred on the X", () => {
+    const st: SeriesStyle[] = [{ bars: true, barSide: true }, { bars: true, barSide: true }];
+    const p = payload([0, 0]);
+    const s = series(st, p);
+    const u = fakeU(p);
+    const a = rects(s[1].paths, u, 1)[0];
+    const b = rects(s[2].paths, u, 2)[0];
+    expect(a[2]).toBeCloseTo(0.3, 9);
+    expect(b[2]).toBeCloseTo(0.3, 9);
+    expect(b[0] - a[0]).toBeCloseTo(0.3, 9);
+    expect((a[0] + b[0] + b[2]) / 2 - 1).toBeCloseTo(0, 9); // centred on x = 1
+  });
+
+  it("without the flag the bars keep the shared path", () => {
+    const flat = series([{ bars: true }, { bars: true }], payload([0, 0]));
+    const side = series([{ bars: true, barSide: true }, { bars: true, barSide: true }], payload([0, 0]));
+    expect(flat[1].paths).not.toBe(side[1].paths);
+  });
+});
+
+describe("the fill baseline", () => {
+  it("runs to the bottom of the axis or a typed value; zero keeps uPlot's own", () => {
+    const u = { scales: { y: { distr: 1, min: -7 } }, series: [{}, { scale: "y" }] } as unknown as uPlot;
+    const to = (s: SeriesStyle): unknown => {
+      const def = series([s], payload([0]))[1];
+      return typeof def.fillTo === "function" ? def.fillTo(u, 1, 0, 0) : def.fillTo;
+    };
+    expect(to({ fill: "under", fillBase: "axis" })).toBe(-7);
+    expect(to({ fill: "under", fillBase: 5 })).toBe(5);
+    expect(to({ fill: "under" })).toBe(0);
+    expect(to({ fill: "under", fillBase: "nonsense" as never })).toBe(0); // read as absent
+    expect(to({ fill: "under", stack: true, fillBase: 5 })).not.toBe(5); // a stacked area keeps its totals
+  });
+
+  it("below zero on a log axis runs to the axis", () => {
+    const def = series([{ fill: "under", fillBase: -3 }], payload([0]))[1];
+    const u = { scales: { y: { distr: 3, min: 0.5 } }, series: [{}, { scale: "y" }] } as unknown as uPlot;
+    expect((def.fillTo as (u: uPlot, s: number) => number)(u, 1)).toBe(0.5);
+  });
+});
+
+describe("the range and the title of a share axis", () => {
+  const args = { yScale: "linear" as const, seriesStyles: [{ bars: true, stack: true, stackPercent: true }, { bars: true, stack: true }] as SeriesStyle[] };
+
+  it("0 to 100 and a share title on the stack's axis only", () => {
+    const out = marks()!.percentArgs({ ...args, y2Scale: null, yLim: null, yAxisLabel: "" }, [{ axis: 0 }, { axis: 0 }]);
+    expect(out.yLim).toEqual([0, 100]);
+    expect(out.yAxisLabel).toBe("Share of total (%)");
+    expect(out.y2Lim).toBeUndefined(); // no Y2 curve: nothing lands there
+    const y2 = marks()!.percentArgs({ ...args, yLim: [0, 5] as [number, number], yAxisLabel: "" }, [{ axis: 1 }, { axis: 1 }]);
+    expect(y2.y2Lim).toEqual([0, 100]);
+    expect(y2.yLim).toEqual([0, 5]); // the Y axis is not the stack's: untouched
+    expect(y2.yAxisLabel).toBe("");
+  });
+
+  it("a typed limit and a typed title stay; a log axis and a plot with no flag are untouched", () => {
+    const typed = marks()!.percentArgs({ ...args, yLim: [0, 50] as [number, number], yAxisLabel: "My title" }, [{ axis: 0 }, { axis: 0 }]);
+    expect(typed.yLim).toEqual([0, 50]);
+    expect(typed.yAxisLabel).toBe("My title");
+    const log = { ...args, yScale: "log" as const };
+    expect(marks()!.percentArgs(log, [{ axis: 0 }, { axis: 0 }])).toBe(log);
+    const none = { yScale: "linear" as const, seriesStyles: [{ bars: true, stack: true }] as SeriesStyle[] };
+    expect(marks()!.percentArgs(none, [{ axis: 0 }])).toBe(none);
+  });
+});

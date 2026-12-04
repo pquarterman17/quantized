@@ -45,12 +45,14 @@ def draw_stack_totals(
     if spec.get("bars") == "horizontal":
         note_figure_warning("Stack total labels are not drawn on horizontal bar plots.")
         return
-    for x, total in zip(xv, yv, strict=True):
+    true = spec.get("stack_true")  # a 100 % stack: yv is the share, the label the true total
+    for k, (x, total) in enumerate(zip(xv, yv, strict=True)):
         if not (np.isfinite(x) and np.isfinite(total)):
             continue
+        value = float(true[k]) if true is not None else float(total)
         below = bool(total < 0)
         ax.annotate(
-            stack_total_label(float(total)), (x, total),
+            stack_total_label(value), (x, total),
             xytext=(0, -STACK_TOTAL_GAP_PT if below else STACK_TOTAL_GAP_PT),
             textcoords="offset points",
             ha="center", va="top" if below else "bottom", fontsize=STACK_TOTAL_PT,

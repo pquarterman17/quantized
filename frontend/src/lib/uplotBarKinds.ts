@@ -1,0 +1,148 @@
+// What the canvas draws for the fill baseline, the 100 % stack and the side-by-side bars (wave 52, `curve-fills`). Lazy (the marks
+// chunk): `applyKinds` puts the path builders and `fillTo` on the series `buildSeriesDefs` made, `percentArgs` gives a share axis its
+// 0 to 100 range and title. The data stay the true values (the cursor reads them); only the drawing is a share. Rules: `lib/barKinds.ts`.
+
+import type uPlot from "uplot";
+
+import { PERCENT_LIM, PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, stackedAll } from "./barKinds";
+import type { SeriesStyle } from "./seriesStyleTypes";
+import { barPaths } from "./uplotBars";
+import { stackedAreaPaths, stackedBelow } from "./uplotStack";
+
+type Col = readonly (number | null | undefined)[];
+type Scale = "linear" | "log" | "reciprocal";
+const fin = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
+
+/** The shortest gap between neighbouring X positions in the pixel run (the slot of a bar). */
+function slotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, i0: number, i1: number): number {
+  const px: number[] = [];
+  for (let i = i0; i <= i1; i++) if (fin(xs[i])) px.push(u.valToPos(xs[i] as number, "x", true));
+  px.sort((a, b) => a - b);
+  let gap = Infinity;
+  for (let k = 1; k < px.length; k++) if (px[k] > px[k - 1]) gap = Math.min(gap, px[k] - px[k - 1]);
+  return gap;
+}
+
+/** Bars of a 100 % stack (`all` and `below` are stacked columns) or, with `side`, bars side by side in their slot. */
+const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { count: number; index: number; gap: number; share: number } }): uPlot.Series.PathBuilder =>
+  (u, sidx, i0, i1) => {
+    const xs = u.data[0];
+    const scale = u.series[sidx].scale ?? "y";
+    if (opts.share && isLog(u, scale)) return barPaths(opts.share.below)(u, sidx, i0, i1); // a log axis cannot show 0: a plain stack
+    const slot = slotPx(u, xs, i0, i1);
+    const turned = u.scales?.x?.ori === 1;
+    const g = opts.side && Number.isFinite(slot) ? sideGeometry(opts.side.count, opts.side.index, opts.side.gap, opts.side.share) : null;
+    const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
+    const path = new Path2D();
+    for (let i = i0; i <= i1; i++) {
+      const x = xs[i];
+      const y = u.data[sidx][i];
+      if (x == null || y == null) continue;
+      let from = 0;
+      let to = y;
+      if (opts.share) {
+        const s = percentShare(u.data as unknown as Col[], opts.share.all, opts.share.below, sidx, i);
+        if (!s) continue; // a share of nothing draws nothing
+        [from, to] = s;
+      } else if (!Number.isFinite(y)) continue;
+      const at = u.valToPos(x, "x", true) + (g ? g.offset * slot : 0);
+      const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
+      const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
+      if (turned) path.rect(lo, at - width / 2, len, width);
+      else path.rect(at - width / 2, lo, width, len);
+    }
+    return { stroke: path, fill: path };
+  };
+
+/** A 100 % stacked area: the line at the share's top, the fill between the two shares; a row with no share breaks both. */
+const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
+  const scale = u.series[sidx].scale ?? "y";
+  if (isLog(u, scale)) return stackedAreaPaths(below)(u, sidx, i0, i1);
+  const stroke = new Path2D();
+  const fill = new Path2D();
+  let run: { x: number; top: number; low: number }[] = [];
+  const flush = () => {
+    run.forEach((p, k) => (k ? stroke.lineTo(p.x, p.top) : stroke.moveTo(p.x, p.top)));
+    if (run.length > 1) {
+      run.forEach((p, k) => (k ? fill.lineTo(p.x, p.top) : fill.moveTo(p.x, p.top)));
+      for (let k = run.length - 1; k >= 0; k--) fill.lineTo(run[k].x, run[k].low);
+      fill.closePath();
+    }
+    run = [];
+  };
+  for (let i = i0; i <= i1; i++) {
+    const x = u.data[0][i];
+    const s = x == null ? null : percentShare(u.data as unknown as Col[], all, below, sidx, i);
+    if (!s) { flush(); continue; }
+    run.push({ x: u.valToPos(x as number, "x", true), top: u.valToPos(s[1], scale, true), low: u.valToPos(s[0], scale, true) });
+  }
+  flush();
+  return { stroke, fill };
+};
+
+const isLog = (u: uPlot, key: string): boolean => (u.scales[key]?.distr as number | undefined) === 3;
+const axisOf = (series: readonly { axis?: number }[]): (number | undefined)[] => series.map((s) => s.axis);
+const linear = (scales: readonly [Scale, Scale], axis: number): boolean => scales[axis] === "linear";
+
+/** The shares of the axes that can show one: Y and Y2 on a linear scale (a log axis cannot show 0, and draws the stack plain). */
+const shareAxes = (styles: readonly (SeriesStyle | undefined)[] | undefined, axes: readonly (number | undefined)[], scales: readonly [Scale, Scale]): Set<number> =>
+  new Set([...percentAxes(styles, axes)].filter((a) => linear(scales, a)));
+
+/** Put the baseline, the share paths and the side-by-side paths on `series` (index i + 1 is display series i). */
+export function applyKinds(
+  series: uPlot.Series[],
+  payloadSeries: readonly { axis?: number }[],
+  styles: readonly (SeriesStyle | undefined)[] | undefined,
+): void {
+  if (!styles) return;
+  const axes = axisOf(payloadSeries);
+  const pct = percentAxes(styles, axes);
+  styles.forEach((st, i) => {
+    const def = series[i + 1];
+    if (!st || !def) return;
+    const axis = axes[i] ?? 0;
+    if (st.stack && pct.has(axis)) {
+      const all = stackedAll(styles, axes, i);
+      const below = stackedBelow(styles, axes, i);
+      if (st.bars) def.paths = barKind({ share: { all, below } });
+      else if (st.fill === "under") def.paths = areaShare(all, below);
+    } else if (st.bars && !st.stack) {
+      const side = sideGroup(styles, axes, i);
+      if (side) def.paths = barKind({ side });
+    } else if (st.fill === "under" && !st.stack) {
+      const base = cleanFillBase(st.fillBase);
+      if (base === undefined) return;
+      def.fillTo = (u: uPlot, sidx: number) => {
+        const sc = u.scales[u.series[sidx].scale ?? "y"];
+        return fillBottom(base, (sc?.distr as number | undefined) === 3, sc?.min ?? 0).to;
+      };
+    }
+  });
+}
+
+interface Shape {
+  seriesStyles?: readonly (SeriesStyle | undefined)[];
+  yScale: Scale;
+  y2Scale?: Scale | null;
+  yLim?: [number, number] | null;
+  y2Lim?: [number, number] | null;
+  yAxisLabel?: string | null;
+  y2AxisLabel?: string | null;
+}
+
+/** `args` with a share axis' range and title: 0 to 100 unless the user typed a limit, titled as a share unless the user typed a title. */
+export function percentArgs<A extends Shape>(args: A, payloadSeries: readonly { axis?: number }[]): A & Shape {
+  const scales: [Scale, Scale] = [args.yScale, args.y2Scale ?? args.yScale];
+  const on = shareAxes(args.seriesStyles, axisOf(payloadSeries), scales);
+  if (!on.size) return args;
+  const out: Shape = { ...args };
+  if (on.has(0)) {
+    out.yLim = args.yLim ?? PERCENT_LIM;
+    if (!args.yAxisLabel?.trim()) out.yAxisLabel = PERCENT_TITLE;
+  }
+  if (on.has(1)) {
+    out.y2Lim = args.y2Lim ?? PERCENT_LIM;
+    if (!args.y2AxisLabel?.trim()) out.y2AxisLabel = PERCENT_TITLE;
+  }
+  return out as A & Shape;
+}

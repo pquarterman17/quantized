@@ -116,6 +116,19 @@ export interface SeriesStyle {
    *  set it on the top series to total the stack. Canvas `lib/uplotStackTotals.ts`, export
    *  `calc/figure_stack_totals.py` (wire `stack_total`). */
   stackTotal?: boolean;
+  /** Where a `fill: "under"` area ends (wave 52, `lib/barKinds.ts`): `"axis"` = the bottom of the axis, a number = that Y value;
+   *  absent = zero, as ever. A stacked area keeps its two totals. A log axis cannot draw a baseline at or below zero: the fill then
+   *  runs to the bottom of the axis. Canvas `lib/uplotBarKinds.ts`, export `calc/figure_bar_kinds.py` (wire `fill_base`). */
+  fillBase?: "axis" | number;
+  /** On a `stack` series: draw the whole stack on its Y axis as shares of the stack's sum at each row, 0 to 100 (the data stay the
+   *  true values: the cursor reads them). One flagged series makes its axis a share. A row with a negative value or a sum of zero
+   *  draws nothing; a log axis draws the stack plain. Wire `stack_percent`. */
+  stackPercent?: boolean;
+  /** A bar series stands side by side with the other flagged bar series on its axis inside one slot (wave 52, Origin's grouped
+   *  columns); the group fills the FIRST member's `barWidth` of the slot and its bars are `barGap` (0..1 of a bar's width) apart.
+   *  Absent = bars overlap at one X, as before. Wire `bar_side`, `bar_gap`. */
+  barSide?: boolean;
+  barGap?: number;
   /** Floating column (Origin's FloatCol): `"high"` on a bar series that directly
    *  follows a `"low"` one on the same Y axis draws each bar from the low
    *  series' value to its own (instead of from zero); the low series draws
