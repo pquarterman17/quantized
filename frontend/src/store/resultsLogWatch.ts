@@ -7,7 +7,8 @@ import { useApp } from "./useApp";
 /** Start watching; returns the stop function. */
 export function watchResultsLog(): () => void {
   return useApp.subscribe((s, p) => {
-    if (s.analysisResults !== p.analysisResults && s.analysisResults.length > p.analysisResults.length) {
+    // A new id in the list, not a longer list: a producer that replaces a result adds one as it removes one.
+    if (s.analysisResults !== p.analysisResults && s.analysisResults.some((r) => !p.analysisResults.some((o) => o.id === r.id))) {
       void runLazy("Logging the result…", () => import("./projectNotesRun")).then((m) => m.logNewResults(s.analysisResults, p.analysisResults));
     }
   });

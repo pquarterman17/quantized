@@ -117,21 +117,28 @@ export function editProjectComment(text: string): void {
 }
 
 /** The imported Origin notes of `metadata.origin_notes` ({window: text}) as editable copies marked with their source. A window already
- *  copied (same source and text) is not copied twice; the metadata itself is never changed. Returns how many were added. */
+ *  copied (same source and text) is not copied twice; the metadata itself is never changed and keeps every full text. It records NO
+ *  history entry: it follows an import at once, and the import's own step already holds the old notes, so one Undo takes books and notes
+ *  back together. A note that finds no room (at most MAX_NOTES), or a text cut at MAX_NOTE_CHARS, is said in the status line. Returns how many were added. */
 export function adoptOriginNotes(imported: Readonly<Record<string, string>>): number {
   const s = get();
   const fresh = Object.entries(imported).filter(([w, t]) => t.trim() && !s.projectNotes.some((n) => n.source === w && n.text === t));
   if (!fresh.length) return 0;
-  const room = MAX_NOTES - s.projectNotes.length;
   const now = Date.now();
   let notes = s.projectNotes;
-  for (const [w, t] of fresh.slice(0, Math.max(0, room))) {
+  let cut = 0;
+  for (const [w, t] of fresh.slice(0, Math.max(0, MAX_NOTES - notes.length))) {
+    if (t.length > MAX_NOTE_CHARS) cut++;
     notes = [...notes, { id: nextPlotObjectId("note"), name: uniqueNoteName(w, notes), text: t.slice(0, MAX_NOTE_CHARS), created: now, updated: now, source: w }];
   }
-  if (notes === s.projectNotes) return 0;
-  s.recordHistory("import Origin notes");
-  useApp.setState({ projectNotes: notes });
-  return notes.length - s.projectNotes.length;
+  const added = notes.length - s.projectNotes.length;
+  if (added) useApp.setState({ projectNotes: notes });
+  const said = [
+    added < fresh.length ? `${added} of ${fresh.length} Origin notes copied: a project holds at most ${MAX_NOTES}` : "",
+    cut ? `${cut} cut at ${MAX_NOTE_CHARS.toLocaleString("en-US")} characters` : "",
+  ].filter(Boolean);
+  if (said.length) s.setStatus(`${said.join("; ")}; the imported dataset's metadata keeps the full text`, "warn");
+  return added;
 }
 
 /** Append one line to the results log. Called once per committed result; the entry is text and is never rewritten. */

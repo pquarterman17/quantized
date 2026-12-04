@@ -2,6 +2,7 @@
 
 import type { Dataset } from "../lib/types";
 import { adoptOriginNotes } from "./projectNotesRun";
+import { useApp } from "./useApp";
 
 const isTextMap = (v: unknown): v is Record<string, string> =>
   typeof v === "object" && v !== null && !Array.isArray(v) && Object.values(v).every((t) => typeof t === "string");
@@ -17,6 +18,8 @@ export function originNotesOf(datasets: readonly Dataset[], ids: readonly string
   return out;
 }
 
+/** Only while one of the imported datasets is still in the project: an Undo before this chunk loaded must not leave notes behind. */
 export function adoptNotesOf(datasets: readonly Dataset[], ids: readonly string[]): number {
+  if (!useApp.getState().datasets.some((d) => ids.includes(d.id))) return 0;
   return adoptOriginNotes(originNotesOf(datasets, ids));
 }
