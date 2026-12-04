@@ -25,6 +25,7 @@ export function serializeMapViews(m: MapViewMap): Record<string, MapViewState> {
       ...(v.view3d ? { view3d: { ...v.view3d } } : {}),
       ...(v.cellLabels && { cellLabels: v.cellLabels }),
       ...(v.scaleBar && { scaleBar: { ...v.scaleBar } }),
+      ...(v.look && { look: structuredClone(v.look) }),
     };
   }
   return out;

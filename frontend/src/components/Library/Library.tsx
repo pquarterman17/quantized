@@ -224,6 +224,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
     <LibrarySections
       inHierarchy={inHierarchy}
       searchActive={searchActive}
+      query={query}
       hierarchy={hierarchy}
       onFilterTag={setQuery}
       onShowInLibrary={showInLibrary}

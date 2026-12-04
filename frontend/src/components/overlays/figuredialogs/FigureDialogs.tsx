@@ -17,6 +17,7 @@ import { AppliedContext } from "../../../lib/useApplySession";
 import ColorGradientDialog from "./ColorGradientDialog";
 import GraphLayerDialog from "./GraphLayerDialog";
 import LegendDialog from "./LegendDialog";
+import MapColourDialog from "./MapColourDialog";
 import LayerContentsDialog from "./LayerContentsDialog";
 import NoteDialog from "./NoteDialog";
 import ShapeDialog from "./ShapeDialog";
@@ -46,6 +47,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   refLine: "Reference line",
   regionShade: "Shaded region",
   statBar: "Bar look",
+  colorMap: "Colour map",
   pie: "Pie chart",
 };
 
@@ -89,6 +91,7 @@ export default function FigureDialogs() {
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
+          : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />

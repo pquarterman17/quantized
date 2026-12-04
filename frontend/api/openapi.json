@@ -14400,6 +14400,118 @@
         "title": "MannKendallRequest",
         "type": "object"
       },
+      "MapBarStyle": {
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "fixed",
+                  "scientific"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
+          "length": {
+            "default": 100.0,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "show": {
+            "default": true,
+            "title": "Show",
+            "type": "boolean"
+          },
+          "side": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left",
+              "top",
+              "bottom"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 150.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Pt"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "width": {
+            "default": 5.0,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "title": "MapBarStyle",
+        "type": "object"
+      },
       "MapCellLabels": {
         "description": "Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).",
         "properties": {
@@ -14781,6 +14893,16 @@
               }
             ],
             "title": "Lines"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_lines": {
             "default": 0,
@@ -15330,6 +15452,106 @@
           "text"
         ],
         "title": "MapLabel",
+        "type": "object"
+      },
+      "MapLookStop": {
+        "properties": {
+          "at": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "color"
+        ],
+        "title": "MapLookStop",
+        "type": "object"
+      },
+      "MapLookStyle": {
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapBarStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "centre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centre"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLookStop"
+                },
+                "maxItems": 128,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          }
+        },
+        "title": "MapLookStyle",
         "type": "object"
       },
       "MapNativeCells": {
