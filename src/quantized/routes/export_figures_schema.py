@@ -299,6 +299,28 @@ class OppositeSpec(BaseModel):
     labels: bool | None = None
 
 
+class TickLabelsSpec(BaseModel):
+    show: bool | None = None
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    family: str | None = Field(default=None, max_length=64)
+    bold: bool | None = None
+
+
+class SpecialGridSpec(BaseModel):
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    width: float | None = Field(default=None, gt=0, le=8)
+    dash: GridDash | None = None
+
+
+class SpecialTickSpec(BaseModel):
+    """One typed tick with a look of its own (``calc.axis_lines``), found by its position."""
+
+    at: float = Field(allow_inf_nan=False)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    length: float | None = Field(default=None, ge=0, le=24)
+    grid: SpecialGridSpec | None = None
+
+
 class AxisLinesSpec(BaseModel):
     """The Axis popup's "Line & ticks" fields (``calc.axis_lines``)."""
 
@@ -306,6 +328,8 @@ class AxisLinesSpec(BaseModel):
     major: TickLookSpec | None = None
     minor: TickLookSpec | None = None
     opposite: OppositeSpec | None = None
+    labels: TickLabelsSpec | None = None
+    special: list[SpecialTickSpec] | None = Field(default=None, max_length=50)
 
 
 class AxisGridSpec(BaseModel):
