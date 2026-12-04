@@ -837,6 +837,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
+      "PlotView.waterfallFill",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -1078,7 +1079,7 @@ function populate(ws: LoadedWorkspace): void {
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
   const ticks: Required<NonNullable<FigureOverrides["ticks"]>> = { dir: "in", len: 3, minor: true };
   const spines: Required<NonNullable<FigureOverrides["spines"]>> = { top: true, right: true };
-  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels">> = { // wire-only keys: never persisted
+  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels" | "waterfall_fill">> = { // wire-only keys: never persisted
     font_size: 9, font_name: "Arial", title_size: 9, label_size: 9, tick_size: 9, legend_size: 9,
     legend, ticks, spines,
     x_lim: [0, 1], x_reversed: true, y_lim: [0, 1], y2_lim: [0, 1],

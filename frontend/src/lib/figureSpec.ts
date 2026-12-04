@@ -58,6 +58,7 @@ import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
 import { curveOffsetWire } from "./curveOffsets";
+import { withFillOverride } from "./waterfallFill";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
@@ -390,7 +391,7 @@ function buildFigureSpecForView(
     ...(errors?.length
       ? { error_spans: exportErrorSpans(wireDataset, plotted, errors) }
       : {}),
-    overrides: pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), // gap audit 8: laid out once, drawn by the export
+    overrides: withFillOverride(pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), st, plotted, !!extras.transparent || !!encoding || !!xBreaks || !!wireFacets), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
     ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : textFontsWire(st)), // a facet grid: the fonts only
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
