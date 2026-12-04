@@ -5,6 +5,7 @@
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { figureDocumentToPlotView } from "./figureDocument";
 import { defaultPlotView, sanitizePlotView } from "./plotview";
 import { statAxisView } from "./statAxisView";
 import type { Dataset } from "./types";
@@ -101,5 +102,23 @@ describe("a template keeps its range and titles", () => {
     useApp.setState({ statMode: true, yLim: [0, 9] } as never);
     const w = st().windowsForSave().find((x) => x.kind === "plot")!;
     expect(plotWindowView(w).yLim).toEqual([0, 9]);
+  });
+});
+
+describe("a figure saved in the Library follows the same two rules", () => {
+  const saved = (): { id: string } => {
+    st().focusWindow(st().createWindow("sf"));
+    useApp.setState({ ...ZOOM, statMode: true, statPicks: { mode: "histogram" } } as never);
+    const id = st().saveFigure(st().focusedWindowId!)!;
+    return { id };
+  };
+  const reread = (text: string, id: string) => figureDocumentToPlotView(parseWorkspace(text).editableFigures.find((f) => f.id === id)!);
+  it("an older file's: the X-Y plot's zoom and titles are parked, so it draws as it always did", () => {
+    const { id } = saved();
+    expect(reread(asOlderRelease(save()), id)).toMatchObject({ ...BLANK, axesParked: ZOOM });
+  });
+  it("one saved now keeps the range and titles typed for the statistics plot", () => {
+    const { id } = saved();
+    expect(reread(save(), id)).toMatchObject({ ...ZOOM, axesParked: {} });
   });
 });

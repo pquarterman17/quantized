@@ -462,23 +462,18 @@ describe("series-vs-background legibility (regression guard)", () => {
   // real a bug as one illegible on dark, and was previously unratcheted.
   //
   // MEASURED (via `resolveDrawColor(hex, false)` against the shipped presets
-  // in `lib/palettes.ts`, contrast floor 2.2 — see `lib/contrastColor.ts`):
-  //   okabe-ito:  slot 0 #E69F00 = 2.12, slot 1 #56B4E9 = 2.18,
-  //               slot 3 #F0E442 = 1.25, slot 7 #BBBBBB = 1.81
-  //   tol-bright: slot 3 #CCBB44 = 1.84, slot 4 #66CCEE = 1.73,
-  //               slot 6 #BBBBBB = 1.81
-  //   tableau10:  slot 3 #76B7B2 = 2.16, slot 5 #EDC948 = 1.52,
-  //               slot 7 #FF9DA7 = 1.86
-  //   viridis:    slot 6 #6DCD59 = 1.88, slot 7 #FDE725 = 1.19
-  // All pre-existing (none of these presets' declared hex was changed by this
-  // commit) and none newly introduced — recorded, not fixed, same as the
-  // dark-canvas `viridis` slot 0 entry above. Matches the counts already
-  // noted in the "Shipped palette presets" header comment below (4/3/3/2).
+  // in `lib/palettes.ts`, contrast floor 1.5 on the light canvas — see
+  // `lib/contrastColor.ts`):
+  //   okabe-ito:  slot 3 #F0E442 = 1.25
+  //   viridis:    slot 7 #FDE725 = 1.19
+  // Both are pure yellows no light canvas can show as they are. The floor was
+  // 2.2 until 2026-12-04 and darkened ten more slots (okabe-ito's orange, sky
+  // blue and grey among them), which the export drew as declared.
   const LIGHT_LEGIBILITY_SUBSTITUTIONS: Record<string, number[]> = {
-    "okabe-ito": [0, 1, 3, 7],
-    "tol-bright": [3, 4, 6],
-    tableau10: [3, 5, 7],
-    viridis: [6, 7],
+    "okabe-ito": [3],
+    "tol-bright": [],
+    tableau10: [],
+    viridis: [7],
   };
 
   it("covers every non-default preset (guards the light substitution table above against a silently-skipped preset)", () => {
@@ -517,10 +512,10 @@ describe("series-vs-background legibility (regression guard)", () => {
       viridis: [0],
     });
     expect(LIGHT_LEGIBILITY_SUBSTITUTIONS).toEqual({
-      "okabe-ito": [0, 1, 3, 7],
-      "tol-bright": [3, 4, 6],
-      tableau10: [3, 5, 7],
-      viridis: [6, 7],
+      "okabe-ito": [3],
+      "tol-bright": [],
+      tableau10: [],
+      viridis: [7],
     });
   });
 });
@@ -618,7 +613,7 @@ describe("series-vs-series distinguishability under colour-vision deficiency", (
 // colours; there is no official 8th. First fix attempt borrowed `#332288`
 // (indigo) from Tol's companion "muted" scheme — cvd_review2.md F1 caught
 // that THIS repo's own dark-canvas legibility floor (`lib/contrastColor.ts`,
-// MIN_CONTRAST 2.2) rejects it (measured contrast 1.54), so it would never
+// 2.2 on dark) rejects it (measured contrast 1.54), so it would never
 // actually render as the audited indigo — the legend and canvas would
 // disagree. Slot 8 is `#999933` (Tol-muted olive) instead: contrast 6.21 on
 // dark / 2.85 on light (both clear 2.2, see the legibility ratchet above),
@@ -634,10 +629,9 @@ describe("series-vs-series distinguishability under colour-vision deficiency", (
 //
 // One honesty note (cvd_review2.md nit 5): every verdict below is measured
 // on the DECLARED hex list, not on any actually-rendered plot. On the LIGHT
-// canvas override specifically, `resolveDrawColor` already substitutes 3 of
-// tol-bright's 8 declared colours, 4 of okabe-ito's, 3 of tableau10's, and 2
-// of viridis's (pre-existing, out of scope for this slice — the dark-canvas
-// case is covered by the ratchet in the describe block above). "Worst ΔE" is
+// canvas override specifically, `resolveDrawColor` substitutes the yellow of
+// okabe-ito and the one of viridis (the ratchet in the describe block above
+// covers both canvases). "Worst ΔE" is
 // therefore a property of the PALETTE AS SPECIFIED, not a guarantee about
 // what a light-mode viewer's eye actually receives.
 const PRESET_EXPECTATIONS: Record<string, boolean> = {

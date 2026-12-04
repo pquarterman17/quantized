@@ -124,7 +124,8 @@ def test_the_opposite_side_is_not_drawn_where_it_is_taken() -> None:
     ax = _axes({**fmt, "top": top})
     assert ax.xaxis._major_tick_kw.get("tick2On") is not True
     assert without_opposite(fmt)["lines"] == {}  # type: ignore[index]
-    assert without_opposite({"mode": "auto"}) == {"mode": "auto"}
+    assert without_opposite({"mode": "auto"}) == {"mode": "auto", "_side_taken": True}
+    assert without_opposite(None) is None
 
 
 def test_the_export_draws_the_canvas_axes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -168,3 +169,82 @@ def test_the_export_draws_the_canvas_axes(monkeypatch: pytest.MonkeyPatch) -> No
     # dash-dot at the line's own width, as the shared dash list (``calc.figure_dash``)
     on_off = mgrid[0]._dash_pattern[1]
     assert tuple(on_off) == pytest.approx((6.6, 2, 2, 2.1))  # 0.5 pt: the floor, the 1 pt set
+
+
+def _axes_for(idx: int, fmt: dict[str, Any]) -> Any:
+    fig, ax = plt.subplots()
+    ax.plot([0, 10], [0, 10])
+    apply_axis_extras(ax, fmt, fmt) if idx == 0 else apply_axis_extras(ax, None, fmt)
+    if idx == 0:
+        apply_axis_style(ax, "x", fmt, side="bottom")
+    else:
+        apply_axis_style(ax, "y", fmt, side="left")
+    return ax
+
+
+@pytest.mark.parametrize("case", FIXTURE["labels"], ids=lambda c: json.dumps(c["lines"])[:60])
+def test_tick_labels_agree_with_the_canvas(case: dict[str, Any]) -> None:
+    assert clean_lines(case["lines"]) == case["clean"]
+    plan = case["plan"]
+    fmt: dict[str, Any] = {"mode": "auto", "digits": 2, "lines": case["lines"]}
+    if case["rotate"]:
+        fmt["rotate"] = case["rotate"]
+    if plan and plan["special"]:
+        fmt["custom"] = {"at": [0.0, 5.0, 10.0]}
+    ax = _axes_for(case["idx"], fmt)
+    axis = ax.xaxis if case["idx"] == 0 else ax.yaxis
+    kw = axis._major_tick_kw
+    if plan is None:  # the canvas has nothing to draw itself: matplotlib is as it was
+        assert "labelcolor" not in kw and kw.get("label1On", True) is True
+        return
+    assert kw.get("label1On", True) is plan["show"]
+    if plan["color"]:
+        assert kw["labelcolor"] == plan["color"]
+    if plan["family"]:
+        assert kw["labelfontfamily"][0].startswith(plan["family"].split()[0])
+    if plan["bold"]:
+        assert axis.get_major_ticks()[0].label1.get_fontweight() == "bold"
+    if plan["rotate"]:
+        assert kw["labelrotation"] == pytest.approx(plan["rotate"])
+    for sp in plan["special"]:
+        locs = list(axis.get_majorticklocs())
+        tick = axis.get_major_ticks(len(locs))[locs.index(sp["at"])]
+        if sp.get("color"):
+            assert to_hex(tick.label1.get_color()) == sp["color"]
+            assert to_hex(tick.tick1line.get_color()) == sp["color"]
+        if sp.get("length") is not None:
+            assert tick.tick1line.get_markersize() == pytest.approx(sp["length"])
+        if sp.get("grid") is not None:
+            assert tick.gridline.get_visible()
+            g = sp["grid"]
+            if g.get("color"):
+                assert to_hex(tick.gridline.get_color()) == g["color"]
+            if g.get("width"):
+                assert tick.gridline.get_linewidth() == pytest.approx(g["width"])
+
+
+def test_the_export_draws_labels_and_special_ticks(monkeypatch: pytest.MonkeyPatch) -> None:
+    kept: list[Any] = []
+    real = matplotlib.figure.Figure.savefig
+
+    def capturing(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", capturing)
+    r = client.post("/api/export/figure", json=FIXTURE["request"])
+    monkeypatch.undo()
+    assert r.status_code == 200, r.text
+    ax = kept[-1].axes[0]
+    xl = FIXTURE["request"]["x_fmt"]["lines"]
+    assert ax.xaxis._major_tick_kw["labelcolor"] == xl["labels"]["color"]
+    sp = xl["special"][0]
+    locs = list(ax.xaxis.get_majorticklocs())
+    tick = ax.xaxis.get_major_ticks(len(locs))[locs.index(sp["at"])]
+    assert to_hex(tick.tick1line.get_color()) == sp["color"]
+    assert tick.tick1line.get_markersize() == pytest.approx(sp["length"])
+    assert tick.gridline.get_visible()
+    assert to_hex(tick.gridline.get_color()) == sp["grid"]["color"]
+    assert ax.yaxis._major_tick_kw["labelrotation"] == FIXTURE["request"]["y_fmt"]["rotate"]
+    ylabels = FIXTURE["request"]["y_fmt"]["lines"]["labels"]
+    assert ax.yaxis._major_tick_kw["labelcolor"] == ylabels["color"]
