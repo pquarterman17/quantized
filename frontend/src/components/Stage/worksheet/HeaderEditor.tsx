@@ -118,6 +118,35 @@ export default function HeaderEditor({
     </label>
   );
 
+  // Comments are multi-line (Origin's cell is) but Enter keeps its meaning everywhere in this editor: it applies.
+  // Shift+Enter, Ctrl+Enter and Alt+Enter (Cmd+Enter on a Mac) add a line.
+  const comments = (
+    <label style={{ display: "grid", gridTemplateColumns: "84px 1fr", alignItems: "start", gap: 6 }}>
+      <span title="Comments">Comments</span>
+      <textarea
+        className="qz-input"
+        aria-label={`Comments, ${name}`}
+        rows={2}
+        value={note}
+        title="Enter applies; Shift+Enter, Ctrl+Enter or Alt+Enter adds a line"
+        placeholder="Enter applies; Shift+Enter adds a line"
+        onChange={(e) => setNote(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey)) return apply();
+          // Shift+Enter is a line break natively; the other chords are not, so insert it at the caret.
+          const t = e.currentTarget;
+          const next = `${note.slice(0, t.selectionStart)}${String.fromCharCode(10)}${note.slice(t.selectionEnd)}`;
+          setNote(next);
+          const caret = t.selectionStart + 1;
+          requestAnimationFrame(() => t.setSelectionRange(caret, caret));
+        }}
+        style={{ resize: "vertical", minHeight: "3.4em", lineHeight: 1.4 }}
+      />
+    </label>
+  );
+
   return (
     <div
       role="dialog"
@@ -143,7 +172,7 @@ export default function HeaderEditor({
       <div className="qzk-ds-meta">Column header — {name}</div>
       {field("Long name", label, setLabel, first)}
       {field("Units", unit, setUnit)}
-      {field("Comments", note, setNote)}
+      {comments}
       {field("Tags", tagText, setTagText, undefined, `Tags, ${name}`, "comma-separated")}
       <div className="qzk-ds-meta">Spec limits (optional)</div>
       {field("LSL", spec.lsl, (v) => setSpec((o) => ({ ...o, lsl: v })), undefined, undefined, "lower limit")}

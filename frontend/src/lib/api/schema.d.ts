@@ -19186,6 +19186,11 @@ export interface components {
             /** Cells */
             cells: (number | string | null)[];
             /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
              * Kind
              * @default number
              * @enum {string}

@@ -5,7 +5,7 @@
 
 import type { OriginDesignation } from "./columnmeta";
 
-/** Origin's own Set As list, order and wording, as `[designation, menu
+/** Origin's own Set As list (nine entries), order and wording, as `[designation, menu
  *  label]` pairs. */
 export const SET_AS_CHOICES: readonly (readonly [OriginDesignation, string])[] = [
   ["X", "X"],
@@ -15,4 +15,8 @@ export const SET_AS_CHOICES: readonly (readonly [OriginDesignation, string])[] =
   ["X-error", "X Error"],
   ["label", "Label"],
   ["disregard", "Disregard"],
+  // Origin's factor designations (statistics tools): never a plotted series,
+  // read by plot setup, selection plot and the .opj export.
+  ["group", "Group"],
+  ["subject", "Subject"],
 ];

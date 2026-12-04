@@ -10,6 +10,11 @@ export function sanitizeHiddenCols(raw: unknown, width: number): number[] | unde
   return out.length ? out : undefined;
 }
 
+/** Frozen ROWS (lib/cellMask.ts, MAX_FROZEN_ROWS = 20): a whole number from 1 to 20; `undefined` otherwise. */
+export function sanitizeFrozenRows(raw: unknown): number | undefined {
+  return typeof raw === "number" && Number.isInteger(raw) && raw > 0 ? Math.min(raw, 20) : undefined;
+}
+
 /** A positive integer, clamped to the column count; `undefined` otherwise. */
 export function sanitizeFrozenCols(raw: unknown, width: number): number | undefined {
   if (typeof raw !== "number" || !Number.isInteger(raw) || raw <= 0 || width <= 0) return undefined;

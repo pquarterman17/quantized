@@ -40,6 +40,8 @@ class TableColumn(BaseModel):
     unit: str = ""
     kind: Literal["number", "text", "datetime"] = "number"
     cells: list[float | str | None]
+    #: The Comments cell; a Comments header row is written when any column has one.
+    comment: str = ""
 
 
 class TableNote(BaseModel):
@@ -71,7 +73,7 @@ class WorksheetExportRequest(BaseModel):
 def _sheet(s: TableSheet) -> ExportSheet:
     return ExportSheet(
         s.name,
-        [ExportColumn(c.name, c.unit, c.kind, c.cells) for c in s.columns],
+        [ExportColumn(c.name, c.unit, c.kind, c.cells, c.comment) for c in s.columns],
         notes=[ExportNote(n.row, n.col, n.text) for n in s.notes],
     )
 
