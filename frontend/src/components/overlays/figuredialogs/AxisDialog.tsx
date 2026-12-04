@@ -198,7 +198,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         <AxisLinesTab axis={current} draft={draft} set={set} rightTaken={rightTaken} frame={frame} blocked={blocked} />
       ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
-      <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
+      <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} spansWhy={lookWhy} />
       <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} />
       <Row label="Type">
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
