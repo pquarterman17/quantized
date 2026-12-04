@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 
 import { offsetViewRefusal } from "../../../lib/curveOffsets";
 import { effectiveChannels } from "../../../lib/plotdata";
-import { stackOffsets, parseSteps, type StackCurve, type StackMode, type StackUnit } from "../../../lib/stackCurves";
+import { curveRange, stackOffsets, parseSteps, type StackCurve, type StackMode, type StackUnit } from "../../../lib/stackCurves";
 import { useApplySession } from "../../../lib/useApplySession";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -44,11 +44,7 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
   );
   const curves = useMemo<StackCurve[]>(
     () =>
-      channels.map((ch) => {
-        const f = view.seriesStyles[ch]?.yFactor ?? 1;
-        const vs = (active?.data.values ?? []).map((row) => row[ch] * f).filter((v) => Number.isFinite(v) && (!log || v > 0));
-        return { min: vs.length ? Math.min(...vs) : 0, max: vs.length ? Math.max(...vs) : 0 }; // a loop, not Math.min(...vs): long columns
-      }),
+      channels.map((ch) => curveRange(active?.data.values ?? [], ch, view.seriesStyles[ch]?.yFactor ?? 1, log)),
     [channels, active, view.seriesStyles, log],
   );
   const steps = parseSteps(list);

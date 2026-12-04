@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSteps, stackOffsets, stackSpan } from "./stackCurves";
+import { curveRange, parseSteps, stackOffsets, stackSpan } from "./stackCurves";
 
 const C = [{ min: 0, max: 10 }, { min: 0, max: 10 }, { min: 5, max: 8 }];
 const base = { mode: "constant" as const, unit: "data" as const, step: 3, steps: [], log: false };
@@ -27,6 +27,12 @@ describe("stackCurves", () => {
     expect(stackOffsets(L, { ...base, log: true, step: 2 })).toEqual([0, 2]);
     expect(stackOffsets(L, { ...base, mode: "auto", log: true })).toEqual([0, 2]); // 100 / 1 = 2 decades
     expect(stackOffsets(L, { ...base, unit: "percent", step: 50, log: true })).toEqual([0, 50]); // percent has no meaning on a log axis: read as decades
+  });
+  it("the range of a curve survives a very long column, skips gaps, and takes positive values only on a log axis", () => {
+    const rows = Array.from({ length: 300_000 }, (_, i) => [i, i % 7 === 0 ? NaN : i - 10]);
+    expect(curveRange(rows, 1, 2, false)).toEqual({ min: -18, max: 2 * 299_989 });
+    expect(curveRange(rows, 1, 1, true).min).toBe(1);
+    expect(curveRange([[0, NaN]], 1, 1, false)).toEqual({ min: 0, max: 0 });
   });
   it("a bad list parses to null; separators are free", () => {
     expect(parseSteps("1, 2;3 4")).toEqual([1, 2, 3, 4]);

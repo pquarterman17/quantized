@@ -22,6 +22,20 @@ export interface StackSpec {
   log: boolean;
 }
 
+/** The lowest and highest value of column `ch` as drawn with `factor` (only positive ones on a log axis); 0, 0 when there is none. A loop: a
+ *  long column spread into `Math.min` overflows the stack. */
+export function curveRange(rows: readonly (readonly number[])[], ch: number, factor: number, log: boolean): StackCurve {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const row of rows) {
+    const v = row[ch] * factor;
+    if (!Number.isFinite(v) || (log && v <= 0)) continue;
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return min <= max ? { min, max } : { min: 0, max: 0 };
+}
+
 /** Parse "1, 2.5; 3" into finite numbers (null when any entry is not a number or none is given). */
 export function parseSteps(text: string): number[] | null {
   const parts = text.split(/[\s,;]+/).filter(Boolean);
