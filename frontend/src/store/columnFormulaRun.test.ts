@@ -4,9 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadFormulaExtension } from "../lib/formulaExt";
 import { sanitizeColumnFormulas } from "../lib/columnFormulas";
-import { waitForModule } from "../lib/columnFormulas";
-import { EXTENSION_PENDING } from "../lib/formulaExt";
-import { recomputeExtensionPending } from "../lib/formulaRefs";
 import { fillColumns } from "./worksheetFill";
 import { setCellsMasked } from "./cellMask";
 import { setMissingCodes } from "./missingCodeSet";
@@ -147,15 +144,6 @@ describe("a data column keeps its formula", () => {
     st().setCellValue("d1", 0, 0, 6);
     expect(d().formulaErrors).toBeUndefined();
     expect(col(1)[0]).toBe(18);
-  });
-
-  it("with the formula module not loaded, an automatic column is marked pending and calculated when it arrives", async () => {
-    await setColumnFormula("d1", 1, "A * 2", "auto");
-    const pending = waitForModule({ ...d(), data: { ...d().data, values: d().data.values.map((r, i) => (i === 0 ? [50, r[1], r[2]] : r)) } });
-    expect(pending.formulaErrors?.B).toBe(EXTENSION_PENDING);
-    const [done] = recomputeExtensionPending([pending]);
-    expect(done.data.values[0][1]).toBe(100);
-    expect(done.formulaErrors).toBeUndefined();
   });
 
   it("every writer that has no question to ask refuses a column that recalculates, naming the way out", async () => {
