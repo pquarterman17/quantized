@@ -224,7 +224,7 @@ export default function GridViewport({
 
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
-  const gutterWidth = gutterWidthFor(order.length + 1);
+  const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
   // A date X needs room for "2026-03-01 12:00:00" (audit #7) until the user sizes it.
   const widthOf = (c: number) => colWidths[c] ?? (c < 0 && xIsDate ? DATE_X_COL_WIDTH : colWidth);
