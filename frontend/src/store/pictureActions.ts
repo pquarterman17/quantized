@@ -51,8 +51,8 @@ export async function askLimits(id: string): Promise<void> {
     { key: "x1", label: "X at the right edge", type: "number", default: b.x[1] },
     { key: "y0", label: "Y at the bottom edge", type: "number", default: b.y[0] },
     { key: "y1", label: "Y at the top edge", type: "number", default: b.y[1] },
-    { key: "ux", label: "Unit of X", type: "text", default: ux0, hint: "Empty is no unit. The scale bar takes its number and unit from X" },
-    { key: "uy", label: "Unit of Y", type: "text", default: uy0, hint: "Empty is no unit. A scale bar needs the same unit as X" },
+    { key: "ux", label: "Unit of X", type: "text", default: ux0, hint: "The scale bar takes its number and unit from X" },
+    { key: "uy", label: "Unit of Y", type: "text", default: uy0, hint: "A scale bar needs the same unit as X" },
     { key: "xl", label: "X title", type: "text", default: b.xLabel ?? axisTitle(undefined, "X", ux0) },
     { key: "yl", label: "Y title", type: "text", default: b.yLabel ?? axisTitle(undefined, "Y", uy0) },
   ], { confirmLabel: "Set", message: `The picture is ${b.width} x ${b.height} px. The default limits are its pixel edges: 0 to ${b.width} across and 0 to ${b.height} up.` });

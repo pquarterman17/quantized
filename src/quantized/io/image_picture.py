@@ -241,12 +241,15 @@ def decode_picture_png(text: str, *, max_bytes: int = 12 * 1024 * 1024) -> NDArr
 def picture_grey_book(
     png: str, x: Sequence[float] | None = None, y: Sequence[float] | None = None
 ) -> DataStruct:
-    """The grey matrix of a stored picture: what ``image_import.import_image(path, channel="luminance")``
-    gives for the same pixels (same luminance expression, so the same values to the bit for an 8-bit RGB
-    PNG, the same ``X``/``Y``/``Intensity`` labels, ``px`` units and bottom-up rows), with the axes
-    calibrated by the picture's limits: pixel ``i`` sits at ``x[0] + i * (x[1] - x[0]) / width``, which
-    is ``i`` itself for the default limits. The STORED copy is converted: a reduced picture gives a
-    matrix of the reduced size (its pixel index counts original pixels through the limits)."""
+    """The grey matrix of a stored picture.
+
+    It is what ``image_import.import_image(path, channel="luminance")`` gives for the same pixels:
+    the same luminance expression (so the same values to the bit for an 8-bit RGB PNG), the same
+    ``X``/``Y``/``Intensity`` labels, ``px`` units and bottom-up rows. The axes are calibrated by
+    the picture's limits: pixel ``i`` sits at ``x[0] + i * (x[1] - x[0]) / width``, which is ``i``
+    itself
+    for the default limits. The STORED copy is converted: a reduced picture gives a matrix of the
+    reduced size (its pixel index counts original pixels through the limits)."""
     arr = decode_picture_png(png)
     h, w = arr.shape[:2]
     x0, x1 = (0.0, float(w)) if x is None else (float(x[0]), float(x[1]))

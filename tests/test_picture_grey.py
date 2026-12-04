@@ -1,7 +1,7 @@
-"""The grey matrix of a picture is exactly what the old default (a colour image opened as a grey map) gave.
+"""The grey matrix of a picture is exactly what the old default (a grey map) gave.
 
-Compared bit for bit against ``import_image(path, channel="luminance")`` for an 8-bit RGB PNG: the same
-values, the same axes, labels and units; with calibrated limits only the axes move."""
+Compared bit for bit against ``import_image(path, channel="luminance")`` for an 8-bit RGB PNG:
+the same values, axes, labels and units; with calibrated limits only the axes move."""
 
 from __future__ import annotations
 

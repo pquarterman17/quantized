@@ -14,8 +14,9 @@ const STALE_Y = "The saved view's Y column no longer exists: pick a Y column to 
 /** A picture or a matrix has no curves to plot: it is drawn on the Map tab. Say so, and offer to go there (never an empty frame). */
 function MapOnly({ datasetId }: { datasetId: string }) {
   const kind = useApp((s) => s.datasets.find((d) => d.id === datasetId)?.data.metadata["map_only"]);
+  const windows = useApp((s) => s.layoutMode === "windows");
   const show = (): void => {
-    if (useApp.getState().layoutMode === "windows") void runLazy("Opening the map…", () => import("../../store/windowLayoutMap")).then((m) => m.openMapWindowFor(datasetId), onLoadFailure);
+    if (windows) void runLazy("Opening the map…", () => import("../../store/windowLayoutMap")).then((m) => m.openMapWindowFor(datasetId), onLoadFailure);
     else useApp.setState({ stageTab: "map", activeId: datasetId });
   };
   return (
