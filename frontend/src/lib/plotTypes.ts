@@ -66,7 +66,7 @@ export const PLOT_TYPES: readonly PlotTypeDef[] = [
   { id: "doubleY", label: "Double-Y", glyph: GLYPHS.plotDoubleY, description: "The second column on a right-hand Y axis." },
   { id: "polar", label: "Polar", glyph: GLYPHS.plotPolar, description: "Angle (X, degrees) against radius (Y)." },
   { id: "polarMap", label: "Polar map / pole figure", glyph: GLYPHS.plotPolarMap, description: "Heatmap or contour of intensity over tilt (radius) and azimuth (angle); equal-area or stereographic." },
-  { id: "radar", label: "Radar chart", glyph: GLYPHS.plotRadar, description: "One spoke per row, one polygon per column; names from a text column." },
+  { id: "radar", label: "Radar chart", glyph: GLYPHS.plotRadar, description: "A spoke per row, a polygon per column." },
   { id: "waterfall", label: "Waterfall", glyph: GLYPHS.plotWaterfall, description: "Curves offset vertically so overlapping traces separate." },
   { id: "stacked", label: "Stacked panels", glyph: GLYPHS.stackedPanels, description: "Each curve in its own panel, sharing one X axis." },
   { id: "ternary", label: "Ternary", glyph: GLYPHS.plotTernary, description: "Three composition columns on a triangle." },
@@ -158,11 +158,11 @@ export function plotTypePatch(
   view: Pick<PlotView, "seriesStyles" | "statPicks">,
   plotted: readonly number[],
 ): Partial<PlotView> {
-  if (id === "polar" || id === "polarMap") return { statMode: false, polarMode: true, chart: undefined };
+  if (id === "polar" || id === "polarMap") return { statMode: false, polarMode: true };
   if (id === "radar") return { statMode: false, polarMode: true, chart: { kind: "radar" } };
   // The SECOND plotted column moves to the right axis, the rest stay left
   // (Origin's DOUBLEY template; the same as "the last" only with two columns).
-  if (id === "doubleY") return { statMode: false, polarMode: false, chart: undefined, y2Keys: plotted.length > 1 ? [plotted[1]] : null };
+  if (id === "doubleY") return { statMode: false, polarMode: false, y2Keys: plotted.length > 1 ? [plotted[1]] : null };
   const mode = XY_MODE[id];
   if (mode) {
     const seriesStyles: Record<number, SeriesStyle> = { ...view.seriesStyles };
@@ -188,13 +188,12 @@ export function plotTypePatch(
       } else delete next.bars;
       seriesStyles[ch] = next;
     }
-    return { statMode: false, polarMode: false, chart: undefined, seriesStyles };
+    return { statMode: false, polarMode: false, seriesStyles };
   }
   const statMode = STAT_MODE_OF[id] ?? "histogram";
   return {
     statMode: true,
     polarMode: false,
-    chart: undefined,
     statPicks: {
       ...MODE_SEED[statMode],
       ...view.statPicks,

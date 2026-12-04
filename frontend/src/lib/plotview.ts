@@ -15,7 +15,6 @@
 // decisions" #2), and global Preferences-dialog defaults (defaultTrace,
 // wheelZoom, excludedDisplay, sigFigs, … — app-wide, not per-window).
 
-import { readChartView } from "./chartView";
 import { PANEL_FITS, type PanelFit } from "./panelFit";
 import { sanitizePageSetup, type PageSetup } from "./pagesetup";
 import type { PanelLayout } from "./panelWindowModel";
@@ -475,7 +474,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     waterfall: num(o.waterfall, fb.waterfall),
     waterfallDx: num(o.waterfallDx, fb.waterfallDx), // additive: an older .dwk has none -> 0
     panelRowRanges: typeof o.panelRowRanges === "object" && o.panelRowRanges !== null ? (o.panelRowRanges as Record<string, RowRange>) : undefined, // each entry validated where it is read (lib/panelRowRanges)
-    chart: readChartView(o.chart),
+    chart: (o.chart as { kind?: unknown } | null)?.kind === "radar" ? (o.chart as PlotView["chart"]) : undefined,
     polar: typeof o.polar === "object" && o.polar !== null && !Array.isArray(o.polar) ? (o.polar as PlotView["polar"]) : undefined,
     pie: typeof o.pie === "object" && o.pie !== null && !Array.isArray(o.pie) ? (o.pie as PlotView["pie"]) : undefined,
     rowRange: sanitizeRowRange(o.rowRange), // additive: none -> every row
