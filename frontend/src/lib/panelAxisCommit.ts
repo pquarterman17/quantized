@@ -119,9 +119,15 @@ export const currentPanelGrid = (key: string): boolean => panelContext(useApp.ge
 
 /** Commit every edited axis (and the grid switch) of the panel as ONE write. Nothing edited: nothing changes (no undo entry).
  *  Returns what the user is told, or why it was refused. */
-export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: boolean, to: ApplyTo = "panel", links: LinkDrafts = {}): { ok: true; note: string } | { ok: false; reason: string } {
+export function commitPanelAxes(key: string, rawDrafts: PanelAxisDrafts, grid: boolean, to: ApplyTo = "panel", links: LinkDrafts = {}): { ok: true; note: string } | { ok: false; reason: string } {
   const ctx = panelContext(useApp.getState(), key);
   if (!ctx) return { ok: false, reason: "this panel is no longer on the page" };
+  // A followed axis' From and To show the range it draws (the link sets them): they are not the user's edit, so they are never written.
+  const drafts: PanelAxisDrafts = { ...rawDrafts };
+  for (const a of ["x", "y"] as const) {
+    const init = axisDraft(ctx.view, a);
+    if (links[a]?.to && drafts[a]) drafts[a] = { ...drafts[a]!, from: init.from, to: init.to };
+  }
   const errs = [...panelAxisErrors(drafts, ctx), ...linkErrors(ctx, links)];
   if (errs.length) return { ok: false, reason: errs[0] };
   const edited = panelEditedAxes(drafts, ctx);

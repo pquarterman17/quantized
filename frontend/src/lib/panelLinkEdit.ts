@@ -3,7 +3,7 @@
 // written on every panel of that run, so the run stays one axis; a link is never offered to a panel of statistics, to the panel itself, to a
 // panel that already follows it (a cycle), or to a panel of the same run. Pure: views in, views out. Lazy (the popup chunk).
 
-import { closesCycle, linkOf, type PanelLink, type PanelLinks } from "./panelLinks";
+import { applyLinks, closesCycle, linkOf, type PanelLink, type PanelLinks } from "./panelLinks";
 import type { PanelCtx } from "./panelScope";
 import type { PanelView } from "./panelViews";
 
@@ -50,11 +50,24 @@ export function linkErrors(ctx: PanelCtx, drafts: LinkDrafts): string[] {
 const specOf = (d: LinkDraft): PanelLink | undefined => linkOf({ to: d.to, ...(d.factor.trim() !== "" ? { factor: Number(d.factor) } : {}), ...(d.offset.trim() !== "" ? { offset: Number(d.offset) } : {}) });
 const sameSpec = (a: PanelLink | undefined, b: PanelLink | undefined): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+/** The range panel `ctx` would draw on `axis` with the row as typed: the followed panel's (through factor and offset), or its own when it
+ *  follows nothing (or the row cannot be followed). The popup shows it, disabled, while the panel is chosen. */
+export function linkedRange(ctx: PanelCtx, a: "x" | "y", d: LinkDraft): [number, number] {
+  const links = ctx.all.map((p) => (p.own?.links ? { ...p.own.links } : undefined));
+  const spec = d.to ? specOf(d) : undefined;
+  const mine: PanelLinks = { ...links[ctx.index] };
+  if (spec) mine[a] = spec;
+  else delete mine[a];
+  links[ctx.index] = mine;
+  const p = applyLinks(ctx.ownResolved, ctx.all.map((q) => q.key), links)[ctx.index];
+  return a === "x" ? p.xLim : p.yLim;
+}
+
 /** Whether the drafts differ from what the panel holds. */
 export const linksEdited = (ctx: PanelCtx, drafts: LinkDrafts): boolean =>
   (["x", "y"] as const).some((a) => drafts[a] && !sameSpec(drafts[a]!.to ? specOf(drafts[a]!) : undefined, ctx.own?.links?.[a]));
 
-/** `entries` with the link edits written: on this panel (and every panel of its shared X axis for X). The range override of a linked axis goes. */
+/** `entries` with the link edits written: on this panel (and every panel of its shared X axis for X). */
 export function withLinks(ctx: PanelCtx, drafts: LinkDrafts, entries: Record<string, PanelView | undefined>): void {
   for (const a of ["x", "y"] as const) {
     const d = drafts[a];
@@ -65,10 +78,8 @@ export function withLinks(ctx: PanelCtx, drafts: LinkDrafts, entries: Record<str
       const info = ctx.all[m];
       const v: PanelView = { ...(entries[info.key] ?? info.own ?? {}) };
       const links: PanelLinks = { ...v.links };
-      if (spec) {
-        links[a] = spec;
-        delete v[a === "x" ? "xLim" : "yLim"];
-      } else delete links[a];
+      if (spec) links[a] = spec; // the panel's own range stays: it comes back when the link goes (the resolver ignores it while it follows)
+      else delete links[a];
       if (Object.keys(links).length) v.links = links;
       else delete v.links;
       entries[info.key] = v;

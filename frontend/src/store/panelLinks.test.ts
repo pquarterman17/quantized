@@ -9,7 +9,7 @@ import { axisDraft } from "../lib/axisDialogModel";
 import { spatialComposition, spatialPanelsOf } from "../lib/composition";
 import { linkPanelZoom } from "../components/Stage/spatialLinkSync";
 import { commitPanelAxes, type PanelAxisDrafts } from "../lib/panelAxisCommit";
-import { linkErrors, linkRefusal, type LinkDrafts } from "../lib/panelLinkEdit";
+import { linkedRange, linkErrors, linkRefusal, type LinkDrafts } from "../lib/panelLinkEdit";
 import { panelRangeKey } from "../lib/panelKey";
 import { panelContext } from "../lib/panelScope";
 import { ownPanelView, resolveSpatialViews, type PanelViews } from "../lib/panelViews";
@@ -74,15 +74,32 @@ describe("the Axis popup's Follow panel", () => {
   const x = (to: string, factor = "", offset = ""): LinkDrafts => ({ x: { to, factor, offset } });
   const link = (key: string, drafts: LinkDrafts) => commitPanelAxes(key, {} as PanelAxisDrafts, ctx(key).grid, "panel", drafts);
 
-  it("writes the link, drops the range override of that axis, is one undo step, and the panel then draws the source's range", () => {
+  it("writes the link (the panel's own range stays under it), is one undo step, and the panel then draws the source's range", () => {
     useApp.setState({ panelViews: { [K[1]]: { xLim: [3, 4], yLim: [5, 6] } } });
     expect(link(K[1], x(K[0], "2", "1"))).toMatchObject({ ok: true });
-    expect(held()![K[1]]).toEqual({ yLim: [5, 6], links: { x: { to: K[0], factor: 2, offset: 1 } } });
+    expect(held()![K[1]]).toEqual({ xLim: [3, 4], yLim: [5, 6], links: { x: { to: K[0], factor: 2, offset: 1 } } }); // its own range stays, ignored while it follows
     expect(useApp.getState().history).toHaveLength(1);
     expect(ctx(K[1]).shown.xLim).toEqual([3, 21]);
     expect(axisDraft(ctx(K[1]).view, "x").to).toBe("21"); // the popup shows the linked range
     useApp.getState().undo();
     expect(held()![K[1]]).toEqual({ xLim: [3, 4], yLim: [5, 6] });
+  });
+
+  it("the popup shows the range the panel draws: as soon as a panel is chosen, after reopening, and its own again on (none)", () => {
+    useApp.setState({ panelViews: { [K[1]]: { xLim: [400, 1250] } } }); // the panel's own range
+    expect(axisDraft(ctx(K[1]).view, "x")).toMatchObject({ from: "400", to: "1250" });
+    expect(linkedRange(ctx(K[1]), "x", { to: K[0], factor: "", offset: "" })).toEqual([1, 10]); // chosen, not yet applied
+    expect(linkedRange(ctx(K[1]), "x", { to: K[0], factor: "2", offset: "1" })).toEqual([3, 21]);
+    expect(linkedRange(ctx(K[1]), "x", { to: "", factor: "", offset: "" })).toEqual([400, 1250]); // (none): its own comes back
+    link(K[1], x(K[0]));
+    expect(axisDraft(ctx(K[1]).view, "x")).toMatchObject({ from: "1", to: "10" }); // reopened: the followed range
+    expect(linkedRange(ctx(K[1]), "x", { to: "", factor: "", offset: "" })).toEqual([400, 1250]); // the link off: its own range is back, nothing was lost
+  });
+
+  it("the From and To the popup shows for a followed axis are never written as the user's range", () => {
+    const d = { x: { ...axisDraft(ctx(K[1]).view, "x"), from: "1", to: "10" } } as PanelAxisDrafts; // what choosing the panel puts in the fields
+    expect(commitPanelAxes(K[1], d, ctx(K[1]).grid, "panel", x(K[0]))).toMatchObject({ ok: true });
+    expect(held()).toEqual({ [K[1]]: { links: { x: { to: K[0] } } } });
   });
 
   it("a link can be taken off again, leaving no empty record", () => {

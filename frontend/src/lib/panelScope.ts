@@ -32,6 +32,8 @@ export interface PanelCtx {
   sharesX: boolean;
   /** Every panel of the page as drawn, and its key and own view, by index ("Apply to" reads them). */
   resolved: readonly SpatialPanel[];
+  /** The same panels with their own views but NO links: what a panel draws when it follows nothing (the "(none)" range of the popup). */
+  ownResolved: readonly SpatialPanel[];
   all: { key: string; base: SpatialPanel; own: ReturnType<typeof ownPanelView> }[];
   /** The panels that draw this panel's X axis as one (itself included, in page order): [key, panel as drawn]. */
   run: { key: string; index: number; base: SpatialPanel; own: ReturnType<typeof ownPanelView> }[];
@@ -69,6 +71,7 @@ export function panelContext(s: PanelScopeState, key: string): PanelCtx | null {
     key, index, base, shown, view: viewOf(shown, s), baseView: viewOf(base, s),
     sharesX: suppressedXIndices(all).has(index),
     resolved: all,
+    ownResolved: resolveSpatialViews(panels, Object.fromEntries(Object.entries(s.panelViews ?? {}).map(([k, v]) => [k, (({ links: _l, ...rest }) => (void _l, rest))(v ?? {})]))),
     all: panels.map((p, i) => ({ key: panelRangeKey(p, i), base: p, own: ownPanelView(s.panelViews, panelRangeKey(p, i)) })),
     run: sharedXRun(all, index).filter((i) => !all[i].stat).map((i) => ({ key: panelRangeKey(panels[i], i), index: i, base: panels[i], own: ownPanelView(s.panelViews, panelRangeKey(panels[i], i)) })),
     grid: shown.showGrid ?? s.showGrid, pageGrid: s.showGrid,

@@ -43,7 +43,7 @@ import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet"
 import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
 import { usePanelScope } from "./usePanelScope";
 import PanelLinkRow from "./PanelLinkRow";
-import { linkDraftOf, linkErrors, type LinkDrafts } from "../../../lib/panelLinkEdit";
+import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 
@@ -245,7 +245,11 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
-      {ctx && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => setLinks((l) => ({ ...l, [current]: d }))} />}
+      {ctx && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => {
+        setLinks((l) => ({ ...l, [current]: d }));
+        const [lo, hi] = linkedRange(ctx, current, d); // the popup shows the range the panel will draw
+        setDraft((x) => ({ ...x, from: String(Number(lo.toPrecision(12))), to: String(Number(hi.toPrecision(12))) }));
+      }} />}
       <Row label="Reverse">
         <input
           type="checkbox"

@@ -3,7 +3,10 @@
 // user zooms, pans or resets. Two kinds of group, ONE mechanism: panels linked to each other (`SpatialPanel.links`, straight or factor and
 // offset) and the panels of a flush stack, which draw one X axis (`sharedXRun`: an identity link to the stack's bottom panel). A zoom of ANY
 // member moves the whole group: the new range is carried back to the group's root through each link and out to every follower. A panel that
-// is in no group zooms alone (uPlot's own sync of scales is switched off for these panels, `spatialPanelOpts`). Lazy (the stage chunk).
+// is in no group zooms alone (uPlot's own sync of scales is switched off for these panels, `spatialPanelOpts`). The crosshair of a group is
+// the same: it follows across the panels of a group at the same data X (through each link), and a panel in no group has none following.
+// A range that cannot be drawn on a panel (not finite, no width, or reaching zero on a log axis) leaves that panel as it is, as the page's
+// resolver does (`applyLinks`). Lazy (the stage chunk).
 
 import type uPlot from "uplot";
 
@@ -58,11 +61,33 @@ export function linkPanelZoom(plots: readonly (uPlot | undefined)[], panels: rea
   const all: Record<Axis, Edges> = { x: edgesOf(panels, "x"), y: edgesOf(panels, "y") };
   if (!all.x.some(Boolean) && !all.y.some(Boolean)) return;
   let busy = false;
+  const x0 = all.x;
   panels.forEach((_p, i) => {
     const u = plots[i];
     if (!u || !(["x", "y"] as const).some((a) => all[a][i] || all[a].some((e) => e?.to === i))) return;
     const hooks = u.hooks as uPlot["hooks"] | undefined; // a stand-in plot in a test has none
     if (!hooks) return;
+    // the crosshair of a group: the same data X on every panel of the group, through each link; a panel in no group has none following
+    if (x0[i] || x0.some((e) => e?.to === i)) {
+      (hooks.setCursor ??= []).push((self) => {
+        if (busy) return;
+        const left = self.cursor.left;
+        const x = left != null && left >= 0 ? self.posToVal(left, "x") : null;
+        busy = true;
+        try {
+          const { root, lo } = x === null ? { root: toRoot(x0, i, 0, 0).root, lo: 0 } : toRoot(x0, i, x, x);
+          for (const j of [root, ...followers(x0, root)]) {
+            if (j === i || !plots[j]) continue;
+            const at = x === null ? NaN : toPanel(x0, root, j, lo, lo)[0];
+            const sc = plots[j]!.scales.x;
+            const inside = Number.isFinite(at) && sc.min != null && sc.max != null && at >= sc.min && at <= sc.max;
+            plots[j]!.setCursor({ left: inside ? plots[j]!.valToPos(at, "x") : -10, top: -10 }, false);
+          }
+        } finally {
+          busy = false;
+        }
+      });
+    }
     (hooks.setScale ??= []).push((self, key) => {
       if (busy || (key !== "x" && key !== "y")) return;
       const axis: Axis = key;
@@ -77,6 +102,8 @@ export function linkPanelZoom(plots: readonly (uPlot | undefined)[], panels: rea
         for (const j of group) {
           if (j === i) continue;
           const [a, b] = toPanel(edges, root, j, lo, hi);
+          const log = axis === "x" ? panels[j].xLog : panels[j].yLog;
+          if (!Number.isFinite(a) || !Number.isFinite(b) || !(a < b) || (log && !(a > 0))) continue; // not drawable there: that panel stays as it is
           plots[j]?.setScale(axis, { min: a, max: b });
         }
       } finally {
