@@ -28,6 +28,7 @@ import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange"
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { magChannelsExtra } from "../magtools/magReopen";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export type HysteresisInputs = { ok: true; h: number[]; m: number[]; yKey: number } | { ok: false; reason: string };
 
@@ -51,7 +52,7 @@ export function hysteresisInputs(
   if (refusal) return { ok: false, reason: refusal };
   const inputs = resolveAnalysisInputs({
     datasets: [ds], activeId: ds.id, selection, xKey: ownXKey(ds, xKey, yKey), yKeys: [yKey],
-    policy: selection ? ROW_POLICY.selection : ROW_POLICY.analysisView,
+    policy: selection ? ROW_POLICY.selection : ROW_POLICY.analysisView, curveRows: liveCurveRows(),
   });
   if (!inputs.ok) return { ok: false, reason: inputs.code === "no-response" ? NO_RESPONSE : inputs.reason };
   const { x, y } = analysisSeries(inputs);

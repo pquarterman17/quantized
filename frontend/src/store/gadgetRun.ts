@@ -24,6 +24,7 @@ import { useGadgetFftOptions } from "./gadgetFftOptions";
 import { createMeasureRun } from "./gadgetMeasureRun";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
+import { liveCurveRows } from "./curveRowsLive";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -77,7 +78,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
       if (!active || !s.qfitRoi) return;
       const curve = gadgetCurve(active, s); // the first visible curve, on its OWN X
-      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       if (sel.x.length < 2) {
         set({ qfitError: "not enough points in the selected region", qfitBusy: false });
         return;
@@ -111,7 +112,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
       if (!active || !s.qfitRoi) return set({ gadgetBusy: false }); // nothing to compute: never stuck busy
       const curve = gadgetCurve(active, s); // the first visible curve, on its OWN X
-      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       if (sel.x.length < 2) {
         set({ gadgetError: "not enough points in the selected region", gadgetBusy: false, gadgetIntegrateResult: null });
         return;
@@ -130,7 +131,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
       if (!active || !s.qfitRoi) return set({ gadgetBusy: false }); // nothing to compute: never stuck busy
       const curve = gadgetCurve(active, s); // the first visible curve, on its OWN X
-      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       if (sel.y.length < 1) {
         set({ gadgetError: "not enough points in the selected region", gadgetBusy: false, gadgetStatsResult: null });
         return;
@@ -145,7 +146,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
       if (!active || !s.qfitRoi) return;
       const curve = gadgetCurve(active, s); // the first visible curve, on its OWN X
-      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       const result = centralDifference(sel.x, sel.y);
       if (!result) {
         set({ gadgetError: "not enough points in the selected region", gadgetDerivResult: null, derivOverlay: null });
@@ -162,7 +163,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
       if (!active || !s.qfitRoi) return set({ gadgetBusy: false }); // nothing to compute: never stuck busy
       const curve = gadgetCurve(active, s); // the first visible curve, on its OWN X
-      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, s.qfitRoi, curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       if (sel.x.length < 4) {
         set({ gadgetError: "need at least 4 points in the selected region", gadgetBusy: false, gadgetFftPreview: null });
         return;

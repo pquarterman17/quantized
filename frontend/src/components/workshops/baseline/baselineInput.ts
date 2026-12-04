@@ -11,6 +11,7 @@ import { magXAxis } from "../../../lib/magDataKind";
 import { ownXKey } from "../../../lib/perSeriesX";
 import { tokenOf } from "../../../lib/previewKey";
 import type { Dataset } from "../../../lib/types";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export interface BaselineBinding {
   datasetId: string;
@@ -76,7 +77,7 @@ export function baselineInput(
   if (!binding) return NO_Y;
   if (subset && hasBaselineSubset(subset)) return subsetInput(ds, binding, subset);
   const inputs = resolveAnalysisInputs({
-    datasets: [ds], activeId: ds.id, xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.analysisView,
+    datasets: [ds], activeId: ds.id, xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.analysisView, curveRows: liveCurveRows(),
   });
   if (!inputs.ok) return inputs.reason;
   const { x, y } = analysisSeries(inputs);
@@ -92,7 +93,7 @@ function subsetInput(ds: Dataset, binding: BaselineBinding, subset: BaselineSubs
   if (shape) return shape;
   const inputs = resolveAnalysisInputs({
     datasets: [ds], activeId: ds.id, selection: { datasetId: ds.id, xKey: null, yKeys: [], errorBindings: [], errorKeys: {}, factorKeys: [], roi: null, ...subset },
-    xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.selection,
+    xKey: binding.xKey, yKeys: [binding.yKey], policy: ROW_POLICY.selection, curveRows: liveCurveRows(),
   });
   if (!inputs.ok) return inputs.reason;
   const { x, y } = analysisSeries(inputs);

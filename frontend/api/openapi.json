@@ -2301,8 +2301,34 @@
         "type": "object"
       },
       "BoxLayoutFields": {
-        "description": "``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the\naxis runs 0.5 .. 0.5 + span (absent: the number of slots).",
+        "description": "``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or\ncurve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the\nnumber of slots).",
         "properties": {
+          "connect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curves": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CurveFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Curves",
+            "type": "array"
+          },
           "looks": {
             "default": [],
             "items": {
@@ -4492,6 +4518,87 @@
           "x"
         ],
         "title": "ConfidenceIntervalsRequest",
+        "type": "object"
+      },
+      "ConnectFields": {
+        "description": "The connect line over the plotted groups: what it joins, and where it starts a new line\n(``breaks`` is parallel to the plotted groups).",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointAtFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breaks": {
+            "items": {
+              "type": "boolean"
+            },
+            "maxItems": 200,
+            "title": "Breaks",
+            "type": "array"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "p": {
+            "default": 50.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "P",
+            "type": "number"
+          },
+          "what": {
+            "enum": [
+              "mean",
+              "median",
+              "percentile",
+              "points"
+            ],
+            "title": "What",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "what",
+          "width",
+          "breaks"
+        ],
+        "title": "ConnectFields",
         "type": "object"
       },
       "ConsolidatedItem": {
@@ -6864,6 +6971,57 @@
           "area"
         ],
         "title": "CurrentDensityRequest",
+        "type": "object"
+      },
+      "CurveFields": {
+        "description": "The curve beside one box: normal or kernel, colours, width, the box's half width.",
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "half": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Half",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "normal",
+              "kernel"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "color",
+          "fill",
+          "fill_alpha",
+          "width",
+          "half"
+        ],
+        "title": "CurveFields",
         "type": "object"
       },
       "CurveOffset": {
@@ -22059,6 +22217,56 @@
         "title": "PlsRequest",
         "type": "object"
       },
+      "PointAtFields": {
+        "description": "Where the points of a \"points\" line stand, per plotted group: the box's half width in slot\nunits, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.",
+        "properties": {
+          "half": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Half",
+            "type": "array"
+          },
+          "jitter": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Jitter",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Labels",
+            "type": "array"
+          },
+          "where": {
+            "items": {
+              "enum": [
+                "over",
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "half",
+          "where",
+          "jitter",
+          "labels"
+        ],
+        "title": "PointAtFields",
+        "type": "object"
+      },
       "PointsFields": {
         "description": "The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.",
         "properties": {
@@ -22316,6 +22524,17 @@
               }
             ],
             "description": "Draw a radar chart (spoke per row, polygon per column), not polar lines."
+          },
+          "smith": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmithSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a Smith chart (reflection coefficient of two columns), not polar lines."
           },
           "theta_direction": {
             "default": "ccw",
@@ -27605,6 +27824,230 @@
           "density"
         ],
         "title": "SldRequest",
+        "type": "object"
+      },
+      "SmithArc": {
+        "properties": {
+          "a0": {
+            "description": "Start angle, degrees, counter-clockwise.",
+            "title": "A0",
+            "type": "number"
+          },
+          "a1": {
+            "description": "End angle, degrees, counter-clockwise (after a0).",
+            "title": "A1",
+            "type": "number"
+          },
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r",
+          "a0",
+          "a1"
+        ],
+        "title": "SmithArc",
+        "type": "object"
+      },
+      "SmithCircle": {
+        "properties": {
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r"
+        ],
+        "title": "SmithCircle",
+        "type": "object"
+      },
+      "SmithLabel": {
+        "properties": {
+          "dx": {
+            "default": 0.0,
+            "title": "Dx",
+            "type": "number"
+          },
+          "dy": {
+            "default": 0.0,
+            "title": "Dy",
+            "type": "number"
+          },
+          "ha": {
+            "default": "center",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Ha",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "va": {
+            "default": "center",
+            "enum": [
+              "top",
+              "center",
+              "bottom"
+            ],
+            "title": "Va",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithLabel",
+        "type": "object"
+      },
+      "SmithPointLabel": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithPointLabel",
+        "type": "object"
+      },
+      "SmithSpec": {
+        "description": "The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).",
+        "properties": {
+          "arcs": {
+            "items": {
+              "$ref": "#/components/schemas/SmithArc"
+            },
+            "title": "Arcs",
+            "type": "array"
+          },
+          "caption": {
+            "default": "",
+            "description": "What the two columns were read as.",
+            "title": "Caption",
+            "type": "string"
+          },
+          "circles": {
+            "items": {
+              "$ref": "#/components/schemas/SmithCircle"
+            },
+            "title": "Circles",
+            "type": "array"
+          },
+          "gamma": {
+            "description": "Gamma of each row; None where nothing is drawn.",
+            "items": {
+              "anyOf": [
+                {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Gamma",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithLabel"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "description": "The legend text of the trace.",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the chart.",
+            "title": "Note"
+          },
+          "point_labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithPointLabel"
+            },
+            "title": "Point Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gamma"
+        ],
+        "title": "SmithSpec",
         "type": "object"
       },
       "SourceStat": {

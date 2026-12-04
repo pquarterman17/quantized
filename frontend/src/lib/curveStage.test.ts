@@ -35,9 +35,9 @@ describe("curveStage", () => {
     const before = JSON.stringify(cols(p));
     const out = expandWaterfallX(p, 2, 0, none(), undefined, opts({ 0: { yOffset: 100, yFactor: 2 } })).displayPayload;
     const c = cols(out);
-    expect(c[1]).toEqual([102, null, 106]); // A: 2*v + 100, row 1 excluded
+    expect(c[1]).toEqual([102, undefined, 106]); // A: 2*v + 100, row 1 excluded (`undefined`: the line joins across it)
     expect(c[3]).toEqual([null, 104, null]); // A (excluded) ghost
-    expect(c[2]).toEqual([10, null, 30]); // B untouched
+    expect(c[2]).toEqual([10, undefined, 30]); // B untouched
     const mark = out.series.findIndex((s) => s.selected && s.label.startsWith("A"));
     expect(c[mark + 1]).toEqual([null, null, 106]); // the selection mark of A
     expect(out.series[0].aff).toEqual([2, 100]);
