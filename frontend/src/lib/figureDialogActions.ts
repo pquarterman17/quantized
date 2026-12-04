@@ -3,6 +3,7 @@
 // in render (architecture.test.ts's getState()-in-render ratchet). Only the
 // lazy FigureDialogs chunk imports this module.
 
+import { swapAxes } from "./statAxisSwitch";
 import { applyWaterfall } from "../commands/waterfallCommand";
 import type { AxisId } from "../store/figureDialogs";
 import { useApp } from "../store/useApp";
@@ -65,7 +66,7 @@ export function applyPlotType(id: PlotTypeId, openTernary?: () => void, presetId
   }
   s.recordHistory(`plot type: ${label.toLowerCase()}`);
   const patch = presetId ? plotPresetPatch(presetId, s, plotted) : plotTypePatch(id, s, plotted);
-  useApp.setState({ ...patch, stageTab: "plot" });
+  useApp.setState({ ...patch, ...(patch.statMode === undefined ? {} : swapAxes(s, patch.statMode)), stageTab: "plot" });
   s.setStatus(presetId && STACKS_COLUMNS.has(presetId) && plotted.length < 2 ? `${label} needs two or more plotted Y columns to stack; this is the plain histogram` : `plot type: ${label}`);
 }
 

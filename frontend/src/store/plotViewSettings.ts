@@ -207,7 +207,13 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     setPageSetup: (pageSetup) => { get().recordHistory("change page setup"); set({ pageSetup }); },
     setInsetMode: (insetMode) => { get().recordHistory("toggle inset"); set({ insetMode }); },
     setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
-    setStatMode: (statMode) => { get().recordHistory("toggle statistics plot"); set({ statMode }); },
+    setStatMode: (statMode) => {
+      get().recordHistory("toggle statistics plot");
+      const before = get();
+      set({ statMode });
+      // Each plot keeps its own range, step and titles (`lib/statAxisSwitch`: lazy, the start-up bundle does not carry it).
+      void import("../lib/statAxisSwitch").then((m) => set(m.swapAxes(before, statMode)));
+    },
     // On: `setStackMode(false)` turns the whole layout off (facet, break and
     // stack in ONE undo entry). Off: the plain per-channel stack, as before.
     toggleStackLayout: () => get().setStackMode(!stackLayoutOn(get())),
