@@ -11,6 +11,7 @@ import { ridgeColorOf, ridgeLegendRows } from "../../lib/statDist2Extra";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawLegendKey } from "./statLegendFont";
 import { drawNumericXAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 
 export interface RidgelineDraw {
@@ -69,11 +70,11 @@ export function ridgeName(label: string, left: number, tick = 10): string {
 
 export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: RidgelineDraw, ink: string, muted: string) {
   const geo = ridgelineGeometry(d.wire, d.overlap, d.each, d.sharedMax, d.xMin, d.xMax);
-  const [x0, x1] = geo.domain;
+  const [x0, x1] = axisDomain("x", geo.domain); // the page's typed range and reversal
   const [y0, y1] = geo.y_domain;
   const sx = (v: number) => rect.x + ((v - x0) / (x1 - x0)) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - y0) / (y1 - y0)) * rect.h;
-  drawNumericXAxis(ctx, rect, geo.domain, d.xTitle === false ? "" : d.valueLabel, ink, muted);
+  drawNumericXAxis(ctx, rect, [x0, x1], d.xTitle === false ? "" : d.valueLabel, ink, muted);
 
   const tick = (rect.t ?? LEGACY_TEXT).tick;
   ctx.font = monoFont(tick);
