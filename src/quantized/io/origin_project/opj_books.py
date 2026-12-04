@@ -272,11 +272,13 @@ def _build_book(
     # series, and flag the loss in metadata (``x_column_recovered``).
     declared_x = next((c for c, m in col_meta.items() if m.designation == "X"), None)
     # A designated X that is mostly text plus a few numbers is a text (category) X (opj_mixed_x).
-    cols, text_cols = merge_mixed_text_x(cols, text_cols, declared_x)
+    text_cols, text_x = merge_mixed_text_x(cols, text_cols, declared_x)
     decoded_x = next(
         (j for j, (c, _) in enumerate(cols) if (m := col_meta.get(c)) and m.designation == "X"),
         None,
     )
+    if text_x:
+        decoded_x = None  # its numbers stay a channel; the axis is the text categories
     # No numeric column at all (an all-text book): nothing can be the axis.
     x_unrecovered = (
         decoded_x is None

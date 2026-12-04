@@ -28,28 +28,23 @@ def _x(*cells: object) -> tuple[list[tuple[str, np.ndarray]], list[tuple[str, li
     return [("A", nums), ("B", y)], [("A", text)]
 
 
-def test_the_numeric_cell_joins_the_text_and_the_column_leaves_the_channels() -> None:
+def test_the_numeric_cell_joins_the_text_and_the_numbers_stay_a_channel() -> None:
     cols, text = _x("a", "b", "c", 1000.0)
-    out_cols, out_text = merge_mixed_text_x(cols, text, "A")
-    assert [c for c, _ in out_cols] == ["B"]
-    assert out_text == [("A", ["a", "b", "c", "1000"])]
+    out_text, mixed = merge_mixed_text_x(cols, text, "A")
+    assert mixed and out_text == [("A", ["a", "b", "c", "1000"])]
+    assert [c for c, _ in cols] == ["A", "B"]  # the numeric columns are never touched
 
 
 def test_a_numeric_x_with_a_stray_text_cell_is_untouched() -> None:
     cols, text = _x(1.0, 2.0, 3.0, "n/a")
-    assert merge_mixed_text_x(cols, text, "A") == (cols, text) or (
-        merge_mixed_text_x(cols, text, "A")[0] is cols
-    )
-    out_cols, out_text = merge_mixed_text_x(cols, text, "A")
-    assert out_cols is cols and out_text is text
+    out_text, mixed = merge_mixed_text_x(cols, text, "A")
+    assert not mixed and out_text is text
 
 
 def test_only_the_designated_x_is_read_this_way() -> None:
     cols, text = _x("a", "b", "c", 1000.0)
-    out_cols, out_text = merge_mixed_text_x(cols, text, "B")  # B is no text column
-    assert out_cols is cols and out_text is text
-    out_cols, out_text = merge_mixed_text_x(cols, text, None)
-    assert out_cols is cols and out_text is text
+    assert merge_mixed_text_x(cols, text, "B") == (text, False)  # B is no text column
+    assert merge_mixed_text_x(cols, text, None) == (text, False)
 
 
 def test_the_book_is_a_category_axis_with_every_label() -> None:
@@ -57,5 +52,8 @@ def test_the_book_is_a_category_axis_with_every_label() -> None:
     ds = _build_book("Book1", cols, _meta(), [], source_format="origin_opju", text_cols=text)
     assert ds.time.tolist() == [1.0, 2.0, 3.0, 4.0]
     assert ds.metadata["x_category_labels"] == ["0-200", "200-400", "400-600", "1000"]
-    assert ds.values[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
+    # the numbers of the column are still in the sheet, as a channel (nothing is lost)
+    assert ds.metadata["origin_column_names"] == ["A", "B"]
+    assert ds.values[3, 0] == 1000.0 and np.isnan(ds.values[0, 0])
+    assert ds.values[:, 1].tolist() == [1.0, 2.0, 3.0, 4.0]
     assert ds.metadata["x_column_recovered"] is False
