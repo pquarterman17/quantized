@@ -8874,10 +8874,43 @@ export interface components {
          * @description One axis title's Format choices; an absent field keeps the preset's.
          */
         AxisLabelStyle: {
+            /**
+             * Align
+             * @description The plot title's alignment over the axes (absent: centred).
+             */
+            align?: ("left" | "right") | null;
             /** Bold */
             bold?: boolean | null;
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
+            color?: string | null;
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
+            family?: string | null;
+            /**
+             * Hidden
+             * @description An axis title that is not shown: no text, its room goes to the plot.
+             */
+            hidden?: boolean | null;
             /** Italic */
             italic?: boolean | null;
+            /**
+             * Offset
+             * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
+             */
+            offset?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Rotation
+             * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
+             */
+            rotation?: number | null;
             /**
              * Size
              * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
@@ -19747,6 +19780,11 @@ export interface components {
          *     preset's.
          */
         TextFontStyle: {
+            /**
+             * Align
+             * @description The plot title's alignment over the axes (absent: centred).
+             */
+            align?: ("left" | "right") | null;
             /** Bg */
             bg?: string | null;
             /** Bg Alpha */
@@ -19766,12 +19804,30 @@ export interface components {
              * @description Points.
              */
             frame_width?: number | null;
+            /**
+             * Hidden
+             * @description An axis title that is not shown: no text, its room goes to the plot.
+             */
+            hidden?: boolean | null;
             /** Hide */
             hide?: number[] | null;
             /** Italic */
             italic?: boolean | null;
+            /**
+             * Offset
+             * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
+             */
+            offset?: [
+                number,
+                number
+            ] | null;
             /** One Row */
             one_row?: boolean | null;
+            /**
+             * Rotation
+             * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
+             */
+            rotation?: number | null;
             /**
              * Row Gap
              * @description Ems of the legend font.
