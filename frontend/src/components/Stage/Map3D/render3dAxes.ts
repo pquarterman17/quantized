@@ -8,6 +8,7 @@ import { colormapCss } from "../../../lib/colormap";
 import { niceTicks } from "../../../lib/niceTicks";
 import { axisEdges, backFaces, BOX, boxScale, camera, project, type Camera, type Side, type View3d } from "../../../lib/project3d";
 import { fmt } from "../mapColorbar";
+import { monoFont, textSizes, type TextSizes } from "../../../lib/niceTicks";
 import { hasColorbar, ownColorbarTitle, type Axis3, type Scene3d } from "./scene3d";
 
 export interface Ink {
@@ -29,15 +30,19 @@ export interface Frame {
   /** The colour bar's rectangle (CSS px), in its own column right of `plot`,
    *  or null (a waterfall has none). */
   bar: { x: number; y: number; w: number; h: number } | null;
+  /** The text sizes for this canvas width (`lib/niceTicks`, item 52). */
+  t: TextSizes;
 }
 
-const FONT = "11px 'JetBrains Mono', monospace";
+/** The share the text grew by over the 11 px ticks the layout below was drawn for. */
+const kOf = (t: TextSizes): number => t.tick / 11;
 
 /** Lay the view out in a w x h px canvas: the box centred in what the colour
  *  bar and title leave, fitted so tick labels stay inside at zoom 1. */
 export function frameFor(scene: Scene3d, view: View3d, w: number, h: number): Frame {
-  const barW = hasColorbar(scene) ? 96 : 0;
-  const top = scene.title ? 26 : 6;
+  const t = textSizes(w);
+  const barW = hasColorbar(scene) ? Math.round(96 * kOf(t)) : 0;
+  const top = scene.title ? t.title + 16 : 6;
   const pw = Math.max(40, w - barW), ph = Math.max(40, h - top);
   // Room for the axis titles and ticks: a fixed 120 x 90 px margin left a narrow window's scene about a quarter of its size, so it shrinks with the pane (unchanged from 600 x 450 up).
   const mx = Math.min(120, Math.max(64, pw * 0.2)), my = Math.min(90, Math.max(56, ph * 0.2));
@@ -48,7 +53,7 @@ export function frameFor(scene: Scene3d, view: View3d, w: number, h: number): Fr
     boxScale(scene.z.lo, scene.z.hi, BOX[2]),
   ];
   const bh = Math.min(320, ph * 0.7);
-  return { cam, map, plot: { x: 0, y: top, w: pw, h: ph }, bar: barW ? { x: w - barW + 12, y: top + (ph - bh) / 2, w: 14, h: bh } : null };
+  return { cam, map, plot: { x: 0, y: top, w: pw, h: ph }, bar: barW ? { x: w - barW + 12, y: top + (ph - bh) / 2, w: 14, h: bh } : null, t };
 }
 
 interface Tick {
@@ -132,7 +137,7 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, scene: Scene3d
   const { cam, map } = f;
   const edges = axisEdges(cam);
   const axes: [Axis3, [Side, Side], boolean][] = [[scene.x, edges.x, false], [scene.y, edges.y, false], [scene.z, edges.z, scene.log10]];
-  ctx.font = FONT;
+  ctx.font = monoFont(f.t.tick);
   axes.forEach(([a, sides, log], ax) => {
     const o = [(ax + 1) % 3, (ax + 2) % 3];
     const at = (b: number): [number, number, number] => {
@@ -177,16 +182,16 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, scene: Scene3d
     for (const t of ticks) {
       const p = at(map[ax](t.v));
       const q: [number, number] = [p[0] + ux * 8, p[1] + uy * 8];
-      if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 14 + t.label.length * 3) continue;
+      if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < (14 + t.label.length * 3) * kOf(f.t)) continue;
       ctx.fillText(t.label, q[0], q[1]);
       last = q;
       reach = Math.max(reach, ctx.measureText(t.label).width);
     }
     if (!a.label || len < 20) return;
     // The title clears the tick labels: their extent along the outward direction.
-    const off = 8 + Math.abs(ux) * reach + Math.abs(uy) * 13 + 10;
+    const off = 8 + Math.abs(ux) * reach + Math.abs(uy) * (f.t.tick + 2) + 10;
     ctx.save();
-    ctx.font = `12px ${ink.ui}`;
+    ctx.font = `${f.t.title}px ${ink.ui}`;
     ctx.fillStyle = ink.text;
     if (ax === 2) {
       // z reads vertically, beside its ticks.
@@ -207,7 +212,7 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, scene: Scene3d
 export function drawTitle(ctx: CanvasRenderingContext2D, f: Frame, scene: Scene3d, ink: Ink): void {
   if (!scene.title) return;
   ctx.save();
-  ctx.font = `600 13px ${ink.ui}`;
+  ctx.font = `600 ${f.t.title + 3}px ${ink.ui}`;
   ctx.fillStyle = ink.text;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -227,7 +232,7 @@ export function drawColorbar3d(ctx: CanvasRenderingContext2D, f: Frame, scene: S
   ctx.lineWidth = 1;
   ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h);
   const [lo, hi] = scene.clim;
-  ctx.font = FONT;
+  ctx.font = monoFont(f.t.tick);
   ctx.fillStyle = ink.text;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -246,8 +251,8 @@ export function drawColorbar3d(ctx: CanvasRenderingContext2D, f: Frame, scene: S
   const title = own ?? scene.z.label;
   if (title) {
     ctx.save();
-    ctx.font = `12px ${ink.ui}`;
-    ctx.translate(r.x + r.w + 42, r.y + r.h / 2);
+    ctx.font = `${f.t.title}px ${ink.ui}`;
+    ctx.translate(r.x + r.w + Math.round(42 * kOf(f.t)), r.y + r.h / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";

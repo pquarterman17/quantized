@@ -23,7 +23,7 @@ import { parseWorkspace } from "../../lib/workspace";
 import { serializeWorkspace } from "../../lib/workspaceSerialize";
 import { setStatPicks } from "../../store/statLevelOptions";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { draw } from "./statRender";
+import { draw, plotRect } from "./statRender";
 import { DEFAULT_MARKER_PX } from "../../lib/markers";
 import { POINT_ALPHA, POINT_RADIUS, STRIP_ALPHA, marginalRects } from "./statRenderMarginal";
 import { useStatStage } from "./useStatStage";
@@ -185,8 +185,8 @@ function recorder() {
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const canvas = (ctx: CanvasRenderingContext2D) => ({ getContext: () => ctx, width: 0, height: 0 }) as unknown as HTMLCanvasElement;
 const host = { clientWidth: 600, clientHeight: 400 } as HTMLElement;
-// The plot rect of a 600 x 400 canvas: x 60..580, y 20..352 (margins 60 / 20 / 20 / 48).
-const RECT = { x: 60, y: 20, w: 520, h: 332 };
+// The plot rect of a 600 x 400 canvas (the margins grow with the default text size, item 52).
+const RECT = plotRect(600, 400);
 
 describe("marginal plot: the canvas draws the fixture vertices", () => {
   it("the scatter's alpha and marker size are the shared ones (wire fixture, DEFAULT_MARKER_PX)", () => {

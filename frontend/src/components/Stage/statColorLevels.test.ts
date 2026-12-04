@@ -21,6 +21,8 @@ import type { DataStruct, Dataset } from "../../lib/types";
 import { setStatPicks } from "../../store/statLevelOptions";
 import { useApp } from "../../store/useApp";
 import { plotRect } from "./statRender";
+import { textSizes } from "../../lib/niceTicks";
+import { leftMargin } from "./statTextLayout";
 import { ridgeName, ridgelineLeft } from "./statRenderRidgeline";
 import { useStatStage } from "./useStatStage";
 
@@ -189,14 +191,16 @@ describe("the ridgeline's row names fit the plot's left margin", () => {
   const labels = ["ctl", "low", "high"];
 
   it("the margin grows to hold the longest name whole, so the last label is not clipped", () => {
-    const left = ridgelineLeft({ labels }, 800, 60);
-    const wide = ridgelineLeft({ labels: ["x".repeat(20)] }, 800, 60);
-    expect(left).toBeGreaterThanOrEqual(6 * "high".length + 7);
+    const tick = textSizes(800).tick;
+    const base = leftMargin(textSizes(800));
+    const left = ridgelineLeft({ labels }, 800, base, tick);
+    const wide = ridgelineLeft({ labels: ["x".repeat(20)] }, 800, base, tick);
+    expect(left).toBeGreaterThanOrEqual(0.6 * tick * "high".length + 7);
     expect(wide).toBeGreaterThan(left);
     // the painter's own rect: plotRect hands the same left to the name drawing
     const rect = plotRect(800, 400, { mode: "ridgeline", labels } as never);
     expect(rect.x).toBe(left);
-    for (const l of labels) expect(ridgeName(l, rect.x)).toBe(l);
+    for (const l of labels) expect(ridgeName(l, rect.x, tick)).toBe(l);
   });
 
   it("a name too long for a third of the canvas is cut so its box stays inside the figure", () => {

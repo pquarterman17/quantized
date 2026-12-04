@@ -42,7 +42,7 @@ export function marginalRects(rect: Rect): { main: Rect; top: Rect; right: Rect;
   const g = MARGINAL_GAP;
   const mw = rect.w * (1 - r - g);
   const mh = rect.h * (1 - r - g);
-  const main = { x: rect.x, y: rect.y + rect.h * (r + g), w: mw, h: mh };
+  const main = { x: rect.x, y: rect.y + rect.h * (r + g), w: mw, h: mh, t: rect.t };
   return {
     main,
     top: { x: rect.x, y: rect.y, w: mw, h: rect.h * r },

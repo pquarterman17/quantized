@@ -79,15 +79,16 @@ describe("fit: auto on the canvas — the draw's marks opt in, the rect's pitch 
     // Tall enough that the canvas cap (`maxBottom`) leaves the rotated
     // label whole — the cap's own cut is `statRender.test.ts`'s subject.
     const narrow = plotRect(300, 600, d);
-    const layout = categoryAxisLayout(LONG, axisStyleOf(d), narrow.maxBottom, slotPitch(narrow, 2));
+    const tick = narrow.t!.tick; // 12 px at 300 px (item 52)
+    const layout = categoryAxisLayout(LONG, axisStyleOf(d), narrow.maxBottom, slotPitch(narrow, 2), tick);
     expect(layout.rotation).toBe(45);
     expect(layout.lines).toEqual(LONG.map((l) => [l]));
     // The rect's own margin IS that rotated layout's bottom (one number),
     // and the depth is the MEASURED width turned 45 degrees.
     expect(600 - narrow.y - narrow.h).toBe(layout.bottom);
-    expect(layout.depth).toBe(Math.ceil((width(LONG[0]) + 11) * Math.SQRT1_2));
+    expect(layout.depth).toBe(Math.ceil(((width(LONG[0]) * tick) / 10 + Math.round((11 * tick) / 10)) * Math.SQRT1_2));
     const wide = plotRect(1200, 600, d);
-    expect(categoryAxisLayout(LONG, axisStyleOf(d), wide.maxBottom, slotPitch(wide, 2)).lines).toEqual(LONG.map((l) => [l]));
+    expect(categoryAxisLayout(LONG, axisStyleOf(d), wide.maxBottom, slotPitch(wide, 2), wide.t!.tick).lines).toEqual(LONG.map((l) => [l]));
   });
 
   it("labels that wrap within three fitting lines wrap instead of turning", () => {

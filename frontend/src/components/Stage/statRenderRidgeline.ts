@@ -11,6 +11,7 @@ import { ridgeColorOf, ridgeLegendRows } from "../../lib/statDist2Extra";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawLegendKey } from "./statLegendFont";
 import { drawNumericXAxis, type Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 
 export interface RidgelineDraw {
   mode: "ridgeline";
@@ -49,22 +50,20 @@ export interface RidgelineDraw {
 /** The colour of ridge `k` (palette level `colorLevels[k] ?? k`, the replaced entry when set): the export paints the same. */
 export const ridgeColorFor = (d: Pick<RidgelineDraw, "colors" | "colorLevels">, k: number): string => ridgeColorOf(d.colors, d.colorLevels?.[k] ?? k, seriesColor);
 
-/** Glyph width (px) of the row names' 10px monospace font. */
-const NAME_PX = 6;
 /** The gap between a row name's right edge and the plot (the name is drawn at `rect.x - NAME_GAP`). */
 const NAME_GAP = 7;
 
 /** The left margin the row names need: the longest name whole plus the gap and 4 px to spare, never
  *  below `base`, never over a third of the canvas (a longer name is cut by `ridgeName`). */
-export function ridgelineLeft(d: Pick<RidgelineDraw, "labels">, w: number, base: number): number {
+export function ridgelineLeft(d: Pick<RidgelineDraw, "labels">, w: number, base: number, tick = 10): number {
   const longest = Math.max(0, ...d.labels.map((s) => s.length));
-  return Math.min(Math.max(base, NAME_PX * longest + NAME_GAP + 4), Math.max(base, w * 0.35));
+  return Math.min(Math.max(base, 0.6 * tick * longest + NAME_GAP + 4), Math.max(base, w * 0.35));
 }
 
 /** The row name as drawn left of a plot starting at `left`: whole when it fits, else cut with an
  *  ellipsis so its box (`NAME_PX` a character, right edge at `left - NAME_GAP`) stays on the canvas. */
-export function ridgeName(label: string, left: number): string {
-  const room = Math.max(3, Math.floor((left - NAME_GAP - 2) / NAME_PX));
+export function ridgeName(label: string, left: number, tick = 10): string {
+  const room = Math.max(3, Math.floor((left - NAME_GAP - 2) / (0.6 * tick)));
   return label.length > room ? `${label.slice(0, room - 1)}…` : label;
 }
 
@@ -76,11 +75,12 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
   const sy = (v: number) => rect.y + rect.h - ((v - y0) / (y1 - y0)) * rect.h;
   drawNumericXAxis(ctx, rect, geo.domain, d.xTitle === false ? "" : d.valueLabel, ink, muted);
 
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = monoFont(tick);
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  geo.baselines.forEach((b, k) => ctx.fillText(ridgeName(d.labels[k] ?? `group ${k + 1}`, rect.x), rect.x - NAME_GAP, sy(b)));
+  geo.baselines.forEach((b, k) => ctx.fillText(ridgeName(d.labels[k] ?? `group ${k + 1}`, rect.x, tick), rect.x - NAME_GAP, sy(b)));
 
   ctx.save();
   ctx.beginPath();

@@ -57,6 +57,7 @@ import type { AnchorPoint } from "./uplotAnchors";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
 import { orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
+import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
 import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
@@ -694,6 +695,9 @@ function scaleDistrProps(
   return { distr: 1 };
 }
 
+/** Whether a plot built `a` px wide and now `b` px wide draws its fitted Screen text at another size (it is built again). */
+export const fontStepped = (px: number | undefined, a: number, b: number): boolean => fitTickPx(px ?? 12, a) !== fitTickPx(px ?? 12, b);
+
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
   const args = orientArgs(given), { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
@@ -719,11 +723,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // (APS/Nature) or a large one (Presentation/Poster) keeps its title
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
-  const tickPx = args.fontSize ?? 12;
+  const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
   const monoFamily = cssVar("--font-mono") || "monospace", pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
-  const titlePx = tickPx + 2;
+  const titlePx = tickPx + 2 + +fit;
   const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
   const labelFont = `600 ${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
@@ -788,7 +792,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // template's title never clips against the plot area (item 2). Floored at
   // uPlot's own prior default (30) for the same never-shrink reason as
   // xAxisSize/yAxisSize below.
-  const labelSize = Math.max(30, titlePx + 20);
+  const labelSize = Math.max(30, titlePx + 20 - 12 * +fit); // the Screen text keeps a title about 11 px clear of its ticks
   const axis = {
     stroke: axisColor,
     font,
@@ -1058,9 +1062,9 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // our prior flat 60 for y) so a smaller publication template (APS/Nature,
   // fontSize 9) never shrinks below what already rendered fine — this only
   // grows room for a bigger font, never takes it away.
-  const xAxisSize = Math.max(50, tickPx + 42);
+  const xAxisSize = Math.max(50, tickPx + 42) - 20 * +fit;
   // Y-axis tick-value band: MEASURED from the drawn tick strings (lib/uplotAxisSize.ts).
-  const yAxisSize = measuredYAxisSize(tickPx, canvasFont, pxr);
+  const yAxisSize = measuredYAxisSize(tickPx, canvasFont, pxr, fit);
   const axes: uPlot.Axis[] = [
     {
       ...axis,
