@@ -84,6 +84,10 @@ export function omitOnlyReason(built: unknown): string | null {
   return null;
 }
 
+/** Why a figure that greys excluded rows cannot grey them while the Data filter hides the rows it drops. */
+export const HIDDEN_OMIT_REASON =
+  "With filtered rows hidden, this encoded or faceted figure cannot grey excluded rows: it leaves them out.";
+
 /** The ghost marker style. A literal on purpose: this is the colour of ink on
  *  the exported paper, not a themed screen colour (the canvas uses its own
  *  `--text-dim` token), and matplotlib needs a concrete value. */
@@ -105,10 +109,16 @@ export function withExcludedGhosts(
   data: DataStruct,
   dropped: ReadonlySet<number>,
   facet?: ExcludedFacetBinding,
+  hidden?: ReadonlySet<number>,
 ): FigureSpec {
   const n = data.time.length;
   const plotted = spec.y_keys;
   if (dropped.size === 0) return spec;
+  // `hidden` (a subset of `dropped`: the Data filter's "hide filtered rows on the plot") is omitted like an excluded
+  // row in a "hide" export, and never greyed. A flat figure leaves them out of the companions; a faceted or encoded one
+  // marks its rows for the route with a single flag, which cannot tell the two apart, so it omits (and says so).
+  const ghosts = hidden?.size ? new Set([...dropped].filter((r) => !hidden.has(r))) : dropped;
+  if (ghosts.size < dropped.size && (spec.facets || spec.encoding)) return ghosts.size === 0 ? spec : omitOnly(spec, HIDDEN_OMIT_REASON);
   if (spec.facets) return withFacetGhosts(spec, spec.facets, data, dropped, facet);
   if (spec.encoding) return spec.excluded_rows?.length ? { ...spec, grey_excluded: true } : spec;
   if (!plotted?.length) return spec;
@@ -116,7 +126,7 @@ export function withExcludedGhosts(
   const kept = activeRowIndices(n, dropped);
   // The spec must be the pruned view of THIS data, or its rows do not line up.
   if (spec.dataset.time.length !== kept.length) return spec;
-  const lost = [...dropped].filter((r) => r >= 0 && r < n).sort((a, b) => a - b);
+  const lost = [...ghosts].filter((r) => r >= 0 && r < n).sort((a, b) => a - b);
   if (lost.length === 0) return spec;
   const keys = plotted as number[];
   const width = spec.dataset.labels.length;

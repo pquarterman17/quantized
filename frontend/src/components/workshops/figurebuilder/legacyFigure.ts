@@ -27,7 +27,7 @@ import { lineWidthSeriesStyles } from "../../../lib/exportLineWidth";
 import { canvasLineWidth } from "../../../lib/plotTemplates";
 import { ghosterFor } from "../../../lib/excludedRowsExport";
 import type { ExcludedRowsGhoster } from "../../../lib/figureSpec";
-import { droppedRows, pruneToLiveDataset } from "../../../lib/rowstate";
+import { droppedRows, hiddenOnPlot, pruneToLiveDataset } from "../../../lib/rowstate";
 import {
   axisFmtParam,
   type AxisFormat,
@@ -174,7 +174,7 @@ export function buildLegacyFigureSpec(
   });
   if (!state.liveDataset) return spec;
   return stableWireDataset(
-    greyExcluded ? greyExcluded(spec, state.data, droppedRows(state.liveDataset)) : spec,
+    greyExcluded ? greyExcluded(spec, state.data, droppedRows(state.liveDataset), undefined, hiddenOnPlot(state.liveDataset)) : spec,
     state.liveDataset,
     state.data,
     `${greyExcluded ? "grey" : "omit"}|${String(spec.x_key)}|${String(spec.y_keys)}`,
