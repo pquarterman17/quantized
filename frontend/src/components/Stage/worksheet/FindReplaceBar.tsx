@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import type { Dataset } from "../../../lib/types";
 import { columnTally } from "../../../lib/cellText";
+import { askThenEdit } from "./keptFormulaView";
 import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
@@ -103,9 +104,11 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
       setNote(r.readOnly ? "those cells are in computed columns, which are read-only" : "nothing could be replaced");
       return;
     }
-    setCellBlock(ds.id, r.edits, "replace cells");
-    const extra = [r.skipped ? `${r.skipped} left (the result is not a number)` : "", r.readOnly ? `${r.readOnly} in computed columns left` : ""].filter(Boolean);
-    setNote(`replaced ${r.edits.length} cell${r.edits.length === 1 ? "" : "s"}${extra.length ? ` — ${extra.join(", ")}` : ""} (Ctrl+Z undoes it)`);
+    askThenEdit(ds, [...new Set(r.edits.map((e) => e.col))], () => {
+      setCellBlock(ds.id, r.edits, "replace cells");
+      const extra = [r.skipped ? `${r.skipped} left (the result is not a number)` : "", r.readOnly ? `${r.readOnly} in computed columns left` : ""].filter(Boolean);
+      setNote(`replaced ${r.edits.length} cell${r.edits.length === 1 ? "" : "s"}${extra.length ? ` — ${extra.join(", ")}` : ""} (Ctrl+Z undoes it)`);
+    });
     if (!keepIndex) setIndex(0);
     // A replacement that still contains the query leaves that cell matching:
     // step past it so Replace never sticks on one cell.

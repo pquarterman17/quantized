@@ -77,7 +77,7 @@ import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
-import { relabelColumnFormulas, type ColumnFormulas } from "./columnFormulas";
+import type { ColumnFormulas } from "./columnFormulas";
 const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
 import { CELL_NOTES_KEY } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
@@ -298,7 +298,7 @@ export function remapDatasetChannels(
     hiddenCols: remapHiddenCols(d.hiddenCols, removedCol),
     frozenCols: remapFrozenCols(d.frozenCols, removedCol),
     cellRules: remapKeyedRecord(d.cellRules, removedCol),
-    colFormulas: relabelColumnFormulas(remapKeyedRecord(d.colFormulas, removedCol), removedCol),
+    colFormulas: remapKeyedRecord(d.colFormulas, removedCol),
   };
 }
 

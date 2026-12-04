@@ -4,6 +4,7 @@
 // covers it with no new snapshot field. Refused on a protected or re-derived sheet and deferred on a lazy
 // (pending) book, exactly as a cell edit is. The model (and why a masked cell is a NaN cell) is lib/cellMask.ts.
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import { allMasked, type MaskCell, withMask } from "../lib/cellMask";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
@@ -20,7 +21,7 @@ const plural = (n: number) => `${n} cell${n === 1 ? "" : "s"}`;
 export function setCellsMasked(id: string, cells: readonly MaskCell[], mask: boolean): number {
   const ds = get().datasets.find((d) => d.id === id);
   if (!ds) return 0;
-  const why = ds.protectedSheet ? PROTECTED_NOTICE : isRederived(ds) ? editRefusalNotice(ds) : null;
+  const why = ds.protectedSheet ? PROTECTED_NOTICE : isRederived(ds) ? editRefusalNotice(ds) : keptRefusal(ds, cells.map((c) => c.col), "masking its cells");
   if (why) {
     get().setStatus(why, "danger");
     return 0;

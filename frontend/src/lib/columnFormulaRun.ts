@@ -3,6 +3,7 @@
 // whole (`applyFormulasWithErrors`: the same parser, functions and missing-value rules), one formula at a time over
 // the data columns, in an order where a column that reads another kept column comes after it.
 
+import { keptErrorsOf } from "./columnFormulas";
 import { applyFormulasWithErrors, baseColumns, channelLetter, referencedColumns } from "./formula";
 import { asAlreadyComputed } from "./formulaInputs";
 import type { Dataset } from "./types";
@@ -66,4 +67,14 @@ function letterIndex(letter: string): number {
   let n = 0;
   for (const ch of letter) n = n * 26 + (ch.charCodeAt(0) - 64);
   return n - 1;
+}
+
+/** A worksheet that was waiting for the formula module (an error on it): its kept formulas calculated, then its computed
+ *  columns, each column's error from its own pass. Called once, when the module has loaded (lib/formulaRefs.ts). */
+export function recalcAfterLoad(d: Dataset): Dataset {
+  const k = calcColumnFormulas(d);
+  if (!k.formulas?.length) return k;
+  const { data, errors } = applyFormulasWithErrors(baseColumns(k.data, k.formulas.length), k.formulas);
+  const all = { ...keptErrorsOf(k), ...errors };
+  return { ...k, data, formulaErrors: Object.keys(all).length ? all : undefined };
 }

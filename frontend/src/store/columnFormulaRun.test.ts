@@ -4,6 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadFormulaExtension } from "../lib/formulaExt";
 import { sanitizeColumnFormulas } from "../lib/columnFormulas";
+import { waitForModule } from "../lib/columnFormulas";
+import { EXTENSION_PENDING } from "../lib/formulaExt";
+import { recomputeExtensionPending } from "../lib/formulaRefs";
+import { fillColumns } from "./worksheetFill";
+import { setCellsMasked } from "./cellMask";
+import { setMissingCodes } from "./missingCodeSet";
+import { setColumnsType } from "./columnTypeSet";
+import { applySetColumnValues } from "./setColumnValuesRun";
 import { recalcColumnFormulas, setColumnFormula, setColumnFormulaMode, dropColumnFormulas } from "./columnFormulaRun";
 import { deleteColumns } from "./worksheetColumns";
 import { sortWorksheetRows } from "./sortRows";
@@ -93,14 +101,22 @@ describe("a data column keeps its formula", () => {
     expect(d().colFormulas).toEqual(before.colFormulas);
   });
 
-  it("follows its column through a delete, and a formula reading a deleted column blanks", async () => {
+  it("follows its column through a delete; deleting the source keeps the values and sets never, in one undo step", async () => {
     await setColumnFormula("d1", 2, "A + 1", "auto");
+    const calculated = col(2);
     deleteColumns("d1", [1]); // B: C becomes B, A stays
     expect(d().colFormulas).toEqual({ 1: { expr: "A + 1", mode: "auto" } });
     expect(d().data.labels).toEqual(["A", "C"]);
     deleteColumns("d1", [0]); // the column it reads
-    expect(col(0).every(Number.isNaN)).toBe(true);
-    expect(d().formulaErrors?.C).toBeTruthy();
+    expect(col(0)).toEqual(calculated); // the values stay
+    expect(d().colFormulas).toEqual({ 0: { expr: "A + 1", mode: "never" } }); // the old text, never run again
+    expect(st().status).toMatch(/"C" reads a deleted column.*never/);
+    st().setCellValue("d1", 0, 0, 99); // not recalculated (and not asked about)
+    expect(col(0)).toEqual([99, calculated[1], calculated[2]]);
+    st().undo(); // the edit
+    st().undo(); // the delete: the formula, its mode and the source come back together
+    expect(d().data.labels).toEqual(["A", "C"]);
+    expect(d().colFormulas).toEqual({ 1: { expr: "A + 1", mode: "auto" } });
   });
 
   it("removing the formula keeps the values", async () => {
@@ -109,6 +125,66 @@ describe("a data column keeps its formula", () => {
     expect(d().colFormulas).toBeUndefined();
     expect(col(1)).toEqual([6, 2, 4]);
     st().setCellValue("d1", 0, 0, 10);
+    expect(col(1)).toEqual([6, 2, 4]);
+  });
+
+  it("a computed column's old error does not outlive the fix, with or without a kept formula", async () => {
+    useApp.setState({ datasets: [{ ...d(), formulas: [{ name: "D", expr: "A + 1" }], data: { ...d().data, labels: ["A", "B", "C", "D"], units: ["", "", "", ""], values: d().data.values.map((r) => [...r, 0]) }, formulaErrors: { D: "old failure" } }] });
+    st().setCellValue("d1", 0, 0, 7);
+    expect(d().formulaErrors).toBeUndefined();
+    await setColumnFormula("d1", 1, "A * 2", "auto");
+    useApp.setState({ datasets: [{ ...d(), formulaErrors: { ...d().formulaErrors, D: "stale again", Gone: "x" } }] });
+    st().setCellValue("d1", 1, 0, 8);
+    expect(d().formulaErrors).toBeUndefined(); // computed D and an unknown label: dropped; the kept column has none
+  });
+
+  it("a kept column's error is its own: set by a failed recalculation, cleared by the fix, and keyed to a column that still keeps one", async () => {
+    await setColumnFormula("d1", 1, "A * 2", "auto");
+    useApp.setState({ datasets: [{ ...d(), colFormulas: { 1: { expr: "A +", mode: "auto" } } }] });
+    st().setCellValue("d1", 0, 0, 5);
+    expect(d().formulaErrors?.B).toBeTruthy();
+    useApp.setState({ datasets: [{ ...d(), colFormulas: { 1: { expr: "A * 3", mode: "auto" } } }] });
+    st().setCellValue("d1", 0, 0, 6);
+    expect(d().formulaErrors).toBeUndefined();
+    expect(col(1)[0]).toBe(18);
+  });
+
+  it("with the formula module not loaded, an automatic column is marked pending and calculated when it arrives", async () => {
+    await setColumnFormula("d1", 1, "A * 2", "auto");
+    const pending = waitForModule({ ...d(), data: { ...d().data, values: d().data.values.map((r, i) => (i === 0 ? [50, r[1], r[2]] : r)) } });
+    expect(pending.formulaErrors?.B).toBe(EXTENSION_PENDING);
+    const [done] = recomputeExtensionPending([pending]);
+    expect(done.data.values[0][1]).toBe(100);
+    expect(done.formulaErrors).toBeUndefined();
+  });
+
+  it("every writer that has no question to ask refuses a column that recalculates, naming the way out", async () => {
+    await setColumnFormula("d1", 1, "A * 2", "auto");
+    const before = d();
+    st().setCellValue("d1", 0, 1, 9);
+    st().setCellBlock("d1", [{ row: 0, col: 1, value: 9 }, { row: 1, col: 1, value: 9 }], "paste cells");
+    expect(st().status).toMatch(/"B" is calculated from a formula/);
+    fillColumns("d1", [1], { kind: "constant", value: 1 } as never);
+    setCellsMasked("d1", [{ row: 0, col: 1 }], true);
+    setMissingCodes("d1", [1], [-9999]);
+    expect(setColumnsType("d1", [1], "text", () => ({}) as never)).toBe(0);
+    expect(d().data).toBe(before.data);
+    expect(d().colFormulas).toBe(before.colFormulas);
+    st().setCellValue("d1", 0, 0, 4); // the SOURCE column is free
+    expect(col(1)[0]).toBe(8);
+    setColumnFormulaMode("d1", 1, "never"); // a column set to never takes edits
+    st().setCellValue("d1", 0, 1, 9);
+    expect(col(1)[0]).toBe(9);
+  });
+
+  it("Set Column Values writing values over a kept column replaces the formula in one undo step", async () => {
+    await setColumnFormula("d1", 1, "A * 2", "auto");
+    const r = await applySetColumnValues("d1", { target: { kind: "column", col: 1 }, name: "", expr: "C", range: { from: 1, to: 3 } }); // no `keep`: values once
+    expect(r.ok).toBe(true);
+    expect(d().colFormulas).toBeUndefined();
+    expect(col(1)).toEqual([5, 6, 7]);
+    st().undo();
+    expect(d().colFormulas).toEqual({ 1: { expr: "A * 2", mode: "auto" } });
     expect(col(1)).toEqual([6, 2, 4]);
   });
 

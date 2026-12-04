@@ -29,8 +29,8 @@ import {
   type ScvTarget,
 } from "../lib/setColumnValues";
 import type { ComputedColumn, Dataset } from "../lib/types";
-import { keptFormulaBlock, type ColFormulaMode } from "../lib/columnFormulas";
-import { setColumnFormula } from "./columnFormulaRun";
+import type { ColFormulaMode } from "../lib/columnFormulas";
+import { dropColumnFormulas, setColumnFormula } from "./columnFormulaRun";
 import { addDerivedColumn } from "./derivedColumnRun";
 import { mirrorEditReason } from "../lib/mirrorColumn";
 import { refuseMirrorEdit } from "./mirrorEditRefusal";
@@ -130,8 +130,8 @@ async function applyUnguarded(id: string, req: SetColumnValuesRequest): Promise<
   if (refusal !== null || ev.values === undefined) return { ok: false, error: refusal ?? "the formula has no values" };
   // A data column that keeps the formula (the default): the whole column, evaluated now and recalculated as chosen.
   const whole = req.range.from <= 1 && req.range.to >= ds.data.time.length;
-  // No choice given (a macro, a script): keep the formula where it can stay, else write values once.
-  const keep = req.keep ?? (whole && col >= 0 && keptFormulaBlock(req.expr, col) === null ? "auto" : "values");
+  // No choice given (a macro, a script): write values once, as before. Keeping a formula is the user's choice in the dialog.
+  const keep = req.keep ?? "values";
   if (kind === "data" && col >= 0 && keep !== "values") {
     if (!whole) return { ok: false, error: "A kept formula covers every row. Choose \"Write values once\" to fill only the rows of a range." };
     return setColumnFormula(id, col, req.expr, keep);
@@ -140,7 +140,9 @@ async function applyUnguarded(id: string, req: SetColumnValuesRequest): Promise<
   for (let r = req.range.from; r <= Math.min(req.range.to, ds.data.time.length); r++) edits.push({ row: r - 1, col, value: ev.values[r - 1] });
   if (edits.length === 0) return { ok: false, error: "no rows in that range" };
   const mark = historyMark();
+  if (ds.colFormulas?.[col]) dropColumnFormulas(id, [col]); // writing values replaces a kept formula (the same undo step)
   get().setCellBlock(id, edits, "set column values");
+  mergeHistorySince(mark, "set column values");
   // setCellBlock refuses some sheets by status only: success is an undo entry.
   if (historyMark() === mark) return { ok: false, error: get().status || "nothing was written" };
   const name = col < 0 ? "X" : ds.data.labels[col];

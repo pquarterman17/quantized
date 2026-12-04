@@ -19,7 +19,7 @@ import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusa
 import { COMPLEX_RESULT_ERROR, COMPLEX_SPLIT_LABEL } from "../../../lib/formulaComplexNames";
 import { applyComplexParts } from "../../../store/setColumnValuesComplex";
 import { keptFormulaBlock } from "../../../lib/columnFormulas";
-import KeepFormulaRow, { type KeepChoice } from "./KeepFormulaRow";
+import KeepFormulaRow, { initialKeep, rememberKeep, type KeepChoice } from "./KeepFormulaRow";
 import { applySetColumnValues } from "../../../store/setColumnValuesRun";
 import { useApp } from "../../../store/useApp";
 import { Button, Select } from "../../primitives";
@@ -105,7 +105,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const [from, setFrom] = useState(seed?.from ?? "");
   const [to, setTo] = useState(seed?.to ?? "");
   const [propagate, setPropagate] = useState(false);
-  const [keep, setKeep] = useState<KeepChoice>(ds.colFormulas?.[initial.kind === "column" ? initial.col : -1]?.mode ?? "auto");
+  const [keep, setKeep] = useState<KeepChoice>(initialKeep(ds.colFormulas?.[initial.kind === "column" ? initial.col : -1]?.mode));
   const [busy, setBusy] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
 
@@ -159,7 +159,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
     setTarget(next);
     setApplyError(null);
     const s = seedFor(ds, next);
-    if (next.kind === "column") setKeep(ds.colFormulas?.[next.col]?.mode ?? "auto");
+    if (next.kind === "column") setKeep(initialKeep(ds.colFormulas?.[next.col]?.mode));
     // A computed column brings its own formula; any other target keeps the draft.
     if (s && next.kind === "column") {
       setName(s.name);
@@ -184,8 +184,10 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
     setApplyError(null);
     const r = await applySetColumnValues(ds.id, { target, name, expr, range, propagate, keep: partial ? "values" : keep });
     setBusy(false);
-    if (r.ok) close();
-    else setApplyError(r.error);
+    if (r.ok) {
+      if (kind === "data") rememberKeep(keep);
+      close();
+    } else setApplyError(r.error);
   };
 
   // Contract C7: a complex result is one action away from two real columns.

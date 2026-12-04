@@ -12,10 +12,9 @@
 // other row (the formula sees the whole sheet, as a computed column's does; the exclusion still hides them from
 // analysis), and a Text column cannot hold a formula; a formula reading one sees a blank (missing) there.
 
-import type { ColumnShift } from "./channelRemap";
 import { channelLetter } from "./formula";
+import { EXTENSION_PENDING } from "./formulaExt";
 import { referencedColumns } from "./formulaParser";
-import { rewriteFormulaExpr } from "./formulaRename";
 
 export type ColFormulaMode = "auto" | "manual" | "never";
 
@@ -48,19 +47,6 @@ export function sanitizeColumnFormulas(raw: unknown, width: number): ColumnFormu
   return Object.keys(out).length ? out : undefined;
 }
 
-/** The formulas (already moved to their new keys: `remapKeyedRecord`) with their texts re-lettered after a column was
- *  removed, inserted or moved, the way a computed column's is. A formula reading the removed column keeps a text that names
- *  no column, so it reports the error and the next recalculation blanks the column, never reads whatever slid into the letter. */
-export function relabelColumnFormulas(cf: ColumnFormulas | undefined, shift: ColumnShift): ColumnFormulas | undefined {
-  if (!cf) return cf;
-  const out: ColumnFormulas = {};
-  for (const [k, f] of Object.entries(cf)) {
-    const r = rewriteFormulaExpr(f.expr, shift);
-    out[Number(k)] = { ...f, expr: r.ok ? r.expr : "__removed__" };
-  }
-  return out;
-}
-
 /** The columns among `cols` whose formula an edit would fight: an automatic or "when asked" one ("never" is never run). */
 export const formulaColumnsAmong = (colFormulas: ColumnFormulas | undefined, cols: readonly number[]): number[] =>
   cols.filter((c) => colFormulas?.[c] !== undefined && colFormulas[c].mode !== "never");
@@ -75,3 +61,24 @@ export function keptFormulaBlock(expr: string, col: number): string | null {
   if (/\b(sheet|rng)\s*\(/.test(expr)) return "It reads another worksheet or a named range, so its values are written once.";
   return null;
 }
+
+/** The errors in `d.formulaErrors` that belong to kept columns (keyed by label): a label that is a kept column's and not a
+ *  computed column's. Computed columns' errors come from their own pass alone, so one never outlives the fix. */
+export function keptErrorsOf(d: { formulaErrors?: Record<string, string>; colFormulas?: ColumnFormulas; formulas?: readonly { name: string }[]; data: { labels: string[] } }): Record<string, string> {
+  const own = new Set(Object.keys(d.colFormulas ?? {}).map((c) => d.data.labels[Number(c)]));
+  return Object.fromEntries(Object.entries(d.formulaErrors ?? {}).filter(([k]) => own.has(k) && !d.formulas?.some((f) => f.name === k)));
+}
+
+/** Why `cols` of `ds` cannot be written by a command that has no question to ask, or null: a column that recalculates. */
+export function keptRefusal(ds: { colFormulas?: ColumnFormulas; data: { labels: string[] } }, cols: readonly number[], doing: string): string | null {
+  const hit = formulaColumnsAmong(ds.colFormulas, cols);
+  if (hit.length === 0) return null;
+  return `${hit.map((c) => `"${ds.data.labels[c]}"`).join(", ")} ${hit.length === 1 ? "is" : "are"} calculated from a formula: remove it (the header menu) or set it to never before ${doing}`;
+}
+
+/** The formula module has not loaded: a column that recalculates says so (recalculated when the module arrives, store/computedColumns.ts) instead of staying stale unmarked. */
+export const waitForModule = <D extends { colFormulas?: ColumnFormulas; data: { labels: string[] }; formulaErrors?: Record<string, string> }>(d: D): D => {
+  const cf = d.colFormulas ?? {};
+  const waiting = Object.entries(cf).filter(([, f]) => f.mode !== "never").map(([c]) => d.data.labels[Number(c)]);
+  return waiting.length ? { ...d, formulaErrors: { ...d.formulaErrors, ...Object.fromEntries(waiting.map((n) => [n, EXTENSION_PENDING])) } } : d;
+};

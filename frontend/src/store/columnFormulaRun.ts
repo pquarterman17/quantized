@@ -87,10 +87,11 @@ export function setColumnFormulaMode(id: string, col: number, mode: ColFormulaMo
 }
 
 /** The "when asked" recalculation: column `col`, or every kept formula that is not "never". */
-export function recalcColumnFormulas(id: string, col?: number): void {
+export async function recalcColumnFormulas(id: string, col?: number): Promise<void> {
   const ds = get().datasets.find((d) => d.id === id);
-  const ext = formulaExtension();
-  if (!ds?.colFormulas || !ext) return;
+  if (!ds?.colFormulas) return;
+  const ext = formulaExtension() ?? (await loadFormulaExtension().then(() => formulaExtension()).catch(() => null)); // Recalculate now loads the module
+  if (!ext) return void get().setStatus("the formula module did not load; try again", "danger");
   commit(id, "recalculate", (d) => ext.calcColumns(d, true, col));
   get().setStatus(col === undefined ? "recalculated the columns that keep a formula" : `recalculated "${ds.data.labels[col]}"`);
 }

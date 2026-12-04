@@ -5,6 +5,13 @@ import { Select } from "../../primitives";
 
 export type KeepChoice = ColFormulaMode | "values";
 
+/** The last choice made in this session (one value, not saved): a column that keeps no formula starts there; the first time, at "values". */
+let lastChoice: KeepChoice = "values";
+export const initialKeep = (own: ColFormulaMode | undefined): KeepChoice => own ?? lastChoice;
+export const rememberKeep = (v: KeepChoice): void => {
+  lastChoice = v;
+};
+
 const OPTIONS = [...COL_FORMULA_MODES.map((m) => ({ value: m.value, label: `Keep the formula, recalculate: ${m.label.toLowerCase()}` })), { value: "values", label: "Write values once (no formula)" }];
 
 export default function KeepFormulaRow({ value, onChange, locked }: { value: KeepChoice; onChange: (v: KeepChoice) => void; locked?: string | null }) {

@@ -111,10 +111,11 @@ describe("Set Column Values dialog", () => {
     expect(ds().data.values.map((r) => r[0])).toEqual([10, 20, 30]);
   });
 
-  it("keeps the formula on a data column by default: automatic, and reopened on it", async () => {
+  it("starts at Write values once; keeping the formula is the user's choice, and the choice is remembered in the session", async () => {
     const { user } = await open({ kind: "column", col: 0 });
     await user.type(formula(), "x * 2");
-    expect(screen.getByLabelText("Recalculate")).toHaveValue("auto");
+    expect(screen.getByLabelText("Recalculate")).toHaveValue("values");
+    fireEvent.change(screen.getByLabelText("Recalculate"), { target: { value: "auto" } });
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(ds().colFormulas).toEqual({ 0: { expr: "x * 2", mode: "auto" } });
@@ -123,7 +124,12 @@ describe("Set Column Values dialog", () => {
     expect(ds().data.values.map((r) => r[0])).toEqual([20, 4, 6]);
     cleanup();
     await open({ kind: "column", col: 0 });
-    expect(formula().value).toBe("x * 2");
+    expect(formula().value).toBe("x * 2"); // reopens on its own formula, on its own mode
+    expect(screen.getByLabelText("Recalculate")).toHaveValue("auto");
+    cleanup();
+    useApp.setState({ datasets: [book()] });
+    await open({ kind: "column", col: 0 });
+    expect(screen.getByLabelText("Recalculate")).toHaveValue("auto"); // another column: the last choice of this session
   });
 
   it("reopens a computed column with its formula and range, and edits it", async () => {
