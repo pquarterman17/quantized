@@ -11,7 +11,6 @@
 import { isCategoricalChannel } from "../../../lib/categorical";
 import { effectiveDesignations, type OriginDesignation } from "../../../lib/columnmeta";
 import { isRederived } from "../../../lib/rederived";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import type { Dataset } from "../../../lib/types";
 import { openFigureDialog } from "../../../store/figureDialogs";
 import { deleteRowsAt, insertRowsAbove, moveWorksheetRows } from "../../../store/moveRows";
@@ -47,6 +46,7 @@ import { useApp } from "../../../store/useApp";
 import { subsetItems, subsetSourceName } from "./subsetMenu";
 import { editRefusalNotice } from "../../../lib/rederived";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export type WorksheetMenu =
   | { kind: "col" | "row" | "cell"; target: number; /** the cell's column */ col?: number; x: number; y: number }
@@ -183,6 +183,7 @@ function columnItems(
           setColumnValues: (c) => onSetColumnValues({ kind: "column", col: c }),
           fill: (kind) => void fillColumnsDialog(ds, targets, kind),
           setRowCount: () => void setRowCountDialog(ds),
+          samplingInterval: () => void runLazy("Loading…", () => import("./samplingIntervalDialog")).then((m) => m.samplingIntervalDialog(ds, col), onLoadFailure),
           numberFormat: () => void columnFormatDialog(ds, targets),
           legendFromParams: () => void legendFromParamsDialog(ds, targets),
           orderByParam: () => void orderByParamDialog(ds, targets),
