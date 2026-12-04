@@ -20,9 +20,14 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 /** Re-run every stale fit, clearing each from `staleFits` as it settles. */
-export async function recomputeStaleFits(set: SliceSet, get: SliceGet): Promise<void> {
+export async function recomputeStaleFits(set: SliceSet, get: SliceGet, automatic = false): Promise<void> {
   for (const id of [...get().staleFits]) {
     const d = get().datasets.find((x) => x.id === id);
+    // Each fit's own mode (lib/fitRecalcMode.ts): Never is dropped from the stale list and left alone; an automatic pass refits only the
+    // fits that are Automatic; a requested pass ("Recalculate now") also refits the ones set to When asked.
+    const mode = d?.fitSpec?.recalc ?? (automatic ? get().recalcMode : "manual");
+    if (d?.fitSpec?.recalc === "off") { set((s) => ({ staleFits: s.staleFits.filter((x) => x !== id) })); continue; }
+    if (automatic && mode !== "auto") continue;
     if (!d?.fitSpec) {
       set((s) => ({ staleFits: s.staleFits.filter((x) => x !== id) }));
       continue;

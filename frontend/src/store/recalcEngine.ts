@@ -35,6 +35,7 @@ import { downstreamOf, markStale, type RecalcMode } from "../lib/recalc";
 import type { FitSpec } from "../lib/types";
 import { FIT_ROW_IDENTITIES } from "../lib/rowSidecars";
 import { refreshFitRefsLater } from "./computedColumns";
+import { fitRecalcMode } from "../lib/fitRecalcMode";
 import { drainUserTouches, queueUserTouch } from "./recalcPassState";
 import { failWithRetry } from "./toasts";
 import type { AppState } from "./useApp";
@@ -65,7 +66,7 @@ export interface RecalcEngineSlice {
   touchDataset: (id: string) => void;
   // `everything` (worksheet audit #22): mark EVERY derived node stale first —
   // how "Recalculate now" works in "off" mode, which tracks no staleness.
-  recalcNow: (options?: { everything?: boolean }) => Promise<void>;
+  recalcNow: (options?: { everything?: boolean; auto?: boolean }) => Promise<void>;
   setFitSpec: (id: string, spec: FitSpec | null, rowIdentities?: Record<string, string>) => void;
 }
 
@@ -105,16 +106,19 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
         return;
       }
       const staleDatasets = markStale(s.staleDatasets, [...down.datasets, ...committed]);
-      const staleFits = markStale(s.staleFits, down.fits);
+      // A fit set to Never (lib/fitRecalcMode.ts) is never marked out of date; one set to Automatic refits even when the project is not.
+      const fits = down.fits.filter((fid) => fitRecalcMode(s.datasets, fid, s.recalcMode) !== "off");
+      const staleFits = markStale(s.staleFits, fits);
       if (staleDatasets !== s.staleDatasets || staleFits !== s.staleFits) {
         set({ staleDatasets, staleFits });
       }
-      if (s.recalcMode === "auto" && (staleDatasets.length || staleFits.length)) {
+      const autoFit = fits.some((fid) => fitRecalcMode(s.datasets, fid, s.recalcMode) === "auto");
+      if ((s.recalcMode === "auto" || autoFit) && (staleDatasets.length || staleFits.length)) {
         // Debounced: a burst of cell edits triggers ONE downstream pass.
         if (_recalcTimer) clearTimeout(_recalcTimer);
         _recalcTimer = setTimeout(() => {
           _recalcTimer = null;
-          void get().recalcNow();
+          void get().recalcNow({ auto: true });
         }, 400);
       }
     },
@@ -150,8 +154,8 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
           _recalcEverything = false;
           markEverythingStale(set, get);
         }
-        await recomputeStaleDatasets(set, get);
-        await recomputeStaleFits(set, get);
+        if (!options?.auto || get().recalcMode === "auto") await recomputeStaleDatasets(set, get); // an automatic pass for one fit leaves the sheets to the project mode
+        await recomputeStaleFits(set, get, options?.auto === true);
       } finally {
         _recalcInProgress = false;
         // Lane RP: user edits made mid-pass, applied now under the current mode.
@@ -174,7 +178,7 @@ export function createRecalcEngineSlice(set: SliceSet, get: SliceGet): RecalcEng
             ? { ...d.data, metadata: { ...d.data.metadata, [FIT_ROW_IDENTITIES]: rowIdentities } }
             : d.data,
           ...(raw !== d.raw ? { raw } : {}),
-          fitSpec: spec,
+          fitSpec: spec.recalc || !d.fitSpec?.recalc ? spec : { ...spec, recalc: d.fitSpec.recalc }, // a re-fit keeps the fit's own mode
         };
       }) }));
       refreshFitRefsLater(id, get); // P2.5: fit() columns follow the fit

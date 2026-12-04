@@ -56,7 +56,7 @@ describe("short name through the workbook menu", () => {
     render(<Library />);
     vi.mocked(askParams).mockResolvedValueOnce(null);
     await menu("Short name…");
-    await waitFor(() => expect(vi.mocked(askParams)).toHaveBeenCalled());
+    await waitFor(() => expect(vi.mocked(askParams).mock.calls.length).toBe(1));
     expect(vi.mocked(askParams).mock.calls[0][1][0].default).toBe("Growth_run_3");
     for (const [bad, why] of [["3abc", /starts with a letter/], ["has space", /starts with a letter/], ["other_1", /already the short name of "Other book"/]] as const) {
       vi.mocked(askParams).mockResolvedValueOnce({ short: bad });
