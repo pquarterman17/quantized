@@ -24,6 +24,8 @@ from matplotlib.path import Path
 from matplotlib.transforms import IdentityTransform
 from numpy.typing import NDArray
 
+from quantized.calc.figure_marks import warn_marks_not_drawn
+from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_shape_heads import head_outline, outline_path
 from quantized.calc.figure_vectors_rules import (
     Pt,
@@ -42,6 +44,7 @@ __all__ = [
     "read_vectors",
     "resolve_vectors",
     "screen_arrow",
+    "vector_artist",
     "vector_factor",
 ]
 
@@ -181,3 +184,15 @@ def draw_vectors(
         ax.add_collection(lc, autolim=False)
     (line,) = ax.plot([], [], label=label, color=color, linewidth=min(look["width"], 4.0))
     return line
+
+
+def vector_artist(
+    ax: Any, xv: Any, yv: Any, label: str, spec: Mapping[str, Any] | None, i: int
+) -> Any | None:
+    """The arrows of curve ``i``, or ``None`` when it asks for none or the plot is turned."""
+    if not spec or not spec.get("vectors"):
+        return None
+    if isinstance(ax, TransposedAxes):
+        warn_marks_not_drawn([{"vectors": 1}], "exchanged X-Y plots", ("vectors",))
+        return None
+    return draw_vectors(ax, xv, yv, label, spec, spec.get("color") or f"C{i}")

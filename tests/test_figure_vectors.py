@@ -156,3 +156,22 @@ def test_an_xyam_arrow_is_magnitude_times_factor_points_long_at_its_angle() -> N
     assert north[1] > 0 and abs(north[0]) < 1e-6  # 90 deg: up on the page (matplotlib y is up)
     assert west[0] < 0
     plt.close(fig)
+
+
+def test_a_turned_plot_says_it_draws_no_arrows() -> None:
+    """``vectors`` was not among the marks the warning looked for, so nothing was said."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_orient import TransposedAxes
+    from quantized.calc.figure_vectors import vector_artist
+    from quantized.calc.figure_warnings import collect_figure_warnings
+
+    fig, ax = plt.subplots()
+    with collect_figure_warnings() as notes:
+        got = vector_artist(TransposedAxes(ax), [1.0], [1.0], "a", {"vectors": {"a": [1.0]}}, 0)
+    plt.close(fig)
+    assert got is None
+    assert any("Vector arrows" in n for n in notes)

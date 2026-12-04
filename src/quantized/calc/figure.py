@@ -47,7 +47,7 @@ from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
 from quantized.calc.figure_symbol_kinds import asterisk_path
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
-from quantized.calc.figure_vectors import draw_vectors
+from quantized.calc.figure_vectors import vector_artist
 from quantized.heavy_import import heavy_imports
 
 from .figure_bars import stacked_series
@@ -185,13 +185,9 @@ def draw_series_axes(
             artists.append(_draw_color_scatter(fig, real, cx, cy, label, spec, st))
             collect_drop(drops, xv, yv, spec, spec.get("color") or "0.4")
             continue
-        if spec and spec.get("vectors"):
-            if isinstance(ax, TransposedAxes):  # a turned plot draws no arrows
-                warn_marks_not_drawn([{"vectors": 1}], "exchanged X-Y plots")
-                spec = {k: v for k, v in spec.items() if k != "vectors"}
-            else:
-                artists.append(draw_vectors(ax, xv, yv, label, spec, spec.get("color") or f"C{i}"))
-                continue
+        if (arrows := vector_artist(ax, xv, yv, label, spec, i)) is not None:
+            artists.append(arrows)
+            continue
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         line, color = draw_marked_series(ax, xv, yv, label, kw, spec)
         collect_drop(drops, xv, yv, spec, color)
