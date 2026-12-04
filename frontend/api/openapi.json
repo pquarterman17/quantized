@@ -1042,7 +1042,12 @@
                 "enum": [
                   "solid",
                   "dash",
-                  "dot"
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
                 ],
                 "type": "string"
               },
@@ -1061,6 +1066,65 @@
             "default": false,
             "title": "Minor",
             "type": "boolean"
+          },
+          "minorColor": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorcolor"
+          },
+          "minorDash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minordash"
+          },
+          "minorWidth": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorwidth"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
           }
         },
         "title": "AxisGridSpec",
@@ -1107,6 +1171,95 @@
           }
         },
         "title": "AxisLabelStyle",
+        "type": "object"
+      },
+      "AxisLineSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "AxisLineSpec",
+        "type": "object"
+      },
+      "AxisLinesSpec": {
+        "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLineSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "major": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opposite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OppositeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AxisLinesSpec",
         "type": "object"
       },
       "BSplineRequest": {
@@ -17040,6 +17193,45 @@
         "title": "OpjRequest",
         "type": "object"
       },
+      "OppositeSpec": {
+        "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          }
+        },
+        "title": "OppositeSpec",
+        "type": "object"
+      },
       "OptimizeRequest": {
         "properties": {
           "bounds": {
@@ -29349,6 +29541,16 @@
             ],
             "title": "Labelchars"
           },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLinesSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "minor": {
             "anyOf": [
               {
@@ -29494,6 +29696,56 @@
           }
         },
         "title": "TickFormatSpec",
+        "type": "object"
+      },
+      "TickLookSpec": {
+        "description": "One kind of tick (``calc.axis_lines``): direction, length and width in points.",
+        "properties": {
+          "dir": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in",
+                  "out",
+                  "both",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dir"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 6.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "TickLookSpec",
         "type": "object"
       },
       "ToleranceNpRequest": {

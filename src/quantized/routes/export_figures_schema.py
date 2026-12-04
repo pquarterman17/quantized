@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from quantized.calc.axis_categories import XAxisKind, category_aware_x_fmt
 from quantized.calc.axis_dates import date_aware_x_fmt
+from quantized.calc.axis_lines import clean_lines
 
 __all__ = [
     "SERIES_STYLES_DOC",
@@ -268,13 +269,53 @@ class FigureFacet(BaseModel):
     channels: list[int] | None = None
 
 
+GridDash = Literal[
+    "solid", "dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"
+]
+
+
+class TickLookSpec(BaseModel):
+    """One kind of tick (``calc.axis_lines``): direction, length and width in points."""
+
+    dir: Literal["in", "out", "both", "none"] | None = None
+    length: float | None = Field(default=None, ge=0, le=24)
+    width: float | None = Field(default=None, gt=0, le=6)
+
+
+class AxisLineSpec(BaseModel):
+    show: bool | None = None
+    width: float | None = Field(default=None, gt=0, le=8)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class OppositeSpec(BaseModel):
+    line: bool | None = None
+    ticks: bool | None = None
+    labels: bool | None = None
+
+
+class AxisLinesSpec(BaseModel):
+    """The Axis popup's "Line & ticks" fields (``calc.axis_lines``)."""
+
+    line: AxisLineSpec | None = None
+    major: TickLookSpec | None = None
+    minor: TickLookSpec | None = None
+    opposite: OppositeSpec | None = None
+
+
 class AxisGridSpec(BaseModel):
     """One axis' grid lines (the screen's ``AxisGrid``)."""
 
     major: bool = False
     minor: bool = False
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
-    dash: Literal["solid", "dash", "dot"] | None = None
+    dash: GridDash | None = None
+    # Item 54: a width of its own (pt) and a look of its own for the minor lines
+    # (absent = the major's, as before).
+    width: float | None = Field(default=None, gt=0, le=8)
+    minorColor: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    minorWidth: float | None = Field(default=None, gt=0, le=8)
+    minorDash: GridDash | None = None
 
 
 class TopAxisSpec(BaseModel):
@@ -335,6 +376,15 @@ class TickFormatSpec(BaseModel):
     prob: Literal["fraction", "percent"] | None = None
     custom: CustomTicksSpec | None = None
     cross: float | None = None
+    # Item 54: axis line, tick look and opposite side (``calc.axis_lines``). An invalid
+    # piece is dropped, never a 422: a file's value is untrusted and the screen
+    # draws what is valid of it.
+    lines: AxisLinesSpec | None = None
+
+    @field_validator("lines", mode="before")
+    @classmethod
+    def _clean_lines(cls, v: Any) -> Any:
+        return clean_lines(v)
 
 
 @dataclass(frozen=True)

@@ -8827,7 +8827,7 @@ export interface components {
             /** Color */
             color?: string | null;
             /** Dash */
-            dash?: ("solid" | "dash" | "dot") | null;
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Major
              * @default false
@@ -8838,6 +8838,14 @@ export interface components {
              * @default false
              */
             minor?: boolean;
+            /** Minorcolor */
+            minorColor?: string | null;
+            /** Minordash */
+            minorDash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Minorwidth */
+            minorWidth?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /**
          * AxisLabelStyle
@@ -8853,6 +8861,25 @@ export interface components {
              * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
              */
             size?: number | null;
+        };
+        /** AxisLineSpec */
+        AxisLineSpec: {
+            /** Color */
+            color?: string | null;
+            /** Show */
+            show?: boolean | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * AxisLinesSpec
+         * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
+         */
+        AxisLinesSpec: {
+            line?: components["schemas"]["AxisLineSpec"] | null;
+            major?: components["schemas"]["TickLookSpec"] | null;
+            minor?: components["schemas"]["TickLookSpec"] | null;
+            opposite?: components["schemas"]["OppositeSpec"] | null;
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -14760,6 +14787,15 @@ export interface components {
              */
             matrices_as_matrix?: boolean;
         };
+        /** OppositeSpec */
+        OppositeSpec: {
+            /** Labels */
+            labels?: boolean | null;
+            /** Line */
+            line?: boolean | null;
+            /** Ticks */
+            ticks?: boolean | null;
+        };
         /** OptimizeRequest */
         OptimizeRequest: {
             /** Bounds */
@@ -19447,6 +19483,7 @@ export interface components {
             grid?: components["schemas"]["AxisGridSpec"] | null;
             /** Labelchars */
             labelChars?: number | null;
+            lines?: components["schemas"]["AxisLinesSpec"] | null;
             /** Minor */
             minor?: number | null;
             /**
@@ -19472,6 +19509,18 @@ export interface components {
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
+        };
+        /**
+         * TickLookSpec
+         * @description One kind of tick (``calc.axis_lines``): direction, length and width in points.
+         */
+        TickLookSpec: {
+            /** Dir */
+            dir?: ("in" | "out" | "both" | "none") | null;
+            /** Length */
+            length?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /** ToleranceNpRequest */
         ToleranceNpRequest: {
