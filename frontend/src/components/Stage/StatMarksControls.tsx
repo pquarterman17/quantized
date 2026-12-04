@@ -28,6 +28,7 @@ import type { StatMode } from "../../lib/statstage";
 import type { ResolvedStatMarks, StatMarks } from "../../lib/statMarks";
 import { Checkbox } from "../primitives/Checkbox";
 import { Select } from "../primitives";
+import StatBoxRuleControls from "./StatBoxRuleControls";
 import StatSigControls from "./StatSigControls";
 
 const POINTS = [
@@ -140,6 +141,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
           />
         </Picker>
       )}
+      {(mode === "box" || mode === "violin") && <StatBoxRuleControls rule={marks.boxRule} setMarks={setMarks} />}
       {categorical && (
         <Picker label="summary">
           <Select

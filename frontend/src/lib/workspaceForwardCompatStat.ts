@@ -1,0 +1,67 @@
+// The Stat Stage classifications for workspaceForwardCompat.ts: the marks and the picks a window saves, and the keys nested in
+// `StatPicks.dist2Extra` that were classified by hand. Split out of workspaceForwardCompat.ts for the .ts size ceiling; read that
+// file's header for what each class means and how to extend a map. CLASSIFICATIONS there lists both maps, so the test's ratchet
+// still sees them.
+//
+// NESTED KEYS `StatPicks.dist2Extra.xTitle` / `yTitle` and `StatPicks.valueRange` on a box / violin / bar page (an Origin Stat
+// page's decoded axis titles and Y range; lib/originStatAxes.ts): SAFE-DROP, classified by hand against
+// `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts` and `components/Stage/useStatStage.ts`. rc3's cleanDist2Extra
+// reads listed keys only (no `xTitle` / `yTitle`), so it drops both titles and the plot reopens with the stage's generic
+// labels; rc3 reads `valueRange` for the bar chart alone, so a box / violin plot reopens on its own autoscale. Only a
+// DISPLAY choice is lost, never rows or values. Not gated (a file holding `dist2Extra` is already a v10 file).
+//
+// NESTED KEYS `StatPicks.dist2Extra.paretoBarColor` / `paretoLineColor` (the Stat Pareto's bar and cumulative-line colours;
+// lib/statDist2Extra.ts): SAFE-DROP, same reading of rc3's cleanDist2Extra (listed keys only): an rc3 reader reopens the Pareto in the
+// theme colours, same rows and bars. NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
+// value-axis limits, density extension, fill opacity and outline): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (none of
+// the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits
+// and the extension only choose where a curve is shown or ends, never its values), 0.7 opacity and no outline. Not gated.
+//
+// NESTED KEYS `StatPicks.dist2Extra.labelRow` / `labelPrefix` / `groupRow` / `legendLabels` / `legendBind` / `stars` / `starsHidden` / `xBox` / `xBoxHidden` (an Origin box page's tick-label
+// RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
+// checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
+// names in one colour per box with no legend or stars and loses nothing else (the same rows, boxes and values; a plainer figure, never a wrong one). Not gated.
+
+import type { StatMarks, StatPicks } from "./plotviewSanitize";
+import type { V034Class } from "./workspaceForwardCompat";
+
+type Classify<T> = Record<keyof T, V034Class>;
+const V = "v034" as const;
+const G = "gated" as const;
+const S = "safe-drop" as const;
+export const STAT_MARKS: Classify<StatMarks> = {
+  points: V, jitter: V, jitterWidth: V, summary: V, errorBars: V, connectMeans: V, labelRotation: V, labelWrap: V,
+  // Significance brackets / letters (gap audit 8 lane SIG): 0.34 and 0.38's
+  // sanitizeStatMarks keep only the keys they list, so a saved choice would be dropped.
+  comparisons: G, compareMethod: G, compareControl: G, compareExact: G,
+  // Supplied-p-value significance marks (item 23): v0.45.0's sanitizeStatMarks keeps only the keys it lists (measured), so it drops `sig`.
+  sig: G,
+  // A box's quartile / whisker rule: SAFE-DROP, checked against `git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`: its sanitizeStatMarks keeps
+  // only the keys it lists, so v0.46.0 drops `boxRule` on open + save and draws the box with linear quartiles and 1.5 x IQR whiskers over the same rows.
+  // Only the look of the box is lost, never a value: a plainer box, with no rule note under it. Not gated.
+  boxRule: S,
+};
+// The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
+// only the keys it lists, so an Origin 100 % stack would reopen as a plain
+// stack of raw values, and its saved Y range would be lost.
+export const STAT_PICKS: Classify<StatPicks> = {
+  mode: V, dist: V, bins: V, fit: V, barStack: V, cols: V, barPercent: G, valueRange: G, histCols: G,
+  // CDF plot + rug (plan item 20): a cdf-mode save always carries cdfY, so it is never silently a box plot in 0.34.
+  cdfY: G, cdfBand: G, rug: G,
+  // Marginal + ridgeline (item 20): each such save always carries its own gated field(s), so 0.34 never reopens it as a box plot.
+  marginal: G, ridgeOverlap: G, ridgeBw: G,
+  // Marginal size-by column and the per-ridge scale: v0.45.0's sanitizeStatPicks keeps only the keys it lists, so it drops both.
+  ridgeEach: G, marginalSize: G, marginalColor: G, marginalSplit: G,
+  // Half / split violin, paired, lollipop and stacked histogram (item 20): each new mode's save carries its own gated pick(s).
+  violinSide: G, pairedCi: G, lollipopStat: G, lollipopSort: G, histStack: G,
+  // Item 20 variants: v0.45.0's sanitizeStatPicks keeps only the keys it lists (measured), so each is dropped.
+  violinMarks: G, pairedDirection: G, lollipopHoriz: G, histSplit: G,
+  // Item 20 extras: the same, so a v0.45.0 reader would drop each of these keys too.
+  violinMean: G, violinRain: G, pairedTol: G, histPercent: G, lollipopWhisker: G,
+  // Lollipop whisker caps and the ridgeline grid on one scale: v0.45.0 keeps only the keys it lists, so both are dropped.
+  lollipopCaps: G, ridgeShared: G,
+  // Marginal bin width, ridgeline colours / legend / x title (one object): rc2's sanitizeStatPicks keeps only the keys it lists, so it drops it.
+  dist2Extra: G,
+  // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.
+  paretoSum: G, paretoTable: G,
+};
