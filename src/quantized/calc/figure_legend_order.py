@@ -36,6 +36,7 @@ from typing import Any
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_more import draw_more_legends
+from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
 __all__ = [
@@ -108,8 +109,10 @@ def top_first_order(slots: Sequence[int | None], rows: int) -> list[int]:
 
 def _own_swatch(handle: Any) -> bool:
     """A text symbol (item 24) or an area with a look (wave 50): not the line matplotlib lists."""
-    return bool(getattr(handle, TEXT_SWATCH_ATTR, None)) or (
-        getattr(handle, AREA_SWATCH_ATTR, None) is not None
+    return (
+        bool(getattr(handle, TEXT_SWATCH_ATTR, None))
+        or bool(getattr(handle, LOOK_ATTR, None))
+        or getattr(handle, AREA_SWATCH_ATTR, None) is not None
     )
 
 
@@ -160,7 +163,7 @@ def _draw_first(
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
         return ax.legend(**{**kw, **look_kwargs(look, len(found))})
-    listed = [area_swatch(text_swatch(h)) for h in found] if swatched else found
+    listed = [area_swatch(look_swatch(text_swatch(h))) for h in found] if swatched else found
     if not listed and (swatched or not explicit):
         return ax.legend(**kw)
     slots = [getattr(h, _SLOT_ATTR, None) for h in listed]

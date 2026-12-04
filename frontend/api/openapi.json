@@ -3318,6 +3318,17 @@
             ],
             "description": "The page's axis settings as the statistics canvas draws them."
           },
+          "stat_notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatNotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot's notes and shapes, resolved to the axes' units as drawn."
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -28147,6 +28158,31 @@
         "title": "StatInsetDomain",
         "type": "object"
       },
+      "StatNotes": {
+        "description": "The plot's notes and shapes in the axes' own units, as the line figures carry them.",
+        "properties": {
+          "annotations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 500,
+            "title": "Annotations",
+            "type": "array"
+          },
+          "shapes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 500,
+            "title": "Shapes",
+            "type": "array"
+          }
+        },
+        "title": "StatNotes",
+        "type": "object"
+      },
       "StationarityRequest": {
         "properties": {
           "allow_irregular": {
@@ -28881,6 +28917,17 @@
               }
             ],
             "description": "The page's axis settings as the statistics canvas draws them."
+          },
+          "stat_notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatNotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot's notes and shapes, resolved to the axes' units as drawn."
           },
           "style": {
             "default": "default",

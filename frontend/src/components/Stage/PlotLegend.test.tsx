@@ -770,7 +770,7 @@ describe("PlotLegend — auto dash/marker cycle (P3.3)", () => {
     const glyph = swatch.querySelector("circle");
     expect(glyph).not.toBeNull();
     expect(glyph?.getAttribute("r")).toBe("2.5");
-    expect(glyph?.getAttribute("fill")).toBe("#fff");
+    expect(glyph?.getAttribute("fill")).toBe("var(--series-1)"); // filled, as the export draws it
     expect(glyph?.getAttribute("stroke")).toBe("var(--series-1)");
   });
 

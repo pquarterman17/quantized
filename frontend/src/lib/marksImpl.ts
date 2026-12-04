@@ -9,6 +9,7 @@ import type { DataStruct, SeriesStyle } from "./types";
 
 export { SPLINE_PATHS, connectPathsOf } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
+export { lookSwatch } from "./lookSwatch"; // item 55: Origin's other shapes, in the legend
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
 export { fadeLine } from "./uplotLineAlpha"; // item 55
@@ -36,6 +37,7 @@ import { lineStyleSpec } from "./lineStyleSanitize";
 import { rugPlugins } from "./uplotRug";
 import { lineFrontPlugin } from "./uplotLineStyle";
 import { textSymbolPlugins, textSymbolSpec } from "./uplotTextSymbols";
+import { painterPlugins } from "./symbolPainter";
 import { stackTotalPlugins } from "./uplotStackTotals";
 import type uPlot from "uplot";
 
@@ -114,7 +116,7 @@ export function marksPlugins(
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 

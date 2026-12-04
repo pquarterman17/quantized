@@ -45,7 +45,7 @@ import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelectio
 import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { StatAxisView } from "../../lib/statAxisView";
 import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
-import { axisDomain, paintWithAxes } from "./statAxisPaint";
+import { axisDomain, captureAxes, paintWithAxes, type DrawnAxis } from "./statAxisPaint";
 import { legendRoom } from "./statHistCumulative";
 import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom } from "./statTextLayout";
@@ -315,9 +315,17 @@ export function paintedAxisRotation(w: number, h: number, data: StatDrawData | n
   return categoryAxisLayout(labels, axisStyleOf(data), rect.maxBottom, rect.w / labels.length, rect.t?.tick).rotation;
 }
 
-export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDrawData | null) {
+/** What one paint of a plot laid out: its plot rectangle, the canvas size in CSS px and the axes it drew (the notes layer's map). */
+export interface StatPainted {
+  rect: Rect;
+  w: number;
+  h: number;
+  axes: Partial<Record<"x" | "y", DrawnAxis>>;
+}
+
+export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDrawData | null): StatPainted | null {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return; // jsdom / headless — nothing to paint
+  if (!ctx) return null; // jsdom / headless — nothing to paint
   const W = host.clientWidth || 600;
   const H = host.clientHeight || 400;
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
@@ -330,7 +338,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
     if (rotation === null) delete host.dataset.axisRotation;
     else host.dataset.axisRotation = String(rotation);
   }
-  if (!data) return;
+  if (!data) return null;
 
   const ink = cssVar("--text", "#e6e6e6");
   const muted = cssVar("--text-dim", "#9aa");
@@ -338,11 +346,14 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
   if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame === false); // it frames its own panels
-  paintWithAxes(data.axes, () => {
-    paintMode(ctx, rect, data, ink, muted);
-    if (data.axes) drawUncaptionedTitles(ctx, rect, data.mode, data.mode === "lollipop" && !!data.horizontal, ink);
-  });
+  const { axes } = captureAxes(() =>
+    paintWithAxes(data.axes, () => {
+      paintMode(ctx, rect, data, ink, muted);
+      if (data.axes) drawUncaptionedTitles(ctx, rect, data.mode, data.mode === "lollipop" && !!data.horizontal, ink);
+    }),
+  );
   if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
+  return { rect, w: W, h: H, axes };
 }
 
 function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData, ink: string, muted: string) {

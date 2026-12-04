@@ -25,12 +25,26 @@ export interface ResolvedAxis {
   domain: [number, number];
   ticks: number[];
 }
+/** An axis as one paint drew it, with its direction: what the notes layer maps data units through (`captureAxes`). */
+export interface DrawnAxis extends ResolvedAxis {
+  reversed: boolean;
+}
+let sink: Partial<Record<"x" | "y", DrawnAxis>> | null = null;
+
+/** Run one synchronous paint and return the axes it drew, whether or not the page set any axis settings. Only a paint that goes through here
+ *  is read; a later paint that does not writes into an object nobody holds. */
+export const captureAxes = <T,>(paint: () => T) => {
+  const axes: Partial<Record<"x" | "y", DrawnAxis>> = {};
+  sink = axes;
+  return { value: paint(), axes };
+};
 const resolved = new WeakMap<StatAxisView, Partial<Record<"x" | "y", ResolvedAxis>>>();
 
 /** Called by the shared axis drawers while painting a plot that has settings: remember the axis as drawn. */
 export function recordAxis(role: "x" | "y", domain: [number, number], ticks: number[]): void {
-  if (!current) return;
   const [lo, hi] = domain[0] <= domain[1] ? domain : [domain[1], domain[0]];
+  if (sink) sink[role] = { domain: [lo, hi], ticks, reversed: domain[0] > domain[1] };
+  if (!current) return;
   resolved.set(current, { ...resolved.get(current), [role]: { domain: [lo, hi], ticks } });
 }
 

@@ -307,3 +307,18 @@ def test_broken_names_never_stand_over_the_panel_below() -> None:
     frame = below.get_window_extent(renderer)
     boxes = [t.get_window_extent(renderer) for t in top.get_xticklabels()]
     assert len(texts) == 5 and not any(b.fully_overlaps(frame) for b in boxes)
+
+
+def test_a_panel_draws_its_notes_and_shapes_in_its_axes() -> None:
+    """A panel's own text and lines (`stat_notes`) stand in its axes."""
+    notes = {
+        "annotations": [{"x": 2.0, "y": 3.5, "text": "PANELNOTE", "corner": True}],
+        "shapes": [{"kind": "line", "x1": 1.0, "y1": 3.0, "x2": 3.0, "y2": 3.0}],
+    }
+    stat = _stat(stat_notes=notes, stat_axes={"y": {"domain": [0.0, 4.0]}})
+    plain = client.post("/api/export/figure-page", json=_page(_stat(), fmt="svg"))
+    with_notes = client.post("/api/export/figure-page", json=_page(stat, fmt="svg"))
+    assert with_notes.status_code == 200, with_notes.text
+    assert "PANELNOTE" in with_notes.content.decode()
+    assert b"PANELNOTE" not in plain.content
+    assert with_notes.content.count(b"<path") > plain.content.count(b"<path")

@@ -119,8 +119,8 @@ export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } a
  *  another (`portableStyle` strips them from a format too). `rampRank` is derived, never stored. */
 export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   color: "colorCurves",
-  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerFill: "symbols", markerEdge: "symbols",
-  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
+  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerKind: "symbols", markerEdgeWidth: "symbols", markerInterior: "symbols", jitterX: "symbols", jitterY: "symbols", markerFill: "symbols", markerEdge: "symbols",
+  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols", markerTextColor: "symbols", markerTextBold: "symbols", markerTextFont: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
   width: "lines", lineAlpha: "lines", line: "lines", dash: "lines", step: "lines", connect: "lines", doubleLine: "lines", doubleKind: "lines", lineFront: "lines",
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
