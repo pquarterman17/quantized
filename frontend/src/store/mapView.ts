@@ -58,7 +58,6 @@ import { sameMap3d, type Map3dView } from "../lib/mapView3d";
 import type { HalfLim } from "../lib/axisLim";
 import type { CellLabelOptions } from "../lib/cellLabelOptions";
 import type { ColormapName } from "../lib/colormap";
-import type { MapLook } from "../lib/mapLook";
 import type { CutSpace } from "../lib/mapcuts";
 import { nextPlotObjectId } from "./idSeq";
 import type { AppState } from "./useApp";
@@ -86,9 +85,6 @@ export interface MapViewSlice {
 
   /** Cell-value labels on the heatmap (lib/cellLabels.ts); undefined turns them off. */
   setMapCellLabels: (datasetId: string | null, cellLabels: CellLabelOptions | undefined) => void;
-
-  /** The palette extras and the colour bar's look (lib/mapLook.ts); undefined clears them. One undo step. */
-  setMapLook: (datasetId: string | null, look: MapLook | undefined) => void;
 
   /** Record a committed H/V/segment slice at its linked position. Returns the
    *  new id, or null when there is no dataset to record it against. The caller
@@ -234,11 +230,6 @@ export function createMapViewSlice(set: SliceSet, get: SliceGet): MapViewSlice {
     setMapCellLabels: (datasetId, cellLabels) => {
       if (!datasetId || JSON.stringify(at(datasetId).cellLabels) === JSON.stringify(cellLabels)) return;
       edit(datasetId, "change map cell labels", (v) => ({ ...v, cellLabels })); // undefined = off
-    },
-
-    setMapLook: (datasetId, look) => {
-      if (!datasetId || JSON.stringify(at(datasetId).look ?? null) === JSON.stringify(look ?? null)) return;
-      edit(datasetId, "change map look", ({ look: _old, ...v }) => ({ ...v, ...(look ? { look } : {}) }));
     },
 
     addMapSlice: (datasetId, def) => {

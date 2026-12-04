@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MAP_VIEW, type MapViewState } from "./mapView";
 import type { Dataset } from "./types";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
+import { applyMapLook } from "../components/overlays/figuredialogs/mapLookApply";
 import { useApp } from "../store/useApp";
 
 const ds = (id: string): Dataset => ({ id, name: id, data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["a", "b"], units: ["", ""], metadata: {} } });
@@ -48,15 +49,15 @@ describe("map look persistence", () => {
     }
   });
 
-  it("setMapLook is one undo step and a no-op when nothing changes", () => {
+  it("applyMapLook is one undo step and a no-op when nothing changes", () => {
     useApp.setState({ datasets: [ds("a")], mapViews: {}, history: [], future: [] });
-    useApp.getState().setMapLook("a", LOOK as never);
-    useApp.getState().setMapLook("a", JSON.parse(JSON.stringify(LOOK)));
+    applyMapLook("a", LOOK as never);
+    applyMapLook("a", JSON.parse(JSON.stringify(LOOK)));
     expect(useApp.getState().history).toHaveLength(1);
     expect(useApp.getState().mapViews.a.look).toEqual(LOOK);
     useApp.getState().undo();
     expect(useApp.getState().mapViews.a?.look).toBeUndefined();
-    useApp.getState().setMapLook("a", undefined);
+    applyMapLook("a", undefined);
     expect(useApp.getState().history).toHaveLength(0);
   });
 });

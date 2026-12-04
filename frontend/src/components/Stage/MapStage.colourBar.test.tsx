@@ -10,6 +10,7 @@ import type { Dataset } from "../../lib/types";
 import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
+import { applyMapLook } from "../overlays/figuredialogs/mapLookApply";
 import MapStage from "./MapStage";
 import { plotRect } from "./mapRender";
 import { mapMargins } from "./mapTextLayout";
@@ -74,7 +75,7 @@ describe("the colour bar opens the Colour map popup", () => {
   });
 
   it("the bar's place follows its look: left, the old right-hand spot is the plot, the left edge is the bar", async () => {
-    useApp.getState().setMapLook("ds-a", { bar: { side: "left" } });
+    applyMapLook("ds-a", { bar: { side: "left" } });
     const canvas = await ready();
     fireEvent.doubleClick(canvas, { clientX: W - 60, clientY: H / 2 });
     expect(useFigureDialog.getState().open).toBeNull();

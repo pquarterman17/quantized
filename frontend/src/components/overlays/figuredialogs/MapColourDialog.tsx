@@ -15,6 +15,7 @@ import ApplyButtons from "./ApplyButtons";
 import MapBarTab from "./MapBarTab";
 import MapColoursTab from "./MapColoursTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
+import { applyMapLook } from "./mapLookApply";
 
 const TABS = ["Colours", "Colour bar"] as const;
 
@@ -31,13 +32,12 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
   const patch = (p: Partial<ColourDraft>) => setDraft((d) => ({ ...d, ...p }));
   const inSession = useApplySession("map colours");
   const setMapColormap = useApp((s) => s.setMapColormap);
-  const setMapLook = useApp((s) => s.setMapLook);
 
   const apply = () => {
     const next = storeOf(draft, view.colormap, pageStops !== null);
     inSession(() => asOneEditStep(useApp.getState, "map colours", () => {
       setMapColormap(datasetId, next.colormap);
-      setMapLook(datasetId, next.look);
+      applyMapLook(datasetId, next.look);
     }));
   };
   const onTabKey = (e: KeyboardEvent) => {
