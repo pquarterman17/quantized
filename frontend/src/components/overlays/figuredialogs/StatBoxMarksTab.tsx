@@ -13,7 +13,7 @@ interface Def {
   size: number;
 }
 
-function MarkRow({ name, mark, def, on, base, onChange, head }: { name: string; mark: MarkLook | undefined; def: Def; on: boolean; base: string; onChange: (m: MarkLook) => void; head?: ReactNode }): ReactNode {
+export function MarkRow({ name, mark, def, on, base, onChange, head }: { name: string; mark: MarkLook | undefined; def: Def; on: boolean; base: string; onChange: (m: MarkLook) => void; head?: ReactNode }): ReactNode {
   const shape = mark?.shape ?? def.shape;
   const open = OPEN_MARK_SHAPES.has(shape);
   const patch = (p: Partial<MarkLook>): void => {

@@ -17,7 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from quantized.calc.figure_box_draw import draw_boxes
-from quantized.calc.figure_box_looked import curved_boxes, looked_boxes
+from quantized.calc.figure_box_looked import curved_boxes, looked_boxes, point_looks
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
 from quantized.calc.figure_count_labels import thinned_counts
@@ -42,7 +42,6 @@ from quantized.calc.figure_stat_dots import flier_props
 from quantized.calc.figure_stat_groups import clean_groups_with_indices
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import (
-    draw_violin_inner,
     overlay_summary,
     resolve_marks,
     scatter_points,
@@ -56,6 +55,7 @@ from quantized.calc.figure_stat_positions import positions_or_slots
 from quantized.calc.figure_statplots_means import draw_connect_lines
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
+from quantized.calc.figure_violin_look import draw_violin_marks, draw_violins
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots_inset import inset_refusal
 
@@ -408,10 +408,7 @@ def _draw_statplot(
             # inner glyph is the box's (q1-q3 bar + median dot, drawn below
             # once the stats exist); only a legacy request keeps matplotlib's
             # mean + extrema lines.
-            vparts = ax.violinplot(
-                groups, positions=ticks, widths=mk.box_width or 0.5,
-                showmeans=not mk.violin_quartiles, showextrema=not mk.violin_quartiles,
-            )
+            vparts = draw_violins(ax, groups, ticks, mk, box_layout)
             if tint is not None:
                 color_violins(vparts, tint)
             if labels or any(empty):
@@ -438,8 +435,8 @@ def _draw_statplot(
             [_box_stats(g, rule=mk.box_rule) for g in groups] if need_stats and groups else None
         )
         if inner and box_stats_cache is not None:
-            draw_violin_inner(ax, ticks, box_stats_cache)
-        looks = (box_layout or {}).get("looks") or None  # item 53: points follow the box
+            draw_violin_marks(ax, ticks, box_stats_cache, vparts, box_layout)
+        looks = point_looks(kind, box_layout, mk.half_width)  # item 53: follow the box; strip: own
         scatter_points(
             ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint, looks
         )

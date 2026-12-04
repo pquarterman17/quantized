@@ -13,7 +13,7 @@
 
 import type { TableColumnKind, TableColumnWire } from "../../../lib/api/worksheetExport";
 import { categoricalLevels } from "../../../lib/categorical";
-import { cellTextAt, columnTypeOf } from "../../../lib/cellText";
+import { columnTypeOf, copiedText } from "../../../lib/cellText";
 import { maskedValue } from "../../../lib/cellMask";
 import { isCodeCell } from "../../../lib/missingCodes";
 import { columnMetaAt } from "../../../lib/columnmeta";
@@ -188,7 +188,7 @@ function fileCell(ds: Dataset, col: TableColumnPlan, r: number, leaveOutMasked =
   const ch = col.channel ?? -1;
   // A masked cell is blank in the data (lib/cellMask.ts); Copy and Export write the number it hides unless the
   // export was asked to leave masked rows out, which leaves the masked cells of the other rows out with them.
-  const text = ch >= 0 ? cellTextAt(ds.data, r, ch) : undefined;
+  const text = copiedText(ds, r, ch);
   if (text !== undefined) return text; // a cell of a Text or Text and numbers column
   const hidden = ch < 0 || leaveOutMasked || isCodeCell(ds, r, ch) ? undefined : maskedValue(ds.data, r, ch); // a code cell is missing in a file: blank
   const v = ch < 0 ? ds.data.time[r] : hidden ?? ds.data.values[r]?.[ch];

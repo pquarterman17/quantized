@@ -17,6 +17,7 @@
 // with the analysis view's `rowIds` by `lib/facet.facetSliceRowIds`, the one
 // recipe — so a panel's jitter is the flat plot's, on screen and in export.
 
+import { bandwidthFactor } from "../../lib/statModeLook";
 import { statsBox, statsHistogram, statsViolin } from "../../lib/api";
 import type { statsQQ } from "../../lib/api/statsQQ";
 import type { BoxStatWire } from "../../lib/api/stats";
@@ -212,9 +213,12 @@ export async function computeViolinDraw(
   valueLabel: string,
   groupLabel: string,
   rule?: BoxRule,
+  /** The kernel bandwidth of the violin's look ("scott", "silverman" or a factor as text); absent = Scott's rule. */
+  bandwidth?: string,
 ): Promise<StatDrawData> {
   try {
-    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values, "scott", 128, 0)));
+    const bw = bandwidth === undefined ? "scott" : (bandwidthFactor(bandwidth) ?? bandwidth);
+    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values, bw, 128, 0)));
     const boxes = groupBoxStatsClient(finiteGroups, 1.5, rule);
     return {
       mode: "violin",

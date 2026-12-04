@@ -41,6 +41,8 @@ import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statR
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
+import { markScale } from "../../lib/statMarkRule";
+import { paintViolin, violinLooksOf } from "./statViolinLookPaint";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
 import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { StatAxisView } from "../../lib/statAxisView";
@@ -395,7 +397,7 @@ export { drawNumericXAxis, drawValueAxis };
 
 // ── Violin ───────────────────────────────────────────────────────────────────
 
-function drawViolins(
+export function drawViolins(
   ctx: CanvasRenderingContext2D,
   rect: Rect,
   d: Extract<StatDrawData, { mode: "violin" }>,
@@ -414,6 +416,7 @@ function drawViolins(
   const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
   const hollow = cssVar("--axes-bg", "#fff");
   const clipped = clipToView(ctx, rect, d.view);
+  const looks = violinLooksOf(d, m);
 
   d.violins.forEach((v, i) => {
     const slot = plan.slots[plan.groupSlot[i]];
@@ -422,43 +425,9 @@ function drawViolins(
     const color = glyphColor(d.colorLevels, i);
     const outline = violinOutline(v.x, v.density);
     if (outline.length < 2) return;
-
-    ctx.beginPath();
-    outline.forEach((p, k) => {
-      const px = cx + p.halfWidth * hw;
-      const py = vy(p.value);
-      if (k === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    for (let k = outline.length - 1; k >= 0; k--) {
-      const p = outline[k];
-      ctx.lineTo(cx - p.halfWidth * hw, vy(p.value));
-    }
-    ctx.closePath();
-    ctx.globalAlpha = 0.32;
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // The inner glyph has the BOX's semantics (P2.6 box 1), on screen and in
-    // the export (`calc.figure_stat_marks.draw_violin_inner`): a thick ink
-    // bar from q1 to q3 and a hollow dot at the median.
-    const [q1, med, q3] = v.quartiles;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, vy(q1));
-    ctx.lineTo(cx, vy(q3));
-    ctx.stroke();
-    ctx.fillStyle = hollow;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, vy(med), 2.5, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+    const wire = looks?.[i] ?? null;
+    const vhw = wire ? (wire.width / 2) * (rect.w / plan.span) : hw;
+    paintViolin(ctx, { outline, cx, hw: vhw, vy, color, ink, hollow, quartiles: v.quartiles, mean: d.boxes?.[i]?.mean ?? null, wire, scale: markScale(rect.w) });
 
     // P2.6 box 1: raw points over the violin (all / outliers only), then the
     // summary marker on top, as box / strip draw them.

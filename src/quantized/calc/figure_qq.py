@@ -18,6 +18,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_stat_rule import QQ_POINT_AREA
 from quantized.calc.statplots import qq_plot
 
 __all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
@@ -75,7 +76,7 @@ def draw_qq(
     )
     geo = qq_geometry(res, o.get("orientation", "theory"))
     px, py = zip(*geo["points"], strict=True)
-    ax.scatter(px, py, s=12, color=color, gid="qq-points")
+    ax.scatter(px, py, s=QQ_POINT_AREA, color=color, gid="qq-points")
     lx, ly = zip(*geo["line"], strict=True)
     ax.plot(lx, ly, color="0.4", linewidth=line_width, gid="qq-line")
     for key in ("lower", "upper"):

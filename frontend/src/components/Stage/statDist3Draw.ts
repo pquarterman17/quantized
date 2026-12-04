@@ -10,6 +10,7 @@
 
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsRidgeline } from "../../lib/api/statsDist2";
+import type { PairedLookWire } from "../../lib/statModeLookWire";
 import { directionColors } from "../../lib/statDirection";
 import type { LollipopSort, LollipopStat, Side, SideViolinStyle } from "../../lib/statDist3";
 import { lollipopSeries, pairedSeries } from "../../lib/statDist3";
@@ -98,9 +99,10 @@ export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol
 }
 
 /** The paired request's direction option: the flag and the theme-token colours (none without a theme). */
-function directionWire(on: boolean | undefined): { direction?: true; direction_colors?: string[] } {
+function directionWire(on: boolean | undefined, looks?: PairedLookWire | null): { direction?: true; direction_colors?: string[] } {
   if (!on) return {};
-  const colors = directionColors();
+  const theme = directionColors();
+  const colors = theme && theme.map((c, k) => looks?.colors[k] ?? c); // a colour the user set wins over the theme's
   return { direction: true, ...(colors ? { direction_colors: colors } : {}) };
 }
 
@@ -118,7 +120,7 @@ export function dist3ExportSpec(draw: { mode: string } | null, fmt: string): Sta
     const d = draw as PairedDraw;
     return {
       kind: "paired", data: [d.series.before, d.series.after], labels: [...d.labels], fmt, y_label: d.valueLabel,
-      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels[0]}_${d.labels[1]}`,
+      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction, d.looks), ...(d.looks?.lines === false ? { lines: false } : {}), ...(d.looks?.width ? { line_width: d.looks.width } : {}), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels[0]}_${d.labels[1]}`,
     };
   }
   if (draw?.mode === "pareto") return paretoExportSpec(draw as ParetoDraw, fmt);

@@ -14,6 +14,7 @@
 // Number reads them as missing and does not list them as lost).
 
 import { CELL_MASK_KEY, maskOf, maskedValue, withSidecar } from "./cellMask";
+import { imagColumn } from "./complexColumn";
 import type { ColumnProps } from "./columnProps";
 import { readNumberText } from "./columnTypeConvert";
 import type { DataStruct, Dataset } from "./types";
@@ -46,7 +47,9 @@ export function parseCodes(text: string): { codes: MissingCode[]; error?: string
 /** Is the masked cell at (`row`, `col`) a code cell: its hidden number is one of the column's codes. */
 export function isCodeCell(ds: Pick<Dataset, "data" | "columnProps">, row: number, col: number): boolean {
   const v = maskedValue(ds.data, row, col);
-  return v !== undefined && codesOf(ds.columnProps, col).numbers.includes(v);
+  if (v === undefined) return false;
+  const { numbers } = codesOf(ds.columnProps, col);
+  return numbers.includes(v) || numbers.includes(imagColumn(ds.data, col)?.[row] as number); // a code in either part of a complex cell makes the whole cell missing
 }
 
 /** `data` with every finite cell of column `col` equal to one of `numbers` stored as missing (NaN, number in the sidecar).
@@ -56,9 +59,10 @@ export function applyCodes(data: DataStruct, col: number, numbers: readonly numb
   let side: ReturnType<typeof maskOf> | null = null;
   let values: number[][] | null = null;
   const rows = data.values;
+  const im = imagColumn(data, col); // a complex column: the code may stand in the imaginary part, and the cell is missing as a whole
   for (let r = 0; r < rows.length; r++) {
     const v = rows[r][col];
-    if (!(Number.isFinite(v) && numbers.includes(v))) continue;
+    if (!(Number.isFinite(v) && (numbers.includes(v) || numbers.includes(im?.[r] as number)))) continue;
     side ??= maskOf(data.metadata);
     values ??= rows.slice();
     const column = (side[String(col)] ??= []);
@@ -75,11 +79,12 @@ export function releaseCodes(data: DataStruct, col: number, numbers: readonly nu
   const cells = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col];
   if (!Array.isArray(cells) || numbers.length === 0) return data;
   const side = maskOf(data.metadata);
+  const imag = imagColumn(data, col);
   const values = data.values.slice();
   let any = false;
   for (let r = 0; r < cells.length; r++) {
     const v = maskedValue(data, r, col);
-    if (v === undefined || !numbers.includes(v)) continue;
+    if (v === undefined || !(numbers.includes(v) || numbers.includes(imag?.[r] as number))) continue;
     values[r] = values[r].slice();
     values[r][col] = v;
     side[String(col)][r] = "";
