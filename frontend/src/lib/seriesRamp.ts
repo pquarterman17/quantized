@@ -51,24 +51,22 @@ export interface SeriesRamp {
   vary?: boolean | number;
 }
 
-const strings = (v: unknown): string[] | undefined => {
-  const out = Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length < 24).slice(0, 24) : [];
-  return out.length ? out : undefined;
-};
-
-/** A valid ramp from untrusted input (a `.dwk`, a template), else null. */
+/** A valid ramp from untrusted input (a `.dwk`, a template), else null. The lists are kept as arrays of at most 24 entries; their entries are
+ *  checked where they are applied (`seriesRampImpl.cleanLists`), which this eager reader must not import. */
 export function sanitizeSeriesRamp(v: unknown): SeriesRamp | null {
   if (typeof v !== "object" || v === null) return null;
-  const o = v as Record<string, unknown>;
-  const map = RAMP_MAPS.includes(o.map as RampMap) ? (o.map as RampMap) : undefined;
-  const [colors, dashes, symbols] = [map ? undefined : strings(o.colors), strings(o.dashes), strings(o.symbols)];
-  const n = o.vary;
-  const vary = typeof n === "boolean" || (typeof n === "number" && Number.isInteger(n) && n >= 2 && n <= 64) ? n : undefined;
-  if (!map && !colors && !dashes && !symbols && vary === undefined) return null;
-  return {
-    ...(map ? { map } : {}), ...(map && o.reverse === true ? { reverse: true } : {}), ...(map && o.order === "value" ? { order: "value" } : {}),
-    ...(colors ? { colors } : {}), ...(dashes ? { dashes } : {}), ...(symbols ? { symbols } : {}), ...(vary !== undefined ? { vary } : {}),
-  };
+  const o = v as SeriesRamp & Record<string, unknown>;
+  const r: SeriesRamp = {};
+  if (RAMP_MAPS.includes(o.map as RampMap)) {
+    r.map = o.map;
+    if (o.reverse === true) r.reverse = true;
+    if (o.order === "value") r.order = "value";
+  } else if (Array.isArray(o.colors)) r.colors = o.colors.slice(0, 24);
+  if (Array.isArray(o.dashes)) r.dashes = o.dashes.slice(0, 24);
+  if (Array.isArray(o.symbols)) r.symbols = o.symbols.slice(0, 24);
+  const n = o.vary as number;
+  if (typeof o.vary === "boolean" || (Number.isInteger(n) && n >= 2 && n <= 64)) r.vary = o.vary as boolean | number;
+  return Object.keys(r).length ? r : null;
 }
 
 // Review L6: the canvas reaches the resolver through the lazy marks chunk. If
@@ -86,5 +84,4 @@ export function loseRampResolver(lost = true): void {
 
 /** Does `ramp` act in this session (set, and its resolver reachable)? */
 export const rampLive = (ramp: SeriesRamp | null | undefined): boolean => !!ramp && !resolverLost;
-/** Does the ramp colour every curve with a hue of its own (a gradient never repeats a hue)? */
-export const rampGradient = (ramp: SeriesRamp | null | undefined): boolean => rampLive(ramp) && !!ramp?.map;
+

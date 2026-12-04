@@ -138,7 +138,8 @@ export function withSizes(
     const spec = styles[ch]?.colorBy == null ? undefined : out.get(p + 1);
     if (!look || !spec || spec.flat) return;
     if (out === base) out = new Map(base);
-    out.set(p + 1, { ...spec, scale: resolveColorScale(look, spec.colormap, spec.lo, spec.hi) });
+    const scale = resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
+    out.set(p + 1, { ...spec, scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) }); // the key reads the scale's own range and title
   });
   plotted.forEach((ch, p) => {
     const style = styles[ch];

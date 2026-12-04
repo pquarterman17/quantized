@@ -9,7 +9,8 @@ import { windowCyclesSeriesStyles } from "./seriesStyleCycle";
 
 describe("curve lists", () => {
   it("a saved value is validated when read", () => {
-    expect(sanitizeSeriesRamp({ colors: "#fff", dashes: 3, symbols: [1] })).toBeNull();
+    expect(sanitizeSeriesRamp({ colors: "#fff", dashes: 3 })).toBeNull(); // not lists
+    expect(cleanLists(sanitizeSeriesRamp({ symbols: [1, null] })!)).toEqual({}); // the eager reader keeps the array, the applying side drops what is not a name
     expect(sanitizeSeriesRamp({ vary: 1 })).toBeNull();
     expect(sanitizeSeriesRamp({ vary: 3, dashes: Array(40).fill("dashed") })).toEqual({ vary: 3, dashes: Array(24).fill("dashed") });
     expect(sanitizeSeriesRamp({ map: "plasma", colors: ["#ffffff"], reverse: true })).toEqual({ map: "plasma", reverse: true }); // a gradient ignores the list

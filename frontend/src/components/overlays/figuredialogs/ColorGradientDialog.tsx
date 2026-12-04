@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { loadMyLists, saveMyLists } from "../../../lib/myCurveLists";
 import { RAMP_MAPS, sanitizeSeriesRamp, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
-import { rampApplies, rampColor, rampSeriesStyles, valueRanks } from "../../../lib/seriesRampImpl";
+import { cleanLists, rampApplies, rampColor, rampSeriesStyles, valueRanks } from "../../../lib/seriesRampImpl";
 import { documentPinsSeriesStyles, SERIES_VARS } from "../../../lib/seriesStyleCycle";
 import { NumberField } from "../../primitives/NumberField";
 import CurveListsEditor from "./CurveListsEditor";
@@ -78,7 +78,8 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
   const inSession = useApplySession("color gradient");
   /** Write the ramp (an unchanged one writes nothing, so it records no step). */
   const write = (ramp: SeriesRamp | null) => {
-    const next = ramp && sanitizeSeriesRamp(ramp); // empty lists and a switch left to the preference are no setting
+    const l = ramp && cleanLists(ramp); // an entry that is not valid, an empty list and a switch left to the preference are no setting
+    const next = ramp && sanitizeSeriesRamp({ ...ramp, colors: l?.colors, dashes: l?.dashes, symbols: l?.symbols });
     if (JSON.stringify(next) !== JSON.stringify(stored ?? null)) inSession(() => setSeriesRamp(next));
   };
   const apply = (ramp: SeriesRamp | null) => {

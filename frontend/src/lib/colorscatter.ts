@@ -100,8 +100,7 @@ export function colorScaleLegendEntries(
   const seen = new Set<string>();
   return [...columns.values()].flatMap((spec) => {
     if (spec.flat || spec.scale?.show === false) return [];
-    const sc = spec.scale;
-    const e: ColorScaleLegendEntry = { label: sc?.title ?? spec.label ?? ds.labels[spec.channel] ?? `channel ${spec.channel}`, colormap: spec.colormap, lo: sc?.lo ?? spec.lo, hi: sc?.hi ?? spec.hi, ...(sc ? { scale: sc } : {}) };
+    const e: ColorScaleLegendEntry = { label: spec.label ?? ds.labels[spec.channel] ?? `channel ${spec.channel}`, colormap: spec.colormap, lo: spec.lo, hi: spec.hi, scale: spec.scale };
     const key = JSON.stringify(e);
     return seen.has(key) ? [] : (seen.add(key), [e]);
   });

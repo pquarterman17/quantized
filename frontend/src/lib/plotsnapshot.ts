@@ -67,10 +67,10 @@ export interface FrozenPlotBundle {
   hidden: boolean[] | null;
 }
 
-/** A frozen colour scale: stops of three bytes each, a finite range; anything else reads as absent (the older colormap rule). */
+/** A frozen colour scale: at least two stops that are arrays and a finite low end; anything else reads as absent (the older colormap rule). */
 const validScale = (v: unknown): v is NonNullable<ColorScatterSpec["scale"]> => {
   const s = v as ColorScatterSpec["scale"];
-  return typeof s === "object" && s !== null && Array.isArray(s.stops) && s.stops.length >= 2 && s.stops.every((c) => Array.isArray(c) && c.length === 3 && c.every((n) => typeof n === "number")) && Number.isFinite(s.lo) && Number.isFinite(s.hi) && typeof s.css === "string";
+  return Array.isArray(s?.stops) && s.stops.length > 1 && s.stops.every(Array.isArray) && Number.isFinite(s.lo);
 };
 
 // ── The live seam (written by PlotStage, read by the snapshot command) ──────
