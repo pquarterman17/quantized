@@ -52,6 +52,9 @@ export const floatIsLow = (
   i: number,
 ): boolean => styles?.[i]?.float === "low" && floatLowColumn(styles, axes, i + 1) !== null;
 
+/** The columns of `cols` whose series is drawn: a curve hidden from the legend leaves its stack, as in the export (it is not sent). */
+export const shown = (u: { series: readonly { show?: boolean }[] }, cols: readonly number[]): number[] => cols.filter((c) => u.series[c]?.show !== false);
+
 /** The running total of the `below` columns at row `r`. */
 export function stackBase(data: readonly Col[], below: readonly number[], r: number): number {
   let sum = 0;
@@ -75,8 +78,13 @@ export function stackReach(
     if (!styles[i]?.stack) return;
     const below = stackedBelow(styles, axes, i);
     const ys = data[i + 1] ?? [];
-    const rows = data[0].map((x, r) => (ok(x) && ok(ys[r]) ? [stackBase(data, below, r) + ys[r], stackBase(data, below, r)] : []));
-    if (rows.some((e) => e.length)) out.push({ series: i, on: s.axis ?? 0, rows });
+    // The rows without the stacked curves hidden from the legend: `rowsFor` is asked again when a curve is hidden or shown.
+    const rowsFor = (hide: (series: number) => boolean) => {
+      const under = below.filter((c) => !hide(c - 1));
+      return data[0].map((x, r) => (ok(x) && ok(ys[r]) ? [stackBase(data, under, r) + ys[r], stackBase(data, under, r)] : []));
+    };
+    const rows = rowsFor(() => false);
+    if (rows.some((e) => e.length)) out.push({ series: i, on: s.axis ?? 0, rows, rowsFor });
   });
   return out;
 }
@@ -91,6 +99,7 @@ export const stackedAreaPaths =
     const scale = u.series[seriesIdx].scale ?? "y";
     const stroke = new Path2D();
     const fill = new Path2D();
+    const under = shown(u, below);
     let run: { x: number; top: number; base: number }[] = [];
     const flush = () => {
       run.forEach((p, k) => (k ? stroke.lineTo(p.x, p.top) : stroke.moveTo(p.x, p.top)));
@@ -108,7 +117,7 @@ export const stackedAreaPaths =
         flush();
         continue;
       }
-      const base = stackBase(u.data as unknown as Col[], below, i);
+      const base = stackBase(u.data as unknown as Col[], under, i);
       run.push({ x: u.valToPos(x, "x", true), top: u.valToPos(base + y, scale, true), base: u.valToPos(base, scale, true) });
     }
     flush();

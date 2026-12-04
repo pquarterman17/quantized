@@ -45,6 +45,8 @@ __all__ = [
     "PERCENT_LIM",
     "PERCENT_TITLE",
     "SLOT_ATTR",
+    "XY_BARS_ATTR",
+    "ZERO_RATIO",
     "apply_axis_fills",
     "apply_percent_limits",
     "bar_room",
@@ -56,6 +58,7 @@ __all__ = [
     "side_by_side",
     "side_geometry",
     "x_autoscaled",
+    "zero_in_view",
 ]
 
 AXIS = "axis"
@@ -63,6 +66,9 @@ AXIS = "axis"
 FILL_ATTR = "_qz_fill_base"
 #: A bar container remembers its slot (the smallest gap between X values) for :func:`bar_room`.
 SLOT_ATTR = "_qz_bar_slot"
+#: Every container `draw_series` makes: an X-Y bar curve (zero into an automatic range).
+XY_BARS_ATTR = "_qz_xy_bars"
+ZERO_RATIO = 5 / 6
 PERCENT_TITLE = "Share of total (%)"
 PERCENT_LIM = (0.0, 100.0)
 
@@ -75,6 +81,21 @@ def read_fill_base(spec: Mapping[str, Any] | None) -> str | float | None:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         return None
     return float(v)
+
+
+def zero_in_view(values: Sequence[float] | NDArray[np.float64]) -> bool:
+    """Does an automatic range bring zero into view for bars of these values? The spreadsheets'
+    rule: the values have both signs, or the smallest |value| is less than 5/6 of the largest
+    (bars of 5 to 6 are compared over their values, bars of 1 to 6 from zero). The canvas'
+    ``zeroInView``."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if not v.size:
+        return False
+    if v.min() < 0 < v.max():
+        return True
+    a = np.abs(v)
+    return bool(a.min() * 6 < a.max() * 5)
 
 
 def apply_axis_fills(ax: Any) -> None:

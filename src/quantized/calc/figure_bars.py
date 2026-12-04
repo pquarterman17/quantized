@@ -16,6 +16,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.figure_bar_kinds import (
     SLOT_ATTR,
+    XY_BARS_ATTR,
     bar_slot,
     percent_on,
     percent_shares,
@@ -169,6 +170,9 @@ def draw_series(
         )
         if slot is not None:
             setattr(bars, SLOT_ATTR, slot)  # figure_bar_kinds.bar_room
+        if not spec.get("float_low") and spec.get("float") is None:  # not a floating column
+            # Zero in an automatic range (figure_autoscale): a stack always, a plain bar if spread.
+            setattr(bars, XY_BARS_ATTR, "stack" if base is not None else "zero")
         if look:
             line_pt = float(kw.get("linewidth", 1.5))
             apply_look(bars.patches, kw.get("color"), look, alpha=0.7, line_pt=line_pt)

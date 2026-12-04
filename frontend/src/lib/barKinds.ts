@@ -65,12 +65,19 @@ export function sideGeometry(count: number, index: number, gap: number, share: n
 /** Is display series `i` a member of the side-by-side group (a plain vertical or horizontal bar: not stacked, floating or a histogram)? */
 const member = (s: SeriesStyle | undefined): boolean => !!s && s.barSide === true && !!s.bars && !s.stack && !s.float && !s.hist;
 
-/** Display series `i`'s place in its group on its Y axis, or null when it is alone or not a member. */
-export function sideGroup(styles: Styles, axes: readonly (number | undefined)[], i: number): { count: number; index: number; gap: number; share: number } | null {
+/** The display series of `i`'s side-by-side group on its Y axis (itself included), or null when it is alone or not a member. */
+export function sideMembers(styles: Styles, axes: readonly (number | undefined)[], i: number): number[] | null {
   if (!member(styles?.[i])) return null;
   const ids = (styles ?? []).map((s, j) => (member(s) && (axes[j] ?? 0) === (axes[i] ?? 0) ? j : -1)).filter((j) => j >= 0);
-  if (ids.length < 2) return null;
-  const first = cleanLookKeys(styles![ids[0]]).barWidth ?? 0.6;
+  return ids.length < 2 ? null : ids;
+}
+
+/** Display series `i`'s place among the group's DRAWN members (`shown`: those not hidden from the legend, as the export, which is not sent a
+ *  hidden curve): the group closes up over a hidden one. Its width and gap are the first drawn member's. Null: alone, so a plain bar. */
+export function sideGroup(styles: Styles, members: readonly number[], shown: readonly number[], i: number): { count: number; index: number; gap: number; share: number } | null {
+  const ids = members.filter((j) => shown.includes(j));
+  if (ids.length < 2 || !ids.includes(i)) return null;
+  const share = cleanLookKeys(styles![ids[0]]).barWidth ?? 0.6;
   const gap = styles![ids[0]]!.barGap;
-  return { count: ids.length, index: ids.indexOf(i), gap: typeof gap === "number" && gap >= 0 && gap <= 1 ? gap : 0, share: first };
+  return { count: ids.length, index: ids.indexOf(i), gap: typeof gap === "number" && gap >= 0 && gap <= 1 ? gap : 0, share };
 }

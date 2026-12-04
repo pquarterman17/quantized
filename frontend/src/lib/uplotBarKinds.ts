@@ -4,10 +4,10 @@
 
 import type uPlot from "uplot";
 
-import { PERCENT_LIM, PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, stackedAll } from "./barKinds";
+import { PERCENT_LIM, PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, sideMembers, stackedAll } from "./barKinds";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { barPaths } from "./uplotBars";
-import { stackedAreaPaths, stackedBelow } from "./uplotStack";
+import { shown, stackedAreaPaths, stackedBelow } from "./uplotStack";
 
 type Col = readonly (number | null | undefined)[];
 type Scale = "linear" | "log" | "reciprocal";
@@ -24,14 +24,18 @@ function slotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, i0: number, 
 }
 
 /** Bars of a 100 % stack (`all` and `below` are stacked columns) or, with `side`, bars side by side in their slot. */
-const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { count: number; index: number; gap: number; share: number } }): uPlot.Series.PathBuilder =>
+const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { styles: readonly (SeriesStyle | undefined)[]; members: number[] } }): uPlot.Series.PathBuilder =>
   (u, sidx, i0, i1) => {
     const xs = u.data[0];
     const scale = u.series[sidx].scale ?? "y";
     if (opts.share && isLog(u, scale)) return barPaths(opts.share.below)(u, sidx, i0, i1); // a log axis cannot show 0: a plain stack
     const slot = slotPx(u, xs, i0, i1);
     const turned = u.scales?.x?.ori === 1;
-    const g = opts.side && Number.isFinite(slot) ? sideGeometry(opts.side.count, opts.side.index, opts.side.gap, opts.side.share) : null;
+    // A curve hidden from the legend leaves its stack, its share and its group (the export is not sent it).
+    const live = opts.share && { all: shown(u, opts.share.all), below: shown(u, opts.share.below) };
+    const place = opts.side && sideGroup(opts.side.styles, opts.side.members, opts.side.members.filter((j) => u.series[j + 1]?.show !== false), sidx - 1);
+    if (opts.side && !place) return barPaths([])(u, sidx, i0, i1); // alone in its group: a plain bar
+    const g = place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
     const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
     for (let i = i0; i <= i1; i++) {
@@ -40,8 +44,8 @@ const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { co
       if (x == null || y == null) continue;
       let from = 0;
       let to = y;
-      if (opts.share) {
-        const s = percentShare(u.data as unknown as Col[], opts.share.all, opts.share.below, sidx, i);
+      if (live) {
+        const s = percentShare(u.data as unknown as Col[], live.all, live.below, sidx, i);
         if (!s) continue; // a share of nothing draws nothing
         [from, to] = s;
       } else if (!Number.isFinite(y)) continue;
@@ -58,6 +62,7 @@ const barKind = (opts: { share?: { all: number[]; below: number[] }; side?: { co
 const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => (u, sidx, i0, i1) => {
   const scale = u.series[sidx].scale ?? "y";
   if (isLog(u, scale)) return stackedAreaPaths(below)(u, sidx, i0, i1);
+  const [every, under] = [shown(u, all), shown(u, below)]; // a curve hidden from the legend leaves the stack and the share
   const stroke = new Path2D();
   const fill = new Path2D();
   let run: { x: number; top: number; low: number }[] = [];
@@ -72,7 +77,7 @@ const areaShare = (all: number[], below: number[]): uPlot.Series.PathBuilder => 
   };
   for (let i = i0; i <= i1; i++) {
     const x = u.data[0][i];
-    const s = x == null ? null : percentShare(u.data as unknown as Col[], all, below, sidx, i);
+    const s = x == null ? null : percentShare(u.data as unknown as Col[], every, under, sidx, i);
     if (!s) { flush(); continue; }
     run.push({ x: u.valToPos(x as number, "x", true), top: u.valToPos(s[1], scale, true), low: u.valToPos(s[0], scale, true) });
   }
@@ -107,8 +112,8 @@ export function applyKinds(
       if (st.bars) def.paths = barKind({ share: { all, below } });
       else if (st.fill === "under") def.paths = areaShare(all, below);
     } else if (st.bars && !st.stack) {
-      const side = sideGroup(styles, axes, i);
-      if (side) def.paths = barKind({ side });
+      const members = sideMembers(styles, axes, i);
+      if (members) def.paths = barKind({ side: { styles, members } });
     } else if (st.fill === "under" && !st.stack) {
       const base = cleanFillBase(st.fillBase);
       if (base === undefined) return;

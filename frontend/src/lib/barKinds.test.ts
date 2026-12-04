@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, stackedAll } from "./barKinds";
+import { PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, sideMembers, stackedAll } from "./barKinds";
 import { kindsWire } from "./barKindsWire";
 import type { PlotPayload } from "./plotdata";
 import { errorReach } from "./uplotErrorRange";
@@ -83,10 +83,14 @@ describe("what is read from a saved style", () => {
 
   it("the group is the bar curves flagged on one axis; a stacked, floating or lone bar is outside it", () => {
     const s = [{ bars: true, barSide: true, barWidth: 0.8, barGap: 0.25 }, { bars: true, barSide: true }, { bars: true, barSide: true, stack: true }];
-    expect(sideGroup(s, [0, 0, 0], 1)).toEqual({ count: 2, index: 1, gap: 0.25, share: 0.8 });
-    expect(sideGroup(s, [0, 1, 0], 0)).toBeNull(); // the other is on another axis
-    expect(sideGroup(s, [0, 0, 0], 2)).toBeNull();
-    expect(sideGroup([{ bars: true, barSide: true, barGap: 7 }], [0], 0)).toBeNull();
+    const all = sideMembers(s, [0, 0, 0], 1)!;
+    expect(all).toEqual([0, 1]);
+    expect(sideGroup(s, all, all, 1)).toEqual({ count: 2, index: 1, gap: 0.25, share: 0.8 });
+    expect(sideMembers(s, [0, 1, 0], 0)).toBeNull(); // the other is on another axis
+    expect(sideMembers(s, [0, 0, 0], 2)).toBeNull();
+    expect(sideMembers([{ bars: true, barSide: true, barGap: 7 }], [0], 0)).toBeNull();
+    expect(sideGroup(s, all, [1], 1)).toBeNull(); // the first curve is hidden: the other is alone, a plain bar
+    expect(sideGroup(s, all, [0], 0)).toBeNull();
   });
 
   it("the wire carries only what the canvas would draw", () => {

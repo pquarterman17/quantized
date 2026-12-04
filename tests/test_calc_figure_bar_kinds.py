@@ -231,3 +231,25 @@ def test_bars_alone_get_exactly_half_a_slot_not_matplotlibs_margin() -> None:
     bar_room(ax)
     assert ax.get_xlim() == pytest.approx((0.5, 3.5))
     plt.close(fig)
+
+
+def test_a_hidden_curve_leaves_its_stack_its_share_and_its_group() -> None:
+    """The export is not sent a hidden curve: stack, share and group are the visible curves'."""
+    h = FIX["hidden"]
+    cols = {k: np.asarray(v, dtype=float) for k, v in h["columns"].items() if k != h["hide"]}
+    series = list(cols.items())
+    x = np.arange(3.0)
+    out, st = stacked_series(x, series, [{"stack": True}] * 2)
+    assert st is not None
+    assert st[1]["stack_base"].tolist() == h["plain_C"]["base"]
+    assert out[1][1].tolist() == h["plain_C"]["top"]
+    out, st = stacked_series(x, series, [{"stack": True, "stack_percent": True}] * 2)
+    assert st is not None
+    got = np.column_stack([st[1]["stack_base"], out[1][1]])
+    assert got == pytest.approx(np.asarray(h["share_C"]), abs=1e-5)
+    styled = side_by_side(series, [{"bars": True, "bar_side": True}] * 2)
+    assert styled is not None
+    for k, spec in enumerate(styled):
+        width, shift = side_geometry(spec, 1.0)  # type: ignore[misc]
+        assert width == pytest.approx(h["side"]["width"])
+        assert shift == pytest.approx(h["side"]["offsets"][k])

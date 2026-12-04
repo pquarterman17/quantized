@@ -1,12 +1,17 @@
 // What the canvas draws for the fill baseline, the 100 % stack and the side-by-side bars (wave 52), through the real series builder and the
 // real options builder, with the marks chunk loaded: the paths, `fillTo`, the 0 to 100 range, the title, and nothing changed without a flag.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { beforeAll, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
 
 import { loadMarks } from "./marksLoader";
 import type { PlotPayload } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { errorReach } from "./uplotErrorRange";
 import { buildSeriesDefs } from "./uplotSeries";
 import { marks } from "./marksLoader";
 
@@ -134,5 +139,59 @@ describe("the range and the title of a share axis", () => {
     expect(marks()!.percentArgs(log, [{ axis: 0 }, { axis: 0 }])).toBe(log);
     const none = { yScale: "linear" as const, seriesStyles: [{ bars: true, stack: true }] as SeriesStyle[] };
     expect(marks()!.percentArgs(none, [{ axis: 0 }])).toBe(none);
+  });
+});
+
+
+// A curve hidden from the legend: the export is not sent it, so the canvas leaves it out of the stack, the share and the group at draw time
+// (a live legend toggle changes `show` without rebuilding the options).
+const HID = (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/bar_kinds.json"), "utf8")) as {
+  hidden: { columns: Record<string, number[]>; plain_C: { base: number[]; top: number[] }; share_C: number[][]; side: { width: number; offsets: number[]; all_three_width: number } };
+}).hidden;
+const hp = (): PlotPayload => ({
+  data: [[0, 1, 2], HID.columns.A, HID.columns.B, HID.columns.C], series: ["A", "B", "C"].map((label) => ({ label, unit: "", axis: 0 })), xLabel: "X", xUnit: "",
+} as unknown as PlotPayload);
+const hiddenU = (p: PlotPayload): uPlot => ({
+  ...(fakeU(p) as unknown as object), series: [{}, { scale: "y" }, { scale: "y", show: false }, { scale: "y" }],
+}) as unknown as uPlot;
+
+describe("a curve hidden from the legend", () => {
+  it("leaves a plain stack: the next bar stands on the visible curves, as the export", () => {
+    const p = hp();
+    const s = series([{ bars: true, stack: true }, { bars: true, stack: true }, { bars: true, stack: true }], p);
+    const r = rects(s[3].paths, hiddenU(p), 3);
+    expect(r.map((x) => x[1])).toEqual(HID.plain_C.base); // a rect is x, y (the lower edge), w, h with the pixel equal to the value
+    expect(r.map((x) => x[1] + x[3])).toEqual(HID.plain_C.top);
+  });
+
+  it("leaves a 100 % stack: the shares are over the visible curves", () => {
+    const p = hp();
+    const s = series([{ bars: true, stack: true, stackPercent: true }, { bars: true, stack: true }, { bars: true, stack: true }], p);
+    const r = rects(s[3].paths, hiddenU(p), 3);
+    r.forEach((x, k) => {
+      expect(x[1]).toBeCloseTo(HID.share_C[k][0], 4);
+      expect(x[1] + x[3]).toBeCloseTo(HID.share_C[k][1], 4);
+    });
+  });
+
+  it("closes the gap of a side-by-side group (and a lone survivor is a plain bar)", () => {
+    const p = hp();
+    const three = series([{ bars: true, barSide: true }, { bars: true, barSide: true }, { bars: true, barSide: true }], p);
+    const u3 = { ...(fakeU(p) as unknown as object), series: [{}, { scale: "y" }, { scale: "y" }, { scale: "y" }] } as unknown as uPlot;
+    expect(rects(three[3].paths, u3, 3)[0][2]).toBeCloseTo(HID.side.all_three_width, 9);
+    const a = rects(three[1].paths, hiddenU(p), 1)[0];
+    const c = rects(three[3].paths, hiddenU(p), 3)[0];
+    expect(a[2]).toBeCloseTo(HID.side.width, 9);
+    expect(c[2]).toBeCloseTo(HID.side.width, 9);
+    expect(a[0] + a[2] / 2).toBeCloseTo(0 + HID.side.offsets[0], 9);
+    expect(c[0] + c[2] / 2).toBeCloseTo(0 + HID.side.offsets[1], 9);
+  });
+
+  it("leaves the autoscale of a stack: the ends are asked again without the hidden curve", () => {
+    const p = hp();
+    const reach = errorReach(p, undefined, undefined, [{ bars: true, stack: true }, { bars: true, stack: true }, { bars: true, stack: true }])!;
+    const top = reach.find((e) => e.series === 2 && e.on === 0 && e.rowsFor)!;
+    expect(top.rows.map((r) => r[0])).toEqual([8, 4, 4.5]); // all three curves
+    expect(top.rowsFor!((k) => k === 1).map((r) => r[0])).toEqual(HID.plain_C.top); // the second one hidden
   });
 });

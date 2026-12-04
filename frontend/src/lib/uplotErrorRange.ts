@@ -30,6 +30,8 @@ export interface BarEnds {
   series: number; // 0-based display series
   on: "x" | number; // a Y axis: 0 = Y1, 1 = Y2, 2 = Y3 ...
   rows: number[][];
+  /** The rows again with the series `hide` says are hidden left out of a stack (a stacked curve's ends); absent: `rows` always. */
+  rowsFor?: (hide: (series: number) => boolean) => number[][];
 }
 
 type Col = readonly (number | null | undefined)[];
@@ -62,21 +64,41 @@ export function errorReach(
   return out.length ? out : null;
 }
 
-/** Half a slot of room before the first bar and after the last, on an automatic X range (wave 52): the slot is the smallest gap between
- *  X values, as the bar's own width rule (`calc/figure_bar_kinds.bar_room` is the export's). Histograms size themselves. */
+/** What a bar curve brings into an AUTOMATIC range (wave 52). On X, half a slot of room before the first bar and after the last (the slot is
+ *  the smallest gap between X values, as the bar's own width rule). On its own Y axis, zero: a bar stands on zero, so a range that cuts its foot
+ *  off shows wrong lengths; the soft zero of the range keeps it unpadded below when every value is positive, above when every one is negative.
+ *  Only when the values spread enough to be compared from zero (`zeroInView`, the rule spreadsheets use): bars of 1000 to 1010 are ranged over
+ *  their values. A stack brings its totals (`stackReach`); a floating column (it stands on its low end), a histogram (it sizes itself) and a log
+ *  axis (it cannot show zero) bring none.
+ *  `calc/figure_bar_kinds.bar_room` and `calc/figure_autoscale._values` are the export's. */
+/** Bars of these values are compared from zero: the values have both signs, or the smallest |value| is less than 5/6 of the largest (5 to 6 is
+ *  exactly the border, so it is not). `calc/figure_bar_kinds.zero_in_view` is the export's. */
+export function zeroInView(v: readonly number[]): boolean {
+  const a = v.map(Math.abs);
+  return v.some((x) => x < 0) && v.some((x) => x > 0) || Math.min(...a) * 6 < Math.max(...a) * 5;
+}
+
 function barRoom(payload: PlotPayload, styles: readonly (SeriesStyle | undefined)[]): BarEnds[] {
   const xs = payload.data[0] as Col;
   const sorted = xs.filter(ok).sort((a, b) => a - b);
   let slot = Infinity;
   for (let k = 1; k < sorted.length; k++) if (sorted[k] > sorted[k - 1]) slot = Math.min(slot, sorted[k] - sorted[k - 1]);
-  return payload.series.flatMap((_, i) => !Number.isFinite(slot) || !styles[i]?.bars || styles[i]?.hist ? []
-    : [{ series: i, on: "x" as const, rows: xs.map((x, r) => (ok(x) && ok(payload.data[i + 1]?.[r]) ? [x - slot / 2, x + slot / 2] : [])) }]);
+  return payload.series.flatMap((s, i) => {
+    const bars = styles[i]?.bars && !styles[i]?.hist;
+    const drawn = (r: number) => ok(xs[r]) && ok(payload.data[i + 1]?.[r]);
+    return !bars ? [] : [
+      ...(Number.isFinite(slot) ? [{ series: i, on: "x" as const, rows: xs.map((x, r) => (drawn(r) ? [(x as number) - slot / 2, (x as number) + slot / 2] : [])) }] : []),
+      ...(styles[i]?.float || styles[i]?.stack || !zeroInView(xs.flatMap((_, r) => (drawn(r) ? [payload.data[i + 1][r] as number] : []))) ? []
+        : [{ series: i, on: s.axis ?? 0, rows: xs.map((_, r) => (drawn(r) ? [0] : [])) }]),
+    ];
+  });
 }
 
 /** Widen [min, max] by `e`'s ends over rows [r0, r1], skipping ends <= `floor`. */
-function widen(e: BarEnds, min: number, max: number, r0: number, r1: number, floor: number): [number, number] {
-  for (let r = r0; r <= Math.min(r1, e.rows.length - 1); r++) {
-    for (const v of e.rows[r]) {
+function widen(e: BarEnds, min: number, max: number, r0: number, r1: number, floor: number, hide?: (series: number) => boolean): [number, number] {
+  const rows = hide && e.rowsFor ? e.rowsFor(hide) : e.rows;
+  for (let r = r0; r <= Math.min(r1, rows.length - 1); r++) {
+    for (const v of rows[r]) {
       if (v <= floor) continue;
       min = Math.min(min, v);
       max = Math.max(max, v);
@@ -136,7 +158,7 @@ export function errorRange(reach: BarEnds[] | null, on: "x" | number, positiveOn
         const s = u.series[e.series + 1];
         if (s?.show === false) continue;
         const [i0, i1] = (!isX && s?.idxs) || [0, Infinity];
-        [min, max] = widen(e, min, max, i0, i1, floor);
+        [min, max] = widen(e, min, max, i0, i1, floor, (k) => u.series[k + 1]?.show === false);
       }
       return uplotDefault(u, min, max, key, isX);
     },
@@ -186,7 +208,7 @@ export function fullYExtents(
   });
   const floor = barFloor(min, positiveOnly);
   for (const e of reach ?? []) {
-    if (e.on === axis && !hidden?.[e.series]) [min, max] = widen(e, min, max, 0, Infinity, floor);
+    if (e.on === axis && !hidden?.[e.series]) [min, max] = widen(e, min, max, 0, Infinity, floor, (k) => !!hidden?.[k]);
   }
   if (min > max) return null;
   if (exact && statics) return (positiveOnly ? statics.rangeLog(min, max, 10, false) : statics.rangeNum(min, max, 0.1, true)) as [number, number];

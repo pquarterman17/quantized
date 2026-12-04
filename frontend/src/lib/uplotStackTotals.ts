@@ -15,6 +15,7 @@ import type uPlot from "uplot";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { percentShare } from "./barKinds";
 import { seriesStrokeColor } from "./uplotDropLines";
+import { shown } from "./uplotStack";
 
 export const STACK_TOTAL_PT = 9;
 export const STACK_TOTAL_GAP_PT = 3;
@@ -49,12 +50,12 @@ export function stackTotals(xs: Col, data: readonly Col[], col: number, below: r
 function below(styles: readonly (SeriesStyle | undefined)[], u: uPlot, i: number): number[] {
   const out: number[] = [];
   for (let j = 0; j < i; j++) if (styles[j]?.stack && (u.series[j + 1]?.scale ?? "y") === (u.series[i + 1]?.scale ?? "y")) out.push(j + 1);
-  return out;
+  return shown(u, out); // a curve hidden from the legend leaves the stack
 }
 
 /** Every stacked data column on the scale `key`. */
 const stackedKeys = (styles: readonly (SeriesStyle | undefined)[], u: uPlot, key: string): number[] =>
-  styles.flatMap((s, j) => (s?.stack && (u.series[j + 1]?.scale ?? "y") === key ? [j + 1] : []));
+  styles.flatMap((s, j) => (s?.stack && (u.series[j + 1]?.scale ?? "y") === key ? [j + 1] : [])).filter((c) => u.series[c]?.show !== false);
 
 export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] | undefined): uPlot.Plugin[] {
   if (!styles?.some((s) => s?.stack && s.stackTotal && s.bars !== "horizontal")) return [];
