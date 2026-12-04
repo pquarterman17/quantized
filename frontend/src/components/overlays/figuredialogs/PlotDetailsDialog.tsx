@@ -21,6 +21,7 @@ import FillBarsTab from "./curve/FillBarsTab";
 import LabelsTab from "./curve/LabelsTab";
 import LineTab from "./curve/LineTab";
 import MarksTab from "./curve/MarksTab";
+import RowsTab from "./curve/RowsTab";
 import OffsetTab from "./curve/OffsetTab";
 import SymbolTab from "./curve/SymbolTab";
 import VectorsTab from "./curve/VectorsTab";
@@ -29,7 +30,7 @@ import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
 import { useApplySession } from "../../../lib/useApplySession";
 
-const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors", "Offset"] as const;
+const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors", "Offset", "Rows"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlotDetailsDialog({ channel, onClose }: { channel: number; onClose: () => void }) {
@@ -86,6 +87,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Labels" && <LabelsTab {...props} />}
         {tab === "Vectors" && <VectorsTab {...props} />}
         {tab === "Offset" && <OffsetTab {...props} />}
+        {tab === "Rows" && <RowsTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <span style={{ display: "flex", gap: 6 }}>

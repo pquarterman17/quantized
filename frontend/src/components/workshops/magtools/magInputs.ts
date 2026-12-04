@@ -11,6 +11,7 @@ import {
 import { plottedYKey } from "../../../lib/fitselectionActions";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { Dataset } from "../../../lib/types";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 /** The plotted moment channel against ITS OWN X (a secondary-X Y reads its own
  *  X); the first channel when nothing is plotted. Column choice only. */
@@ -28,5 +29,5 @@ export function resolveMagInputs(
   policy: AnalysisRowPolicy = ROW_POLICY.fullWorksheet,
 ): AnalysisInputs {
   const cols = magColumns(ds, xKey, yKeys, seriesOrder);
-  return resolveAnalysisInputs({ datasets: [ds], activeId: ds.id, xKey: cols.xKey, yKeys: [cols.yKey], policy });
+  return resolveAnalysisInputs({ datasets: [ds], activeId: ds.id, xKey: cols.xKey, yKeys: [cols.yKey], policy, curveRows: liveCurveRows() });
 }

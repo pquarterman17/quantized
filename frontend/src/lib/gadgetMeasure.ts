@@ -6,6 +6,7 @@
 // no measurement math lives here. Loaded only with the gadget compute chunk.
 
 import type { IntersectResult, LevelCrossingResult, StepTimeResult } from "./api/curveMeasure";
+import type { CurveRowsInput } from "./curveRows";
 import { xUnitOf } from "./errorRoles";
 import { interpAt, interpTable } from "./formulaMath";
 import { ownXKey } from "./perSeriesX";
@@ -133,12 +134,12 @@ function curveTable(x: readonly number[], y: readonly number[]) {
 
 /** The interpolated Y of every visible plotted curve at each cursor X (null
  *  outside the curve's X range, where nothing is drawn). */
-export function interpolateRows(ds: Dataset, view: View, at: readonly [number, number]): Extract<GadgetMeasure, { mode: "interpolate" }>["rows"] {
+export function interpolateRows(ds: Dataset, view: View, at: readonly [number, number], curveRows: CurveRowsInput = null): Extract<GadgetMeasure, { mode: "interpolate" }>["rows"] {
   const plotted = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder);
   return plotted
     .filter((c) => !view.hiddenChannels.includes(c))
     .map((yKey) => {
-      const sel = selectRoiRows(ds, [-Infinity, Infinity], yKey, ownXKey(ds, view.xKey, yKey));
+      const sel = selectRoiRows(ds, [-Infinity, Infinity], yKey, ownXKey(ds, view.xKey, yKey), curveRows);
       const t = curveTable(sel.x, sel.y);
       const at1 = (v: number): number | null => {
         const r = t ? interpAt(t, v) : NaN;

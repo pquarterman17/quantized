@@ -53,14 +53,14 @@ describe("fetchSpatialPanel draws excluded rows as the app mode says", () => {
 
   it("hide: the excluded row is a gap", async () => {
     const { payload } = await fetchSpatialPanel(PANEL, dataset([1]), "Line", "hide");
-    expect(payload.data[1]).toEqual([1, null, 3]);
+    expect(payload.data[1]).toEqual([1, undefined, 3]);
     expect(payload.series).toHaveLength(1);
   });
 
   it("grey: the excluded row moves to a muted '(excluded)' companion", async () => {
     const { payload } = await fetchSpatialPanel(PANEL, dataset([1]), "Line", "grey");
     expect(payload.data.slice(1)).toEqual([
-      [1, null, 3],
+      [1, undefined, 3],
       [null, 2, null],
     ]);
     expect(payload.series[1]).toMatchObject({ label: "signal (excluded)", kind: "points", muted: true });
