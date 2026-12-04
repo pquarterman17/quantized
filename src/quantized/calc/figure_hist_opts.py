@@ -1,0 +1,62 @@
+"""Export side of the Stat histogram's opt-in extras (``calc.statplots_hist_opts``): the fitted
+curve and the cumulative-percent line on a right axis, with their legend rows. The screen twin is
+``Stage/statHistCumulative.ts``; both draw the SAME result, so they cannot disagree.
+
+The cumulative line has points at the first edge (0) and every bin's right edge. With several
+series each line takes its series' colour; a single series takes ``cum_color`` (the canvas'
+``seriesColor(1)``), so the line never hides in the bars' colour.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import numpy as np
+
+__all__ = ["CUM_LABEL", "draw_extras", "uses_options"]
+
+CUM_LABEL = "Cumulative %"
+_OPTION_KEYS = ("fixed", "height", "cumulative")
+
+
+def uses_options(opts: Mapping[str, Any] | None) -> bool:
+    """True when the options ask for fixed bins, a height or a cumulative line."""
+    o = opts or {}
+    return any(o.get(k) for k in _OPTION_KEYS)
+
+
+def draw_extras(
+    ax: Any,
+    h: Mapping[str, Any],
+    labels: Sequence[str] | None,
+    colors: Sequence[str | None] | None,
+    opts: Mapping[str, Any] | None,
+) -> None:
+    """The fit curve (``h["fit"]``) and the cumulative lines of a ``histogram_options`` result,
+    plus the legend when the plot shows one (several series, or a cumulative line)."""
+    o = opts or {}
+    fit = h.get("fit")
+    if fit:
+        ax.plot(fit["x"], fit["pdf"], color="0.1", linewidth=1.5)
+    series = h["series"]
+    handles: list[Any] = []
+    names: list[str] = []
+    if o.get("cumulative"):
+        right = ax.twinx()
+        edges = np.asarray(h["edges"])
+        for i, s in enumerate(series):
+            own = o.get("cum_color") if len(series) == 1 else None
+            c = own or (colors[i] if colors and i < len(colors) else None)
+            name = labels[i] if labels and i < len(labels) else f"column {i + 1}"
+            (line,) = right.plot(
+                edges, s["cumulative"], color=c, linewidth=1.5, marker="o", markersize=3,
+                label=f"{name} (cumulative %)" if len(series) > 1 else CUM_LABEL,
+            )
+            handles.append(line)
+            names.append(str(line.get_label()))
+        right.set_ylim(0, 100)
+        right.set_ylabel(CUM_LABEL)
+    if (len(series) > 1 or handles) and o.get("legend", True):
+        bars, bar_names = ax.get_legend_handles_labels()
+        ax.legend([*bars, *handles], [*bar_names, *names])
