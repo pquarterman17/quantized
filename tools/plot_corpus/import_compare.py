@@ -276,7 +276,11 @@ def compare_styles(
     req = requested or {}
     fields: list[tuple[str, str, Any, str | None]] = []
     if "c" in req:
-        fields.append(("color", "c", ocolor_to_rgb(int(plot.get("get_color") or 0)), "color"))
+        # a column / bar plot is drawn in its FILL (``layer.plotN.color``): ``get %C -c`` is its
+        # line colour, which is not what Origin draws (F-650)
+        bar = plot.get("plot_type") in (203, 213, 215)
+        want_c = int((plot.get("color") if bar else plot.get("get_color")) or 0)
+        fields.append(("color", "c", ocolor_to_rgb(want_c), "color"))
     if "w" in req:
         fields.append(("line_width", "w", plot.get("line_width"), "lineWidth"))
     if "d" in req:

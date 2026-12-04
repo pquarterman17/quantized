@@ -695,6 +695,7 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, // wave 50
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -770,14 +771,24 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.look",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
+      "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
+      "ExportSeriesStyle.edge_color",
+      "ExportSeriesStyle.edge_width",
+      "ExportSeriesStyle.fill_alpha",
+      "ExportSeriesStyle.fill_color",
+      "ExportSeriesStyle.fill_pattern",
       "ExportSeriesStyle.line_alpha",
+      "ExportSeriesStyle.pattern_color",
+      "ExportSeriesStyle.pattern_gap",
+      "ExportSeriesStyle.pattern_width",
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "PlotWindow.pageId",
       "Shape.originWidth",
       "StatMarks.boxRule",
+      "StatMarks.seriesLooks",
       "Workspace.windowPages",
     ]);
   });
@@ -923,7 +934,7 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
-  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" } };
+  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } } };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];
     v.shapes = [...v.shapes, shape];
