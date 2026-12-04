@@ -29,7 +29,8 @@ const panel = (datasetId: string, row: number, fig?: string) => ({
   datasetId, xKey: null, yKeys: [0], xLim: [1, 10] as [number, number], yLim: [2, 20] as [number, number], xLog: false, yLog: false, xStep: 3, row, col: 0,
   ...(fig ? { sourceFigureIds: [fig] } : {}),
 });
-const panels = [panel("d", 0, "fig-a-0"), panel("d", 1, "fig-a-1")];
+// panel 2 has its own X range: the two do not share an axis unless a test says so
+const panels = [panel("d", 0, "fig-a-0"), { ...panel("d", 1, "fig-a-1"), xLim: [1, 12] as [number, number] }];
 const k0 = panelRangeKey(panels[0], 0);
 const k1 = panelRangeKey(panels[1], 1);
 const held = () => useApp.getState().panelViews;
@@ -95,6 +96,34 @@ describe("the scoped Axis popup's commit", () => {
   });
 });
 
+describe("panels that draw one X axis (a flush stack)", () => {
+  const flush = [{ ...panels[0], yLim: [0, 5] as [number, number] }, { ...panels[1], xLim: [1, 10] as [number, number], yLim: [0, 7] as [number, number] }];
+  beforeEach(() => useApp.setState({ composition: spatialComposition(flush) }));
+
+  it("a range, scale or step edited on one panel of the run is set on every panel of it; the title stays on the bottom panel", () => {
+    expect(ctx(k0).run.map((r) => r.index)).toEqual([0, 1]);
+    expect(commitPanelAxes(k1, draft(k1, "x", { from: "2", to: "9", increment: "2" }), ctx(k1).grid)).toMatchObject({ ok: true, note: expect.stringMatching(/shared by 2 panels/) });
+    expect(held()).toEqual({ [k0]: { xLim: [2, 9], xStep: 2 }, [k1]: { xLim: [2, 9], xStep: 2 } });
+    expect(ctx(k0).sharesX).toBe(true); // still one axis: the run did not come apart
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(held()).toBeUndefined();
+  });
+
+  it("a title or tick format is edited on the panel that draws the axis only; a Y edit touches one panel", () => {
+    commitPanelAxes(k1, draft(k1, "x", { title: "Q" }), ctx(k1).grid);
+    commitPanelAxes(k0, draft(k0, "y", { from: "1", to: "4" }), ctx(k0).grid);
+    expect(held()).toEqual({ [k1]: { xAxisLabel: "Q" }, [k0]: { yLim: [1, 4] } });
+  });
+
+  it("Reset this panel puts the whole shared axis back, and only the X fields of the others", () => {
+    commitPanelAxes(k1, draft(k1, "x", { from: "2", to: "9" }), ctx(k1).grid);
+    commitPanelAxes(k0, draft(k0, "y", { from: "1", to: "4" }), ctx(k0).grid);
+    expect(resetPanelView(k1, [k0])).toBe(true);
+    expect(held()).toEqual({ [k0]: { yLim: [1, 4] } });
+  });
+});
+
 describe("what the page's panels read", () => {
   it("the one resolver folds the override into the fields the screen and the export read; an untouched page is the same array", () => {
     const s = () => useApp.getState();
@@ -105,7 +134,7 @@ describe("what the page's panels read", () => {
     commitPanelAxes(k1, draft(k1, "y", { scale: "log", title: "R" }), !pg);
     const shown = spatialPanelsOf(windowSpatialSheets(s().composition, before, s().datasets, view(s())).composition)!;
     expect(shown[0]).toBe(before[0]);
-    expect(shown[1]).toMatchObject({ yLog: true, yAxisLabel: "R", showGrid: !pg, xLim: [1, 10], xStep: 3 });
+    expect(shown[1]).toMatchObject({ yLog: true, yAxisLabel: "R", showGrid: !pg, xLim: [1, 12], xStep: 3 });
   });
 
   it("a hand-edited entry is validated where read: a wrong type or order is ignored, a log from zero is not applied", () => {

@@ -12,6 +12,7 @@
 import type { AxisFormat } from "./axisFormat";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
+import { sharesXWithPanelBelow } from "./panelLayout";
 import { isBlankTitle } from "./sharedAxisTitle";
 
 export { MAX_PANEL_VIEWS } from "./panelViewsSanitize";
@@ -132,6 +133,27 @@ export function resolveSpatialViews(panels: readonly SpatialPanel[], views: Pane
     return next;
   });
   return changed ? out : panels;
+}
+
+/** The panels (indices) that draw ONE shared X axis with panel `index`: Origin draws it once, below the run of flush panels that
+ *  share it (`sharesXWithPanelBelow`), and every panel above reads the same range. A range edited on one of them must reach all,
+ *  or the numbers under the run would label panels they do not fit. `[index]` for a panel that shares nothing. */
+export function sharedXRun(panels: readonly SpatialPanel[], index: number): number[] {
+  const at = (i: number, dr: number) => panels.findIndex((q) => !q.inset && !panels[i].inset && q.row === panels[i].row + dr && q.col === panels[i].col);
+  const run = [index];
+  for (let i = index; sharesXWithPanelBelow(panels[i], panels); ) {
+    const j = at(i, 1);
+    if (j < 0) break;
+    run.push(j);
+    i = j;
+  }
+  for (let i = index; ; ) {
+    const j = at(i, -1);
+    if (j < 0 || !sharesXWithPanelBelow(panels[j], panels)) break;
+    run.unshift(j);
+    i = j;
+  }
+  return run;
 }
 
 /** The keys of `views` that name a panel which is gone for good: its figure entry or its sheet is no longer in the project, or

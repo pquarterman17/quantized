@@ -228,7 +228,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} spansWhy={lookWhy} />
-      <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} />
+      <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} showWhy={scope ? (panelAxisWhy("titleShow", current, ctx)) : lookWhy} />
       <Row label="Type" mark={mark("scale")}>
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
           {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -265,6 +265,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
         </Row>
       )}
       {ctx && ctx.sharesX && current === "x" && <div className="qzk-helptext" role="note">{panelAxisWhy("title", "x", ctx)}</div>}
+      {ctx && ctx.run.length > 1 && current === "x" && <div className="qzk-helptext" role="note">{`This X axis is drawn once for panels ${ctx.run.map((r) => r.index + 1).join(", ")}: a change of its range, scale or step applies to all of them.`}</div>}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
       {text("increment", "Major increment")}
       {text("anchor", "Anchor ticks at", "off, e.g. 0.5")}
@@ -327,8 +328,8 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       )}
       <div style={{ display: "flex", gap: 6, justifyContent: ctx ? "space-between" : "flex-end", marginTop: 4 }}>
         {ctx && (
-          <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own} title="Every field of this panel back to what the import decoded" onClick={() => {
-            inSession(() => resetPanelView(ctx.key));
+          <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
+            inSession(() => resetPanelView(ctx.key, ctx.run.filter((r) => r.key !== ctx.key).map((r) => r.key)));
             setGrid(currentPanelGrid(ctx.key));
             setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
           }}>Reset this panel</button>

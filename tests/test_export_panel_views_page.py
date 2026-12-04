@@ -51,8 +51,12 @@ def test_each_panel_draws_the_import_except_the_fields_it_overrides(
         assert list(ax.get_ylim()) == pytest.approx(want["ylim"])
         assert ax.get_xscale() == want["xscale"]
         assert ax.get_yscale() == want["yscale"]
-        assert ax.get_xlabel() == (want["xlabel"] or "x")  # null = the data-derived title, the column name
-        if want["ylabel"] != "y":  # the data-derived "y" is the page route's own business (not drawn on every neighbour)
+        assert ax.get_xlabel() == (
+            want["xlabel"] or "x"
+        )  # null = the data-derived title, the column name
+        if (
+            want["ylabel"] != "y"
+        ):  # the data-derived "y" is the page route's own business (not drawn on every neighbour)
             assert ax.get_ylabel() == want["ylabel"]
         assert bool(ax.xaxis.get_gridlines()[0].get_visible()) == want["grid"]
         assert bool(ax.yaxis.get_gridlines()[0].get_visible()) == want["grid"]
@@ -61,7 +65,7 @@ def test_each_panel_draws_the_import_except_the_fields_it_overrides(
 def test_a_panel_without_an_override_keeps_the_import_axes_byte_for_byte(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Dropping the three overrides from the request leaves panel 1's untouched Y range as it was."""
+    """Panel 1 overrides only its X range and Y title: its Y range stays the import's."""
     axes = _drawn_axes(monkeypatch, CASE["request"])
     assert list(axes[0].get_ylim()) == pytest.approx([0, 1700])
     assert axes[2].get_xaxis().get_major_locator() is not None

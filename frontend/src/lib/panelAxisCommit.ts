@@ -4,7 +4,7 @@
 // Lazy: the popup chunk is the only importer.
 
 import type { AxisId } from "../store/figureDialogs";
-import { setPanelView } from "../store/panelViewSet";
+import { setPanelViews } from "../store/panelViewSet";
 import { useApp } from "../store/useApp";
 import { axisDraft, axisDraftErrors, axisPatch, otherAxisKind, type AxisDraft } from "./axisDialogModel";
 import type { AxisFormat } from "./axisFormat";
@@ -23,7 +23,7 @@ const FMT_OF: Partial<Record<keyof AxisDraft, readonly PanelFmtKey[]>> = {
 const OTHER = ["scale", "from", "to", "increment", "title", "titleShow"] as const;
 export const PANEL_DRAFT_KEYS: ReadonlySet<string> = new Set([...OTHER, ...Object.keys(FMT_OF)]);
 
-const SHARED_X = "This panel shares its X axis with the panel below, which draws the title and the numbers. Change this panel's X range to unshare it.";
+const SHARED_X = "This panel shares its X axis with the panel below, which draws the title and the numbers: set them on the bottom panel of the run.";
 const FOLLOWS_PAGE = "An imported panel takes this from the page";
 
 /** Why a draft field cannot be edited on a panel (null = it can). */
@@ -127,10 +127,26 @@ export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: bool
     if (grid === ctx.pageGrid) delete next.showGrid;
     else next.showGrid = grid;
   }
-  const wrote = setPanelView(key, next, edited.length === 1 && !gridEdit ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
+  const entries: Record<string, PanelView | undefined> = { [key]: next };
+  // The panels that draw this X axis as one take its range, scale and step with it, or the numbers under the run would label
+  // panels they do not fit (a flush stack draws its X axis once, below).
+  const xd = drafts.x;
+  const touched = xd && ctx.run.length > 1 ? changed(xd, axisDraft(ctx.view, "x")) : [];
+  const fields = [...(touched.includes("scale") ? ["xLog" as const] : []), ...(touched.includes("from") || touched.includes("to") ? ["xLim" as const] : []), ...(touched.includes("increment") ? ["xStep" as const] : [])];
+  for (const m of ctx.run.filter((r) => r.key !== key && fields.length)) {
+    const v: PanelView = { ...(m.own ?? {}) };
+    for (const f of fields) {
+      const val = next[f];
+      if (val === undefined || same(val, m.base[f])) delete v[f];
+      else (v as Record<string, unknown>)[f] = val;
+    }
+    entries[m.key] = v;
+  }
+  const wrote = setPanelViews(entries, edited.length === 1 && !gridEdit ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
   if (!wrote.ok) return wrote;
   const log = edited.some((a) => (a === "x" ? next.xLog : next.yLog) === true && (a === "x" ? !ctx.shown.xLog : !ctx.shown.yLog));
-  const note = log ? "log axis: a point at or below zero is not drawn, as on a single plot" : "";
+  const shared = Object.keys(entries).length - 1;
+  const note = shared > 0 ? `X axis shared by ${shared + 1} panels: its range, scale and step were set on all of them` : log ? "log axis: a point at or below zero is not drawn, as on a single plot" : "";
   if (note) useApp.getState().setStatus(note);
   return { ok: true, note };
 }

@@ -8,7 +8,7 @@ import type { AxisView } from "./axisDialogModel";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
 import { suppressedXIndices } from "./panelLayout";
-import { applyPanelView, ownPanelView, resolveSpatialViews } from "./panelViews";
+import { applyPanelView, ownPanelView, resolveSpatialViews, sharedXRun } from "./panelViews";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { PlotView } from "./plotview";
 
@@ -30,6 +30,8 @@ export interface PanelCtx {
   baseView: AxisView;
   /** The panel hides its X numbers and title because it shares that axis with the panel below (drawn there). */
   sharesX: boolean;
+  /** The panels that draw this panel's X axis as one (itself included, in page order): [key, panel as drawn]. */
+  run: { key: string; index: number; base: SpatialPanel; own: ReturnType<typeof ownPanelView> }[];
   /** The grid as drawn, and as the page has it. */
   grid: boolean;
   pageGrid: boolean;
@@ -63,6 +65,7 @@ export function panelContext(s: PanelScopeState, key: string): PanelCtx | null {
   return {
     key, index, base, shown, view: viewOf(shown, s), baseView: viewOf(base, s),
     sharesX: suppressedXIndices(all).has(index),
+    run: sharedXRun(all, index).filter((i) => !all[i].stat).map((i) => ({ key: panelRangeKey(panels[i], i), index: i, base: panels[i], own: ownPanelView(s.panelViews, panelRangeKey(panels[i], i)) })),
     grid: shown.showGrid ?? s.showGrid, pageGrid: s.showGrid,
     sheet: s.datasets.find((d) => d.id === base.datasetId)?.name,
     own, pageFmt: { x: s.xFmt, y: s.yFmt },

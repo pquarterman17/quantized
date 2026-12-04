@@ -6,24 +6,39 @@ import { MAX_PANEL_VIEWS } from "../lib/panelViewsSanitize";
 import { staleViewKeys, type PanelView, type PanelViews } from "../lib/panelViews";
 import { useApp } from "./useApp";
 
-/** Put `view` (or, undefined / empty, nothing) under `key`. Refused, with nothing changed, past the most panels one plot holds. */
-export function setPanelView(key: string, view: PanelView | undefined, label: string): { ok: true } | { ok: false; reason: string } {
+/** Put each view of `entries` (an undefined or empty one: nothing) under its key, as ONE undo step. Refused, with nothing changed,
+ *  past the most panels one plot holds. */
+export function setPanelViews(entries: Record<string, PanelView | undefined>, label: string): { ok: true } | { ok: false; reason: string } {
   const s = useApp.getState();
   const next: PanelViews = { ...(s.panelViews ?? {}) };
-  if (view && Object.keys(view).length) {
-    if (!(key in next) && Object.keys(next).length >= MAX_PANEL_VIEWS) return { ok: false, reason: `a plot holds the settings of at most ${MAX_PANEL_VIEWS} panels` };
-    next[key] = view;
-  } else delete next[key];
+  for (const [key, view] of Object.entries(entries)) {
+    if (view && Object.keys(view).length) {
+      if (!(key in next) && Object.keys(next).length >= MAX_PANEL_VIEWS) return { ok: false, reason: `a plot holds the settings of at most ${MAX_PANEL_VIEWS} panels` };
+      next[key] = view;
+    } else delete next[key];
+  }
   s.recordHistory(label);
   useApp.setState({ panelViews: Object.keys(next).length ? next : undefined });
   return { ok: true };
 }
 
-/** "Reset this panel": every field back to what the import decoded. Returns whether the panel had anything to reset. */
-export function resetPanelView(key: string): boolean {
-  const held = useApp.getState().panelViews;
-  if (!held || !(key in held)) return false;
-  return setPanelView(key, undefined, "reset panel").ok;
+export const setPanelView = (key: string, view: PanelView | undefined, label: string) => setPanelViews({ [key]: view }, label);
+
+/** "Reset this panel": every field back to what the import decoded. `sharing` are the other panels that draw this panel's X axis
+ *  as one: their X range, scale and step go back too, or the axis under the run would no longer fit the panels above it.
+ *  Returns whether anything was reset. */
+export function resetPanelView(key: string, sharing: readonly string[] = []): boolean {
+  const held = useApp.getState().panelViews ?? {};
+  const entries: Record<string, PanelView | undefined> = {};
+  if (key in held) entries[key] = undefined;
+  for (const k of sharing) {
+    const v = held[k];
+    if (!v || (v.xLim === undefined && v.xLog === undefined && v.xStep === undefined)) continue;
+    const { xLim: _a, xLog: _b, xStep: _c, ...rest } = v;
+    void _a; void _b; void _c;
+    entries[k] = rest;
+  }
+  return Object.keys(entries).length > 0 && setPanelViews(entries, "reset panel").ok;
 }
 
 /** Drop the views whose panel is gone for good (its figure entry or sheet left the project, or the panel is bound to another
