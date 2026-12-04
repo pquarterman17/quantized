@@ -1,0 +1,49 @@
+// Plot details > Offset: an offset and a factor of this curve in X and in Y (Origin's Offset tab), over the popup's draft. The curve is DRAWN at
+// `value * factor + offset` (on a log axis, `value * factor * 10^offset`, the offset in decades); the data, the cursor read-out, fits, statistics
+// and "export plotted data" keep the true values. Where the offset cannot apply the fields are disabled WITH the reason. Rules: `lib/curveOffsets.ts`.
+
+import { offsetInCharge, offsetViewRefusal, xPartRefusal } from "../../../../lib/curveOffsets";
+import { useApp } from "../../../../store/useApp";
+import BufferedNumberField from "../../../primitives/BufferedNumberField";
+import type { CurveTabProps } from "./curveTabProps";
+import { tabRow } from "./curveTabProps";
+
+const FIELDS = [
+  ["x", "X offset", "X factor", "xOffset", "xFactor"],
+  ["y", "Y offset", "Y factor", "yOffset", "yFactor"],
+] as const;
+
+export default function OffsetTab({ channel, style, setSeriesStyle }: CurveTabProps) {
+  const v = useApp((s) => s);
+  const log = { x: v.xScale === "log", y: (v.y2Keys?.includes(channel) ? (v.y2Scale ?? v.yScale) : v.yScale) === "log" };
+  const charge = offsetInCharge(v, style);
+  const refusal = offsetViewRefusal(v);
+  const why = refusal ?? (v.waterfall !== 0 || v.waterfallDx !== 0 ? "The waterfall is in charge: set its offsets to 0 to move this curve on its own." : null);
+  const yWhy = why ?? (charge ? "The SIMS decade offset of this curve is in charge of its Y." : null);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }} role="group" aria-label="Offset and factor">
+      {FIELDS.map(([axis, offLabel, facLabel, offKey, facKey]) => {
+        const off = why ?? (axis === "y" ? yWhy : xPartRefusal(v.y2Keys));
+        return (
+          <div key={axis} style={tabRow}>
+            <label className="qzk-ds-meta">{offLabel}</label>
+            <BufferedNumberField
+              aria-label={offLabel} width={80} value={style[offKey]} disabled={!!off}
+              title={off ?? (log[axis] ? "Shift this curve by this many decades (a multiple of 10 per decade)" : "Shift this curve by this much, in data units")}
+              unit={log[axis] ? "decades" : undefined} onValue={(n) => setSeriesStyle(channel, { [offKey]: n || undefined })}
+            />
+            <label className="qzk-ds-meta">{facLabel}</label>
+            <BufferedNumberField
+              aria-label={facLabel} width={80} value={style[facKey]} disabled={!!off} placeholder="1"
+              title={off ?? "Multiply this curve by this factor (a negative factor flips it); not zero"}
+              onValue={(n) => setSeriesStyle(channel, { [facKey]: n === 0 || n === 1 ? undefined : n })}
+            />
+          </div>
+        );
+      })}
+      <div className="qzk-ds-meta">
+        {why ?? yWhy ?? xPartRefusal(v.y2Keys) ?? "Only the drawing moves: the data, the cursor read-out, fits and statistics keep the true values. An X offset hides analysis curves (fit, baseline, peaks) and needs a sheet with one X column."}
+      </div>
+    </div>
+  );
+}

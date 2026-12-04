@@ -102,6 +102,13 @@ export interface SeriesStyle {
    *  at y · 10^k (a whole number k, |k| ≤ 30) and its legend says " ×10^k";
    *  the data are untouched. `lib/logOffset.ts` owns the rule. */
   logOffset?: number;
+  /** An offset and a factor of THIS curve, in X and in Y (wave 53, Origin's Offset tab): drawn at `v * factor + offset`; on a log axis the offset
+   *  is a number of DECADES (`v * factor * 10^offset`). The data are untouched (the cursor, fits, statistics and exports read the true values).
+   *  A waterfall or the SIMS `logOffset` of the same curve is in charge instead. `lib/curveOffsets.ts` owns the rule; wire `curve_offsets`. */
+  xOffset?: number;
+  yOffset?: number;
+  xFactor?: number;
+  yFactor?: number;
   /** Draw the series as bars from zero at each X (an Origin column / bar
    *  graph, `OriginCurve.plotType`): `lib/uplotBars.ts` on the canvas,
    *  `calc/figure_bars.py` on export. Markers and the connector are off.

@@ -82,17 +82,22 @@ def apply_waterfall_x_offsets(
     styles: Styles,
     spans: Spans,
     offsets: Sequence[float] | None,
+    factors: Sequence[float] | None = None,
 ) -> tuple[NDArray[np.float64], list[tuple[str, Any]], Styles, Spans]:
-    """Shift each series right by its own offset (see the module doc).
+    """Shift each series right by its own offset (see the module doc). ``factors``
+    (``calc.plot_curve_offsets``) also scales each block: ``x * factor + offset``.
 
     Returns ``(x, series, styles, spans)``; the inputs come back unchanged (the
     very same ``x`` object) when no series is offset."""
     shifts = _resolved(offsets, len(series))
-    if shifts is None:
+    if shifts is None and not any(f != 1.0 for f in factors or ()):
         return x, list(series), styles, spans
+    shifts = shifts or [0.0] * len(series)
+    scale = [float(factors[i]) if factors and i < len(factors) else 1.0 for i in range(len(series))]
     xv = np.asarray(x, dtype=float)
     rows, blocks = len(xv), len(series)
-    out_x = np.asarray(np.concatenate([xv + s for s in shifts]), dtype=float)
+    blocks_x = [xv * f + s for f, s in zip(scale, shifts, strict=True)]
+    out_x = np.asarray(np.concatenate(blocks_x), dtype=float)
     out_series: list[tuple[str, Any]] = []
     for i, (label, v) in enumerate(series):
         placed = _place(np.asarray(v, dtype=float).tolist(), i, rows, blocks, math.nan)

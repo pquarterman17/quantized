@@ -696,6 +696,7 @@ describe("forward compatibility with v0.34.0", () => {
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", // wave 50, 52
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
