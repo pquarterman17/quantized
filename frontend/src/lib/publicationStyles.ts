@@ -25,9 +25,8 @@
  * unrecoverable from the stored data, so this file does not guess: an
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
-import { DASH_KINDS, validDashList } from "./dashList";
 import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
-import { validDoubleKind, validLength, validLineAlpha } from "./lineStyleSanitize";
+import { validLength } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 export interface ExportSeriesStyle {
@@ -206,8 +205,8 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.colorDerived = raw.colorDerived;
     }
     if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width >= 0) style.width = raw.width;
-    if (raw.line === "none" || (typeof raw.line === "string" && (DASH_KINDS as readonly string[]).includes(raw.line) && (raw.line !== "custom" || validDashList(raw.dash)))) style.line = raw.line as ExportSeriesStyle["line"];
-    if (style.line === "custom") style.dash = raw.dash as number[];
+    // Any kind name passes (the export draws what it knows and ignores the rest); a custom list is validated by its readers.
+    if (typeof raw.line === "string") style.line = raw.line as ExportSeriesStyle["line"];
     if (typeof raw.marker === "boolean") style.marker = raw.marker;
     // Restored alongside `marker`: without this a saved FigureDocument's exact
     // publication styles came back shape-less and every marker reverted to a
@@ -236,13 +235,11 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     if (validLength(raw.symbol_gap)) style.symbol_gap = raw.symbol_gap; // plan item 17
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
-    if (validLineAlpha(raw.line_alpha)) style.line_alpha = raw.line_alpha;
-    if (validDoubleKind(raw.double_kind)) style.double_kind = raw.double_kind;
     if (raw.line_front === true) style.line_front = true;
     if (raw.stack === true) style.stack = true;
     if (raw.float === "low" || raw.float === "high") style.float = raw.float;

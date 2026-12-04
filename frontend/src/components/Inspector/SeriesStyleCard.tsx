@@ -31,7 +31,7 @@ import SeriesConnectControl from "./SeriesConnectControl";
 import SeriesLineAlphaControl from "./SeriesLineAlphaControl";
 import SeriesLineStyleControls from "./SeriesLineStyleControls";
 import SeriesSymbolErrorControls from "./SeriesSymbolErrorControls";
-import { DASH_NAMES } from "../../lib/dashList";
+import { DASH_NAMES } from "../../lib/dashListUi";
 import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
 

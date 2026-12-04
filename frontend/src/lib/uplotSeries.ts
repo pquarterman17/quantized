@@ -9,15 +9,14 @@ import type uPlot from "uplot";
 
 import { resolveDrawColor } from "./contrastColor";
 import { FIT_DASH, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
-import { lineStyleSpec, validLineAlpha } from "./lineStyleSanitize";
+import { lineStyleSpec } from "./lineStyleSanitize";
 import { logGaps } from "./logGaps";
 import { seriesPoints, seriesTrace } from "./markers";
 import type { PlotPayload } from "./plotdata";
 import { offAutoscale } from "./overlayAutoscale";
-import { DASH, dashOf, resolveSeriesStyle, seriesColor } from "./seriesStyleCycle";
+import { DASH, resolveSeriesStyle, seriesColor } from "./seriesStyleCycle";
 import { BAR_PATHS, FLOAT_LOW_PATHS, barPaths } from "./uplotBars";
 import { floatIsLow, floatLowColumn, stackedAreaPaths, stackedBelow } from "./uplotStack";
-import { CONNECT_KINDS } from "./connectKinds";
 import { ensureMarks, marks, marksPending, usesMarks } from "./marksLoader";
 import { regionDecor } from "./regionDecorLoader";
 import { resolveFillBands, seriesFillProps, translucent } from "./uplotFill";
@@ -202,7 +201,7 @@ export function buildSeriesDefs(
       const trace = seriesTrace(style, fitCurve || previewCurve ? "Line" : s.overlay ? (args.defaultTrace ?? "Line") : dataTrace); // an explicit style opts out
       const lineW = style?.width ?? (trace === "Scatter" ? 0 : (args.baseLineWidth ?? 1.5));
       const width = screenStrokeWidth(fitCurve || previewCurve ? fitLineWidth(lineW) : lineW);
-      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : dashOf(style);
+      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? (DASH[style.line] ?? marks()?.dashOf(style)) : undefined;
       // Markers: glyph + size for an explicit `marker` style, or the plain 5px
       // circle of the Scatter / Line + markers default trace —
       // `markers.seriesPoints` owns that decision now, and its doc records why
@@ -248,7 +247,7 @@ export function buildSeriesDefs(
         // Stacked area: the line at the running total, the fill between the two totals.
         def.paths = rows(stackedAreaPaths(stackedBelow(seriesStyles, axes, i)));
         def.fill = translucent(stroke);
-      } else if (style?.connect && CONNECT_KINDS.includes(style.connect) && marks() && !(style.fill && typeof style.fill === "object")) {
+      } else if (style?.connect && marks() && !(style.fill && typeof style.fill === "object")) {
         // N6 connect (spline, monotone, B-spline, segments; wins over a step shape; a fill-under follows it; a
         // fill-BETWEEN keeps the straight line, as in the export): the kind's curve (lib/connectCurve.ts), or the
         // row-order polyline where it is refused (X not monotonic for a spline, too many rows).
@@ -272,10 +271,7 @@ export function buildSeriesDefs(
       }
       // Line transparency (plan item 55): the stroke only. Symbols keep the opaque stroke (uPlot would otherwise
       // inherit the series' translucent one), the fill above was made from the opaque colour.
-      if (validLineAlpha(style?.lineAlpha) && width > 0 && !style?.bars) {
-        def.stroke = translucent(stroke, style.lineAlpha * 100);
-        if (def.points?.show !== false) def.points = { ...def.points, stroke: def.points?.stroke ?? stroke };
-      }
+      if (style?.lineAlpha != null && width > 0 && !style.bars) marks()?.fadeLine(def, style.lineAlpha, stroke);
       // Line polish (plan item 17): the gapped / doubled stroke, or a line drawn over its symbols.
       const polish = width > 0 && !fitCurve && !previewCurve ? lineStyleSpec(style) : null;
       if (polish && marks()) {

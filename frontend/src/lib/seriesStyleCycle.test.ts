@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { DASH_KINDS, LEGACY_DASH_KINDS } from "./dashList";
+import { LEGACY_DASH_KINDS } from "./dashListUi";
 import { MARKER_SHAPES } from "./markerShapes";
 import {
   AUTO_DASH_CYCLE,
@@ -274,7 +274,7 @@ describe("the cycles themselves", () => {
     expect(new Set(AUTO_MARKER_CYCLE).size).toBe(AUTO_MARKER_CYCLE.length);
     // The auto cycle keeps the three kinds the export has always drawn (the Origin kinds are chosen, never cycled).
     expect([...AUTO_DASH_CYCLE].sort()).toEqual([...LEGACY_DASH_KINDS].sort());
-    expect(Object.keys(DASH).sort()).toEqual([...DASH_KINDS].sort());
+    expect(Object.keys(DASH).sort()).toEqual([...LEGACY_DASH_KINDS].sort());
     // Against the real shape list, not the magic number 8: a ninth glyph must
     // either join the cycle or make this fail, never silently stay unreachable.
     expect([...AUTO_MARKER_CYCLE].sort()).toEqual(MARKER_SHAPES.map((m) => m.value).sort());

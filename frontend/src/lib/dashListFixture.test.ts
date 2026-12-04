@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import type uPlot from "uplot";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { DASH_KINDS, DASH_PATTERN, dashPattern, dashSvg, evenDash, parseDashText, validDashList } from "./dashList";
+import { dashPattern, dashSvg, evenDash, validDashList } from "./dashList";
+import { DASH_KINDS, parseDashText } from "./dashListUi";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { loadMarks } from "./marksLoader";
@@ -64,7 +65,7 @@ const fresh = () => ({
   rule:
     "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes.",
   kinds: [...DASH_KINDS],
-  pattern: DASH_PATTERN,
+  pattern: Object.fromEntries(DASH_KINDS.filter((k) => k !== "solid" && k !== "custom").map((k) => [k, dashPattern(k)])),
   lists: LISTS.map((l) => ({ list: l as never, valid: validDashList(l), even: validDashList(l) ? evenDash(l) : null })),
   cases: CASES.map((c) => ({ name: c.name, request: request(c.style), canvas: canvas(c.style) })),
 });

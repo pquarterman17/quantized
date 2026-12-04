@@ -27,7 +27,6 @@ const subs = new Set<() => void>();
 /** Above this many points a spline is not offered (rows are denser than pixels): the series
  *  draws straight, as `calc.figure_marks.SPLINE_MAX_ROWS` does in the export. */
 export const SPLINE_MAX_ROWS = 20000;
-const FITTED = new Set<string>(["spline", "monotone", "bspline"]); // segments never exceed their rows; these are capped
 
 /** The loaded implementation, or null while pending or after a failed load. */
 export const marks = (): Marks | null => mod;
@@ -37,7 +36,7 @@ export const marksPending = (): boolean => !mod && !failed;
 
 export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.sizeBy != null
   || s.markerEdge || s.markerFillColor || s.markerAlpha != null || (s.markerEvery ?? 1) > 1
-  || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.doubleLine != null || s.lineFront || s.hist)); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
+  || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.doubleLine != null || s.lineFront || s.hist)); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
 
 /** Do these styles (over `rows` data rows) need the FULL-resolution rows? A size-by column is indexed
  *  by row, and a spline is fitted through the rows, so neither tolerates decimation (a spline only up to
@@ -48,7 +47,7 @@ export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.d
  *  symbol on every point), so the full-row path stays; a decimated line with the skip's rows kept
  *  would need the filter to map back to source rows. */
 export const blocksDecimation = (styles: Iterable<SeriesStyle | undefined>, rows: number): boolean =>
-  [...styles].some((s) => s && (s.sizeBy != null || (s.markerEvery ?? 1) > 1 || s.markerTextFrom || s.hist || (!!s.connect && (!FITTED.has(s.connect) || rows <= SPLINE_MAX_ROWS)))); // G10: a symbol skip counts rows
+  [...styles].some((s) => s && (s.sizeBy != null || (s.markerEvery ?? 1) > 1 || s.markerTextFrom || s.hist || (!!s.connect && (s.connect.startsWith("seg") || rows <= SPLINE_MAX_ROWS)))); // G10: a symbol skip counts rows
 
 /** Fetch the chunk (two attempts); resolves when settled either way. */
 export function loadMarks(): Promise<void> {

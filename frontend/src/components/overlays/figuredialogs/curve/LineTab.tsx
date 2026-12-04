@@ -2,7 +2,7 @@
 // (gap, double line, order). The panel's Series style card holds the same
 // fields; here they edit the popup's draft.
 
-import { DASH_NAMES } from "../../../../lib/dashList";
+import { DASH_NAMES } from "../../../../lib/dashListUi";
 import { drawnSeriesStyle } from "../../../../lib/drawnSeriesStyle";
 import { PT_EXPORT_HINT } from "../../../../lib/exportPoints";
 import type { LineStyle } from "../../../../lib/types";

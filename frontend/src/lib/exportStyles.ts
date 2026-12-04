@@ -9,7 +9,8 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDashList } from "./dashList";
-import { lineStyleSpec, validLineAlpha } from "./lineStyleSanitize";
+import { validLineAlpha } from "./lineAlpha";
+import { lineStyleSpec } from "./lineStyleSanitize";
 import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";

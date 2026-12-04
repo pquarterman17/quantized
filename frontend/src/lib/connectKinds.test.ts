@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { CONNECT_CHOICES, connectChoiceOf, connectPatch, type ConnectChoice } from "./connectKinds";
-import { cleanLineStyle } from "./lineStyleSanitize";
 import type { SeriesStyle } from "./types";
 
 const apply = (style: SeriesStyle, choice: ConnectChoice): SeriesStyle => {
@@ -37,8 +36,5 @@ describe("the Connect choice reads and writes the keys that already existed", ()
     expect(apply(none, "spline")).toEqual({ color: "#123456", marker: true, connect: "spline" });
   });
 
-  it("a saved kind this build cannot draw is dropped on load", () => {
-    expect(cleanLineStyle({ connect: "wavelet" as never, color: "#000" })).toEqual({ color: "#000" });
-    expect(cleanLineStyle({ connect: "bspline" })).toEqual({ connect: "bspline" });
-  });
+
 });

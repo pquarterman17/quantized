@@ -1,4 +1,4 @@
-import { dashSvg } from "../../lib/dashList";
+import { marks, useMarksVersion } from "../../lib/marksLoader";
 import { markerDecision, seriesTrace } from "../../lib/markers";
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "../../lib/types";
 
@@ -9,6 +9,9 @@ interface LegendSampleProps {
   /** Fill the default circle with `color` (the canvas' selected-row companion). */
   filled?: boolean;
 }
+
+// The two kinds that always existed draw here; the others come with the marks chunk (a swatch is solid until it lands).
+const DASH_SVG: Record<string, string | undefined> = { dashed: "6 3", dotted: "1.5 3" };
 
 const css = (c?: string) => c && (c.startsWith("--") ? `var(${c})` : c);
 
@@ -71,6 +74,7 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
  *  filed under byte-identical — the 32-combination differential OFF proof beside
  *  it compares this component against ITSELF and structurally cannot see it. */
 export default function LegendSample({ color, style, defaultTrace = "Line", filled }: LegendSampleProps) {
+  useMarksVersion(); // a swatch of a newer dash kind redraws when the marks chunk lands
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
   const showLine = width > 0;
   const { show: showMarker, shape, size } = markerDecision(style, defaultTrace);
@@ -94,7 +98,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           y2="6"
           stroke={color}
           strokeWidth={Math.max(1, Math.min(4, width))}
-          strokeDasharray={style?.line ? dashSvg(style.line, style.dash) : undefined}
+          strokeDasharray={style?.line ? (DASH_SVG[style.line] ?? marks()?.dashSvg(style.line, style.dash)) : undefined}
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}

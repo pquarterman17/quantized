@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 
-import { DASH_KINDS, DASH_NAMES, MAX_DASH_ENTRIES, MAX_DASH_PT, parseDashText } from "../../lib/dashList";
+import { DASH_KINDS, DASH_NAMES, MAX_DASH_ENTRIES, MAX_DASH_PT, parseDashText } from "../../lib/dashListUi";
 import type { LineStyle, SeriesStyle } from "../../lib/types";
 import { Select } from "../primitives";
 

@@ -49,7 +49,6 @@
 // `resolveSeriesStyle` returns the CALLER'S OWN reference untouched (an
 // explicit identity, not a shallow copy that happens to compare equal).
 
-import { dashPattern } from "./dashList";
 import { rampLive, type SeriesRamp } from "./seriesRamp";
 import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
 
@@ -59,21 +58,11 @@ import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
  *  canvas dash against `ExportSeriesStyle.line` without importing the plot
  *  builder. `Stage/LegendSample.tsx` keeps its own SVG `stroke-dasharray`
  *  spelling of the same three styles (a different unit system, not a copy). */
-export const DASH: Record<LineStyle, number[] | undefined> = {
+export const DASH: Record<string, number[] | undefined> = {
   solid: undefined,
-  dashed: dashPattern("dashed"),
-  dotted: dashPattern("dotted"),
-  dashdot: dashPattern("dashdot"),
-  dashdotdot: dashPattern("dashdotdot"),
-  shortdash: dashPattern("shortdash"),
-  shortdot: dashPattern("shortdot"),
-  shortdashdot: dashPattern("shortdashdot"),
-  custom: undefined, // the style's own list: `dashOf`
+  dashed: [8, 4],
+  dotted: [2, 4],
 };
-
-/** The canvas dash array of a style: its kind's pattern, or its custom list (undefined = solid). */
-export const dashOf = (style: Pick<SeriesStyle, "line" | "dash"> | undefined): number[] | undefined =>
-  style?.line ? dashPattern(style.line, style.dash) : undefined;
 
 /**
  * One render path's opt-in to the cycle: the DISPLAY POSITION of each series

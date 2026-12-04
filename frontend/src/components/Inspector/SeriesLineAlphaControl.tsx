@@ -4,7 +4,7 @@
 // The line only: symbols, fills and error bars keep their own opacity. A curve without a line (bars, no line)
 // has nothing to fade, so the field says so instead of doing nothing.
 
-import { validLineAlpha } from "../../lib/lineStyleSanitize";
+import { validLineAlpha } from "../../lib/lineAlpha";
 import type { SeriesStyle } from "../../lib/types";
 import { NumberField } from "../primitives/NumberField";
 
