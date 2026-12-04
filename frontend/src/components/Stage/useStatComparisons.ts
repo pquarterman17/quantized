@@ -76,7 +76,6 @@ export function groupsRefusal(groups: readonly GroupSpec[]): string | null {
   return small ? `Comparisons need at least 2 values per group ("${small.label}" has ${small.values.length})` : null;
 }
 
-/** Run the test and return the drawn-independent result, or `{ error }`. */
 /** The plotted group a saved Dunnett control names: its label, or - for a workspace saved when a group read "col = level" - the
  *  level text after the column name, when exactly one group has it. */
 function controlIndex(groups: readonly GroupSpec[], control: string): number {
@@ -87,6 +86,7 @@ function controlIndex(groups: readonly GroupSpec[], control: string): number {
   return hits.length === 1 ? hits[0] : -1;
 }
 
+/** Run the test and return the drawn-independent result, or `{ error }`. */
 export async function runComparisons(
   groups: readonly GroupSpec[], marks: ResolvedStatMarks, signal?: { cancelled: boolean },
 ): Promise<StatComparisonsResult | { error: string }> {

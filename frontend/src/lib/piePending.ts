@@ -36,6 +36,11 @@ export function dropPagePie(): void {
   closeAuxFigure("pieOpen");
 }
 
+/** The user closed the Pie window: it is no page's any more, so one opened by hand later is left alone. */
+export function releasePagePie(): void {
+  ofPage = false;
+}
+
 /** The pending pie for `datasetId` (consumed), else null. */
 export function takePie(datasetId: string | null | undefined): PendingPie | null {
   if (!pending || pending.datasetId !== datasetId) return null;
