@@ -37,7 +37,7 @@ export type ImportDecimal = "auto" | "." | ",";
  *  (`io/_time_of_day.TIME_FORMATS`): `clock` = seconds since midnight on an
  *  HH:MM:SS axis; `seconds` = seconds since midnight (a duration: its
  *  seconds); `elapsed` = seconds from the first row; `text` = kept as text. */
-export type ImportTimeFormat = "clock" | "seconds" | "elapsed" | "text";
+export type ImportTimeFormat = "clock" | "seconds" | "elapsed" | "date" | "text";
 
 export interface ImportSettingsWire {
   delimiter: string;
@@ -94,7 +94,7 @@ export interface ImportPreviewColumn {
   role: ImportColumnRole;
   /** A time-only column (`io/_time_of_day`): a wall-clock time, or a
    *  `[h]:mm:ss` duration (hours past 24). Absent on any other column. */
-  time_kind?: "clock" | "duration";
+  time_kind?: "clock" | "duration" | "date";
   /** The format the preview applied to it (absent on any other column). */
   time_format?: ImportTimeFormat;
 }

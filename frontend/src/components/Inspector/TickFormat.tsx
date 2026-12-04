@@ -22,6 +22,7 @@ import {
   xAxisIsDate,
   xTickModeOptions,
 } from "../../lib/tickFormat";
+import { columnTimeKind } from "../../lib/columnKind";
 import type { AxisFormat, TickMode } from "../../lib/types";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { Checkbox } from "../primitives/Checkbox";
@@ -88,9 +89,11 @@ export default function TickFormat() {
   // degrades safely as a backstop). Stays available if a saved spec already
   // selected a date mode, so it can be switched back.
   const active = useActiveDataset();
-  const xIsDate = xAxisIsDate(active?.data.metadata, xFmt.mode);
+  const xKey = useApp((s) => s.xKey);
+  const xTime = active ? columnTimeKind(active, xKey ?? -1) : null; // the plotted X column, whichever it is
+  const xIsDate = xAxisIsDate(active?.data.metadata, xFmt.mode, xTime);
   // A time-of-day X (metadata.time_is_clock) also offers an explicit Clock mode.
-  const xIsClock = xAxisIsClock(active?.data.metadata, xFmt.mode);
+  const xIsClock = xAxisIsClock(active?.data.metadata, xFmt.mode, xTime);
 
   return (
     <div style={{ marginTop: 8 }}>

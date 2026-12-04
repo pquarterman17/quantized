@@ -65,6 +65,17 @@ describe("Axis popup: spans in a title", () => {
     expect(axisTitleWire(s).axis_label_styles?.x?.rich).toBe("<size=18>Field</size> (<color=#cc0000>T</color>)");
   });
 
+  it("wraps once for one visit to the colour picker, whatever shades the pointer passes", () => {
+    open();
+    select(7, 8);
+    const swatch = screen.getByLabelText<HTMLInputElement>("X axis title selected text color");
+    for (const value of ["#ff0000", "#ee0000", "#cc0000"]) fireEvent.input(swatch, { target: { value } });
+    expect(field().value).toBe("Field (T)");
+    fireEvent.change(swatch, { target: { value: "#cc0001" } });
+    expect(field().value).toBe("Field (<color=#cc0001>T</color>)");
+    expect(swatch.value).toBe("#808080"); // the same colour can be picked again
+  });
+
   it("a font is offered from the export's list", async () => {
     open();
     await waitFor(() => expect(screen.getAllByRole("option", { name: "DejaVu Serif" }).length).toBe(2)); // the title's font and the span bar's

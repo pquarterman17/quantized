@@ -13,19 +13,10 @@
 // The server never sees `columnProps`: a request that draws a date axis carries the kind and pattern of the column in
 // its spec, with today's metadata rule as the fallback.
 
-import { AUTO, DEFAULT_PATTERN, type ColumnTime, isKnownPattern, isTimeKind } from "./columnTime";
 import type { ColumnProps } from "./columnProps";
+import { AUTO, type ColumnTime, flagKind, isKnownPattern, isTimeKind } from "./columnTimeKinds";
 
 type Meta = Record<string, unknown> | undefined;
-
-/** The kind the importers' flags give column `col` of a dataset with `metadata` and `labels`, or null. */
-export function flagKind(metadata: Meta, labels: readonly string[], col: number): ColumnTime["kind"] | null {
-  if (col < 0) return metadata?.["time_is_datetime"] === true ? "date" : metadata?.["time_is_clock"] === true ? "time" : null;
-  const named = metadata?.["time_columns"];
-  const label = labels[col];
-  const entry = named && typeof named === "object" && label !== undefined ? (named as Record<string, unknown>)[label] : undefined;
-  return entry === "clock" ? "time" : null;
-}
 
 export interface KindSource {
   data: { metadata?: Meta; labels: readonly string[] };
@@ -41,10 +32,4 @@ export function columnTimeKind(ds: KindSource, col: number): ColumnTime | null {
   return chosen;
 }
 
-/** The kind of the X column read from the flags only (a place that holds a `metadata` and no dataset). */
-export function xFlagTime(metadata: Meta): ColumnTime | null {
-  const kind = flagKind(metadata, [], -1);
-  return kind ? { kind, pattern: AUTO } : null;
-}
-
-export { DEFAULT_PATTERN };
+export { DEFAULT_PATTERN, flagKind, xFlagTime } from "./columnTimeKinds";

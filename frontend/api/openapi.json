@@ -10140,6 +10140,16 @@
             ],
             "title": "X Step Hint"
           },
+          "x_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "y2_fmt": {
             "anyOf": [
               {
@@ -32240,6 +32250,29 @@
           "facets"
         ],
         "title": "WulffRequest",
+        "type": "object"
+      },
+      "XTime": {
+        "description": "``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the\ncolumn's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own\ndate ticks.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "date",
+              "time"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "XTime",
         "type": "object"
       },
       "XrayCalcRequest": {

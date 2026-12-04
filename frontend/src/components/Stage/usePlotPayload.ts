@@ -102,6 +102,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const data = active?.data;
   const activeId = active?.id;
   const roles = active?.channelRoles;
+  const columnProps = active?.columnProps; // a date or time column the user formatted draws a date or clock axis
   // The plot's row window, when it fits the sheet (an unfit one is not applied; the chip says so). By value: a view read from a document is a fresh object.
   const { from: rowFrom, to: rowTo } = p.rowRange ?? {}; // by value: a view read from a document is a fresh object
   const rowRange = useMemo(() => (rowFrom === undefined ? undefined : { from: rowFrom, to: rowTo! }), [rowFrom, rowTo]);
@@ -293,6 +294,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       p.y2Keys,
       xKey,
       decimateWidth,
+      null,
+      null,
+      undefined,
+      columnProps,
     ).then((raw) => {
       if (cancelled) return;
       const cat = categoricalXPayload(raw, data, xKey, xType), withCategories = blockRows ? { ...cat, blockRows } : cat;
@@ -329,6 +334,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     groupCol,
     groupCodes,
     encoded,
+    columnProps,
   ]);
 
   // P3.4 zoom-refetch residual: when the BASE payload above came back
@@ -379,6 +385,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       xMin,
       xMax,
       controller.signal,
+      columnProps,
     )
       .then((raw) => {
         if (cancelled) return;
@@ -396,7 +403,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows]);
+  }, [fetchLim, data, activeId, xType, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.

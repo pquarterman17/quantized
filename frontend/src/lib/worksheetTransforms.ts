@@ -58,6 +58,7 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
     "time_is_datetime",
     "time_timezone",
     "time_is_clock", // the HH:MM:SS axis of a time-of-day X
+    "time_columns", // date / clock columns by LABEL: a reshape renames and reorders them
     "x_column_name",
     "x_column_unit",
     "x_category_labels", // an Origin text X's cells name the OLD axis's positions
