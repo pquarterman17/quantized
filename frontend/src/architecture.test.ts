@@ -1061,7 +1061,7 @@ const TS_MODULE_PINS: Record<string, number> = {
   // under the general ceiling and off this list entirely.
   // 593 -> 550 (wave 22): the draw-a-new-shape gesture moved whole to lib/shapeDrawGesture.ts.
   // 550 -> 516 (wave 47): the default opacity, stroke, fill, width and dash moved to lib/shapeLook.ts.
-  "/lib/uplotShapes.ts": 516,
+  // uplotShapes.ts GRADUATED (pin was 516): drawing one shape moved whole to lib/shapeDraw.ts (plan item 56), 476 lines.
   // components/Stage/statRender.ts GRADUATED (P2.6 box 2, pin was 505): the
   // bar painter moved whole to statRenderBar.ts (the missing-level work
   // changes it more than any other mode) and the `n=` caption helper to

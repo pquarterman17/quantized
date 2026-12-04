@@ -49,9 +49,16 @@ from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Any
 
+import matplotlib as mpl
 from matplotlib.patches import Rectangle
 
 from quantized.calc.axis_breaks import is_broken_axis
+from quantized.calc.figure_refline_look import (
+    draw_ref_label,
+    has_label_look,
+    ref_line_style,
+    validate_ref_look,
+)
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = [
@@ -108,6 +115,7 @@ def _validate_ref_lines(ref_lines: Sequence[Mapping[str, Any]] | None) -> None:
         axis = rl.get("axis")
         if axis not in ("x", "y"):
             raise ValueError("ref_lines axis must be 'x' or 'y'")
+        validate_ref_look(rl)
         value = rl.get("value")
         bad_value = (
             not isinstance(value, (int, float))
@@ -166,6 +174,10 @@ def _validate_region_shades(shades: Sequence[Mapping[str, Any]] | None) -> None:
         axis = sh.get("axis")
         if axis is not None and axis not in (0, 1):
             raise ValueError("region_shades axis must be 0 or 1")
+        opacity = sh.get("opacity")
+        ok = isinstance(opacity, (int, float)) and not isinstance(opacity, bool)
+        if opacity is not None and not (ok and 0 <= opacity <= 1):
+            raise ValueError("region_shades opacity must be between 0 and 1")
 
 
 @contextmanager
@@ -238,9 +250,7 @@ def _apply_ref_lines(ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None) -> 
         # its own reference lines that is by applying the same finite filter
         # ``viewOverrides`` used to build the sequence.
         line_kw = dict(
-            color=_REF_LINE_COLOR,
-            linewidth=_REF_LINE_WIDTH,
-            dashes=_REF_LINE_DASH,
+            ref_line_style(rl, _REF_LINE_COLOR, _REF_LINE_WIDTH),
             gid=f"refline:{index}",
         )
         with _outside_autoscale(ax):
@@ -248,6 +258,9 @@ def _apply_ref_lines(ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None) -> 
                 ax.axvline(value, **line_kw)
             else:
                 ax.axhline(value, **line_kw)
+        if has_label_look(rl):  # a label with a place of its own (calc.figure_refline_look)
+            fs = float(mpl.rcParams["font.size"])
+            draw_ref_label(ax, rl, value, str(line_kw["color"]), fs)
         # An off-scale line draws nothing; say so (audit #11) rather than
         # export a figure silently missing the marker the user added.
         label = rl.get("label")
@@ -280,7 +293,7 @@ def _apply_region_shades(ax: Any, shades: Sequence[Mapping[str, Any]] | None) ->
         style: dict[str, Any] = {
             "facecolor": str(sh["fill"]),
             "edgecolor": "none",
-            "alpha": REGION_SHADE_ALPHA,
+            "alpha": float(sh["opacity"]) if sh.get("opacity") is not None else REGION_SHADE_ALPHA,
             "zorder": _REGION_SHADE_ZORDER,
         }
         with _outside_autoscale(ax):

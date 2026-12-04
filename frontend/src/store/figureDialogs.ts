@@ -29,6 +29,13 @@ export type FigureDialog =
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
+  /** Plan item 56: one note's popup (text, font, colour, rotation, frame, pin); `conv` is its data<->page conversion where it was opened from the plot. */
+  | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }
+  /** Plan item 56: one drawn shape's popup (line, heads, fill, pin); `conv` as for a note. */
+  | { kind: "shape"; id: string; conv?: { toPage: { x1: number; y1: number; x2: number; y2: number }; toData: { x1: number; y1: number; x2: number; y2: number } } }
+  /** Plan item 56: a reference line's popup (colour, width, dash, opacity, label) and a shaded region's (colour, opacity). */
+  | { kind: "refLine"; id: string }
+  | { kind: "regionShade"; id: string }
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
   | null;
