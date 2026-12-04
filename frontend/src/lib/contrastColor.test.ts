@@ -153,11 +153,8 @@ describe("resolveDrawColor keeps the hue of a chromatic colour (A4)", () => {
     expect(r).toBeGreaterThan(0x90); // still pale beside a black curve
     expect(r).toBeLessThan(0xd9);
   });
-  it("a dark grey on the dark canvas is lightened, not turned into the ink", () => {
-    const out = resolveDrawColor("#404040", true, "#eef0f6");
-    expect(out).not.toBe("#eef0f6");
-    expect(ratio(out, 0.006)).toBeGreaterThanOrEqual(2.2);
-    expect(parseColor(out)![0]).toBeLessThan(0x90);
+  it("a grey too dark to see on the dark canvas becomes the ink: the darkest curve is the one that stands out", () => {
+    expect(resolveDrawColor("#404040", true, "#eef0f6")).toBe("#eef0f6");
   });
   it("a shifted colour keeps clear of the colours that need no shift, and shifted ones keep their order", () => {
     const light = (c: string) => parseColor(resolveDrawColor(c, false, "#111"))![1];

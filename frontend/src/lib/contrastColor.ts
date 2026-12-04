@@ -8,9 +8,9 @@
 // so light mode keeps a TRUE black line and a later theme/background switch
 // re-resolves live (see `uplotOpts.ts`'s callers).
 //
-// Near-black on a dark canvas and near-white on a light one are swapped for the
+// A dark grey on a dark canvas and near-white on a light one are swapped for the
 // caller's ink token: researchers expect "the black curve" to stay the ordinary
-// ink, inverted for legibility. Every other colour, greys included, keeps its
+// ink, inverted for legibility. Every other colour, a light grey included, keeps its
 // hue and is only darkened (lightened on a dark canvas) when it is too close to
 // the background: a silver background curve must not become a black one.
 //
@@ -135,9 +135,10 @@ const MIN_CONTRAST_ON_LIGHT = 1.5;
  *  not land on the dark green beside it. */
 const SHIFT_BAND = 0.15;
 
-/** A grey this close to the background's own end has nothing left to keep: it
- *  is the "black" (or "white") curve of another page, and becomes the ink. */
-const NEAR_BLACK_L = 0.15;
+/** On the light canvas a grey this light is the "white" curve of another page and
+ *  becomes the ink; a darker one is a curve meant to stand back and stays grey.
+ *  On the dark canvas every grey too dark to see becomes the ink: there the
+ *  darkest curve is the one meant to stand out. */
 const NEAR_WHITE_L = 0.92;
 
 /** Fallback achromatic ink when a caller doesn't supply a live design-token
@@ -211,7 +212,7 @@ function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: 
  *    (mid-tones, saturated colours, anything already visible — including a
  *    literal true black against a LIGHT background, so light mode keeps
  *    real black lines).
- *  - Contrast is poor and the colour is near-black on dark or near-white on
+ *  - Contrast is poor and the colour is a dark grey on dark or near-white on
  *    light → substitute `inkColor` (or the built-in fallback), so "the black
  *    curve" reads as the ordinary ink.
  *  - Contrast is poor otherwise (#00FF00, #FFFF80 or a very light grey on a
@@ -226,8 +227,7 @@ export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: st
   const min = isDarkBg ? MIN_CONTRAST_ON_DARK : MIN_CONTRAST_ON_LIGHT;
   if (contrastRatio(fgL, bgL) >= min) return color;
   const mx = Math.max(...rgb), mn = Math.min(...rgb);
-  const l = (mx + mn) / 510;
-  if (mx - mn < ACHROMATIC_SPREAD && (isDarkBg ? l < NEAR_BLACK_L : l > NEAR_WHITE_L)) {
+  if (mx - mn < ACHROMATIC_SPREAD && (isDarkBg || (mx + mn) / 510 > NEAR_WHITE_L)) {
     return inkColor || (isDarkBg ? DEFAULT_INK_ON_DARK : DEFAULT_INK_ON_LIGHT);
   }
   return shiftKeepingHue(rgb, isDarkBg, bgL, min);
