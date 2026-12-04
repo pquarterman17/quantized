@@ -25,15 +25,18 @@ from quantized.io.origin_project.opju_bar_kinds import (
     PLOT_TYPE_NOT_DRAWN,
     apply_bar_kinds,
 )
-from quantized.io.origin_project.opju_pie import pie_hole, plot_group
+from quantized.io.origin_project.opju_pie import pie_hole, pie_spec, pie_start, plot_group
 from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 from quantized.io.origin_project.opju_plot_kinds import apply_plot_kind
 
 # ── the record ───────────────────────────────────────────────────────────────
 
 
-def _pie_record(doughnut: int = 0, hole: int = 50, start: int = 90, bar_of_pie: int = 0) -> bytes:
+def _pie_record(
+    doughnut: int = 0, hole: int = 50, start: int = 90, bar_of_pie: int = 0, late_byte: int = 0
+) -> bytes:
     r = bytearray(520)
+    r[151] = late_byte
     r[PLOT_TYPE_OFF] = 225
     r[206], r[165], r[150] = doughnut, hole, start
     r[27] = r[114] = bar_of_pie
@@ -52,7 +55,7 @@ def test_pie_record_reads_the_doughnut_flag_and_hole() -> None:
     [
         _pie_record(doughnut=2),  # an unseen flag value
         _pie_record(doughnut=1, hole=0),  # a doughnut with no hole
-        _pie_record(start=0),  # another start angle
+        _pie_record(late_byte=1),  # an angle that does not fit one byte
         _pie_record(bar_of_pie=4),  # TEA_ExcelGraphs' bar-of-pie
         None,
         b"\x00" * 100,
@@ -64,6 +67,36 @@ def test_pie_record_fails_closed(record: bytes | None) -> None:
     if record is not None and record[PLOT_TYPE_OFF] == 225:
         apply_plot_kind(curve, record)
         assert curve["plotType"] == "not_drawn" and "pieHole" not in curve
+
+
+@pytest.mark.parametrize("start", [0, 45, 90, 180, 255])
+def test_pie_start_angle_is_read_for_any_byte(start: int) -> None:
+    """F-730: byte 150 is the start angle (90 = 12 o'clock, all 34 corpus records)."""
+    record = _pie_record(start=start)
+    assert pie_hole(record) == 0.0 and pie_start(record) == start
+    curve: dict[str, Any] = {"book": "Bk", "x": "A", "y": "B"}
+    apply_plot_kind(curve, record)
+    assert curve["plotType"] == "pie" and curve["pieStart"] == start
+
+
+def _spec(*starts: int) -> dict[str, Any] | None:
+    curves: list[dict[str, Any]] = []
+    for i, st in enumerate(starts):
+        c: dict[str, Any] = {"book": "Bk", "x": "A", "y": f"Y{i}", "plotType": "pie"}
+        c["pieHole"] = 0.4 if len(starts) > 1 else 0.0
+        c["pieStart"] = st
+        curves.append(c)
+    return pie_spec(curves, 1, None, lambda book, x: True)
+
+
+def test_pie_spec_carries_the_start_only_when_it_is_not_the_default() -> None:
+    plain = _spec(90)
+    assert plain is not None and "start" not in plain  # existing figures keep their shape
+    turned = _spec(30)
+    assert turned is not None and turned["start"] == 30
+    ring = _spec(30, 30)
+    assert ring is not None and ring["start"] == 30
+    assert _spec(30, 60) is None  # rings that start apart are not one doughnut
 
 
 def test_plot_kind_marks_a_read_pie() -> None:

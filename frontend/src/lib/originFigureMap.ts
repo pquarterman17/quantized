@@ -64,6 +64,13 @@ export function queueFigureTernary(figure: OriginFigure, ds: Dataset | undefined
   return true;
 }
 
+/** The Pie window's options a pie page sets (`PlotView.pie`): its start angle when it is not 12 o'clock. A value
+ *  out of range is not applied (the page opens as the plain pie). */
+export function figurePieState(figure: OriginFigure): { pie?: { startAngle: number } } {
+  const start = figure.pie?.start;
+  return typeof start === "number" && Number.isFinite(start) && start >= 0 && start <= 360 && start !== 90 ? { pie: { startAngle: start } } : {};
+}
+
 /** Queue `figure`'s pie / doughnut (`OriginFigure.pie`, opju_pie.py) for the
  *  pie workshop and open it: labels from the X column, one ring per Y column
  *  (the first innermost), Origin's hole. True when queued; the XY stage then

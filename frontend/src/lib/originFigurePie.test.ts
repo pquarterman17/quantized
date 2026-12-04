@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildPieRequest, droppedPieRows } from "../components/workshops/pie/pieRequest";
-import { queueFigurePie } from "./originFigureMap";
+import { figurePieState, queueFigurePie } from "./originFigureMap";
+import { ORIGIN_FIGURE_MODE_RESET } from "../store/originApplyState";
 import { takePie } from "./piePending";
 import type { Dataset, DataStruct, OriginFigure } from "./types";
 
@@ -83,5 +84,24 @@ describe("buildPieRequest", () => {
     expect(buildPieRequest(book, { labels: -1, values: [0, 1], hole: 0 }, opts).spec?.hole).toBe(0.2);
     const zero: DataStruct = { ...book, values: [[0, 1], [0, 2], [0, 3]] };
     expect(buildPieRequest(zero, { labels: -1, values: [0], hole: 0 }, opts).spec).toBeNull();
+  });
+});
+
+describe("the start angle of an Origin pie (F-730)", () => {
+  const pie = (start?: number) => figure({ book: "soildeep", x: "A", y: ["B"], hole: 0, ...(start === undefined ? {} : { start }) });
+  it("opens the Pie window on the angle the file holds", () => {
+    expect(figurePieState(pie(30))).toEqual({ pie: { startAngle: 30 } });
+    expect(figurePieState(pie(0))).toEqual({ pie: { startAngle: 0 } });
+  });
+  it("sets nothing for 12 o'clock, for no angle and for a value that is not an angle", () => {
+    expect(figurePieState(pie())).toEqual({});
+    expect(figurePieState(pie(90))).toEqual({});
+    expect(figurePieState(pie(999))).toEqual({});
+    expect(figurePieState(pie(Number.NaN))).toEqual({});
+    expect(figurePieState(figure(undefined))).toEqual({});
+  });
+  it("an applied page never inherits the options of a pie drawn before it", () => {
+    expect("pie" in ORIGIN_FIGURE_MODE_RESET && ORIGIN_FIGURE_MODE_RESET.pie).toBeUndefined();
+    expect(Object.keys(ORIGIN_FIGURE_MODE_RESET)).toContain("pie");
   });
 });
