@@ -10,7 +10,7 @@ import type { Dataset } from "../../lib/types";
 import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
-import { applyMapLook } from "../overlays/figuredialogs/mapLookApply";
+import { applyMapLook } from "../../store/mapLookApply";
 import MapStage from "./MapStage";
 import { plotRect } from "./mapRender";
 import { mapMargins } from "./mapTextLayout";

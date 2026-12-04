@@ -15,7 +15,7 @@ import ApplyButtons from "./ApplyButtons";
 import MapBarTab from "./MapBarTab";
 import MapColoursTab from "./MapColoursTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
-import { applyMapLook } from "./mapLookApply";
+import { applyMapLook } from "../../../store/mapLookApply";
 
 const TABS = ["Colours", "Colour bar"] as const;
 

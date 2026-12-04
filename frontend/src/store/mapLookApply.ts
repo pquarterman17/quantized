@@ -2,9 +2,9 @@
 // map-view store slice, so the start-up bundle does not carry a writer only the popup (and tests) call. A write that
 // changes nothing records nothing: no undo step, no new object identity, no autosave.
 
-import { DEFAULT_MAP_VIEW, mapViewFor } from "../../../lib/mapView";
-import type { MapLook } from "../../../lib/mapLook";
-import { useApp } from "../../../store/useApp";
+import { DEFAULT_MAP_VIEW, mapViewFor } from "../lib/mapView";
+import type { MapLook } from "../lib/mapLook";
+import { useApp } from "./useApp";
 
 export function applyMapLook(datasetId: string, look: MapLook | undefined): void {
   const s = useApp.getState();

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MAP_VIEW, type MapViewState } from "./mapView";
 import type { Dataset } from "./types";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
-import { applyMapLook } from "../components/overlays/figuredialogs/mapLookApply";
+import { applyMapLook } from "../store/mapLookApply";
 import { useApp } from "../store/useApp";
 
 const ds = (id: string): Dataset => ({ id, name: id, data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["a", "b"], units: ["", ""], metadata: {} } });
