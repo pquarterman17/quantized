@@ -22,10 +22,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
+from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import (
     drop_empty_library_books,
     read_origin_project_all,
 )
+from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.routes._bookcache import cache_project_books, get_cached_book
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes._payload import DataStructResponse
@@ -53,6 +55,9 @@ class BookDataRequest(BaseModel):
     # not the sheet's (F-590): what a book a saved workspace holds as an older preview asks for,
     # so its channel numbers keep meaning the same columns.
     file_order: bool = False
+    # Read date columns as the reader keeps them, Origin day numbers (io/origin_dates.py): what a
+    # preview a saved workspace made before dates were converted asks for, so its view stays right.
+    raw_dates: bool = False
 
 
 def _resolve_book_path(raw_path: str) -> Path:
@@ -109,7 +114,7 @@ def book_data(req: BookDataRequest) -> Response:
         assert req.path is not None
         resolved = _resolve_book_path(req.path)
 
-    cached = get_cached_book(resolved, req.book_id, req.file_order)
+    cached = get_cached_book(resolved, req.book_id, req.file_order, req.raw_dates)
     if cached is not None:
         return DataStructResponse(_book_payload(cached))
 
@@ -121,7 +126,11 @@ def book_data(req: BookDataRequest) -> Response:
     except _CALC_ERRORS_ORIGIN as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     books = drop_empty_library_books(all_books)
-    cache_project_books(resolved, books, req.file_order)
+    if not req.raw_dates:  # the same decision the import made (io/origin_dates.py)
+        ext = resolved.suffix.lower()
+        figs, _fid = origin_figures_and_fidelity(raw, ext, books, primary=_primary)
+        books = convert_project(raw, ext, _primary, books, figs).books
+    cache_project_books(resolved, books, req.file_order, req.raw_dates)
     match = next(
         (b for b in books if str(b.metadata.get("origin_book", "")) == req.book_id),
         None,

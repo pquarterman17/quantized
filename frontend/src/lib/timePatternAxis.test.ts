@@ -25,7 +25,8 @@ describe("a date column with a display pattern", () => {
     expect(xTimeFlags(d.data, null, d.columnProps)).toMatchObject({ xIsDate: "date", xTimePattern: "DD.MM.YYYY" });
     expect(xTimeFlags(data({ time_is_datetime: true }), null, undefined).xTimePattern).toBeUndefined(); // today's look
     expect(plotDecorNeeds([], { series: [], xIsDate: "date", xTimePattern: "YYYY" }, [], 0).clock).toBe(true);
-    expect(plotDecorNeeds([], { series: [], xIsDate: "date" }, [], 0).clock).toBeUndefined();
+    expect(plotDecorNeeds([], { series: [], xIsDate: "date" }, [], 0).clock).toBe(true); // a date axis fits its labels in the extras
+    expect(plotDecorNeeds([], { series: [] }, [], 0).clock).toBeUndefined();
   });
 
   it("draws its ticks in the pattern, once the extras are in; a plot without a pattern is the automatic one", async () => {

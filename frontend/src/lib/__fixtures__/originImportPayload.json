@@ -65,6 +65,10 @@
   "origin_project_dates": {
    "created": "2020-06-14T10:58:49",
    "modified": "2020-06-14T10:58:49"
+  },
+  "origin_dates": {
+   "converted": [],
+   "kept": {}
   }
  },
  "books": [
@@ -109,7 +113,11 @@
      "created": "2020-06-14T10:58:49",
      "modified": "2020-06-14T10:58:49"
     },
-    "origin_folder_path": []
+    "origin_folder_path": [],
+    "origin_dates": {
+     "converted": [],
+     "kept": {}
+    }
    },
    "rows": 4,
    "cols": 2,
@@ -178,7 +186,11 @@
     "origin_text_columns": {},
     "origin_report_sheets": {},
     "origin_channel_order": "sheet",
-    "origin_folder_path": []
+    "origin_folder_path": [],
+    "origin_dates": {
+     "converted": [],
+     "kept": {}
+    }
    },
    "rows": 3,
    "cols": 2,
@@ -243,7 +255,11 @@
     "origin_text_columns": {},
     "origin_report_sheets": {},
     "origin_channel_order": "sheet",
-    "origin_folder_path": []
+    "origin_folder_path": [],
+    "origin_dates": {
+     "converted": [],
+     "kept": {}
+    }
    },
    "rows": 5,
    "cols": 2

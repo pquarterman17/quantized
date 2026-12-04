@@ -6,7 +6,7 @@
 // instance, matching lib/dataset.ts's convention.
 
 import { fetchBookData } from "./api";
-import { needsFileOrder } from "./bookFileOrder";
+import { needsFileOrder, needsRawDates } from "./bookFileOrder";
 import { columnMetaList } from "./columnmeta";
 import { ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { isLazyBookEntry, isPrimaryBookMarker } from "./types";
@@ -57,21 +57,25 @@ export async function resolveFreshData(ds: Dataset, fresh: DataStruct): Promise<
   if (bookId == null || !fresh.books?.length) {
     const flat = core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
     const path = ds.source?.path; // a single-book project: F-590 below, through the file's path
-    return bookId != null && path && needsFileOrder(ds.data, flat.metadata)
-      ? fetchBookData({ kind: "path", path, bookId, rows: flat.time.length, cols: flat.labels.length, fileOrder: true })
+    const fileOrder = needsFileOrder(ds.data, flat.metadata);
+    const rawDates = needsRawDates(ds.data, flat.metadata); // F-781
+    return bookId != null && path && (fileOrder || rawDates)
+      ? fetchBookData({ kind: "path", path, bookId, rows: flat.time.length, cols: flat.labels.length, ...(fileOrder && { fileOrder }), ...(rawDates && { rawDates }) })
       : flat;
   }
   const book = findBook(fresh, bookId);
   if (!book) throw new Error(`book "${bookId}" no longer exists in the re-imported file`);
   // F-590: a dataset made before the channels stood in the sheet's order is read in the file's, so its
   // channel numbers (view, fits, formulas) still mean the same columns.
-  const old = needsFileOrder(ds.data, book.metadata);
+  const fileOrder = needsFileOrder(ds.data, book.metadata);
+  const rawDates = needsRawDates(ds.data, book.metadata); // F-781: the dataset holds day numbers; so does its re-read
+  const old = fileOrder || rawDates;
   const inline = !isPrimaryBookMarker(book) && !isLazyBookEntry(book);
   if (isPrimaryBookMarker(book) && !old) return core(fresh, book.labels, book.units, book.metadata);
   if (inline && !old) return core(book);
   if (!fresh.book_source) throw new Error("re-imported file is missing its book source reference");
   const [rows, cols] = inline ? [book.time.length, book.labels.length] : [book.rows, book.cols];
-  const src: BookSource = { ...fresh.book_source, bookId, rows, cols, ...(old && { fileOrder: true }) };
+  const src: BookSource = { ...fresh.book_source, bookId, rows, cols, ...(fileOrder && { fileOrder }), ...(rawDates && { rawDates }) };
   return fetchBookData(src);
 }
 
