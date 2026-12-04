@@ -17,6 +17,7 @@ import { useApp } from "../../../store/useApp";
 import { Checkbox } from "../../primitives/Checkbox";
 import { Select } from "../../primitives";
 import ApplyButtons from "./ApplyButtons";
+import { Num, parse, txt } from "./NumField";
 
 const PLACES: { value: PieLabelPlace; label: string }[] = [
   { value: "auto", label: "Automatic (percent on a single pie)" },
@@ -29,37 +30,6 @@ const PARTS: { id: PieLabelPart; label: string }[] = [
   { id: "value", label: "Value" },
   { id: "percent", label: "Percent" },
 ];
-
-/** A typed number: `undefined` for blank (the default), `null` for text that is not a number in range. */
-function parse(text: string, lo: number, hi: number, int = false): number | undefined | null {
-  if (text.trim() === "") return undefined;
-  const n = Number(text);
-  return Number.isFinite(n) && n >= lo && n <= hi && (!int || Number.isInteger(n)) ? n : null;
-}
-const txt = (v: number | undefined): string => (v === undefined ? "" : String(v));
-
-function Num({ label, value, set, lo, hi, int, placeholder, unit }: {
-  label: string; value: string; set: (v: string) => void; lo: number; hi: number; int?: boolean; placeholder: string; unit?: string;
-}) {
-  const bad = parse(value, lo, hi, int) === null;
-  return (
-    <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
-      <span style={{ minWidth: 150 }}>{label}</span>
-      <input
-        type="text"
-        className="qz-input qz-num"
-        style={{ width: 72, ...(bad ? { borderColor: "var(--danger, #c33)" } : {}) }}
-        aria-label={label}
-        aria-invalid={bad}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-      />
-      {unit && <span className="qzk-ds-meta">{unit}</span>}
-      {bad && <span className="qzk-ds-meta" style={{ color: "var(--danger, #c33)" }}>{lo} to {hi}{int ? ", whole" : ""}</span>}
-    </label>
-  );
-}
 
 export default function PieDialog({ labels, keys, colors, slice, onClose }: {
   /** The slices in order: their names, the key of each one's saved style (`pieKeys`), and the colour each has without an override. */
