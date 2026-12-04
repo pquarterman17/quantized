@@ -130,7 +130,10 @@ export default function LabelsTab({ channel, style, setSeriesStyle }: CurveTabPr
               title={cur.avoid ? "With Avoid overlaps on, the placement picks the slot." : undefined} disabled={!!cur.avoid}
               onChange={(e) => edit({ position: e.target.value === "default" ? undefined : (e.target.value as CurveLabelPosition) })}
             />
-            {num("Label offset", `Distance from the point, points (${LABEL_OFFSET.min} to ${LABEL_OFFSET.max}; ${LABEL_OFFSET.dflt} when empty)`, "pt", cur.offset, (n) => n >= LABEL_OFFSET.min && n <= LABEL_OFFSET.max, "offset", String(LABEL_OFFSET.dflt))}
+            {num("Label offset", `Distance from the point, points (${LABEL_OFFSET.min} to ${LABEL_OFFSET.max}; ${LABEL_OFFSET.dflt} when empty)`, "pt away", cur.offset, (n) => n >= LABEL_OFFSET.min && n <= LABEL_OFFSET.max, "offset", String(LABEL_OFFSET.dflt))}
+          </div>
+          <div style={tabRow}>
+            <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }}>Size and angle</span>
             {num("Label size", `Text size, points (${LABEL_SIZE.min} to ${LABEL_SIZE.max}; the small label size when empty)`, "pt", cur.size, (n) => n >= LABEL_SIZE.min && n <= LABEL_SIZE.max, "size", "7")}
             {num("Label angle", "Rotation in degrees, counter-clockwise (-90 to 90)", "deg", cur.angle, (n) => n >= -90 && n <= 90, "angle", "0", cur.avoid ? "With Avoid overlaps on, the placement picks the slot and the labels stay level." : undefined)}
           </div>

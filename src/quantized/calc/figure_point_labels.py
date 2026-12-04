@@ -110,7 +110,7 @@ def apply_point_labels(
                 [looks.get(p["s"]) for p in placed],
             )
         )
-        points = [p for p in points if not any(p is q for q in placed)]
+        points = [p for p in points if not p.get("av")] if len(placed) < len(points) else []
     for p in points:
         kw: dict[str, Any] = {
             "xytext": (3, 3), "fontsize": "x-small", "color": _color(artists, p["s"]),

@@ -49,7 +49,7 @@ export function usePointLabelLayout(
   const lib = useLayoutModule(!!spec || curveLabels);
   const rows = selection && active && selection.datasetId === active.id ? selection.rows : null;
   const [excluded, filter] = rowStateIdentity(active); // + `active.data` below: what `droppedRows` reads
-  const selectedKey = rows ? rows.join(",") : ""; // any curve may ask for the selected rows
+  const selectedKey = rows && (spec?.mode === "selected" || curveLabels) ? rows.join(",") : ""; // any curve may ask for the selected rows
   return useMemo(() => {
     if ((!spec && !curveLabels) || !active || !lib) return NO_LABELS;
     const view = { xKey, yKeys, y2Keys, seriesOrder, hiddenChannels, seriesStyles, xScale, yScale, waterfall, waterfallDx, exchangeXY, facetKey };
