@@ -151,4 +151,10 @@ describe("the export request", () => {
     const out = statNoteExport(BOX, [a], [], undefined);
     expect((out?.notes.annotations[0] as { size_title: number }).size_title).toBeCloseTo(22 / 26, 9);
   });
+
+  it("carries a note's formatted parts to the export", () => {
+    const a: Annotation = { id: "n", x: 1, y: 2, text: "AB", corner: true, look: { pin: "1|label:a", rich: "<u>A</u>B" } };
+    const out = statNoteExport(BOX, [a], [], undefined);
+    expect((out?.notes.annotations[0] as { rich: string }).rich).toBe("<u>A</u>B");
+  });
 });
