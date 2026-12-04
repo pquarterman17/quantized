@@ -11,8 +11,8 @@ import { fitAspectRect, shouldLockAspect } from "../../lib/mapAspect";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
 import { drawColorbar, fmt } from "./mapColorbar";
-import { BAR_LEFT, mapMargins, monoFont, xTitleBase, yTitleLeft } from "./mapTextLayout";
-import { textSizes, type TextSizes } from "../../lib/niceTicks";
+import { BAR_LEFT, mapMargins, monoFont, type MapMargins } from "./mapTextLayout";
+import { textSizes } from "../../lib/niceTicks";
 import type { CellLabelPaint } from "../../lib/cellLabelsNative";
 import { drawCellLabels } from "./mapCellLabels";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
@@ -315,7 +315,7 @@ export function draw(
 
   if (cellLabels && lo != null && hi != null && hi > lo) drawCellLabels(ctx, p, rect, cellLabels, lo, hi, logZ, cmap);
   if (contour?.on) drawContours(ctx, p, rect, contour, ink);
-  drawAxes(ctx, p, rect, ink, muted, mapMargins(W).t);
+  drawAxes(ctx, p, rect, ink, muted, mapMargins(W));
   drawPageNotes(ctx, p, rect, (x, y) => {
     const v = p.zGrid[nearestIndex(p.yAxis, y)]?.[nearestIndex(p.xAxis, x)];
     const t = v == null || lo == null || hi == null ? null : normalize(v, lo, hi, logZ);
@@ -323,7 +323,7 @@ export function draw(
     const [r, g, b] = sampleColormap(stopsOf(cmap), t);
     return contrastTextColor(r, g, b);
   });
-  drawColorbar(ctx, p, rect, W - mapMargins(W).right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mapMargins(W).t);
+  drawColorbar(ctx, p, rect, W - mapMargins(W).right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mapMargins(W));
   if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks, ink);
   if (scaleBar) drawMapScaleBar(ctx, p, rect, scaleBar);
   return limits;
@@ -429,8 +429,9 @@ function drawAxes(
   rect: { x: number; y: number; w: number; h: number },
   ink: string,
   muted: string,
-  t: TextSizes,
+  m: MapMargins,
 ) {
+  const t = m.t;
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
@@ -438,13 +439,17 @@ function drawAxes(
   // Nice round ticks (60, 60.5, 61 …) positioned at their value's fraction.
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
+  let lastRight = -Infinity; // a label that would touch the one before it is left out, as on an X-Y plot (the tick stays)
   for (const v of axisTicks(p, 0, xmin, xmax)) {
     const sx = rect.x + ((v - xmin) / (xmax - xmin)) * rect.w;
     ctx.beginPath();
     ctx.moveTo(sx, rect.y + rect.h);
     ctx.lineTo(sx, rect.y + rect.h + 4);
     ctx.stroke();
+    const half = (fmt(v).length * 0.6 * t.tick) / 2;
+    if (sx - half < lastRight + 6) continue;
     ctx.fillText(fmt(v), sx, rect.y + rect.h + 6);
+    lastRight = sx + half;
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
@@ -462,9 +467,9 @@ function drawAxes(
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   const xt = withUnit(p.xLabel, p.xUnit);
-  ctx.fillText(xt, rect.x + rect.w / 2, rect.y + rect.h + xTitleBase(t));
+  ctx.fillText(xt, rect.x + rect.w / 2, rect.y + rect.h + m.xTitleY);
   ctx.save();
-  ctx.translate(yTitleLeft, rect.y + rect.h / 2);
+  ctx.translate(m.yTitleX, rect.y + rect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textBaseline = "top";
   const yt = withUnit(p.yLabel, p.yUnit);

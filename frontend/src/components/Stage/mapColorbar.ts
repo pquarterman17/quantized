@@ -7,8 +7,7 @@ import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
-import type { TextSizes } from "../../lib/niceTicks";
-import { BAR_W, barTitleDx, monoFont } from "./mapTextLayout";
+import { BAR_W, monoFont, type MapMargins } from "./mapTextLayout";
 
 /** Compact numeric label: ≤4 sig figs, exponential outside [1e-3, 1e5). */
 export function fmt(v: number): string {
@@ -52,8 +51,9 @@ export function drawColorbar(
   logZ: boolean,
   ink: string,
   muted: string,
-  t: TextSizes,
+  m: MapMargins,
 ) {
+  const t = m.t;
   const bw = BAR_W;
   const grad = ctx.createLinearGradient(0, rect.y + rect.h, 0, rect.y);
   for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${sampleColormap(stopsOf(cmap), s / 8).join(", ")})`);
@@ -83,9 +83,10 @@ export function drawColorbar(
       if (label.length <= 4 || Math.abs(sy - (rect.y + rect.h / 2)) > half) ctx.fillText(label, bx + bw + 4, sy);
     }
   }
+  if (!m.barTitle) return; // a narrow window keeps the numbers and drops the title (`mapMargins`)
   ctx.fillStyle = ink;
   ctx.save();
-  ctx.translate(bx + barTitleDx(t), rect.y + rect.h / 2);
+  ctx.translate(bx + m.barTitleX, rect.y + rect.h / 2);
   ctx.rotate(Math.PI / 2);
   ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
