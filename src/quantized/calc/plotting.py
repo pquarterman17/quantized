@@ -17,7 +17,7 @@ from numpy.typing import NDArray
 from quantized.calc.axis_categories import x_category_labels
 from quantized.calc.figure_greyscale import GREY_SLOT_KEY
 from quantized.calc.figure_labels import series_display_name
-from quantized.calc.figure_vectors import resolve_vectors
+from quantized.calc.figure_vectors_rules import resolve_vectors
 from quantized.datastruct import DataStruct, is_categorical, level_of
 
 __all__ = [
