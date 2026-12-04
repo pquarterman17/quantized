@@ -239,7 +239,7 @@ export function annotationPlugin(
                   // still reset the zoom. Reusing the ALREADY-capture-phase
                   // mousedown handler (which already preempts uPlot for this
                   // gesture) sidesteps the race entirely.
-                  const now = Date.now();
+                  const now = e.timeStamp; // the event's own time, not the clock at handling
                   const isDblClick = lastClick.id === hit && now - lastClick.time < DBLCLICK_MS;
                   lastClick = isDblClick ? { id: null, time: 0 } : { id: hit, time: now };
                   if (isDblClick) {

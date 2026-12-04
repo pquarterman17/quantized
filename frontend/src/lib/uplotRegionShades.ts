@@ -210,7 +210,7 @@ export function refLinePlugin(
                   e.preventDefault();
                   e.stopPropagation(); // capture-phase: beat uPlot's drag handler
                   // A double-click on the user's own line opens its popup (plan item 56); the press before it is a plain click, which moves nothing.
-                  const now = Date.now();
+                  const now = e.timeStamp;
                   const dbl = lastRefClick.id === h.id && now - lastRefClick.time < 400;
                   lastRefClick = dbl ? { id: null, time: 0 } : { id: h.id, time: now };
                   if (dbl && !h.id.startsWith(RANGE_EDGE_PREFIX)) {

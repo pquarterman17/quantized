@@ -44,6 +44,7 @@ interface ShapeSnapshot {
   id: string;
   kind: string;
   dash?: boolean;
+  width?: number;
 }
 
 async function readAnnotations(page: Page): Promise<AnnotationSnapshot[]> {
@@ -263,6 +264,19 @@ test.describe("Shape lifecycle @core", () => {
     // Draw mode auto-returns to the Pointer tool + selects the new shape
     // (useShapeDraw.ts's onDrawCommit) — no separate "arm pointer" step
     // needed before the right-click below.
+
+    // ── A double-click on the rectangle opens its popup (plan item 56): the real mouse, through buildOpts' own
+    //    wiring of the plugin (a unit test of the plugin alone passed while the app opened nothing). Width and
+    //    dash written there reach the store in one OK. ──
+    const centre = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    await page.mouse.click(centre.x, centre.y);
+    await page.mouse.dblclick(centre.x, centre.y);
+    const shapeDialog = page.getByRole("dialog", { name: "Shape" });
+    await expect(shapeDialog).toBeVisible();
+    await shapeDialog.getByLabel("Width (pt)").fill("3");
+    await shapeDialog.getByRole("button", { name: "OK" }).click();
+    await expect(shapeDialog).toHaveCount(0);
+    await expect.poll(async () => (await readShapes(page)).find((s) => s.id === id)?.width).toBe(3);
 
     // ── Right-click inside the rectangle's interior (a real AREA hit test,
     //    `pointInRect` — far more forgiving than the annotation dot's 8px

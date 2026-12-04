@@ -348,7 +348,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   o.onSelect?.(hit);
                   // A double-click opens the shape's popup (plan item 56). The last click is kept outside the plugin: selecting
                   // a shape rebuilds the plot, and the rebuilt plugin must still know the click before it.
-                  const now = Date.now();
+                  const now = e.timeStamp; // the event's own time: a slow redraw between two clicks must not turn them into two single clicks
                   const dbl = lastShapeClick.id === hit && now - lastShapeClick.time < 400;
                   lastShapeClick = dbl ? { id: null, time: 0 } : { id: hit, time: now };
                   if (dbl && o.onOpen) {
