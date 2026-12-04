@@ -100,7 +100,10 @@ export function withLiveText(
   const slots0 = draw.slots ?? filled.map((s, i) => ({ ...s, group: i }));
   const comments = slots0.map((s) => textOf(data, metas, "comments", channelOf(s.key)));
   const xs = live.groupRow === "comments" && live.groupPitch ? groupPositions(comments, live.groupPitch) : null;
-  if (xs) out.slots = withPositions(slots0, xs);
+  const runs = live.groupRow === "comments" && comments.every((c) => c !== "") ? comments : null; // the sub-groups, for the gap between groups (`lib/boxSpacing`)
+  const stamped = runs ? slots0.map((s, i) => ({ ...s, run: runs[i] })) : slots0;
+  if (xs) out.slots = withPositions(stamped, xs);
+  else if (runs) out.slots = stamped;
   const shown = Object.keys(out).length ? ({ ...draw, ...out } as StatDrawData) : draw;
   // the page's legend and stars: the boxes sit on the drawn axis (`draw.slots`, hidden empty levels already out)
   const onAxis = (shown as { slots?: typeof slots0 | null }).slots ?? filled;

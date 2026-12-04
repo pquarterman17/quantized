@@ -14,6 +14,8 @@
 // `connectMeans` this used to sniff for are gone from the type entirely;
 // every test that needs non-default behaviour sets `marks` directly now).
 
+import { notchHalf } from "../../lib/boxGlyph";
+import { lookOf } from "../../lib/boxLook";
 import type { BarSeriesStat } from "../../lib/barlayout";
 import { stackedTotal } from "../../lib/barMatrix";
 import { resolveStatMarks, errorBounds, errorHalfWidth, type ResolvedStatMarks } from "../../lib/statMarks";
@@ -93,7 +95,14 @@ export function summaryExtents(b: BoxStat, m: ResolvedStatMarks): number[] {
 export function boxValueDomain(
   boxes: readonly BoxStat[], m: ResolvedStatMarks, extra: readonly number[] = [],
 ): [number, number] {
-  return finiteDomain([...boxes.map((b) => [b.whislo, b.whishi, ...b.fliers]), boxes.flatMap((b) => summaryExtents(b, m)), extra]);
+  return finiteDomain([...boxes.map((b) => [b.whislo, b.whishi, ...b.fliers]), boxes.flatMap((b) => summaryExtents(b, m)), boxes.flatMap((b) => notchExtents(b, m)), extra]);
+}
+
+/** The ends of a notched box's notch (median +- 1.57 IQR / sqrt(n)): they may leave the data range, and the axis grows to hold them (screen and export read this). */
+export function notchExtents(b: BoxStat, m: ResolvedStatMarks): number[] {
+  if (lookOf(m.boxLooks, b.label)?.style !== "notched") return [];
+  const h = notchHalf(b);
+  return [b.median - h, b.median + h];
 }
 
 /** Strip mode's value domain: every point (drawn or not, so hiding points

@@ -13,6 +13,8 @@ import { compactOverrides } from "./figureOverridesSanitize";
 export const annotationSizePt = (px: number): number => px * 0.75;
 
 export interface FigureOverrides {
+  /** Fill under each curve in the figure background, the first curve in front (`calc/figure_waterfall_fill.py`; lib/waterfallFill.ts). */
+  waterfall_fill?: boolean;
   font_size?: number;
   font_name?: string;
   /** Per-element sizes (pt) — `calc.figure_fonts`: absent title/legend sizes

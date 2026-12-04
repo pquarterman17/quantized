@@ -10,7 +10,10 @@ import { panelRangeKey, windowSpatialSheets, type WindowedSpatial } from "../../
 import type { SpatialPanel } from "../../lib/multipanel";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import type { Dataset } from "../../lib/types";
-import { openFigureDialog, type AxisId } from "../../store/figureDialogs";
+import type uPlot from "uplot";
+
+import { openFigureDialog } from "../../store/figureDialogs";
+import type { PanelHit } from "./spatialPanelHit";
 import { useApp } from "../../store/useApp";
 
 export interface SpatialWindows extends WindowedSpatial {
@@ -42,13 +45,22 @@ export function useSpatialPanelWindows(composition: Composition | null, spatialP
     // a statistics panel has no curve popup
     if (index === undefined || spatialPanels[index].stat) return;
     const key = panelRangeKey(spatialPanels[index], index);
-    // an axis band opens that panel's Axis popup; anything else the panel's row window (as before)
+    // the panel's legend, an axis band or a curve open that panel's own popup; anything else its row window (as before)
+    // (the legend sits under the plot's own overlay, so it is found by where the pointer is, not by what it hit)
+    const onLegend = [...cell.querySelectorAll(".qzk-spatial-legend")].some((l) => {
+      const r = l.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (onLegend) return openFigureDialog({ kind: "legend", scope: { panel: key } });
+    const uEl = cell.querySelector(".uplot") as (Element & { qzPlot?: uPlot }) | null;
     const over = cell.querySelector(".u-over")?.getBoundingClientRect();
-    const root = cell.querySelector(".uplot")?.getBoundingClientRect();
+    const root = uEl?.getBoundingClientRect();
     const { clientX, clientY } = e;
-    const open = (axis: AxisId | null) => openFigureDialog(axis ? { kind: "axis", axis, scope: { panel: key } } : { kind: "panelCurve", key, index });
+    const panel = spatialPanels[index];
+    const open = (hit: PanelHit) =>
+      openFigureDialog(!hit ? { kind: "panelCurve", key, index } : "axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: key } } : { kind: "plotDetails", channel: hit.channel, scope: { panel: key } });
     if (!over || !root) return open(null);
-    void runLazy("Opening the axis…", () => import("./axisAtPoint")).then((m) => open(m.axisAtPoint(over, root, clientX, clientY, false)), onLoadFailure);
+    void runLazy("Opening the panel…", () => import("./spatialPanelHit")).then((m) => m.spatialPanelHit(uEl?.qzPlot, panel, over, root, clientX, clientY)).then(open, onLoadFailure);
   }, [spatialPanels, datasets]);
   return useMemo(() => (windowed ? { ...windowed, onDoubleClick } : null), [windowed, onDoubleClick]);
 }

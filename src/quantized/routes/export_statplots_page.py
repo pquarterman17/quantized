@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_statplots import StatplotFigureRequest, _axis_style
+from quantized.routes.export_statplots_box import box_layout_wire
 from quantized.routes.export_statplots_marks import page_marks_of
 
 PAGE_STAT_KINDS = ("box", "violin", "strip")
@@ -59,6 +60,7 @@ def statplot_panel_args(req: StatplotFigureRequest, title: str | None = None) ->
             req.legend_rows,
         ),
         "x_positions": req.x_positions,
+        "box_layout": box_layout_wire(req.box_layout),
         "notes": req.stat_notes.model_dump() if req.stat_notes else None,
         "y_range": _domain(req),
     }

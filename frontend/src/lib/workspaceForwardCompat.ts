@@ -66,6 +66,7 @@
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
 // NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` and the date kinds `date` / `time` / `month` / `weekday` (worksheet display formats; a date kind carries `digits: 0` and a `pattern` from lib/columnTime.ts's closed lists, so no key is new): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone; a column formatted as a date shows its seconds-since-1970 number, and a Format conversion has already written that number, so nothing is drawn wrong); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
+// NESTED KEYS `ColumnProps.type` ("text" or "mixed": a Text, or Text and numbers, column) and `ColumnProps.missing` (the column's missing-value codes, numbers and words), and the TEXT of a Text cell inside the existing masked-cell sidecar `__quantized_masked_cells` (a non-empty string where a masked cell has its number): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`. v0.46.0's sanitizeColumnProps builds each entry from listed keys only, so it drops `type` and `missing` on open and save; it keeps `metadata` whole, so the sidecar stays. What v0.46.0 SHOWS is never a wrong number: a text cell and a code cell are blank in `data.values` (NaN), so it draws a blank where the user's text or code was, and it plots no -9999. A file saved by v0.46.0 after it moved rows is caught by the seal (lib/maskCheck.ts: the check covers text cells too) and the sidecar is dropped with a load warning, so a text is never read against another row. A column holding text cells and no `type` reads as Text and numbers. Not gated.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
@@ -112,11 +113,11 @@ import {
 export type { OvList } from "./workspaceForwardCompatOverrides";
 import { STAT_MARKS, STAT_PICKS } from "./workspaceForwardCompatStat";
 import { metadataFeaturesOf } from "./workspaceMetadataGate";
-import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 } from "./workspaceRungSets";
-export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 }; // the rung sets live in workspaceRungSets.ts
+import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 } from "./workspaceRungSets";
+export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO } from "./workspaceValueGates";
+import { categoryOrdinalsOn, CATEGORY_ORDINALS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -155,6 +156,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
+  // `waterfallFill` (fill under each waterfall / stacked curve in the plot background, lib/waterfallFill.ts): SAFE-DROP, measured against
+  // `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws the
+  // same curves without the fill (the curves in front no longer hide those behind): only a look is lost, never data or a neighbour.
+  waterfallFill: S,
   // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
   // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,
@@ -167,6 +172,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
   // safe-drop can excuse (it needs the next file-version step).
   polar: S,
+  // `chart` (radar chart kind + options; lib/chartView.ts): GATED, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys,
+  // so it drops the key and keeps `polarMode: true`, and the sheet reopens as an angle-against-radius polar plot (X read as degrees): a different statement
+  // about the same numbers. So a file holding it is written as v11 (NEW_SINCE_V046RC3), which v0.46.0 refuses rather than misdraws.
+  chart: G,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 
@@ -204,7 +213,7 @@ export const AXIS_FORMAT: Classify<AxisFormat> = {
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
   // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
   // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
-  breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
+  breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, category: S, labelFrom: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
@@ -281,8 +290,7 @@ export const DATASET: Classify<Dataset> = {
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
   linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
-  protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
-  filterHide: S, // lib/datafilter.ts, measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
+  protectedSheet: S, filterHide: S, // protectedSheet (lib/sheetProtection.ts): an older release loses only the lock. filterHide (lib/datafilter.ts), measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
 };
 
 // Top-level `.dwk` keys added after v0.34.0. 0.34's parseWorkspace builds its
@@ -387,7 +395,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -450,6 +458,7 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
     checkSignalRecipe(v, found);
     if ("seriesStyles" in v && "yFmt" in v) checkType(v, "mark" in v && "axisBreaks" in v ? "RecipeVisual" : "PlotView", found);
     if (key === "xFmt" || key === "yFmt" || key === "y2Fmt") checkType(v, "AxisFormat", found);
+    if (isObj(v.xFmt) && categoryOrdinalsOn(v)) found.add(CATEGORY_ORDINALS); // P6: positions v0.46.0 would draw as values
     if (key === "overlays" && groupShapesOn(v)) found.add("PlotOverlays.groupShapes");
     if (key === "fitRange" && fitRangePicksOn(v)) found.add(FIT_RANGE_ROW_IDS);
     if (key === "statPicks") checkType(v, "StatPicks", found);

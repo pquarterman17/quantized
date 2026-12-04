@@ -72,13 +72,13 @@ import type {
 } from "../lib/api";
 
 export async function runExportXrdCsv(s: StoreGet, exportXrdCsvFn: typeof exportXrdCsv): Promise<void> {
-  await exportActive(s, (stem, ds, signal) => exportXrdCsvFn({ dataset: unmaskedForExport(ds.data), filename: stem }, signal));
+  await exportActive(s, (stem, ds, signal) => exportXrdCsvFn({ dataset: unmaskedForExport(ds.data, ds.columnProps), filename: stem }, signal));
 }
 
 export async function runExportHdf5(s: StoreGet, exportHdf5Fn: typeof exportHdf5): Promise<void> {
   await exportActive(s, (stem, ds, signal) =>
     exportHdf5Fn(
-      ds.raw ? { dataset: ds.raw, corrected: unmaskedForExport(ds.data), filename: stem } : { dataset: unmaskedForExport(ds.data), filename: stem },
+      ds.raw ? { dataset: ds.raw, corrected: unmaskedForExport(ds.data, ds.columnProps), filename: stem } : { dataset: unmaskedForExport(ds.data, ds.columnProps), filename: stem },
       signal,
     ),
   );

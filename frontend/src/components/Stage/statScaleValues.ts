@@ -2,14 +2,14 @@
 // (`statAxisPaint.axisDomain`), and the ones at or below zero are counted in the plot's note (`statScaleNote`).
 
 import type { BoxStat } from "../../lib/statstage";
-import { barErrorHalf, summaryExtents, type drawMarks } from "./statDrawMarks";
+import { barErrorHalf, notchExtents, summaryExtents, type drawMarks } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 
 type Marks = ReturnType<typeof drawMarks>;
 
 /** Every value a box plot places: the box, the whiskers, the fliers and the summary marker with its error bar. */
 export function boxDrawn(boxes: readonly BoxStat[], m: Marks): number[] {
-  return boxes.flatMap((b) => [b.whislo, b.q1, b.median, b.q3, b.whishi, ...b.fliers, ...summaryExtents(b, m)]);
+  return boxes.flatMap((b) => [b.whislo, b.q1, b.median, b.q3, b.whishi, ...b.fliers, ...summaryExtents(b, m), ...notchExtents(b, m)]);
 }
 
 /** Every value a strip plot places: its points and the summary marker with its error bar. */

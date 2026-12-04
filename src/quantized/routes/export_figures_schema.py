@@ -466,7 +466,7 @@ def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[
         resolved.x_axis.is_clock,
         resolved.x_axis.is_date_only,
     )
-    fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories)
+    fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories, resolved.x_axis.cat_base)
     return _with_time_pattern(fmt, resolved.x_axis)
 
 
@@ -486,7 +486,7 @@ def _y_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[
     draws it as one, as the screen does."""
     y = resolved.y_axis
     fmt = date_aware_x_fmt(_tick_fmt(spec), y.is_datetime, y.is_clock, y.is_date_only)
-    return _with_time_pattern(fmt, y)
+    return _with_time_pattern(category_aware_x_fmt(fmt, y.categories, y.cat_base), y)
 
 
 def _tick_fmt(spec: TickFormatSpec | None) -> dict[str, Any] | None:

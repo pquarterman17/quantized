@@ -40,6 +40,10 @@ export const DROP_TITLE = 2;
  *  pads, with no slack (k = 1). The two sides pass their own k and share everything else. */
 export const SCREEN_K = 1.75;
 export const EXPORT_K = 1;
+/** uPlot's own gap between ticks and tick numbers, and tick length, in px (what an axis that sets none draws). */
+const UPLOT_GAP = 5;
+const UPLOT_TICK = 10;
+
 export const bandRatio = (s: number, k: number = SCREEN_K): number => s ** k;
 
 export interface Outsets4 {
@@ -263,13 +267,14 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const out: A = { ...axis };
   if (size !== null) out.size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(size * r));
   if (axis.labelSize != null) out.labelSize = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(axis.labelSize * r));
-  if (axis.gap != null) out.gap = Math.round(axis.gap * s);
+  // an axis that sets no gap or tick length draws uPlot's own (5 and 10): they shrink with the band too, or the tick numbers run into the title
+  out.gap = Math.round((axis.gap ?? UPLOT_GAP) * s);
   if (axis.labelGap != null) out.labelGap = Math.round(axis.labelGap * s);
   const font = scaleFont(axis.font, s);
   if (font) out.font = font;
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
-  if (axis.ticks) out.ticks = { ...axis.ticks, ...(axis.ticks.size != null ? { size: Math.round(axis.ticks.size * s) } : {}) };
+  if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
   if (drop & DROP_TITLE) out.label = undefined;
   else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);

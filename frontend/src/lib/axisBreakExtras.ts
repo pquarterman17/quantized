@@ -15,6 +15,7 @@ import { breakAutoRange, breakBackward, breakForward, breakGap, breakTicks, type
 import { breakModel, modelAutoRange, modelBackward, modelForward, modelTicks, type RowLook } from "./axisBreakLook";
 import type { CutPart } from "./axisBreakNote";
 import type { ErrorSpan } from "./errorbars";
+import type { DataStruct } from "./types";
 import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
@@ -27,7 +28,7 @@ export interface AxisExtrasContext {
   /** The scales object `buildOpts` is about to return (edited in place). */
   scales: uPlot.Scales;
   /** The drawn payload: `data[0]` is x, then one column per series. */
-  payload: { data: ArrayLike<ArrayLike<number | null | undefined>>; series: readonly { axis?: number; overlay?: boolean; band?: number }[]; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; yIsDate?: boolean | "clock" | "date"; yTimePattern?: string };
+  payload: { data: ArrayLike<ArrayLike<number | null | undefined>>; series: readonly { axis?: number; overlay?: boolean; band?: number }[]; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; yIsDate?: boolean | "clock" | "date"; yTimePattern?: string; labelSrc?: { data: DataStruct; x: number; y?: number } };
   /** Per axis (x, y, y2): a typed limit ranges it, so no auto range applies. */
   typed: readonly boolean[];
   /** Per axis: the typed major increment, if any. */

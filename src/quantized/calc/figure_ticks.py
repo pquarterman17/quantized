@@ -50,7 +50,7 @@ from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, t
 from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
 from quantized.calc.tick_hint import TickHint
 from quantized.calc.tick_multiplier import install_auto_formatter
-from quantized.calc.time_patterns import format_time_cell, is_known_pattern
+from quantized.calc.time_patterns import format_time_cell, is_known_pattern, widest_time_label
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -312,6 +312,12 @@ def _time_pattern_of(fmt: Mapping[str, Any], mode: str) -> tuple[str, str] | Non
     return None
 
 
+def _clock_chars(fmt: Mapping[str, Any] | None) -> int | None:
+    """The widest label of the clock column's own pattern, if it has one."""
+    pattern = _time_pattern_of(fmt or {}, str((fmt or {}).get("mode")))
+    return widest_time_label(*pattern) if pattern else None
+
+
 def axis_tick_formatter(fmt: Mapping[str, Any] | None) -> Formatter | None:
     """Build a matplotlib tick ``Formatter`` from an ``AxisFormat``-shaped
     mapping (``{"mode": ..., "digits": ...}``). ``None``/an ``"auto"`` mode
@@ -348,9 +354,12 @@ def apply_tick_formats(
     chokepoint shared by ``figure.draw_series_axes`` (single-figure export +
     figure-page panels) and ``figure_break.render_breaks_impl`` (broken-axis
     panels) -- MAIN #24."""
-    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # Origin text X: labels at 1..N
+    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # a text X: labels at their positions
         apply_category_axis(ax, x_fmt)
         x_fmt = None
+    if y_fmt and y_fmt.get("mode") == CATEGORY_MODE:  # a picked or text Y: its levels
+        apply_category_axis(ax, y_fmt, "y")
+        y_fmt = None
     pairs = ((ax.xaxis, ax.get_xscale(), x_fmt), (ax.yaxis, ax.get_yscale(), y_fmt))
     for axis, scale, fmt in pairs:
         formatter = axis_tick_formatter(fmt)
@@ -370,7 +379,9 @@ def apply_tick_formats(
             # hint (`apply_tick_steps`, run first) already placed the ticks.
             locator = axis.get_major_locator()
             if (fmt or {}).get("mode") == CLOCK_MODE and type(locator) is AutoLocator:
-                axis.set_major_locator(ClockLocator(vertical=axis is ax.yaxis))
+                axis.set_major_locator(
+                    ClockLocator(vertical=axis is ax.yaxis, chars=_clock_chars(fmt))
+                )
             # A calendar mode puts its ticks where the screen does (09:00,
             # 12:00), not at 5000 s multiples (`calc/date_ticks.py`).
             is_date = (fmt or {}).get("mode") in ("date", "time", "datetime")
@@ -426,6 +437,8 @@ def apply_tick_steps(
 
     if isinstance(ax.xaxis.get_major_formatter(), CategoryFormatter):
         x_step = None  # the category locator already thinned to integer positions
+    if isinstance(ax.yaxis.get_major_formatter(), CategoryFormatter):
+        y_step = None
     if x_scale in ("linear", "log"):
         apply_one(ax.xaxis, ax.get_xlim(), x_step, x_scale, labels[0])
     if y_scale in ("linear", "log"):

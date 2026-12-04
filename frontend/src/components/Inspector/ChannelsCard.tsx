@@ -5,6 +5,7 @@
 // (R / dR / resolution) etc. legible. Analysis workshops still use the first
 // channel; this controls the plot only.
 
+import WaterfallFillRow from "./WaterfallFillRow";
 import { useState } from "react";
 
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
@@ -349,6 +350,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
           onValue={(v) => setWaterfallDx((v ?? 0) / 100)}
         />
       </div>
+      <WaterfallFillRow />
     </Card>
   );
 }
