@@ -6,13 +6,14 @@
 import type uPlot from "uplot";
 
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
-import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData } from "./annotationGeometry";
+import { canvasPxToPageXY, clampToCanvas, overCssToData } from "./annotationGeometry";
 import { CLICK_PX } from "./pointGesture";
 import { shapeDrawStyle } from "./shapeDraw";
 import { canvasPoints, drawPolyShape, type PointMapper } from "./shapePolyDraw";
 import { distToSegment, flatten, insidePolygon, isPolyKind, minPoints, pathSegments, thinStroke, type Pt, type PolyKind } from "./shapePath";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity } from "./shapeLook";
-import { pointerVal } from "./uplotPointerPx";
+import { moveShapePoints } from "./shapeMove";
+import { pointerOff, pointerVal } from "./uplotPointerPx";
 import { overlayFrame } from "./turnedOverlayHit";
 import { shapeLayout, type ShapeAnchorConversion, type ShapeEditOpts } from "./uplotShapes";
 import type { Shape } from "./types";
@@ -193,21 +194,25 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                 }
                 const base = hit.pts!;
                 const dataAt = (ev: MouseEvent): [number, number] => [pointerVal(u, ov, ev, "x"), pointerVal(u, ov, ev, "y")];
-                const [x0, y0] = dataAt(e);
+                const scale = rect.width > 0 ? cw / rect.width : 1;
                 const move = (ev: MouseEvent) => {
                   let next: [number, number][];
-                  if (hit.anchor === "page") {
-                    const c = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
-                    const [fx, fy] = [cw > 0 ? c.x / cw : 0, chh > 0 ? c.y / chh : 0];
-                    next = handle >= 0
-                      ? base.map((p, i) => (i === handle ? [Math.min(1, Math.max(0, fx)), Math.min(1, Math.max(0, fy))] : p))
-                      : base.map((p) => { const q = clampPageXY(p[0] + (c.x - dc.x) / cw, p[1] + (c.y - dc.y) / chh, cw, chh); return [q.x, q.y]; });
-                  } else if (handle >= 0) {
-                    const c = clampToCanvas(u, ...dataAt(ev), 6, grab);
-                    next = base.map((p, i) => (i === handle ? [c.x, c.y] : p));
+                  if (handle >= 0) {
+                    // one point follows the pointer, clamped to the canvas
+                    if (hit.anchor === "page") {
+                      const c = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
+                      next = base.map((p, i) => (i === handle ? [Math.min(1, Math.max(0, cw > 0 ? c.x / cw : 0)), Math.min(1, Math.max(0, chh > 0 ? c.y / chh : 0))] : p));
+                    } else {
+                      const c = clampToCanvas(u, ...dataAt(ev), 6, grab);
+                      next = base.map((p, i) => (i === handle ? [c.x, c.y] : p));
+                    }
                   } else {
-                    const [x, y] = dataAt(ev);
-                    next = base.map((p) => { const c = clampToCanvas(u, p[0] + x - x0, p[1] + y - y0, 6, grab); return [c.x, c.y]; });
+                    // the whole object: ONE offset in pixels, limited as a whole (lib/shapeMove)
+                    const c = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
+                    const delta = hit.anchor === "page"
+                      ? { x: cw > 0 ? (c.x - dc.x) / cw : 0, y: chh > 0 ? (c.y - dc.y) / chh : 0 }
+                      : { x: (pointerOff(u, ov, ev, "x") - pointerOff(u, ov, e, "x")) * scale, y: (pointerOff(u, ov, ev, "y") - pointerOff(u, ov, e, "y")) * scale };
+                    next = moveShapePoints(u, base, hit.anchor, delta, grab);
                   }
                   dragPts = { id: hit.id, pts: next };
                   u.redraw();

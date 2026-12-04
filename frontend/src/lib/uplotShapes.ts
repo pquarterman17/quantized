@@ -28,7 +28,8 @@ import type uPlot from "uplot";
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
 import { handlesInCanvas, overlayFrame, reshapeHandle, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
-import { pointerVal } from "./uplotPointerPx";
+import { moveShapePoints } from "./shapeMove";
+import { pointerOff, pointerVal } from "./uplotPointerPx";
 import { drawOneShape, shapeDrawStyle } from "./shapeDraw";
 import {
   hitTestShapeBody,
@@ -39,7 +40,7 @@ import type { Shape } from "./types";
 import { armOf, defaultMeasureWidth, drawMeasureShape, isMeasureKind } from "./uplotMeasureShapes";
 import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
-import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
+import { canvasPxToPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
 
 export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
@@ -164,7 +165,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
   // Live overrides while a pointer-mode gesture owns the pointer (plugin-
   // local canvas redraw only; the store commits ONCE on release) — same
   // pattern as annotationPlugin's `dragMove`/`dragResize`.
-  let dragMove: { id: string; x1: number; y1: number; x2: number; y2: number } | null = null;
+  let dragMove: { id: string; x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number } | null = null;
   let dragReshape: { id: string; patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">> } | null = null;
   let drawLive: DrawLive | null = null;
   let destroyed = false;
@@ -176,8 +177,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
 
   const live = (s: Shape): Shape => {
     if (dragMove?.id === s.id) {
-      // an angle's second arm rides along with the move
-      const arm = s.x3 !== undefined && s.y3 !== undefined ? { x3: s.x3 + dragMove.x1 - s.x1, y3: s.y3 + dragMove.y1 - s.y1 } : {};
+      // an angle's second arm rides along with the move (moved with the rest, in pixels: lib/shapeMove)
+      const arm = dragMove.x3 !== undefined && dragMove.y3 !== undefined ? { x3: dragMove.x3, y3: dragMove.y3 } : {};
       return { ...s, x1: dragMove.x1, y1: dragMove.y1, x2: dragMove.x2, y2: dragMove.y2, ...arm };
     }
     if (dragReshape?.id === s.id) return { ...s, ...dragReshape.patch };
@@ -363,29 +364,18 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   dragMove = { id: hit, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 };
                   const overRect = over.getBoundingClientRect();
                   const gesture = { root: rect, over: overRect }; // read before the rebuild a selection causes
+                  // ONE offset in pixels for every point (an angle's arm included), limited as a whole against the canvas: a log or probability
+                  // axis keeps the object's size, and an object against the edge keeps its form (lib/shapeMove).
+                  const pts: [number, number][] = [[s.x1, s.y1], [s.x2, s.y2], ...(s.x3 !== undefined && s.y3 !== undefined ? [[s.x3, s.y3] as [number, number]] : [])];
+                  const [cw, chh] = [u.ctx.canvas.width, u.ctx.canvas.height];
+                  const scale = rect.width > 0 ? cw / rect.width : 1;
                   const onMoveEv = (ev: MouseEvent) => {
-                    if (s.anchor === "page") {
-                      const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
-                      const cw = u.ctx.canvas.width;
-                      const chh = u.ctx.canvas.height;
-                      const dx = cw > 0 ? (nowCanvas.x - downCanvas.x) / cw : 0;
-                      const dy = chh > 0 ? (nowCanvas.y - downCanvas.y) / chh : 0;
-                      const c1 = clampPageXY(s.x1 + dx, s.y1 + dy, cw, chh);
-                      const c2 = clampPageXY(s.x2 + dx, s.y2 + dy, cw, chh);
-                      dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
-                      u.redraw();
-                      return;
-                    }
-                    // Each axis reads the pointer along ITS OWN direction (a turned plot runs X up the side).
-                    const dxData = pointerVal(u, overRect, ev, "x") - pointerVal(u, overRect, e, "x");
-                    const dyData = pointerVal(u, overRect, ev, "y") - pointerVal(u, overRect, e, "y");
-                    // Bug 3: clamp each endpoint independently so a far
-                    // off-canvas drag can't commit coords unreachable by a
-                    // later click (mirrors the page-anchor branch above,
-                    // which already clamps c1/c2 independently via clampPageXY).
-                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData, 6, gesture);
-                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData, 6, gesture);
-                    dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
+                    const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
+                    const delta = s.anchor === "page"
+                      ? { x: cw > 0 ? (nowCanvas.x - downCanvas.x) / cw : 0, y: chh > 0 ? (nowCanvas.y - downCanvas.y) / chh : 0 }
+                      : { x: (pointerOff(u, overRect, ev, "x") - pointerOff(u, overRect, e, "x")) * scale, y: (pointerOff(u, overRect, ev, "y") - pointerOff(u, overRect, e, "y")) * scale };
+                    const [p1, p2, p3] = moveShapePoints(u, pts, s.anchor, delta, gesture);
+                    dragMove = { id: hit, x1: p1![0], y1: p1![1], x2: p2![0], y2: p2![1], ...(p3 ? { x3: p3[0], y3: p3[1] } : {}) };
                     u.redraw();
                   };
                   const onUp = (ev: MouseEvent) => {
