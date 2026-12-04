@@ -122,6 +122,7 @@ function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
         <ContextMenu
           x={menu.x}
           y={menu.y}
+          help={{ label: "plot legend", query: "plot" }}
           onClose={() => setMenu(null)}
           items={[
             { label: "Legend formatting…", run: () => openFigureDialog({ kind: "legend", id: m.id }) },

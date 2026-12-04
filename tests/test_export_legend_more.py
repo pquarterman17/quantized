@@ -1,9 +1,9 @@
 """The legends after the first, screen == export (the export half).
 
-``frontend/src/lib/legendMoreFixture.test.tsx`` pins, per case, the request the live Stage export sends
-(``text_fonts.legend.more``) beside ``drawn``: the rows of the first legend and each further legend's rows,
-place, title, frame and columns. Matplotlib must draw the same boxes, the first one staying
-``ax.get_legend()``.
+``frontend/src/lib/legendMoreFixture.test.tsx`` pins, per case, the request the live Stage export
+sends (``text_fonts.legend.more``) beside ``drawn``: the rows of the first legend and each further
+legend's rows, place, title, frame and columns. Matplotlib must draw the same boxes, the first one
+staying ``ax.get_legend()``.
 """
 
 from __future__ import annotations
