@@ -1,4 +1,6 @@
-import { marks, useMarksVersion } from "../../lib/marksLoader";
+import { useEffect } from "react";
+
+import { loadMarks, marks, useMarksVersion } from "../../lib/marksLoader";
 import { markerDecision, seriesTrace } from "../../lib/markers";
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "../../lib/types";
 
@@ -8,6 +10,8 @@ interface LegendSampleProps {
   defaultTrace?: DefaultTrace;
   /** Fill the default circle with `color` (the canvas' selected-row companion). */
   filled?: boolean;
+  /** The legend look's swatch length in ems of the row's text (`PlotView.legendLook.swatch`); absent = the 24 unit swatch. */
+  lenEm?: number;
 }
 
 // The two kinds that always existed draw here; the others come with the marks chunk (a swatch is solid until it lands).
@@ -15,13 +19,12 @@ const DASH_SVG: Record<string, string | undefined> = { dashed: "6 3", dotted: "1
 
 const css = (c?: string) => c && (c.startsWith("--") ? `var(${c})` : c);
 
-function marker(shape: MarkerShape, color: string, radius: number, filled = false, style?: SeriesStyle) {
+function marker(shape: MarkerShape, color: string, radius: number, filled = false, style?: SeriesStyle, cx = 12) {
   const interior = style?.markerFill;
   // Gap audit 4 G10: edge / fill colour and fill opacity, as `lib/symbolDetails.ts` draws them.
   const detailed = style?.markerEdge || style?.markerFillColor || style?.markerAlpha != null;
   // Gap audit 2 #6: the canvas' open / solid interior (`markers.seriesPoints`).
   const face = interior === "hollow" ? "none" : css(style?.markerFillColor) ?? color;
-  const cx = 12;
   const cy = 6;
   const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
   // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
@@ -76,21 +79,24 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
  *  expectation in `PlotLegend.test.tsx` ("the deliberate OFF-state change"), not
  *  filed under byte-identical — the 32-combination differential OFF proof beside
  *  it compares this component against ITSELF and structurally cannot see it. */
-export default function LegendSample({ color, style, defaultTrace = "Line", filled }: LegendSampleProps) {
+export default function LegendSample({ color, style, defaultTrace = "Line", filled, lenEm }: LegendSampleProps) {
   useMarksVersion(); // a swatch of a newer dash kind redraws when the marks chunk lands
-  const bar = marks()?.barSwatch(style, color); // wave 50: a bar / an area with a look: box, border, pattern
+  // A plain bar curve asks for the chunk too: its swatch is a box (the export's), which only the chunk draws. The canvas does not wait for it.
+  useEffect(() => { if (style?.bars && !marks()) void loadMarks(); }, [style?.bars]);
+  const bar = marks()?.barSwatch(style, color, lenEm); // wave 50: a bar / an area with a look: box, border, pattern
   if (bar) return bar;
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
   const showLine = width > 0;
   const { show: showMarker, shape, size } = markerDecision(style, defaultTrace);
   const radius = Math.max(2, Math.min(4.5, size / 2));
   // Plan item 24: a text symbol's swatch is the text (the first character of per-point text), not a marker.
+  const wide = lenEm ? Math.round(lenEm * 15) : 24; // 15 units per em, so a swatch of 1.6 ems is today's 24 (the box's CSS height follows its width)
   const glyph = !style?.bars && style?.markerText?.trim()[0]; // (per-point text: its first character, set by `withMarkerTexts`)
 
   return (
     <svg
       className="ln qzk-legend-sample"
-      viewBox="0 0 24 12"
+      viewBox={`0 0 ${wide} 12`}
       aria-hidden="true"
       data-line={showLine ? "true" : "false"}
       data-marker={showMarker ? shape : "none"}
@@ -98,7 +104,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
       {showLine && (
         <line
           x1="1"
-          x2="23"
+          x2={wide - 1}
           y1="6"
           y2="6"
           stroke={color}
@@ -107,7 +113,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}
-      {glyph ? <text className="qzk-lg" x="12" y="6" fill={style?.markerTextColor ?? color} style={{ fontFamily: style?.markerTextFont }}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style)}
+      {glyph ? <text className="qzk-lg" x={wide / 2} y="6" fill={style?.markerTextColor ?? color} style={{ fontFamily: style?.markerTextFont }}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style, wide / 2)}
     </svg>
   );
 }

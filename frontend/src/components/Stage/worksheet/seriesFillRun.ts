@@ -4,6 +4,7 @@
 // this writes them as ONE `setCellBlock` (one undo step) and reports.
 
 import { seriesEdits, type SeriesDirection, type SeriesUnit } from "../../../lib/gridSeries";
+import { columnTimeKind } from "../../../lib/columnKind";
 import { channelLetter } from "../../../lib/formula";
 import type { Dataset } from "../../../lib/types";
 import type { BlockOpsSource } from "./useWorksheetBlockOps";
@@ -20,7 +21,6 @@ export function runSeriesFill(
   unit?: SeriesUnit,
 ): void {
   if (!ds || viewRows.length === 0 || cols.length === 0) return src.setStatus("select rows and columns first");
-  const xIsDate = ds.data.metadata?.time_is_datetime === true;
   const res = seriesEdits({
     rows: viewRows,
     cols,
@@ -28,7 +28,7 @@ export function runSeriesFill(
     unit,
     valueAt: src.valueAt,
     bounds,
-    isDateCol: (c) => c === -1 && xIsDate,
+    isDateCol: (c) => columnTimeKind(ds, c)?.kind === "date",
     colName: (c) => (c < 0 ? String(ds.data.metadata?.["x_column_name"] ?? "X") : (ds.data.labels[c] || channelLetter(c))),
   });
   if ("problem" in res) return src.setStatus(`can't fill a series: ${res.problem}`);

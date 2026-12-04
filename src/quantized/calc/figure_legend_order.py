@@ -34,6 +34,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
+from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
 __all__ = [
@@ -111,30 +112,50 @@ def _own_swatch(handle: Any) -> bool:
     )
 
 
+def _is_bar(handle: Any) -> bool:
+    return hasattr(handle, "patches")  # a BarContainer (the lines and collections have none)
+
+
 def draw_legend(
     ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
 ) -> Any:
     """``ax.legend`` for ``kw``, with the waterfall's top-first row order when
     the bag carries one. ``handles`` is the explicit handle list of a renderer
     that assembles its own (secondary axis, broken axis); ``None`` takes the
-    axes' labelled artists, as a bare ``ax.legend(**kw)`` does."""
+    axes' labelled artists, as a bare ``ax.legend(**kw)`` does.
+
+    The legend's own look (``calc.figure_legend_look``) adds the keys matplotlib takes only at
+    construction (columns, swatch, row gap) and the user's row list. When lines, areas and bars
+    are MIXED the rows follow the drawing order (matplotlib lists lines first, bars last); a
+    figure with one kind of artist makes the call it always made."""
     rows = int(ov.get(LEGEND_TOP_FIRST) or 0)
+    look = legend_look(ov)
+    chosen = look.get("rows")
+    skip = set(look.get("hide") or ())
     host = getattr(ax, "real", ax)
-    if any(_own_swatch(h) for h in (getattr(host, "lines", ()) if handles is None else handles)):
-        if handles is None:
-            handles, _ = ax.get_legend_handles_labels()
-        handles = [area_swatch(text_swatch(h)) for h in handles or ()]
-        if not handles:
-            return ax.legend(**kw)
-    if handles is None:
-        if rows < 2:
-            return ax.legend(**kw)
-        found, _ = ax.get_legend_handles_labels()
-        if not found:
-            return ax.legend(**kw)
-        handles = found
-    listed = list(handles)
-    if rows >= 2:
-        order = top_first_order([getattr(h, _SLOT_ATTR, None) for h in listed], rows)
-        listed = [listed[i] for i in order]
-    return ax.legend(listed, [h.get_label() for h in listed], **kw)
+    explicit = handles is not None
+    found: list[Any] = (
+        list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
+    )
+    swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
+    mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
+    if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
+        return ax.legend(**{**kw, **look_kwargs(look, len(found))})
+    listed = [area_swatch(text_swatch(h)) for h in found] if swatched else found
+    if not listed and (swatched or not explicit):
+        return ax.legend(**kw)
+    slots = [getattr(h, _SLOT_ATTR, None) for h in listed]
+    if chosen is not None:
+        listed = [listed[k] for k in select_rows(listed, slots, chosen)]
+    elif mixed:
+        by_slot = sorted(range(len(listed)), key=lambda k: (slots[k] is None, slots[k] or 0, k))
+        listed = [listed[k] for k in by_slot]
+    elif rows >= 2:
+        listed = [listed[i] for i in top_first_order(slots, rows)]
+    if skip:
+        listed = [h for h in listed if getattr(h, _SLOT_ATTR, None) not in skip]
+        if not listed and not kw.get("title"):
+            return None  # every row is left out: no box, as on the canvas
+    return ax.legend(
+        listed, [h.get_label() for h in listed], **{**kw, **look_kwargs(look, len(listed))}
+    )

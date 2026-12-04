@@ -16,6 +16,8 @@ export { fadeLine } from "./uplotLineAlpha"; // item 55
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
+export { legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead"; // the legend box's look and rows (PlotView.legendLook): drawn by every legend,
+export { legendColumnSizes, legendLookCss } from "./legendLookCss"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
 export { applyKinds, percentArgs } from "./uplotBarKinds";
 export { barReach } from "./uplotBarReach"; // ... and what a bar brings into an automatic range // wave 52: fill baseline, 100 % stack, side-by-side bars
 import { barValuePlugins } from "./uplotBarValues";

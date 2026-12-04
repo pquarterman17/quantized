@@ -63,6 +63,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   axisLabelOffsets: canonical("axes.labelOffsets"),
   axisLabelStyles: canonical("axes.labelStyles"),
   legendFont: canonical("legend.font", "The legend's text size, bold and italic."),
+  legendLook: canonical("legend.look", "The legend box: frame, background, text family and colour, columns, swatch, row gap, and which rows it lists in what order."),
   titleFont: canonical("plot.titleFont", "The plot title's text size, bold and italic."),
   plotTemplate: canonical("style.templateId", "Keep the selected template identity without reapplying it over later edits."),
   showAxisBox: canonical("axes.box.visible"),

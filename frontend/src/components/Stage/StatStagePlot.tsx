@@ -9,6 +9,7 @@
 // strip reserved under the whole figure — one per figure, flat or faceted, as
 // the export's footnote is — so it never covers a panel's own axis caption.
 
+import type { LegendLook } from "../../lib/legendLookRead";
 import { useMemo, useState, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
@@ -40,6 +41,8 @@ interface Props {
   /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends; a flat plot draws no title, its legends take the legend font. */
   titleFont?: AxisLabelStyle;
   legendFont?: AxisLabelStyle;
+  /** The legend box look (`PlotView.legendLook`): text family and colour, the key's frame and background. */
+  legendLook?: LegendLook;
   /** Draw the magnifier inset over a flat plot (the stage has asked `statInsetRefusal`). */
   showInset?: boolean;
   /** The plot's own legend setting (`PlotView.showLegend`): a multi-series bar draws its legend only while it is on (a facet grid: the first panel's, as the export). Default on. */
@@ -96,7 +99,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit }: Props) {
   const [editing, setEditing] = useState(false);
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
@@ -153,15 +156,15 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
             {f.label}
           </div>
           <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} {...clickFor(f.draw, f.label)} />
+            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} onAxis={onAxis} {...clickFor(f.draw, f.label)} />
           </div>
         </div>
       ))}
     </div>
   ) : (
     <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
-      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} {...clickFor(shown)} />
-      {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
+      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} onAxis={onAxis} {...clickFor(shown)} />
+      {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} />}
     </div>
   );
   return (
