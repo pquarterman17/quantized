@@ -8,7 +8,7 @@ import { plotStyle } from "./plotStylePrefs";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
-import { validDashList } from "./dashList";
+import { validDash, validDashList } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
@@ -100,7 +100,7 @@ export function buildExportStyles(
     }
     if (st?.width != null) spec.width = st.width;
     if (st?.line && (st.line !== "custom" || validDashList(st.dash))) spec.line = st.line;
-    if (st?.line === "custom" && validDashList(st.dash)) spec.dash = st.dash;
+    if (validDash(st?.line, st?.dash)) spec.dash = st!.dash;
     if (st?.marker) {
       spec.marker = true;
       if (st.markerSize != null) spec.marker_size = st.markerSize;

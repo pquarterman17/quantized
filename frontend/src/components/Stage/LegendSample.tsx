@@ -98,7 +98,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           y2="6"
           stroke={color}
           strokeWidth={Math.max(1, Math.min(4, width))}
-          strokeDasharray={style?.line ? (DASH_SVG[style.line] ?? marks()?.dashSvg(style.line, style.dash, 0.75, width)) : undefined}
+          strokeDasharray={style?.line ? ((style.dash !== "origin" && DASH_SVG[style.line]) || marks()?.dashSvg(style.line, style.dash, 0.75, width)) : undefined}
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}

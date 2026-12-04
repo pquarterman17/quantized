@@ -5,7 +5,6 @@
 // from an eagerly-reachable module, and do not re-export it from
 // `./originFigures`: either folds it back into the eager bundle.
 
-import { originDashList, validDashList } from "./dashList";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
 
 const MARKER_SHAPES: ReadonlySet<string> = new Set([
@@ -22,11 +21,10 @@ function originLookFields(
   const look: SeriesStyle = {};
   if (curve.lineStyle && curve.style !== "scatter") {
     // Origin's dash and dot are longer than the app's own "dashed" / "dotted" (8 4, 2 4 pt) and grow with the width
-    // (specimens_w52 section 5): an imported one carries Origin's lengths at this curve's width as a custom list (F-710),
-    // so it looks like Origin's picture. The default kinds for the user's own figures stay as they were.
-    const lengths = curve.lineStyle === "dashed" || curve.lineStyle === "dotted" ? originDashList(curve.lineStyle, out.width ?? 1.5) : undefined;
-    if (lengths && validDashList(lengths)) Object.assign(look, { line: "custom", dash: lengths });
-    else look.line = curve.lineStyle;
+    // (specimens_w52 section 5): an imported one keeps its name and carries the marker `dash: "origin"` (F-710), so it
+    // draws Origin's lengths at the line's width, on screen and in the export, and still reads as "Dashed" in the popup.
+    look.line = curve.lineStyle;
+    if (curve.lineStyle === "dashed" || curve.lineStyle === "dotted") look.dash = "origin";
   }
   if (curve.connect === "spline" && curve.style !== "scatter") look.connect = "spline"; // Origin's cubic Spline connect (F-451)
   if (!out.marker) return look;

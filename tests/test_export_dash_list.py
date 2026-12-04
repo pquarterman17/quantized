@@ -85,7 +85,10 @@ def test_export_draws_the_canvas_dash(
     spec = case["request"]["series_styles"][0]
     want = case["canvas"]["dash"]
     kind = spec.get("line")
-    if kind == "dashed":
+    if kind in ("dashed", "dotted") and spec.get("dash") == "origin":
+        _offset, dashes = line._dash_pattern  # Origin's lengths: absolute points, like a newer kind
+        assert list(dashes) == pytest.approx(want, rel=1e-9) and want not in ([8, 4], [2, 4])
+    elif kind == "dashed":
         assert line.get_linestyle() == "--" and want == [8, 4]  # matplotlib's own, as before
     elif kind == "dotted":
         assert line.get_linestyle() == ":" and want == [2, 4]
@@ -116,3 +119,27 @@ def test_a_page_scaled_line_scales_its_dashes_with_it() -> None:
     assert list(line._dash_pattern[1]) == pytest.approx(
         [11.0, 8.4]
     )  # Origin's 2 pt lengths, scaled by 2
+
+
+def test_the_origin_marker_is_for_dashed_and_dotted_only() -> None:
+    at2 = dash_linestyle({"line": "dashed", "dash": "origin"}, 2.0)
+    assert at2 is not None and list(at2[1]) == pytest.approx(
+        [5.6, 5.15]
+    )  # Origin's 11.2 / 10.3 over 2
+    dot = dash_linestyle({"line": "dotted", "dash": "origin"}, 4.0)
+    assert dot is not None and list(dot[1]) == pytest.approx([1.7, 4.5])
+    wide = dash_linestyle(
+        {"line": "dashed", "dash": "origin"}, 10.0
+    )  # no 50 pt limit: not a custom list
+    assert wide is not None and list(wide[1]) == pytest.approx([5.425, 4.975])
+    assert (
+        dash_linestyle({"line": "dashed", "dash": [3, 1]}, 2.0) is None
+    )  # a list belongs to custom
+    assert dash_linestyle({"line": "dashed", "dash": "Origin"}, 2.0) is None
+    assert dash_linestyle({"line": "solid", "dash": "origin"}, 2.0) is None
+    assert dash_linestyle({"line": "custom", "dash": "origin"}, 2.0) is None
+    plain = dash_linestyle({"line": "dashdot", "dash": "origin"}, 2.0)
+    assert plain == dash_linestyle({"line": "dashdot"}, 2.0)
+    assert dash_pattern("dashed", "origin", 2.0) == [11.2, 10.3]
+    assert dash_pattern("dashed", None, 2.0) == [8.0, 4.0]
+    assert valid_dash_list("origin") is False

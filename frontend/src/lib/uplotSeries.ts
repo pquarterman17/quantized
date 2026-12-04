@@ -201,7 +201,7 @@ export function buildSeriesDefs(
       const trace = seriesTrace(style, fitCurve || previewCurve ? "Line" : s.overlay ? (args.defaultTrace ?? "Line") : dataTrace); // an explicit style opts out
       const lineW = style?.width ?? (trace === "Scatter" ? 0 : (args.baseLineWidth ?? 1.5));
       const width = screenStrokeWidth(fitCurve || previewCurve ? fitLineWidth(lineW) : lineW);
-      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? (DASH[style.line] ?? marks()?.dashOf(style, lineW)) : undefined;
+      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? ((style.dash !== "origin" && DASH[style.line]) || marks()?.dashOf(style, lineW)) : undefined;
       // Markers: glyph + size for an explicit `marker` style, or the plain 5px
       // circle of the Scatter / Line + markers default trace —
       // `markers.seriesPoints` owns that decision now, and its doc records why

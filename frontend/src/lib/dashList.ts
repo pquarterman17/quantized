@@ -14,6 +14,11 @@
 // hand against `git show v0.46.0:frontend/src/lib/seriesStyleCycle.ts` and `publicationStyles.ts`: v0.46.0 looks a kind up
 // in a three-entry table, so a newer kind draws SOLID, and its publication sanitizer drops `line` values it does not know.
 // The curve reopens with the same points and a plain line; never a wrong value. Not gated.
+// The marker `dash: "origin"` on a `dashed` / `dotted` line (an imported Origin curve, F-710) is SAFE-DROP the same way:
+// v0.46.0 reads no `dash` key (its publication sanitizer's list of kept keys lacks it, `exportStyles` never writes it,
+// `calc/figure.py` maps `line` through its three-entry table), so it draws its OWN dashed / dotted, as it drew the
+// imported curve before. The five newer kinds are different: v0.46.0 draws them SOLID, where the importer used to
+// call them dashed or dotted.
 //
 // A list alternates on and off lengths. An odd list repeats itself (the canvas rule), so 3 2 1 means 3 2 1 3 2 1.
 
@@ -47,6 +52,13 @@ export function originDashList(kind: string, width: number): number[] | undefine
   return out.map((v) => Math.round(v * 100) / 100);
 }
 
+/** The marker on a `dashed` / `dotted` line: Origin's lengths of that kind at the line's width (`SeriesStyle.dash`). */
+export const ORIGIN_DASH = "origin";
+
+/** Is `dash` a value `line` can carry: a valid list for `custom`, the marker for `dashed` / `dotted`, nothing else. */
+export const validDash = (line: unknown, dash: unknown): boolean =>
+  line === "custom" ? validDashList(dash) : dash === ORIGIN_DASH && (line === "dashed" || line === "dotted");
+
 /** A custom list worth storing: 1 to 8 finite lengths (`MAX_DASH_ENTRIES`), each above 0 and at most 50 points (`MAX_DASH_PT`). */
 export const validDashList = (v: unknown): v is number[] =>
   Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((n) => typeof n === "number" && n > 0 && n <= 50);
@@ -58,7 +70,7 @@ export const evenDash = (list: readonly number[]): number[] => (list.length % 2 
  *  undefined for a solid line, an unknown kind or an invalid custom list. */
 export function dashPattern(kind: string | undefined, custom?: unknown, width = 1.5): number[] | undefined {
   if (kind === "custom") return validDashList(custom) ? evenDash(custom) : undefined;
-  if (kind && Object.hasOwn(PATTERN, kind)) return PATTERN[kind].split(" ").map(Number);
+  if (kind && Object.hasOwn(PATTERN, kind)) return custom === ORIGIN_DASH ? originDashList(kind, width) : PATTERN[kind].split(" ").map(Number);
   return kind ? originDashList(kind, width) : undefined;
 }
 

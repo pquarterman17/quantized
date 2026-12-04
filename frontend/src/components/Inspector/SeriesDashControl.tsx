@@ -19,7 +19,8 @@ interface Props {
 const row = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 
 export default function SeriesDashControl({ channel, style, drawnLine, setSeriesStyle }: Props) {
-  const text = style.dash ? style.dash.join(" ") : "";
+  const list = Array.isArray(style.dash) ? style.dash : undefined;
+  const text = list ? list.join(" ") : "";
   const [draft, setDraft] = useState(text);
   useEffect(() => setDraft(text), [text]);
   const parsed = parseDashText(draft);
@@ -35,9 +36,10 @@ export default function SeriesDashControl({ channel, style, drawnLine, setSeries
         onChange={(e) => {
           const kind = e.target.value as LineStyle;
           // Custom starts from a visible list so the choice shows at once.
-          setSeriesStyle(channel, kind === "custom" ? { line: "custom", dash: style.dash ?? [6, 3] } : { line: kind });
+          setSeriesStyle(channel, kind === "custom" ? { line: "custom", dash: list ?? [6, 3] } : { line: kind, dash: undefined }); // any kind drops Origin's-lengths marker
         }}
       />
+      {style.dash === "origin" && <span className="qzk-ds-meta" title="Imported from Origin: its own dash lengths, which grow with the line width. Pick a kind to use the app's.">Origin's lengths</span>}
       {custom && (
         <>
           <input

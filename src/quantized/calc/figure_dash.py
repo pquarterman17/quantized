@@ -12,6 +12,10 @@ The five newer kinds take Origin's OWN lengths (``docs/origin_re/specimens_w52.m
 which grow with the line width (``origin_dash_list``): the same function of the width as the
 canvas's ``originDashList``, so the pattern is looked up at the width of the line it is drawn on.
 
+A ``dashed`` / ``dotted`` line whose style carries ``dash: "origin"`` (an imported Origin curve)
+draws Origin's lengths of that kind at its width instead of its own; the marker means nothing on
+any other kind.
+
 matplotlib scales a dash tuple by the line width (``lines.scale_dashes``), so an absolute
 pattern is handed over divided by the width; a later ``set_linewidth`` (the page export's scale)
 then scales the dashes with the line, as it does a drawn style.
@@ -27,6 +31,7 @@ from typing import Any
 __all__ = [
     "DASH_PATTERN",
     "LEGACY_KINDS",
+    "ORIGIN_MARK",
     "ORIGIN_DASH",
     "MAX_DASH_ENTRIES",
     "MAX_DASH_PT",
@@ -54,6 +59,8 @@ ORIGIN_DASH: dict[str, tuple[tuple[float, ...], ...]] = {
     "shortdashdot": ((4.4, 1.2, 1.6, 1.1), (8.5, 3.1, 2.2, 3.2), (16.7, 6, 4.1, 6.1)),
 }
 LEGACY_KINDS = ("solid", "dashed", "dotted")
+#: ``SeriesStyle.dash`` on a dashed / dotted line: Origin's lengths of that kind at its width.
+ORIGIN_MARK = "origin"
 MAX_DASH_ENTRIES = 8
 MAX_DASH_PT = 50.0
 
@@ -110,7 +117,11 @@ def dash_pattern(kind: Any, custom: Any = None, width: float = 1.5) -> list[floa
     if not isinstance(kind, str):
         return None
     pattern = DASH_PATTERN.get(kind)
-    return list(pattern) if pattern else origin_dash_list(kind, width)
+    if (
+        pattern
+    ):  # dashed / dotted: the app's own lengths, or Origin's where the style carries the marker
+        return origin_dash_list(kind, width) if custom == ORIGIN_MARK else list(pattern)
+    return origin_dash_list(kind, width)
 
 
 def dash_linestyle(
@@ -119,7 +130,7 @@ def dash_linestyle(
     """matplotlib's ``(offset, dashes)`` for a style whose ``line`` is drawn in absolute points
     (a newer kind or a custom list), or None (solid, a legacy kind, nothing valid)."""
     kind = spec.get("line")
-    if kind in LEGACY_KINDS:
+    if kind == "solid" or (kind in LEGACY_KINDS and spec.get("dash") != ORIGIN_MARK):
         return None
     lw = max(float(linewidth), 1e-6)
     pattern = dash_pattern(kind, spec.get("dash"), lw)

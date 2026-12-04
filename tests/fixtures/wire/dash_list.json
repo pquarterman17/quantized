@@ -1,5 +1,5 @@
 {
-  "rule": "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The five newer kinds take Origin's own lengths (docs/origin_re/specimens_w52.md section 5), which grow with the line width: `origin` is the table at several widths. The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes.",
+  "rule": "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The five newer kinds take Origin's own lengths (docs/origin_re/specimens_w52.md section 5), which grow with the line width: `origin` is the table at several widths. The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes, unless the style carries the marker dash = origin (an imported curve): then they draw Origin's lengths at the line's width, like the newer kinds.",
   "kinds": [
     "solid",
     "dashed",
@@ -1333,6 +1333,408 @@
           {
             "color": "#cc3311",
             "width": 2
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "dash-list"
+      },
+      "canvas": {
+        "dash": null,
+        "legend": null
+      }
+    },
+    {
+      "name": "an imported dash: Origin's lengths at 2 pt",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "width": 2,
+            "line": "dashed",
+            "dash": "origin"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "dash-list"
+      },
+      "canvas": {
+        "dash": [
+          11.2,
+          10.3
+        ],
+        "legend": "8.4 7.73"
+      }
+    },
+    {
+      "name": "an imported dot: Origin's lengths at 1.5 pt (the default width)",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "line": "dotted",
+            "dash": "origin",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "dash-list"
+      },
+      "canvas": {
+        "dash": [
+          2.75,
+          6.75
+        ],
+        "legend": "2.06 5.06"
+      }
+    },
+    {
+      "name": "an imported dash on a 10 pt line",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "width": 10,
+            "line": "dashed",
+            "dash": "origin"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "dash-list"
+      },
+      "canvas": {
+        "dash": [
+          54.25,
+          49.75
+        ],
+        "legend": "40.69 37.31"
+      }
+    },
+    {
+      "name": "the marker means nothing on another kind",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "width": 2,
+            "line": "dashdot"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "dash-list"
+      },
+      "canvas": {
+        "dash": [
+          13.2,
+          5.2,
+          3.5,
+          5.2
+        ],
+        "legend": "9.9 3.9 2.63 3.9"
+      }
+    },
+    {
+      "name": "the marker means nothing on a solid line",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "width": 2,
+            "line": "solid"
           }
         ],
         "overrides": {

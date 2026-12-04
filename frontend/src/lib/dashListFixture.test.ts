@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import type uPlot from "uplot";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { dashPattern, dashSvg, evenDash, originDashList, validDashList } from "./dashList";
+import { dashPattern, dashSvg, evenDash, originDashList, validDash, validDashList } from "./dashList";
 import { DASH_KINDS, parseDashText } from "./dashListUi";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
@@ -47,6 +47,11 @@ const CASES: { name: string; style: SeriesStyle }[] = [
   { name: "a custom list", style: { color: "#cc3311", line: "custom", dash: [6, 2, 1, 2], width: 2 } },
   { name: "a custom list of odd length repeats", style: { color: "#cc3311", line: "custom", dash: [5, 2, 1], width: 2 } },
   { name: "a custom line with no list draws solid", style: { color: "#cc3311", line: "custom", width: 2 } },
+  { name: "an imported dash: Origin's lengths at 2 pt", style: { color: "#3366cc", line: "dashed", dash: "origin", width: 2 } },
+  { name: "an imported dot: Origin's lengths at 1.5 pt (the default width)", style: { color: "#3366cc", line: "dotted", dash: "origin" } },
+  { name: "an imported dash on a 10 pt line", style: { color: "#3366cc", line: "dashed", dash: "origin", width: 10 } },
+  { name: "the marker means nothing on another kind", style: { color: "#3366cc", line: "dashdot", dash: "origin", width: 2 } },
+  { name: "the marker means nothing on a solid line", style: { color: "#3366cc", line: "solid", dash: "origin", width: 2 } },
 ];
 
 const viewOf = (style: SeriesStyle): PlotView => ({ ...defaultPlotView(), yKeys: [0], seriesStyles: { 0: style } });
@@ -67,7 +72,7 @@ function canvas(style: SeriesStyle) {
 
 const fresh = () => ({
   rule:
-    "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The five newer kinds take Origin's own lengths (docs/origin_re/specimens_w52.md section 5), which grow with the line width: `origin` is the table at several widths. The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes.",
+    "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The five newer kinds take Origin's own lengths (docs/origin_re/specimens_w52.md section 5), which grow with the line width: `origin` is the table at several widths. The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes, unless the style carries the marker dash = origin (an imported curve): then they draw Origin's lengths at the line's width, like the newer kinds.",
   kinds: [...DASH_KINDS],
   pattern: Object.fromEntries(LEGACY.map((k) => [k, dashPattern(k)])),
   origin: Object.fromEntries(ORIGIN_KINDS.map((k) => [k, Object.fromEntries(WIDTHS.map((w) => [String(w), originDashList(k, w)]))])),
@@ -110,11 +115,33 @@ describe("dash list, screen == export (shared wire fixture)", () => {
     expect(parseDashText("")).toBeNull();
   });
 
+  it("the marker draws Origin's lengths at the line's width, on dashed and dotted only", () => {
+    expect(dashPattern("dashed", "origin", 2)).toEqual([11.2, 10.3]);
+    expect(dashPattern("dotted", "origin", 4)).toEqual([6.8, 18]);
+    expect(dashPattern("dashed", "origin", 10)).toEqual([54.25, 49.75]); // past 50 pt: not a custom list, so no limit
+    expect(dashPattern("dashed", [3, 1], 2)).toEqual([8, 4]); // a list belongs to custom only
+    expect(dashPattern("dashdot", "origin", 2)).toEqual(dashPattern("dashdot", undefined, 2));
+    expect(dashPattern("solid", "origin", 2)).toBeUndefined();
+    expect(dashPattern("custom", "origin")).toBeUndefined();
+    expect(validDash("dashed", "origin")).toBe(true);
+    expect(validDash("dotted", "origin")).toBe(true);
+    for (const line of ["solid", "dashdot", "shortdash", "none", undefined]) expect(validDash(line, "origin")).toBe(false);
+    for (const bad of ["Origin", "origin ", 1, true, ["origin"], null]) expect(validDash("dashed", bad)).toBe(false);
+    expect(validDash("custom", [6, 2])).toBe(true);
+    expect(validDash("custom", "origin")).toBe(false);
+    expect(validDash("dashed", [6, 2])).toBe(false);
+  });
+
   it("the request carries the kind, and the list only for a custom line", () => {
     expect(request(CASES[3].style).series_styles?.[0]).toMatchObject({ line: "dashdot" });
     expect(request(CASES[3].style).series_styles?.[0]).not.toHaveProperty("dash");
     expect(request(CASES[8].style).series_styles?.[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
     expect(request(CASES[10].style).series_styles?.[0]).not.toHaveProperty("line");
+    // the marker rides the same key, on dashed / dotted only
+    expect(request(CASES[11].style).series_styles?.[0]).toMatchObject({ line: "dashed", dash: "origin" });
+    expect(request(CASES[12].style).series_styles?.[0]).toMatchObject({ line: "dotted", dash: "origin" });
+    expect(request(CASES[14].style).series_styles?.[0]).not.toHaveProperty("dash");
+    expect(request(CASES[15].style).series_styles?.[0]).not.toHaveProperty("dash");
   });
 
   it("a saved figure keeps every kind this build draws, and nothing else", () => {
