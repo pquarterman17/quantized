@@ -4,7 +4,7 @@
 // The map beneath is a 2 x 2 placeholder; the colour-map controls of the grid map do not apply to a colour picture and are not shown.
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { readPicture } from "../../lib/picture";
+import { readPicture, scaleBarRefusal } from "../../lib/picture";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { drawPicture, type PictureInk } from "./pictureDraw";
@@ -62,6 +62,7 @@ export default function PictureStage({ datasetId }: { datasetId: string }) {
 
   if (!ds || !block) return null;
   const run = (f: (m: typeof import("../../store/pictureActions")) => unknown) => void actions().then((m) => void f(m), onLoadFailure);
+  const noBar = scaleBarRefusal(block);
   const reduced = block.shownWidth !== block.width || block.shownHeight !== block.height;
   return (
     <div className="qzk-stage" data-picture-stage="" style={{ position: "absolute", inset: 0, zIndex: 5, background: "var(--bg, #111)" }}>
@@ -70,7 +71,8 @@ export default function PictureStage({ datasetId }: { datasetId: string }) {
           {block.width} × {block.height} px, true colour{reduced ? `, stored at ${block.shownWidth} × ${block.shownHeight}` : ""}
         </span>
         <button type="button" className="qz-btn qz-ghost qz-sm" title="The value at each edge of the picture, and the axis titles" onClick={() => run((m) => m.askLimits(datasetId))}>Set X and Y…</button>
-        <button type="button" className="qz-btn qz-ghost qz-sm" aria-pressed={block.scaleBar !== undefined} title="A scale bar in the X unit" onClick={() => run((m) => m.toggleScaleBar(datasetId))}>Scale bar</button>
+        <button type="button" className="qz-btn qz-ghost qz-sm" aria-pressed={block.scaleBar !== undefined} aria-disabled={noBar && !block.scaleBar ? true : undefined} title={noBar ?? "A scale bar in the X unit"} onClick={() => run((m) => m.toggleScaleBar(datasetId))}>Scale bar</button>
+        {block.scaleBar && noBar ? <span role="status" style={{ color: "var(--danger, #c0392b)" }}>{noBar}</span> : null}
         <button type="button" className="qz-btn qz-ghost qz-sm" title="A text at a point of the picture" onClick={() => run((m) => m.askNote(datasetId))}>Add note…</button>
         {block.texts?.length ? <button type="button" className="qz-btn qz-ghost qz-sm" title={`Remove the ${block.texts.length} note(s)`} onClick={() => run((m) => m.clearNotes(datasetId))}>Clear notes</button> : null}
         <button type="button" className="qz-btn qz-ghost qz-sm" title="A new matrix of the picture's luminance" onClick={() => run((m) => m.greyMatrix(datasetId))}>Grey matrix</button>

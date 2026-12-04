@@ -2,7 +2,7 @@
 // body out, so the picture, limits, scale bar and notes the canvas shows are exactly what the route renders. The route reads no path:
 // the picture travels as the block's own base64 PNG, and the server checks its size from the PNG header before decoding a pixel.
 
-import { axisTitle, pictureUnit, type PictureBlock } from "./picture";
+import { axisTitle, scaleBarRefusal, xUnitOf, yUnitOf, type PictureBlock } from "./picture";
 
 export interface PictureFigureBody {
   png: string;
@@ -21,9 +21,9 @@ export interface PictureFigureBody {
 export function pictureFigureBody(b: PictureBlock, o: { fmt: string; style: string; title: string; filename: string }): PictureFigureBody {
   return {
     png: b.png, x: [...b.x], y: [...b.y], title: o.title,
-    x_label: axisTitle(b.xLabel, "X", pictureUnit(b)), y_label: axisTitle(b.yLabel, "Y", pictureUnit(b)),
+    x_label: axisTitle(b.xLabel, "X", xUnitOf(b)), y_label: axisTitle(b.yLabel, "Y", yUnitOf(b)),
     fmt: o.fmt, style: o.style, filename: o.filename,
-    ...(b.scaleBar ? { scale_bar: { ...(b.scaleBar.length ? { length: b.scaleBar.length } : {}), ...(b.scaleBar.label ? { label: b.scaleBar.label } : {}), unit: pictureUnit(b), corner: b.scaleBar.corner, color: b.scaleBar.color } } : {}),
+    ...(b.scaleBar && !scaleBarRefusal(b) ? { scale_bar: { ...(b.scaleBar.length ? { length: b.scaleBar.length } : {}), ...(b.scaleBar.label ? { label: b.scaleBar.label } : {}), unit: xUnitOf(b), corner: b.scaleBar.corner, color: b.scaleBar.color } } : {}),
     ...(b.texts?.length ? { labels: b.texts.map((t) => ({ x: t.x, y: t.y, text: t.text })) } : {}),
   };
 }

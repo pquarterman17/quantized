@@ -12,8 +12,11 @@ import ContextMenu from "../overlays/ContextMenu";
 import { matrixMenuItems } from "./matrixMenu";
 
 // a colour picture has the stage of its own (PictureStage) and only a 2 x 2 placeholder under it: no matrix bar for it
-const isMatrix = (d: Dataset | undefined): d is Dataset =>
+export const isMatrix = (d: Dataset | undefined): d is Dataset =>
   d?.data.metadata["map_grid"] === "native" && Array.isArray(d.data.metadata["map_shape"]) && d.data.metadata["picture"] === undefined;
+
+/** The bar is one line of this height at the foot of the stage; the map host leaves this room so no tick label or title is covered. */
+export const MATRIX_BAR_PX = 30;
 
 export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | null; tabs: boolean }) {
   const datasets = useApp((s) => s.datasets);
@@ -27,9 +30,9 @@ export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | 
   if (!isMatrix(ds)) return null;
   const tone = standing?.standing.kind === "changed" || standing?.standing.kind === "broken" || standing?.standing.kind === "gone" ? "var(--danger, #c0392b)" : undefined;
   return (
-    <div className="qzk-glass qzk-ds-meta" data-matrix-bar="" style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 8, padding: "2px 8px", flexWrap: "wrap" }}>
+    <div className="qzk-glass qzk-ds-meta" data-matrix-bar="" style={{ position: "absolute", left: 8, right: 8, bottom: 4, height: MATRIX_BAR_PX - 6, display: "flex", alignItems: "center", gap: 8, padding: "0 8px", overflow: "hidden", whiteSpace: "nowrap" }}>
       {tabs && sheets.length > 1 && (
-        <div className="qzk-sheet-tablist" role="tablist" aria-label="Matrices of this book" onKeyDown={(e) => onTabListKeyDown(e, false)}>
+        <div className="qzk-sheet-tablist" role="tablist" aria-label="Matrices of this book" style={{ maxWidth: "50%", overflowX: "auto", flexShrink: 0 }} onKeyDown={(e) => onTabListKeyDown(e, false)}>
           {sheets.map((m, i) => (
             <button key={m.id} type="button" role="tab" aria-selected={m.id === ds.id} tabIndex={m.id === ds.id ? 0 : -1} className={`qzk-sheet-tab${m.id === ds.id ? " active" : ""}`} title={m.name} onClick={() => activate(m.id)}>
               <span className="qzk-sheet-tab-num">{i + 1}</span>
@@ -38,10 +41,10 @@ export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | 
           ))}
         </div>
       )}
-      <span role="status" data-matrix-standing={standing?.standing.kind ?? "none"} style={{ color: tone, flex: 1, minWidth: 0 }}>
+      <span role="status" data-matrix-standing={standing?.standing.kind ?? "none"} title={standing?.standing.text} style={{ color: tone, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
         {standing ? standing.standing.text : "Matrix"}
       </span>
-      <button type="button" className="qz-btn qz-ghost qz-sm" aria-haspopup="menu" title="Update from the worksheet, X and Y, size, conversions" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top }); }}>
+      <button type="button" className="qz-btn qz-ghost qz-sm" style={{ flexShrink: 0 }} aria-haspopup="menu" title="Update from the worksheet, X and Y, size, conversions" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top }); }}>
         Matrix ▾
       </button>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={matrixMenuItems(ds.id, standing?.standing ?? null)} help={{ label: "matrices", query: "map operations" }} onClose={() => setMenu(null)} />}

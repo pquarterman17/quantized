@@ -53,6 +53,7 @@ describe("Map from this range", () => {
     expect(rec.source).toBe("src");
     expect(rec.cols.map((c) => c.name)).toEqual(["10", "20", "30"]);
     expect(rec.rowIds).toHaveLength(4);
+    expect(useApp.getState().datasets.find((d) => d.id === id)!.data.metadata["map_only"]).toBe("matrix"); // the Plot view offers the map instead of curves
     expect(useApp.getState().activeId).toBe(id);
     expect(useApp.getState().stageTab).toBe("map"); // opened to be seen, even when asked from the Worksheet tab
   });

@@ -70,7 +70,7 @@ export function mapFromRange(req: MapFromRange): string | false {
     down: req.down.kind === "column" ? { kind: "column", col: columnRef(ds, req.down.col) } : req.down,
     transposed: req.transposed, hash: gridHash(built.grid),
   };
-  const data = gridDataStruct(built.grid, { x: "X", y: "Y", z: cols.length === 1 ? blockSourceOf(ds).colName(cols[0]!) : "Z" }, { [MATRIX_SOURCE_KEY]: record });
+  const data = gridDataStruct(built.grid, { x: "X", y: "Y", z: cols.length === 1 ? blockSourceOf(ds).colName(cols[0]!) : "Z" }, { [MATRIX_SOURCE_KEY]: record, map_only: "matrix" });
   const into = req.intoBookOf ? get().datasets.find((d) => d.id === req.intoBookOf) : undefined;
   const sheet: Dataset = { id: nextDatasetId(), name: free(`${stem(ds.name)} (matrix)`), data, ...(into?.workbookId ? { workbookId: into.workbookId } : {}) };
   asOneEditStep(get, "map from range", () => {

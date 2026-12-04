@@ -86,6 +86,7 @@ from quantized.routes import (
     parsers,
     peaks,
     peaks_batch,
+    picture_grey,
     plot,
     prefs,
     project_search,
@@ -344,6 +345,7 @@ def create_app(
     application.include_router(map_ops.router)
     application.include_router(map_stack_fit.router)
     application.include_router(map_grid.router)
+    application.include_router(picture_grey.router)
     application.include_router(map_analysis.router)
     application.include_router(transform.router)
     application.include_router(sims.router)

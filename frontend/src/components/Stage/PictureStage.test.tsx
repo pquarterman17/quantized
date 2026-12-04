@@ -42,19 +42,20 @@ describe("PictureStage", () => {
   });
 
   it("Set X and Y writes the limits and titles; reversed limits are allowed", async () => {
-    vi.mocked(askParams).mockResolvedValueOnce({ x0: 0, x1: 50, y0: 40, y1: 0, unit: "nm", xl: "width (nm)", yl: "Y (px)" });
+    vi.mocked(askParams).mockResolvedValueOnce({ x0: 0, x1: 50, y0: 40, y1: 0, ux: "nm", uy: "nm", xl: "width (nm)", yl: "Y (px)" });
     render(<PictureStage datasetId="p1" />);
     fireEvent.click(screen.getByRole("button", { name: "Set X and Y…" }));
     await waitFor(() => expect(block().x).toEqual([0, 50]));
     expect(block().y).toEqual([40, 0]);
-    expect(block().unit).toBe("nm");
+    expect(block().xUnit).toBe("nm");
+    expect(block().yUnit).toBe("nm");
     expect(block().xLabel).toBe("width (nm)");
     expect(block().yLabel).toBeUndefined(); // "Y (px)" was the automatic title of the old unit: it follows the new one, "Y (nm)"
     expect(block().png).toBe(picture.png); // the picture itself is never rewritten
   });
 
   it("refuses equal limits with the reason and writes nothing", async () => {
-    vi.mocked(askParams).mockResolvedValueOnce({ x0: 5, x1: 5, y0: 0, y1: 1, unit: "px", xl: "", yl: "" });
+    vi.mocked(askParams).mockResolvedValueOnce({ x0: 5, x1: 5, y0: 0, y1: 1, ux: "px", uy: "px", xl: "", yl: "" });
     render(<PictureStage datasetId="p1" />);
     fireEvent.click(screen.getByRole("button", { name: "Set X and Y…" }));
     await waitFor(() => expect(useApp.getState().status).toContain("must differ"));
@@ -82,6 +83,24 @@ describe("PictureStage", () => {
     await act(async () => { await Promise.resolve(); });
     expect(block().texts).toBeUndefined();
     expect(useApp.getState().history).toHaveLength(0);
+  });
+
+  it("the scale bar follows the units: refused with the reason when X and Y differ, and dropped from view when a unit is changed under it", async () => {
+    render(<PictureStage datasetId="p1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Scale bar" }));
+    await waitFor(() => expect(block().scaleBar).toBeDefined());
+    expect(block()).not.toHaveProperty("scaleBar.unit"); // the bar stores no unit of its own
+    vi.mocked(askParams).mockResolvedValueOnce({ x0: 0, x1: 400, y0: 0, y1: 300, ux: "nm", uy: "px", xl: "", yl: "" });
+    fireEvent.click(screen.getByRole("button", { name: "Set X and Y…" }));
+    expect(await screen.findByText(/No scale bar: X is in nm and Y in px/)).toBeInTheDocument();
+    // off, then on again with different units: refused, nothing written
+    fireEvent.click(screen.getByRole("button", { name: "Scale bar" }));
+    await waitFor(() => expect(block().scaleBar).toBeUndefined());
+    const writes = useApp.getState().history.length;
+    fireEvent.click(screen.getByRole("button", { name: "Scale bar" }));
+    await waitFor(() => expect(useApp.getState().status).toContain("No scale bar"));
+    expect(useApp.getState().history).toHaveLength(writes);
+    expect(block().scaleBar).toBeUndefined();
   });
 
   it("has the grey matrix and export buttons", () => {

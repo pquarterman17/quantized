@@ -58,13 +58,27 @@ describe("drawPicture", () => {
     expect(x100[2]).toBeCloseTo(f.x + f.w * 0.75, 6);
   });
 
-  it("names the unit in the axis titles and after the scale bar's number", () => {
+  it("names the unit in the axis titles, and the bar's unit is the X unit however it is changed afterwards", () => {
+    const texts = (over: Record<string, unknown>) => {
+      const { ctx, calls } = recorder();
+      drawPicture(ctx, image, block({ x: [0, 45], scaleBar: { corner: "br", color: "#ffffff" }, ...over }), 900, 600, ink);
+      return names(calls, "fillText").map((c) => c[1]);
+    };
+    const nm = texts({ xUnit: "nm", yUnit: "nm" });
+    expect(nm).toContain("X (nm)");
+    expect(nm).toContain("Y (nm)");
+    expect(nm).toContain("10 nm");
+    expect(texts({ xUnit: "µm", yUnit: "µm" })).toContain("10 µm"); // unit changed with the bar on
+    const none = texts({ xUnit: "", yUnit: "" }); // unit removed: the number alone, titles without brackets
+    expect(none).toContain("10");
+    expect(none).toContain("X");
+    expect(texts({}).some((t) => t === "10 px")).toBe(true); // the default is pixels, on both axes
+  });
+
+  it("draws no bar when X and Y have different units", () => {
     const { ctx, calls } = recorder();
-    drawPicture(ctx, image, block({ unit: "nm", x: [0, 45], scaleBar: { corner: "br", color: "#ffffff" } }), 900, 600, ink);
-    const texts = names(calls, "fillText").map((c) => c[1]);
-    expect(texts).toContain("X (nm)");
-    expect(texts).toContain("Y (nm)");
-    expect(texts).toContain("10 nm");
+    drawPicture(ctx, image, block({ x: [0, 45], xUnit: "nm", scaleBar: { corner: "br", color: "#ffffff" } }), 900, 600, ink);
+    expect(names(calls, "rect")).toHaveLength(1); // only the notes' clip
   });
 
   it("draws the scale bar and the notes inside the frame only", () => {

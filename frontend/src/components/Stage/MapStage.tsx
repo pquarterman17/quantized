@@ -37,7 +37,7 @@ import { useMapContextMenu } from "./useMapContextMenu";
 import { useMapPointer } from "./useMapPointer";
 import { useMapTools } from "./useMapTools";
 import MapInterpolatedBadge from "./MapInterpolatedBadge";
-import MapMatrixBar from "./MapMatrixBar";
+import MapMatrixBar, { isMatrix, MATRIX_BAR_PX } from "./MapMatrixBar";
 import PictureStage from "./PictureStage";
 import { MapStageNotices } from "./MapStageNotice";
 import { useRegisterMapExporter } from "./useRegisterMapExporter";
@@ -130,6 +130,8 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   // Fixed-axis cuts + projections need the regular (frames x pixels) grid;
   // segment cuts interpolate the scattered cloud and work regardless.
   const gridable = Array.isArray(active?.data.metadata?.map_shape);
+  // A picture has the stage of its own over this one: the grid map beneath is a placeholder, inert and without its toolbar.
+  const isPicture = active?.data.metadata["picture"] !== undefined;
   const cuts = useMapCuts(active, cutSpace);
   // The drawing tools (Box, cut ruler, sector wedge, Pick) and their routing;
   // see useMapTools.ts. Only the Box also works off an RSM pair.
@@ -222,7 +224,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     <div className="qzk-stage" onContextMenu={ctx.onContextMenu}>
       {ctx.node}
       {/* aria-busy: the grid on screen is not yet the one for the current inputs (a gesture now acts on the old one). */}
-      <div ref={hostRef} aria-busy={!payloadFresh} data-map-host="" style={{ position: "absolute", inset: 8, top: hostTop }}>
+      <div ref={hostRef} aria-busy={!payloadFresh} data-map-host="" inert={isPicture || undefined} style={{ position: "absolute", inset: 8, top: hostTop, bottom: isMatrix(active ?? undefined) ? 8 + MATRIX_BAR_PX : 8 }}>
         <canvas
           ref={canvasRef}
           tabIndex={roi.rect || ruler.ruler || polygon.focusable ? 0 : -1}
@@ -315,7 +317,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
         )}
       </div>
 
-      {active && enoughChannels && (
+      {active && enoughChannels && !isPicture && (
         <MapToolbar
           datasetId={dsId}
           painted={painted}
@@ -380,7 +382,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       {docked && active && enoughChannels && <Map3dDock datasetId={dsId} top={hostTop} host={hostRef} />}
       {payload?.interpolated && <MapInterpolatedBadge nPoints={payload.interpolated.nPoints} />}
       {active && enoughChannels && <MapMatrixBar datasetId={dsId} tabs={windowId === undefined} />}
-      {dsId && active?.data.metadata["picture"] !== undefined && <PictureStage datasetId={dsId} />}
+      {dsId && isPicture && <PictureStage datasetId={dsId} />}
 
       {readout && (
         <div className="qzk-glass qzk-readout">

@@ -37,6 +37,7 @@ def test_a_colour_png_uploads_as_a_picture() -> None:
     px = decode_picture_png(pic["png"])
     assert tuple(px[0, 0]) == (255, 0, 0) and tuple(px[-1, -1]) == (0, 120, 0)
     assert meta["is2D"] is True and meta["map_shape"] == [2, 2]
+    assert meta["map_only"] == "picture"  # the Plot view offers the map instead of an empty frame
     assert base64.b64decode(pic["png"])[:4] == b"\x89PNG"
 
 

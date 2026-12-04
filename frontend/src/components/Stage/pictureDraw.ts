@@ -2,12 +2,13 @@
 // the notes. Pure over a canvas context (a recording stub in the tests). The figure export draws the same thing
 // (`calc/figure_picture.py`); `tests/fixtures/wire/picture_view.json` pins the ticks, and the picture is painted with ONE plain
 // `drawImage` of the stored copy (never a transform, never a colour map), so the screen shows the stored 8-bit colours.
-import { axisTitle, pictureFrame, pictureUnit, toPx, type PictureBlock, type Rect } from "../../lib/picture";
+import { axisTitle, pictureFrame, scaleBarRefusal, toPx, xUnitOf, yUnitOf, type PictureBlock, type Rect } from "../../lib/picture";
+import { monoFont } from "../../lib/niceTicks";
 import { niceTicks, tickText } from "../../lib/pictureTicks";
 import { paintScaleBar } from "./mapScaleBarDraw";
 
 export const PICTURE_FONT_PX = 12;
-const FONT = `${PICTURE_FONT_PX}px 'JetBrains Mono', monospace`;
+const FONT = monoFont(PICTURE_FONT_PX); // the Map stage's own face (lib/niceTicks.monoFont); the export uses the map export's rc
 
 export interface PictureInk {
   ink: string;
@@ -56,15 +57,15 @@ export function drawPicture(ctx: CanvasRenderingContext2D, image: CanvasImageSou
 
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
-  ctx.fillText(axisTitle(b.xLabel, "X", pictureUnit(b)), f.x + f.w / 2, f.y + f.h + 42);
+  ctx.fillText(axisTitle(b.xLabel, "X", xUnitOf(b)), f.x + f.w / 2, f.y + f.h + 42);
   ctx.save();
   ctx.translate(14, f.y + f.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textBaseline = "top";
-  ctx.fillText(axisTitle(b.yLabel, "Y", pictureUnit(b)), 0, 0);
+  ctx.fillText(axisTitle(b.yLabel, "Y", yUnitOf(b)), 0, 0);
   ctx.restore();
 
-  if (b.scaleBar) paintScaleBar(ctx, Math.abs(b.x[1] - b.x[0]), pictureUnit(b), f, b.scaleBar);
+  if (b.scaleBar && !scaleBarRefusal(b)) paintScaleBar(ctx, Math.abs(b.x[1] - b.x[0]), xUnitOf(b), f, b.scaleBar); // the bar's unit is the X axis's
   ctx.save();
   ctx.beginPath();
   ctx.rect(f.x, f.y, f.w, f.h);

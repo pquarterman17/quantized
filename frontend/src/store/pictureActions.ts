@@ -2,12 +2,10 @@
 // the picture stage's toolbar through `import()`. Every edit writes the picture block of the dataset's metadata (lib/picture.ts), so each
 // is ONE undo step of the dataset and is saved with it; the picture itself (`png`) is never rewritten.
 
-import { postDownload } from "../lib/api/http";
+import { postDownload, postJSON } from "../lib/api/http";
 import { presetLabels } from "../lib/figurePresets";
 import { FIGURE_STYLE_DPI } from "../lib/figureStyleDpi";
-import { gridDataStruct } from "../lib/matrixBuild";
-import { PICTURE_KEY, pictureUnit, readPicture, withPictureView, type PictureBlock } from "../lib/picture";
-import { greyGrid } from "../lib/pictureGrey";
+import { axisTitle, PICTURE_KEY, readPicture, scaleBarRefusal, xUnitOf, yUnitOf, withPictureView, type PictureBlock } from "../lib/picture";
 import { pictureFigureBody } from "../lib/pictureExport";
 import { DEFAULT_SCALE_BAR } from "../lib/mapScaleBarOptions";
 import { nextDatasetId } from "./idSeq";
@@ -15,7 +13,7 @@ import { askParams } from "./paramDialog";
 import { resolvePendingEdit } from "./pendingEdit";
 import { asOneEditStep } from "./undoStep";
 import { useApp } from "./useApp";
-import type { Dataset } from "../lib/types";
+import type { Dataset, DataStruct } from "../lib/types";
 
 const FIGURE_STYLES = Object.keys(FIGURE_STYLE_DPI);
 
@@ -46,29 +44,32 @@ export async function askLimits(id: string): Promise<void> {
   const p = pictureOf(id);
   if (!p) return;
   const b = p.block;
-  const unit0 = pictureUnit(b);
+  const ux0 = xUnitOf(b);
+  const uy0 = yUnitOf(b);
   const v = await askParams("Set X and Y", [
     { key: "x0", label: "X at the left edge", type: "number", default: b.x[0] },
     { key: "x1", label: "X at the right edge", type: "number", default: b.x[1] },
     { key: "y0", label: "Y at the bottom edge", type: "number", default: b.y[0] },
     { key: "y1", label: "Y at the top edge", type: "number", default: b.y[1] },
-    { key: "unit", label: "Unit of X and Y", type: "text", default: unit0, hint: "Shown in the axis titles and after the scale bar's number" },
-    { key: "xl", label: "X title", type: "text", default: b.xLabel ?? `X (${unit0})` },
-    { key: "yl", label: "Y title", type: "text", default: b.yLabel ?? `Y (${unit0})` },
+    { key: "ux", label: "Unit of X", type: "text", default: ux0, hint: "Empty is no unit. The scale bar takes its number and unit from X" },
+    { key: "uy", label: "Unit of Y", type: "text", default: uy0, hint: "Empty is no unit. A scale bar needs the same unit as X" },
+    { key: "xl", label: "X title", type: "text", default: b.xLabel ?? axisTitle(undefined, "X", ux0) },
+    { key: "yl", label: "Y title", type: "text", default: b.yLabel ?? axisTitle(undefined, "Y", uy0) },
   ], { confirmLabel: "Set", message: `The picture is ${b.width} x ${b.height} px. The default limits are its pixel edges: 0 to ${b.width} across and 0 to ${b.height} up.` });
   if (!v) return;
   const x: [number, number] = [Number(v.x0), Number(v.x1)];
   const y: [number, number] = [Number(v.y0), Number(v.y1)];
   if (![...x, ...y].every(Number.isFinite)) return void refuse("Set X and Y: every limit must be a number");
   if (x[0] === x[1] || y[0] === y[1]) return void refuse("Set X and Y: the two limits of an axis must differ");
-  const unit = String(v.unit).trim() || "px";
+  const ux = String(v.ux).trim();
+  const uy = String(v.uy).trim();
   // a title left as the automatic one for the old unit stays automatic: it follows the new unit
   const xl = String(v.xl).trim();
   const yl = String(v.yl).trim();
-  const own = (t: string, axis: string): string | undefined => (t && t !== `${axis} (${unit0})` && t !== `${axis} (${unit})` ? t : undefined);
-  const next = withPictureView(b, { x, y, ...(unit !== "px" ? { unit } : {}), clear: ["xLabel", "yLabel", ...(unit === "px" ? (["unit"] as const) : [])] });
-  const xt = own(xl, "X");
-  const yt = own(yl, "Y");
+  const own = (t: string, axis: string, u0: string, u1: string): string | undefined => (t && t !== axisTitle(undefined, axis, u0) && t !== axisTitle(undefined, axis, u1) ? t : undefined);
+  const next = withPictureView(b, { x, y, ...(ux !== "px" ? { xUnit: ux } : {}), ...(uy !== "px" ? { yUnit: uy } : {}), clear: ["xLabel", "yLabel", ...(ux === "px" ? (["xUnit"] as const) : []), ...(uy === "px" ? (["yUnit"] as const) : [])] });
+  const xt = own(xl, "X", ux0, ux);
+  const yt = own(yl, "Y", uy0, uy);
   writePicture(id, { ...next, ...(xt ? { xLabel: xt } : {}), ...(yt ? { yLabel: yt } : {}) }, "set picture X and Y");
 }
 
@@ -76,6 +77,8 @@ export async function askLimits(id: string): Promise<void> {
 export function toggleScaleBar(id: string): void {
   const p = pictureOf(id);
   if (!p) return;
+  const why = p.block.scaleBar ? null : scaleBarRefusal(p.block);
+  if (why) return void refuse(why);
   writePicture(id, p.block.scaleBar ? withPictureView(p.block, { clear: ["scaleBar"] }) : withPictureView(p.block, { scaleBar: { ...DEFAULT_SCALE_BAR } }), p.block.scaleBar ? "hide picture scale bar" : "show picture scale bar");
 }
 
@@ -117,48 +120,44 @@ export async function exportPicture(id: string): Promise<void> {
   const fmt = ["png", "pdf", "svg"].includes(String(v.fmt)) ? String(v.fmt) : "png";
   try {
     await postDownload("/api/export/picture-figure", pictureFigureBody(p.block, { fmt, style: String(v.style), title: String(v.title).trim(), filename: `${stem}_picture` }), `${stem}_picture.${fmt}`);
-    get().setStatus(`exported “${p.ds.name}” as ${fmt.toUpperCase()}`);
+    const left = p.block.scaleBar ? scaleBarRefusal(p.block) : null;
+    get().setStatus(`exported “${p.ds.name}” as ${fmt.toUpperCase()}${left ? `; the scale bar is left out: X and Y have different units` : ""}`);
   } catch (e) {
     get().setStatus(`picture export refused: ${e instanceof Error ? e.message : String(e)}`, "danger");
   }
 }
 
-/** The stored copy's pixels (RGBA) through the browser's own decoder. */
-async function pixelsOf(b: PictureBlock): Promise<{ data: Uint8ClampedArray; width: number; height: number }> {
-  const bytes = Uint8Array.from(atob(b.png), (c) => c.charCodeAt(0));
-  const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-  const canvas = document.createElement("canvas");
-  canvas.width = bmp.width;
-  canvas.height = bmp.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas to read the pixels with");
-  ctx.drawImage(bmp, 0, 0);
-  const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
-  return { data: img.data, width: bmp.width, height: bmp.height };
+/** What the grey matrix cannot repeat of the old grey default, in words (empty: it is the same, to the bit). */
+export function greyDifferences(b: PictureBlock): string[] {
+  const out: string[] = [];
+  if (b.shownWidth !== b.width || b.shownHeight !== b.height) out.push(`it is made from the stored ${b.shownWidth} x ${b.shownHeight} copy, not the ${b.width} x ${b.height} original`);
+  if (b.notes.some((n) => n.includes("transparency flattened"))) out.push("transparent pixels were flattened onto white, where the old grey default ignored transparency");
+  if (b.notes.some((n) => n.includes("stretched"))) out.push("a 16-bit or float grey was stretched to 8 bits");
+  return out;
 }
 
-/** "Grey matrix": a new matrix of the picture's luminance (lib/pictureGrey.ts), opened on the Map tab. */
+/** "Grey matrix": a new matrix of the picture's luminance, opened on the Map tab. The server makes it with the SAME luminance code a colour
+ *  image opened as a grey map used (`io/image_picture.picture_grey_book`): identical values, labels, units and bottom-up rows for an
+ *  8-bit RGB PNG; the picture's limits calibrate the axes (default limits: pixel numbers, as before). */
 export async function greyMatrix(id: string): Promise<string | false> {
   const p = pictureOf(id);
   if (!p) return refuse("Grey matrix: this dataset is not a picture");
-  let px: Awaited<ReturnType<typeof pixelsOf>>;
+  let data: DataStruct;
   try {
-    px = await pixelsOf(p.block);
+    data = await postJSON<DataStruct>("/api/map-ops/picture-grey", { png: p.block.png, x: p.block.x, y: p.block.y });
   } catch (e) {
-    return refuse(`Grey matrix: the picture could not be read (${e instanceof Error ? e.message : String(e)})`);
+    return refuse(`Grey matrix refused: ${e instanceof Error ? e.message : String(e)}`);
   }
-  if (px.width !== p.block.shownWidth || px.height !== p.block.shownHeight) return refuse("Grey matrix: the stored picture does not have the size its record says");
-  const grid = greyGrid(px.data, px.width, px.height, p.block);
-  const data = gridDataStruct(grid, { x: "X", y: "Y", z: "Luminance" }, {
-    image_conversion: "luminance 0.299 R + 0.587 G + 0.114 B (ITU-R BT.601) of the stored picture",
-    source_picture: p.ds.name,
-  });
+  const base = p.ds.name.replace(/\.[^.]+$/, "");
   const taken = new Set(get().datasets.map((d) => d.name));
-  let name = `${p.ds.name.replace(/\.[^.]+$/, "")} (grey matrix)`;
-  for (let i = 2; taken.has(name); i++) name = `${p.ds.name.replace(/\.[^.]+$/, "")} (grey matrix ${i})`;
+  let name = `${base} (grey matrix)`;
+  for (let i = 2; taken.has(name); i++) name = `${base} (grey matrix ${i})`;
   const sheet: Dataset = { id: nextDatasetId(), name, data };
-  asOneEditStep(get, "picture to grey matrix", () => get().addDataset(sheet));
-  const reduced = p.block.shownWidth !== p.block.width || p.block.shownHeight !== p.block.height;
-  get().setStatus(`“${name}”: ${px.width} x ${px.height} grey matrix${reduced ? ` from the stored copy (the picture is ${p.block.width} x ${p.block.height} px)` : ""}`);
+  asOneEditStep(get, "picture to grey matrix", () => {
+    get().addDataset(sheet);
+    useApp.setState({ stageTab: "map" });
+  });
+  const diff = greyDifferences(p.block);
+  get().setStatus(`“${name}”: ${data.values.length.toLocaleString()} cells${diff.length ? `; unlike the old grey default, ${diff.join("; ")}` : ", the same numbers the old grey default gave"}`);
   return sheet.id;
 }

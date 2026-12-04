@@ -46,6 +46,7 @@ from __future__ import annotations
 import base64
 import binascii
 import io
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -54,6 +55,7 @@ from numpy.typing import NDArray
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
 from quantized.io._array_books import grid_map_datastruct
+from quantized.io.image_import_luma import LUMA
 
 __all__ = [
     "DISPLAY_MAX",
@@ -61,6 +63,7 @@ __all__ = [
     "PICTURE_MAX_PIXELS",
     "decode_picture_png",
     "picture_book",
+    "picture_grey_book",
     "picture_block",
 ]
 
@@ -188,6 +191,7 @@ def picture_book(
         metadata={
             **meta,
             "picture": block,
+            "map_only": "picture",
             "image_conversion": "true-colour picture; the map beneath is a 2 x 2 placeholder",
         },
     )
@@ -232,3 +236,35 @@ def decode_picture_png(text: str, *, max_bytes: int = 12 * 1024 * 1024) -> NDArr
     ) as exc:
         raise ValueError(f"the picture is not a readable PNG ({type(exc).__name__})") from exc
     return arr
+
+
+def picture_grey_book(
+    png: str, x: Sequence[float] | None = None, y: Sequence[float] | None = None
+) -> DataStruct:
+    """The grey matrix of a stored picture: what ``image_import.import_image(path, channel="luminance")``
+    gives for the same pixels (same luminance expression, so the same values to the bit for an 8-bit RGB
+    PNG, the same ``X``/``Y``/``Intensity`` labels, ``px`` units and bottom-up rows), with the axes
+    calibrated by the picture's limits: pixel ``i`` sits at ``x[0] + i * (x[1] - x[0]) / width``, which
+    is ``i`` itself for the default limits. The STORED copy is converted: a reduced picture gives a
+    matrix of the reduced size (its pixel index counts original pixels through the limits)."""
+    arr = decode_picture_png(png)
+    h, w = arr.shape[:2]
+    x0, x1 = (0.0, float(w)) if x is None else (float(x[0]), float(x[1]))
+    y0, y1 = (0.0, float(h)) if y is None else (float(y[0]), float(y[1]))
+    z = np.asarray(arr.astype(float)[..., :3] @ LUMA, dtype=float)
+    return grid_map_datastruct(
+        z[::-1, :],
+        x0 + np.arange(w, dtype=float) * (x1 - x0) / w,
+        y0 + np.arange(h, dtype=float) * (y1 - y0) / h,
+        x_label="X",
+        x_unit="px",
+        y_label="Y",
+        y_unit="px",
+        metadata={
+            "parser_name": "picture_grey_book",
+            "image_conversion": (
+                "luminance 0.299 R + 0.587 G + 0.114 B (ITU-R BT.601) from colour; alpha ignored"
+            ),
+            "y_axis": "bottom-up",
+        },
+    )

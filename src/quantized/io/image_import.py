@@ -45,6 +45,7 @@ from numpy.typing import NDArray
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
 from quantized.io._array_books import MAX_BOOKS, MAX_MAP_POINTS, grid_map_datastruct
+from quantized.io.image_import_luma import LUMA
 from quantized.io.image_picture import PICTURE_MAX_PIXELS, is_grey_mode, picture_book
 
 __all__ = ["CHANNELS", "import_image", "read_image_books"]
@@ -52,7 +53,7 @@ __all__ = ["CHANNELS", "import_image", "read_image_books"]
 CHANNELS = ("luminance", "R", "G", "B", "A")
 
 # ITU-R BT.601, the weights Pillow's own convert("L") applies.
-_LUMA = np.array([0.299, 0.587, 0.114])
+_LUMA = LUMA
 _CHANNEL_INDEX = {"R": 0, "G": 1, "B": 2, "A": 3}
 # Pillow modes that are already a single intensity plane.
 _GREY_MODES = {"1", "L", "I", "F", "I;16", "I;16L", "I;16B", "I;16N"}

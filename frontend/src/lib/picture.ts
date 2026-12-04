@@ -32,8 +32,9 @@ export interface PictureBlock {
   y: [number, number];
   xLabel?: string;
   yLabel?: string;
-  /** The unit of X and Y (default "px"): in the axis titles and after the scale bar's number. */
-  unit?: string;
+  /** The unit of X and of Y (default "px"; "" is no unit): in the axis titles, and the scale bar's unit IS the X unit. */
+  xUnit?: string;
+  yUnit?: string;
   scaleBar?: MapScaleBar;
   texts?: PictureNote[];
 }
@@ -71,7 +72,8 @@ export function readPicture(metadata: Readonly<Record<string, unknown>> | undefi
     x, y,
     ...(typeof r.xLabel === "string" && r.xLabel ? { xLabel: r.xLabel.slice(0, 200) } : {}),
     ...(typeof r.yLabel === "string" && r.yLabel ? { yLabel: r.yLabel.slice(0, 200) } : {}),
-    ...(typeof r.unit === "string" && r.unit.trim() ? { unit: r.unit.trim().slice(0, 20) } : {}),
+    ...(typeof r.xUnit === "string" ? { xUnit: r.xUnit.trim().slice(0, 20) } : {}),
+    ...(typeof r.yUnit === "string" ? { yUnit: r.yUnit.trim().slice(0, 20) } : {}),
     ...scaleBarField(r.scaleBar),
     ...(texts.length ? { texts } : {}),
   };
@@ -104,13 +106,23 @@ export const toPx = (b: Pick<PictureBlock, "x" | "y">, f: Rect, x: number, y: nu
   f.y + ((b.y[1] - y) / (b.y[1] - b.y[0])) * f.h,
 ];
 
-export const pictureUnit = (b: Pick<PictureBlock, "unit">): string => b.unit ?? "px";
+export const xUnitOf = (b: Pick<PictureBlock, "xUnit">): string => b.xUnit ?? "px";
+export const yUnitOf = (b: Pick<PictureBlock, "yUnit">): string => b.yUnit ?? "px";
+
+/** Why a scale bar cannot be drawn (a bar is a length in X units and means one length only when Y has the same unit), or null.
+ *  The bar has no unit of its own: its number and unit are the X axis's, on the canvas and in the export. */
+export function scaleBarRefusal(b: Pick<PictureBlock, "xUnit" | "yUnit">): string | null {
+  const x = xUnitOf(b);
+  const y = yUnitOf(b);
+  const name = (u: string): string => (u === "" ? "no unit" : u);
+  return x === y ? null : `No scale bar: X is in ${name(x)} and Y in ${name(y)}, so one length does not measure both. Give X and Y the same unit.`;
+}
 
 /** The axis title: the user's own, else the axis name with the picture's unit ("X (nm)"). */
-export const axisTitle = (label: string | undefined, fallback: string, unit = "px"): string => label ?? `${fallback} (${unit})`;
+export const axisTitle = (label: string | undefined, name: string, unit = "px"): string => label ?? (unit === "" ? name : `${name} (${unit})`);
 
 /** The block with its user-editable parts replaced (limits, labels, scale bar, notes); the picture itself is never touched. */
-export function withPictureView(block: PictureBlock, patch: Partial<Pick<PictureBlock, "x" | "y" | "xLabel" | "yLabel" | "unit" | "scaleBar" | "texts">> & { clear?: ("scaleBar" | "texts" | "xLabel" | "yLabel" | "unit")[] }): PictureBlock {
+export function withPictureView(block: PictureBlock, patch: Partial<Pick<PictureBlock, "x" | "y" | "xLabel" | "yLabel" | "xUnit" | "yUnit" | "scaleBar" | "texts">> & { clear?: ("scaleBar" | "texts" | "xLabel" | "yLabel" | "xUnit" | "yUnit")[] }): PictureBlock {
   const { clear, ...rest } = patch;
   const next: PictureBlock = { ...block, ...rest };
   for (const k of clear ?? []) delete next[k];
