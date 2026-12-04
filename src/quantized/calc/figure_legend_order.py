@@ -33,6 +33,7 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
 __all__ = [
@@ -103,6 +104,13 @@ def top_first_order(slots: Sequence[int | None], rows: int) -> list[int]:
     return order
 
 
+def _own_swatch(handle: Any) -> bool:
+    """A text symbol (item 24) or an area with a look (wave 50): not the line matplotlib lists."""
+    return bool(getattr(handle, TEXT_SWATCH_ATTR, None)) or (
+        getattr(handle, AREA_SWATCH_ATTR, None) is not None
+    )
+
+
 def draw_legend(
     ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
 ) -> Any:
@@ -112,10 +120,10 @@ def draw_legend(
     axes' labelled artists, as a bare ``ax.legend(**kw)`` does."""
     rows = int(ov.get(LEGEND_TOP_FIRST) or 0)
     host = getattr(ax, "real", ax)
-    if any(getattr(ln, TEXT_SWATCH_ATTR, None) for ln in getattr(host, "lines", ())):  # item 24
+    if any(_own_swatch(h) for h in (getattr(host, "lines", ()) if handles is None else handles)):
         if handles is None:
             handles, _ = ax.get_legend_handles_labels()
-        handles = [text_swatch(h) for h in handles or ()]
+        handles = [area_swatch(text_swatch(h)) for h in handles or ()]
         if not handles:
             return ax.legend(**kw)
     if handles is None:

@@ -29,7 +29,7 @@ export const barPaths = (below: readonly number[], from?: number): uPlot.Series.
   px.sort((a, b) => a - b);
   let gap = Infinity;
   for (let k = 1; k < px.length; k++) if (px[k] > px[k - 1]) gap = Math.min(gap, px[k] - px[k - 1]);
-  const width = Number.isFinite(gap) ? gap * BAR_FRACTION : 12;
+  const width = Number.isFinite(gap) ? gap * ((u.series[seriesIdx] as { qzBarWidth?: number }).qzBarWidth ?? BAR_FRACTION) : 12;
   const turned = u.scales?.x?.ori === 1;
   const path = new Path2D();
   for (let i = idx0; i <= idx1; i++) {

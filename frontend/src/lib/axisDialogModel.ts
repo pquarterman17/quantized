@@ -24,7 +24,8 @@
 
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
-import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, normalizeBreaks, type AxisGrid, type TopAxis } from "./axisFormat";
+import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, normalizeBreaks, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
+import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
 import { drawableOn, inProbDomain } from "./axisScales";
@@ -36,7 +37,7 @@ export type TopKind = "none" | TopAxis["kind"];
 
 export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct";
 
-export interface AxisDraft {
+export interface AxisDraft extends LinesDraft {
   scale: AxisScaleChoice;
   from: string;
   to: string;
@@ -44,7 +45,8 @@ export interface AxisDraft {
   mode: TickMode;
   digits: string;
   minor: string;
-  ticks: "out" | "in" | "both";
+  /** The Direction field; "none" is stored in `lines.major.dir` (item 54). */
+  ticks: "out" | "in" | "both" | "none";
   divide: string;
   /** Text before / after every numeric tick label ("$", " K", "%"). */
   prefix: string;
@@ -60,7 +62,7 @@ export interface AxisDraft {
   gridLines: GridLines;
   /** `#rrggbb`, or blank for the theme's grid colour. */
   gridColor: string;
-  gridDash: NonNullable<AxisGrid["dash"]>;
+  gridDash: GridDash;
   /** X only: tick-label rotation, degrees counter-clockwise. */
   rotate: string;
   offset: string;
@@ -134,7 +136,8 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     mode: fmt.mode,
     digits: str(fmt.digits),
     minor: str(fmt.minor),
-    ticks: fmt.ticks ?? "out",
+    ticks: directionOf(fmt),
+    ...linesDraft(fmt),
     divide: str(fmt.divide),
     prefix: fmt.prefix ?? "",
     suffix: fmt.suffix ?? "",
@@ -263,6 +266,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   const off = num(d.offset);
   if (off !== null && (off < 0 || off > 72)) out.push("Offset must be from 0 to 72 pt.");
   if (d.gridColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.gridColor.trim())) out.push("Grid color must be #rrggbb, or blank for the theme color.");
+  out.push(...linesErrors(d, { crossing: d.cross.trim() !== "", offset: num(d.offset) !== null && num(d.offset) !== 0, top: d.topKind !== "none", x: axis === "x" }));
   const top = topOf(d);
   const why = top && topAxisProblem(top);
   if (why) out.push(why);
@@ -282,6 +286,7 @@ function gridOf(d: AxisDraft): AxisGrid | undefined {
     minor: d.gridLines === "minor" || d.gridLines === "both",
     ...(color ? { color } : {}),
     ...(d.gridDash !== "solid" ? { dash: d.gridDash } : {}),
+    ...gridExtrasOf(d),
   };
 }
 
@@ -325,7 +330,8 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(cleanAffix(d.prefix) ? { prefix: cleanAffix(d.prefix) } : {}),
     ...(cleanAffix(d.suffix) ? { suffix: cleanAffix(d.suffix) } : {}),
     ...(minor ? { minor } : {}),
-    ...(d.ticks !== "out" ? { ticks: d.ticks } : {}),
+    ...(d.ticks === "in" || d.ticks === "both" ? { ticks: d.ticks } : {}),
+    ...(linesOf(d, d.ticks) ? { lines: linesOf(d, d.ticks) } : {}),
     ...(size !== null ? { size } : {}),
     ...(d.scale === "ln" ? { base: "e" as const } : d.scale === "log2" ? { base: "2" as const } : {}),
     ...(prob ? { prob } : {}),
