@@ -10,6 +10,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { draw } from "./mapRender";
+import { mapMargins } from "./mapTextLayout";
+
+/** The plot rect of the 600 x 400 fallback canvas: the margins grow with the default text size (item 52). */
+const A = (() => {
+  const m = mapMargins(600);
+  return { x: m.left, y: m.top, w: 600 - m.left - m.right, h: 400 - m.top - m.bottom };
+})();
 
 const p: MapPayload = {
   xAxis: [0, 1, 2],
@@ -49,16 +56,16 @@ describe("the heatmap image", () => {
   it("centres each texel on its axis value and clips the half cells past the frame", () => {
     const calls = { drawImage: [] as number[][], clip: [] as number[][] };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => recordingContext(calls) as never);
-    // 600x400 fallback (host clientWidth is 0 in jsdom) -> plot rect {58, 14, 464, 344}.
+    // 600x400 fallback (host clientWidth is 0 in jsdom) -> plot rect A (the margins grow with the default text size).
     draw(document.createElement("canvas"), document.createElement("div"), p, "viridis", false);
     expect(calls.drawImage).toHaveLength(1);
     const [x, y, w, h] = calls.drawImage[0];
     const texelX = (i: number) => x + ((i + 0.5) * w) / 3;
     const texelY = (j: number) => y + ((j + 0.5) * h) / 2; // texel row 0 = max y, at the top
-    expect(texelX(0)).toBeCloseTo(58);
-    expect(texelX(2)).toBeCloseTo(58 + 464);
-    expect(texelY(0)).toBeCloseTo(14);
-    expect(texelY(1)).toBeCloseTo(14 + 344);
-    expect(calls.clip[0]).toEqual([58, 14, 464, 344]);
+    expect(texelX(0)).toBeCloseTo(A.x);
+    expect(texelX(2)).toBeCloseTo(A.x + A.w);
+    expect(texelY(0)).toBeCloseTo(A.y);
+    expect(texelY(1)).toBeCloseTo(A.y + A.h);
+    expect(calls.clip[0]).toEqual([A.x, A.y, A.w, A.h]);
   });
 });

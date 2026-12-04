@@ -26,9 +26,9 @@ const save = (patch: Partial<typeof PLOT_STYLE_DEFAULTS>) => plotStylePrefsSlot.
 
 describe("defaults reproduce today's output (provisional, owner to confirm)", () => {
   it("the defaults are the hardcoded values", () => {
-    expect(PLOT_STYLE_DEFAULTS).toEqual({ markerSize: 5, fontSize: 12, tickDirection: "auto", legendPos: "auto" });
+    expect(PLOT_STYLE_DEFAULTS).toEqual({ markerSize: 5, fontSize: 16, tickDirection: "auto", legendPos: "auto" }); // item 52: 12 -> 16 px
     expect(DEFAULT_MARKER_PX).toBe(5);
-    expect(PLOT_TEMPLATES[0].fontSize).toBe(12);
+    expect(PLOT_TEMPLATES[0].fontSize).toBe(16);
   });
 
   it("defaultPlotView keeps its pre-pref literals", () => {
@@ -72,13 +72,39 @@ describe("Font size", () => {
     expect(resolveTemplate("screen").fontSize).toBe(15);
     expect(resolveTemplate("aps").fontSize).toBe(9);
     plotStylePrefsSlot.reset();
-    expect(resolveTemplate("screen").fontSize).toBe(12); // Reset restores the Screen template
+    expect(resolveTemplate("screen").fontSize).toBe(16); // Reset restores the Screen template
     save({ fontSize: 15 });
-    expect(screenFontPt("screen")).toBeCloseTo(12.5); // 15 px x 10/12 (the 12 px / 10 pt default pairing)
+    expect(screenFontPt("screen")).toBeCloseTo(9.375); // 15 px x 10/16 (the 16 px / 10 pt default pairing)
     expect(screenFontPt("aps")).toBeUndefined();
     const v = { ...defaultPlotView(), plotTemplate: "screen" };
-    expect(viewOverrides(v, [])?.font_size).toBeCloseTo(12.5);
+    expect(viewOverrides(v, [])?.font_size).toBeCloseTo(9.375);
     expect(viewOverrides({ ...v, plotTemplate: "aps" }, [])).not.toHaveProperty("font_size");
+  });
+});
+
+describe("the owner's stored fontSize: 12 (item 52)", () => {
+  // Every plot preference saved the whole object, so touching any one of them stored fontSize 12 without a choice.
+  it("a stored 12 that was never marked follows the new default; any other value was chosen and is kept", () => {
+    writePrefSlot("qz.plotStylePrefs", { markerSize: 8, fontSize: 12, tickDirection: "in", legendPos: "auto" });
+    expect(plotStylePrefsSlot.load().fontSize).toBe(16);
+    expect(PLOT_TEMPLATES[0].fontSize).toBe(16);
+    expect(plotStylePrefsSlot.load().markerSize).toBe(8); // its neighbours are untouched
+    writePrefSlot("qz.plotStylePrefs", { markerSize: 8, fontSize: 14, tickDirection: "in", legendPos: "auto" });
+    expect(plotStylePrefsSlot.load().fontSize).toBe(14);
+  });
+
+  it("a 12 the user sets after the change carries the mark and is kept", () => {
+    writePrefSlot("qz.plotStylePrefs", { markerSize: 5, fontSize: 12, fontSet: true, tickDirection: "auto", legendPos: "auto" });
+    expect(plotStylePrefsSlot.load()).toMatchObject({ fontSize: 12, fontSet: true });
+    expect(PLOT_TEMPLATES[0].fontSize).toBe(12);
+    expect(screenFontPt("screen")).toBeCloseTo(7.5); // 12 px x 10/16
+  });
+
+  it("saving another preference keeps the followed default and does not mark it chosen", () => {
+    writePrefSlot("qz.plotStylePrefs", { markerSize: 8, fontSize: 12, tickDirection: "auto", legendPos: "auto" });
+    const style = plotStylePrefsSlot.load();
+    plotStylePrefsSlot.save({ ...style, legendPos: "sw" });
+    expect(plotStylePrefsSlot.load()).toEqual({ markerSize: 8, fontSize: 16, tickDirection: "auto", legendPos: "sw" });
   });
 });
 

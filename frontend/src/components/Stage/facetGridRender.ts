@@ -87,14 +87,17 @@ export function facetPanelStyles(
   return panel.channels.map((ch) => styles[ch]);
 }
 
-/** The px a panel's title band grows past the template's own for `font` (see `titleBandPx`). */
-const titleGrowth = (font: FacetCellOpts["titleFont"]): number => titleBandPx(font) - titleBandPx(undefined);
+/** The px a panel's title takes ABOVE its plot: uPlot's `height` is the canvas only, its title div (`titleBandPx`: the
+ *  stylesheet's line, or a bigger one for `font`) comes on top, so the plot gives that much of the cell up. A grid whose
+ *  panels carry no title gives up nothing. Without it a 3 x 3 grid ran 24 px per row past the stage and cut the last
+ *  row's x axis (item 52 looked at it). */
+const titleRoom = (font: FacetCellOpts["titleFont"], titled: boolean): number => (titled ? titleBandPx(font) : 0);
 
 /** Build one uPlot per facet panel into `host` (which the caller has already
  *  emptied) and return them in panel order. */
 export function renderFacetGrid(host: HTMLDivElement, args: FacetGridArgs): uPlot[] {
   const { cellW, cellH } = cellSize(args.box.w, args.box.h, args.grid, args.gap);
-  const plotH = Math.max(1, cellH - titleGrowth(args.cell.titleFont)); // a big title font takes its room from the plot
+  const plotH = Math.max(1, cellH - titleRoom(args.cell.titleFont, args.panels.some((p) => !!p.label)));
   const shared = new Map<number, number>();
   const plots = args.panels.map((p, i) => {
     const div = document.createElement("div");
@@ -140,6 +143,6 @@ export function resizeFacetGrid(
   const w = host.clientWidth || fallback.w;
   const h = host.clientHeight || fallback.h;
   const { cellW, cellH } = cellSize(w, h, grid, gap);
-  const plotH = Math.max(1, cellH - titleGrowth(titleFont));
+  const plotH = Math.max(1, cellH - titleRoom(titleFont, plots.some((u) => !!u.root?.querySelector(".u-title"))));
   resizeAligned(plots, () => plots.forEach((u) => u.setSize({ width: cellW, height: plotH })));
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
+import { mapMargins } from "./mapTextLayout";
 import { buildHeatmapImage, dataToPx, draw, fmt, hitTest, minPositive, peakMarkerXY, plotRect } from "./mapRender";
 
 describe("fmt", () => {
@@ -26,6 +27,13 @@ describe("minPositive", () => {
     expect(minPositive([[0, -2], [null, NaN]])).toBeNull();
   });
 });
+
+/** The plot rect a w x h canvas gets: the margins grow with the default text size (item 52), so no test spells them. */
+const avail = (w: number, h: number) => {
+  const m = mapMargins(w);
+  return { x: m.left, y: m.top, w: w - m.left - m.right, h: h - m.top - m.bottom };
+};
+const A = avail(600, 400);
 
 const P: MapPayload = {
   xAxis: [0, 1, 2],
@@ -71,16 +79,16 @@ describe("peakMarkerXY", () => {
 });
 
 describe("hitTest", () => {
-  // For 600×400: plot rect = {x:58, y:14, w:464, h:344}.
+  // For 600×400: plot rect = A (see `avail`).
   it("maps the plot-area centre to the centre cell", () => {
-    const r = hitTest(P, 600, 400, 58 + 232, 14 + 172);
+    const r = hitTest(P, 600, 400, A.x + A.w / 2, A.y + A.h / 2);
     expect(r).not.toBeNull();
     expect(r!.x).toBeCloseTo(1, 6);
     expect(r!.y).toBeCloseTo(1, 6);
     expect(r!.z).toBe(5);
   });
   it("flips y: the top-left corner is (xmin, ymax) -> grid row ny-1", () => {
-    const r = hitTest(P, 600, 400, 58, 14);
+    const r = hitTest(P, 600, 400, A.x, A.y);
     expect(r!.x).toBeCloseTo(0, 6);
     expect(r!.y).toBeCloseTo(2, 6);
     expect(r!.z).toBe(7); // zGrid[2][0]
@@ -93,31 +101,31 @@ describe("hitTest", () => {
 // ── dataToPx: the exact inverse of hitTest (RSM_CUTS_PLAN item 4) ──────────
 describe("dataToPx", () => {
   it("round-trips with hitTest within half a cell, over a grid of probe points", () => {
-    // Cell size in px: rect is 464x344 over a 3x3 axis (2 cells each way)
+    // Cell size in px: the rect A over a 3x3 axis (2 cells each way)
     // -> half a cell is ~116px in x, ~86px in y. Probe a handful of
     // interior points, not just the centre, so the inverse is checked
     // across the whole plot area.
     const probes: [number, number][] = [
-      [58 + 232, 14 + 172], // centre
-      [58 + 50, 14 + 40], // near top-left
-      [58 + 400, 14 + 300], // near bottom-right
-      [58 + 10, 14 + 172], // near left edge
+      [A.x + A.w / 2, A.y + A.h / 2], // centre
+      [A.x + 50, A.y + 40], // near top-left
+      [A.x + A.w - 30, A.y + A.h - 40], // near bottom-right
+      [A.x + 10, A.y + A.h / 2], // near left edge
     ];
     for (const [px, py] of probes) {
       const hit = hitTest(P, 600, 400, px, py);
       expect(hit).not.toBeNull();
       const back = dataToPx(P, 600, 400, hit!.x, hit!.y);
       expect(back).not.toBeNull();
-      expect(Math.abs(back![0] - px)).toBeLessThan(464 / (P.xAxis.length - 1) / 2 + 1e-6);
-      expect(Math.abs(back![1] - py)).toBeLessThan(344 / (P.yAxis.length - 1) / 2 + 1e-6);
+      expect(Math.abs(back![0] - px)).toBeLessThan(A.w / (P.xAxis.length - 1) / 2 + 1e-6);
+      expect(Math.abs(back![1] - py)).toBeLessThan(A.h / (P.yAxis.length - 1) / 2 + 1e-6);
     }
   });
   it("is the algebraic inverse of hitTest's linear mapping, including the y-flip", () => {
     // hitTest maps the top-left plot corner (px) to (xmin, ymax) in data —
     // dataToPx must map (xmin, ymax) back to that exact px corner.
-    expect(dataToPx(P, 600, 400, 0, 2)).toEqual([58, 14]);
+    expect(dataToPx(P, 600, 400, 0, 2)).toEqual([A.x, A.y]);
     // ...and the bottom-right corner to (xmax, ymin).
-    expect(dataToPx(P, 600, 400, 2, 0)).toEqual([58 + 464, 14 + 344]);
+    expect(dataToPx(P, 600, 400, 2, 0)).toEqual([A.x + A.w, A.y + A.h]);
   });
   it("returns null outside the map's own axis range", () => {
     expect(dataToPx(P, 600, 400, -1, 1)).toBeNull();
@@ -222,14 +230,17 @@ const QP: MapPayload = {
 
 describe("plotRect", () => {
   it("keeps stretch-to-fill for angular axes (2Theta/Omega, both 'deg') — byte-identical to the pre-item-17 rect", () => {
-    expect(plotRect(gradientPayload(24, 20), 600, 400)).toEqual({ x: 58, y: 14, w: 464, h: 344 });
-    expect(plotRect(gradientPayload(24, 20), 800, 500)).toEqual({ x: 58, y: 14, w: 664, h: 444 });
+    expect(plotRect(gradientPayload(24, 20), 600, 400)).toEqual(A);
+    expect(plotRect(gradientPayload(24, 20), 800, 500)).toEqual(avail(800, 500));
   });
 
   it("locks Q-space axes (Qx/Qz, both Ang^-1) to their own aspect, letterboxed and centred", () => {
-    // avail = {58,14,464,344}; data aspect = 1/4 = 0.25 < avail aspect (~1.35)
-    // -> height-limited: h stays 344, w shrinks to 344*0.25 = 86, x recentres.
-    expect(plotRect(QP, 600, 400)).toEqual({ x: 247, y: 14, w: 86, h: 344 });
+    // data aspect = 1/4 = 0.25 < the avail rect's aspect (~1.3) -> height-limited: h stays A.h, w shrinks to A.h * 0.25, x recentres.
+    const r = plotRect(QP, 600, 400);
+    expect(r.h).toBeCloseTo(A.h, 9);
+    expect(r.w).toBeCloseTo(A.h * 0.25, 9);
+    expect(r.x).toBeCloseTo(A.x + (A.w - A.h * 0.25) / 2, 9);
+    expect(r.y).toBe(A.y);
   });
 });
 
@@ -238,40 +249,45 @@ describe("plotRect", () => {
 // so a Q-space letterboxed rect must round-trip exactly like the stretched one
 // does above). Mirrors the `describe("dataToPx", ...)` block's own coverage.
 describe("dataToPx / hitTest under a locked (letterboxed) rect", () => {
-  // rect = {x:247, y:14, w:86, h:344} (2x5 axis -> 1x4 cells).
+  // rect = L (2x5 axis -> 1x4 cells).
+  const L = { x: A.x + (A.w - A.h * 0.25) / 2, y: A.y, w: A.h * 0.25, h: A.h };
   it("hitTest -> dataToPx round-trips within half a cell, over interior probes", () => {
     const probes: [number, number][] = [
-      [247 + 43, 14 + 172], // centre
-      [247 + 10, 14 + 20], // near top-left
-      [247 + 70, 14 + 300], // near bottom-right
+      [L.x + L.w / 2, L.y + L.h / 2], // centre
+      [L.x + 10, L.y + 20], // near top-left
+      [L.x + L.w - 14, L.y + L.h - 40], // near bottom-right
     ];
     for (const [px, py] of probes) {
       const hit = hitTest(QP, 600, 400, px, py);
       expect(hit).not.toBeNull();
       const back = dataToPx(QP, 600, 400, hit!.x, hit!.y);
       expect(back).not.toBeNull();
-      expect(Math.abs(back![0] - px)).toBeLessThan(86 / (QP.xAxis.length - 1) / 2 + 1e-6);
-      expect(Math.abs(back![1] - py)).toBeLessThan(344 / (QP.yAxis.length - 1) / 2 + 1e-6);
+      expect(Math.abs(back![0] - px)).toBeLessThan(L.w / (QP.xAxis.length - 1) / 2 + 1e-6);
+      expect(Math.abs(back![1] - py)).toBeLessThan(L.h / (QP.yAxis.length - 1) / 2 + 1e-6);
     }
   });
 
   it("dataToPx is the algebraic inverse at the letterboxed rect's own corners", () => {
-    expect(dataToPx(QP, 600, 400, 0, 4)).toEqual([247, 14]); // (xmin, ymax) -> top-left
-    expect(dataToPx(QP, 600, 400, 1, 0)).toEqual([247 + 86, 14 + 344]); // (xmax, ymin) -> bottom-right
+    const tl = dataToPx(QP, 600, 400, 0, 4)!; // (xmin, ymax) -> top-left
+    const br = dataToPx(QP, 600, 400, 1, 0)!; // (xmax, ymin) -> bottom-right
+    expect(tl[0]).toBeCloseTo(L.x, 9);
+    expect(tl[1]).toBeCloseTo(L.y, 9);
+    expect(br[0]).toBeCloseTo(L.x + L.w, 9);
+    expect(br[1]).toBeCloseTo(L.y + L.h, 9);
   });
 
   it("hitTest is null just outside the letterboxed rect, though still inside the wider pane", () => {
-    expect(hitTest(QP, 600, 400, 247 - 5, 14 + 172)).toBeNull(); // left of the bar, inside avail
-    expect(hitTest(QP, 600, 400, 247 + 43, 14 + 172)).not.toBeNull(); // inside the bar
+    expect(hitTest(QP, 600, 400, L.x - 5, L.y + L.h / 2)).toBeNull(); // left of the bar, inside avail
+    expect(hitTest(QP, 600, 400, L.x + L.w / 2, L.y + L.h / 2)).not.toBeNull(); // inside the bar
   });
 });
 
 (CANVAS_OK ? describe : describe.skip)("draw (real raster)", () => {
-  // 600×400 fallback (host clientWidth is 0 in jsdom) → plot rect {58,14,464,344}.
+  // 600×400 fallback (host clientWidth is 0 in jsdom) → plot rect A.
   const readInterior = (canvas: HTMLCanvasElement): Uint8ClampedArray => {
     const ctx = canvas.getContext("2d")!;
     // strictly inside the plot rect, away from axes/border/colorbar
-    return ctx.getImageData(68, 24, 444, 324).data;
+    return ctx.getImageData(A.x + 10, A.y + 10, A.w - 20, A.h - 20).data;
   };
 
   it("paints the heatmap interior from grid data (a filled grid vs an all-null grid)", () => {
