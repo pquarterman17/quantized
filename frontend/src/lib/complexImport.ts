@@ -37,7 +37,7 @@ export function complexFromOrigin(ds: Dataset): ComplexImport | null {
   let droppedImaginary = 0;
   for (const [short, cells] of Object.entries(raw as Record<string, unknown>)) {
     const col = names.indexOf(short);
-    if (col < 0 || col >= labels.length || !Array.isArray(cells) || props?.[col]?.type) {
+    if (col < 0 || col >= labels.length || !Array.isArray(cells) || (props?.[col]?.type !== undefined && props[col].type !== "complex")) {
       left[short] = cells; // no channel for it (or the column has a type already): stays as the importer made it
       continue;
     }

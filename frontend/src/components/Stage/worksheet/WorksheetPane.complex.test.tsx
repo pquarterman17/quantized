@@ -128,17 +128,3 @@ describe("the grid", () => {
     expect(st().yKeys).toEqual([ds().data.labels.indexOf("|Re|")]);
   });
 });
-
-describe("an Origin book with a complex column", () => {
-  it("becomes a complex column when its worksheet opens, with a status line, and no undo step", async () => {
-    useApp.setState({
-      datasets: [{ id: "w", name: "book.opj", data: { time: [1, 2], values: [[1.5], [-1.5]], labels: ["J"], units: [""], metadata: { origin_column_names: ["J"], origin_complex_imaginary: { J: [0.5, 3.5] } } } }],
-    });
-    render(<WorksheetPane datasetId="w" />);
-    await waitFor(() => expect(ds().data.labels).toEqual(["Re(J)"]));
-    expect(ds().columnProps?.[0]?.type).toBe("complex");
-    expect(imagColumn(ds().data, 0)).toEqual([0.5, 3.5]);
-    expect(st().status).toMatch(/1 complex column of "book.opj" is now complex/);
-    expect(st().history).toHaveLength(0);
-  });
-});

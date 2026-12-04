@@ -191,3 +191,15 @@ export function withEditComplex(data: DataStruct, edits: readonly { row: number;
   }
   return withComplexCells(data, out);
 }
+
+/** `d` with `type: "complex"` on every channel that has an imaginary sidecar (a re-import that changed the shape resets the column
+ *  props but not the data); the same object when each already has it. */
+export function withComplexTypes<T extends { data: Pick<DataStruct, "metadata" | "labels">; columnProps?: Dataset["columnProps"] }>(d: T): T {
+  const side = d.data.metadata?.[IMAG_KEY] as Record<string, unknown> | undefined;
+  if (!side) return d;
+  const missing = Object.keys(side).map(Number).filter((c) => c >= 0 && c < d.data.labels.length && d.columnProps?.[c]?.type !== "complex");
+  if (missing.length === 0) return d;
+  const props = { ...d.columnProps };
+  for (const c of missing) props[c] = { ...props[c], type: "complex" };
+  return { ...d, columnProps: props };
+}

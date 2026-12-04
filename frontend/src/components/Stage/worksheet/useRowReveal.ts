@@ -15,7 +15,6 @@ import { useApp } from "../../../store/useApp";
 import { useWorksheetReveal } from "../../../store/worksheetReveal";
 import type { GridReveal } from "./GridViewport";
 import { textColumnRowCount } from "./textColumns";
-import { useOriginComplex } from "./useOriginComplex";
 import type { WorksheetView } from "./useWorksheetView";
 
 export function useRowReveal(
@@ -23,7 +22,6 @@ export function useRowReveal(
   view: Pick<WorksheetView, "order" | "textCols" | "setRowSelection" | "setColSelection">,
   windowId?: string,
 ): { target: GridReveal | null; notice: string | null } {
-  useOriginComplex(ds); // not a reveal: the one per-sheet effect the worksheet pane has room for (an Origin book's complex columns become complex columns)
   const req = useWorksheetReveal((s) => s.rowReveal);
   const setStatus = useApp((s) => s.setStatus);
   const [target, setTarget] = useState<GridReveal | null>(null);
