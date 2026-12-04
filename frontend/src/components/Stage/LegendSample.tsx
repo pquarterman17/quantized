@@ -87,6 +87,8 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
   useEffect(() => { if (style?.bars && !marks()) void loadMarks(); }, [style?.bars]);
   const bar = marks()?.barSwatch(style, color, lenEm); // wave 50: a bar / an area with a look: box, border, pattern
   if (bar) return bar;
+  const coloured = style?.colorBy != null && marks()?.colorSwatch(style, lenEm); // wave 53: a coloured curve with a chosen size or shape
+  if (coloured) return coloured;
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
   const showLine = width > 0;
   const { show: showMarker, shape, size } = markerDecision(style, defaultTrace);

@@ -9341,6 +9341,59 @@ export interface components {
             /** Y Min */
             y_min: number;
         };
+        /**
+         * BoxLayoutFields
+         * @description ``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the
+         *     axis runs 0.5 .. 0.5 + span (absent: the number of slots).
+         */
+        BoxLayoutFields: {
+            /**
+             * Looks
+             * @default []
+             */
+            looks?: (components["schemas"]["BoxLookFields"] | null)[];
+            /** Span */
+            span?: number | null;
+        };
+        /** BoxLookFields */
+        BoxLookFields: {
+            /** Cap */
+            cap: number;
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Median */
+            median: string;
+            median_mark?: components["schemas"]["MarkFields"] | null;
+            /** Median Width */
+            median_width: number;
+            outliers?: components["schemas"]["MarkFields"] | null;
+            /**
+             * Percentiles
+             * @default []
+             */
+            percentiles?: components["schemas"]["PercentileMark"][];
+            points?: components["schemas"]["PointsFields"] | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "box" | "ibeam" | "diamond" | "notched";
+            /** Whisker */
+            whisker: string;
+            /** Whisker Dash */
+            whisker_dash?: number[] | null;
+            /** Whisker Width */
+            whisker_width: number;
+            /** Width */
+            width: number;
+        };
         /** BoxRequest */
         BoxRequest: {
             /** Groups */
@@ -14715,6 +14768,23 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /**
+         * MarkFields
+         * @description One symbol: shape, size in points, fill (``None``: open) and edge colour.
+         */
+        MarkFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+        };
         /** MeanFreePathRequest */
         MeanFreePathRequest: {
             /**
@@ -16047,6 +16117,22 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** PercentileMark */
+        PercentileMark: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** P */
+            p: number | ("min" | "max");
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+        };
         /** PictureFigureRequest */
         PictureFigureRequest: {
             /** Dpi */
@@ -16472,6 +16558,32 @@ export interface components {
             x: number[][];
             /** Y */
             y: number[][];
+        };
+        /**
+         * PointsFields
+         * @description The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.
+         */
+        PointsFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** Jitter */
+            jitter: number;
+            /** Opacity */
+            opacity: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "over" | "left" | "right";
         };
         /**
          * PoissonRateRequest
@@ -19205,6 +19317,7 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            box_layout?: components["schemas"]["BoxLayoutFields"] | null;
             box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Caveat */
             caveat?: string | null;

@@ -15,7 +15,7 @@ export type FigureDialog =
   /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
   | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
   | { kind: "plotType" }
-  | { kind: "plotDetails"; channel: number }
+  | { kind: "plotDetails"; channel: number; scope?: { panel: string } } // `scope`: the curve of one panel of an imported page (lib/panelKey.ts)
   /** Gap audit 3 N1: the focused graph's curves — add, remove, reorder, re-bind. */
   | { kind: "layerContents" }
   /** Plan item 43: the role grid (X / Y / error / label per column) and the plot list. */
@@ -26,7 +26,7 @@ export type FigureDialog =
   | { kind: "colorGradient" }
   | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
-  | { kind: "legend"; id?: string } // `id`: a legend after the first (`PlotView.moreLegends`)
+  | { kind: "legend"; id?: string; scope?: { panel: string } } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
@@ -49,6 +49,7 @@ export type FigureDialog =
   | { kind: "regionShade"; id: string }
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
+  | { kind: "statBox"; label: string }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));

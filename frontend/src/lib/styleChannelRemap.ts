@@ -101,3 +101,32 @@ export function remapExportStyle(style: ExportSeriesStyle | null, remap: Remap):
   }
   return out;
 }
+
+type CurveViews = Record<string, { seriesStyles?: Record<number, unknown>; seriesLabels?: Record<number, unknown> }>;
+const rekey = <T>(rec: Record<number, T> | undefined, remap: Remap): Record<number, T> | undefined => {
+  if (!rec) return rec;
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const c = remap(Number(k));
+    if (c !== null) out[c] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+
+/** The per-panel views of an imported page (`PlotView.panelViews`): a curve's override of a panel drawn from sheet `datasetId` follows its
+ *  column through a removal, insert or move, and the override of a removed column goes. The same object when nothing moves. */
+export function remapPanelViews<V extends CurveViews>(views: V | undefined, datasetId: string, remap: Remap): V | undefined {
+  if (!views) return views;
+  let out: CurveViews | undefined;
+  for (const [key, v] of Object.entries(views)) {
+    if (!key.endsWith(`@${datasetId}`) || (!v.seriesStyles && !v.seriesLabels)) continue;
+    const styles = rekey(v.seriesStyles, remap);
+    const labels = rekey(v.seriesLabels, remap);
+    if (JSON.stringify([styles, labels]) === JSON.stringify([v.seriesStyles, v.seriesLabels])) continue;
+    const { seriesStyles: _s, seriesLabels: _l, ...rest } = v;
+    void _s; void _l;
+    out ??= { ...views };
+    out[key] = { ...rest, ...(styles ? { seriesStyles: styles } : {}), ...(labels ? { seriesLabels: labels } : {}) };
+  }
+  return (out as V | undefined) ?? views;
+}

@@ -2,6 +2,7 @@
 // (`routes/export_statplots`), split out of `figures.ts` (its 500-line module
 // ceiling). `figures.ts` re-exports everything here, so no importer changed.
 
+import type { BoxLookWire } from "../boxLook";
 import type { BoxRule } from "../boxRule";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
@@ -99,6 +100,8 @@ export interface StatplotFigureSpec {
   /** An Origin box page's colour legend (entry k names colour k) and significance stars (`calc.figure_stat_page_marks`), flat panel only. */
   /** The x of every box (1-based slot units) on an Origin page with proven box positions (`lib/statGroupPositions`); absent = x = 1..N. */
   x_positions?: number[] | null;
+  /** Plan item 53: the boxes' looks (one wire object per plotted box, null = none) and the axis span (`lib/boxLook`, `Stage/statExportDomain`). */
+  box_layout?: { looks: (BoxLookWire | null)[]; span?: number } | null;
   color_legend?: string[] | null;
   /** Where the colour legend stands (`legendPlace`): Origin's own place ("at", with `legend_at`), a corner that covers nothing, or outside the
    *  plot above the `n=` captions ("outside", in `legend_rows` rows): one rule for screen and figure. */
