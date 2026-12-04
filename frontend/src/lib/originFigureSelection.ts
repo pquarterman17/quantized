@@ -19,11 +19,12 @@ import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
 export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
-import type { StatPicks } from "./plotviewSanitize";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
+import { boxMarksSeed, violinInnerSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
 import { withTextXGroup } from "./originStatGroup";
@@ -162,7 +163,7 @@ export function figureSelectionState(
 export function figureStatState(
   figure: OriginFigure,
   ds: Dataset | undefined,
-): { statMode?: true; statPicks?: StatPicks } {
+): { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } {
   const curves = figure.curves ?? [];
   const mode = curves[0]?.plotType;
   if (!ds || curves.length === 0 || curves.some((c) => c.plotType !== mode)) return {};
@@ -186,11 +187,12 @@ export function figureStatState(
   const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
+  const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
+  const marks = stat === "box" ? boxMarksSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
   // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
   const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};
-  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) } };
+  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
