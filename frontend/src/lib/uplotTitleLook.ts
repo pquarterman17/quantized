@@ -3,11 +3,11 @@
 
 import type uPlot from "uplot";
 
-import { setTextFont } from "../store/textFonts";
 import { cssFamily } from "./annotationFont";
 import type { RichNode } from "./richtext";
 import { flatText, spanAst } from "./richSpans";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich, measureRichBox, type RichFont } from "./richtextCanvas";
+import { onLoadFailure, runLazy } from "./runLazy";
 import { defaultRot, lookOf, turnedBox } from "./titleLook";
 import type { AxisKey, AxisLabelStyle, AxisLabelStyles } from "./types";
 
@@ -112,7 +112,11 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
       document.removeEventListener("mouseup", onUp);
       if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < DRAG_MIN) return;
       const [dx, dy] = at(ev);
-      setTextFont("title", { look: { ...base, dx: Math.round(dx), dy: Math.round(dy) } });
+      // Loaded at the drop: this module loads at app start, and a static link would pull the whole store into every plot's title drawing.
+      void runLazy("Loading title drag…", () => import("../store/textFonts")).then(
+        (m) => m.setTextFont("title", { look: { ...base, dx: Math.round(dx), dy: Math.round(dy) } }),
+        onLoadFailure,
+      );
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);

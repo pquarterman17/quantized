@@ -392,6 +392,9 @@ class TickFormatSpec(BaseModel):
     # Y-axis breaks (``calc.axis_breaks``): elided ``[lo, hi]`` stretches of a
     # linear Y / Y2 axis. Validated there; an invalid entry is dropped.
     breaks: list[tuple[float, float]] | None = Field(default=None, max_length=4)
+    # How each break is drawn (``calc.axis_break_look``): validated where it is read, so an
+    # invalid value is dropped, never a 422.
+    breakLook: dict[str, Any] | None = None
     # Gap-audit-2 #5: the axis-look fields (``calc.axis_style``).
     reverse: bool | None = None
     anchor: float | None = Field(default=None, allow_inf_nan=False)  # item 24

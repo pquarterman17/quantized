@@ -86,6 +86,8 @@ export interface CreateAnnotationFromDialogOptions {
   /** Font size patch for the new annotation (text boxes default to the
    *  axis-title size rather than the small tick-label size). */
   size?: number;
+  /** The new note's `look` (a statistics plot's slot pin, `lib/statNotePin.ts`). */
+  look?: Annotation["look"];
   /** Flip the active plot tool to "pointer" once the annotation is created,
    *  so it is immediately selected + directly manipulable (MAIN #27).
    *  Applied ONLY on a successful, non-blank create — never on cancel, and
@@ -107,7 +109,7 @@ export interface CreateAnnotationFromDialogOptions {
  *  a blank "Done" creates nothing, same as Cancel: no annotation, no undo
  *  entry, no tool flip). */
 export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptions): Promise<string | null> {
-  const { x, y, title, initial = "", frame, size, flipToPointer } = opts;
+  const { x, y, title, initial = "", frame, size, look, flipToPointer } = opts;
   return askAnnotationText(title, initial).then(async (v) => {
     const text = v?.trim() ?? "";
     if (!text) return null;
@@ -116,7 +118,7 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
     // created elsewhere, keep it). One batch so create + patch is ONE undo step.
     const id = await s.withHistoryBatch("add annotation", async (token) => {
       const made = s.addAnnotation(x, y, text, token);
-      s.updateAnnotation(made, { dot: false, ...(frame ? { frame } : {}), ...(size ? { size } : {}) }, token);
+      s.updateAnnotation(made, { dot: false, ...(frame ? { frame } : {}), ...(size ? { size } : {}), ...(look ? { look } : {}) }, token);
       return made;
     });
     s.setSelectedAnnotationId(id);

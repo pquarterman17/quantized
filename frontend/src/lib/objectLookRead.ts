@@ -10,7 +10,7 @@ export const DASH_KINDS = ["dashed", "dotted", "dashdot", "dashdotdot", "shortda
 
 export type DashKind = (typeof DASH_KINDS)[number];
 
-type Rule = "hex" | "str" | "true" | readonly [number, number] | readonly string[];
+type Rule = "hex" | "str" | "long" | "true" | readonly [number, number] | readonly string[];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 function readLook<T>(raw: unknown, spec: Record<string, Rule>): T | undefined {
@@ -22,7 +22,7 @@ function readLook<T>(raw: unknown, spec: Record<string, Rule>): T | undefined {
     const r = spec[k]!;
     const ok =
       r === "hex" ? typeof v === "string" && HEX.test(v)
-      : r === "str" ? typeof v === "string" && v.length > 0 && v.length <= 120
+      : r === "str" || r === "long" ? typeof v === "string" && v.length > 0 && v.length <= (r === "long" ? 600 : 120)
       : r === "true" ? v === true
       : typeof r[0] === "string" ? (r as readonly string[]).includes(v as string)
       : typeof v === "number" && Number.isFinite(v) && v >= (r as readonly [number, number])[0] && v <= (r as readonly [number, number])[1];
@@ -31,8 +31,8 @@ function readLook<T>(raw: unknown, spec: Record<string, Rule>): T | undefined {
   return Object.keys(out).length ? (out as T) : undefined;
 }
 
-const NOTE: Record<string, Rule> = { pt: [0.01, 1000], fw: [0.01, 1e6], color: "hex", family: "str", b: "true", i: "true", rot: [-3600, 3600], bw: [0, 50] };
-const SHAPE: Record<string, Rule> = { hd: ["s", "e", "se"], hl: [0.1, 100], hw: [0.1, 100], ho: "true", hk: ["bar", "sq", "ci", "di"], ds: DASH_KINDS };
+const NOTE: Record<string, Rule> = { pt: [0.01, 1000], fw: [0.01, 1e6], color: "hex", family: "str", b: "true", i: "true", rot: [-3600, 3600], bw: [0, 50], rich: "long", pin: "str" };
+const SHAPE: Record<string, Rule> = { hd: ["s", "e", "se"], hl: [0.1, 100], hw: [0.1, 100], ho: "true", hk: ["bar", "sq", "ci", "di"], ds: DASH_KINDS, pin: "str" };
 const REF: Record<string, Rule> = { c: "hex", w: [0.1, 50], ds: ["solid", ...DASH_KINDS], o: [0, 1], lp: ["s", "m", "e"], la: ["a", "b"], sv: "true" };
 
 export const readNoteLook = (raw: unknown): Annotation["look"] => {

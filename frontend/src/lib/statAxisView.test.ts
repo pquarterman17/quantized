@@ -85,12 +85,12 @@ describe("statAxisFields", () => {
     expect(statAxisWhy("box", "x", "rotate")).toMatch(/Marks card/);
     expect(statAxisWhy("box", "x", "size")).toMatch(/set it on the Y axis/);
     expect(statAxisWhy("histogram", "y", "titleSize")).toMatch(/set it on the X axis/);
-    expect(statAxisWhy("box", "y", "breakFrom")).toMatch(/Y break is drawn on/);
-    expect(statAxisWhy("sideviolin", "y", "breakFrom")).toBeNull();
+    expect(statAxisWhy("box", "y", "breakRows")).toMatch(/Y break is drawn on/);
+    expect(statAxisWhy("sideviolin", "y", "breakRows")).toBeNull();
     expect(statAxisWhy("box", "y2", "title")).toMatch(/no right-hand axis/);
   });
   it("every plot type has a verdict for every popup field (none is silently ignored)", () => {
-    const keys = ["title", "scale", "from", "to", "reverse", "equal", "breakFrom", "breakTo", "increment", "anchor", "minor", "ticks", "tickAt", "tickLabels", "mode", "digits", "divide", "prefix", "suffix", "size", "rotate", "titleSize", "offset", "cross", "gridLines", "gridColor", "gridDash", "topKind"];
+    const keys = ["title", "scale", "from", "to", "reverse", "equal", "breakRows", "breakOne", "increment", "anchor", "minor", "ticks", "tickAt", "tickLabels", "mode", "digits", "divide", "prefix", "suffix", "size", "rotate", "titleSize", "offset", "cross", "gridLines", "gridColor", "gridDash", "topKind"];
     for (const m of MODES) for (const axis of ["x", "y"] as const) for (const k of keys) expect(["string", "object"]).toContain(typeof statAxisWhy(m, axis, k));
   });
 });

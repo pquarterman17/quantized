@@ -33,7 +33,7 @@ describe("open (hollow) symbols", () => {
 
   it("a solid marker fills the circle with the series colour; unset keeps today's look", () => {
     expect(seriesPoints({ marker: true, markerFill: "solid" }, "Line", "#f00").fill).toBe("#f00");
-    expect(seriesPoints({ marker: true }, "Line", "#f00").fill).toBeUndefined();
+    expect(seriesPoints({ marker: true }, "Line", "#f00").fill).toBe("#f00"); // an unset circle is filled, as the export draws it
     expect(seriesPoints({ marker: true, markerShape: "square" }, "Line", "#f00").fill).toBe("#f00");
   });
 

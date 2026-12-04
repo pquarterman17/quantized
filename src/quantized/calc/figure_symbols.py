@@ -25,6 +25,8 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_symbol_kinds import apply_symbol_kind
+from quantized.calc.figure_symbol_look import apply_symbol_look
 from quantized.calc.figure_text_symbols import apply_text_symbols
 from quantized.heavy_import import heavy_imports
 
@@ -46,6 +48,14 @@ def _every(v: Any) -> int | None:
     if isinstance(v, bool) or not isinstance(v, int) or not 1 < v <= 100000:  # as the canvas
         return None
     return v
+
+
+def _edge_width(v: Any) -> float | None:
+    """The symbol edge width in points (``validEdgeWidth``): a number 0..20."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    f = float(v)
+    return f if np.isfinite(f) and 0.0 <= f <= 20.0 else None
 
 
 def _colour(v: Any) -> str | None:
@@ -77,10 +87,16 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
         apply_text_symbols(line, spec)
     if line.get_marker() in (None, "", " ", "None", "none"):
         return
+    apply_symbol_kind(line, spec)  # item 55: one of Origin's other shapes
     edge = _colour(spec.get("marker_edge"))
     face = _colour(spec.get("marker_face"))
     alpha = _alpha(spec.get("marker_alpha"))
     every = _every(spec.get("marker_every"))
+    width = _edge_width(spec.get("marker_edge_width"))
+    if (
+        width is not None
+    ):  # item 55: Origin's Symbol > Edge Thickness, in points; unset keeps matplotlib's 1 pt
+        line.set_markeredgewidth(width)
     if edge or face or alpha is not None:
         with heavy_imports("matplotlib.colors"):
             from matplotlib.colors import to_rgba
@@ -99,3 +115,4 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
             line.set_markerfacecolor(rgba(face, 1.0 if alpha is None else alpha))
     if every is not None:
         line.set_markevery(_skip_indices(line, every))
+    apply_symbol_look(line, spec)  # item 55: an inside and a jitter; last, it reads the colours
