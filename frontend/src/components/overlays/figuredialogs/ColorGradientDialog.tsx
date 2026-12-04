@@ -1,5 +1,6 @@
 // Origin's colour-list / colormap increment for the focused graph (origin gap
-// audit 4 G1): spread a continuous colormap over the graph's N curves, from the
+// audit 4 G1, and wave 53's lists): the colours, dashes and symbols the curves take in turn (add, remove, move, "save as my
+// list", reset) and this graph's own "vary dash and marker" switch, beside the gradient: spread a continuous colormap over the graph's N curves, from the
 // first to the last, optionally reversed or ordered by the number in each
 // curve's legend (a temperature, a field). Apply writes and keeps the popup
 // open, OK applies and closes, Cancel closes and keeps what was applied; the
@@ -11,9 +12,12 @@
 import { useMemo, useState } from "react";
 
 import { effectiveChannels } from "../../../lib/plotdata";
-import { RAMP_MAPS, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
+import { loadMyLists, saveMyLists } from "../../../lib/myCurveLists";
+import { RAMP_MAPS, sanitizeSeriesRamp, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
 import { rampApplies, rampColor, rampSeriesStyles, valueRanks } from "../../../lib/seriesRampImpl";
-import { documentPinsSeriesStyles } from "../../../lib/seriesStyleCycle";
+import { documentPinsSeriesStyles, SERIES_VARS } from "../../../lib/seriesStyleCycle";
+import { NumberField } from "../../primitives/NumberField";
+import CurveListsEditor from "./CurveListsEditor";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { Checkbox } from "../../primitives/Checkbox";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -26,6 +30,18 @@ const LABELS: Record<RampMap, string> = {
 };
 const MAP_OPTS = RAMP_MAPS.map((value) => ({ value, label: LABELS[value] }));
 type Order = "index" | "value";
+type ColourMode = "gradient" | "list";
+const MODE_OPTS: { value: ColourMode; label: string; ariaLabel: string }[] = [
+  { value: "gradient", label: "Gradient", ariaLabel: "Colours from a gradient" },
+  { value: "list", label: "List", ariaLabel: "Colours from a list" },
+];
+const VARY_OPTS = [{ value: "pref", label: "As the preference" }, { value: "on", label: "On for this graph" }, { value: "off", label: "Off for this graph" }];
+const EMPTY = { colors: "Empty: the curves take the palette's colours.", dashes: "Empty: the curves take their dash from the vary switch below.", symbols: "Empty: the curves take their symbol from the vary switch below." };
+/** The palette's colours as `#rrggbb`, for a list that starts from them. */
+const paletteHex = (): string[] => SERIES_VARS.map((v) => {
+  const c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : "#808080";
+});
 const ORDER_OPTS: { value: Order; label: string; ariaLabel: string }[] = [
   { value: "index", label: "Plotted order", ariaLabel: "Order by plotted order" },
   { value: "value", label: "Number in legend", ariaLabel: "Order by the number in each legend label" },
@@ -38,6 +54,14 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
   const view = useApp((s) => s); // read once per render; the dialog is modal
   const doc = view.plotWindows.find((w) => w.id === view.focusedWindowId)?.document;
   const [draft, setDraft] = useState<SeriesRamp>(() => stored ?? { map: "viridis" });
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const mode: ColourMode = draft.map ? "gradient" : "list";
+  const patch = (p: Partial<SeriesRamp>) => setDraft((d) => ({ ...d, ...p }));
+  const setMode = (m: ColourMode) => setDraft((d) => {
+    const { map: _m, reverse: _r, order: _o, ...rest } = d;
+    return m === "gradient" ? { ...rest, map: "viridis", colors: undefined } : { ...rest, colors: d.colors ?? loadMyLists()?.colors ?? paletteHex() };
+  });
+  const vary = draft.vary === undefined ? "pref" : draft.vary === false ? "off" : "on";
 
   const channels = useMemo(
     () => (active ? [...new Set(effectiveChannels(active.data, view.yKeys, view.xKey, active.channelRoles, view.seriesOrder))] : []),
@@ -46,14 +70,16 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
   const label = (ch: number) => view.seriesLabels[ch] ?? active?.data.labels[ch] ?? `Series ${ch + 1}`;
   const byValue = draft.order === "value" && channels.length > 1 && valueRanks(channels.map(label)) !== null;
   const colors = rampSeriesStyles(view.seriesStyles, channels, draft, label);
+  const drawn = (ch: number) => colors[ch] ?? {};
   const kept = channels.filter((ch) => view.seriesStyles[ch]?.color).length;
   const refused = !rampApplies({ ...view, seriesRamp: draft }, documentPinsSeriesStyles(doc), !!doc?.bindings?.encoding);
-  const strip = Array.from({ length: 24 }, (_, k) => rampColor(draft, k, 24));
+  const strip = Array.from({ length: 24 }, (_, k) => rampColor({ ...draft, map: draft.map ?? "viridis" }, k, 24));
 
   const inSession = useApplySession("color gradient");
   /** Write the ramp (an unchanged one writes nothing, so it records no step). */
   const write = (ramp: SeriesRamp | null) => {
-    if (JSON.stringify(ramp) !== JSON.stringify(stored ?? null)) inSession(() => setSeriesRamp(ramp));
+    const next = ramp && sanitizeSeriesRamp(ramp); // empty lists and a switch left to the preference are no setting
+    if (JSON.stringify(next) !== JSON.stringify(stored ?? null)) inSession(() => setSeriesRamp(next));
   };
   const apply = (ramp: SeriesRamp | null) => {
     write(ramp);
@@ -74,6 +100,11 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
 
   return (
     <div onKeyDown={onKeyDown} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 360 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="qzk-field-lbl" style={{ margin: 0 }}>Colours</span>
+        <SegmentedControl<ColourMode> options={MODE_OPTS} aria-label="Colour source" value={mode} onChange={setMode} />
+      </div>
+      {mode === "gradient" && <>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <Select
           options={MAP_OPTS}
@@ -100,11 +131,25 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
       {draft.order === "value" && !byValue && (
         <div className="qzk-helptext" role="status">Not every legend label has a distinct number; the plotted order is used.</div>
       )}
+      </>}
+      <CurveListsEditor draft={draft} onChange={patch} empty={EMPTY} gradient={mode === "gradient"} />
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" className="qz-btn" title="Keep these lists for new graphs: they are offered by Use my list" onClick={() => setSaved(saveMyLists({ colors: draft.colors, dashes: draft.dashes, symbols: draft.symbols }))}>Save as my list</button>
+        <button type="button" className="qz-btn" disabled={loadMyLists() === null} onClick={() => patch({ ...loadMyLists(), ...(mode === "gradient" ? { colors: undefined } : {}) })}>Use my list</button>
+        <button type="button" className="qz-btn qz-ghost" title="Empty all three lists (the built-in cycle again)" onClick={() => patch({ colors: undefined, dashes: undefined, symbols: undefined })}>Reset lists</button>
+        {saved !== null && <span className="qzk-helptext" role="status">{saved ? "Saved as your list." : "Your list could not be saved here."}</span>}
+      </div>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="qzk-field-lbl" style={{ margin: 0 }}>Vary dash and marker</span>
+        <Select options={VARY_OPTS} aria-label="Vary dash and marker" value={vary} onChange={(e) => patch({ vary: e.target.value === "pref" ? undefined : e.target.value === "off" ? false : true })} />
+        <NumberField aria-label="Subgroup size" width={56} placeholder="off" disabled={vary !== "on"} value={typeof draft.vary === "number" ? draft.vary : ""}
+          onChange={(v) => { const n = Number(v); patch({ vary: v.trim() === "" ? true : Number.isInteger(n) && n >= 2 && n <= 64 ? n : draft.vary }); }} />
+      </div>
       <ul aria-label="Curve colors" style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 180, overflowY: "auto" }}>
         {channels.map((ch) => (
           <li key={ch} style={{ display: "flex", gap: 8, alignItems: "center", padding: "1px 0" }}>
             <span style={{ width: 14, height: 3, background: colors[ch]?.color?.startsWith("--") ? `var(${colors[ch]?.color})` : colors[ch]?.color }} />
-            <span className="qzk-ds-meta">{label(ch)}{view.seriesStyles[ch]?.color ? " (own color)" : ""}</span>
+            <span className="qzk-ds-meta">{label(ch)}{view.seriesStyles[ch]?.color ? " (own color)" : ""}{drawn(ch).line && drawn(ch).line !== "solid" ? `, ${drawn(ch).line}` : ""}{drawn(ch).markerKind ?? drawn(ch).markerShape ? `, ${drawn(ch).markerKind ?? drawn(ch).markerShape}` : ""}</span>
           </li>
         ))}
       </ul>

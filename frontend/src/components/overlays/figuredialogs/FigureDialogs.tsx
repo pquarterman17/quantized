@@ -40,7 +40,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   layerContents: "Layer contents",
   plotSetup: "Plot setup",
   plotType: "Plot type",
-  colorGradient: "Color gradient",
+  colorGradient: "Color gradient and curve lists",
   legend: "Legend",
   panelCurve: "Panel curve",
   note: "Note",

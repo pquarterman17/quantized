@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
+import { openFigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";
 import { commitCurveDraft } from "../../../store/commitCurveDraft";
 import ErrorBarsTab from "./curve/ErrorBarsTab";
@@ -83,9 +84,14 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Labels" && <LabelsTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>
-          Reset style
-        </button>
+        <span style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>
+            Reset style
+          </button>
+          <button type="button" className="qz-btn qz-ghost" title="The colours, dashes and symbols the graph's curves take in turn (applies this curve's edits first)" onClick={() => { apply(); openFigureDialog({ kind: "colorGradient" }); }}>
+            Curve lists…
+          </button>
+        </span>
         <span style={{ display: "flex", gap: 6 }}>
           <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
         </span>
