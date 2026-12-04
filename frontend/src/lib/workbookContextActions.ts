@@ -23,6 +23,7 @@
 // pipeline; only the commit mode differs. Neither is a fallback the other
 // silently degrades to — see store/reimportAll.ts's module doc.
 
+import "../store/moreActionsWarm";
 import { openLibraryNode } from "../components/Library/libraryOpen";
 import type { ContextAction } from "./contextActions";
 import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "./dependencyImpact";

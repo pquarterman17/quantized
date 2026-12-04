@@ -17,6 +17,7 @@ import { classifyErrorLabelInLabels } from "../lib/errorLabelClassify";
 import { figureSeedErrorBindings, isDeclaredBinding, type ErrorBinding } from "../lib/errorRoles";
 import { hasDesignatedSeriesX } from "../lib/quickPlot";
 import type { Dataset } from "../lib/types";
+import { createQuickPlotActionRun } from "./quickPlotActionRun";
 import { useApp } from "./useApp";
 
 /** True when every seeded pairing is DECLARED (`isDeclaredBinding`: Origin
@@ -51,7 +52,9 @@ export function runQuickPlot(datasetId: string, onDone?: () => void): void {
     const state = useApp.getState();
     const now = state.datasets.find((d) => d.id === datasetId);
     const seriesX = m && now && hasDesignatedSeriesX(now) ? m.quickPlotSeriesXSeed(now, state.techniqueViewMemory, withhold) : null;
-    const ok = state.quickPlotDataset(datasetId, withhold, seriesX);
+    // The body is called directly, not through the store's on-demand proxy: the result is read on this very line, and
+    // this module is lazy anyway (store/moreActionsLazy.ts).
+    const ok = createQuickPlotActionRun(useApp.setState, useApp.getState).quickPlotDataset(datasetId, withhold, seriesX);
     if (ok) onDone?.();
     return ok;
   };
