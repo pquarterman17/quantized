@@ -109,7 +109,8 @@ import type { ErrorSpan } from "./errorbars";
 import type { FigureDocument } from "./figureDocument";
 import type { PlotPayload } from "./plotdata";
 import type { LegendPos, PlotView } from "./plotview";
-import { DASH, SERIES_VARS } from "./seriesStyleCycle";
+import { dashPattern } from "./dashList";
+import { SERIES_VARS } from "./seriesStyleCycle";
 import type { AxisScale, DataStruct, LineStyle, SeriesStyle } from "./types";
 
 // ── the canonical structural payload ────────────────────────────────────────
@@ -289,7 +290,7 @@ export function displayLabel(labels: readonly string[], units: readonly string[]
 }
 
 export function dashOf(line: LineStyle | undefined | null): number[] | null {
-  const pattern = line ? DASH[line] : undefined;
+  const pattern = dashPattern(line ?? undefined);
   return pattern ? [...pattern] : null;
 }
 
