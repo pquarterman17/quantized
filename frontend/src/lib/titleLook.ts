@@ -75,10 +75,10 @@ export function turnedBox(w: number, h: number, deg: number): { w: number; h: nu
 /** The plot title's look as CSS for the stages that draw it as an HTML element of their own (the statistics plot, the panel
  *  grid's figure title). Only what is set: the rest is undefined, which React leaves alone. `align` is for a grid or flex
  *  container (`justifyItems`) and for a text block (`textAlign`). */
-export function titleLookCss(style: AxisLabelStyle | undefined): { fontFamily?: string; color?: string; textAlign?: "left" | "right"; justifyItems?: "start" | "end"; transform?: string } {
+export function titleLookCss(style: AxisLabelStyle | undefined): { fontFamily?: string; fontWeight?: string; color?: string; textAlign?: "left" | "right"; justifyItems?: "start" | "end"; transform?: string } {
   const look = lookOf(style);
   return {
-    ...(look.family ? { fontFamily: `${cssFamily(look.family)}, inherit` } : {}),
+    ...(look.family ? { fontFamily: `${cssFamily(look.family)}, inherit`, ...(style?.bold ? {} : { fontWeight: "400" }) } : {}),
     ...(look.color ? { color: look.color } : {}),
     ...(look.al ? { textAlign: look.al === "l" ? ("left" as const) : ("right" as const), justifyItems: look.al === "l" ? ("start" as const) : ("end" as const) } : {}),
     ...(look.dx || look.dy ? { transform: `translate(${look.dx ?? 0}px, ${look.dy ?? 0}px)` } : {}),

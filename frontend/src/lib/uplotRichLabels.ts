@@ -26,7 +26,7 @@ import type { RichNode } from "./richtext";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
 import { textFontCss } from "./textFontCss";
 import { lookOf } from "./titleLook";
-import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle } from "./uplotTitleLook";
+import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
@@ -219,7 +219,7 @@ export function richLabelsPlugin(
           const font = {
             px,
             family: familyOf(look.family, style.family),
-            weight: st?.bold ? "700" : (style.weight ?? "600"),
+            weight: weightOf(st, style.weight ?? "600"),
             italic: st?.italic,
           };
           const vertical = side % 2 === 1;
