@@ -168,7 +168,7 @@ export function createRowStateSlice(
       get().recordHistoryCoalesced("data filter", `filter:${id}`);
       set((s) => ({
         datasets: s.datasets.map((d) =>
-          d.id === id ? { ...d, filter: next.length ? next : undefined } : d,
+          d.id === id ? { ...d, filter: next.length ? next : undefined, ...(next.length ? {} : { filterHide: undefined }) } : d,
         ),
       }));
       get().touchDataset(id);
@@ -188,7 +188,7 @@ export function createRowStateSlice(
       // rewind to before the filter existed.
       get().recordHistory("clear data filter");
       set((s) => ({
-        datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: undefined } : d)),
+        datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: undefined, filterHide: undefined } : d)),
       }));
       get().touchDataset(id);
     },
