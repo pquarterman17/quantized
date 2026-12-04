@@ -1,8 +1,8 @@
 """A designated X column of mostly text and a few numbers is a text (category) X (F-712).
 
-Origin's saved picture of a bandwidth figure prints the categories "0-200" .. "800-1000" and a last
-cell 1000 under six positions and draws every curve; the reader used to take the column as a numeric X
-that is NaN in every text row, so nothing was drawn.
+Origin's saved picture of a bandwidth figure prints the categories "0-200" to "800-1000" and a last
+cell 1000 and draws every curve; the reader took the column as a numeric X that is NaN in every
+text row, so nothing was drawn.
 """
 
 from __future__ import annotations
