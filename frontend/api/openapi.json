@@ -2899,6 +2899,28 @@
             "title": "Series",
             "type": "array"
           },
+          "series_looks": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Looks"
+          },
           "show_legend": {
             "default": true,
             "title": "Show Legend",

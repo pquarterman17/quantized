@@ -20,7 +20,7 @@ Pure layer: no fastapi / pydantic imports.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -40,6 +40,7 @@ __all__ = [
     "apply_look",
     "bar_fraction",
     "read_look",
+    "series_palette",
 ]
 
 BAR_FRACTION_MIN = 0.05
@@ -131,7 +132,7 @@ def _paint(look: Look, base: Any, alpha: float, line_pt: float, area: bool) -> d
 
 def apply_look(
     artists: Iterable[Any],
-    base: Any,
+    base: Any | None,
     look: Look,
     *,
     alpha: float,
@@ -139,9 +140,11 @@ def apply_look(
     area: bool = False,
 ) -> None:
     """Paint ``artists`` (bar patches, an area's collection) with ``look``. ``base`` is the series
-    colour, ``alpha`` the translucency the plain fill has, ``line_pt`` the series' line width."""
-    paint = _paint(look, base, alpha, line_pt, area)
+    colour (``None``: each artist's own, a bar chart coloured per category), ``alpha`` the
+    translucency the plain fill has, ``line_pt`` the series' line width."""
     for a in artists:
+        own = base if base is not None else tuple(a.get_facecolor()[:3])
+        paint = _paint(look, own, alpha, line_pt, area)
         a.set_facecolor(paint["facecolor"])
         a.set_edgecolor(paint["edgecolor"])
         a.set_linewidth(paint["linewidth"])
@@ -152,3 +155,20 @@ def apply_look(
         a.set_alpha(
             None
         )  # the translucency is in the face colour: the edge and the hatch stay opaque
+
+
+def series_palette(
+    palette: Sequence[str] | None, looks: Sequence[Mapping[str, Any] | None] | None, n: int
+) -> Sequence[str] | None:
+    """``palette`` with each series' own ``color`` (a stat bar chart's look) laid over it, or
+    ``palette`` itself when no series sets one."""
+    own = [_colour(s.get("color"), none=False) if s else None for s in (looks or [])][:n]
+    if not any(own):
+        return palette
+    base = list(palette) if palette else [f"C{i % 10}" for i in range(n)]
+    size = max(n, len(base))
+    out: list[str] = []
+    for i in range(size):
+        mine = own[i] if i < len(own) else None
+        out.append(mine or base[i % len(base)])
+    return out

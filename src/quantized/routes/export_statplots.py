@@ -418,6 +418,10 @@ class CategoricalFigureRequest(StatInsetFields):
     # by series) and the palette as hex -- see StatplotFigureRequest.
     color_levels: list[int | None] | None = None
     palette: list[str] | None = None
+    # Wave 50: the look of each SERIES' bars (fill, pattern, border, its own colour), one entry per
+    # series or null -- `calc.figure_bar_look`; absent = the bars as before. Loose dicts: a bad
+    # value reads as absent, never a 422.
+    series_looks: list[dict[str, Any] | None] | None = None
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
 
     def bar_marks(self) -> dict[str, Any] | None:
@@ -458,7 +462,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                     "label": f.label, "groups": f.groups, "series": f.series,
                     "values": f.values, "errors": f.errors, "counts": f.counts,
                     "bar_marks": f.bar_marks(), "colors": level_colors(f.color_levels, req.palette),
-                    "palette": req.palette,
+                    "palette": req.palette, "series_looks": req.series_looks,
                 }
                 for f in req.facets
             ]
@@ -487,6 +491,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
+                series_looks=req.series_looks,
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
             )

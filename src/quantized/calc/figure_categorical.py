@@ -10,18 +10,19 @@ on-screen bars. Shares ``render_figure``'s style presets and formats
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
-from quantized.calc.figure_stat_colors import bar_colors, check_aligned
+from quantized.calc.figure_stat_colors import BAR_ALPHA, bar_colors, check_aligned
 from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import overlay_bar_marks
@@ -32,6 +33,13 @@ from quantized.calc.statplots_inset import inset_refusal
 __all__ = ["render_categorical_figure"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
+
+
+def _apply_look(bars: Any, looks: Sequence[Any], si: int) -> None:
+    """Wave 50: paint series ``si``'s bars with its look (the plain fill is at ``BAR_ALPHA``)."""
+    look = looks[si] if si < len(looks) else None
+    if look:
+        apply_look(bars.patches, None, look, alpha=BAR_ALPHA, line_pt=1.0)
 
 
 def _draw_categorical_bars(
@@ -48,6 +56,7 @@ def _draw_categorical_bars(
     colors: list[str | None] | None = None,
     palette: list[str] | None = None,
     comparisons: dict[str, Any] | None = None,
+    series_looks: Sequence[Mapping[str, Any] | None] | None = None,
 ) -> Any | None:
     """Draw one grouped/stacked bar panel into `ax` — shared by the flat
     single-panel path below and `figure_facets.render_categorical_facets_figure`
@@ -78,18 +87,24 @@ def _draw_categorical_bars(
 
     ``colors`` (P1.4 Color-by, one per category): every series' bar in its
     category's colour (``calc.figure_stat_colors.bar_colors``); ``palette``
-    the series' own colours otherwise (the canvas' ``seriesColor(i)``)."""
+    the series' own colours otherwise (the canvas' ``seriesColor(i)``).
+
+    ``series_looks`` (wave 50, one entry per series or ``None``): the fill, pattern and border of
+    that series' bars and its own ``color`` (``calc.figure_bar_look``); absent = as before."""
     n_groups, n_series = len(groups), len(series)
     check_aligned(colors, n_groups, "category")
+    palette = list(series_palette(palette, series_looks, n_series) or []) or None
+    looks = [read_look(s) if s else None for s in (series_looks or [])]
     x = np.arange(n_groups, dtype=float)
     if stacked:
         bottom = np.zeros(n_groups)
         for si in range(n_series):
             yerr = errs[:, si] if errs is not None and si == n_series - 1 else None
-            ax.bar(
+            bars = ax.bar(
                 x, vals[:, si], 0.68, bottom=bottom, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
+            _apply_look(bars, looks, si)
             bottom = bottom + np.nan_to_num(vals[:, si])
     else:
         width = 0.8 / n_series
@@ -98,10 +113,11 @@ def _draw_categorical_bars(
             offset = (si - (n_series - 1) / 2) * width
             centers[:, si] = x + offset
             yerr = errs[:, si] if errs is not None else None
-            ax.bar(
+            bars = ax.bar(
                 x + offset, vals[:, si], width * 0.85, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
+            _apply_look(bars, looks, si)
         if bar_marks:
             overlay_bar_marks(
                 ax, centers, width * 0.85 / 2, raw_groups or groups, vals, **bar_marks,
@@ -200,6 +216,7 @@ def render_categorical_figure(
     bar_marks: dict[str, Any] | None = None,
     colors: list[str | None] | None = None,
     palette: list[str] | None = None,
+    series_looks: Sequence[Mapping[str, Any] | None] | None = None,
     title: str = "",
     x_label: str = "",
     y_label: str = "",
@@ -279,14 +296,14 @@ def render_categorical_figure(
         ax = fig.subplots()
         outer = _draw_categorical_bars(
             ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
-            colors, palette, comparisons,
+            colors, palette, comparisons, series_looks,
         )
         if y_domain is not None:
             ax.set_ylim(*y_domain)
         if inset is not None:  # the bars alone: no counts, comparisons or marks in the magnifier
             draw_stat_inset(ax, inset, lambda a: _draw_categorical_bars(
                 a, groups, series, vals, errs, stacked, None, axis_style, raw_groups, None,
-                colors, palette,
+                colors, palette, None, series_looks,
             ))
         layout_rect = add_caveat(fig, caveat)
         if title:

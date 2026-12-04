@@ -9466,6 +9466,10 @@ export interface components {
             raw_rows?: number[][][] | null;
             /** Series */
             series: string[];
+            /** Series Looks */
+            series_looks?: ({
+                [key: string]: unknown;
+            } | null)[] | null;
             /**
              * Show Legend
              * @default true

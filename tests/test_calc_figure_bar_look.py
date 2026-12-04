@@ -196,3 +196,50 @@ def test_the_real_route_draws_the_pattern_and_leaves_a_plain_bar_figure_unchange
     purple = (np.abs(img - np.array([127, 70, 155])).sum(axis=2) < 60).sum()
     assert purple > 200  # the hatch lines are in the pattern colour
     assert (np.asarray(Image.open(io.BytesIO(base)).convert("RGB"), dtype=int) != img).any()
+
+
+def _stat_post(looks: list | None) -> bytes:  # type: ignore[type-arg]
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    body = {
+        "groups": ["a", "b", "c"],
+        "series": ["S1", "S2"],
+        "values": [[3, 2], [4, 1], [2, 5]],
+        "errors": None,
+        "stacked": False,
+        "fmt": "png",
+        "dpi": 100,
+        "palette": ["#336699", "#cc3333"],
+        "filename": "stat",
+    }
+    if looks is not None:
+        body["series_looks"] = looks
+    r = TestClient(app).post("/api/export/categorical-figure", json=body)
+    assert r.status_code == 200, r.text
+    return r.content
+
+
+def test_a_stat_bar_chart_takes_a_look_per_series_and_a_plain_one_is_unchanged() -> None:
+    import io
+
+    from PIL import Image
+
+    plain = _stat_post(None)
+    assert _stat_post([None, None]) == plain  # a request with no look is the one it was
+    wire = [
+        {
+            "fill_color": "#FFFFFF",
+            "fill_pattern": "forward",
+            "pattern_color": "#7F469B",
+            "pattern_gap": 4,
+        },
+        {"color": "#00AA44", "edge_color": "#000000", "edge_width": 1},
+    ]
+    img = np.asarray(Image.open(io.BytesIO(_stat_post(wire))).convert("RGB"), dtype=int)
+    purple = (np.abs(img - np.array([127, 70, 155])).sum(axis=2) < 60).sum()
+    green = (
+        np.abs(img - np.array([64, 196, 119])).sum(axis=2) < 40
+    ).sum()  # #00AA44 at 0.75 on white
+    assert purple > 100 and green > 500  # the pattern lines, and the series' own colour
