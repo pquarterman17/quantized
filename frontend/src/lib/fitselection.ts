@@ -23,9 +23,8 @@ import { analysisSeries, resolveAnalysisInputs, ROW_POLICY, type AnalysisInputRe
 import { fitRowXFingerprint } from "./fitRowFingerprint";
 import { fitRowIdentities, fitRowIdentityFingerprint } from "./fitRowIdentity";
 import type { AnalysisSelectionItem } from "./analysisSelection";
-import { analysisCurveRowsGate } from "./curveRowsGate";
 import type { Dataset, FitSpec } from "./types";
-import { liveCurveRows } from "../store/curveRowsLive";
+import { analysisCurveRowsGate, liveRowsNow } from "./curveRowsGate";
 
 /** What a fit does with the rows the focused plot gives its curve (lib/curveRows.ts): `"refuse"` (the default: a fit that does not
  *  read `sourceRows` cannot lay its result on a limited curve's rows), `"read"` (a fit that does: it fits exactly the rows drawn and
@@ -121,7 +120,7 @@ export function resolveFitInputs(
   // rows (`FitSpec.rowIds` + fingerprints), and a replay never reads the live range.
   const subsetExplicit = !!subset && (subset.rowIds !== null || subset.range !== null || (subset.rowRange ?? null) !== null);
   // The rows the plot draws for this curve (lib/curveRows.ts): a fit on a limited curve reads exactly those, and so is explicit.
-  const live = curveRows === "none" ? null : liveCurveRows();
+  const live = curveRows === "none" ? null : liveRowsNow();
   const curve = analysisCurveRowsGate(live, dataset.id, yKey === undefined ? [] : [yKey], dataset.data.time.length);
   if (curve.refusal) return { ok: false, code: "no-rows", reason: curve.refusal };
   if (curve.span && curveRows === "refuse") return { ok: false, code: "no-rows", reason: `This fit cannot read a curve's own rows (${curve.span.label}): clear them in the curve's popup, or use Curve Fit` };

@@ -18,7 +18,11 @@
 //     "nearest point", Select points and the inset read the drawn payload, so they follow the blanked rows; the x of a row no
 //     curve draws is blanked too, so it ranges no axis. Decimation is off while a curve has rows.
 //   - export, flat figure: `lib/figureCurveRows.maskCurveRows` (called from `lib/figureSpec`; the overlays follow in
-//     `lib/figureSpecOverlays`): the rows outside a curve's span are NaN in that curve's own column.
+//     `lib/figureSpecOverlays`): the rows outside a curve's span are NaN in that curve's own column, and the rows an "every n-th"
+//     skips are named in `skip_rows` (`withSkipRows`, `calc/figure_skip_rows.py`) so the line joins the kept points as the
+//     canvas does. Every entry that builds its request from a figure document goes through it: a Library figure, a report
+//     figure, a page panel and Send to page, batch export, copy figure, template replay. The older figure builder (no document
+//     open: its preview and its Export) masks with the same function (`figurebuilder/legacyFigure`).
 //   - analyses: `lib/analysisInputs.resolveAnalysisInputs` (`curveRows` in the request; a test scans every caller) narrows
 //     the rows of every tool that reads the analysis view and says "curve rows 21-44" in its input line. Callers: Analysis
 //     Center and its input review, Statistics tests, the column picks of the analysis extras, Baseline, Curve measure,
@@ -40,11 +44,14 @@
 //   - Copy format / Paste format (`lib/graphFormat.portableStyle`, `SERIES_OWNER`) and plot recipes (`lib/plotRecipe`): rows are
 //     one sheet's positions, like the plot-wide window.
 //
+//   a batch over worksheets reads all rows, by design: the peak batch, the integration batch and a global fit's members take every
+//   row of each worksheet, and a worksheet other than the plot's has no plot that limits it. For the PLOT'S OWN worksheet they
+//   refuse while one of its curves has rows (`curveRowsGate.wholeSheetRowsRefusal`).
+//
 //   NOT covered, found by searching `analysisData(` and `analysisView(`: the readers that take a whole worksheet or column set,
 //   not a plotted curve (pivot, text to columns, transforms, signal processing, FFT, Pawley, ternary, pie, polar map, plots2,
-//   field plot, the peak batch, the global fit's members without a range, `lib/variability`, `lib/statstage`). They read the
-//   analysis view and so every row of the sheet, whatever a curve of the plot shows; a limit set on a curve is not a statement
-//   they read. The ones that fit a plotted curve and do not refuse yet are listed in the PR text as follow-ups.
+//   field plot, `lib/variability`, `lib/statstage`). They read the analysis view and so every row of the sheet; a limit set on a
+//   curve is not a statement they read.
 //
 // Pure: no store, no React.
 

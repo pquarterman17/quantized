@@ -3,7 +3,7 @@
 // (`seriesStyles`, the worksheet it shows, and whether its layout applies curve rows at all).
 
 import type { CurveRowsInput } from "../lib/curveRows";
-import { curveRowsImpl } from "../lib/curveRowsGate";
+import { curveRowsImpl, provideLiveRows } from "../lib/curveRowsGate";
 import { useApp, type AppState } from "./useApp";
 
 export type Live = Pick<AppState, "activeId" | "seriesStyles" | "facetKey" | "groupKey" | "polarMode" | "statMode" | "stackMode" | "xFmt">;
@@ -18,3 +18,4 @@ export const curveRowsOf = (s: Live): CurveRowsInput => {
 
 /** The rows the focused plot gives each of its curves, now. */
 export const liveCurveRows = (): CurveRowsInput => curveRowsOf(useApp.getState());
+provideLiveRows(liveCurveRows); // pure helpers ask the gate, never the store

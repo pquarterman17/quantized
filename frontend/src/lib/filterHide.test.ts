@@ -48,14 +48,14 @@ describe("maskExcludedPayload with hidden rows", () => {
     const base = payload();
     const grey = maskExcludedPayload(base, dropped, "grey");
     expect(grey.data[0]).toBe(base.data[0]);
-    expect(col(grey, 1)).toEqual([null, 16, null, 28, 34, null]);
+    expect(col(grey, 1)).toEqual([undefined, 16, undefined, 28, 34, undefined]);
     expect(col(grey, 2)).toEqual([10, null, 22, null, null, 40]);
     expect(maskExcludedPayload(base, dropped, "grey", new Set())).toEqual(grey);
   });
   it("grey mode: a hidden row is in no companion and has no x; the excluded row is still grey", () => {
     const out = maskExcludedPayload(payload(), dropped, "grey", new Set([0, 5]));
     expect(col(out, 0)).toEqual([null, 1, 2, 3, 4, null]); // ranges no axis
-    expect(col(out, 1)).toEqual([null, 16, null, 28, 34, null]);
+    expect(col(out, 1)).toEqual([undefined, 16, undefined, 28, 34, undefined]);
     expect(col(out, 2)).toEqual([null, null, 22, null, null, null]); // only the manual exclusion
     expect(out.series).toHaveLength(2); // the manual exclusion still has its companion
   });
@@ -68,7 +68,7 @@ describe("maskExcludedPayload with hidden rows", () => {
     const out = maskExcludedPayload(payload(), dropped, "hide", new Set([0, 5]));
     expect(out.series).toHaveLength(1);
     expect(col(out, 0)).toEqual([null, 1, 2, 3, 4, null]);
-    expect(col(out, 1)).toEqual([null, 16, null, 28, 34, null]);
+    expect(col(out, 1)).toEqual([undefined, 16, undefined, 28, 34, undefined]);
   });
   it("composeDisplayPayload carries the hidden set through the one compose path", () => {
     const o = { id: "d", waterfall: 0, dropped, excludedDisplay: "grey" as const, fitOverlay: null, baselineOverlay: null, peakOverlay: null, derivOverlay: null, selection: null };

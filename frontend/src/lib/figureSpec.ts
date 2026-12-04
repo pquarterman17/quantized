@@ -23,7 +23,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
-import { maskCurveRows, ownRowsOn } from "./figureCurveRows";
+import { maskCurveRows, ownRowsOn, withSkipRows } from "./figureCurveRows";
 import { windowFigureInputs } from "./figureRowRange";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
@@ -428,7 +428,8 @@ function buildFigureSpecForView(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
-  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : traced;
+  const joined = withSkipRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row": the line joins the kept points (lib/figureCurveRows.ts)
+  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(joined, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : joined;
 }
 
 /** Derive an export request directly from the canonical document. Frozen

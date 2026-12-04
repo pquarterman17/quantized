@@ -75,8 +75,12 @@ function windowCurves(payload: PlotPayload, range: RowRange | null | undefined, 
     return resolveCurveRows(own, range, rows);
   });
   const sources = Array.from({ length: n }, (_v, i) => (payload.rowIds || payload.blockRows ? sourceRow(payload, i) : i));
+  // A row a curve leaves out BETWEEN its first and last row (the rows its "every n-th" skips) is `undefined`: the line joins the kept
+  // points across it, as the export does (`skip_rows`); outside its first and last row it is `null`. A missing cell of the data
+  // itself stays `null` and breaks the line.
+  const within = (s: number, i: number): boolean => !spans[s].empty && sources[i] >= spans[s].from && sources[i] <= spans[s].to;
   const drawn = (s: number, i: number): boolean => inSpan(spans[s], sources[i]);
-  const x = mapColumn(cols[0], (v, i) => (spans.some((_sp, s) => drawn(s, i)) ? v : null));
-  const ys = cols.slice(1).map((col, s) => mapColumn(col, (v, i) => (drawn(s, i) ? v : null)));
+  const x = mapColumn(cols[0], (v, i) => (spans.some((_sp, s) => within(s, i)) ? v : null));
+  const ys = cols.slice(1).map((col, s) => mapColumn(col, (v, i) => (drawn(s, i) ? v : within(s, i) ? (undefined as unknown as null) : null)));
   return { ...payload, data: [x, ...ys] as PlotPayload["data"], rowWindow: true };
 }

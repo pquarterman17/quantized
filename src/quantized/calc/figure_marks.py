@@ -53,6 +53,7 @@ from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_row_states import draw_row_points, row_states
 from quantized.calc.figure_series_rug import draw_series_rug, rug_mode
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
+from quantized.calc.figure_skip_rows import drop_skipped_rows
 from quantized.calc.figure_stack_totals import draw_stack_totals
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR
@@ -119,6 +120,7 @@ def _draw_marked(
         return draw_hist(ax, label, kw, spec)
     if not spec or (bars and spec.get("bars")):
         return draw_series(ax, xv, yv, label, kw, spec) if bars else _plain(ax, xv, yv, label, kw)
+    xv, yv = drop_skipped_rows(xv, yv, spec)  # "every n-th row": the line joins the kept points
     kw = dict(kw)
     sizes = size_diameters(spec, len(xv))
     rows = row_states(spec, len(xv))  # G24: row colours / markers draw their own points

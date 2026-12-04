@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Review finding 7: a fit of a Y that belongs to a secondary X column (T1,R1,
 // T2,R2) must use ITS X, as the plot does (lib/perSeriesX.ts), not the plot's
 // shared X.

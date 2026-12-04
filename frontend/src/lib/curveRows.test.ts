@@ -97,14 +97,18 @@ describe("the screen: the drawn payload", () => {
   const col = (p: PlotPayload, i: number) => Array.from(p.data[i] as ArrayLike<number | null>);
   it("each curve hides the rows outside ITS span, the others draw theirs, and a row nobody draws loses its x", () => {
     const out = windowRows(payload(), null, N, [{ from: 1, to: 3 }, { from: 6, every: 2 }]);
-    expect(col(out, 1).map((v) => v !== null)).toEqual([false, true, true, true, false, false, false, false, false, false]);
-    expect(col(out, 2).map((v) => v !== null)).toEqual([false, false, false, false, false, false, true, false, true, false]);
-    expect(col(out, 0).map((v) => v !== null)).toEqual([false, true, true, true, false, false, true, false, true, false]);
+    expect(col(out, 1).map((v) => v != null)).toEqual([false, true, true, true, false, false, false, false, false, false]);
+    expect(col(out, 2).map((v) => v != null)).toEqual([false, false, false, false, false, false, true, false, true, false]);
+    // x stays where some curve has its first-to-last rows (rows 7 and 9 are skipped by curve 2's "every 2nd", inside its span)
+    expect(col(out, 0).map((v) => v != null)).toEqual([false, true, true, true, false, false, true, true, true, true]);
+    // a skipped row inside the span is `undefined` (the line joins across it); outside the span it is `null` (the line ends)
+    expect(col(out, 2).slice(6, 10)).toEqual([206, undefined, 208, undefined]);
+    expect(col(out, 2)[5]).toBeNull();
   });
   it("a curve with no rows of its own is drawn through the plot window, and the other keeps its own (its own wins)", () => {
     const out = windowRows(payload(), { from: 0, to: 2 }, N, [undefined, { from: 7 }]);
-    expect(col(out, 1).map((v) => v !== null)).toEqual([true, true, true, false, false, false, false, false, false, false]);
-    expect(col(out, 2).map((v) => v !== null)).toEqual([false, false, false, false, false, false, false, true, true, true]);
+    expect(col(out, 1).map((v) => v != null)).toEqual([true, true, true, false, false, false, false, false, false, false]);
+    expect(col(out, 2).map((v) => v != null)).toEqual([false, false, false, false, false, false, false, true, true, true]);
   });
   it("the grey companion and the selection brush of a curve follow that curve; a fit overlay follows the window", () => {
     const p = payload();

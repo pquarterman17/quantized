@@ -25,8 +25,15 @@ export function maskExcludedPayload(
 ): PlotPayload {
   if (dropped.size === 0) return payload;
   const [x0, ...ys] = payload.data as (number | null)[][];
-  const x = hidden?.size ? mapColumn(x0, (v, r) => (hidden.has(r) ? null : v)) : x0;
-  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? null : v)));
+  // A hidden row keeps its x between the first and last row that stays (its y is `undefined`, so the line joins across it, as the
+  // export does); outside them its x goes, so it ranges no axis.
+  let first = -1;
+  let last = -1;
+  if (hidden?.size) x0.forEach((_v, r) => { if (!hidden.has(r)) { if (first < 0) first = r; last = r; } });
+  const x = hidden?.size ? mapColumn(x0, (v, r) => (hidden.has(r) && (r < first || r > last) ? null : v)) : x0;
+  // A dropped row (excluded, or dropped by the filter) is `undefined`, not `null`: uPlot draws a line ACROSS it and breaks only at a
+  // missing cell (`null`), which is what the export does with the pruned row (matplotlib never sees it). One picture on both sides.
+  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? (undefined as unknown as null) : v)));
   // No companion when every dropped row is hidden (a blank one would still stand in the legend); the export's overlay placement
   // counts the canvas' series the same way (`lib/figureSpecOverlays`, `hiddenOnPlot`).
   if (mode === "hide" || (hidden?.size && ![...dropped].some((r) => !hidden.has(r)))) return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };

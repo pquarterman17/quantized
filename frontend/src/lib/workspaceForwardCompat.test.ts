@@ -828,6 +828,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.size_max",
       "ExportSeriesStyle.size_min",
       "ExportSeriesStyle.size_scale",
+      "ExportSeriesStyle.skip_rows",
       "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",

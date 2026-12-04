@@ -5,9 +5,11 @@
 // their own. Refuses, with the reason, whatever it cannot draw as the screen does.
 
 import { curveRowsLayoutRefusal, inSpan, resolveCurveRows } from "./curveRows";
+import type { FigureSpec } from "./api/figures";
 import { effectiveChannels } from "./plotdata";
+import { activeRowIndices, droppedRows } from "./rowstate";
 import type { PlotView } from "./plotview";
-import type { ChannelRole, DataStruct } from "./types";
+import type { ChannelRole, DataStruct, Dataset } from "./types";
 
 type View = Pick<PlotView, "rowRange" | "seriesStyles" | "yKeys" | "xKey" | "seriesOrder" | "errKeys" | "facetKey" | "groupKey" | "polarMode" | "statMode" | "stackMode" | "xFmt">;
 
@@ -44,4 +46,29 @@ export function maskCurveRows(st: View, data: DataStruct, roles?: Record<number,
   }
   if (masks.size === 0) return data;
   return { ...data, values: data.values.map((rowValues, row) => (rowValues.some((_v, ch) => masks.get(ch)?.(row) === false) ? rowValues.map((v, ch) => (masks.get(ch)?.(row) === false ? Number.NaN : v)) : rowValues)) };
+}
+
+/** `spec` with the rows a plain LINE curve's "every n-th row" skips named in its style (`skip_rows`, `calc.figure_skip_rows`): the export
+ *  then draws the line across them to the next kept point, as the canvas does, and a genuinely missing cell still breaks it. Only
+ *  where the request's rows are this sheet's kept rows (a flat figure); anywhere else the skipped rows stay NaN (the points show, the
+ *  line breaks). `data` is the sheet's (masked) data the spec was built from. */
+export function withSkipRows(spec: FigureSpec, st: View, data: DataStruct, live: Dataset | null | undefined, roles?: Record<number, ChannelRole>): FigureSpec {
+  if (!Object.values(st.seriesStyles).some((s) => (s?.rows?.every ?? 1) > 1)) return spec;
+  const n = data.time.length;
+  const kept = live ? activeRowIndices(n, droppedRows(live)) : Array.from({ length: n }, (_v, i) => i);
+  if (spec.dataset.time.length !== kept.length) return spec;
+  const plotted = effectiveChannels(data, st.yKeys, st.xKey, roles, st.seriesOrder);
+  const styles = (spec.series_styles ?? plotted.map(() => null)).slice();
+  let any = false;
+  plotted.forEach((ch, j) => {
+    const style = st.seriesStyles[ch];
+    const plain = !(style?.bars || style?.stack || style?.hist || style?.colorBy != null || style?.sizeBy != null || style?.rowStates || style?.markerText || style?.markerTextFrom);
+    if (!plain || (style?.rows?.every ?? 1) < 2 || j >= styles.length) return;
+    const span = resolveCurveRows(style?.rows, st.rowRange, n);
+    const skip = kept.flatMap((row, p) => (row >= span.from && row <= span.to && !span.has(row) ? [p] : []));
+    if (skip.length === 0) return;
+    styles[j] = { ...(styles[j] ?? {}), skip_rows: skip };
+    any = true;
+  });
+  return any ? { ...spec, series_styles: styles } : spec;
 }

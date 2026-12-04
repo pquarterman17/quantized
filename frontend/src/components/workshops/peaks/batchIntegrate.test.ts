@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Batch peak integration, pure half: windows from peaks, the per-dataset
 // series on the plotted channels (matched by name), the request (shared x vs
 // per-dataset xs), the dataset x window result rows, the CSV, and the trend

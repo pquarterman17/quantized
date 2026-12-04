@@ -735,13 +735,13 @@ describe("maskExcludedPayload", () => {
   it("hide: nulls the dropped rows in the data series, x + series count intact", () => {
     const out = maskExcludedPayload(payload, new Set([1, 3]), "hide");
     expect(out.data[0]).toEqual([0, 1, 2, 3]); // x untouched
-    expect(out.data[1]).toEqual([10, null, 30, null]);
+    expect(out.data[1]).toEqual([10, undefined, 30, undefined]); // `undefined`: the line joins across a dropped row, as the export does
     expect(out.series).toHaveLength(1);
   });
 
   it("grey: nulls the main series AND appends a muted points-companion of the dropped points", () => {
     const out = maskExcludedPayload(payload, new Set([1]), "grey");
-    expect(out.data[1]).toEqual([10, null, 30, 40]); // main: kept only
+    expect(out.data[1]).toEqual([10, undefined, 30, 40]); // main: kept only (a dropped row is `undefined`: the line joins across it)
     expect(out.data[2]).toEqual([null, 20, null, null]); // ghost: dropped only
     expect(out.series).toHaveLength(2);
     expect(out.series[1]).toMatchObject({ kind: "points", muted: true });
@@ -967,7 +967,7 @@ describe("composeDisplayPayload (#50 layer order)", () => {
       dropped: new Set([0]),
       selection: { datasetId: "d1", rows: [2] },
     });
-    expect(out.data[1]).toEqual([null, 20, 30, 40]); // row 0 hidden
+    expect(out.data[1]).toEqual([undefined, 20, 30, 40]); // row 0 hidden
     // last series is the accent selection companion with only row 2 set
     const marks = out.data[out.data.length - 1] as (number | null)[];
     expect(marks).toEqual([null, null, 30, null]);
@@ -1238,11 +1238,11 @@ describe("typed (Float64Array) gap-free columns", () => {
     return col;
   };
 
-  it("maskExcludedPayload writes null gaps, not zeros, in both modes", () => {
+  it("maskExcludedPayload writes `undefined` (join), not zeros, in both modes", () => {
     const hide = maskExcludedPayload(typed(), new Set([1, 3]), "hide");
-    expect(plain(hide.data[1])).toEqual([10, null, 30, null]);
+    expect(plain(hide.data[1])).toEqual([10, undefined, 30, undefined]);
     const grey = maskExcludedPayload(typed(), new Set([1]), "grey");
-    expect(plain(grey.data[1])).toEqual([10, null, 30, 40]);
+    expect(plain(grey.data[1])).toEqual([10, undefined, 30, 40]);
     expect(plain(grey.data[2])).toEqual([null, 20, null, null]);
   });
 
