@@ -72,6 +72,6 @@ export function recalcAfterLoad(d: Dataset): Dataset {
   const k = calcColumnFormulas(d);
   if (!k.formulas?.length) return k;
   const { data, errors } = applyFormulasWithErrors(baseColumns(k.data, k.formulas.length), k.formulas);
-  const all = { ...k.formulaErrors, ...errors };
+  const all = { ...(d.colFormulas ? k.formulaErrors : undefined), ...errors }; // without kept formulas `k` is `d`, whose errors are the old waiting ones
   return { ...k, data, formulaErrors: Object.keys(all).length ? all : undefined };
 }
