@@ -345,7 +345,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     args.y2Fmt,
     yAxes,
     args.showGrid,
-    args.axisBox, args.xReversed, args.exchangeXY,
+    args.axisBox, args.xReversed, args.exchangeXY, args.waterfallFill,
     args.fontSize,
     args.defaultTrace,
     args.wheelZoom,
@@ -384,7 +384,7 @@ export default function PlotViewport(props: PlotViewportProps) {
   // A non-monotonic-x line is drawn by the region-decor chunk too (lib/uplotLoopLine.ts).
   const decor = plotDecorNeeds(
     [args.title, args.xAxisLabel, args.yAxisLabel, args.y2AxisLabel, ...(seriesLabels ?? [])],
-    displayPayload, args.annotations, startupOverlayCount({ w: peakWizardEdit || anchorEdit ? { on: 1 } : null, r: args.refLines, s: args.regionShades, errorBars, errorSpans, colorByColumns, l: xAscending ? null : displayPayload?.series }), args.seriesStyles, args.exchangeXY,
+    displayPayload, args.annotations, startupOverlayCount({ w: peakWizardEdit || anchorEdit ? { on: 1 } : null, r: args.refLines, s: args.regionShades, errorBars, errorSpans, colorByColumns, l: xAscending ? null : displayPayload?.series }), args.seriesStyles, args.exchangeXY, args.waterfallFill,
   );
   useLazyPlotParts([args.xFmt, args.yFmt, args.y2Fmt], args.tool, () => setRebuildEpoch((e) => e + 1), { ...decor, regionResult: !!(args.integral || args.fwhmResult), shapes: !!(args.shapes?.length || args.shapeDraw?.drawKind), annotations: !!args.annotations?.length });
 

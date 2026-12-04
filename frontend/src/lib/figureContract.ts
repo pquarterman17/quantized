@@ -125,6 +125,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   hiddenChannels: canonical("series.hiddenChannels"),
   waterfall: canonical("plot.waterfall.verticalOffset"),
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
+  waterfallFill: canonical("plot.waterfall.fill"),
   axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
   panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),
