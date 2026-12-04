@@ -65,7 +65,7 @@ test("Plot and Export prefs reach a new plot, its export, and survive a reload",
   expect(body.x_fmt?.ticks).toBe("in");
   expect(body.overrides?.grid).toBe(false);
   expect(body.overrides?.legend?.loc).toBe("lower left");
-  expect(body.overrides?.font_size).toBeCloseTo((14 * 10) / 12);
+  expect(body.overrides?.font_size).toBeCloseTo((14 * 10) / 16); // 10 pt at the default 16 px
   expect((body.series_styles ?? []).some((s) => s?.marker_size === 9)).toBe(true);
 
   // Reload: the prefs are still there.
