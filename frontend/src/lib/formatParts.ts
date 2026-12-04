@@ -83,7 +83,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   xLim: "limitsX", xStep: "limitsX", yLim: "limitsY", yStep: "limitsY", y2Lim: "limitsY2", y2Step: "limitsY2",
   yAxes: "extraAxes", yAxisOf: "extraAxes",
   y2Keys: "extraAxes", // only ever changes to take a curve OFF Y2 onto a Y3+ axis (lib/graphFormatMultiY.ts)
-  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend",
+  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend", moreLegends: "never",
   seriesStyles: "series", seriesRamp: "colorCurves",
   showGrid: "colorGrid",
   showLegend: "legend", legendPos: "legend", legendStatic: "legend", legendXY: "legend", legendFrameXY: "legend", legendSize: "legend",
@@ -109,8 +109,8 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
-  size: "fontTicks", grid: "colorGrid", breaks: "never",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales",
+  size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 
 export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } as const satisfies Record<string, FormatPartId>;
@@ -119,8 +119,8 @@ export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } a
  *  another (`portableStyle` strips them from a format too). `rampRank` is derived, never stored. */
 export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   color: "colorCurves",
-  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerFill: "symbols", markerEdge: "symbols",
-  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
+  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerKind: "symbols", markerEdgeWidth: "symbols", markerInterior: "symbols", jitterX: "symbols", jitterY: "symbols", markerFill: "symbols", markerEdge: "symbols",
+  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols", markerTextColor: "symbols", markerTextBold: "symbols", markerTextFont: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
   width: "lines", lineAlpha: "lines", line: "lines", dash: "lines", step: "lines", connect: "lines", doubleLine: "lines", doubleKind: "lines", lineFront: "lines",
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
@@ -131,7 +131,9 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
+  dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
+  labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
+  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */

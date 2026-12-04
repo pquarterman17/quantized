@@ -514,7 +514,7 @@ describe("buildOpts defaultTrace", () => {
       tool: "zoom",
       seriesStyles: [{ marker: true, markerSize: 7 }],
     });
-    expect(withMarkers.series[1].points).toMatchObject({ show: true, size: 7 });
+    expect(withMarkers.series[1].points).toMatchObject({ show: true, size: 8, qzSize: 7 }); // a circle is one px wider over its edge, as the export draws it
     const noMarkers = buildOpts(payload, {
       ...base,
       yScale: "linear",
@@ -2032,7 +2032,7 @@ describe("buildOpts auto dash/marker cycle (P3.3)", () => {
       const pts = points(buildOpts(three, { ...cycled, defaultTrace }));
       expect(pts.map((p) => p?.show)).toEqual([true, true, true]);
       expect(pts.map((p) => p?.paths)).toEqual([undefined, undefined, undefined]);
-      expect(pts.map((p) => p?.size)).toEqual([5, 5, 5]);
+      expect(pts.map((p) => (p as { qzSize?: number })?.qzSize)).toEqual([5, 5, 5]); // the size (a circle is drawn one px wider)
     }
   });
 
@@ -2049,7 +2049,7 @@ describe("buildOpts auto dash/marker cycle (P3.3)", () => {
     ];
     for (const a of [args, cycled]) {
       const pts = points(buildOpts(three, { ...a, defaultTrace: "Scatter", seriesStyles: styles }));
-      expect(pts[0]).toEqual({ show: true, size: 5 });
+      expect(pts[0]).toMatchObject({ show: true, size: 6, qzSize: 5 });
     }
   });
 
@@ -2090,6 +2090,6 @@ describe("buildOpts auto dash/marker cycle (P3.3)", () => {
     const pts = points(buildOpts(three, { ...args, defaultTrace: "Scatter" }));
     expect(pts.map((p) => p?.show)).toEqual([true, true, true]);
     expect(pts.map((p) => p?.paths)).toEqual([undefined, undefined, undefined]);
-    expect(pts.map((p) => p?.size)).toEqual([5, 5, 5]);
+    expect(pts.map((p) => (p as { qzSize?: number })?.qzSize)).toEqual([5, 5, 5]);
   });
 });

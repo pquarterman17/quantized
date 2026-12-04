@@ -4,7 +4,7 @@
 // baseline — index ≥ plotted.length) are display-only: not toggleable, not
 // renameable. Extracted from PlotStage to keep that component lean.
 
-import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
 import { colorScaleLegendEntries, type ColorScatterSpec } from "../../lib/colorscatter";
@@ -16,7 +16,6 @@ import { RichText } from "../primitives";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import ColorScaleChip from "./ColorScaleChip";
-import LegendRows from "./LegendRows";
 import LegendSample from "./LegendSample";
 import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marksLoader";
 import { legendRowStyle } from "./legendRowStyle";
@@ -26,6 +25,8 @@ import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
+const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
+const LegendRowEditor = lazyRegion(() => import("./LegendRowEditor"), "Legend label editor"); // the inline rename field, loaded on the first rename
 const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
 
 interface PlotLegendProps {
@@ -67,7 +68,8 @@ interface PlotLegendProps {
   staggeredRows?: number;
 }
 
-export default function PlotLegend({
+export default function PlotLegend(props: PlotLegendProps) {
+  const {
   series,
   styleList,
   labels,
@@ -79,7 +81,7 @@ export default function PlotLegend({
   inkColor,
   defaultTrace,
   staggeredRows = 0,
-}: PlotLegendProps) {
+  } = props;
   const active = useActiveDataset();
   const hiddenChannels = useApp((s) => s.hiddenChannels);
   const toggleHidden = useApp((s) => s.toggleHidden);
@@ -93,6 +95,7 @@ export default function PlotLegend({
   // legend for every ordinary plot.
   const legendStatic = useApp((s) => s.legendStatic);
   const legendFont = useApp((s) => s.legendFont);
+  const moreLegends = useApp((s) => s.moreLegends);
   // The box look and rows (`PlotView.legendLook`): read through the marks chunk a view with a look loads; undefined = as it always was.
   const rawLook = useApp((s) => s.legendLook);
   useMarksVersion();
@@ -155,7 +158,9 @@ export default function PlotLegend({
   };
 
   // No rows, no title, no colour scale: no box, as the export draws no legend.
-  if (!anyRow && !legendTitle && colorScales.length === 0) return null;
+  const cols = (rows: ReactNode[]): ReactNode => (lm ? lm.inColumns(look, rows) : rows); // the rows in columns when the legend look asks
+  const more = moreLegends?.length ? <MoreLegends legends={moreLegends} {...props} font={legendFont} seriesLabels={seriesLabels} interactive /> : null;
+  if (!anyRow && !legendTitle && colorScales.length === 0) return more;
   if (rawLook && marksPending()) return null; // a look is drawn once its chunk is here, never first without it
   const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
   // "auto" past the palette's eight shown series: a column outside the frame
@@ -163,6 +168,7 @@ export default function PlotLegend({
   const pos = legendBox.legendPos === "auto" && visibleCount > SERIES_VARS.length ? "out" : legendBox.legendPos;
 
   return (
+    <>
     <div
       ref={legendBox.boxRef}
       // Precedence (decode #52): frame anchor > free container fraction > corner
@@ -186,7 +192,7 @@ export default function PlotLegend({
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      <LegendRows split={(n) => lm?.legendColumnSizes(look, n) ?? null} rows={(lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
+      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.
@@ -205,23 +211,15 @@ export default function PlotLegend({
 
         if (editing && editing.channel === channel) {
           return (
-            <div className="it" key={s.label}>
-              <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
-              <input
-                className="qz-input"
-                autoFocus
-                style={{ width: 90, height: 18, padding: "0 4px" }}
-                aria-label={`Legend label for ${defaultLabel(s)}`}
-                value={editing.value}
-                placeholder={defaultLabel(s)}
-                onChange={(e) => setEditing({ channel, value: e.target.value })}
-                onBlur={commit}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commit();
-                  if (e.key === "Escape") setEditing(null);
-                }}
-              />
-            </div>
+            <LegendRowEditor
+              key={s.label}
+              sample={<LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />}
+              label={defaultLabel(s)}
+              value={editing.value}
+              onChange={(value) => setEditing({ channel, value })}
+              onCommit={commit}
+              onCancel={() => setEditing(null)}
+            />
           );
         }
 
@@ -339,7 +337,7 @@ export default function PlotLegend({
             )}
           </div>
         );
-      })} />
+      }))}
       {colorScales.map((cs, i) => (
         <ColorScaleChip key={`cbar-${i}`} scale={cs} />
       ))}
@@ -354,5 +352,7 @@ export default function PlotLegend({
         />
       )}
     </div>
+    {more}
+    </>
   );
 }

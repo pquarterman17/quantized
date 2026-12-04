@@ -8,7 +8,7 @@
 // the window is a live preview, and the first press on it focuses it
 // (`PlotWindowFrame`), swapping in the interactive legend.
 
-import { useEffect, useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { colorScaleLegendEntries, type ColorScatterSpec } from "../../lib/colorscatter";
 import { legendNonCurves } from "../../lib/legendCurves";
@@ -19,12 +19,14 @@ import type { Dataset, DefaultTrace, SeriesStyle } from "../../lib/types";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 import { RichText } from "../primitives";
+import { lazyRegion } from "../../lib/lazyRegion";
 import ColorScaleChip from "../Stage/ColorScaleChip";
-import LegendRows from "../Stage/LegendRows";
 import LegendSample from "../Stage/LegendSample";
 import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marksLoader";
 import { legendRowStyle } from "../Stage/legendRowStyle";
 import { legendBoxStyle } from "../Stage/useLegendBox";
+
+const MoreLegends = lazyRegion(() => import("../Stage/MoreLegends"), "More legends");
 
 export interface BackgroundLegendProps {
   dataset: Dataset;
@@ -40,11 +42,13 @@ export interface BackgroundLegendProps {
   inkColor?: string;
   defaultTrace?: DefaultTrace;
   staggeredRows: number;
+  /** A panel of a facet grid or an axis break: one legend per panel, so no legend after the first. */
+  noMore?: boolean;
 }
 
 export default function BackgroundLegend({
   dataset, view, series, styleList, labels, seriesCycle, plotted, hidden, colorByColumns,
-  isDarkBg, inkColor, defaultTrace, staggeredRows,
+  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore,
 }: BackgroundLegendProps) {
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
   // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
@@ -61,12 +65,15 @@ export default function BackgroundLegend({
   const rowText = (s: PlotSeriesSpec, i: number) =>
     i < plotted.length ? (labels?.[i] ?? view.seriesLabels[plotted[i]] ?? defaultLabel(s)) : defaultLabel(s);
   const anyRow = series.some((s, i) => rowText(s, i) !== "" && !omitted(i));
-  if (!anyRow && !legendTitle && colorScales.length === 0) return null;
+  const cols = (rows: ReactNode[]): ReactNode => (lm ? lm.inColumns(look, rows) : rows); // the rows in columns when the legend look asks
+  const more = view.moreLegends?.length && !noMore ? <MoreLegends legends={view.moreLegends} series={series} styleList={styleList} labels={labels} seriesCycle={seriesCycle} plotted={plotted} hidden={hidden} isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace} font={view.legendFont} seriesLabels={view.seriesLabels} interactive={false} /> : null;
+  if (!anyRow && !legendTitle && colorScales.length === 0) return more;
   if (view.legendLook && marksPending()) return null;
   const visibleCount = plotted.filter((c) => !view.hiddenChannels.includes(c)).length;
   const pos = view.legendPos === "auto" && visibleCount > SERIES_VARS.length ? "out" : view.legendPos;
   const isFree = !!view.legendFrameXY || !!view.legendXY;
   return (
+    <>
     <div
       className={`qzk-glass qzk-legend ${isFree ? "" : pos}${view.legendFont?.bold ? " fb" : ""}${view.legendFont?.italic ? " fi" : ""}`}
       style={{ ...legendBoxStyle(view.legendFrameXY, view.legendXY, view.legendSize), ...lm?.legendLookCss(look), "--lg-fs": view.legendFont?.size && `${view.legendFont.size}px` } as CSSProperties}
@@ -79,7 +86,7 @@ export default function BackgroundLegend({
             <RichText text={legendTitle} />
           </div>
         ) : null}
-        <LegendRows split={(n) => lm?.legendColumnSizes(look, n) ?? null} rows={(lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
+        {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
           const s = series[i];
           if (omitted(i)) return null;
           const text = rowText(s, i);
@@ -98,11 +105,13 @@ export default function BackgroundLegend({
               </span>
             </div>
           );
-        })} />
+        }))}
         {colorScales.map((cs, i) => (
           <ColorScaleChip key={`cbar-${i}`} scale={cs} />
         ))}
       </div>
     </div>
+    {more}
+    </>
   );
 }

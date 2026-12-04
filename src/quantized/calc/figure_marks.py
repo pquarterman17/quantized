@@ -45,6 +45,7 @@ from quantized.calc.figure_connect import (
     spline_dense,
 )
 from quantized.calc.figure_connect_stroke import stroke_with_curve
+from quantized.calc.figure_drop_look import keeps, linestyle, read_drop_look
 from quantized.calc.figure_hist import draw_hist
 from quantized.calc.figure_line_alpha import apply_line_alpha
 from quantized.calc.figure_line_style import apply_line_style
@@ -217,7 +218,7 @@ def _plain(ax: Any, xv: Any, yv: Any, label: str, kw: dict[str, Any]) -> tuple[A
 
 _MARK_NAMES = {
     "connect": "spline connect", "size_by": "size-by", "drop_lines": "drop lines",
-    "rug": "rug marks",
+    "rug": "rug marks", "vectors": "vector arrows",
     "symbol_gap": "gap to symbol",
     "line_front": "line in front of symbols",
     "double_line": "double line",
@@ -237,9 +238,12 @@ def _asked(spec: Mapping[str, Any] | None, key: str) -> bool:
 #: What a panel figure (facet grid, x-break) still cannot draw (rug marks it now can: item 20).
 PANEL_MARKS_NOT_DRAWN = (
     "connect", "size_by", "drop_lines", "symbol_gap", "line_front", "double_line",
+    "vectors",
 )
 #: What an x-break figure still cannot draw (its panels draw size-by since plan item 31).
-BREAK_MARKS_NOT_DRAWN = ("connect", "drop_lines", "symbol_gap", "line_front", "double_line")
+BREAK_MARKS_NOT_DRAWN = (
+    "connect", "drop_lines", "symbol_gap", "line_front", "double_line", "vectors",
+)
 
 
 def warn_marks_not_drawn(
@@ -312,13 +316,28 @@ def apply_drop_lines(ax: Any, drops: Sequence[DropLine]) -> None:
     for xv, yv, mode, color, spec in drops:
         draw_series_rug(ax, xv, yv, spec, color)
         ok = np.isfinite(xv) & np.isfinite(yv)
+        look = read_drop_look(spec)
+        idx = np.nonzero(ok)[0]
+        if look is not None:  # wave 53: the canvas' own look, over the curves
+            idx = np.array([i for i in idx if keeps(int(i), look.every)], dtype=int)
         for axis, base in (("x", ylo), ("y", xlo)):
             if mode not in (axis, "both"):
                 continue
             segs = [
-                [(x, y), (x, base)] if axis == "x" else [(x, y), (base, y)]
-                for x, y in zip(xv[ok], yv[ok], strict=True)
+                [(xv[i], yv[i]), (xv[i], base)] if axis == "x" else [(xv[i], yv[i]), (base, yv[i])]
+                for i in idx
             ]
+            if look is None:
+                ax.add_collection(
+                    LineCollection(
+                        segs, colors=[color], linewidths=0.8, linestyles="dotted", zorder=1
+                    )
+                )
+                continue
+            lw = look.width or 1.0
             ax.add_collection(
-                LineCollection(segs, colors=[color], linewidths=0.8, linestyles="dotted", zorder=1)
+                LineCollection(
+                    segs, colors=[look.color or color], linewidths=lw,
+                    linestyles=[linestyle(look, lw)], zorder=4,
+                )
             )

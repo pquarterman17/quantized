@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field
 from quantized.calc.figure_legend_order import with_waterfall_legend
 
 __all__ = [
-    "AxisLabelStyle", "AxisTitleFields", "TextFontFields", "TextFontStyle",
+    "AxisLabelStyle", "AxisTitleFields", "LegendBoxLook", "MoreLegendWire",
+    "TextFontFields", "TextFontStyle",
     "request_overrides", "text_fonts_of",
 ]
 
@@ -71,11 +72,9 @@ class AxisLabelStyle(BaseModel):
     )
 
 
-class TextFontStyle(AxisLabelStyle):
-    """A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
-    (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
-    length and row gap in ems, and the rows listed (display slots, in order). Absent = the
-    preset's."""
+class LegendBoxLook(BaseModel):
+    """The look of one legend box (``calc.figure_legend_look``): text family and colour, frame,
+    background, columns, swatch length and row gap in ems. Absent = the preset's."""
 
     family: str | None = Field(default=None, min_length=1, max_length=120)
     color: str | None = Field(default=None, pattern=_HEX)
@@ -89,8 +88,25 @@ class TextFontStyle(AxisLabelStyle):
         default=None, ge=0.5, le=10, description="Ems of the legend font."
     )
     row_gap: float | None = Field(default=None, ge=0, le=3, description="Ems of the legend font.")
+
+
+class MoreLegendWire(LegendBoxLook):
+    """A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,
+    y DOWN), its title, and the series it lists as positions in the request's series list."""
+
+    at: tuple[float, float]
+    title: str | None = Field(default=None, max_length=200)
+    rows: list[int] = Field(min_length=1, max_length=500)
+
+
+class TextFontStyle(AxisLabelStyle, LegendBoxLook):
+    """A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows
+    listed (display slots, in order), the slots left out, and the legends after the first. Absent =
+    the preset's."""
+
     rows: list[int] | None = Field(default=None, max_length=500)
     hide: list[int] | None = Field(default=None, max_length=500)
+    more: list[MoreLegendWire] | None = Field(default=None, max_length=6)
 
 
 class TextFontFields(BaseModel):
@@ -152,6 +168,9 @@ def text_fonts_of(req: Any) -> dict[str, Any] | None:
     axes = getattr(req, "stat_axes", None)  # the statistics requests only
     if axes is not None:
         out["axes"] = axes.model_dump()
+    notes = getattr(req, "stat_notes", None)
+    if notes is not None:
+        out["notes"] = notes.model_dump()
     return out or None
 
 

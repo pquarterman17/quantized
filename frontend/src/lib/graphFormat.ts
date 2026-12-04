@@ -20,7 +20,8 @@ import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
-import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { cleanSymbols, dropFromWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { copyLook } from "./symbolLook";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -56,7 +57,9 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
  *  index from one dataset means nothing on another. */
 export function portableStyle(style: SeriesStyle | undefined): SeriesStyle | null {
   if (!style) return null;
-  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, fill, ...rest } = style;
+  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, labels: _labels, vectors: _vectors, fill, ...rest } = style;
+  void _vectors; // item 55: it names columns
+  void _labels; // a label column is one sheet's layout (wave 53), like the plot-wide `pointLabels`, which a format never carried
   void _colorBy;
   void _colormap;
   void _sizeBy;
@@ -210,11 +213,12 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
+  copyLook(style, out, "in"); // item 55
   if (style.step) out.step = style.step;
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
   // N5/N6: size-by is channel-bound (not restored); drop lines and the spline connect are.
-  if (style.drop_lines) out.dropLines = style.drop_lines;
+  if (style.drop_lines) Object.assign(out, { dropLines: style.drop_lines }, dropFromWire(style));
   if (style.rug) Object.assign(out, { rug: style.rug, rugLength: style.rug_length, rugOpacity: style.rug_opacity });
   if (style.connect) out.connect = style.connect;
   // Sanitized on load (`sanitizeExportSeriesStyles`): only real values remain.

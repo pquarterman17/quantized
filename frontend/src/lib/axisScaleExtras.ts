@@ -17,7 +17,7 @@ import type { AxisExtrasContext } from "./axisBreakExtras";
 import { divideFont } from "./axisDivideLabel";
 import {
   crossPosition, customTicksIn, drawableOn, inProbDomain, log2Label, log2Ticks, plainLabel,
-  probAutoRange, probBackward, probForward, probTicks, type ProbUnit,
+  probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
@@ -87,7 +87,7 @@ function applyProb(axis: uPlot.Axis, idx: number, unit: ProbUnit, ctx: AxisExtra
     const room = over ? (u.scales?.[key]?.ori === 0 ? over.clientWidth : over.clientHeight) : 0;
     return probTicks(min, max, unit, room > 0 ? room : undefined);
   };
-  axis.values = (_u, splits) => splits.map((v) => (v == null ? "" : plainLabel(v)));
+  axis.values = (_u, splits) => splits.map((v) => (v == null ? "" : probLabel(v, unit)));
   // uPlot's default filter for distr >= 3 keeps only 1/2/5 x 10^n.
   axis.filter = (_u, splits) => splits;
 }

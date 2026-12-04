@@ -96,3 +96,17 @@ def test_the_rule() -> None:
     assert x_time_kind(meta, None, labels) == "time"
     assert x_time_kind({}, 0, labels, {"kind": "date"}) == "date"
     assert x_time_kind({}, 7, labels) is None and x_time_kind({}, True, labels) is None
+
+
+def test_a_date_or_clock_x_title_has_no_seconds_unit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from quantized.calc.axis_categories import XAxisKind
+    from quantized.routes.export_figures_xtime import x_title_unit
+
+    assert x_title_unit(XAxisKind(is_clock=True), "s") == ""
+    assert x_title_unit(XAxisKind(is_datetime=True), "s") == ""
+    assert x_title_unit(XAxisKind(is_clock=True), "ms") == "ms"
+    assert x_title_unit(XAxisKind(), "s") == "s"  # a plain number line keeps it
+    body = _body({"time_is_clock": True, "x_column_unit": "s"})
+    body["x_key"] = None
+    body["dataset"]["time"] = [3600.0 * (9 + i) for i in range(6)]
+    assert _axes(monkeypatch, body).get_xlabel() in ("x", "x ()", "")

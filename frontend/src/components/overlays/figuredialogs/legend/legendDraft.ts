@@ -2,6 +2,7 @@
 // (what the user typed) and read through `readLegendLook` on the way out, so a blank or damaged entry is as if it was never set; two
 // drafts are compared BY VALUE (`sameDraft`), never by identity. Rows are held by the curve's own key (its channel).
 import { legendRowOrder, readLegendLook, type LegendLook } from "../../../../lib/legendLookRead";
+import type { MoreLegend } from "../../../../lib/moreLegends";
 import type { AxisLabelStyle } from "../../../../lib/types";
 import type { LegendPos } from "../../../../store/useApp";
 
@@ -56,3 +57,18 @@ export function lookFromDraft(d: LegendDraft, channels: readonly number[]): Lege
 }
 
 export const sameDraft = (a: LegendDraft, b: LegendDraft): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** The draft of a legend after the first: the same fields; the rows are every plotted curve, ticked where this legend lists it, the listed ones first in its order. */
+export function draftFromMore(m: MoreLegend, channels: readonly number[], seriesLabels: Record<number, string>): LegendDraft {
+  const base = draftFromView({ showLegend: true, legendPos: "ne", legendTitle: m.title ?? null, legendFont: undefined, legendLook: m.look, seriesLabels }, channels);
+  const listed = m.rows.filter((c) => channels.includes(c));
+  const rest = channels.filter((c) => !listed.includes(c));
+  return { ...base, rows: [...listed, ...rest].map((channel) => ({ channel, text: seriesLabels[channel] ?? "", listed: listed.includes(channel) })) };
+}
+
+/** What Apply writes into the box for `draft`: its title, look (the row lists are not part of it) and rows. Rows of curves that are not plotted now stay as they were. */
+export function moreFromDraft(d: LegendDraft, m: MoreLegend, channels: readonly number[]): Partial<Omit<MoreLegend, "id">> {
+  const look = lookFromDraft({ ...d, rows: [] }, channels);
+  const kept = m.rows.filter((c) => !channels.includes(c));
+  return { title: d.title.trim() || undefined, look, rows: [...d.rows.filter((r) => r.listed).map((r) => r.channel), ...kept] };
+}

@@ -117,6 +117,9 @@ class FigureText(NamedTuple):
     # Notes pinned to the PAGE that no layer frame holds (opju_text_frames, F-366): candidates the
     # page pass pins to a panel (opju_page_notes). Empty on every other route.
     page_notes: tuple[dict[str, Any], ...] = ()
+    # The layer's legend boxes told apart (F-750): ``{"plots": [0-based plot numbers],
+    # "pos": {"x", "y"}}`` each, the first box first; empty where they stay merged into one legend.
+    legend_boxes: tuple[dict[str, Any], ...] = ()
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:

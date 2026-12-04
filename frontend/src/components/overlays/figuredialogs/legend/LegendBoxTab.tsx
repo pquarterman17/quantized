@@ -12,7 +12,7 @@ const COLUMNS = [{ value: "", label: "One column" }, ...[2, 3, 4, 5, 6].map((n) 
 const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
 const lbl = { margin: 0, minWidth: 96 } as const;
 
-export default function LegendBoxTab({ draft, set, layoutOff }: { draft: LegendDraft; set: SetLegend; layoutOff: string | null }) {
+export default function LegendBoxTab({ draft, set, layoutOff, extra = false }: { draft: LegendDraft; set: SetLegend; layoutOff: string | null; /** A legend after the first: it is shown with the plot and sits where it is dragged. */ extra?: boolean }) {
   const num = (id: string, label: string, key: "frameWidth" | "bgOpacity" | "swatch" | "gap", hint: string, off?: string | null) => (
     <div style={row}>
       <label className="qzk-field-lbl" style={lbl} htmlFor={id}>{label}</label>
@@ -22,8 +22,8 @@ export default function LegendBoxTab({ draft, set, layoutOff }: { draft: LegendD
   );
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <Checkbox checked={draft.show} onChange={(v) => set("show", v)}>Show legend</Checkbox>
-      <LegendPositionField value={draft.pos} onChange={(v) => set("pos", v)} />
+      {!extra && <Checkbox checked={draft.show} onChange={(v) => set("show", v)}>Show legend</Checkbox>}
+      {!extra && <LegendPositionField value={draft.pos} onChange={(v) => set("pos", v)} />}
       <div style={row}>
         <label className="qzk-field-lbl" style={lbl} htmlFor="legend-title">Title</label>
         <input id="legend-title" type="text" className="qz-input" style={{ width: 220 }} value={draft.title} placeholder="no title" onChange={(e) => set("title", e.target.value)} />

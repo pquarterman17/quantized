@@ -9590,6 +9590,8 @@ export interface components {
             stacked?: boolean;
             /** @description The page's axis settings as the statistics canvas draws them. */
             stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
@@ -14779,6 +14781,51 @@ export interface components {
              */
             temperature?: number;
         };
+        /**
+         * MoreLegendWire
+         * @description A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,
+         *     y DOWN), its title, and the series it lists as positions in the request's series list.
+         */
+        MoreLegendWire: {
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /** Bg */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows: number[];
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
+            /** Title */
+            title?: string | null;
+        };
         /** MultiRegressionRequest */
         MultiRegressionRequest: {
             /**
@@ -18886,6 +18933,20 @@ export interface components {
                 number
             ];
         };
+        /**
+         * StatNotes
+         * @description The plot's notes and shapes in the axes' own units, as the line figures carry them.
+         */
+        StatNotes: {
+            /** Annotations */
+            annotations?: {
+                [key: string]: unknown;
+            }[];
+            /** Shapes */
+            shapes?: {
+                [key: string]: unknown;
+            }[];
+        };
         /** StationarityRequest */
         StationarityRequest: {
             /**
@@ -19047,6 +19108,8 @@ export interface components {
             show_points?: boolean;
             /** @description The page's axis settings as the statistics canvas draws them. */
             stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
@@ -19780,10 +19843,9 @@ export interface components {
         };
         /**
          * TextFontStyle
-         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
-         *     (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
-         *     length and row gap in ems, and the rows listed (display slots, in order). Absent = the
-         *     preset's.
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows
+         *     listed (display slots, in order), the slots left out, and the legends after the first. Absent =
+         *     the preset's.
          */
         TextFontStyle: {
             /**
@@ -19797,11 +19859,17 @@ export interface components {
             bg_alpha?: number | null;
             /** Bold */
             bold?: boolean | null;
-            /** Color */
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
             color?: string | null;
             /** Columns */
             columns?: number | null;
-            /** Family */
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
             family?: string | null;
             /** Frame Color */
             frame_color?: string | null;
@@ -19819,6 +19887,8 @@ export interface components {
             hide?: number[] | null;
             /** Italic */
             italic?: boolean | null;
+            /** More */
+            more?: components["schemas"]["MoreLegendWire"][] | null;
             /**
              * Offset
              * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
@@ -19895,6 +19965,10 @@ export interface components {
             anchor?: number | null;
             /** Base */
             base?: ("e" | "2") | null;
+            /** Breaklook */
+            breakLook?: {
+                [key: string]: unknown;
+            } | null;
             /** Breaks */
             breaks?: [
                 number,
@@ -19928,10 +20002,14 @@ export interface components {
             mode?: "auto" | "fixed" | "sci" | "eng" | "date" | "time" | "datetime" | "clock";
             /** Offset */
             offset?: number | null;
+            /** Pattern */
+            pattern?: string | null;
+            /** Percent */
+            percent?: boolean | null;
             /** Prefix */
             prefix?: string | null;
             /** Prob */
-            prob?: ("fraction" | "percent") | null;
+            prob?: ("fraction" | "percent" | "probit" | "logit") | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */
@@ -19940,6 +20018,8 @@ export interface components {
             size?: number | null;
             /** Suffix */
             suffix?: string | null;
+            /** Thousands */
+            thousands?: boolean | null;
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;

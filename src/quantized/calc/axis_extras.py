@@ -36,8 +36,10 @@ from typing import Any
 from matplotlib.ticker import AutoMinorLocator, Formatter, FuncFormatter, LogLocator, NullFormatter
 
 from quantized.calc.axis_anchor import apply_anchor_ticks
+from quantized.calc.axis_break_look import read_break_look
 from quantized.calc.axis_breaks import apply_y_breaks, normalize_breaks
 from quantized.calc.axis_scales import apply_custom_ticks, apply_scale_extras
+from quantized.calc.axis_x_breaks import apply_x_breaks
 from quantized.calc.tick_multiplier import times_ten
 
 __all__ = ["apply_axis_extras", "divide_offset_text"]
@@ -125,6 +127,10 @@ def _positive(v: Any) -> float | None:
     return float(v) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0 else None
 
 
+#: X tick modes that read the axis as calendar time: never broken (the canvas draws none either).
+_DATE_MODES = ("date", "time", "datetime", "clock")
+
+
 def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any]) -> None:
     # G17 first: a probability axis is drawn as "probit" from here on.
     scale = apply_scale_extras(ax, which, axis, scale, fmt)
@@ -160,7 +166,16 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
     # Last: the break keeps the formatter and typed increment set above.
     broken = which == "y" and scale == "linear" and bool(fmt.get("breaks"))
     if broken:
-        apply_y_breaks(ax, fmt.get("breaks"), minor)
+        apply_y_breaks(ax, fmt.get("breaks"), minor, look=fmt.get("breakLook"))
+    elif (
+        which == "x"
+        and scale == "linear"
+        and fmt.get("mode") not in _DATE_MODES
+        and getattr(ax, "real", None) is None  # not a turned (horizontal bars) plot
+    ):
+        # One broken X axis only when asked (``breakLook.one``); else the panels of Plot > Layout.
+        one = read_break_look(fmt.get("breakLook"), normalize_breaks(fmt.get("breaks")))[0]
+        broken = one and apply_x_breaks(ax, fmt.get("breaks"), minor, fmt.get("breakLook"))
     breaks = normalize_breaks(fmt.get("breaks")) if broken else []
     apply_custom_ticks(axis, fmt, scale, lambda v: any(lo < v < hi for lo, hi in breaks))
     apply_anchor_ticks(axis, fmt, scale, broken=broken)  # plan item 24

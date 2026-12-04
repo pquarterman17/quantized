@@ -171,6 +171,98 @@ describe("Plot details: the Symbol tab", () => {
     expect(useApp.getState().history).toHaveLength(1);
   });
 
+  it("picks one of Origin's other shapes from the pictures: the kind and the older glyph are stored, any older shape clears it", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    fireEvent.click(screen.getByText("Show symbols"));
+    fireEvent.click(screen.getByRole("radio", { name: "Hexagon symbol" }));
+    expect(screen.getByLabelText("Symbol shape")).toHaveValue("hexagon");
+    expect(screen.getByRole("radio", { name: "Hexagon symbol" })).toHaveAttribute("aria-checked", "true");
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerKind: "hexagon", markerShape: "circle" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_kind: "hexagon", marker_shape: "circle" });
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerKind: "fivestar", markerShape: "star" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Symbol shape", "square");
+    apply();
+    expect(styles()[0]?.markerShape).toBe("square");
+    expect(styles()[0]?.markerKind).toBeUndefined();
+    expect(buildExportStyles([0], styles())[0]).not.toHaveProperty("marker_kind");
+  });
+
+  it("sets the symbol edge width in points: stored, sent to the export, one undo step, and emptied back to auto", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol edge width")).toBeDisabled();
+    fireEvent.click(screen.getByText("Show symbols"));
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "2.5" } });
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "99" } }); // refused: keeps 2.5
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerEdgeWidth: 2.5 });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_edge_width: 2.5 });
+    expect(useApp.getState().history).toHaveLength(1);
+    cleanup();
+    await openByDoubleClick(0);
+    tab("Symbol");
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "" } });
+    apply();
+    expect(styles()[0]?.markerEdgeWidth).toBeUndefined();
+  });
+
+  it("styles a text symbol: font, bold and colour are stored, sent to the export, and the series colour returns when unset", async () => {
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerText: "A" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Text symbol font", "serif");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bold" }));
+    fireEvent.change(screen.getByLabelText("Symbol text color"), { target: { value: "#aa3311" } });
+    apply();
+    expect(styles()[0]).toMatchObject({ markerText: "A", markerTextFont: "serif", markerTextBold: true, markerTextColor: "#aa3311" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_text_font: "serif", marker_text_bold: true, marker_text_color: "#aa3311" });
+    cleanup();
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Text symbol font", "sans-serif");
+    fireEvent.click(screen.getByRole("button", { name: "Symbol text: series color" }));
+    apply();
+    expect(styles()[0]?.markerTextFont).toBeUndefined();
+    expect(styles()[0]?.markerTextColor).toBeUndefined();
+  });
+
+  it("sets an inside and a jitter: stored, sent to the export, one undo step; an open shape has no inside and says why", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
+    fireEvent.click(screen.getByText("Show symbols"));
+    select("Symbol shape", "square");
+    select("Symbol inside", "halfleft");
+    fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Symbol jitter Y"), { target: { value: "40" } }); // refused: over 25 %
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerShape: "square", markerInterior: "halfleft", jitterX: 0.05 });
+    expect(styles()[0]?.jitterY).toBeUndefined();
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_interior: "halfleft", jitter_x: 0.05 });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerShape: "plus", markerInterior: "dot" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
+    expect(screen.getByLabelText("Symbol inside")).toHaveAttribute("title", "Only a closed shape has an inside");
+    select("Symbol shape", "hexagon");
+    expect(screen.getByLabelText("Symbol inside")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "" } });
+    select("Symbol inside", "");
+    apply();
+    expect(styles()[0]?.markerInterior).toBeUndefined();
+  });
+
   it("shows the cycled glyph marked auto, and picking it stores it", async () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);
@@ -432,7 +524,7 @@ describe("Plot details: keyboard", () => {
     expect(document.activeElement).not.toBeNull();
     expect(within(screen.getByRole("tabpanel")).getAllByRole("radio")[0]).toBe(document.activeElement);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Line", "Symbol", "Error bars", "Fill and bars", "Marks"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     tabs[0].focus();
     act(() => { fireEvent.keyDown(tabs[0], { key: "ArrowRight" }); });

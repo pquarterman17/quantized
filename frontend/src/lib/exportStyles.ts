@@ -9,11 +9,13 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
+import { copyLook } from "./symbolLook";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
+import { readVectors } from "./vectorGeometry";
 import { kindsWire } from "./barKindsWire";
-import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { dropWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";
 
@@ -126,6 +128,8 @@ export function buildExportStyles(
     if (ebHex) spec.error_color = ebHex;
     if (eb?.band) spec.error_band = true; // gap audit 4 G8
     if (eb?.box) spec.error_box = true; // item 24
+    const vec = st?.vectors ? readVectors(st) : null;
+    if (vec) Object.assign(spec, { vectors: vec }); // item 55: wire-only like `hist`; the columns are channel indices the server resolves (`calc/figure_vectors`)
     if (st?.hist) Object.assign(spec, { hist: st.hist }); // F-255: wire-only, binned by calc/figure_hist (not an ExportSeriesStyle key: it is never persisted)
     if (st?.rampRank != null) spec.ramp_rank = st.rampRank; // G1: greyscale greys in the gradient's order
     // Gap audit 4 G10: edge / fill colours resolved to hex like the error colour;
@@ -137,6 +141,7 @@ export function buildExportStyles(
     if (validAlpha(st?.markerAlpha)) spec.marker_alpha = st.markerAlpha;
     if (validEvery(st?.markerEvery)) spec.marker_every = st.markerEvery;
     if (validText(st?.markerText)) Object.assign(spec, { marker_text: st.markerText, ...(validTextSize(st.markerTextSize) ? { marker_text_size: st.markerTextSize } : {}) }); // item 24
+    if (st) copyLook(st, spec, "out"); // item 55: a shape, an edge width, a text look
     if (st?.markerTextFrom != null && typeof st.markerTextFrom !== "number") spec.marker_text_from = st.markerTextFrom; // item 24: a template keeps the source (a column INDEX is one sheet's layout)
     // Plan item 17 line polish, only where the canvas draws it (`lineStyleApplies`).
     const polish = lineStyleSpec(st);
@@ -150,7 +155,7 @@ export function buildExportStyles(
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph
     // rides with it: a size-by series draws its points whether or not `marker` is on.
     if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape });
-    if (st?.dropLines) spec.drop_lines = st.dropLines;
+    if (st?.dropLines) Object.assign(spec, { drop_lines: st.dropLines }, dropWire(st)); // wave 53: + colour, width, dash, every n-th
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
     if (st?.bars) spec.bars = st.bars;

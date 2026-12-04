@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The stat-stage export draws what the canvas draws (review finding,
 // pre-existing): it posted a "Value by Sample" title the canvas never shows,
 // and no palette without a colour factor, so matplotlib's blue replaced the

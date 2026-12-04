@@ -9,6 +9,7 @@ import type { DataStruct, SeriesStyle } from "./types";
 
 export { SPLINE_PATHS, connectPathsOf } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
+export { lookSwatch } from "./lookSwatch"; // item 55: Origin's other shapes, in the legend
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
 export { fadeLine } from "./uplotLineAlpha"; // item 55
@@ -16,7 +17,8 @@ export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
 export { legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead"; // the legend box's look and rows (PlotView.legendLook): drawn by every legend,
-export { legendColumnSizes, legendLookCss } from "./legendLookCss"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
+export { legendColumnSizes, legendLookCss } from "./legendLookCss";
+export { inColumns } from "./legendColumns"; // ... sent by `legendLookWire` to every export. Eager code reaches them through `marks()`; the export wire is not here: it is imported by the export builders, which are lazy themselves
 export { applyKinds, percentArgs } from "./uplotBarKinds";
 export { barReach } from "./uplotBarReach"; // ... and what a bar brings into an automatic range // wave 52: fill baseline, 100 % stack, side-by-side bars
 import { barValuePlugins } from "./uplotBarValues";
@@ -25,6 +27,7 @@ import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)
 /** Plan item 24 (Stage/usePlotPayload); a histogram series' style also says `bars` (histSeries.histBars). */
 export const withMarkerTexts = (...a: Parameters<typeof markerTexts>): ReturnType<typeof markerTexts> => histBars(markerTexts(...a));
+export const withVectors = vectorRows; // item 55 (Stage/usePlotPayload)
 export { facetTextRefusal, facetTextStyles } from "./facetMarkerTexts"; // ... and the facet grid
 export { withSpecTexts } from "./markerTextSpec"; // ... the finished export request (figureSpec)
 export { padMarkerTextWire } from "./markerTextWire"; // ... a grey-excluded export pads them (excludedRowsExport)
@@ -33,8 +36,12 @@ import { colorScatterFill, paintColorPoint } from "./colorscatter";
 import { dropLinePlugins, seriesStrokeColor } from "./uplotDropLines";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { rugPlugins } from "./uplotRug";
+import { vectorPlugins } from "./uplotVectors";
+export { vectorReach } from "./uplotVectors"; // item 55: the arrows' ends in an automatic range
+import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
 import { textSymbolPlugins, textSymbolSpec } from "./uplotTextSymbols";
+import { painterPlugins } from "./symbolPainter";
 import { stackTotalPlugins } from "./uplotStackTotals";
 import type uPlot from "uplot";
 
@@ -113,7 +120,7 @@ export function marksPlugins(
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 

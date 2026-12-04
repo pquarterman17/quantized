@@ -32,6 +32,7 @@ import type { PanelFit } from "../lib/panelLayout";
 import { defaultPlotView, type PlotView } from "../lib/plotview";
 import type { Annotation, AxisFormat, AxisLabelStyle, AxisScale, RefLine, SeriesStyle } from "../lib/types";
 import type { LegendLook } from "../lib/legendLookRead";
+import type { MoreLegend } from "../lib/moreLegends";
 import type { LegendPos } from "./useApp";
 
 export interface PlotViewFieldsSlice {
@@ -42,6 +43,7 @@ export interface PlotViewFieldsSlice {
   legendPos: LegendPos; // which corner the floating legend pins to
   legendStatic: boolean; // clean read-only legend (Origin apply, decode #52)
   legendTitle: string | null; // legend header text (Origin apply, decode #52)
+  moreLegends?: MoreLegend[]; // the legends after the first (PlotView field; written by store/moreLegends.ts)
   legendLook?: LegendLook; // the legend box look and rows (PlotView field; written by store/legendLook.ts)
   legendFont?: AxisLabelStyle; // legend text font (PlotView field; written by store/textFonts.ts)
   titleFont?: AxisLabelStyle; // plot title font (PlotView field; written by store/textFonts.ts)

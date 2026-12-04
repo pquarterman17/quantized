@@ -386,12 +386,20 @@ class TickFormatSpec(BaseModel):
     ticks: Literal["in", "out", "both"] | None = None
     size: float | None = Field(default=None, gt=0, le=72)
     base: Literal["e", "2"] | None = None
+    # The decimal format's number looks (``calc.number_pattern``): commas in the integer
+    # digits, a percent (value x 100 + "%"), or a custom pattern (an invalid one is ignored).
+    thousands: bool | None = None
+    percent: bool | None = None
+    pattern: str | None = Field(default=None, max_length=40)
     # Text around each numeric tick label (``calc.axis_extras``).
     prefix: str | None = Field(default=None, max_length=12)
     suffix: str | None = Field(default=None, max_length=12)
     # Y-axis breaks (``calc.axis_breaks``): elided ``[lo, hi]`` stretches of a
     # linear Y / Y2 axis. Validated there; an invalid entry is dropped.
     breaks: list[tuple[float, float]] | None = Field(default=None, max_length=4)
+    # How each break is drawn (``calc.axis_break_look``): validated where it is read, so an
+    # invalid value is dropped, never a 422.
+    breakLook: dict[str, Any] | None = None
     # Gap-audit-2 #5: the axis-look fields (``calc.axis_style``).
     reverse: bool | None = None
     anchor: float | None = Field(default=None, allow_inf_nan=False)  # item 24
@@ -402,7 +410,7 @@ class TickFormatSpec(BaseModel):
     top: TopAxisSpec | None = None
     # Gap audit 4 G17: probability scale, custom ticks, axis crossing
     # (``calc.axis_scales``, ``calc.axis_cross``).
-    prob: Literal["fraction", "percent"] | None = None
+    prob: Literal["fraction", "percent", "probit", "logit"] | None = None
     custom: CustomTicksSpec | None = None
     cross: float | None = None
     # Item 54: axis line, tick look and opposite side (``calc.axis_lines``). An invalid
