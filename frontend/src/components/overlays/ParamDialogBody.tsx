@@ -106,6 +106,11 @@ export default function ParamDialog() {
             onChange={(v) => setValues({ ...values, [f.key]: v })}
           />
         ))}
+        {fields.map((f) => f.preview && (
+          <p key={`sample-${f.key}`} className="qz-dialog-sample" role="status" aria-label="Sample" style={{ margin: 0 }}>
+            Sample: <code>{f.preview(coerceParams(values, fields))}</code>
+          </p>
+        ))}
         <div className="qz-btn-row">
           <Button onClick={() => finish(null)}>Cancel</Button>
           <Button variant="primary" onClick={() => finish(coerceParams(values, fields))}>

@@ -18,8 +18,12 @@ import { cleanSpec, cleanTags, type SpecLimits } from "./columnSpecs";
  *  Display): fixed decimal places, scientific, or significant digits. Only
  *  the grid's text changes, never the stored number. */
 export interface NumberFormat {
-  kind: "decimal" | "sci" | "sig";
+  kind: "decimal" | "sci" | "sig" | "eng" | "percent" | "custom";
   digits: number;
+  /** Thousands separators: kind "decimal" and "percent" only (lib/numberFormatCustom.ts). */
+  thousands?: boolean;
+  /** Kind "custom": the pattern, a small documented subset (lib/numberFormatCustom.ts). */
+  pattern?: string;
 }
 
 /** User-set worksheet column properties, keyed by column (-1 = X) in
@@ -35,14 +39,17 @@ export interface ColumnProps {
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own
  *  per-column precision, components/Stage/worksheet/cellFormat.ts). */
-export const NUMBER_FORMAT_KINDS: readonly NumberFormat["kind"][] = ["decimal", "sci", "sig"];
+export const NUMBER_FORMAT_KINDS: readonly NumberFormat["kind"][] = ["decimal", "sci", "eng", "sig", "percent", "custom"];
 
 /** The menu wording for each kind (the format dialog's select). */
 export const NUMBER_FORMAT_LABELS: Record<NumberFormat["kind"] | "auto", string> = {
   auto: "Auto",
   decimal: "Decimal places",
   sci: "Scientific",
+  eng: "Engineering",
   sig: "Significant digits",
+  percent: "Percent",
+  custom: "Custom pattern",
 };
 
 /** The largest digit count any kind accepts (toFixed/toPrecision's own limit
@@ -63,7 +70,8 @@ export function formatNumber(v: number | undefined, f: NumberFormat): string {
   const digits = clampDigits(f.kind, f.digits);
   if (f.kind === "decimal") return v.toFixed(digits);
   if (f.kind === "sci") return v.toExponential(digits);
-  return v.toPrecision(digits);
+  if (f.kind === "sig") return v.toPrecision(digits);
+  return "—"; // eng, percent and custom are drawn by lib/numberFormatCustom.ts (the grid's formatter)
 }
 
 /** `props` with column `col`'s entry patched; a field set to `undefined` is
@@ -98,11 +106,16 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const c = Number(k);
     if (!Number.isInteger(c) || c < -1 || c >= width || !v || typeof v !== "object") continue;
-    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; format?: { kind?: unknown; digits?: unknown } };
+    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
     const kind = entry.format?.kind;
     const format =
       typeof kind === "string" && (NUMBER_FORMAT_KINDS as readonly string[]).includes(kind) && typeof entry.format?.digits === "number"
-        ? { kind: kind as NumberFormat["kind"], digits: clampDigits(kind as NumberFormat["kind"], entry.format.digits) }
+        ? {
+            kind: kind as NumberFormat["kind"],
+            digits: clampDigits(kind as NumberFormat["kind"], entry.format.digits),
+            ...(entry.format.thousands === true ? { thousands: true } : {}),
+            ...(typeof entry.format.pattern === "string" && entry.format.pattern.length <= 40 ? { pattern: entry.format.pattern } : {}),
+          }
         : undefined;
     const comment = typeof entry.comment === "string" && entry.comment !== "" ? entry.comment : undefined;
     out = patchColumnProps(out, c, { comment, format, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
