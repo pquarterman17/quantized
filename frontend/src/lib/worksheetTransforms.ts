@@ -1,4 +1,5 @@
-import { PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
+import { CELL_LOOKS_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
+import { stackLooks, transposeLooks } from "./looksReshape";
 import type { DataStruct } from "./types";
 import { joinKeyColumn, type JoinKey } from "./worksheetJoin";
 
@@ -63,6 +64,7 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
     "x_column_unit",
     "x_category_labels", // an Origin text X's cells name the OLD axis's positions
     PREVIEW_SOURCE_ROWS,
+    CELL_LOOKS_KEY, // rebuilt by transpose and stack (lib/looksReshape.ts); dropped by the others
     ...ROW_INDEXED_SIDECARS,
   ]) {
     delete rest[k];
@@ -92,6 +94,7 @@ export function transposeWorksheet(ds: DataStruct): DataStruct {
     units: Array.from({ length: rows }, () => ""),
     metadata: {
       ...provenance(ds, "transpose"),
+      ...transposeLooks(ds.metadata),
       transpose_source_labels: ds.labels,
       transpose_source_units: ds.units,
     },
@@ -123,6 +126,7 @@ export function stackWorksheet(ds: DataStruct, channels: readonly number[]): Dat
     units: ["", "mixed"],
     metadata: {
       ...provenance(ds, "stack"),
+      ...stackLooks(ds.metadata, ds.time.length, selected),
       stack_source_channels: selected,
       origin_text_columns: { Source: sourceLabels },
     },

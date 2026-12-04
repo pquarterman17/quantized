@@ -32,7 +32,6 @@ import { withKeptFormulas } from "./keptFormulaView";
 import { rangeCols, rangeRows } from "../../../lib/gridCursor";
 import { publishSheetBlockOps } from "../../../lib/editTargets";
 import { lazyRegion } from "../../../lib/lazyRegion";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import { channelModelingType } from "../../../lib/modeling";
 import type { Dataset } from "../../../lib/types";
 import { warmCellEdit } from "../../../store/cellEdit";
@@ -42,8 +41,11 @@ import { useApp } from "../../../store/useApp";
 import GridViewport from "./GridViewport";
 import HeaderEditor, { type HeaderEditTarget } from "./HeaderEditor";
 import SheetTabs from "./SheetTabs";
+import { exportSheet } from "./exportSheetLaunch";
 import { useAddColumnRefusal } from "./useAddColumnRefusal";
 import { useCellRules } from "./useCellRules";
+import LookButton from "./LookButton";
+import { lookSelectionOf } from "./lookScope";
 import { useShowFormulas } from "./formulaView";
 import { useColumnVisibility } from "./useColumnVisibility";
 import { useGridCursor } from "./useGridCursor";
@@ -70,12 +72,6 @@ const FindReplaceBar = lazyRegion(() => import("./FindReplaceBar"), "Worksheet")
 const SetColumnValuesDialog = lazyRegion(() => import("./SetColumnValuesDialog"), "Set column values");
 const TextToColumnsDialog = lazyRegion(() => import("./TextToColumnsDialog"), "Text to columns");
 const NameBox = lazyRegion(() => import("../../workshops/namedranges/NameBox"), "Name box"); // named ranges (R4c)
-/** "⇩ Export…": this sheet, or its selected rows in view order (lazy body). */
-function exportSheet(ds: Dataset, rows: number[]): void {
-  void runLazy("Loading export…", () => import("../../../commands/worksheetExport"))
-    // A still-pending book shows preview rows, which name no real row: export it all.
-    .then((m) => m.runExportWorksheet(useApp.getState, { ids: [ds.id], rows: ds.pending ? [] : rows }), onLoadFailure);
-}
 
 export interface WorksheetPaneProps {
   datasetId: string;
@@ -140,12 +136,10 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
     // A live graph's sheet has no formula column (see WorksheetMenus): Ctrl+Q is inert there.
     onSetColumnValues: (col) => !ds.linkedCurves && setScv(col < 0 ? { kind: "new" } : { kind: "column", col }),
   });
-  // Edit > Cut / Copy / Delete reach this sheet's block operations (lib/editTargets).
   const blockOpsRef = useRef(cursor.blockOps);
   blockOpsRef.current = cursor.blockOps;
-  useEffect(() => publishSheetBlockOps(rootRef.current, () => blockOpsRef.current), []);
+  useEffect(() => publishSheetBlockOps(rootRef.current, () => blockOpsRef.current), []); // Edit > Cut / Copy / Delete (lib/editTargets)
   const closeHeaderEdit = useCallback(() => setHeaderEdit(null), []);
-  // N4: Ctrl+F / Ctrl+H. `tick` re-pulls focus into an already-open bar.
   const [find, setFind] = useState<{ replace: boolean; tick: number } | null>(null);
   const closeFind = useCallback(() => setFind(null), []);
   const findSelection = useMemo(() => {
@@ -155,8 +149,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
       : null;
   }, [cursor.range, colVis.hiddenSet, view.order, view.selected, view.selectedCols, view.data.labels]);
   useSelectionStatsPublisher(ds, view, findSelection); // Count / Sum / Mean / Min / Max in the status bar
-  // Two scroll requests share the grid's one `reveal`: an outside "show this
-  // row" (useRowReveal) and the cursor's own moves. The newer one wins.
+  // Two scroll requests share the grid's `reveal` (useRowReveal, the cursor's moves): the newer wins.
   const [rowRevealFirst, setRowRevealFirst] = useState(false);
   useEffect(() => setRowRevealFirst(true), [reveal.target]);
   useEffect(() => setRowRevealFirst(false), [cursor.reveal]);
@@ -248,6 +241,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         onClearColSelection={view.clearColSelection}
         plotLinked={view.plotLinked}
         columnView={{ ...colVis.controls, sheet: { ds, showFormulas: formulas.on, toggleFormulas: formulas.toggle } }}
+        look={<LookButton ds={ds} selection={lookSelectionOf(view, cursor.range, colVis.hiddenSet)} />}
       />
 
       {(hasRanges || cursor.range || view.selected.size > 0 || view.selectedCols.size > 0) && (
@@ -369,6 +363,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         onTextToColumns={setTextToCols}
         colView={colVis.controls}
         blockOps={cursor.blockOps}
+        look={lookSelectionOf(view, cursor.range, colVis.hiddenSet)}
       />
       {scv && <SetColumnValuesDialog ds={ds} target={scv} xName={view.xName} onClose={() => setScv(null)} />}
       {textToCols && <TextToColumnsDialog ds={ds} textName={textToCols} onClose={() => setTextToCols(null)} />}

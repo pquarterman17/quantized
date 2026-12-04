@@ -14,7 +14,7 @@
 // `fitToolGroups`): as many as fit stay inline, least-common-first; the rest
 // collapse into the "⋯" menu, in full — never truncated.
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import WorksheetToolbarStatus from "./WorksheetToolbarStatus";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
@@ -95,6 +95,8 @@ export interface WorksheetToolbarProps {
   plotLinked: boolean;
   /** Hide / Show / Freeze columns (view only); absent = no "Columns" button. */
   columnView?: ColumnViewControls;
+  /** The Look button (./LookButton.tsx), built by the pane, which owns the selection. */
+  look?: ReactNode;
 }
 
 /** One toolbar cluster: its rendered buttons, and the SAME actions again as
@@ -140,6 +142,7 @@ export default function WorksheetToolbar({
   onClearColSelection,
   plotLinked,
   columnView,
+  look,
 }: WorksheetToolbarProps) {
   const [propagate, setPropagate] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
@@ -216,6 +219,7 @@ export default function WorksheetToolbar({
     },
   ];
 
+  if (look) groups.push({ label: "Look", node: look, items: [] });
   if (columnView) groups.push({ label: "Columns", node: <ColumnViewButton controls={columnView} />, items: columnViewItems(columnView) });
   // MAIN #34: rectangular + row operations — a cell cursor's own 1x1 "block"
   // (useGridCursor) makes these the common case, not the rare one, which is

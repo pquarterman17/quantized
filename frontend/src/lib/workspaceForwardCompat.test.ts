@@ -46,7 +46,7 @@ import {
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
-import { GATED_METADATA_KEYS } from "./workspaceMetadataGate";
+import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
@@ -265,6 +265,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
   "Dataset.metadata.__quantized_cell_notes": (ws) => { setMeta(ws, "__quantized_cell_notes", { 0: { 1: "check this" } }); },
+  "Dataset.metadata.__quantized_cell_looks": (ws) => { setMeta(ws, "__quantized_cell_looks", { 0: { "*": { fill: "red" } } }); },
   "Dataset.metadata.__quantized_input_row_range": (ws) => { setMeta(ws, "__quantized_input_row_range", [{ datasetId: "c", from: 20, to: 43, rows: 48 }]); },
   // OG20: a saved snapshot result's recorded window (envelope `parameters.rowRange`).
   "AnalysisResult.parameters.rowRange": (ws) => {
@@ -618,14 +619,15 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   it("the metadata-key gate: every key is v9, empty or absent is not, a not-gated sidecar stays v4", () => {
-    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range"]); // pinned: a new key is a deliberate edit (and a case above)
+    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks"]); // pinned: a new key is a deliberate edit (and a case above)
     for (const k of GATED_METADATA_KEYS) {
       const has = (v: unknown, where: "data" | "raw" = "data"): string[] => {
         const ws = load();
         const d = dataset(ws, "c");
         if (where === "raw") d.raw = { ...d.data, metadata: { [k]: v } };
         else setMeta(ws, k, v);
-        return featuresV045WouldDrop(JSON.parse(serializeWorkspace(ws)));
+        const doc = JSON.parse(serializeWorkspace(ws));
+        return V11_METADATA_KEYS.includes(k) ? featuresV046Rc3WouldDrop(doc) : featuresV045WouldDrop(doc); // cell looks are the v11 rung
       };
       expect(has({ 0: { 1: "n" } })).toEqual([`Dataset.metadata.${k}`]);
       expect(has({ 0: { 1: "n" } }, "raw")).toEqual([`Dataset.metadata.${k}`]); // the pre-correction copy counts too

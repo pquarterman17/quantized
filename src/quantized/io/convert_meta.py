@@ -25,6 +25,7 @@ import numpy as np
 
 from quantized.datastruct import DataStruct
 from quantized.row_sidecars import (
+    CELL_LOOKS_KEY,
     CELL_MASK_KEY,
     CELL_NOTES_KEY,
     INPUT_ROW_RANGE_KEY,
@@ -47,7 +48,7 @@ __all__ = [
 #: The input row range of an output worksheet (OG20) goes to ``.dwk`` only, and so does a
 #: subset's link to its source rows (R3).
 PRIVATE_METADATA_KEYS = frozenset(
-    {CELL_MASK_KEY, CELL_NOTES_KEY, INPUT_ROW_RANGE_KEY, SOURCE_ROWS_KEY}
+    {CELL_LOOKS_KEY, CELL_MASK_KEY, CELL_NOTES_KEY, INPUT_ROW_RANGE_KEY, SOURCE_ROWS_KEY}
 )
 
 #: A flat-format metadata value longer than this is cut (HDF5/.mat/JSON/.npz
