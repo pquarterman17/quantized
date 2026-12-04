@@ -65,6 +65,7 @@
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
+// NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` (worksheet display formats): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
@@ -162,6 +163,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
+  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, // wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
 };
 
 // The point-label setting (`PlotView.pointLabels`). v0.41.0 reads a `{ key, mode, topN }` label and its
@@ -172,6 +174,7 @@ export const POINT_LABELS: Classify<PointLabels> = { key: V, mode: V, topN: V, a
 export const AXIS_FORMAT: Classify<AxisFormat> = {
   mode: V, digits: V, divide: V, minor: V, ticks: V, size: V, base: V, breaks: V,
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
+  lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
 // Publication (export) styles ARE sanitized by 0.34: new keys are dropped.
@@ -180,7 +183,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
   marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G,
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, // wave 50 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.
@@ -271,7 +274,7 @@ export const DATASET: Classify<Dataset> = {
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G,
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
   protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
 };
 

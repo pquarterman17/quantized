@@ -13,6 +13,8 @@
 
 import type { TableColumnKind, TableColumnWire } from "../../../lib/api/worksheetExport";
 import { categoricalLevels } from "../../../lib/categorical";
+import { maskedValue } from "../../../lib/cellMask";
+import { columnMetaAt } from "../../../lib/columnmeta";
 import { originTextAnchors } from "../../../lib/originColumnOrder";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -24,6 +26,8 @@ import { worksheetTextColumns } from "./textColumns";
 export interface TableColumnPlan {
   name: string;
   unit: string;
+  /** The Comments cell (the user's own, else the book's), line breaks kept. */
+  comment?: string;
   kind: TableColumnKind;
   /** -1 = the X column, >= 0 a value channel; absent for a text column. */
   channel?: number;
@@ -40,6 +44,16 @@ function bare(name: string): string {
   return name.replace(UNIT_SUFFIX, "").trim();
 }
 
+/** The Comments cell of column `col` (-1 is X): what the header editor shows, as `{ comment }` or nothing. */
+function commentOf(ds: Dataset, col: number): { comment?: string } {
+  const meta = ds.data.metadata ?? {};
+  const book = col >= 0 ? columnMetaAt(ds.data, col)?.comment : undefined;
+  const all = meta["column_comments"] as Record<string, unknown> | undefined;
+  const x = col < 0 && all ? all[String(Array.isArray(meta["origin_column_names"]) ? meta["x_column_name"] ?? "" : "A")] : undefined;
+  const text = ds.columnProps?.[col]?.comment ?? book ?? (typeof x === "string" ? x : "");
+  return text ? { comment: text } : {};
+}
+
 /** Every column of `ds` in worksheet order. `skipDisregard`: leave out the
  *  channels the user Set As "Disregard" (Origin's "not data" designation). */
 export function worksheetTableColumns(ds: Dataset, skipDisregard = false): TableColumnPlan[] {
@@ -51,13 +65,14 @@ export function worksheetTableColumns(ds: Dataset, skipDisregard = false): Table
     {
       name: String(metadata?.["x_column_long"] || metadata?.["x_column_name"] || "x"),
       unit: String(metadata?.["x_column_unit"] ?? ""),
+      ...commentOf(ds, -1),
       kind: xIsDate ? "datetime" : "number",
       channel: -1,
     },
     ...labels.flatMap((label, c): TableColumnPlan[] =>
       skipDisregard && ds.columnDesignations?.[c] === "disregard"
         ? []
-        : [{ name: label, unit: units[c] ?? "", kind: categoricalLevels(ds.data, c) ? "text" : "number", channel: c }],
+        : [{ name: label, unit: units[c] ?? "", ...commentOf(ds, c), kind: categoricalLevels(ds.data, c) ? "text" : "number", channel: c }],
     ),
     ...texts.map((t, i): TableColumnPlan => ({
       name: t.longName ?? t.shortName,
@@ -155,22 +170,25 @@ export function textColumnAnchors(data: Dataset["data"], textCols: readonly Text
 
 /** Row `r`'s cell in column `col`, for a file: numbers as numbers, a date as
  *  epoch seconds (the writer formats it), text as text, blank as null. */
-function fileCell(ds: Dataset, col: TableColumnPlan, r: number): number | string | null {
+function fileCell(ds: Dataset, col: TableColumnPlan, r: number, leaveOutMasked = false): number | string | null {
   if (col.text) return col.text[r] ?? "";
   const ch = col.channel ?? -1;
-  const v = ch < 0 ? ds.data.time[r] : ds.data.values[r]?.[ch];
+  // A masked cell is blank in the data (lib/cellMask.ts); Copy and Export write the number it hides unless the
+  // export was asked to leave masked rows out, which leaves the masked cells of the other rows out with them.
+  const v = ch < 0 ? ds.data.time[r] : (leaveOutMasked ? undefined : maskedValue(ds.data, r, ch)) ?? ds.data.values[r]?.[ch];
   const levels = ch >= 0 ? categoricalLevels(ds.data, ch) : null;
   if (levels) return clipboardCellText(v, levels);
   return v != null && Number.isFinite(v) ? v : null;
 }
 
 /** The export wire columns for `rows` (source row indices, in order). */
-export function worksheetTableWire(ds: Dataset, rows: readonly number[], skipDisregard = false): TableColumnWire[] {
+export function worksheetTableWire(ds: Dataset, rows: readonly number[], skipDisregard = false, comments = false, leaveOutMasked = false): TableColumnWire[] {
   return worksheetTableColumns(ds, skipDisregard).map((col) => ({
     name: col.name,
     unit: col.unit,
+    ...(comments && col.comment ? { comment: col.comment } : {}),
     kind: col.kind,
-    cells: rows.map((r) => fileCell(ds, col, r)),
+    cells: rows.map((r) => fileCell(ds, col, r, leaveOutMasked)),
   }));
 }
 

@@ -106,6 +106,16 @@ export interface ExportSeriesStyle {
    *  the wire form of `SeriesStyle.step`/`StepMode`; mapped to matplotlib's
    *  `drawstyle` by `calc.figure._plot_kwargs`. */
   step?: "pre" | "post" | "mid";
+  /** Wave 50, the look of a bar or an area (`SeriesStyle.fillColor` ... `barWidth`; `calc.figure_bar_look`, `calc.figure_patterns`). */
+  fill_color?: string;
+  fill_alpha?: number;
+  fill_pattern?: string;
+  pattern_color?: string;
+  pattern_width?: number;
+  pattern_gap?: number;
+  edge_color?: string;
+  edge_width?: number;
+  bar_width?: number;
   /** `SeriesStyle.bars`: drawn by `calc.figure_bars` as bars from zero. */
   bars?: boolean | "horizontal";
   /** `SeriesStyle.stack`: stacked on the series before it (`calc.figure_bars.stacked_series`). */
@@ -241,6 +251,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
+    for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area
     if (validLength(raw.symbol_gap)) style.symbol_gap = raw.symbol_gap; // plan item 17
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
     if (raw.line_front === true) style.line_front = true;

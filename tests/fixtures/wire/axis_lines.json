@@ -1,0 +1,424 @@
+{
+  "cases": [
+    {
+      "lines": {
+        "line": {
+          "width": 2,
+          "color": "#CC0000"
+        },
+        "major": {
+          "dir": "both",
+          "length": 8,
+          "width": 1.5
+        }
+      },
+      "ticks": null,
+      "minor": 0,
+      "clean": {
+        "line": {
+          "width": 2,
+          "color": "#cc0000"
+        },
+        "major": {
+          "dir": "both",
+          "length": 8,
+          "width": 1.5
+        }
+      },
+      "canvas": {
+        "show": true,
+        "lineWidthPt": 2,
+        "color": "#cc0000",
+        "major": {
+          "on": true,
+          "outPt": 4,
+          "inPt": 4,
+          "widthPt": 1.5
+        },
+        "minor": {
+          "on": true,
+          "outPt": 2.25,
+          "inPt": 2.25,
+          "widthPt": 0.75
+        },
+        "opposite": null
+      }
+    },
+    {
+      "lines": {
+        "major": {
+          "dir": "in",
+          "length": 6
+        },
+        "minor": {
+          "dir": "out",
+          "length": 3,
+          "width": 0.5
+        }
+      },
+      "ticks": null,
+      "minor": 4,
+      "clean": {
+        "major": {
+          "dir": "in",
+          "length": 6
+        },
+        "minor": {
+          "dir": "out",
+          "length": 3,
+          "width": 0.5
+        }
+      },
+      "canvas": {
+        "show": null,
+        "lineWidthPt": 0.75,
+        "color": null,
+        "major": {
+          "on": true,
+          "outPt": 0,
+          "inPt": 6,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": true,
+          "outPt": 3,
+          "inPt": 0,
+          "widthPt": 0.5
+        },
+        "opposite": null
+      }
+    },
+    {
+      "lines": {
+        "major": {
+          "dir": "none"
+        }
+      },
+      "ticks": null,
+      "minor": 0,
+      "clean": {
+        "major": {
+          "dir": "none"
+        }
+      },
+      "canvas": {
+        "show": null,
+        "lineWidthPt": 0.75,
+        "color": null,
+        "major": {
+          "on": false,
+          "outPt": 0,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": false,
+          "outPt": 0,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "opposite": null
+      }
+    },
+    {
+      "lines": {
+        "line": {
+          "show": false
+        }
+      },
+      "ticks": null,
+      "minor": 0,
+      "clean": {
+        "line": {
+          "show": false
+        }
+      },
+      "canvas": {
+        "show": false,
+        "lineWidthPt": 0.75,
+        "color": null,
+        "major": {
+          "on": true,
+          "outPt": 7.5,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": true,
+          "outPt": 2.25,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "opposite": null
+      }
+    },
+    {
+      "lines": {
+        "line": {
+          "width": 1
+        },
+        "opposite": {
+          "line": true,
+          "ticks": true,
+          "labels": true
+        }
+      },
+      "ticks": null,
+      "minor": 0,
+      "clean": {
+        "line": {
+          "width": 1
+        },
+        "opposite": {
+          "line": true,
+          "ticks": true,
+          "labels": true
+        }
+      },
+      "canvas": {
+        "show": true,
+        "lineWidthPt": 1,
+        "color": null,
+        "major": {
+          "on": true,
+          "outPt": 7.5,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": true,
+          "outPt": 2.25,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "opposite": {
+          "line": true,
+          "ticks": true,
+          "labels": true
+        }
+      }
+    },
+    {
+      "lines": {
+        "major": {
+          "length": 5
+        }
+      },
+      "ticks": "in",
+      "minor": 3,
+      "clean": {
+        "major": {
+          "length": 5
+        }
+      },
+      "canvas": {
+        "show": null,
+        "lineWidthPt": 0.75,
+        "color": null,
+        "major": {
+          "on": true,
+          "outPt": 0,
+          "inPt": 5,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": true,
+          "outPt": 0,
+          "inPt": 2.25,
+          "widthPt": 0.75
+        },
+        "opposite": null
+      }
+    },
+    {
+      "lines": {
+        "line": {
+          "width": -1,
+          "color": "red"
+        },
+        "major": {
+          "dir": "up",
+          "length": 99
+        },
+        "opposite": {
+          "line": "yes"
+        }
+      },
+      "ticks": null,
+      "minor": 0,
+      "clean": null,
+      "canvas": null
+    },
+    {
+      "lines": {
+        "minor": {
+          "length": 4
+        }
+      },
+      "ticks": null,
+      "minor": 2,
+      "clean": {
+        "minor": {
+          "length": 4
+        }
+      },
+      "canvas": {
+        "show": null,
+        "lineWidthPt": 0.75,
+        "color": null,
+        "major": {
+          "on": true,
+          "outPt": 7.5,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "minor": {
+          "on": true,
+          "outPt": 4,
+          "inPt": 0,
+          "widthPt": 0.75
+        },
+        "opposite": null
+      }
+    }
+  ],
+  "grid": {
+    "grid": {
+      "major": true,
+      "minor": true,
+      "color": "#336699",
+      "dash": "dash",
+      "width": 1.5,
+      "minorColor": "#996633",
+      "minorWidth": 0.5,
+      "minorDash": "dashdot"
+    },
+    "canvas": {
+      "major": {
+        "stroke": "#336699",
+        "widthPt": 1.5,
+        "dash": [
+          5.3,
+          3.3
+        ]
+      },
+      "plugins": 1
+    }
+  },
+  "request": {
+    "dataset": {
+      "time": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "values": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ]
+      ],
+      "labels": [
+        "S"
+      ],
+      "units": [
+        "u"
+      ],
+      "metadata": {}
+    },
+    "y_keys": [
+      0
+    ],
+    "x_scale": "linear",
+    "y_scale": "linear",
+    "x_fmt": {
+      "mode": "auto",
+      "digits": 2,
+      "minor": 4,
+      "lines": {
+        "line": {
+          "width": 2,
+          "color": "#cc0000"
+        },
+        "major": {
+          "dir": "both",
+          "length": 8,
+          "width": 1.5
+        },
+        "minor": {
+          "dir": "in",
+          "length": 4
+        },
+        "opposite": {
+          "line": true,
+          "ticks": true,
+          "labels": true
+        }
+      },
+      "grid": {
+        "major": true,
+        "minor": true,
+        "color": "#336699",
+        "dash": "dash",
+        "width": 1.5,
+        "minorColor": "#996633",
+        "minorWidth": 0.5,
+        "minorDash": "dashdot"
+      }
+    },
+    "y_fmt": {
+      "mode": "auto",
+      "digits": 2,
+      "ticks": "in",
+      "lines": {
+        "line": {
+          "width": 1.5
+        },
+        "major": {
+          "length": 6
+        },
+        "opposite": {
+          "ticks": true
+        }
+      }
+    },
+    "x_step": null,
+    "y_step": null,
+    "fmt": "svg",
+    "style": "default",
+    "dpi": 300,
+    "title": "",
+    "series_styles": [
+      {
+        "color": "#8b5cf6",
+        "width": 1.5
+      }
+    ],
+    "overrides": {
+      "legend": {
+        "show": true,
+        "loc": "auto"
+      },
+      "x_lim": [
+        0,
+        9
+      ],
+      "grid": true,
+      "spines": {
+        "top": true,
+        "right": true
+      }
+    },
+    "transparent": false,
+    "filename": "lines"
+  }
+}

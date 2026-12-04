@@ -13,6 +13,8 @@ export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item
 export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
 export { fadeLine } from "./uplotLineAlpha"; // item 55
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
+export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
+export { barSwatch } from "./barSwatch"; // ... and its legend swatch
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)

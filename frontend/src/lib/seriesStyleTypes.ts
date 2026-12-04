@@ -7,6 +7,9 @@
 
 import type { ColormapName } from "./colormap";
 
+/** The fill patterns of a bar or an area (one list for the canvas, the export and the legend). */
+export type FillPattern = "none" | "forward" | "backward" | "cross" | "horizontal" | "vertical" | "grid" | "dots";
+
 /** Per-channel line style: Origin's dash kinds and `"custom"` (the list in `SeriesStyle.dash`) — a uPlot dash array.
  *  The lengths of every kind are `lib/dashList.ts`. */
 export type LineStyle = "solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot" | "custom";
@@ -207,6 +210,21 @@ export interface SeriesStyle {
   /** A histogram series (F-255): the series bins its OWN Y column on these explicit edges and draws edge-to-edge
    *  bars from zero (`lib/histSeries.ts`, export `calc/figure_hist.py`; one rule, `calc/hist_bins.py`). */
   hist?: HistBins;
+  /** The look of a BAR or an AREA (wave 50, Origin's Plot Details > Pattern; `lib/barLook.ts` on the canvas, `calc/figure_bar_look.py`
+   *  on export, wire keys `fill_color` ... `bar_width`). `color` stays the curve's identity colour; these sit beside it and all are
+   *  absent for a figure saved before them (drawn as ever). `fillColor`: a token or `#rrggbb`, or `"none"` (absent = the curve's
+   *  colour); `fillAlpha` 0..1 (absent = a bar's 0.7, an area's 0.25); `fillPattern` one of `FILL_PATTERNS` with `patternColor`,
+   *  `patternWidth` (pt) and `patternGap` (pt, 2 to 12); `edgeColor` (or `"none"`) and `edgeWidth` (pt) of the border (absent = the
+   *  curve's colour and line width, for a bar; an area has none); `barWidth` the share of the slot a bar fills (0.05 to 1, absent 0.6). */
+  fillColor?: string;
+  fillAlpha?: number;
+  fillPattern?: FillPattern;
+  patternColor?: string;
+  patternWidth?: number;
+  patternGap?: number;
+  edgeColor?: string;
+  edgeWidth?: number;
+  barWidth?: number;
   /** The sizes an imported Origin curve was drawn with, in points of ITS page (F-472), kept beside the live ones so an
    *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and

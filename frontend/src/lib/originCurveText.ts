@@ -5,6 +5,7 @@
 // from an eagerly-reachable module, and do not re-export it from
 // `./originFigures`: either folds it back into the eager bundle.
 
+import { originBarLookFields } from "./originBarLook";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
 
 const MARKER_SHAPES: ReadonlySet<string> = new Set([
@@ -45,7 +46,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins"> | undefined,
+  curve: Pick<OriginCurve, "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha"> | undefined,
 ): SeriesStyle | null {
   if (!curve) return null;
   const out: SeriesStyle = {};
@@ -86,7 +87,7 @@ export function originCurveSeriesStyle(
     // run horizontally, with X up the side. The record's latent symbol and
     // line settings are not drawn by Origin for bars.
     const bars = curve.plotType === "bar" ? "horizontal" : true;
-    return { ...(out.color ? { color: out.color } : {}), bars };
+    return { ...originBarLookFields(curve), bars }; // the fill / border / pattern the record states (wave 50, originBarLook)
   }
   if (curve.plotType === "area" || curve.plotType === "step" || curve.plotType === "step_pre" || curve.plotType === "step_mid") {
     // Origin area (plot 204): the line plus a fill down to Y = 0 (`fill:

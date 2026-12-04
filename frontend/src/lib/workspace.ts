@@ -376,6 +376,7 @@ export function parseWorkspace(
   );
   const nullWarning = legacyNullWarning(legacyNulls);
   if (nullWarning) migrationWarnings.unshift(nullWarning); // first: the status line shows only [0]
+  migrationWarnings.push(...(legacyNulls.notes ?? [])); // masks dropped by an older release's row edit (lib/maskCheck.ts)
   if (mapXWarning) migrationWarnings.push(mapXWarning);
   const macroSteps = dropStaleFitSteps(sanitizeSteps(o.pipeline), datasets);
   const recalcMode: RecalcMode =

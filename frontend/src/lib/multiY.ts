@@ -51,7 +51,7 @@ export const newExtraYAxis = (): ExtraYAxis => ({ lim: null, scale: null, step: 
 /** An extra axis' format: what a stacked right axis can draw. */
 export function extraAxisFmt(fmt: AxisFormat): AxisFormat {
   const out = sanitizeAxisExtras(fmt) as Partial<Record<keyof AxisFormat, unknown>>;
-  for (const k of ["cross", "breaks", "offset", "grid", "top", "rotate"] as const) delete out[k];
+  for (const k of ["cross", "breaks", "offset", "grid", "top", "rotate", "lines"] as const) delete out[k];
   return out as AxisFormat;
 }
 
