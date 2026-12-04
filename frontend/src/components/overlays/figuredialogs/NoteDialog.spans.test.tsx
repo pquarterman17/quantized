@@ -71,9 +71,9 @@ describe("Note popup: spans in the text", () => {
     expect(st().history).toHaveLength(0);
   });
 
-  it("is greyed out with the reason on a statistics plot", () => {
+  it("works on a statistics plot too", () => {
     useApp.setState({ statMode: true });
     open();
-    expect(screen.getByRole("button", { name: "Note text underline selected text" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Note text underline selected text" })).toBeEnabled();
   });
 });

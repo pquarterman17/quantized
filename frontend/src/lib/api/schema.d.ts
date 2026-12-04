@@ -20851,6 +20851,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /**
+             * Blank
+             * @default false
+             */
+            blank?: boolean;
             /** Domain */
             domain?: [
                 number,

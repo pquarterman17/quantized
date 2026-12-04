@@ -342,6 +342,11 @@ const cornerBottomInset = (from?: number, to?: number): { lo: number; hi: number
   from != null && to != null && from > to ? { lo: 0.02, hi: 0.08 } : { lo: 0.08, hi: 0.02 };
 
 /** `{ fw }`: the width of the layer's frame in points of Origin's page (`frame` and `page` share the page unit, at `resx` per inch). */
+const titlePt = (f: OriginFigure): { tp?: number } => {
+  const tp = f.text_pt?.y_title ?? f.text_pt?.x_title;
+  return tp ? { tp } : {};
+};
+
 const frameWidthPt = (f: OriginFigure): { fw?: number } =>
   f.frame && f.page?.resx ? { fw: ((f.frame.right - f.frame.left) / f.page.resx) * 72 } : {};
 
@@ -373,11 +378,12 @@ export function originFigureAnnotations(
         // margin is wide at the SCREEN bottom (a line or two) and narrow at the top (F-348). x stays put unless it
         // left the frame. The decoded corner is the screen corner on a reversed axis too (the wire pair is in the
         // drawn direction), so the insets follow the screen edges, not the data order.
-        x: clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
-        y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
+        // a centred note ("cc": a typed axis title, F-665) stands where Origin put it, below the frame: never pulled inside
+        x: m.anchor === "cc" ? m.x : clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
+        y: m.anchor === "cc" ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
         corner: m.anchor ?? (true as const),
         text: m.text,
-        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
+        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });
