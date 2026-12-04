@@ -12,7 +12,7 @@ import { NumberField } from "../primitives/NumberField";
 import { useCommitDraft } from "../primitives/useCommitDraft";
 
 export default function StatOptionField({
-  value, onValue, refusal, label, width = 56, disabled, required = false,
+  value, onValue, refusal, label, width = 56, disabled, required = false, placeholder,
 }: {
   value: number | undefined;
   /** `undefined`: the field was cleared (never sent when `required`). */
@@ -23,6 +23,8 @@ export default function StatOptionField({
   width?: number;
   disabled?: boolean;
   required?: boolean;
+  /** What the field gives while blank (a rule's own value). */
+  placeholder?: string;
 }) {
   const [reason, setReason] = useState<string | null>(null);
   const reject = (why: string) => (setReason(why), null);
@@ -61,7 +63,7 @@ export default function StatOptionField({
   return (
     <>
       <NumberField
-        value={text} width={width} aria-label={label} data-stat-option="1" disabled={disabled} step="any" aria-invalid={reason ? true : undefined}
+        value={text} width={width} aria-label={label} data-stat-option="1" disabled={disabled} placeholder={placeholder} step="any" aria-invalid={reason ? true : undefined}
         onFocus={inputProps.onFocus} onBlur={leave} onKeyDown={inputProps.onKeyDown}
         onChange={(t) => (setReason(null), inputProps.onChange(t))}
       />

@@ -39,6 +39,8 @@ export const nodeEditableFigure = "◇";
 export const nodePublicationFigure = "◆";
 export const nodePage = "▢";
 export const nodeReport = "¶";
+export const nodeLog = "☷"; // the project's Results log group (components/Library/ResultsLogSection.tsx)
+export const nodeNote = "✐"; // the project's Notes group and its rows (components/Library/NotesSection.tsx)
 export const frozen = "❄";
 /** A mirror column (a worksheet column that follows another worksheet's). */
 export const columnMirror = "⇆";

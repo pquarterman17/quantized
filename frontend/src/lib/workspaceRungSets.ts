@@ -104,3 +104,14 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
   STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
 ])
+//
+// NESTED KEY `WorkbookNode.shortName` (a workbook's short name, lib/bookShortName.ts; inside `workbooks[]`): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/workbooks.ts`. Its sanitizeWorkbooks builds each node from listed keys only (id, name, folderId, order, importedAt,
+// originBook, source), so v0.46.0 opens the file with every workbook and sheet and drops the short name on its next save; the long name (`name`)
+// is what it shows and keeps. Not gated.
+//
+// NESTED KEY `FitSpec.recalc` (a saved fit's own recalculation mode, lib/fitRecalcMode.ts; inside `datasets[].fitSpec`): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/fitSpecParse.ts`: parseFitSpec reads listed keys only (no `recalc`), so v0.46.0 opens the file with every fit and
+// its numbers and drops the mode on its next save; that release then follows its project mode, as before the key existed. A fit set to Never
+// could be refitted there when its data change: a correct fit of the current data (numbers and curve together), never an old curve beside new numbers.
+// Not gated.

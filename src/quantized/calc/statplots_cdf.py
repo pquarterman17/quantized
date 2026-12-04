@@ -34,7 +34,8 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy import stats as sps
+
+from quantized.calc.statplots_fitdist import fit_distribution
 
 __all__ = [
     "CDF_Y_SCALES",
@@ -112,12 +113,9 @@ padded_domain = _domain  # public: the marginal plot shares the 5 % padding rule
 def _fit_curve(
     v: NDArray[np.float64], dist: str, domain: tuple[float, float], scale: float
 ) -> dict[str, Any]:
-    rv = getattr(sps, dist, None)
-    if not isinstance(rv, sps.rv_continuous):
-        raise ValueError(f"unknown distribution '{dist}'")  # e.g. 'kstest' is a function
     if v.size < 2 or float(np.ptp(v)) == 0.0:
         raise ValueError("a distribution fit needs at least 2 distinct finite values")
-    params = rv.fit(v)
+    rv, params = fit_distribution(v, dist)
     grid = np.linspace(domain[0], domain[1], FIT_GRID_POINTS)
     cdf = np.asarray(rv.cdf(grid, *params), dtype=float)
     if not np.all(np.isfinite(cdf)):

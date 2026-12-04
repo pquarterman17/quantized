@@ -192,6 +192,9 @@
   padding: 0 8px;
   min-width: 0;
 }
+/* A multi-line text box: `rows` sets its height (`.qz-input` fixes one row), and in a flex column it grows with the window. */
+.qz-input.qzk-textarea { height: auto; padding: 6px 8px; line-height: 1.45; resize: vertical; }
+.qzk-win-body > .qz-input.qzk-textarea { flex: 1 0 auto; }
 .qz-input.qz-num {
   font-family: var(--font-mono);
   text-align: right;

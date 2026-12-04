@@ -171,6 +171,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // usePackProjectPanel, and store/packProject.ts off the eager bundle.
       run: () => import("./packProjectCommands").then((m) => m.runPackProject()),
     },
+    // The project's own notes and comment (lib/projectNotes.ts); the bodies load on the click.
+    { id: "new-note", group: "File", label: "New note", run: () => import("./projectNoteCommands").then((m) => m.newNoteCommand()) },
+    { id: "project-properties", group: "File", label: "Project properties…", run: () => import("./projectNoteCommands").then((m) => m.projectPropertiesCommand()) },
     {
       id: "quick-convert",
       group: "File",

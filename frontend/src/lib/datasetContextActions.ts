@@ -18,6 +18,8 @@ import { datasetSourceRowsActions } from "./sourceRowsAction";
 import { canAutoUpdate, readSourceNow, toggleAutoUpdate, watchedIds } from "./sourceWatchMenu";
 import { useAnalysisExtras } from "../store/analysisExtras";
 import { useApp } from "../store/useApp";
+import { isOriginBookDataset } from "./grouping";
+import { runLazy } from "./runLazy";
 
 // Grouped (not one flat array) so `datasetRowMenu.ts` can splice the
 // genuinely-dynamic per-folder "Move to …" list (one entry per live folder —
@@ -87,6 +89,14 @@ export const datasetCoreActions: ContextAction<DatasetActionTarget>[] = [
   },
   { id: "dataset.duplicate", label: "Duplicate", run: (t) => void useApp.getState().duplicateDataset(t.dataset.id) },
   { id: "dataset.rename", label: "Rename…", run: (t) => t.onRename() },
+  // Plan item 61 (W33): a worksheet that sits in no workbook yet becomes a workbook with a second sheet. A worksheet already in one
+  // gets "Add sheet" from its workbook's menu (a lone sheet's row carries that entry, collapsedWorkbook.ts).
+  {
+    id: "dataset.addSheet",
+    label: "Add sheet",
+    hidden: (t) => !!t.dataset.workbookId || isOriginBookDataset(t.dataset),
+    run: (t) => void runLazy("Loading sheets…", () => import("../store/sheetActions")).then((m) => m.addSheet(t.dataset.id)),
+  },
   { id: "dataset.addTag", label: "Add tag…", run: (t) => t.onAddTag() },
   {
     id: "dataset.showInFolder",

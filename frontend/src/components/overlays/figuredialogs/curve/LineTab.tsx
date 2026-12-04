@@ -94,7 +94,7 @@ export default function LineTab({ channel, style, setSeriesStyle, ctx }: CurveTa
           options={LINE_OPTS}
           aria-label="Line style"
           value={drawnLine}
-          onChange={(v) => setSeriesStyle(channel, { line: v })}
+          onChange={(v) => setSeriesStyle(channel, { line: v, dash: style.dash === "origin" ? undefined : style.dash })}
         />
         {drawn.autoLine && (
           <span className="qzk-field-lbl" style={{ margin: 0 }} title="Set by the automatic style cycle.">
