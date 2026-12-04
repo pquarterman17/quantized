@@ -23507,6 +23507,21 @@
             "title": "Orientation",
             "type": "string"
           },
+          "stats": {
+            "items": {
+              "enum": [
+                "mean",
+                "sd",
+                "n",
+                "ad",
+                "p"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Stats",
+            "type": "array"
+          },
           "type": {
             "const": "qq",
             "title": "Type",

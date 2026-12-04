@@ -156,6 +156,8 @@ type StatDrawUnion =
       band?: { lower: number[]; upper: number[]; axis?: string };
       /** "data": the sample on X and the theoretical quantiles on Y. */
       orientation?: "data";
+      /** Opt-in (`lib/statQQBox`): the rows of the statistics box. */
+      stats?: readonly ("mean" | "sd" | "n" | "ad" | "p")[];
     }
   | {
       mode: "histogram";

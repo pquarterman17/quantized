@@ -17159,6 +17159,8 @@ export interface components {
              * @enum {string}
              */
             orientation?: "theory" | "data";
+            /** Stats */
+            stats?: ("mean" | "sd" | "n" | "ad" | "p")[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
