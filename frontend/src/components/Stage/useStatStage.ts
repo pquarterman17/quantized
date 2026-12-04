@@ -339,7 +339,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
         paired: { yCol: valueCol, histCols, ci: dist2.pairedCi },
         marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
-        sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined },
+        sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined, extra: dist2.extra },
       })
         .then((d) => { if (!cancelled) { setDrawData(d); const n = drawNote(d); if (n) setNote(n); } }) // item 20: no server
         .catch(failed)

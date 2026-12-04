@@ -7,11 +7,14 @@
 // Split out of `useStatStage.ts` (its 500-line cap).
 
 import { statsHistogram, statsHistogramMulti } from "../../lib/api";
+import { statsHistogramMultiOpts, statsHistogramOpts } from "../../lib/api/statsHist";
 import type { StatplotFigureSpec } from "../../lib/api/figures";
+import { histWire, type HistOpts } from "../../lib/statHistOpts";
 import { finiteOf } from "../../lib/statstage";
 import type { GroupSpec } from "../../lib/statschooser";
 import type { DataStruct } from "../../lib/types";
 import type { StatDrawData } from "./statRender";
+import { histOptsWire, optionsDraw } from "./statHistOptDraw";
 import { histogramDraw } from "./useStatStageCompute";
 
 /** The columns a histogram bins: the value column first, then the extra picks
@@ -30,14 +33,17 @@ export async function computeHistogramDraw(
   bins: string,
   fit: string | null,
   valueLabel: string,
+  opts?: HistOpts,
 ): Promise<StatDrawData> {
   if (cols.length < 2) {
     const finite = finiteOf(data, cols[0]);
     if (finite.length < (fit ? 2 : 1)) throw new Error(fit ? "need ≥ 2 finite values" : "need ≥ 1 finite value");
+    if (opts) return optionsDraw(await statsHistogramOpts(finite, bins, fit, histWire(opts)), [valueLabel], valueLabel, opts);
     return histogramDraw(await statsHistogram(finite, bins, fit), fit, valueLabel);
   }
   const columns = cols.map((c) => finiteOf(data, c));
   if (!columns.some((c) => c.length)) throw new Error("need ≥ 1 finite value");
+  if (opts) return optionsDraw(await statsHistogramMultiOpts(columns, bins, histWire(opts)), labels, valueLabel, opts);
   const r = (await statsHistogramMulti(columns, bins)) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
@@ -84,9 +90,11 @@ export async function computeGroupHistogramDraw(
   bins: string,
   valueLabel: string,
   min = 2,
+  opts?: HistOpts,
 ): Promise<StatDrawData> {
   const kept = groups.filter((g) => g.values.length > 0);
   if (kept.length < min) throw new Error(min > 1 ? 'splitting a histogram needs at least 2 "group by" levels with a finite value' : "need ≥ 1 finite value");
+  if (opts) return { ...optionsDraw(await statsHistogramMultiOpts(kept.map((g) => g.values), bins, histWire(opts)), kept.map((g) => g.label), valueLabel, opts), values: kept.map((g) => g.values) };
   const r = (await statsHistogramMulti(kept.map((g) => g.values), bins)) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
@@ -103,6 +111,10 @@ export async function computeGroupHistogramDraw(
  *  `stack: false` then names the overlaid histogram), or nothing for a plain draw. */
 export function stackWire(draw: StatDrawData | null): Partial<StatplotFigureSpec> {
   if (draw?.mode !== "histogram") return {};
+  return draw.histOpts ? { ...plainStackWire(draw), ...histOptsWire(draw) } : plainStackWire(draw);
+}
+
+function plainStackWire(draw: Extract<StatDrawData, { mode: "histogram" }>): Partial<StatplotFigureSpec> {
   const breaks = draw.yBreaks ? { breaks: draw.yBreaks } : {};
   if (!draw.stack) return draw.yBreaks ? { dist3: { type: "stack", stack: false, ...breaks } } : {};
   return draw.percent ? { dist3: { type: "stack", stack: true, percent: true, ...breaks }, y_label: "percent" } : { dist3: { type: "stack", stack: true, ...breaks } };
