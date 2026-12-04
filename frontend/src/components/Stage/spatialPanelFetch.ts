@@ -18,7 +18,7 @@ import {
 } from "../../lib/plotDecimate";
 import { fetchPlot, maskExcludedPayload, type PlotPayload } from "../../lib/plotdata";
 import { blocksDecimation, loadMarks, marks } from "../../lib/marksLoader";
-import { droppedRows } from "../../lib/rowstate";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import type { Dataset, DefaultTrace } from "../../lib/types";
 import type { ExcludedDisplay } from "../../store/useApp";
 
@@ -79,7 +79,7 @@ export async function fetchSpatialPanel(
       ? defaultDecimateWidthHint()
       : null;
   const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth);
-  const masked = maskExcludedPayload(fetched, dropped, excludedDisplay);
+  const masked = maskExcludedPayload(fetched, dropped, excludedDisplay, hiddenOnPlot(ds));
   const styles = p.seriesStyles ?? {};
   if (plottedChannels.some((ch) => styles[ch]?.hist)) await loadMarks(); // F-255: a histogram panel bins its columns (lazy chunk)
   return {

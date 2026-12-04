@@ -2038,6 +2038,7 @@ const DATASET_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   bgRef: "reference-background pick: a dataset id + interp method string, not a column index",
   installEpoch: "session-only counter of lazy-book installs, not channel-indexed",
   protectedSheet: "sheet-wide protection flag (lib/sheetProtection.ts), not channel-indexed",
+  filterHide: "one boolean for the whole Data filter (`hide filtered rows on the plot`, lib/datafilter.ts), not channel-indexed",
   rowStyle: "G24 per-ROW colour/marker cells (remapped by row ops, store/sortRows + cellEditRun); its legend names the source column by label, not index",
   notes: "free-text notes, not channel-indexed",
   tags: "free-text tag list, not channel-indexed",

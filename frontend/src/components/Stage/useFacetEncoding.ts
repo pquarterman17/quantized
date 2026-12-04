@@ -29,7 +29,7 @@ import { facetSliceRowIds, facetSplitChannels } from "../../lib/facetDomains";
 import { facetFullSlices } from "../../lib/facetExcluded";
 import { windowEncoding, type FigureEncoding } from "../../lib/plotEncodingBinding";
 import { facetSplitEncoding } from "../../lib/plotEncodingWire";
-import { analysisView, droppedRows } from "../../lib/rowstate";
+import { analysisView, droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import type { Dataset, SeriesStyle } from "../../lib/types";
 import { useStableByValue } from "../../lib/useStableValue";
 import type { ExcludedDisplay } from "../../store/useApp";
@@ -79,7 +79,7 @@ export function useFacetEncoding(
     const slices = facetSlices(view.data, facetKey).map((s) => ({ ...s, local: s.rows, rows: facetSliceRowIds(s, view.rowIds) }));
     const renames = channels.map((c) => seriesLabels[c]);
     // F4.2c (a) greyed: FULL level panels, the dropped rows as grey companions.
-    const dropped = excludedDisplay === "grey" ? droppedRows(active) : undefined;
+    const dropped = excludedDisplay === "grey" && !hiddenOnPlot(active).size ? droppedRows(active) : undefined; // filtered rows hidden on the plot: no grey beside them
     const shown = dropped?.size ? facetFullSlices(slices, active.data, facetKey).map((s, i) => s ?? slices[i]) : slices;
     // FEATURE-001: each series' encoding over its CHANNEL's own style.
     const panels = mod.encodedFacetPanels(
