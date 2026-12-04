@@ -30,6 +30,8 @@ export type DefaultTrace = "Line" | "Line + markers" | "Scatter" | "Step";
 export type StepMode = "pre" | "post" | "mid";
 /** The values of `SeriesStyle.connect` (`lib/connectKinds.ts` lists them with their names). */
 export type ConnectKind = "spline" | "monotone" | "bspline" | "segments2" | "segments3";
+/** The compound kinds of a double line, left stroke first (the left of the direction of travel). */
+export type DoubleKind = "thin-thin" | "thick-thin" | "thin-thick";
 export type MarkerShape =
   | "circle"
   | "square"
@@ -198,6 +200,9 @@ export interface SeriesStyle {
   /** Double line (Origin's compound line): two parallel strokes this many points apart (wire
    *  `double_line`). Absent = one stroke. */
   doubleLine?: number;
+  /** How the two strokes of a double line differ (Origin's compound kinds; absent = `"thin-thin"`, two equal strokes).
+   *  A thick stroke is two strokes of the line width `THICK_SPREAD` widths apart. Only with `doubleLine`. */
+  doubleKind?: DoubleKind;
   /** A histogram series (F-255): the series bins its OWN Y column on these explicit edges and draws edge-to-edge
    *  bars from zero (`lib/histSeries.ts`, export `calc/figure_hist.py`; one rule, `calc/hist_bins.py`). */
   hist?: HistBins;

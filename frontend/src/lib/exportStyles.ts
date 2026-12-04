@@ -140,6 +140,7 @@ export function buildExportStyles(
     if (polish?.gap) spec.symbol_gap = polish.gap;
     if (polish?.front) spec.line_front = true;
     if (polish?.sep) spec.double_line = polish.sep;
+    if (polish?.sep && polish.kind !== "thin-thin") spec.double_kind = polish.kind;
     if (validLineAlpha(st?.lineAlpha) && !st?.bars && st?.width !== 0) spec.line_alpha = st.lineAlpha; // item 55: a line only
     if (st?.fill && st.fill !== "none") spec.fill = st.fill;
     if (st?.step) spec.step = st.step;

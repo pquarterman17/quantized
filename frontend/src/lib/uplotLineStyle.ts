@@ -49,7 +49,7 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
     } else if (show) marked = () => true;
   }
   const size = typeof pts?.size === "number" ? pts.size : DEFAULT_SYMBOL_PX;
-  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k);
+  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k, spec.kind, (s.width ?? 1) * k);
   return strokes.map((piece) => piece.map(([x, y]) => [x, y] as [number, number]));
 }
 

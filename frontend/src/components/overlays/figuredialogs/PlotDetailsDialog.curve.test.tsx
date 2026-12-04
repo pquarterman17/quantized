@@ -390,3 +390,24 @@ describe("Plot details: keyboard", () => {
     expect(screen.getByRole("tab", { name: "Line" })).toHaveAttribute("tabindex", "-1");
   });
 });
+
+describe("Plot details: the double line's kind (plan item 55)", () => {
+  it("thick-thin needs a separation, is one undo step and reaches the request", async () => {
+    await openByDoubleClick(0);
+    expect(screen.queryByRole("radio", { name: "Thick and thin" })).toBeNull(); // no double line yet
+    fireEvent.change(screen.getByLabelText("Double line separation"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Thick and thin" }));
+    apply();
+    expect(styles()[0]).toMatchObject({ doubleLine: 4, doubleKind: "thick-thin" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ double_line: 4, double_kind: "thick-thin" });
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("with a connect the double line is kept but not drawn, and the popup says so", async () => {
+    useApp.setState({ seriesStyles: { 0: { doubleLine: 3, connect: "monotone" } } });
+    await openByDoubleClick(0);
+    expect(screen.getByText(/drawn on a plain line only/)).toBeInTheDocument();
+    expect(buildExportStyles([0], useApp.getState().seriesStyles)[0]).not.toHaveProperty("double_line");
+  });
+});

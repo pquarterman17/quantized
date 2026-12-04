@@ -26,8 +26,8 @@
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
 import { DASH_KINDS, validDashList } from "./dashList";
-import type { ConnectKind, LineStyle } from "./seriesStyleTypes";
-import { validLength, validLineAlpha } from "./lineStyleSanitize";
+import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
+import { validDoubleKind, validLength, validLineAlpha } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 export interface ExportSeriesStyle {
@@ -76,6 +76,8 @@ export interface ExportSeriesStyle {
   symbol_gap?: number;
   line_front?: boolean;
   double_line?: number;
+  /** The compound kind of a double line: `"thick-thin"` / `"thin-thick"` (absent = two equal strokes; `calc.figure_line_style`). */
+  double_kind?: DoubleKind;
   /** Line transparency: the stroke's opacity 0..1 (`calc.figure_line_alpha`); symbols keep theirs. */
   line_alpha?: number;
   /** Gap audit 4 G1: the curve's rank in its graph's colour gradient, so a
@@ -240,6 +242,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     if (validLength(raw.symbol_gap)) style.symbol_gap = raw.symbol_gap; // plan item 17
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
     if (validLineAlpha(raw.line_alpha)) style.line_alpha = raw.line_alpha;
+    if (validDoubleKind(raw.double_kind)) style.double_kind = raw.double_kind;
     if (raw.line_front === true) style.line_front = true;
     if (raw.stack === true) style.stack = true;
     if (raw.float === "low" || raw.float === "high") style.float = raw.float;

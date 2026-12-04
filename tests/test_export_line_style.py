@@ -40,7 +40,10 @@ def test_geometry_matches_the_canvas_kernel(case: dict[str, Any]) -> None:
     def marked(i: int) -> bool:
         return rows is None or i in rows
 
-    got = line_strokes(case["xs"], ys, marked, case["radius"], case["gap"], case["sep"])
+    got = line_strokes(
+        case["xs"], ys, marked, case["radius"], case["gap"], case["sep"],
+        case.get("kind", "thin-thin"), case.get("w", 0),
+    )
     assert len(got) == len(case["strokes"])
     for g, w in zip(got, case["strokes"], strict=True):
         assert np.asarray(g) == pytest.approx(np.asarray(w, dtype=float), abs=1e-9)
@@ -63,9 +66,9 @@ def _export(
         log.append(("symbols", line))
         real_symbols(line, original, renderer)
 
-    def strokes(line: Any, gap: float, sep: float, renderer: Any) -> None:
+    def strokes(line: Any, gap: float, sep: float, renderer: Any, kind: str = "thin-thin") -> None:
         log.append(("strokes", line))
-        real_strokes(line, gap, sep, renderer)
+        real_strokes(line, gap, sep, renderer, kind)
 
     monkeypatch.setattr(matplotlib.figure.Figure, "savefig", save)
     monkeypatch.setattr(fls, "_draw_symbols", symbols)
@@ -101,7 +104,7 @@ def test_export_draws_what_the_canvas_draws(
 
     # The strokes, in the figure's own display transform.
     ppp = fig.dpi / 72
-    strokes = fls.stroke_polylines(line, ppp, gap, sep)
+    strokes = fls.stroke_polylines(line, ppp, gap, sep, fls.double_kind(spec))
     assert [len(p) for p in strokes] == want["shape"]
     xy = np.asarray(line.get_transform().transform(np.asarray(line.get_xydata())))
     if want["trim_pt"] is not None:
@@ -204,3 +207,12 @@ def test_a_line_behind_keeps_the_solid_default_marker(monkeypatch: pytest.Monkey
     fig, _ = _export(monkeypatch, body)
     _, above, _ = _pixel_above_and_at_the_peak(fig)
     assert tuple(above) == (0x00, 0x99, 0x88)  # solid, in the series colour
+
+
+def test_compound_kinds_validate_and_need_a_separation() -> None:
+    assert fls.double_kind({"double_line": 3, "double_kind": "thick-thin"}) == "thick-thin"
+    assert fls.double_kind({"double_kind": "thick-thin"}) == "thin-thin"
+    assert fls.double_kind({"double_line": 3, "double_kind": "wavy"}) == "thin-thin"
+    assert fls.compound_offsets(6, "thick-thin", 2) == pytest.approx([3.9, 2.1, -3])
+    assert fls.compound_offsets(6, "thin-thick", 2) == pytest.approx([3, -2.1, -3.9])
+    assert fls.compound_offsets(6, "thick-thin", 0) == [3, -3]

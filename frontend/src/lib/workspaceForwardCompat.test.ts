@@ -692,7 +692,7 @@ describe("forward compatibility with v0.34.0", () => {
       markerFill: "hollow", markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
-      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
+      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
     };
@@ -764,7 +764,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "ExportSeriesStyle.dash", "ExportSeriesStyle.line_alpha", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
+    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "ExportSeriesStyle.dash", "ExportSeriesStyle.double_kind", "ExportSeriesStyle.line_alpha", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {

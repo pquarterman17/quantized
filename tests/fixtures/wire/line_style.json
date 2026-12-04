@@ -373,6 +373,171 @@
       ]
     },
     {
+      "name": "thick-thin: the left stroke is two abutting strokes",
+      "xs": [
+        0,
+        30,
+        60
+      ],
+      "ys": [
+        0,
+        0,
+        0
+      ],
+      "marked": [],
+      "radius": 0,
+      "gap": 0,
+      "sep": 6,
+      "kind": "thick-thin",
+      "w": 2,
+      "strokes": [
+        [
+          [
+            0,
+            3.9
+          ],
+          [
+            30,
+            3.9
+          ],
+          [
+            60,
+            3.9
+          ]
+        ],
+        [
+          [
+            0,
+            2.1
+          ],
+          [
+            30,
+            2.1
+          ],
+          [
+            60,
+            2.1
+          ]
+        ],
+        [
+          [
+            0,
+            -3
+          ],
+          [
+            30,
+            -3
+          ],
+          [
+            60,
+            -3
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "thin-thick round a corner keeps every stroke mitred",
+      "xs": [
+        0,
+        30,
+        30
+      ],
+      "ys": [
+        0,
+        0,
+        30
+      ],
+      "marked": [],
+      "radius": 0,
+      "gap": 0,
+      "sep": 6,
+      "kind": "thin-thick",
+      "w": 2,
+      "strokes": [
+        [
+          [
+            0,
+            3
+          ],
+          [
+            27,
+            3
+          ],
+          [
+            27,
+            30
+          ]
+        ],
+        [
+          [
+            0,
+            -2.1
+          ],
+          [
+            32.1,
+            -2.1
+          ],
+          [
+            32.1,
+            30
+          ]
+        ],
+        [
+          [
+            0,
+            -3.9
+          ],
+          [
+            33.9,
+            -3.9
+          ],
+          [
+            33.9,
+            30
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a compound kind with no width is two equal strokes",
+      "xs": [
+        0,
+        30
+      ],
+      "ys": [
+        0,
+        0
+      ],
+      "marked": [],
+      "radius": 0,
+      "gap": 0,
+      "sep": 4,
+      "kind": "thick-thin",
+      "w": 0,
+      "strokes": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            30,
+            2
+          ]
+        ],
+        [
+          [
+            0,
+            -2
+          ],
+          [
+            30,
+            -2
+          ]
+        ]
+      ]
+    },
+    {
       "name": "a very sharp turn is limited to the mitre limit",
       "xs": [
         0,
@@ -782,6 +947,94 @@
         ],
         "trim_pt": null,
         "sep_pt": null
+      }
+    },
+    {
+      "name": "a thick-thin double line",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#117733",
+            "width": 2,
+            "double_line": 5,
+            "double_kind": "thick-thin"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-style"
+      },
+      "canvas": {
+        "drawn": true,
+        "marker_rows": null,
+        "gap": 0,
+        "sep": 5,
+        "front": false,
+        "shape": [
+          6,
+          6,
+          6
+        ],
+        "trim_pt": null,
+        "sep_pt": 1.7999999999999816
       }
     },
     {

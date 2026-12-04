@@ -8,7 +8,11 @@
 
 import { CONNECT_KINDS } from "./connectKinds";
 import { validDashList } from "./dashList";
-import type { SeriesStyle } from "./seriesStyleTypes";
+import type { DoubleKind, SeriesStyle } from "./seriesStyleTypes";
+
+const DOUBLE_KINDS: readonly string[] = ["thin-thin", "thick-thin", "thin-thick"];
+/** A compound kind this build can draw. The export's `double_kind` agrees. */
+export const validDoubleKind = (v: unknown): v is DoubleKind => typeof v === "string" && DOUBLE_KINDS.includes(v);
 
 /** Largest gap / separation a style may carry, in points. */
 export const MAX_LINE_STYLE_PT = 50;
@@ -28,6 +32,8 @@ export interface LineStyleSpec {
   sep: number;
   /** Draw the line over the symbols instead of under them. */
   front: boolean;
+  /** The kind of a double line (`thin-thin` unless chosen, and only with a separation). */
+  kind: DoubleKind;
 }
 
 /** Series the options do not apply to: bars, stacks, steps, splines, size / colour maps. */
@@ -40,7 +46,8 @@ export function lineStyleSpec(style: SeriesStyle | undefined): LineStyleSpec | n
   const gap = validLength(style.symbolGap) ? style.symbolGap : 0;
   const sep = validLength(style.doubleLine) ? style.doubleLine : 0;
   const front = style.lineFront === true;
-  return gap || sep || front ? { gap, sep, front } : null;
+  const kind = sep && validDoubleKind(style.doubleKind) ? style.doubleKind : "thin-thin";
+  return gap || sep || front ? { gap, sep, front, kind } : null;
 }
 
 /** `style` without invalid line-polish values (a `.dwk` or template is untrusted input). */
@@ -50,6 +57,7 @@ export function cleanLineStyle<S extends SeriesStyle | null | undefined>(style: 
   if (!validLength(out.symbolGap)) delete out.symbolGap;
   if (!validLength(out.doubleLine)) delete out.doubleLine;
   if (out.lineFront !== true) delete out.lineFront;
+  if (out.doubleKind !== undefined && !validDoubleKind(out.doubleKind)) delete out.doubleKind;
   if (out.dash !== undefined && !validDashList(out.dash)) delete out.dash;
   if (out.line === "custom" && out.dash === undefined) delete out.line; // a custom line with no list: as if unset
   if (out.lineAlpha !== undefined && !validLineAlpha(out.lineAlpha)) delete out.lineAlpha;
