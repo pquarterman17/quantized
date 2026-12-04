@@ -65,6 +65,7 @@ import { windowLayoutForSave } from "./workspaceWindowLayout";
 import { windowPagesForSave, type WindowPageRefs } from "./workspaceWindowPages";
 import type { NamedRange } from "./namedRanges";
 import { ternaryFiguresForSave, type TernaryFiguresMap } from "./ternaryProject";
+import { sealMasks } from "./maskCheck";
 
 export { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop };
 
@@ -303,7 +304,7 @@ export function serializeWorkspace(
       // BUG-017/BUG-023: the shared replacer at the JSON boundary below
       // sentinel-encodes the four numeric identities JSON cannot preserve.
       // These live objects are never rewritten, and finite output is exact.
-      data: d.data,
+      data: sealMasks(d.data),
       // The object-valued optional fields below are written as PLAIN
       // properties, not `...(d.x ? { x: d.x } : {})` spreads: JSON.stringify
       // drops an `undefined` property exactly as the spread omitted it, so the
