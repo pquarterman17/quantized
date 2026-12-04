@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from quantized.calc.box_rule import check_rule, percentile
+from quantized.calc.box_rule import check_rule, default_k, percentile
 from quantized.calc.statplots import box_stats
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "box_rule.json"
@@ -68,3 +68,18 @@ BAD_RULES = [
 def test_a_wrong_rule_is_an_error(rule: dict) -> None:
     with pytest.raises(ValueError):
         check_rule(rule)
+
+
+def test_a_mean_sd_or_se_rule_without_a_coefficient_is_one_not_one_and_a_half() -> None:
+    """The default coefficient depends on the whisker kind (1.5 x IQR, 1 x SD, 1 x SE)."""
+    assert check_rule({"whisker": "sd"})["k"] == 1.0
+    assert check_rule({"whisker": "se"})["k"] == 1.0
+    assert check_rule({"whisker": "iqr"})["k"] == 1.5
+    assert check_rule(None)["k"] == 1.5
+    assert default_k("sd") == 1.0 and default_k("iqr") == 1.5
+    a = np.array([1, 2, 3, 4, 5, 6, 7, 20], dtype=float)  # mean 6, sample SD 6
+    sd = float(a.std(ddof=1))
+    b = box_stats(a, rule={"whisker": "sd"})
+    assert (b["whislo"], b["whishi"]) == pytest.approx((6 - sd, 6 + sd), abs=1e-12)
+    b = box_stats(a, rule={"whisker": "sd", "k": 1.5})
+    assert (b["whislo"], b["whishi"]) == pytest.approx((6 - 1.5 * sd, 6 + 1.5 * sd), abs=1e-12)

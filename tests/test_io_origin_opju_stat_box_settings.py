@@ -182,7 +182,7 @@ def test_apply_seeds_the_figure_of_its_layer(monkeypatch: pytest.MonkeyPatch) ->
     out = apply_stat_box_settings(figs, page)
     assert out[0]["stat_box"]["whisker"] == 6 and "box_whisker_rule_differs" not in out[0]
     assert out[1]["stat_box"]["whisker"] == 4 and out[1]["stat_box"]["outliers"] is False
-    # the whisker rule rides with the stage's box rule now; only a box range / style it lacks is "differs"
+    # the whisker rule rides with the box rule now; only a box range or style it lacks differs
     assert "box_whisker_rule_differs" not in out[1]
     assert out[0]["box_quantile_not_read"] is True and "box_quantile_not_read" not in out[1]
     assert "stat_box" not in out[2] and "stat_box" not in out[3]  # another kind, a missing layer

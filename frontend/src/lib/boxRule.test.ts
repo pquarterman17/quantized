@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../../tests/fixtures/wire/box_rule.json";
-import { type BoxQuantile, percentileBy } from "./boxRule";
+import { type BoxQuantile, type BoxWhisker, boxRuleNote, checkBoxRule, cleanBoxRule, percentileBy, ruleCoefficient } from "./boxRule";
 import { boxStatsClient } from "./statstage";
 
 // The same numbers `tests/test_calc_box_rule.py` holds `calc.statplots.box_stats` to: Origin's own percentile read-back and every whisker rule.
@@ -38,8 +38,6 @@ describe("boxStatsClient under each rule equals the backend's numbers", () => {
   });
 });
 
-import { boxRuleNote, cleanBoxRule, ruleCoefficient } from "./boxRule";
-
 describe("a saved or imported rule", () => {
   it("keeps only what differs from the default and drops what is malformed", () => {
     expect(cleanBoxRule(undefined)).toBeUndefined();
@@ -60,5 +58,43 @@ describe("a saved or imported rule", () => {
     expect(boxRuleNote({ k: 3 })).toBe("Whiskers: 3 x IQR.");
     expect(ruleCoefficient({ whisker: "range" })).toBeNull();
     expect(ruleCoefficient(undefined)).toBe(1.5);
+  });
+});
+
+describe("the coefficient a rule draws with is the one it says", () => {
+  const A = [1, 2, 3, 4, 5, 6, 7, 20]; // mean 6, sample SD 6
+  const SD = Math.sqrt(A.reduce((t, x) => t + (x - 6) ** 2, 0) / (A.length - 1));
+  it("a mean +/- SD or SE rule without a coefficient is 1, never 1.5", () => {
+    expect(checkBoxRule({ whisker: "sd" }).k).toBe(1);
+    expect(checkBoxRule({ whisker: "se" }).k).toBe(1);
+    expect(checkBoxRule({ whisker: "iqr" }).k).toBe(1.5);
+    expect(checkBoxRule(undefined).k).toBe(1.5);
+    const b = boxStatsClient(A, 1.5, "", { whisker: "sd" });
+    expect([b.whislo, b.whishi].map((x) => Math.round(x * 1e9) / 1e9)).toEqual([6 - SD, 6 + SD].map((x) => Math.round(x * 1e9) / 1e9));
+  });
+  it("every picker value and coefficient, cleaned as the controls clean it: the drawn ends are the printed coefficient", () => {
+    const kinds: BoxWhisker[] = ["iqr", "sd", "se"];
+    for (const whisker of kinds) {
+      for (const k of [undefined, 0.5, 1, 1.5, 2, 2.5, 3]) {
+        const rule = cleanBoxRule({ whisker, ...(k === undefined ? {} : { k }) });
+        const used = ruleCoefficient(rule === undefined ? { whisker: "iqr" } : { whisker, ...rule });
+        const say = boxRuleNote(rule === undefined ? undefined : { whisker, ...rule });
+        const b = boxStatsClient(A, 1.5, "", rule === undefined ? undefined : { whisker, ...rule });
+        const label = `${whisker} k=${k}`;
+        if (whisker === "iqr") {
+          const same = boxStatsClient(A, used as number);
+          expect([b.whislo, b.whishi], label).toEqual([same.whislo, same.whishi]);
+        } else {
+          const half = (used as number) * (whisker === "sd" ? SD : SD / Math.sqrt(A.length));
+          expect(near(b.whislo, 6 - half) && near(b.whishi, 6 + half), label).toBe(true);
+          expect(say ?? "", label).toContain(`${used} x ${whisker === "sd" ? "SD" : "SE"}`);
+        }
+      }
+    }
+  });
+  it("the percentile pairs are named in ordinals", () => {
+    expect(boxRuleNote({ whisker: "pct", lo: 1, hi: 99 })).toContain("1st to 99th percentile");
+    expect(boxRuleNote({ whisker: "pct", lo: 10, hi: 90 })).toContain("10th to 90th percentile");
+    expect(boxRuleNote({ whisker: "pct", lo: 2, hi: 98 })).toContain("2nd to 98th percentile");
   });
 });

@@ -16,8 +16,14 @@ export type FullBoxRule = Required<BoxRule>;
 
 const EPS = 1e-12;
 
+/** The coefficient a whisker rule draws with when none is given: 1.5 x IQR, 1 x SD, 1 x SE (the one place this default lives). */
+export function defaultK(whisker: BoxWhisker): number {
+  return whisker === "sd" || whisker === "se" ? 1 : 1.5;
+}
+
 export function checkBoxRule(r: BoxRule | undefined): FullBoxRule {
-  const out = { quantile: "linear", whisker: "iqr", k: 1.5, lo: 5, hi: 95, ...r } as FullBoxRule;
+  const out = { quantile: "linear", whisker: "iqr", lo: 5, hi: 95, ...r } as FullBoxRule;
+  out.k = r?.k ?? defaultK(out.whisker);
   if (!(Number.isFinite(out.k) && out.k >= 0)) throw new Error("whisker coefficient must be a finite number >= 0");
   if (!(out.lo >= 0 && out.lo < out.hi && out.hi <= 100)) throw new Error("whisker percentiles need 0 <= lo < hi <= 100");
   return out;
@@ -75,7 +81,7 @@ export function cleanBoxRule(v: unknown): BoxRule | undefined {
   const whisker = WHISKERS.includes(o.whisker as BoxWhisker) ? (o.whisker as BoxWhisker) : "iqr";
   if (whisker !== "iqr") out.whisker = whisker;
   const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-  if (num(o.k) && o.k >= 0 && o.k <= 100 && (whisker === "iqr" || whisker === "sd" || whisker === "se") && o.k !== (whisker === "iqr" ? 1.5 : 1)) out.k = o.k;
+  if (num(o.k) && o.k >= 0 && o.k <= 100 && (whisker === "iqr" || whisker === "sd" || whisker === "se") && o.k !== defaultK(whisker)) out.k = o.k;
   if (whisker === "pct" && num(o.lo) && num(o.hi) && o.lo >= 0 && o.lo < o.hi && o.hi <= 100 && (o.lo !== 5 || o.hi !== 95)) Object.assign(out, { lo: o.lo, hi: o.hi });
   return Object.keys(out).length ? out : undefined;
 }
@@ -83,7 +89,13 @@ export function cleanBoxRule(v: unknown): BoxRule | undefined {
 /** The coefficient a whisker rule draws with (`iqr` 1.5, `sd` / `se` 1; none for the others). */
 export function ruleCoefficient(r: BoxRule | undefined): number | null {
   const w = r?.whisker ?? "iqr";
-  return w === "iqr" ? (r?.k ?? 1.5) : w === "sd" || w === "se" ? (r?.k ?? 1) : null;
+  return w === "iqr" || w === "sd" || w === "se" ? (r?.k ?? defaultK(w)) : null;
+}
+
+/** 1 -> "1st", 2 -> "2nd", 11 -> "11th", 5 -> "5th". */
+function ordinal(n: number): string {
+  const tail = Number.isInteger(n) && (n % 100 < 11 || n % 100 > 13) ? ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] : undefined;
+  return `${n}${tail ?? "th"}`;
 }
 
 /** The sentence a figure carries for a non-default rule ("Quartiles: Origin's rule (averaged ranks). Whiskers: mean +/- 1 SD."),
@@ -95,7 +107,7 @@ export function boxRuleNote(rule: BoxRule | undefined): string | null {
   const kk = k === null ? "" : `${k} x `;
   const w = r.whisker ?? "iqr";
   const whiskers: Record<BoxWhisker, string> = {
-    iqr: `${kk}IQR`, range: "min to max", pct: `${r.lo ?? 5}th to ${r.hi ?? 95}th percentile`,
+    iqr: `${kk}IQR`, range: "min to max", pct: `${ordinal(r.lo ?? 5)} to ${ordinal(r.hi ?? 95)} percentile`,
     sd: `mean +/- ${kk}SD`, se: `mean +/- ${kk}SE`, none: "none",
   };
   const quartiles: Record<BoxQuantile, string> = {

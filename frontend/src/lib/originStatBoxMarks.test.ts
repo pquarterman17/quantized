@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { boxStatsClient } from "./statstage";
 import { figureStatState } from "./originFigureSelection";
 import { boxMarksSeed, boxRuleSeed, violinInnerSeed } from "./originStatMarks";
 import type { Dataset, OriginFigure } from "./types";
@@ -53,6 +54,17 @@ describe("boxRuleSeed", () => {
     expect(boxRuleSeed(box({ whisker: 1 }))).toEqual({ whisker: "pct", lo: 10, hi: 90 });
     expect(boxRuleSeed(box({ whisker: 2 }))).toEqual({ whisker: "pct" });
     expect(boxRuleSeed(box({ whisker: 3 }))).toEqual({ whisker: "pct", lo: 1, hi: 99 });
+  });
+  it("an SD or SE page drawn at its coefficient: 1 stays 1 x SD, 1.5 stays 1.5 x SD", () => {
+    const A = [1, 2, 3, 4, 5, 6, 7, 20]; // mean 6, SD 6
+    const SD = Math.sqrt(A.reduce((t, x) => t + (x - 6) ** 2, 0) / (A.length - 1));
+    for (const [whisker, sd] of [[4, SD], [5, SD / Math.sqrt(A.length)]] as const) {
+      for (const k of [1, 1.5]) {
+        const b = boxStatsClient(A, 1.5, "", boxRuleSeed(box({ whisker, whisker_coeff: k })));
+        expect(b.whislo).toBeCloseTo(6 - k * sd, 9);
+        expect(b.whishi).toBeCloseTo(6 + k * sd, 9);
+      }
+    }
   });
   it("Origin's own quantile rule is the averaged-rank one; an unread one stays linear", () => {
     expect(boxRuleSeed(box({ quantile: "default" }))).toEqual({ quantile: "avg" });

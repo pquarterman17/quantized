@@ -22,7 +22,7 @@ Quantile rules (``p`` percent of ``n`` sorted values ``x``; ``t = n p / 100``, `
 
 Whisker rules: ``iqr`` (the most extreme datum within ``k`` x IQR of the box; ``k`` 1.5),
 ``range`` (min to max), ``pct`` (the ``lo`` and ``hi`` percentiles, 5 and 95 by default),
-``sd`` and ``se`` (mean +/- ``k`` x SD or x SE), ``none`` (the whiskers rest on the box).
+``sd`` and ``se`` (mean +/- ``k`` x SD or x SE; ``k`` 1), ``none`` (the whiskers rest on the box).
 Every rule but ``range`` and ``none`` draws the data beyond the whiskers as outliers.
 """
 
@@ -34,11 +34,16 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["BOX_QUANTILES", "BOX_WHISKERS", "check_rule", "percentile", "whiskers"]
+__all__ = ["BOX_QUANTILES", "BOX_WHISKERS", "check_rule", "default_k", "percentile", "whiskers"]
 
 BOX_QUANTILES = ("linear", "avg", "nearest", "edf", "weibull", "np")
 BOX_WHISKERS = ("iqr", "range", "pct", "sd", "se", "none")
 _EPS = 1e-12
+
+
+def default_k(whisker: str) -> float:
+    """The coefficient a whisker rule draws with when none is given: 1.5 x IQR, 1 x SD, 1 x SE."""
+    return 1.0 if whisker in ("sd", "se") else 1.5
 
 
 def check_rule(rule: dict[str, Any] | None) -> dict[str, Any]:
@@ -49,7 +54,7 @@ def check_rule(rule: dict[str, Any] | None) -> dict[str, Any]:
         raise ValueError(f"unknown quantile rule {q!r}; one of {', '.join(BOX_QUANTILES)}")
     if w not in BOX_WHISKERS:
         raise ValueError(f"unknown whisker rule {w!r}; one of {', '.join(BOX_WHISKERS)}")
-    k = float(r.get("k", 1.5))
+    k = float(r.get("k", default_k(w)))
     lo, hi = float(r.get("lo", 5.0)), float(r.get("hi", 95.0))
     if not (math.isfinite(k) and k >= 0):
         raise ValueError("whisker coefficient must be a finite number >= 0")
