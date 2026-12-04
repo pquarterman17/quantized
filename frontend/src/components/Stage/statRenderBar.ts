@@ -28,6 +28,7 @@ import { drawJitteredPoints, drawSummaryGlyph } from "./statRenderBox";
 import { drawLegendKey } from "./statLegendFont";
 import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
+import { axisDomain } from "./statAxisPaint";
 
 /** A vertical error-bar whisker (± the draw's error-bar kind — SEM by
  *  default, or SD / 95% t-CI, P2.6 box 1) with end caps, matching box mode's
@@ -91,7 +92,7 @@ export function drawBar(
 
   // Domain: every drawn extent (bar top/bottom ± error), always including 0,
   // or the draw's fixed `valueRange` — shared with the click hit-test.
-  const domain = d.view?.y ?? barDomain(d, m);
+  const domain = d.view?.y ?? axisDomain("y", barDomain(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const slots = categorySlots(groups.length);
   drawCategoryAxis(ctx, rect, slots, groups.map((g) => g.label), d.groupLabel, ink, muted, axisStyleOf(d));

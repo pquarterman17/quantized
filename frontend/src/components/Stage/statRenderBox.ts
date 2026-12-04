@@ -43,6 +43,7 @@ import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
+import { axisDomain } from "./statAxisPaint";
 
 /** Jittered raw-point overlay for one category slot (JMP_GAP J5 #1): each
  *  point's horizontal offset is `deterministicJitter(rowIndex, category) *
@@ -228,7 +229,7 @@ export function drawBoxesWithMarks(
 ) {
   if (!d.boxes.length) return;
   const m = drawMarks(d);
-  const domain = d.view?.y ?? boxValueDomain(d.boxes, m, comparisonExtent(d));
+  const domain = d.view?.y ?? axisDomain("y", boxValueDomain(d.boxes, m, comparisonExtent(d)));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = drawGroupAxis(ctx, rect, d, d.boxes.map((b) => b.label), d.boxes.map((b) => b.n), ink, muted);
   const slots = plan.groupSlot.map((i) => plan.slots[i]);
@@ -311,7 +312,7 @@ export function drawStrip(
 ) {
   if (!d.points.length) return;
   const m = drawMarks(d);
-  const domain = stripValueDomain(d);
+  const domain = axisDomain("y", stripValueDomain(d));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = drawGroupAxis(
     ctx, rect, d, d.points.map((g) => g.label), d.points.map((g) => g.points.length), ink, muted,

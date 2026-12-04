@@ -798,6 +798,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "MapViewState.look",
+      "PlotView.axesParked",
       "PlotView.pie",
       "PlotWindow.pageId",
       "RefLine.look",

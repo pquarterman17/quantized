@@ -2115,6 +2115,7 @@ const PLOTVIEW_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   waterfallDx: "numeric X offset step (a fraction of the x-span), not a column index",
   pie: "the Pie window's options are keyed by slice label, not a column index",
   panelRowRanges: "per-panel worksheet row windows keyed by panel identity and sheet (store/panelRowRangeShift remaps them), not a column index",
+  axesParked: "the other plot's range, step and typed titles (axis values and text), not a column index",
   rowRange: "worksheet row positions (insert/delete remap them, store/rowRangeShift), not a column index",
   seriesRamp: "a colormap name + reverse/order flags (gap audit 4 G1), not a column index",
   overlays: "line-of-fit / smoother / ellipse options (band, level, span; gap audit 8), applied to every plotted curve -- not a column index",

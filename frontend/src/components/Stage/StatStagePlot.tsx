@@ -9,7 +9,7 @@
 // strip reserved under the whole figure — one per figure, flat or faceted, as
 // the export's footnote is — so it never covers a panel's own axis caption.
 
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss } from "../../lib/textFontCss";
@@ -46,6 +46,9 @@ interface Props {
   showLegend?: boolean;
   /** The plot's title (`PlotView.plotTitle`) in its own font (`titleFont`), centred above a flat plot and a facet grid; "" or absent = none. The export carries the same text. */
   title?: string;
+  /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
+  onAxis?: (axis: "x" | "y") => void;
+  onTitleEdit?: (title: string) => void;
 }
 
 /** Height of the footnote strip under the figure, px. */
@@ -93,7 +96,8 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "" }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit }: Props) {
+  const [editing, setEditing] = useState(false);
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
@@ -149,14 +153,14 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
             {f.label}
           </div>
           <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(f.draw, f.label)} />
+            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} {...clickFor(f.draw, f.label)} />
           </div>
         </div>
       ))}
     </div>
   ) : (
     <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
-      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(shown)} />
+      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} {...clickFor(shown)} />
       {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
     </div>
   );
@@ -165,12 +169,24 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       {title && (
         <div
           data-testid="stat-plot-title"
+          title={onTitleEdit ? "Double-click to edit the title" : undefined}
+          onDoubleClick={onTitleEdit ? () => setEditing(true) : undefined}
           style={{
-            position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: "none",
+            position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: onTitleEdit ? "auto" : "none",
             fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)),
           }}
         >
-          {title}
+          {editing && onTitleEdit ? (
+            <input
+              autoFocus
+              aria-label="Plot title"
+              className="qz-input"
+              defaultValue={title}
+              style={{ textAlign: "center", width: "60%" }}
+              onBlur={(e) => { setEditing(false); if (e.target.value !== title) onTitleEdit(e.target.value); }}
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { e.currentTarget.value = title; e.currentTarget.blur(); } }}
+            />
+          ) : title}
         </div>
       )}
       {plot}

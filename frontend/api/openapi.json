@@ -3203,6 +3203,17 @@
             "title": "Stacked",
             "type": "boolean"
           },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -27449,6 +27460,56 @@
         "title": "StandardCurveRequest",
         "type": "object"
       },
+      "StatAxes": {
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "const": false,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "tickPx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickpx"
+          },
+          "titlePx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titlepx"
+          },
+          "x": {
+            "$ref": "#/components/schemas/_Side"
+          },
+          "y": {
+            "$ref": "#/components/schemas/_Side"
+          }
+        },
+        "title": "StatAxes",
+        "type": "object"
+      },
       "StatInset": {
         "properties": {
           "at": {
@@ -28278,6 +28339,17 @@
             "default": false,
             "title": "Show Points",
             "type": "boolean"
+          },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
           },
           "style": {
             "default": "default",
@@ -32031,6 +32103,91 @@
         "title": "YoudenRequest",
         "type": "object"
       },
+      "_Fmt": {
+        "properties": {
+          "digits": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Digits",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "fixed",
+              "sci",
+              "eng",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Prefix",
+            "type": "string"
+          },
+          "suffix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "title": "_Fmt",
+        "type": "object"
+      },
+      "_Grid": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "major": {
+            "default": false,
+            "title": "Major",
+            "type": "boolean"
+          },
+          "minor": {
+            "default": false,
+            "title": "Minor",
+            "type": "boolean"
+          }
+        },
+        "title": "_Grid",
+        "type": "object"
+      },
       "_Segment": {
         "additionalProperties": false,
         "properties": {
@@ -32064,6 +32221,103 @@
           "cluster"
         ],
         "title": "_Segment",
+        "type": "object"
+      },
+      "_Side": {
+        "properties": {
+          "fmt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Fmt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Grid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lim": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lim"
+          },
+          "minor": {
+            "default": 0,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Minor",
+            "type": "integer"
+          },
+          "reversed": {
+            "default": false,
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "titleStyle": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Titlestyle",
+            "type": "string"
+          }
+        },
+        "title": "_Side",
         "type": "object"
       },
       "quantized__routes__diffusion__DiffusionLengthRequest": {
