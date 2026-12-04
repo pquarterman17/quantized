@@ -43,6 +43,9 @@ export interface ColumnProps {
   type?: "text" | "mixed";
   /** Missing-value codes (lib/missingCodes.ts): numbers and words that mean "no value" in this column. Absent = none. */
   missing?: (number | string)[];
+  /** DISPLAY ONLY (never saved, never read back): the kept formula of a data column, put here for the header
+   *  (components/Stage/worksheet/keptFormulaView.ts); the formula itself is `Dataset.colFormulas`. */
+  formula?: string;
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own

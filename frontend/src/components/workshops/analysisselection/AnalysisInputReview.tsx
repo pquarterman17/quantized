@@ -11,6 +11,7 @@ import { Button } from "../../primitives";
 import NamedRangeInput from "../namedranges/NamedRangeInput";
 import RowRangeFields from "./RowRangeFields";
 import "./analysisInputReview.css";
+import { useCurveRows } from "../../../store/useCurveRows";
 
 interface Props {
   toolId: string;
@@ -47,13 +48,14 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
 
   // The header is the shared input line (lib/analysisInputs) over the item
   // as the run will see it (stale columns/rows already normalized away).
+  const curveRows = useCurveRows();
   const firstInputs = useMemo(() => {
     const firstItem = selection?.items[0];
     return firstItem ? resolveAnalysisInputs({
-      datasets, activeId, policy, followActive: selection.source === "tool-default",
+      datasets, activeId, policy, followActive: selection.source === "tool-default", curveRows,
       selection: resolved.items.find((entry) => entry.selection.datasetId === firstItem.datasetId)?.selection ?? firstItem,
     }) : null;
-  }, [selection, datasets, activeId, policy, resolved]);
+  }, [selection, datasets, activeId, policy, resolved, curveRows]);
 
   if (!selection) return null;
   const applyPatch = (item: AnalysisSelectionItem, patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>, primary: boolean): void => {

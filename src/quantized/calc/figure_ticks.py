@@ -42,6 +42,7 @@ from matplotlib.ticker import AutoLocator, Formatter, MultipleLocator
 from quantized.calc.axis_categories import CATEGORY_MODE
 from quantized.calc.axis_extras import apply_axis_extras
 from quantized.calc.clock_ticks import CLOCK_MODE, ClockLocator, clock_label
+from quantized.calc.date_label_axis import fitted_labels
 from quantized.calc.date_ticks import DateLocator
 from quantized.calc.figure_category_ticks import CategoryFormatter, apply_category_axis
 from quantized.calc.figure_tick_hint import HintLocator
@@ -218,6 +219,8 @@ class _AxisTickFormatter(Formatter):
         self.digits = max(0, min(20, _js_round(digits)))
         # the screen's drawn label width (a calendar mode's tick spacing)
         self.label_chars = label_chars
+        self._fit_key: tuple[Any, ...] | None = None
+        self._fit: dict[float, str] | None = None
 
     def __call__(self, x: float, pos: int | None = None) -> str:
         # `self.axis` is typed as a union of matplotlib's real `Axis` and two
@@ -228,6 +231,14 @@ class _AxisTickFormatter(Formatter):
         # the increment floor, same as the "no axis attached yet" case.
         get_locs = getattr(self.axis, "get_majorticklocs", None)
         locs = get_locs() if callable(get_locs) else ()
+        label = self._label(x, locs)
+        if self.mode in ("date", "time", "datetime") and len(locs) > 1:
+            fit = self._fitted(tuple(float(v) for v in locs))
+            if fit is not None:
+                return fit.get(float(x), label)
+        return label
+
+    def _label(self, x: float, locs: Any) -> str:
         label = self.text(x, _splits_increment(locs))
         if self.time_pattern is not None and label:
             # a label equal to the one before it (a pattern coarser than the ticks) is left blank
@@ -235,6 +246,20 @@ class _AxisTickFormatter(Formatter):
             if before and self.text(max(before), 0.0) == label:
                 return ""
         return label
+
+    def _fitted(self, locs: tuple[float, ...]) -> dict[float, str] | None:
+        """Readable date labels (``calc/date_label_axis``): the labels of every tick at once, kept
+        for the draw that asked (the key holds what the answer depends on)."""
+        axis: Any = self.axis
+        axes = getattr(axis, "axes", None)
+        if axes is None or not hasattr(axis, "get_view_interval"):
+            return None
+        key = (locs, tuple(axis.get_view_interval()), tuple(axes.bbox.bounds), axes.figure.dpi)
+        if self._fit_key != key:
+            full = [self._label(x, locs) if math.isfinite(x) else "" for x in locs]
+            self._fit_key = key
+            self._fit = fitted_labels(self.axis, locs, full, auto=self.time_pattern is None)
+        return self._fit
 
     def text(self, x: float, incr: float) -> str:
         """The label for ``x`` with ``incr`` as the precision floor (a log

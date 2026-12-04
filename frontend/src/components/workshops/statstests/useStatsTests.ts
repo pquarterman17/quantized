@@ -49,6 +49,7 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { defaultAlpha } from "../../../lib/locale";
 import { defaultSelection, pairOnTestChange } from "../../../lib/statsTestsDefaults";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export interface TestColumn {
   index: number;
@@ -234,7 +235,7 @@ export function useStatsTests(): StatsTestsState {
         const mine = selectionItemForTool("stats-tests", ds.id);
         const input = withSubsetRefusal(resolveAnalysisInputs({
           datasets: [readable], activeId: readable.id, noX: true, yKeys: picked.length > 0 ? picked : [-1], policy: ROW_POLICY.analysisSubset,
-          rowRange: mine?.rowRange ?? null, rowIds: mine?.rowIds ?? null,
+          rowRange: mine?.rowRange ?? null, rowIds: mine?.rowIds ?? null, curveRows: liveCurveRows(),
         }), mine, SUBSET_RULE);
         if (input.ok) {
           ranRows = input.rowIds;

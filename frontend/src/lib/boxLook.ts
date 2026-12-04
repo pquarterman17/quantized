@@ -15,6 +15,7 @@ import { DASH_KINDS } from "./dashListUi";
 import { dashPattern, validDashList } from "./dashList";
 import { KIND_OUTLINE } from "./symbolGeometry";
 import type { BoxStyle } from "./boxGlyph";
+import { cleanConnect, cleanCurve, type ConnectLook, type CurveLook } from "./boxConnect";
 
 export { BOX_STYLES, type BoxStyle } from "./boxGlyph";
 
@@ -79,6 +80,10 @@ export interface BoxLook {
   percentiles?: PercentileLook[];
   /** The raw points of the box (shown by the plot's own Points setting): place, jitter, size, shape, colour, opacity. */
   points?: PointsLook;
+  /** The connect line over the groups: the PLOT's, read from the "all groups" look only (`lib/boxConnect`). */
+  connect?: ConnectLook;
+  /** The curve beside this group's box (`lib/boxConnect`). */
+  curve?: CurveLook;
 }
 export type BoxLooks = Record<string, BoxLook>;
 
@@ -156,6 +161,10 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
   if (pcts) out.percentiles = pcts;
   const pts = cleanPoints(o.points);
   if (pts) out.points = pts;
+  const connect = cleanConnect(o.connect);
+  if (connect) out.connect = connect;
+  const curve = cleanCurve(o.curve);
+  if (curve) out.curve = curve;
   return Object.keys(out).length ? (out as BoxLook) : undefined;
 }
 
@@ -178,9 +187,10 @@ export function lookOf(looks: BoxLooks | undefined, name: string): BoxLook | und
   return all && own ? { ...all, ...own } : (own ?? all);
 }
 
-/** The keys that change how the glyph is drawn (the gap between groups moves boxes, it does not restyle one). */
+/** The keys that change how the glyph is drawn (the gap between groups moves boxes, the connect line and the curve are drawn beside the
+ *  glyph: none of them restyles a box). */
 export function hasGlyphLook(look: BoxLook | undefined): look is BoxLook {
-  return !!look && Object.keys(look).some((k) => k !== "gap");
+  return !!look && Object.keys(look).some((k) => k !== "gap" && k !== "connect" && k !== "curve");
 }
 
 // ---- the wire: one resolved object per group ----
@@ -276,5 +286,6 @@ export function boxLooksWire(looks: BoxLooks | undefined, labels: readonly strin
 /** The nominal width of a box in percent of its slot, the one the width field starts from. */
 export const DEFAULT_WIDTH = BOX_DEFAULTS.width;
 
-/** Do the looks ask for a percentile symbol (which needs the group's raw values, not only its box statistics)? */
-export const looksNeedValues = (looks: BoxLooks | undefined): boolean => Object.values(looks ?? {}).some((l) => !!l.percentiles?.length);
+/** Do the looks ask for a percentile symbol, a curve, or a connect line of percentiles or points (which need the group's raw values, not only its box statistics)? */
+export const looksNeedValues = (looks: BoxLooks | undefined): boolean =>
+  Object.values(looks ?? {}).some((l) => !!l.percentiles?.length || !!l.curve || l.connect?.what === "percentile" || l.connect?.what === "points");

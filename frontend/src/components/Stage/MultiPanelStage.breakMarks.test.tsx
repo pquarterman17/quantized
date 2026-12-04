@@ -157,7 +157,7 @@ describe("axis break: excluded rows drawn grey", () => {
     await waitFor(() => expect(last(2).some((p) => p.ys.length === 2)).toBe(true));
     const [left, right] = last(2);
     expect(left.x).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(left.ys[0]).toEqual([1, 3, 5, null, 9, 11]); // the kept series blanks the excluded row
+    expect(left.ys[0]).toEqual([1, 3, 5, undefined, 9, 11]); // the kept series blanks the excluded row
     expect(left.ys[1]).toEqual([null, null, null, 7, null, null]); // its companion holds only that row
     expect(right.x).toEqual(RIGHT.map(xOf));
     expect(right.ys).toHaveLength(1); // no excluded row on this side: the panel is unchanged
@@ -196,7 +196,7 @@ describe("axis break: a segment whose every row is excluded (grey)", () => {
     await waitFor(() => expect(last(3).filter((p) => p.ys.length === 2).length).toBeGreaterThan(0));
     const [a, b, c] = last(3);
     expect([a.x, b.x, c.x]).toEqual([[0, 1, 2], [10, 11, 12], [100, 101, 102]]);
-    expect(b.ys[0]).toEqual([null, null, null]); // nothing kept in it
+    expect(b.ys[0]).toEqual([undefined, undefined, undefined]); // nothing kept in it
     expect(b.ys[1]).toEqual([7, 9, 11]); // its rows 3-5, by hand: y = 2 * row + 1
     expect(a.ys[0]).toEqual([1, 3, 5]);
     expect(c.ys[0]).toEqual([13, 15, 17]);

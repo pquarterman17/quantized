@@ -2,6 +2,7 @@
 // The model is lib/missingCodes.ts: a cell holding the code is stored as missing, its number kept; removing the code
 // gives the numbers back exactly.
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import { patchColumnProps } from "../lib/columnProps";
 import { applyCodes, codesOf, type MissingCode, releaseCodes } from "../lib/missingCodes";
@@ -24,7 +25,7 @@ export function codeColumns(ds: Dataset): number[] {
 export function setMissingCodes(id: string, cols: readonly number[], codes: readonly MissingCode[]): number {
   const ds = get().datasets.find((d) => d.id === id);
   if (!ds) return 0;
-  const why = ds.protectedSheet ? PROTECTED_NOTICE : isRederived(ds) ? editRefusalNotice(ds) : null;
+  const why = ds.protectedSheet ? PROTECTED_NOTICE : isRederived(ds) ? editRefusalNotice(ds) : codes.length ? keptRefusal(ds, cols, "giving it a missing-value code") : null;
   if (why) {
     get().setStatus(`missing-value code not changed: ${why}`, "danger");
     return 0;
@@ -55,7 +56,7 @@ export function setMissingCodes(id: string, cols: readonly number[], codes: read
         props = patchColumnProps(props, c, { missing: [...codes] });
       }
       let next: Dataset = { ...d, data, ...(raw ? { raw } : {}), columnProps: props, peakTable: undefined };
-      if (d.formulas?.length && data !== d.data) next = recompute(next);
+      if ((d.formulas?.length || d.colFormulas) && data !== d.data) next = recompute(next);
       noteCellEdit(d.data, next.data);
       return next;
     }),
