@@ -299,12 +299,13 @@ def test_realdata_hardening_specimens_decode() -> None:
     assert des.metadata["x_column_long"] == "XXlong"
     assert des.labels == ("YYlong", "EYlong", "LBlong", "ZZlong", "EXlong", "DDlong")
 
-    from quantized.io.origin_project.curve_style_color import opju_style_record, style_fields
+    from quantized.io.origin_project.curve_style_color import style_fields
     from quantized.io.origin_project.opju_figure_curves import (
         _CURVE_TOKEN,
         column_id_table,
         opju_pages,
     )
+    from quantized.io.origin_project.opju_style_record import opju_style_record
 
     b = (spec / "symbol_kinds.opju").read_bytes()
     pages = opju_pages(b)

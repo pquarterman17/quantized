@@ -85,7 +85,6 @@ from typing import Any
 from quantized.io.origin_project.container import OriginProjectError, walk_blocks
 from quantized.io.origin_project.curve_style_color import (
     apply_increment_colors,
-    opju_style_record,
     style_fields,
 )
 from quantized.io.origin_project.figures import extract_figures
@@ -94,6 +93,7 @@ from quantized.io.origin_project.opj_curves import _CURVE_PREFIX, _DATAPLOT_MAGI
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_figure_curves import _CURVE_TOKEN
 from quantized.io.origin_project.opju_memo import import_scoped
+from quantized.io.origin_project.opju_style_record import opju_style_record
 
 __all__ = ["read_origin_template"]
 
