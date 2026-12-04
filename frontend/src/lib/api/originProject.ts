@@ -9,7 +9,7 @@ import { postDownloadHeaders } from "./http";
 /** Wire shape of the route's `OpjRequest`: one workbook per item. */
 export interface OriginProjectSpec {
   /** `group`/`book`: items sharing a group are the sheets of one book. */
-  datasets: { dataset: DataStruct; name?: string; group?: string; book?: string }[];
+  datasets: { dataset: DataStruct; name?: string; group?: string; book?: string; book_long?: string }[];
   filename?: string;
   /** Opt-in: write imported matrix books as Origin matrices (Preferences ▸
    *  "Write matrix books as Origin matrices"); off writes X/Y/Z columns. */

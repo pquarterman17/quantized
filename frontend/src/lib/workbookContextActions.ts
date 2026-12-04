@@ -152,6 +152,12 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
     run: (t) => t.onBrowse?.(),
   },
   { id: "workbook.rename", label: "Rename…", run: (t) => t.onRename() },
+  // Plan item 61 (W35): the book's short name, an identifier unique in the project (lib/bookShortName.ts); the name above is the long one.
+  {
+    id: "workbook.shortName",
+    label: "Short name…",
+    run: (t) => void runLazy("Loading names…", () => import("../components/Library/askShortName")).then((m) => m.askShortName(t.node.entity, useApp.getState().workbooks)),
+  },
   // Plan item 61 (W33): a blank sheet at the end of the book (store/sheetActions.ts). An Origin book keeps Origin's sheets.
   {
     id: "workbook.addSheet",

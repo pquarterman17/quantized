@@ -20,9 +20,9 @@ const onFormat = (c: string): boolean => c === "ln" || c === "log2" || c === "pr
 export const editsY2Format = (key: keyof AxisDraft, value: unknown): boolean =>
   key === "scale" ? onFormat(String(value)) : !NOT_FORMAT.includes(key);
 
-/** Every format field of `d` equals `baseline`'s (Y2 following Y). */
+/** Every format field of `d` equals `baseline`'s (Y2 following Y), by value: `specials` is a record, built anew per draft. */
 const formatFollowsY = (d: AxisDraft, baseline: AxisDraft): boolean =>
-  (Object.keys(baseline) as (keyof AxisDraft)[]).every((k) => NOT_FORMAT.includes(k) || d[k] === baseline[k]);
+  (Object.keys(baseline) as (keyof AxisDraft)[]).every((k) => NOT_FORMAT.includes(k) || JSON.stringify(d[k]) === JSON.stringify(baseline[k]));
 
 /** Y2's draft after the Type pick `v` ("same" = Same as Y). The format stays
  *  following Y unless the pick needs a format of its own, and a Y2 that holds

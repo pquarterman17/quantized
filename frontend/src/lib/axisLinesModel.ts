@@ -12,6 +12,18 @@
 import type { AxisFormat, GridDash } from "./axisFormat";
 import { cleanLines, MAX_LINE_PT, MAX_TICK_PT, MAX_TICK_WIDTH_PT, type AxisLines, type TickDir } from "./axisLines";
 
+/** One typed tick's own look (`lines.special`), as the popup's row edits it. */
+export interface SpecialDraft {
+  color: string;
+  /** pt */
+  length: string;
+  grid: boolean;
+  gridColor: string;
+  gridWidth: string;
+}
+
+export const emptySpecial: SpecialDraft = { color: "", length: "", grid: false, gridColor: "", gridWidth: "" };
+
 export interface LinesDraft {
   lineShow: "default" | "show" | "hide";
   lineWidth: string;
@@ -28,6 +40,13 @@ export interface LinesDraft {
   gridMinorColor: string;
   gridMinorWidth: string;
   gridMinorDash: "same" | GridDash;
+  /** Tick labels (`lines.labels`): shown (the default), colour, font family, bold. */
+  labelShow: boolean;
+  labelColor: string;
+  labelFamily: string;
+  labelBold: boolean;
+  /** Special ticks by position (`String(at)`), for the positions typed under Tick positions. */
+  specials: Record<string, SpecialDraft>;
 }
 
 const str = (v: number | undefined): string => (v === undefined ? "" : String(v));
@@ -58,6 +77,13 @@ export function linesDraft(fmt: AxisFormat): LinesDraft {
     gridMinorColor: fmt.grid?.minorColor ?? "",
     gridMinorWidth: str(fmt.grid?.minorWidth),
     gridMinorDash: fmt.grid?.minorDash ?? "same",
+    labelShow: l?.labels?.show !== false,
+    labelColor: l?.labels?.color ?? "",
+    labelFamily: l?.labels?.family ?? "",
+    labelBold: !!l?.labels?.bold,
+    specials: Object.fromEntries(
+      (l?.special ?? []).map((t) => [String(t.at), { color: t.color ?? "", length: str(t.length), grid: !!t.grid, gridColor: t.grid?.color ?? "", gridWidth: str(t.grid?.width) }]),
+    ),
   };
 }
 
@@ -65,7 +91,7 @@ export function linesDraft(fmt: AxisFormat): LinesDraft {
 export const directionOf = (fmt: AxisFormat): TickDir => cleanLines(fmt.lines)?.major?.dir ?? fmt.ticks ?? "out";
 
 /** `lines` for a draft whose Direction field reads `dir`, or undefined when it holds nothing. */
-export function linesOf(d: LinesDraft, dir: TickDir): AxisLines | undefined {
+export function linesOf(d: LinesDraft, dir: TickDir, positions: readonly number[] = []): AxisLines | undefined {
   const width = num(d.lineWidth);
   const color = d.lineColor.trim().toLowerCase();
   const out: AxisLines = {};
@@ -86,6 +112,29 @@ export function linesOf(d: LinesDraft, dir: TickDir): AxisLines | undefined {
   if (Object.keys(minor).length) out.minor = minor;
   const opposite = { ...(d.oppLine ? { line: true } : {}), ...(d.oppTicks ? { ticks: true } : {}), ...(d.oppLabels ? { labels: true } : {}) };
   if (Object.keys(opposite).length) out.opposite = opposite;
+  const labels = {
+    ...(d.labelShow ? {} : { show: false }),
+    ...(HEX.test(d.labelColor.trim()) ? { color: d.labelColor.trim().toLowerCase() } : {}),
+    ...(d.labelFamily.trim() ? { family: d.labelFamily.trim() } : {}),
+    ...(d.labelBold ? { bold: true } : {}),
+  };
+  if (Object.keys(labels).length) out.labels = labels;
+  // Only a position that is still a typed tick keeps its look.
+  const special = positions.flatMap((at) => {
+    const sp = d.specials[String(at)];
+    if (!sp) return [];
+    const length = num(sp.length);
+    const gw = num(sp.gridWidth);
+    const gc = sp.gridColor.trim().toLowerCase();
+    const t = {
+      at,
+      ...(HEX.test(sp.color.trim()) ? { color: sp.color.trim().toLowerCase() } : {}),
+      ...(length !== null ? { length } : {}),
+      ...(sp.grid ? { grid: { ...(HEX.test(gc) ? { color: gc } : {}), ...(gw !== null ? { width: gw } : {}) } } : {}),
+    };
+    return Object.keys(t).length > 1 ? [t] : [];
+  });
+  if (special.length) out.special = special;
   return cleanLines(out);
 }
 
@@ -118,11 +167,19 @@ export function linesErrors(d: LinesDraft, axis: { crossing: boolean; offset: bo
   range("Minor tick width", d.minorWidth, MAX_TICK_WIDTH_PT, true);
   range("Grid width", d.gridWidth, MAX_LINE_PT, true);
   range("Minor grid width", d.gridMinorWidth, MAX_LINE_PT, true);
+  for (const [at, sp] of Object.entries(d.specials)) {
+    range(`Tick ${at} length`, sp.length, MAX_TICK_PT, false);
+    range(`Tick ${at} grid width`, sp.gridWidth, MAX_LINE_PT, true);
+    for (const c of [sp.color, sp.gridColor]) if (c.trim() !== "" && !HEX.test(c.trim())) out.push(`Tick ${at}: a color must be #rrggbb, or blank.`);
+  }
+  if (d.labelColor.trim() !== "" && !HEX.test(d.labelColor.trim())) out.push("Tick label color must be #rrggbb, or blank.");
+  if (d.labelFamily.trim() !== "" && !/^[\w .,()+-]{1,64}$/.test(d.labelFamily.trim())) out.push("Tick label font: letters, digits, spaces and . , ( ) + - only, at most 64.");
   for (const [label, c] of [["Axis line color", d.lineColor], ["Minor grid color", d.gridMinorColor]] as const) {
     if (c.trim() !== "" && !HEX.test(c.trim())) out.push(`${label} must be #rrggbb, or blank.`);
   }
   const styled = d.lineShow !== "default" || d.lineWidth.trim() !== "" || d.lineColor.trim() !== "" || d.majorLen.trim() !== "" || d.majorWidth.trim() !== "" ||
-    d.minorDir !== "same" || d.minorLen.trim() !== "" || d.minorWidth.trim() !== "" || d.oppLine || d.oppTicks || d.oppLabels;
+    d.minorDir !== "same" || d.minorLen.trim() !== "" || d.minorWidth.trim() !== "" || d.oppLine || d.oppTicks || d.oppLabels ||
+    !d.labelShow || d.labelColor.trim() !== "" || d.labelFamily.trim() !== "" || d.labelBold || Object.keys(d.specials).length > 0;
   if (styled && axis.crossing) out.push("An axis that crosses the other keeps its own line and ticks: clear Cross at, or the Line & ticks fields.");
   if ((d.oppLine || d.oppTicks || d.oppLabels) && axis.offset) out.push("An offset axis cannot also show its opposite side.");
   if ((d.oppLine || d.oppTicks || d.oppLabels) && axis.top && axis.x) out.push("The top of an X axis with a top axis is taken: pick None under Top axis first.");

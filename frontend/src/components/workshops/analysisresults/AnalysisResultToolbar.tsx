@@ -2,6 +2,7 @@ import type { AnalysisResult } from "../../../lib/analysisResult";
 import type { SnapshotResultState } from "../../../lib/analysisResultFreshness";
 import type { Dataset } from "../../../lib/types";
 import { Button } from "../../primitives";
+import FitRecalcSelect from "./FitRecalcSelect";
 import AnalysisResultFreeze from "./AnalysisResultFreeze";
 import AnalysisResultSnapshotToolbar from "./AnalysisResultSnapshotToolbar";
 import ReopenInToolButton from "./ReopenInToolButton";
@@ -12,7 +13,7 @@ import type { AnalysisResultBusy } from "./useAnalysisResultInlineTableActions";
 
 export default function AnalysisResultToolbar({
   result, source, status, busy, mode, snapshotState, recipeReady,
-  hasReflFit, hasFitSpec, fitReplayable, hasOutput, outputHasRecipe, outputRecomputable,
+  hasReflFit, hasFitSpec, fitReplayable, fitFrozen = false, hasOutput, outputHasRecipe, outputRecomputable,
   blocked, setBusy,
   onOpenSource, onOpenOutput, onEdit, onRecalculate, onRerun,
   onDuplicate, onReport, onRename, onRemove,
@@ -27,6 +28,8 @@ export default function AnalysisResultToolbar({
   hasReflFit: boolean;
   hasFitSpec: boolean;
   fitReplayable: boolean;
+  /** The fit is set to Never recalculate (lib/fitRecalcMode.ts). */
+  fitFrozen?: boolean;
   hasOutput: boolean;
   outputHasRecipe: boolean;
   /** The output can be re-derived in place (it has `derivedFrom`); a committed
@@ -56,9 +59,10 @@ export default function AnalysisResultToolbar({
     </> : mode === "fit" ? <>
       <Button disabled={!source || busy !== null} title={source ? undefined : OPEN_DATA_MISSING} onClick={onOpenSource}>Open data</Button>
       <Button disabled={!source || !hasFitSpec || busy !== null} onClick={onEdit}>Edit / Re-fit…</Button>
-      <Button disabled={!source || !fitReplayable || busy !== null}
-        title={!fitReplayable && hasFitSpec ? "This legacy fit does not record exact X/Y channels; use Edit / Re-fit first." : undefined}
+      <Button disabled={!source || !fitReplayable || fitFrozen || busy !== null}
+        title={fitFrozen ? "This fit is set to Never recalculate: change its Recalculation mode first." : !fitReplayable && hasFitSpec ? "This legacy fit does not record exact X/Y channels; use Edit / Re-fit first." : undefined}
         onClick={onRecalculate}>{busy === "recalculate" ? "Recalculating…" : "Recalculate"}</Button>
+      {source && hasFitSpec && <FitRecalcSelect datasetId={source.id} disabled={busy !== null} />}
     </> : <>
       <Button disabled={!hasOutput} onClick={onOpenOutput}>Open worksheet</Button>
       {isCommittedOutputResult(result) && <ReopenInToolButton result={result} disabled={busy !== null} />}

@@ -52,14 +52,16 @@ async function screenTitles(page: Page, texts: string[]): Promise<Record<string,
     return out;
   }, texts);
 }
-/** The numeric tick labels the canvas drew left of the plot area (the vertical axis), as numbers. */
+/** The numeric tick labels the canvas drew left of the plot area (the vertical axis), as numbers; none while the plot
+ *  is being rebuilt (a poll then asks again). */
 const screenVerticalTicks = (page: Page): Promise<number[]> =>
   page.evaluate(() => {
     type Op = { op: string; text?: string; x?: number; y?: number };
-    const canvas = document.querySelector(".qzk-stage canvas") as HTMLCanvasElement;
+    const canvas = document.querySelector<HTMLCanvasElement>(".qzk-stage canvas");
+    const over = document.querySelector(".qzk-stage .u-over")?.getBoundingClientRect();
+    if (!canvas || !over) return [];
     const draws = (window as unknown as { __qzDraw: { log: (c: HTMLCanvasElement) => Op[] } }).__qzDraw.log(canvas);
     const c = canvas.getBoundingClientRect();
-    const over = document.querySelector(".qzk-stage .u-over")!.getBoundingClientRect();
     const k = canvas.width / c.width;
     return draws
       .filter((o) => o.op === "text" && /^[-−]?[\d.,]+$/.test(o.text ?? "") && c.left + o.x! / k < over.left - 3) // right-aligned beside the plot (the bottom axis' first label is centred ON its edge)
@@ -125,9 +127,9 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
 
   // The data lands inside the exported axes: the vertical axis is Time over ITS range
   // (0..50), exactly the screen's, never the counts' range (0..20000).
+  await expect.poll(async () => (await screenVerticalTicks(page)).length).toBeGreaterThan(2);
   const screenTicks = await screenVerticalTicks(page);
   const exportTicks = svgVerticalTicks(svg);
-  expect(screenTicks.length).toBeGreaterThan(2);
   expect(Math.max(...exportTicks)).toBe(Math.max(...screenTicks));
   expect(Math.max(...exportTicks)).toBeLessThanOrEqual(60);
   expect(Math.min(...exportTicks)).toBe(Math.min(...screenTicks));
@@ -137,7 +139,7 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
   await page.mouse.dblclick(over.x - 25, over.y + over.height / 2);
   const dialog = page.getByRole("dialog", { name: "Axis" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("tab", { name: "X", selected: true })).toBeVisible();
+  await expect(dialog.getByRole("tab", { name: "X", exact: true, selected: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   // ...and right-clicking the BOTTOM gutter (Y now) offers Y axis entries, not X's.
   await page.mouse.click(over.x + over.width / 2, over.y + over.height + 25, { button: "right" });
