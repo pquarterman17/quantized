@@ -524,7 +524,7 @@ describe("Plot details: keyboard", () => {
     expect(document.activeElement).not.toBeNull();
     expect(within(screen.getByRole("tabpanel")).getAllByRole("radio")[0]).toBe(document.activeElement);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     tabs[0].focus();
     act(() => { fireEvent.keyDown(tabs[0], { key: "ArrowRight" }); });

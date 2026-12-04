@@ -74,7 +74,7 @@ import type { OriginDesignation } from "./columnmeta";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureBindings, FigureViewState } from "./figureDocument";
 import type { FigureEncoding } from "./figureEncoding";
-import { remapStyleLabels } from "./curveLabelRemap";
+import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
@@ -393,7 +393,7 @@ export function remapViewChannels(v: ViewChannelState, removedCol: ColumnShift):
     facetKey: v.facetKey === null ? null : remapChannel(v.facetKey, removedCol),
     hiddenChannels: remapChannelList(v.hiddenChannels, removedCol),
     seriesOrder: v.seriesOrder === null ? null : remapChannelList(v.seriesOrder, removedCol),
-    seriesStyles: remapStyleLabels(remapKeyedRecordDense(v.seriesStyles, removedCol), (c) => remapChannel(c, removedCol)),
+    seriesStyles: remapStyleChannels(remapKeyedRecordDense(v.seriesStyles, removedCol), (c) => remapChannel(c, removedCol)),
     seriesLabels: remapKeyedRecordDense(v.seriesLabels, removedCol),
     errKeys,
     ...(v.yAxisOf ? { yAxisOf: remapKeyedRecordDense(v.yAxisOf, removedCol) } : {}),
