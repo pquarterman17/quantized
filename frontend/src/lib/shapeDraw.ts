@@ -4,6 +4,7 @@
 // lib/shapeStyle.ts); the export's twin is `calc/figure_shapes.py`.
 import { drawArrowhead } from "./arrowhead";
 import { boundingEllipse } from "./shapeHit";
+import { headOutline, paintHeadOutline } from "./shapeHeads";
 import { DEFAULT_SHAPE_WIDTH, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke } from "./shapeLook";
 import { hasHeadLook, resolveHeads, shapeDashPx } from "./shapeStyle";
 import type { Shape } from "./types";
@@ -39,6 +40,11 @@ export function shapeDrawStyle(s: Shape, ink: string): ResolvedShapeStyle {
 function drawHead(ctx: CanvasRenderingContext2D, tx: number, ty: number, fx: number, fy: number, h: Heads, color: string, width: number): void {
   const len = Math.hypot(tx - fx, ty - fy);
   if (len === 0) return;
+  if (h.shape) {
+    const o = headOutline(h.shape, [tx, ty], [fx, fy], h.len, h.wid);
+    if (o) paintHeadOutline(ctx, o, color, width, h.open);
+    return;
+  }
   const [ux, uy] = [(tx - fx) / len, (ty - fy) / len];
   const [bx, by] = [tx - ux * h.len, ty - uy * h.len];
   const [wx, wy] = [(-uy * h.wid) / 2, (ux * h.wid) / 2];

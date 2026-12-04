@@ -42,6 +42,8 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "probit", label: "Probability (0–1)" },
   { value: "probitPct", label: "Probability (%)" },
 ];
+/** The scales a statistics plot draws (the others are not offered there). */
+const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
 const MODES: { value: TickMode; label: string }[] = [
   { value: "auto", label: "Auto" },
   { value: "fixed", label: "Decimal" },
@@ -106,7 +108,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const errors = axisDraftsErrors(drafts);
   const metadata = useActiveDataset()?.data.metadata;
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
-  const why = (k: string) => (stat ? statAxisWhy(stat, current, k) : null);
+  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
   const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials">, label: string, placeholder = "auto") => (
@@ -194,7 +196,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
       <Row label="Type">
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
-          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => !stat || LOG_SCALES.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
       {text("from", "From")}

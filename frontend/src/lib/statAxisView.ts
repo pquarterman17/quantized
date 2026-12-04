@@ -16,10 +16,13 @@ import type { StatMode } from "./statstage";
  *  window's snapshot, picked by the same names. */
 export type StatAxisFields = Pick<
   PlotView,
-  "xLim" | "yLim" | "xStep" | "yStep" | "xFmt" | "yFmt" | "xReversed" | "xAxisLabel" | "yAxisLabel" | "axisLabelStyles" | "showAxisBox"
+  "xLim" | "yLim" | "xScale" | "yScale" | "xStep" | "yStep" | "xFmt" | "yFmt" | "xReversed" | "xAxisLabel" | "yAxisLabel" | "axisLabelStyles" | "showAxisBox"
 >;
 
 /** The tick-label number format a typed setting asks for (null: the painter's own labels). */
+/** The scales a statistics plot draws: linear, and the logs of base 10, e and 2. */
+export type StatScale = "linear" | "log" | "ln" | "log2";
+
 export interface StatTickFormat {
   mode: "fixed" | "sci" | "eng" | "auto";
   digits: number;
@@ -32,6 +35,7 @@ export interface StatAxisSide {
   /** Typed range ends, in data units; an end that is null stays automatic. Null: none typed. */
   lim: [number | null, number | null] | null;
   reversed: boolean;
+  scale: StatScale;
   /** Major tick step, data units. */
   step: number | null;
   /** Minor ticks between two majors. */
@@ -42,6 +46,10 @@ export interface StatAxisSide {
   /** Bold / italic of the axis title, as a canvas font prefix ("" = upright). */
   titleStyle: string;
   grid: AxisGrid | null;
+  /** The axis as the canvas DREW it (low end first) and its major tick values: added by `withResolvedAxes` when the figure is
+   *  exported, never by `statAxisView`. The figure then spans and ticks exactly the screen's axis. */
+  domain?: [number, number];
+  ticks?: number[];
 }
 
 export interface StatAxisView {
@@ -54,7 +62,7 @@ export interface StatAxisView {
   titlePx: number | null;
 }
 
-const NEUTRAL: StatAxisSide = { lim: null, reversed: false, step: null, minor: 0, fmt: null, title: "", titleStyle: "", grid: null };
+const NEUTRAL: StatAxisSide = { lim: null, reversed: false, scale: "linear", step: null, minor: 0, fmt: null, title: "", titleStyle: "", grid: null };
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -63,6 +71,10 @@ function limOf(lim: PlotView["xLim"]): [number | null, number | null] | null {
   const lo = lim && finite(lim[0]) ? lim[0] : null;
   const hi = lim && finite(lim[1]) ? lim[1] : null;
   return lo === null && hi === null ? null : [lo, hi];
+}
+
+function scaleOf(scale: string | undefined, base: string | undefined): StatScale {
+  return scale !== "log" ? "linear" : base === "e" ? "ln" : base === "2" ? "log2" : "log";
 }
 
 function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide {
@@ -77,7 +89,8 @@ function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide 
   }
   if (ok("from")) out.lim = limOf(axis === "x" ? f.xLim : f.yLim);
   if (ok("reverse")) out.reversed = axis === "x" ? !!f.xReversed : !!fmt?.reverse;
-  if (ok("increment")) {
+  if (ok("scale")) out.scale = scaleOf(axis === "x" ? f.xScale : f.yScale, fmt?.base);
+  if (ok("increment") && out.scale === "linear") {
     const step = axis === "x" ? f.xStep : f.yStep;
     out.step = finite(step) && step > 0 ? step : null;
   }

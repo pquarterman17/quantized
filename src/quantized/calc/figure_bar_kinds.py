@@ -46,6 +46,7 @@ __all__ = [
     "PERCENT_TITLE",
     "SLOT_ATTR",
     "XY_BARS_ATTR",
+    "artist_color",
     "ZERO_RATIO",
     "apply_axis_fills",
     "apply_percent_limits",
@@ -236,14 +237,22 @@ def x_autoscaled(ax: Any) -> bool:
     return bool(real.get_autoscalex_on() if axis == "x" else real.get_autoscaley_on())
 
 
-def bar_room(ax: Any) -> None:
+def artist_color(art: Any) -> Any:
+    """The colour of a drawn series: a line's own, a bar curve's first bar."""
+    if hasattr(art, "get_color"):
+        return art.get_color()
+    patches = getattr(art, "patches", ())
+    return patches[0].get_facecolor() if patches else "C0"
+
+
+def bar_room(ax: Any, *twins: Any) -> None:
     """Half a slot of room before the first bar and after the last, on an automatic X range (a typed
     limit is set
     later and wins): without it the first and last bar are cut in half. A plot without bars is
     untouched."""
     real, axis, turned = _real(ax)
     lo = hi = None
-    for c in real.containers:
+    for c in [*real.containers, *(k for t in twins for k in getattr(t, "real", t).containers)]:
         slot = getattr(c, SLOT_ATTR, None)
         if slot is None or not c.patches:
             continue
@@ -263,7 +272,8 @@ def bar_room(ax: Any) -> None:
     flip = a > b
     a, b = min(a, b), max(a, b)
     # Bars alone: matplotlib's own 5 % margin is more room than the canvas has (half a slot).
-    alone = not (real.lines or real.collections)
+    drawn = (real, *(getattr(t, "real", t) for t in twins))
+    alone = not any(a.lines or a.collections for a in drawn)
     new = (lo, hi) if alone else (min(a, lo), max(b, hi))
     if new != (a, b):
         set_lim(*((new[1], new[0]) if flip else new))

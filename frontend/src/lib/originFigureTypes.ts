@@ -231,6 +231,8 @@ export interface OriginFigure {
     stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
     /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
     head?: "both";
+    /** A line whose ends are Origin's cross bars (F-760): `hd` the ends and `hk: "bar"`, as the shape popup writes them. */
+    look?: import("./types").Shape["look"];
   }[];
   /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;

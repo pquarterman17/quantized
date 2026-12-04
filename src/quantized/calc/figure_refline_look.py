@@ -65,14 +65,17 @@ def ref_line_style(
     rl: Mapping[str, Any], default_color: str, default_width: float
 ) -> dict[str, Any]:
     """The ``axvline`` / ``axhline`` keywords for the line's colour, width, dash and opacity. The
-    dash kind is its absolute pattern in points divided by the width (matplotlib multiplies it)."""
+    dash kind is its absolute pattern in points divided by the width (matplotlib multiplies it);
+    the dash every line had keeps its length on a wider line too, as on the canvas."""
     width = float(rl["width"]) if rl.get("width") is not None else default_width
     style = rl.get("dash_style")
     kw: dict[str, Any] = {"color": rl.get("color") or default_color, "linewidth": width}
     if style == "solid":
         kw["linestyle"] = "-"
     else:
-        kw["dashes"] = tuple(p / width for p in DASHES_PT[style]) if style else LEGACY_DASH
+        kw["dashes"] = tuple(p / width for p in DASHES_PT[style]) if style else tuple(
+            p * default_width / width for p in LEGACY_DASH
+        )
     if rl.get("opacity") is not None:
         kw["alpha"] = float(rl["opacity"])
     return kw
@@ -87,7 +90,7 @@ def label_spec(axis: str, pos: str = "s", side: str = "a") -> dict[str, Any]:
     """Where a label stands: ``frac`` along the plot (x for a horizontal line, y up for a vertical
     one), ``dx`` / ``dy`` px offsets (canvas, y down), ``dy_em`` in font heights, ``ha`` / ``va``.
     """
-    if axis == "y":
+    if axis in ("y", "y2"):
         table = {"s": (0.0, "left", 4), "m": (0.5, "center", 0), "e": (1.0, "right", -4)}
         frac, ha, dx = table[pos]
         va, dy = ("bottom", -3) if side == "a" else ("top", 3)

@@ -43,7 +43,7 @@ describe("mapFigureBody of a heat-map page", () => {
     const b = mapFigureBody(payload, on, opts);
     expect(b.kind).toBe("heatmap"); // not "contourf": that would drop the page's frame and cells
     expect(b.page?.contour_levels?.length).toBeGreaterThan(0);
-    expect(mapFigureBody({ ...payload, page: undefined }, on, opts).kind).toBe("contourf"); // no page: as before
+    expect(mapFigureBody({ ...payload, page: undefined }, on, opts).look?.contour?.kind).toBe("heatLines"); // no page: the same lines, by the contour spec
   });
 
   it("marks the cell labels of a framed page as keeping their end cells whole", () => {

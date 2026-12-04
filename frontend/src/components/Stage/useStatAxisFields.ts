@@ -10,6 +10,8 @@ import { useApp } from "../../store/useApp";
 export function useStatAxisFields(): StatAxisFields {
   const xLim = useApp((s) => s.xLim);
   const yLim = useApp((s) => s.yLim);
+  const xScale = useApp((s) => s.xScale);
+  const yScale = useApp((s) => s.yScale);
   const xStep = useApp((s) => s.xStep);
   const yStep = useApp((s) => s.yStep);
   const xFmt = useApp((s) => s.xFmt);
@@ -20,7 +22,7 @@ export function useStatAxisFields(): StatAxisFields {
   const axisLabelStyles = useApp((s) => s.axisLabelStyles);
   const showAxisBox = useApp((s) => s.showAxisBox);
   return useMemo(
-    () => ({ xLim, yLim, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox }),
-    [xLim, yLim, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox],
+    () => ({ xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox }),
+    [xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox],
   );
 }

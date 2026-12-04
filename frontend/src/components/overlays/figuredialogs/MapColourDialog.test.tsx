@@ -148,3 +148,77 @@ describe("Colour map popup: Colour bar", () => {
     expect(screen.getByLabelText("Colour bar title")).toHaveAttribute("placeholder", "Current (nA)");
   });
 });
+
+describe("Colour map popup: Levels and lines", () => {
+  const tab = () => fireEvent.click(screen.getByRole("tab", { name: "Levels and lines" }));
+
+  it("an untouched map shows the kind its Contour toggle gives and writes no kind", () => {
+    useApp.setState({ contourOn: true, contourLevelCount: 6 });
+    open();
+    tab();
+    expect((screen.getByLabelText("Map kind") as HTMLSelectElement).value).toBe("heatLines");
+    expect((screen.getByLabelText("Level count") as HTMLInputElement).value).toBe("6");
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(view().look).toBeUndefined();
+    useApp.setState({ contourOn: false });
+  });
+
+  it("sets the kind, levels, lines and labels in one Apply", () => {
+    useApp.setState({ contourOn: false, contourLevelCount: 8 });
+    open();
+    tab();
+    fireEvent.change(screen.getByLabelText("Map kind"), { target: { value: "filledLines" } });
+    fireEvent.change(screen.getByLabelText("Levels given as"), { target: { value: "step" } });
+    fireEvent.change(screen.getByLabelText("Levels from"), { target: { value: "0" } });
+    fireEvent.blur(screen.getByLabelText("Levels from"));
+    fireEvent.change(screen.getByLabelText("Levels step"), { target: { value: "2" } });
+    fireEvent.blur(screen.getByLabelText("Levels step"));
+    fireEvent.change(screen.getByLabelText("Minor levels"), { target: { value: "1" } });
+    fireEvent.blur(screen.getByLabelText("Minor levels"));
+    fireEvent.change(screen.getByLabelText("Line dash"), { target: { value: "dashdot" } });
+    fireEvent.change(screen.getByLabelText("Line colour"), { target: { value: "one" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Label the lines" }));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(view().look).toEqual({
+      kind: "filledLines",
+      levels: { mode: "step", from: 0, step: 2, minor: 1 },
+      lines: { colour: "#000000", dash: "dashdot", labels: true },
+    });
+    expect(st().history.length).toBe(1);
+  });
+
+  it("a kind that draws no lines disables the line fields with the reason", () => {
+    open({ look: { kind: "filled" } });
+    tab();
+    expect(screen.getByLabelText("Line width (pt)")).toBeDisabled();
+    expect(screen.getByLabelText("Line colour")).toBeDisabled();
+    expect(screen.getByText("This kind draws no lines.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Level count")).toBeEnabled();
+  });
+
+  it("a plain heat map draws no contours: levels and lines are off, with the reason", () => {
+    open({ look: { kind: "heat" } });
+    tab();
+    expect(screen.getByLabelText("Level count")).toBeDisabled();
+    expect(screen.getByText("This kind draws no contours.")).toBeInTheDocument();
+  });
+
+  it("a 3-D view has no contours, and its Colours tab says what it keeps", () => {
+    open({ view3d: { kind: "surface", elev: 30, azim: -60, zLabel: "", zUnit: "", style: "default", title: "", zoom: 1, dropLines: false } });
+    tab();
+    expect(screen.getByLabelText("Map kind")).toBeDisabled();
+    expect(screen.getAllByText("A 3-D view has no contours.").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Colours" }));
+    expect(screen.getByLabelText("Below the range colour")).toBeDisabled();
+    expect(screen.getByLabelText("Palette")).toBeEnabled();
+  });
+
+  it("a custom dash takes a list of lengths", () => {
+    open({ look: { kind: "lines" } });
+    tab();
+    fireEvent.change(screen.getByLabelText("Line dash"), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "4 2 1 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(view().look?.lines).toEqual({ dash: "custom", dashList: [4, 2, 1, 2] });
+  });
+});

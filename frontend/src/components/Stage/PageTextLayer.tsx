@@ -2,14 +2,20 @@
 // inside any panel's canvas. Each sits at `lib/pageLabels.pageLabelXY` of its own panel's frame (`frames`, in host pixels,
 // from `placeFramedPanels`), so it stays beside its panel in every fit mode and after a resize. A label can be selected
 // (click), moved (drag), edited (double-click or Enter) and deleted (Delete), each one undo step (`lib/pageLabelEdit`).
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
-import { editPageLabel } from "../../lib/pageLabelEdit";
+import { addPageLabel, editPageLabel } from "../../lib/pageLabelEdit";
+import ContextMenu from "../overlays/ContextMenuLazy";
+import { nearestFrame } from "./pageLabelPlace";
 import { pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 
 interface Props {
-  panels: readonly Pick<SpatialPanel, "pageLabels">[];
+  panels: readonly Pick<SpatialPanel, "pageLabels" | "sourceFigureIds">[];
+  /** The label just added, to open for typing: the stage rebuilds its layer when the label lands, so the request outlives this mount. */
+  typing?: { key: string | null; set: (key: string | null) => void };
+  /** The layer's own element: its parent, the stage host, takes the right-click that adds a label. */
+  target?: HTMLElement;
   frames: readonly FrameRect[];
   inkColor: string;
   fontSize: number;
@@ -17,11 +23,44 @@ interface Props {
 
 const keyOf = (l: PageLabel) => `${l.figureId}:${l.index}`;
 
-export default function PageTextLayer({ panels, frames, inkColor, fontSize }: Props) {
+export default function PageTextLayer({ panels, frames, target, typing, inkColor, fontSize }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(typing?.key ?? null);
+  // a layer that opened a label for typing at mount has taken the request; one mounted without it leaves it alone
+  useEffect(() => { if (editing) typing?.set(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const dropped = useRef(false); // Escape: the blur that follows must not keep the text
   const [drag, setDrag] = useState<{ key: string; x0: number; y0: number; dx: number; dy: number } | null>(null);
+
+  const [menu, setMenu] = useState<{ x: number; y: number; figureId: string; u: number; v: number } | null>(null);
+  const panelsRef = useRef({ panels, frames });
+  panelsRef.current = { panels, frames };
+  // A right-click on the page that no object claimed offers "Add label here": the label is pinned to the panel nearest the click, at the
+  // click's place in that panel's frame (so it stays beside it in every fit mode, and the page export sends it).
+  useEffect(() => {
+    const host = target?.parentElement;
+    if (!host) return;
+    const onMenu = (e: MouseEvent) => {
+      if (e.defaultPrevented || (e.target as Element).closest("input, textarea, select, [data-page-label]")) return;
+      const { panels: ps, frames: fs } = panelsRef.current;
+      const r = host.getBoundingClientRect();
+      const px = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const at = nearestFrame(fs.slice(0, ps.length), px);
+      const figureId = at < 0 ? undefined : ps[at]?.sourceFigureIds?.[0];
+      if (!figureId) return;
+      const f = fs[at]!;
+      e.preventDefault();
+      setMenu({ x: e.clientX, y: e.clientY, figureId, u: (px.x - f.left) / f.width, v: (px.y - f.top) / f.height });
+    };
+    host.addEventListener("contextmenu", onMenu);
+    return () => host.removeEventListener("contextmenu", onMenu);
+  }, [target]);
+  const addHere = () => {
+    if (!menu) return;
+    const index = addPageLabel(menu.figureId, "Label", menu.u, menu.v);
+    if (index === null) return;
+    setEditing(`${menu.figureId}:${index}`);
+    typing?.set(`${menu.figureId}:${index}`);
+  };
 
   const commitDrag = (l: PageLabel, frame: FrameRect, d: { dx: number; dy: number }) => {
     if (Math.hypot(d.dx, d.dy) < 3 || frame.width <= 0 || frame.height <= 0) return;
@@ -40,6 +79,7 @@ export default function PageTextLayer({ panels, frames, inkColor, fontSize }: Pr
 
   return (
     <>
+      {menu && <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[{ label: "Add label here", run: addHere }]} help={{ label: "page labels", query: "text box" }} />}
       {panels.flatMap((panel, i) => {
         const frame = frames[i];
         if (!frame || !panel.pageLabels?.length) return [];

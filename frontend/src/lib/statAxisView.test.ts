@@ -14,7 +14,7 @@ import type { StatMode } from "./statstage";
 const here = dirname(fileURLToPath(import.meta.url));
 const FIX = JSON.parse(readFileSync(join(here, "../../../tests/fixtures/wire/stat_axes.json"), "utf-8")) as { mode: StatMode; fields: StatAxisFields; view: unknown };
 const NEUTRAL: StatAxisFields = {
-  xLim: null, yLim: null, xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
+  xLim: null, yLim: null, xScale: "linear", yScale: "linear", xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
   xReversed: false, xAxisLabel: "", yAxisLabel: "", axisLabelStyles: {}, showAxisBox: true,
 };
 const MODES: StatMode[] = ["box", "strip", "violin", "qq", "histogram", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto", "bar"];
@@ -33,7 +33,8 @@ describe("statAxisView", () => {
     expect(statAxisView(stale, "box")?.x.step).toBeNull();
     expect(statAxisView(stale, "histogram")?.x.lim).toEqual([0, 5]);
     expect(statAxisView(stale, "marginal")?.y.lim).toBeNull(); // fits its own range
-    expect(statAxisView({ ...NEUTRAL, yLim: [0, 9] }, "pareto")).toBeNull();
+    expect(statAxisView({ ...NEUTRAL, yLim: [0, 9] }, "pareto")?.y.lim).toEqual([0, 9]); // a Pareto chart takes a typed range now
+    expect(statAxisView({ ...NEUTRAL, yLim: [0, 9] }, "lollipop")).toBeNull(); // a lollipop plot fits its own
   });
   it("reads a reversed axis (X from xReversed, Y from its format) and the open frame", () => {
     expect(statAxisView({ ...NEUTRAL, yFmt: { mode: "auto", digits: 2, reverse: true } }, "box")?.y.reversed).toBe(true);
@@ -67,8 +68,18 @@ describe("statAxisFields", () => {
     expect(statAxisWhy("box", "y", "title")).toBeNull();
     expect(statAxisWhy("box", "x", "from")).toMatch(/names, not numbers/);
     expect(statAxisWhy("box", "x", "gridLines")).toMatch(/group axis/);
-    expect(statAxisWhy("box", "y", "scale")).toMatch(/not drawn on statistics plots yet/);
-    expect(statAxisWhy("pareto", "y", "from")).toMatch(/fits its own range/);
+    expect(statAxisWhy("box", "y", "scale")).toBeNull(); // box, strip and bar draw on a log scale
+    expect(statAxisWhy("bar", "y", "scale")).toBeNull();
+    expect(statAxisWhy("violin", "y", "scale")).toMatch(/density/);
+    expect(statAxisWhy("histogram", "x", "scale")).toMatch(/bins/);
+    expect(statAxisWhy("qq", "y", "scale")).toMatch(/reference line/);
+    expect(statAxisWhy("box", "x", "scale")).toMatch(/names, not numbers/);
+    expect(statAxisWhy("box", "y", "increment", "log")).toMatch(/every power/);
+    expect(statAxisWhy("box", "y", "increment")).toBeNull();
+    expect(statAxisWhy("pareto", "y", "from")).toBeNull();
+    expect(statAxisWhy("ridgeline", "x", "from")).toBeNull();
+    expect(statAxisWhy("marginal", "x", "from")).toMatch(/fits its own range/);
+    expect(statAxisWhy("lollipop", "y", "from")).toMatch(/fits its own range/);
     expect(statAxisWhy("histogram", "x", "from")).toBeNull();
     expect(statAxisWhy("box", "y", "anchor")).toMatch(/Not drawn/);
     expect(statAxisWhy("box", "x", "rotate")).toMatch(/Marks card/);

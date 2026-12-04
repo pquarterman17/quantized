@@ -57,7 +57,7 @@ export function dragPreviewElement(
     // of a Y line is a no-op rather than a reinterpretation.
     const lineId = refLineIdForHit(refLines, Number(id.slice("refline:".length)));
     const line = refLines.find((candidate) => candidate.id === lineId);
-    if (!line) return;
+    if (!line || line.axis === "y2") return; // the preview maps pixels through the first Y axis only: a second-axis line is moved by its value
     // FU-facet-hitmap: resolve the CONTAINING facet panel's axes first (a
     // no-op for the flat path, which has no `panels`) — a reference line
     // isn't drawn into a facet panel today, so this is unreachable there in

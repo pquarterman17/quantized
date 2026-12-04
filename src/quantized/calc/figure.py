@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure_axes_late import apply_late_layers
 from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
@@ -211,6 +212,7 @@ def draw_series_axes(
     apply_axis_style(ax, "y", y_fmt, side="left", grid_alpha=st.grid_alpha)
     apply_percent_limits(ax, ov, series_styles, resolved_y_scale)  # a 100 % stack runs 0 to 100
     apply_axis_fills(ax)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax)  # the value on each bar, where the limits are final
     apply_drop_lines(ax, drops)  # needs the final limits
     if ov.get("inset"):
         warn_marks_not_drawn(series_styles, "the inset", ("size_by", "drop_lines"))

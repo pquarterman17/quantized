@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import type { Dataset } from "../../../lib/types";
+import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
 
@@ -55,15 +56,16 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
     findRef.current?.select();
   }, [focusTick]);
 
-  const opts: FindOptions = { query, matchCase, wholeCell, insideNumbers };
+  const timeAt = useColumnKinds(ds.data, ds.columnProps); // dates, times, months and weekdays are searched as the grid shows them
+  const opts: FindOptions = { query, matchCase, wholeCell, insideNumbers, timeAt };
   const scoped = inSelection && selection ? selection : null;
   const hits = useMemo(
-    () => findCells(ds.data, { query, matchCase, wholeCell }, order, { ...scoped, skip: hidden }),
-    [ds.data, query, matchCase, wholeCell, order, scoped, hidden],
+    () => findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, { ...scoped, skip: hidden }),
+    [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden],
   );
   const inHidden = useMemo(
-    () => (hidden?.size ? findCells(ds.data, { query, matchCase, wholeCell }, order, scoped ?? {}).length - hits.length : 0),
-    [ds.data, query, matchCase, wholeCell, order, scoped, hidden, hits.length],
+    () => (hidden?.size ? findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, scoped ?? {}).length - hits.length : 0),
+    [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden, hits.length],
   );
   const current = hits.length ? Math.min(index, hits.length - 1) : -1;
   const at = current >= 0 ? hits[current] : null;

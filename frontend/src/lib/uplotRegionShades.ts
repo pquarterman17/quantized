@@ -19,6 +19,7 @@ import type uPlot from "uplot";
 
 import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
+import { shadeBox } from "./regionShadeHit";
 import { openFigureDialog } from "../store/figureDialogs";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
@@ -37,46 +38,23 @@ export { peakMarkerEditPlugin } from "./peakMarkerHit"; // and the workshop clic
 export { anchorEditPlugin } from "./uplotAnchors";
 export { edgeClip, loopPoints } from "./uplotPointClip"; // and the clip of a custom marker glyph
 
-/** A shade's vertical extent in canvas px: the full plot height, or its y
- *  values on the shade's scale — a value with no position on a positive-only
- *  scale (log/reciprocal, y <= 0) reads as the plot floor. Null when nothing
- *  of it can be placed. */
-function shadeYSpan(u: uPlot, s: RegionShade, yScale: string): [number, number] | null {
-  const { top, height } = u.bbox;
-  if (s.fullHeight) return [top, top + height];
-  const floor = top + height;
-  const ya = u.valToPos(s.y1, yScale, true);
-  const yb = u.valToPos(s.y2, yScale, true);
-  if (!Number.isFinite(ya) && !Number.isFinite(yb)) return null;
-  return [Number.isFinite(ya) ? ya : floor, Number.isFinite(yb) ? yb : floor];
-}
-
 /** `regionShadePlugin`'s drawClear body (see that shell's doc in
  *  lib/uplotOverlays.ts for the z-order and axis rules). */
 export function drawRegionShades(u: uPlot, shades: readonly RegionShade[]): void {
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const hasY2 = u.scales.y2 != null;
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);
   ctx.clip();
   for (const s of shades) {
     ctx.globalAlpha = readShadeOpacity(s.opacity) ?? REGION_SHADE_ALPHA;
-    if (![s.x1, s.x2].every(Number.isFinite)) continue;
-    if (!s.fullHeight && ![s.y1, s.y2].every(Number.isFinite)) continue;
-    const yScale = s.axis === 1 && hasY2 ? "y2" : "y";
-    // An x side with no position on this scale (<= 0 on log, 0 on
-    // reciprocal) runs from the left edge, as the export does
-    // (`calc.figure_decor._floored_span`); both sides missing draws nothing.
-    const xa0 = u.valToPos(s.x1, "x", true);
-    const xb0 = u.valToPos(s.x2, "x", true);
-    if (!Number.isFinite(xa0) && !Number.isFinite(xb0)) continue;
-    const xa = Number.isFinite(xa0) ? xa0 : left;
-    const xb = Number.isFinite(xb0) ? xb0 : left;
-    const ys = shadeYSpan(u, s, yScale);
-    if (!ys) continue;
-    const [ya, yb] = ys;
+    // An x side with no position on this scale (<= 0 on log, 0 on reciprocal) runs from the left edge, as the export does
+    // (`calc.figure_decor._floored_span`); both sides missing draws nothing (lib/regionShadeHit).
+    const box = shadeBox(u, s, u.bbox, true);
+    if (!box) continue;
+    const [xa, xb] = box.x;
+    const [ya, yb] = box.y;
     ctx.fillStyle = s.fill;
     ctx.fillRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
   }
@@ -141,6 +119,9 @@ function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bb
   ctx.restore();
 }
 
+/** A line of the second Y axis has a place only on a plot that has one (a plot without it draws none, as the export does). */
+const onThisPlot = (u: uPlot, ln: Pick<RefLine, "axis">): boolean => ln.axis !== "y2" || u.scales.y2 != null;
+
 /** Id prefix of the screen-only range edge lines every range tool draws (store/rangeEdges): never picked for a drag. */
 export const RANGE_EDGE_PREFIX = "__fit-range-";
 /** The two edges of an X range are draggable (`lo` / `hi`); the ends of a ROW range (`rows-lo` / `rows-hi`) have no X
@@ -181,10 +162,10 @@ export function refLinePlugin(
                 // would therefore steal zoom/cursor gestures almost
                 // everywhere. Pattern positions stay fixed; group styling is
                 // edited in the Reference lines Inspector instead.
-                const cands = lines.filter(keep).map((ln) => ({
+                const cands = lines.filter((ln) => keep(ln) && onThisPlot(u, ln)).map((ln) => ({
                   id: ln.id,
                   axis: ln.axis,
-                  px: u.valToPos(ln.value, ln.axis === "x" ? "x" : "y"),
+                  px: u.valToPos(ln.value, ln.axis),
                 }));
                 // Each scale's offset along its own axis: X is vertical on a turned plot (uplotPointerPx).
                 const at = { clientX, clientY };
@@ -259,7 +240,7 @@ export function refLinePlugin(
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
           const value = ln.id === dragId ? dragValue : ln.value;
-          if (!Number.isFinite(value)) continue;
+          if (!Number.isFinite(value) || !onThisPlot(u, ln)) continue;
           ctx.beginPath();
           if (ln.axis === "x") {
             const px = u.valToPos(value, "x", true);
@@ -283,7 +264,7 @@ export function refLinePlugin(
             }
           } else {
             applyRefStyle(ctx, ln, color);
-            const py = u.valToPos(value, "y", true);
+            const py = u.valToPos(value, ln.axis, true);
             if (py < top || py > top + height || !Number.isFinite(py)) {
               drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
               continue;

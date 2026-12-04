@@ -400,21 +400,10 @@
      14.4
     ],
     "y2": [
-     0.6,
-     5.4
-    ]
-   },
-   "canvas": {
-    "y": [
-     9.6,
-     14.4
-    ],
-    "y2": [
      0,
      5.5
     ]
-   },
-   "note": "the export draws a curve on Y2 as a plain line (draw_secondary_axes: bars=False), the canvas as bars"
+   }
   },
   {
    "name": "a line alone is untouched",

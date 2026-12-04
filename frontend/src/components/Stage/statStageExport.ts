@@ -63,6 +63,7 @@ import type { FacetDraw } from "./useStatStageCompute";
 export { canvasYDomain } from "./statExportDomain";
 export { onAxis } from "./statOnAxis";
 import { onAxis } from "./statOnAxis";
+import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
 
@@ -389,7 +390,8 @@ export async function exportStatStage(
   fmt: string, o: StatStageExportInputs, signal?: AbortSignal, out: StatExportOut = {},
 ): Promise<void> {
   const { mode, draw } = o;
-  out = { ...out, statAxes: (draw ?? o.drawFacets?.[0]?.draw)?.axes ?? undefined }; // ONE object: what the painters were given
+  const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
+  out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
   const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)

@@ -61,10 +61,10 @@ export const hasHeadLook = (s: Pick<Shape, "look">): boolean => {
 };
 
 /** The heads to draw, in canvas px, or null when none. `widthPx` is the line width. */
-export function resolveHeads(s: Pick<Shape, "kind" | "look" | "width">, widthPx: number): { start: boolean; end: boolean; len: number; wid: number; open: boolean } | null {
+export function resolveHeads(s: Pick<Shape, "kind" | "look" | "width">, widthPx: number): { start: boolean; end: boolean; len: number; wid: number; open: boolean; shape?: NonNullable<Shape["look"]>["hk"] } | null {
   const { start, end } = headEnds(s);
   if (!start && !end) return null;
   const d = defaultHeadPt(widthPx);
   const k = readShapeLook(s.look);
-  return { start, end, len: (k?.hl ?? d.len) * (4 / 3), wid: (k?.hw ?? d.wid) * (4 / 3), open: !!k?.ho };
+  return { start, end, len: (k?.hl ?? d.len) * (4 / 3), wid: (k?.hw ?? d.wid) * (4 / 3), open: !!k?.ho, ...(k?.hk ? { shape: k.hk } : {}) };
 }

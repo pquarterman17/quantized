@@ -21,7 +21,7 @@ export function applyRowStyleByColumn(id: string, req: RowStyleRequest): string 
   const ds = get().datasets.find((d) => d.id === id);
   if (!ds) return "No such dataset.";
   if (resolvePendingEdit(get, ds, "coloring rows", () => { applyRowStyleByColumn(id, req); })) return null;
-  const built = buildRowStyle(ds.data, req);
+  const built = buildRowStyle(ds.data, req, ds.columnProps);
   if (!built.ok) {
     get().setStatus(`Row states not applied: ${built.reason}`);
     return built.reason;

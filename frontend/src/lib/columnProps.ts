@@ -13,12 +13,14 @@
 // and plots keep full precision, exactly as Origin's display format does.
 
 import { cleanSpec, cleanTags, type SpecLimits } from "./columnSpecs";
+import { type TimeKind, isKnownPattern, isTimeKind } from "./columnTime";
 
 /** A worksheet column's DISPLAY number format (Origin's Column Properties ›
  *  Display): fixed decimal places, scientific, or significant digits. Only
  *  the grid's text changes, never the stored number. */
 export interface NumberFormat {
-  kind: "decimal" | "sci" | "sig" | "eng" | "percent" | "custom";
+  kind: "decimal" | "sci" | "sig" | "eng" | "percent" | "custom" | TimeKind;
+  /** Digits for the numeric kinds; 0 for a date, time, month or weekday (whose `pattern` is one of lib/columnTime.ts's closed lists). */
   digits: number;
   /** Thousands separators: kind "decimal" and "percent" only (lib/numberFormatCustom.ts). */
   thousands?: boolean;
@@ -41,7 +43,8 @@ export interface ColumnProps {
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own
  *  per-column precision, components/Stage/worksheet/cellFormat.ts). */
-export const NUMBER_FORMAT_KINDS: readonly NumberFormat["kind"][] = ["decimal", "sci", "eng", "sig", "percent", "custom"];
+export type NumericFormatKind = Exclude<NumberFormat["kind"], TimeKind>;
+export const NUMBER_FORMAT_KINDS: readonly NumericFormatKind[] = ["decimal", "sci", "eng", "sig", "percent", "custom"];
 
 /** The largest digit count any kind accepts (toFixed/toPrecision's own limit
  *  is higher, but no lab number has more than double precision's 17). */
@@ -101,7 +104,9 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
     const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
     const kind = entry.format?.kind;
     const format =
-      typeof kind === "string" && (NUMBER_FORMAT_KINDS as readonly string[]).includes(kind) && typeof entry.format?.digits === "number"
+      isTimeKind(kind) && isKnownPattern(kind, entry.format?.pattern) // an unknown kind or pattern from a file shows the number
+        ? { kind, digits: 0, pattern: entry.format.pattern }
+        : typeof kind === "string" && (NUMBER_FORMAT_KINDS as readonly string[]).includes(kind) && typeof entry.format?.digits === "number"
         ? {
             kind: kind as NumberFormat["kind"],
             digits: clampDigits(kind as NumberFormat["kind"], entry.format.digits),
@@ -138,7 +143,7 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
 // A pattern that does not parse gives a reason, never a guessed format.
 
 /** The menu wording for each kind (the format dialog's select). */
-export const NUMBER_FORMAT_LABELS: Record<NumberFormat["kind"] | "auto", string> = {
+export const NUMBER_FORMAT_LABELS: Record<NumericFormatKind | "auto", string> = {
   auto: "Auto",
   decimal: "Decimal places",
   sci: "Scientific",

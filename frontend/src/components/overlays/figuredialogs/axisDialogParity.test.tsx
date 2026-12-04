@@ -207,9 +207,15 @@ describe("Axis popup: the panel's scale, limits, reverse and tick format", () =>
     expect(optionValues(combo("x", "Number format"))).toEqual(["auto", "fixed", "sci", "eng"]);
     cancel();
 
-    useApp.setState({ datasets: [mk({ time_is_datetime: true, time_is_clock: true })] });
+    useApp.setState({ datasets: [mk({ time_is_clock: true })] });
     await openAxis("x");
-    expect(optionValues(combo("x", "Number format"))).toEqual(["auto", "fixed", "sci", "eng", "clock", "date", "time", "datetime"]);
+    expect(optionValues(combo("x", "Number format"))).toEqual(["auto", "fixed", "sci", "eng", "clock"]);
+    cancel();
+
+    // A column is one kind: a date and time column offers the date formats, not the clock's.
+    useApp.setState({ datasets: [mk({ time_is_datetime: true })] });
+    await openAxis("x");
+    expect(optionValues(combo("x", "Number format"))).toEqual(["auto", "fixed", "sci", "eng", "date", "time", "datetime"]);
     fireEvent.change(combo("x", "Number format"), { target: { value: "datetime" } });
     apply();
     expect(useApp.getState().xFmt.mode).toBe("datetime");

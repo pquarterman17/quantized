@@ -13,7 +13,8 @@
 // Pure apart from drawing.
 
 import { plural } from "../../../lib/plural";
-import { colormap, type ColormapName } from "../../../lib/colormap";
+import type { CmapSpec } from "../../../lib/colormap";
+import { rampColour } from "../../../lib/mapLook";
 import { project } from "../../../lib/project3d";
 import type { Frame } from "./render3dAxes";
 import { GROUP_COLORS } from "./scatterExtras3d";
@@ -59,8 +60,8 @@ export function barBox(s: BarScene, i: number) {
 const hexRgb = (h: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as [number, number, number];
 
 /** A position 0..1 on the colormap as the export's 256-entry table reads it. */
-const lutColor = (cmap: string, t: number): [number, number, number] =>
-  colormap(cmap as ColormapName, Math.round(Math.max(0, Math.min(1, t)) * (LUT_N - 1)) / (LUT_N - 1)) as [number, number, number];
+const lutColor = (cmap: CmapSpec, t: number): [number, number, number] =>
+  rampColour(cmap, Math.round(Math.max(0, Math.min(1, t)) * (LUT_N - 1)) / (LUT_N - 1));
 
 /** A bar's unshaded colour: its category's palette colour, its column value or height on the colormap, or the fixed colour. */
 export function rgbOf(s: BarScene, i: number): [number, number, number] {
@@ -69,7 +70,7 @@ export function rgbOf(s: BarScene, i: number): [number, number, number] {
   if (s.fixed) return [1, 3, 5].map((k) => parseInt(s.fixed!.slice(k, k + 2), 16)) as [number, number, number];
   const [lo, hi] = s.clim;
   const t = Math.max(0, Math.min(1, (s.bz[i] - lo) / (hi - lo || 1)));
-  return colormap(s.cmap as ColormapName, Math.round(t * (LUT_N - 1)) / (LUT_N - 1)) as [number, number, number];
+  return rampColour(s.cmap, Math.round(t * (LUT_N - 1)) / (LUT_N - 1));
 }
 
 /** The painted faces, far to near: `[bar, face]` pairs with their mean depth. */

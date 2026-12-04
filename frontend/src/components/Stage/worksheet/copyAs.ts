@@ -2,7 +2,7 @@
 // "Copy as table". The default Copy writes full precision (it must round-trip
 // into a paste); these write what is on screen: each column's display format
 // (Column Properties, the Numbers prefs, the grid's own per-column precision),
-// a categorical column's level names, a date X as a date.
+// a categorical column's level names, a date, time, month or weekday column in its pattern.
 //
 // Pure over a dataset: the same `gridFormatters` the grid renders with, so the
 // copy cannot disagree with the screen. A missing or non-finite cell is an
@@ -11,6 +11,7 @@
 import { categoricalLevels } from "../../../lib/categorical";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
 import type { Dataset } from "../../../lib/types";
+import { columnTimeKind } from "../../../lib/columnKind";
 import { gridFormatters } from "./cellFormat";
 
 export interface DisplayedBlock {
@@ -29,9 +30,8 @@ function headerOf(ds: Dataset, col: number): string {
 
 /** `rows` (source row indices, in the order to write) x `cols` (-1 = X). */
 export function displayedBlock(ds: Dataset, rows: readonly number[], cols: readonly number[]): DisplayedBlock {
-  const { time, values, metadata } = ds.data;
-  const xIsDate = metadata?.time_is_datetime === true || (metadata?.time_is_clock === true && "clock");
-  const fmtOf = gridFormatters(time, values, ds.columnProps, xIsDate);
+  const { time, values } = ds.data;
+  const fmtOf = gridFormatters(time, values, ds.columnProps, (c) => columnTimeKind(ds, c));
   const formats = cols.map((c) => fmtOf(c));
   const levels = cols.map((c) => (c >= 0 ? categoricalLevels(ds.data, c) : null));
   const grid = rows.map((r) =>

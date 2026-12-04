@@ -13,21 +13,38 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
-import { polarChannels, polarLineWidth, polarRadialRange, polarToXY, radiusNorm } from "../../lib/polar";
-import { rangedAnalysisView } from "../../lib/rangedView";
-import { analysisData } from "../../lib/rowstate";
+import { dashOf } from "../../lib/dashList";
+import { polarChannels, polarLineWidth, polarRadialRange, polarToXY } from "../../lib/polar";
+import { angleLabel, polarCaption, radiusPlace, resolvePolar, screenAngle, type PolarGeometry } from "../../lib/polarOptions";
+import { drawPolarMarker } from "../../lib/polarMarks";
+import type { LineStyle, MarkerShape } from "../../lib/seriesStyleTypes";
+import { polarRows } from "../../lib/polarRows";
 import type { RowRange } from "../../lib/rowRange";
-import { niceTicks } from "../../lib/niceTicks";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { monoFont, textSizes } from "../../lib/niceTicks";
 import type { Accent, Theme } from "../../store/useApp";
 
+/** What a polar curve takes from its Series style: colour, width, dash and symbols. */
+export interface PolarCurveStyle {
+  color?: string;
+  width?: number;
+  line?: LineStyle;
+  dash?: number[] | "origin";
+  marker?: boolean;
+  markerShape?: MarkerShape;
+  markerSize?: number;
+}
+
 export interface PolarStageCoreProps {
   dataset: Dataset | null;
   yKeys: number[] | null;
-  seriesStyles: Record<number, { color?: string; width?: number }>;
+  seriesStyles: Record<number, PolarCurveStyle>;
   showGrid: boolean;
+  /** `PlotView.polar`, as saved: validated where it is read (`lib/polarOptions`). */
+  options?: unknown;
+  /** A double-click on the angle ring or on the radius opens the popup there. */
+  onOpenOptions?: (part: "angle" | "radius") => void;
   /** The plot's row window: only these worksheet rows are drawn. One that does not fit the sheet is not applied (every
    *  row draws; the chip says so). */
   rowRange?: RowRange | null;
@@ -56,6 +73,8 @@ export default function PolarStageCore({
   yKeys,
   seriesStyles,
   showGrid,
+  options,
+  onOpenOptions,
   rowRange,
   theme,
   accent,
@@ -63,19 +82,31 @@ export default function PolarStageCore({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { from, to } = rowRange ?? {}; // by value: a window's view is a fresh object
-  const data = useMemo(() => (from === undefined ? null : rangedAnalysisView(dataset, { from, to: to! }).data) ?? analysisData(dataset), [dataset, from, to]);
+  const data = useMemo(() => polarRows(dataset, from === undefined ? null : { from, to: to! }), [dataset, from, to]);
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid);
+    const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid, options);
     paint();
     return observeResizePaint(host, paint);
-  }, [data, yKeys, seriesStyles, showGrid, theme, accent]);
+  }, [data, yKeys, seriesStyles, showGrid, options, theme, accent]);
+
+  // Where the double-click landed: on the ring and its angle labels (the angle's popup) or inside the circle (the radius's).
+  const onDoubleClick = (e: React.MouseEvent) => {
+    const host = hostRef.current;
+    if (!host || !onOpenOptions) return;
+    const box = host.getBoundingClientRect();
+    const W = host.clientWidth || box.width, H = host.clientHeight || box.height;
+    const { cx, cy, radius } = polarLayout(W, H);
+    const d = Math.hypot(e.clientX - box.left - cx, e.clientY - box.top - cy);
+    if (d <= radius - 6) onOpenOptions("radius");
+    else if (d <= radius + textSizes(W).tick * 3 + 16) onOpenOptions("angle");
+  };
 
   return (
-    <div ref={hostRef} style={{ position: "absolute", inset: 8 }}>
+    <div ref={hostRef} style={{ position: "absolute", inset: 8 }} onDoubleClick={onDoubleClick}>
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
     </div>
   );
@@ -84,13 +115,21 @@ export default function PolarStageCore({
 /** The floating polar toolbar's height over the stage's top edge: the circle (and its 90° label) starts below it. */
 const POLAR_TOOLBAR = 44;
 
+/** Where the circle stands in a `W` x `H` canvas, with room round it for the angle labels and, under the bottom one, the caption. */
+export function polarLayout(W: number, H: number): { cx: number; cy: number; radius: number } {
+  const t = textSizes(W);
+  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
+  return { cx: W / 2, cy: padTop + (H - padTop - padBottom) / 2, radius: Math.max(10, Math.min(W / 2 - padX, (H - padTop - padBottom) / 2)) };
+}
+
 function draw(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
   data: DataStruct | null,
   yKeys: number[] | null,
-  seriesStyles: Record<number, { color?: string; width?: number }>,
+  seriesStyles: Record<number, PolarCurveStyle>,
   showGrid: boolean,
+  options: unknown,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return; // jsdom / headless
@@ -106,72 +145,72 @@ function draw(
   const ink = cssVar("--text", "#e6e6e6");
   const muted = cssVar("--text-dim", "#9aa");
   const t = textSizes(W);
-  // Room round the circle for the degree labels (a label's own width at the sides, its height above and below) and, under
+  // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
-  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
-  const cx = W / 2;
-  const radius = Math.max(10, Math.min(W / 2 - padX, (H - padTop - padBottom) / 2));
-  const cy = padTop + (H - padTop - padBottom) / 2;
+  const { cx, cy, radius } = polarLayout(W, H);
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 
-  // Shared radial scale across all plotted channels — the export sends this same range.
-  const [vmin, vmax] = polarRadialRange(data.values, plotted);
+  // The geometry (unit, direction, zero, radius range and rings): the export sends these same numbers (`polarWire`).
+  const g = resolvePolar(options, polarRadialRange(data.values, plotted));
 
   // Radial grid rings + value labels.
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
   ctx.font = monoFont(t.tick);
   ctx.lineWidth = 1;
-  const ticks = niceTicks(vmin, vmax);
-  for (const t of ticks) {
-    const rr = radiusNorm(t, vmin, vmax) * radius;
+  for (const t of g.rTicks) {
+    const rr = (radiusPlace(g, t) ?? 0) * radius;
     if (showGrid) {
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, 2 * Math.PI);
       ctx.stroke();
     }
-    ctx.textAlign = "left";
-    // The outermost ring's value goes under its line: above it, it would stand on the 90° label at the same spot.
-    const outer = rr >= radius - 1;
-    ctx.textBaseline = outer ? "top" : "bottom";
-    ctx.fillText(fmt(t), cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
+    if (g.labelAt !== null) ringLabel(ctx, g, fmt(t), cx, cy, rr, radius);
   }
   // Outer circle (always).
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
   ctx.stroke();
 
-  // Angular spokes every 45° with degree labels.
+  // Angular spokes every step with the angle that stands there.
   ctx.fillStyle = muted;
-  for (let deg = 0; deg < 360; deg += 45) {
-    const [ex, ey] = polarToXY(deg, 1, cx, cy, radius);
+  for (let k = 0; k * g.stepDeg < 360 - 1e-9; k++) {
+    const deg = k * g.stepDeg;
+    const screen = g.zero + g.sign * deg;
+    const [ex, ey] = polarToXY(screen, 1, cx, cy, radius);
     if (showGrid) {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(ex, ey);
       ctx.stroke();
     }
-    const off = t.tick * (0.5 + 0.7 * Math.abs(Math.cos((deg * Math.PI) / 180))) + 8; // from the circle to the label's centre
-    const [lx, ly] = polarToXY(deg, 1 + off / radius, cx, cy, radius);
+    const off = t.tick * (0.5 + 0.7 * Math.abs(Math.cos((screen * Math.PI) / 180))) + 8; // from the circle to the label's centre
+    const [lx, ly] = polarToXY(screen, 1 + off / radius, cx, cy, radius);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${deg}°`, lx, ly);
+    ctx.fillText(angleLabel(deg), lx, ly);
   }
 
   // Series curves.
   plotted.forEach((ch, i) => {
-    ctx.strokeStyle = seriesColor(i, seriesStyles[ch]);
-    ctx.lineWidth = polarLineWidth(seriesStyles[ch]);
+    const style = seriesStyles[ch];
+    const color = seriesColor(i, style);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = polarLineWidth(style);
+    const dash = dashOf(style, ctx.lineWidth);
+    if (dash) ctx.setLineDash(dash);
     ctx.beginPath();
     let started = false;
+    const spots: [number, number][] = [];
     for (let k = 0; k < angle.length; k++) {
-      const v = data.values[k]?.[ch];
-      if (!Number.isFinite(angle[k]) || !Number.isFinite(v)) {
+      const place = radiusPlace(g, data.values[k]?.[ch]);
+      if (!Number.isFinite(angle[k]) || place === null) {
         started = false;
         continue;
       }
-      const [px, py] = polarToXY(angle[k], radiusNorm(v, vmin, vmax), cx, cy, radius);
+      const [px, py] = polarToXY(screenAngle(g, angle[k]), place, cx, cy, radius);
+      spots.push([px, py]);
       if (started) ctx.lineTo(px, py);
       else {
         ctx.moveTo(px, py);
@@ -179,6 +218,11 @@ function draw(
       }
     }
     ctx.stroke();
+    if (dash) ctx.setLineDash([]);
+    if (style?.marker) {
+      ctx.fillStyle = color;
+      for (const [px, py] of spots) drawPolarMarker(ctx, style.markerShape, px, py, style.markerSize ?? 5);
+    }
   });
 
   // Axis caption (angle = x column, radius = shared value scale).
@@ -186,5 +230,27 @@ function draw(
   ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText("angle (°)  ·  radius = value", cx, cy + radius + t.tick + 22);
+  ctx.fillText(polarCaption(), cx, cy + radius + t.tick + 22);
+}
+
+/** One ring's value at the radius labels' ray (the top by default: the value of the outermost ring goes under its line, where
+ *  above it it would stand on the 90° label). */
+function ringLabel(ctx: CanvasRenderingContext2D, g: PolarGeometry, text: string, cx: number, cy: number, rr: number, radius: number) {
+  const at = g.labelAt ?? 90;
+  if (at === 90) {
+    ctx.textAlign = "left";
+    const outer = rr >= radius - 1;
+    ctx.textBaseline = outer ? "top" : "bottom";
+    ctx.fillText(text, cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
+    return;
+  }
+  const [x, y] = polarToXY(at, 1, cx, cy, 1); // the ray's direction
+  const c = x - cx, s = cy - y;
+  // The outermost ring's value stands INSIDE the circle (outside it would sit on the angle label of the spoke at that ray).
+  const outer = rr >= radius - 1;
+  const side = outer ? -1 : 1; // which side of the ring the text runs to, along the ray
+  const sx = c >= 0 ? side : -side;
+  ctx.textAlign = sx > 0 ? "left" : "right";
+  ctx.textBaseline = (s >= 0) !== outer ? "bottom" : "top"; // the outer ring's text is on the inner side of the line, the others' on the outer
+  ctx.fillText(text, cx + c * rr + sx * 4, cy - s * rr);
 }

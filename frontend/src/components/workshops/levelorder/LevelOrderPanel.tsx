@@ -95,7 +95,7 @@ export default function LevelOrderPanel() {
       </div>
 
       <div style={{ maxHeight: 320, overflowY: "auto", marginTop: 8 }}>
-        <LevelOrderTable datasetId={ds.id} data={ds.data} channel={live} draft={draft} />
+        <LevelOrderTable datasetId={ds.id} data={ds.data} channel={live} draft={draft} columnProps={ds.columnProps} />
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 10, justifyContent: "space-between" }}>

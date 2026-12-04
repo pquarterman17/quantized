@@ -82,6 +82,7 @@ export function sanitizeFigureOverrides(value: unknown): FigureOverrides | null 
       if (annotation.anchor === "page") next.anchor = "page";
       if (annotation.dot === false) next.dot = false;
       if (annotation.corner) next.corner = annotation.corner as typeof next.corner; // see plotviewDecor: any truthy value, read as the top-left corner unless "tc" / "bc"
+      if (record(annotation.look)) next.look = annotation.look as typeof next.look; // read key by key where it is used (lib/objectLookRead)
       const frame = record(annotation.frame);
       if (frame) {
         const cleaned: NonNullable<typeof next.frame> = {};
