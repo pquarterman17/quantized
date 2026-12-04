@@ -64,7 +64,7 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
@@ -96,9 +96,15 @@ import { stackDataset } from "./stackRows";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import PanelRowChips from "./PanelRowChips";
 import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
+import { arrangePanels } from "../../lib/glyphs";
+import { arrangeRefusal, placeOfRect } from "../../lib/panelPlace";
+import { panelRangeKey } from "../../lib/panelKey";
+import { useFigureDialog } from "../../store/figureDialogs";
+import { leaveArrange } from "../../store/panelArrange";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
 const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
+const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
 const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 
 export interface MultiPanelStageProps {
@@ -156,6 +162,11 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const pageSetup = useApp((s) => s.pageSetup);
   const ensureBookData = useApp((s) => s.ensureBookData);
   const template = resolveTemplate(plotTemplate);
+  // Arrange panels: the frames are dragged on the page itself, so the stage lays out by "page" while it is on (the stored fit is not touched)
+  const arrangeWhy = arrangeRefusal(spatialPanels);
+  const arranging = useFigureDialog((s) => !!s.arrange) && !arrangeWhy;
+  useEffect(() => { if (!spatialPanels) leaveArrange(); }, [spatialPanels]);
+  useEffect(() => leaveArrange, []);
   // P1.4 residual 3: the focused window's Color / Symbol / Label on its facet grid.
   const facetKey = useApp((s) => s.facetKey);
   const groupKey = useApp((s) => s.groupKey);
@@ -191,7 +202,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
-    panelFit,
+    panelFit: arranging ? "page" : panelFit,
     pageSetup,
     yScale,
     xScale,
@@ -242,6 +253,18 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       ) : null}
       {pageText && labelled.length
         ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={inkColor} fontSize={template.fontSize} />, pageText.target)
+        : null}
+      {arranging && pageText && labelled.length
+        ? createPortal(
+            <PanelArrangeLayer
+              panels={labelled}
+              frames={pageText.frames}
+              keys={(spatialPanels ?? []).flatMap((p, i) => (datasets.some((d) => d.id === p.datasetId) ? [panelRangeKey(p, i)] : []))}
+              bases={(spatialPanels ?? []).flatMap((p) => (datasets.some((d) => d.id === p.datasetId) ? [p.pageRect ? placeOfRect(p.pageRect) : undefined] : []))}
+              onDone={leaveArrange}
+            />,
+            pageText.target,
+          )
         : null}
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
@@ -299,6 +322,15 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
               onClick={() => setPanelFit("window")}
             >
               ⛶
+            </button>
+            <button
+              aria-label="Arrange panels"
+              className={`qzk-tool-btn${arranging ? " active" : ""}`}
+              disabled={!!arrangeWhy}
+              title={arrangeWhy ?? "Arrange panels: drag and resize the frames; the export places them as shown"}
+              onClick={() => useFigureDialog.setState((d) => ({ arrange: !d.arrange }))}
+            >
+              {arrangePanels}
             </button>
             {/* Page fit only when this window has a page model (#54 Stage 2). */}
             {pageSetup && (

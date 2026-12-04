@@ -136,6 +136,8 @@ export interface SpatialPanel {
   links?: { x?: import("./panelLinks").ResolvedLink; y?: import("./panelLinks").ResolvedLink };
   /** `false`: this panel draws no legend (`PlotView.panelViews`); absent = the page's switch. */
   showLegend?: boolean;
+  /** Set when `pageRect` is not Origin's: the user placed this panel (or its parent, for an inset) with Arrange panels (lib/panelPlace.ts). */
+  placed?: true;
   row: number;
   col: number;
   /** Set when this layer is an INSET of another panel (its frame lies inside

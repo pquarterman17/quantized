@@ -52,6 +52,8 @@ export const sheet = "▦";
 export const importData = "⇪";
 /** Open in a new window / panel snapshot window. */
 export const newWindow = "⊞";
+/** Arrange panels: drag and resize the frames of an imported page. */
+export const arrangePanels = "⌗";
 
 // ── Plot toolbar: tools (lib/plotToolbarDefs.ts). ──
 export const toolPointer = "➤";
