@@ -1,9 +1,8 @@
 // The worksheet's cell-mask operations (W25) over the selected cell block, kept out of useWorksheetBlockOps.ts.
-// Pure counting + a lazy call into store/cellMask.ts, so the mask code is not startup code.
+// Pure counting + calls into store/cellMask.ts; the whole worksheet is a lazy chunk, so none of it is startup code.
 
 import { maskedCount, maskedValue } from "../../../lib/cellMask";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
-import * as maskStore from "../../../store/cellMask";
+import { setCellsMasked, unmaskAllCells } from "../../../store/cellMask"; // a named import: a namespace import grows the eager runtime chunk
 import type { Dataset } from "../../../lib/types";
 
 export interface MaskOps {
@@ -16,7 +15,6 @@ export interface MaskOps {
   unmaskAll: () => void;
 }
 
-const lazyStore = () => runLazy("Loading masks…", () => Promise.resolve(maskStore)); // already in the worksheet chunk
 
 /** The mask operations for `rows` x `cols` (source rows, value columns; X and computed columns are skipped). */
 export function maskOps(ds: Dataset | undefined, rows: readonly number[], cols: readonly number[]): MaskOps {
@@ -39,11 +37,11 @@ export function maskOps(ds: Dataset | undefined, rows: readonly number[], cols: 
     maskBlock: (mask) => {
       if (!ds) return;
       const cells = rows.flatMap((row) => usable.map((col) => ({ row, col })));
-      void lazyStore().then((m) => m.setCellsMasked(ds.id, cells, mask), onLoadFailure);
+      setCellsMasked(ds.id, cells, mask);
     },
     sheetMasked: ds ? maskedCount(ds.data) : 0,
     unmaskAll: () => {
-      if (ds) void lazyStore().then((m) => m.unmaskAllCells(ds.id), onLoadFailure);
+      if (ds) unmaskAllCells(ds.id);
     },
   };
 }

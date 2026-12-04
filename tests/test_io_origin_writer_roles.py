@@ -196,7 +196,9 @@ def test_worksheet_set_as_group_and_subject_roundtrip(tmp_path: Path) -> None:
     # the frontend sends them as user_column_designations.
     meta = {"origin_book": "Fac", "user_column_designations": {"1": "group", "2": "subject"}}
     (back,) = _roundtrip(tmp_path, [_ds(3, meta)])
-    assert back.metadata["column_designations"] == {"A": "X", "B": "Y", "C": "group", "D": "subject"}
+    assert back.metadata["column_designations"] == {
+        "A": "X", "B": "Y", "C": "group", "D": "subject",
+    }
     np.testing.assert_array_equal(back.values, np.arange(9.0).reshape(3, 3))
 
 

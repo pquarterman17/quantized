@@ -5,8 +5,7 @@
 // (./SetColumnValuesDialog.tsx).
 
 import { channelLetter } from "../../../lib/formula";
-import { NUMBER_FORMAT_KINDS, formatNumber, type NumberFormat } from "../../../lib/columnProps";
-import { NUMBER_FORMAT_LABELS, formatCellNumber, parseNumberPattern } from "./cellFormat";
+import { NUMBER_FORMAT_KINDS, NUMBER_FORMAT_LABELS, formatCellNumber, formatNumber, parseNumberPattern, type NumberFormat } from "../../../lib/columnProps";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
 import { noteDialog } from "../../../lib/dialogReopen";

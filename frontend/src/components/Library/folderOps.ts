@@ -7,7 +7,7 @@
 
 import { xChoiceFromParams, xParamFields } from "../../lib/batchSummaryX";
 import { exportConsolidated } from "../../lib/api";
-import { unmaskedForExport } from "../../lib/cellMask";
+import { unmaskedForExport } from "../../lib/liveErrorRoles";
 import { subtreeDatasets } from "../../lib/foldertree";
 import {
   extractOutputs,

@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { planExtract } from "../components/Stage/worksheet/extractRows";
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
-import { maskedCount, maskedValue, unmaskedForExport, withMask } from "./cellMask";
+import { maskedCount, maskedValue, withMask } from "./cellMask";
 import { sliceDataStruct, splitColumn } from "./datasetsplit";
-import { withLiveErrorRoles } from "./liveErrorRoles";
+import { unmaskedForExport, withLiveErrorRoles } from "./liveErrorRoles";
 import type { DataStruct, Dataset } from "./types";
 import { parseWorkspaceDataset } from "./workspaceDatasetParse";
 import { serializeWorkspace } from "./workspaceSerialize";

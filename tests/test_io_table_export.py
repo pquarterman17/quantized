@@ -17,7 +17,13 @@ from fastapi.testclient import TestClient
 
 from quantized.app import app
 from quantized.io.delimited import import_csv
-from quantized.io.table_export import ExportColumn, ExportNote, ExportSheet, format_delimited, format_xlsx
+from quantized.io.table_export import (
+    ExportColumn,
+    ExportNote,
+    ExportSheet,
+    format_delimited,
+    format_xlsx,
+)
 
 openpyxl = pytest.importorskip("openpyxl")
 
@@ -232,7 +238,8 @@ def test_date_only_text_round_trips_through_export_and_import(tmp_path: Path) ->
 
 
 def test_comments_row_is_written_only_when_a_column_has_a_comment() -> None:
-    plain = ExportSheet("s", [ExportColumn("A", "K", "number", [1.0]), ExportColumn("B", "", "number", [2.0])])
+    cols = [ExportColumn("A", "K", "number", [1.0]), ExportColumn("B", "", "number", [2.0])]
+    plain = ExportSheet("s", cols)
     assert format_delimited(plain) == "A,B\nK,\n1,2\n"  # nothing sent: bytes unchanged
     sheet = ExportSheet(
         "s",
@@ -257,5 +264,7 @@ def test_comments_row_in_excel_keeps_line_breaks_and_shifts_the_notes() -> None:
 
 
 def test_comments_row_through_the_route() -> None:
-    body = {"sheets": [{"name": "s", "columns": [{"name": "A", "cells": [1.0], "comment": "why"}]}], "fmt": "csv"}
-    assert client.post("/api/export/worksheet", json=body).content.decode("utf-8-sig") == "A\nwhy\n1\n"
+    col = {"name": "A", "cells": [1.0], "comment": "why"}
+    body = {"sheets": [{"name": "s", "columns": [col]}], "fmt": "csv"}
+    got = client.post("/api/export/worksheet", json=body).content.decode("utf-8-sig")
+    assert got == "A\nwhy\n1\n"

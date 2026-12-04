@@ -4,9 +4,7 @@
 // mis-fit. Kept out of lib/gridwindow (pure geometry) on purpose: this is a
 // display concern of the worksheet subtree.
 
-import { formatNumber } from "../../../lib/columnProps";
-import { formatCellNumber } from "../../../lib/numberFormatCustom";
-export { NUMBER_FORMAT_LABELS, formatCellNumber, parseNumberPattern } from "../../../lib/numberFormatCustom"; // one importer of the lib module keeps it in this chunk
+import { formatCellNumber, formatNumber } from "../../../lib/columnProps";
 import { isDateOnly } from "../../../lib/dateOnly";
 import { fmtCfg } from "../../../lib/format";
 export { useFormatEpoch } from "../../../lib/useFormatEpoch";

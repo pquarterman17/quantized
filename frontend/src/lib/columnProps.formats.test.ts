@@ -4,8 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { formatNumber, sanitizeColumnProps, type NumberFormat } from "./columnProps";
-import { formatCellNumber, formatEngineering, parseNumberPattern } from "./numberFormatCustom";
+import { formatCellNumber, formatEngineering, formatNumber, parseNumberPattern, sanitizeColumnProps, type NumberFormat } from "./columnProps";
 
 const fmt = (v: number | undefined, f: NumberFormat) => formatCellNumber(v, f, formatNumber);
 const grouped = (v: number, d: number) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
