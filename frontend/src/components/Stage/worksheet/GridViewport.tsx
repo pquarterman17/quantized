@@ -40,6 +40,7 @@ import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
+import { columnTally, columnTypeOf } from "../../../lib/cellText";
 import { useRowBand } from "./useRowBand";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
@@ -74,7 +75,7 @@ export interface GridViewportProps {
   onSelectColRange: (cols: number[]) => void;
   onToggleSelect: (r: number) => void;
   onSelectRange: (rows: number[]) => void;
-  onEditCell: (row: number, col: number, value: number) => void;
+  onEditCell: (row: number, col: number, value: number, text?: string) => void;
   /** P1.6b item 7: commit a categorical cell's picked/typed LABEL — see
    *  GridRow's doc for why this is separate from `onEditCell`. Optional; a
    *  categorical column still displays/edits via the plain numeric path
@@ -216,12 +217,11 @@ export default function GridViewport({
     { toggle: onToggleColSelect, range: onSelectColRange },
   );
   const kindOf = useColumnKinds(data, columnProps); // dates, times, months and weekdays show and edit as such
-  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf);
+  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, (c) => columnTypeOf({ data, columnProps }, c));
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
-  // Per-column number precision: each drawn column is scanned once per data change.
-  // A column with a user display format (Column Properties) uses that instead.
+  // Per-column number precision (each drawn column is scanned once per data change); a user display format wins.
   const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
-
+  const tally = useMemo(() => columnTally(data, columnProps), [data, columnProps]); // text cells and code cells per column, for the footer
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
   const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
@@ -241,7 +241,6 @@ export default function GridViewport({
     gutterWidth,
   });
   const { visibleCols, leadingSpacer: leadingColSpacer, trailingSpacer: trailingColSpacer, frozenCols: pinnedCols } = axis;
-
   const rowCount = order.length + (cursor?.entryRow ? 1 : 0);
   const rowWindow = computeAxisWindow(scroll.top, metrics.height, rowCount, {
     itemSize: metrics.rowHeight,
@@ -318,6 +317,7 @@ export default function GridViewport({
       tintOf={tintOf}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
+      codeOf={(c) => columnProps?.[c]?.missing}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
     />
@@ -391,7 +391,7 @@ export default function GridViewport({
           rowHeight={metrics.rowHeight}
           textLayout={textLayout}
           frozenCols={pinnedCols}
-          frozenLeft={axis.frozenLeft} kindOf={kindOf}
+          frozenLeft={axis.frozenLeft} kindOf={kindOf} tally={tally}
         />
       )}
     </div>
