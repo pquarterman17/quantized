@@ -36,6 +36,7 @@ Only the BAR kinds read here; every other plot's line and symbol fields are not 
 from __future__ import annotations
 
 import struct
+from collections.abc import Sequence
 
 __all__ = ["BAR_PLOT_BYTES", "bar_fields", "pattern_name"]
 
@@ -48,6 +49,7 @@ _BORDER_STYLE_OFF = 207
 _BORDER_WIDTH_OFF = 208
 _BORDER_COLOR_OFF = 210
 _AUTO = 0xFFFFFFF7
+_FILL_MODE_OFF = 217  # nonzero: a fill that is not one solid colour (a gradient)
 _ROLE_OFF = 6  # the plot's group role: 0x19 is a member whose colours follow the group's list
 _LIST_MEMBER = 0x19
 _NONE = 0xFFFFFFFC
@@ -67,15 +69,13 @@ def pattern_name(number: int) -> str | None:
     return _PATTERNS.get(number)
 
 
-def _colour(field: int) -> str | None:
-    """``#RRGGBB`` of an explicit colour dword (direct RGB, or a 0-based palette index)."""
-    from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE
-
+def _colour(field: int, palette: Sequence[str]) -> str | None:
+    """``#RRGGBB`` of an explicit colour dword (direct RGB, or a 0-based index into ``palette``)."""
     kind = field >> 24
     if kind == 1:
         return f"#{field & 0xFF:02X}{(field >> 8) & 0xFF:02X}{(field >> 16) & 0xFF:02X}"
-    if kind == 0 and field != _BY_POINTS and field < _PALETTE_LEN:
-        return ORIGIN_PALETTE[field]
+    if kind == 0 and field != _BY_POINTS and field < min(_PALETTE_LEN, len(palette)):
+        return palette[field]
     return None
 
 
@@ -84,9 +84,10 @@ def _pt(record: bytes, off: int) -> float | None:
     return v / 500.0 if 0 < v <= _PT500_MAX else None
 
 
-def bar_fields(record: bytes) -> dict[str, str | float | bool]:
+def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float | bool]:
     """The look keys of a column / bar record: ``color`` (the fill), ``barFill: "none"`` for a
-    fill of "none", ``barByPoint`` for a colour per point, ``barEdge`` (a colour, or ``"none"``),
+    fill of "none" and ``"gradient"`` for a fill that is not solid,
+    ``barByPoint`` for a colour per point, ``barEdge`` (a colour, or ``"none"``),
     ``barEdgeWidth`` (pt), ``barPattern`` (the number) with ``barPatternColor`` where it is
     explicit and ``barPatternWidth`` (pt). Empty for a record that is no bar or is too short."""
     if len(record) < _BORDER_COLOR_OFF + 4 or record[76] not in BAR_PLOT_BYTES:
@@ -100,15 +101,20 @@ def bar_fields(record: bytes) -> dict[str, str | float | bool]:
         # ``column/clean``'s members 2 and 3 are green and purple in Origin's own picture
         fill = _AUTO if fill == 0 else fill
         border = _AUTO if border == 0 else border
-    if fill == _NONE:
+    if record[_FILL_MODE_OFF]:
+        # a fill mode other than solid (record byte 217, 2 on both plots of ``Fig2.a&b`` Graph1 and
+        # Graph2, whose saved picture is a viridis ramp inside each bar, and on no other record of
+        # the corpus): the stored colour is not what Origin draws, so none is claimed (F-656)
+        out["barFill"] = "gradient"
+    elif fill == _NONE:
         out["barFill"] = "none"
     elif fill == _BY_POINTS:
         out["barByPoint"] = True
-    elif rgb := _colour(fill):
+    elif rgb := _colour(fill, palette):
         out["color"] = rgb
     if border == _NONE:
         out["barEdge"] = "none"
-    elif rgb := _colour(border):
+    elif rgb := _colour(border, palette):
         out["barEdge"] = rgb
     if (width := _pt(record, _BORDER_WIDTH_OFF)) is not None and out.get("barEdge") not in (
         None,
@@ -117,7 +123,7 @@ def bar_fields(record: bytes) -> dict[str, str | float | bool]:
         out["barEdgeWidth"] = width
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):
         out["barPattern"] = record[_PATTERN_OFF]
-        if rgb := _colour(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0]):
+        if rgb := _colour(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0], palette):
             out["barPatternColor"] = rgb
         if (pw := _pt(record, _PATTERN_WIDTH_OFF)) is not None:
             out["barPatternWidth"] = pw

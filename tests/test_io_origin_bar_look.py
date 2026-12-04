@@ -12,8 +12,13 @@ import struct
 import pytest
 
 from origin_corpus import has_project, origin_corpus_dir
-from quantized.io.origin_project.curve_style_bar import bar_fields, pattern_name
+from quantized.io.origin_project.curve_style_bar import bar_fields as _bar_fields
+from quantized.io.origin_project.curve_style_bar import pattern_name
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, style_fields
+
+
+def bar_fields(record: bytes) -> dict[str, str | float | bool]:
+    return _bar_fields(record, ORIGIN_PALETTE)
 
 
 def _bar(plot: int = 0xCB, **dwords: int) -> bytes:
@@ -83,6 +88,13 @@ def test_a_list_member_with_zero_fill_and_border_says_nothing() -> None:
     assert head["color"] == ORIGIN_PALETTE[0] and head["barEdge"] == ORIGIN_PALETTE[0]
     # a member that does store its own colour keeps it
     assert bar_fields(_bar(h6=0x19, d194=0x01AC6B00))["color"] == "#006BAC"
+
+
+def test_a_non_solid_fill_mode_claims_no_colour() -> None:
+    # record byte 217 is 2 on the gradient bars of Fig2.a&b (viridis ramp inside each bar)
+    out = bar_fields(_bar(d194=0x0197C8FD, h217=2))
+    assert out["barFill"] == "gradient" and "color" not in out
+    assert bar_fields(_bar(d194=0x0197C8FD))["color"] == "#FDC897"
 
 
 def test_no_other_plot_kind_is_read_and_a_short_record_is_refused() -> None:

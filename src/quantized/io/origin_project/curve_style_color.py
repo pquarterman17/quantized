@@ -379,7 +379,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         _split_symbol_colors(record, out)
     if record[_STYLE_BYTE_OFF] in BAR_PLOT_BYTES:
         out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
-        out.update(bar_fields(record))
+        out.update(bar_fields(record, ORIGIN_PALETTE))
     return out
 
 
