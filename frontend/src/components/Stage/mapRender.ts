@@ -11,6 +11,8 @@ import { fitAspectRect, shouldLockAspect } from "../../lib/mapAspect";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
 import { drawColorbar, fmt } from "./mapColorbar";
+import { BAR_LEFT, mapMargins, monoFont, xTitleBase, yTitleLeft } from "./mapTextLayout";
+import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { CellLabelPaint } from "../../lib/cellLabelsNative";
 import { drawCellLabels } from "./mapCellLabels";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
@@ -73,7 +75,6 @@ export function effectiveColorLimits(
   return [lo, hi];
 }
 
-const MARGIN = { left: 58, right: 78, top: 14, bottom: 42 };
 
 /** Interactive contour overlay controls (Inspector "2-D map" card; store
  *  fields `contourOn`/`contourLevelCount`/`contourScale`). Mirrors
@@ -103,7 +104,7 @@ function cssVar(name: string, fallback: string): string {
 /** Plot-area rectangle (inside the axis/colorbar margins), in CSS px.
  *  Exported so `lib/roi.ts`-consuming callers (RSM_CUTS_PLAN item 4) can
  *  build their own data<->px projector off the SAME margins `hitTest`/
- *  `dataToPx` use, without duplicating the MARGIN constants.
+ *  `dataToPx` use, without duplicating the margins (`mapMargins`, which grow with the text size).
  *
  *  Stretches to fill the available area by default; LOCKS to the data's own
  *  aspect ratio (letterboxed, centred) when both displayed axes share a unit
@@ -113,12 +114,8 @@ function cssVar(name: string, fallback: string): string {
  *  so the pointer readout, ROI placement, and every draw pass agree on
  *  exactly one rectangle. */
 export function plotRect(p: MapPayload, w: number, h: number) {
-  const avail = {
-    x: MARGIN.left,
-    y: MARGIN.top,
-    w: Math.max(1, w - MARGIN.left - MARGIN.right),
-    h: Math.max(1, h - MARGIN.top - MARGIN.bottom),
-  };
+  const m = mapMargins(w);
+  const avail = { x: m.left, y: m.top, w: Math.max(1, w - m.left - m.right), h: Math.max(1, h - m.top - m.bottom) };
   if (!shouldLockAspect(p.xUnit, p.yUnit)) return avail;
   const e = mapExtent(p);
   const xSpan = Math.abs(e.xmax - e.xmin);
@@ -318,7 +315,7 @@ export function draw(
 
   if (cellLabels && lo != null && hi != null && hi > lo) drawCellLabels(ctx, p, rect, cellLabels, lo, hi, logZ, cmap);
   if (contour?.on) drawContours(ctx, p, rect, contour, ink);
-  drawAxes(ctx, p, rect, ink, muted);
+  drawAxes(ctx, p, rect, ink, muted, mapMargins(W).t);
   drawPageNotes(ctx, p, rect, (x, y) => {
     const v = p.zGrid[nearestIndex(p.yAxis, y)]?.[nearestIndex(p.xAxis, x)];
     const t = v == null || lo == null || hi == null ? null : normalize(v, lo, hi, logZ);
@@ -326,7 +323,7 @@ export function draw(
     const [r, g, b] = sampleColormap(stopsOf(cmap), t);
     return contrastTextColor(r, g, b);
   });
-  drawColorbar(ctx, p, rect, W - MARGIN.right + 16, cmap, lo, hi, logZ, ink, muted);
+  drawColorbar(ctx, p, rect, W - mapMargins(W).right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mapMargins(W).t);
   if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks, ink);
   if (scaleBar) drawMapScaleBar(ctx, p, rect, scaleBar);
   return limits;
@@ -395,7 +392,7 @@ function drawPeaks(
   ink: string,
 ) {
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(textSizes(rect.x + rect.w + 1).note);
   for (const peak of peaks) {
     const xy = peakMarkerXY(peak, p.xLabel, p.yLabel);
     if (!xy) continue;
@@ -432,11 +429,12 @@ function drawAxes(
   rect: { x: number; y: number; w: number; h: number },
   ink: string,
   muted: string,
+  t: TextSizes,
 ) {
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.tick);
   // Nice round ticks (60, 60.5, 61 …) positioned at their value's fraction.
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -460,13 +458,13 @@ function drawAxes(
   }
   // Axis titles.
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   const xt = withUnit(p.xLabel, p.xUnit);
-  ctx.fillText(xt, rect.x + rect.w / 2, rect.y + rect.h + 38);
+  ctx.fillText(xt, rect.x + rect.w / 2, rect.y + rect.h + xTitleBase(t));
   ctx.save();
-  ctx.translate(12, rect.y + rect.h / 2);
+  ctx.translate(yTitleLeft, rect.y + rect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textBaseline = "top";
   const yt = withUnit(p.yLabel, p.yUnit);

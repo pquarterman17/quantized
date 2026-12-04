@@ -96,7 +96,7 @@ export function drawLegend3d(ctx: CanvasRenderingContext2D, f: Frame, s: PointSc
   const e = s.kind === "points" ? s.extras : s.colour;
   if (!e || !e.codes) return;
   ctx.save();
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = `${f.t.legend}px 'JetBrains Mono', monospace`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   let y = f.plot.y + 12;
