@@ -8,7 +8,7 @@ import type { AxisView } from "./axisDialogModel";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
 import { suppressedXIndices } from "./panelLayout";
-import { applyPanelView, ownPanelView, resolveSpatialViews, sharedXRun } from "./panelViews";
+import { ownPanelView, resolveSpatialViews, sharedXRun } from "./panelViews";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { PlotView } from "./plotview";
 
@@ -63,8 +63,8 @@ export function panelContext(s: PanelScopeState, key: string): PanelCtx | null {
   if (!panels || index < 0) return null;
   const base = panels[index];
   const own = ownPanelView(s.panelViews, key);
-  const shown = applyPanelView(base, own);
   const all = resolveSpatialViews(panels, s.panelViews);
+  const shown = all[index]; // the import, the panel's own view and its links, as the stage draws it
   return {
     key, index, base, shown, view: viewOf(shown, s), baseView: viewOf(base, s),
     sharesX: suppressedXIndices(all).has(index),

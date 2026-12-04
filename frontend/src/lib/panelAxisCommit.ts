@@ -9,6 +9,7 @@ import { useApp } from "../store/useApp";
 import { axisDraft, axisDraftErrors, axisPatch, otherAxisKind, type AxisDraft } from "./axisDialogModel";
 import type { AxisFormat } from "./axisFormat";
 import { applyEntries, type ApplyTo } from "./panelApplyTo";
+import { linkErrors, linksEdited, withLinks, type LinkDrafts } from "./panelLinkEdit";
 import { panelContext, type PanelCtx } from "./panelScope";
 import { PANEL_FMT_KEYS, type PanelFmt, type PanelFmtKey, type PanelView } from "./panelViews";
 
@@ -118,14 +119,15 @@ export const currentPanelGrid = (key: string): boolean => panelContext(useApp.ge
 
 /** Commit every edited axis (and the grid switch) of the panel as ONE write. Nothing edited: nothing changes (no undo entry).
  *  Returns what the user is told, or why it was refused. */
-export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: boolean, to: ApplyTo = "panel"): { ok: true; note: string } | { ok: false; reason: string } {
+export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: boolean, to: ApplyTo = "panel", links: LinkDrafts = {}): { ok: true; note: string } | { ok: false; reason: string } {
   const ctx = panelContext(useApp.getState(), key);
   if (!ctx) return { ok: false, reason: "this panel is no longer on the page" };
-  const errs = panelAxisErrors(drafts, ctx);
+  const errs = [...panelAxisErrors(drafts, ctx), ...linkErrors(ctx, links)];
   if (errs.length) return { ok: false, reason: errs[0] };
   const edited = panelEditedAxes(drafts, ctx);
   const gridEdit = grid !== ctx.grid;
-  if (!edited.length && !gridEdit) return { ok: true, note: "" };
+  const linkEdit = linksEdited(ctx, links);
+  if (!edited.length && !gridEdit && !linkEdit) return { ok: true, note: "" };
   let next: PanelView = { ...(ctx.own ?? {}) };
   for (const a of edited) next = editAxis(next, a, drafts[a] as AxisDraft, ctx);
   if (gridEdit) {
@@ -136,7 +138,8 @@ export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: bool
   // scale or step (a flush stack draws its X axis once, below; its numbers would label panels they do not fit).
   const { entries: others, skipped } = applyEntries(ctx, to, next, ctx.own ?? {});
   const entries: Record<string, PanelView | undefined> = { ...others, [key]: next };
-  const wrote = setPanelViews(entries, edited.length === 1 && !gridEdit && !Object.keys(others).length ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
+  withLinks(ctx, links, entries);
+  const wrote = setPanelViews(entries, linkEdit ? "link panel axes" : edited.length === 1 && !gridEdit && !Object.keys(others).length ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
   if (!wrote.ok) return wrote;
   const log = edited.some((a) => (a === "x" ? next.xLog : next.yLog) === true && (a === "x" ? !ctx.shown.xLog : !ctx.shown.yLog));
   const n = Object.keys(others).length;

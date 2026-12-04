@@ -47,7 +47,7 @@ const KEYS = PANELS.map(panelRangeKey);
 const VIEWS = {
   [KEYS[0]]: { xLim: [5, 20], yAxisLabel: "Rate", seriesStyles: { 0: { color: "#cc0000" } }, seriesLabels: { 0: "Own" } },
   [KEYS[1]]: { yLog: true, yLim: [1, 2000], showGrid: false },
-  [KEYS[2]]: { xAxisLabel: "Q", xStep: 10, fmt: { x: { mode: "sci", digits: 1 } }, showLegend: false },
+  [KEYS[2]]: { xAxisLabel: "Q", xStep: 10, fmt: { x: { mode: "sci", digits: 1 } }, showLegend: false, links: { x: { to: KEYS[0], factor: 2 } } }, // panel 3 follows panel 1's X range, twice over
 };
 
 function setup(): void {
@@ -59,7 +59,7 @@ function setup(): void {
 const WANT = [
   { xlim: [5, 20], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: null, ylabel: "Rate", grid: true, legend: ["Own"], color: "#cc0000", shades: 0 },
   { xlim: [0, 40], ylim: [1, 2000], xscale: "linear", yscale: "log", xlabel: null, ylabel: "y", grid: false, legend: ["rate"], color: "#336699", shades: 1 },
-  { xlim: [0, 40], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: "Q", ylabel: "y", grid: true, legend: null, color: "#336699", shades: 0 },
+  { xlim: [10, 40], ylim: [0, 1700], xscale: "linear", yscale: "linear", xlabel: "Q", ylabel: "y", grid: true, legend: null, color: "#336699", shades: 0 },
 ];
 
 beforeEach(() => {
