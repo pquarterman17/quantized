@@ -117,6 +117,20 @@ describe("Plot details: the Labels tab", () => {
     expect(labels(0)).toEqual({ mode: "off" });
   });
 
+  it("Avoid overlaps on this curve disables the position and the angle WITH the reason and writes the leader options", async () => {
+    useApp.setState({ seriesStyles: { 0: { labels: { mode: "top", what: "y", position: "above" } } } });
+    await openByDoubleClick(0);
+    tab("Labels");
+    expect(screen.getByLabelText("Label position")).not.toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Avoid overlaps"));
+    fireEvent.change(screen.getByLabelText("Leader distance"), { target: { value: "3" } });
+    expect(screen.getByLabelText("Label position")).toBeDisabled();
+    expect(screen.getByLabelText("Label angle")).toBeDisabled();
+    expect(screen.getByTitle(/the placement picks the slot and the labels stay level/)).toBeInTheDocument();
+    apply();
+    expect(labels()?.avoid).toEqual({ leaderDistance: 3, leaderWidth: 0.75, leaderDashed: false });
+  });
+
   it("a curve nobody touched keeps its style and records no undo step", async () => {
     useApp.setState({ seriesStyles: { 0: { labels: { mode: "top", what: "y" } } } });
     await openByDoubleClick(0);

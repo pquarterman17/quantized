@@ -41,14 +41,19 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   ctx.rect(left, top, width, height);
   ctx.clip();
   const anchors: AvoidAnchor[] = [];
+  const mixed = layout.points.some((p) => p.av); // only some curves avoid overlaps: the others keep their plain labels
   for (const p of layout.points) {
     const col = plotted.indexOf(p.ch) + 1;
     if (col === 0 || u.series[col]?.show === false) continue;
     const x = u.valToPos(p.x, "x", true), y = u.valToPos(p.y, "y", true);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    if (layout.avoid) {
+    if (layout.avoid && (!mixed || p.av)) {
       const size = u.series[col]?.points?.size;
-      anchors.push({ text: p.text, x, y, importance: Math.abs(p.y), color: p.look?.color ?? ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px });
+      const look = p.look; // size and font count here (the box is measured with them); the slot is the placement's
+      anchors.push({
+        text: p.text, x, y, importance: Math.abs(p.y), color: look?.color ?? ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px,
+        ...(look?.size || look?.font ? { fontPx: look.size ? look.size * k : m.fontPx, font: `${look.size ? look.size * k : m.fontPx}px ${look.font ? `${cssFamily(look.font)}, ` : ""}${family}` } : {}),
+      });
       continue;
     }
     if (p.look) { // the curve's own look (wave 53): the slot rule is `labelSlot`, the export's `label_slot`

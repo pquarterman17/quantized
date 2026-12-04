@@ -70,10 +70,10 @@ export function pointLabelLayoutFor(ctx: LabelContext): LabelLayout {
   return avoid ? { ...layout, avoid } : layout;
 }
 
-/** The "avoid overlaps" option every labelled curve shares (the first one's leader look), or none. */
+/** The leader look of "avoid overlaps" (the first curve asking for it sets it for all), or none. */
 function shownAvoid(channels: readonly number[], curves: ReadonlyMap<number, CurveLabels>, spec: PointLabels | null | undefined): LabelAvoid | undefined {
   const rules = channels.map((c) => curves.get(c) ?? (spec && spec.key !== c ? spec : null)).filter((r): r is CurveLabels => !!r && r.mode !== "off");
-  return rules.length > 0 && rules.every((r) => r.avoid) ? rules[0].avoid : undefined;
+  return rules.find((r) => r.avoid)?.avoid;
 }
 
 /** `ov` plus `point_labels` when the figure labels any point (never with x
@@ -100,7 +100,7 @@ export function pointLabelsOverride(
   return {
     ...ov,
     point_labels: {
-      points: layout.points.map(({ x, y, text, s }) => ({ x, y, text, s })),
+      points: layout.points.map(({ x, y, text, s, av }) => ({ x, y, text, s, ...(av ? { av } : {}) })),
       ...(note ? { note } : {}),
       // Wave 53: the curves' own looks (position, offset, size, font, colour, angle), by series index.
       ...(Object.keys(looks).length ? { looks } : {}),

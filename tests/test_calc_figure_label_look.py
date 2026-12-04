@@ -107,3 +107,45 @@ def test_looks_ride_the_real_renderer_and_a_bad_look_is_ignored() -> None:
             fmt="svg",
             overrides={"point_labels": {"points": points, "looks": [1]}},
         )
+
+
+AVOID = json.loads(
+    (Path(__file__).parent / "fixtures/wire/curve_label_avoid.json").read_text("utf-8")
+)
+
+
+def _avoid_figure():
+    fig, ax = plt.subplots()
+    labels = {
+        "points": AVOID["wire_points"],
+        "looks": AVOID["wire_looks"],
+        "avoid": AVOID["wire_avoid"],
+    }
+    draw_series_axes(
+        fig,
+        ax,
+        AVOID["x"],
+        [("a", AVOID["y0"]), ("b", AVOID["y1"])],
+        st=figure_style("aps"),
+        ov={"point_labels": labels},
+    )
+    fig.canvas.draw()
+    placed = next(a for a in ax.artists if a.__class__.__name__ == "PlacedLabels")
+    return fig, ax, placed
+
+
+def test_avoid_on_some_curves_places_only_their_points_and_keeps_the_others_plain() -> None:
+    fig, ax, placed = _avoid_figure()
+    assert [p["text"] for p in placed._points] == ["5.5", "5.4", "5.3", "5.2", "5.1", "5.0"]
+    assert len(placed.placements) == 6 and not any(pl.overlap for pl in placed.placements)
+    plain = {t.get_text(): t for t in ax.texts}
+    assert set(plain) == {"50.0", "40.0"}  # curve 1: plain labels, in their own size
+    assert all(t.get_fontsize() == 12 for t in plain.values())
+    plt.close(fig)
+
+
+def test_a_placed_label_is_measured_with_its_own_size() -> None:
+    fig, _, placed = _avoid_figure()
+    want = placed._props[0].get_size_in_points() * 1.2 * (fig.dpi / 72)
+    assert placed.items and all(it.h == pytest.approx(want) for it in placed.items)
+    plt.close(fig)

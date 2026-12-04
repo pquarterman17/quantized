@@ -69,7 +69,10 @@ def validate_point_labels(
             raise ValueError(f"each point label needs text of 1 to {_MAX_TEXT} characters")
         if isinstance(s, bool) or not isinstance(s, int) or s < 0:
             raise ValueError("each point label's series index s must be a non-negative integer")
-        out.append({"x": float(x), "y": float(y), "text": text, "s": s})
+        out.append(
+            {"x": float(x), "y": float(y), "text": text, "s": s}
+            | ({"av": True} if p.get("av") is True else {})
+        )
     return out, note
 
 
@@ -94,10 +97,20 @@ def apply_point_labels(
     looks = read_looks(ov["point_labels"].get("looks"))
     foot = footnote(ax, note)  # the note sits in the figure's footer, never over the data
     if avoid:  # plan item 18: placed at draw time, with the figure's own text metrics
+        # Some curves only (wave 53): the points flagged ``av`` are placed, the rest stay plain.
+        placed = [p for p in points if p.get("av")] or points
         ax.add_artist(
-            PlacedLabels(ax, points, [_color(artists, p["s"]) for p in points], note, avoid, foot)
+            PlacedLabels(
+                ax,
+                placed,
+                [(looks.get(p["s"]) or {}).get("color") or _color(artists, p["s"]) for p in placed],
+                note,
+                avoid,
+                foot,
+                [looks.get(p["s"]) for p in placed],
+            )
         )
-        points = []
+        points = [p for p in points if not any(p is q for q in placed)]
     for p in points:
         kw: dict[str, Any] = {
             "xytext": (3, 3), "fontsize": "x-small", "color": _color(artists, p["s"]),

@@ -130,3 +130,41 @@ describe("formats and templates", () => {
     expect(portableStyle({ color: "#f00", labels: { mode: "top", what: "column", key: 2 } })).toEqual({ color: "#f00" });
   });
 });
+
+describe("Avoid overlaps per curve (shared fixture)", () => {
+  const FIXA = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/curve_label_avoid.json"), "utf8"));
+  const data: DataStruct = { time: FIXA.x, values: FIXA.x.map((_: number, i: number) => [FIXA.y0[i], FIXA.y1[i]]), labels: ["a", "b"], units: ["", ""], metadata: {} };
+  const c: LabelContext = { dataset: null, data, view: { ...VIEW, seriesStyles: FIXA.styles }, spec: null, groupKey: null, encoding: undefined, selected: null };
+
+  it("only the curves that ask are placed: their points are flagged, the others stay plain, and the export request is the fixture's", () => {
+    const l = pointLabelLayoutFor(c);
+    expect(l.points.map(({ x, y, text, s, av }) => ({ x, y, text, s, ...(av ? { av } : {}) }))).toEqual(FIXA.wire_points);
+    expect(l.note).toBeNull(); // the placed ones are never thinned
+    const pl = pointLabelsOverride(undefined, c, false)?.point_labels;
+    expect(pl?.points).toEqual(FIXA.wire_points);
+    expect(pl?.looks).toEqual(FIXA.wire_looks);
+    expect(pl?.avoid).toEqual(FIXA.wire_avoid);
+  });
+
+  it("all curves asking is the old plot-wide behaviour: no flags", () => {
+    const styles = { 0: FIXA.styles[0], 1: { labels: { ...FIXA.styles[1].labels, avoid: FIXA.styles[0].labels.avoid } } };
+    const l = pointLabelLayoutFor({ ...c, view: { ...VIEW, seriesStyles: styles } });
+    expect(l.points.some((p) => p.av)).toBe(false);
+    expect(l.avoid).toBeDefined();
+  });
+
+  it("the painter places the flagged points with their own size and leaves the plain ones where they are", () => {
+    const calls: string[] = [];
+    const store: Record<string, unknown> = { font: "" };
+    const ctx2 = new Proxy(store, {
+      get: (t, k: string) => (k === "measureText" ? (s: string) => ({ width: s.length * 5 }) : k in t ? t[k] : (...a: unknown[]) => calls.push(`${k}(${a.join(",")})`)),
+      set: (t, k: string, v) => { t[k] = v; if (k === "font") calls.push(`font=${v}`); return true; },
+    });
+    const u = { ctx: ctx2, bbox: { left: 0, top: 0, width: 300, height: 200 }, series: [{}, { stroke: "#111111" }, { stroke: "#222222" }], valToPos: (v: number, s: string) => (s === "x" ? v * 40 : 200 - v * 3), axes: [{ font: "10px mono" }] } as unknown as uPlot;
+    const l = pointLabelLayoutFor(c);
+    drawPointLabels(u, { ...l, avoid: { leaderDistance: 1.5, leaderWidth: 0.75, leaderDashed: false } }, [0, 1]);
+    const text = calls.filter((x) => x.startsWith("fillText"));
+    expect(text).toHaveLength(8);
+    expect(calls.some((x) => /^font=12px/.test(x))).toBe(true); // curve 1's 12 pt label, drawn plainly (translate + fillText at 0,0)
+  });
+});

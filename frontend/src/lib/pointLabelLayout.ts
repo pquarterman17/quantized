@@ -244,20 +244,23 @@ export function layoutPointLabels(inp: LabelInputs): LabelLayout {
   cands.sort((a, b) => Math.abs(b.y) - Math.abs(a.y) || a.row - b.row || a.s - b.s);
   if (cands.length === 0) return { ...NO_LABELS, note: "No points with a label value to label." };
   const looks = new Map(chans.map((c) => [c, labelLook(rules.get(c) as CurveLabels)]));
+  // "Avoid overlaps" (per curve, wave 53): the labels of those curves are placed (not thinned by the grid) so nothing is left out. When only
+  // some curves ask, their points are flagged `av` and only they are placed; the others are drawn as plain labels. All curves = no flags.
+  const avoiding = new Set(chans.filter((c) => rules.get(c)?.avoid));
+  const mixed = avoiding.size > 0 && avoiding.size < chans.length;
+  const exempt = avoiding.size > 0 && cands.filter((c) => avoiding.has(c.ch)).length <= AVOID_MAX_LABELS;
   const point = (c: Cand): LabelPoint => {
     const look = looks.get(c.ch);
-    return { x: c.x, y: c.y, text: (texts.get(c.ch) as (r: number) => string | null)(c.row) as string, row: c.row, ch: c.ch, s: c.s, ...(look ? { look } : {}) };
+    return { x: c.x, y: c.y, text: (texts.get(c.ch) as (r: number) => string | null)(c.row) as string, row: c.row, ch: c.ch, s: c.s, ...(look ? { look } : {}), ...(mixed && avoiding.has(c.ch) ? { av: true as const } : {}) };
   };
-
-  // "Avoid overlaps": placement (not the grid) resolves the crowding, so nothing is left out.
-  const avoid = [...rules.values()].find((r) => r.avoid)?.avoid;
-  if (avoid && cands.length <= AVOID_MAX_LABELS && chans.every((c) => rules.get(c)?.avoid)) {
-    return { points: cands.map(point), note: null, refusal: null };
-  }
   // Collision rule: one label per grid cell, largest |y| first.
   const taken = new Set<number>();
   const points: LabelPoint[] = [];
   for (const c of cands) {
+    if (exempt && avoiding.has(c.ch)) {
+      points.push(point(c));
+      continue;
+    }
     const id = cellOf(tr(view.yScale, c.y), yLo, yHi, GRID_Y) * GRID_X + cellOf(tr(view.xScale, c.x), xLo, xHi, GRID_X);
     if (taken.has(id)) continue;
     taken.add(id);

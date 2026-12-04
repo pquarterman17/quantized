@@ -16,6 +16,8 @@ export interface LabelPoint {
   x: number; y: number; text: string; row: number; ch: number; s: number;
   /** The curve's own look (position, size, colour ...), absent for a label as it always was. */
   look?: LabelLook;
+  /** Set only where some curves ask for "Avoid overlaps" and others do not: this point is one of the placed ones. */
+  av?: true;
 }
 export interface LabelLayout {
   points: LabelPoint[]; note: string | null; refusal: string | null;
