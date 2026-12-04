@@ -31,19 +31,22 @@ import type { DataStruct } from "./types";
  *  column change remaps it (`lib/channelRemap.ts`). NOT gated: an older release shows the blank cell, which is what a mask means. */
 export const CELL_MASK_KEY = "__quantized_masked_cells";
 
-/** `{ [col]: [number | "" per row] }` as stored (JSON object keys are strings). */
-export type CellMask = Record<string, (number | "")[]>;
+/** `{ [col]: [number | string | "" per row] }` as stored (JSON object keys are strings). A number is a masked cell's own
+ *  number; a non-empty string is the TEXT of a cell of a Text or Text and numbers column (lib/cellText.ts shares this
+ *  sidecar: it rides the same row slicer, column remap and seal), counting only while the cell's number is blank. */
+export type CellMask = Record<string, (number | string)[]>;
 
 /** Masked cells per sheet. Past it the mask is refused with a reason (the sidecar travels in every save). */
 export const MAX_MASKED_CELLS = 50_000;
 
-/** The sidecar read defensively: a column that is not an array is no mask; an entry that is not a finite number is blank. */
+/** The sidecar read defensively: a column that is not an array is no mask; an entry that is neither a finite number nor a
+ *  non-empty string is blank. */
 export function maskOf(metadata: Record<string, unknown> | undefined): CellMask {
   const raw = metadata?.[CELL_MASK_KEY];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: CellMask = {};
   for (const [col, cells] of Object.entries(raw)) {
-    if (Number(col) >= 0 && Array.isArray(cells)) out[col] = cells.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : ""));
+    if (Number(col) >= 0 && Array.isArray(cells)) out[col] = cells.map((v) => ((typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v !== "") ? v : ""));
   }
   return out;
 }
@@ -132,7 +135,12 @@ export function withMask(data: DataStruct, cells: readonly MaskCell[], mask: boo
     }
   }
   if (changed === 0) return { data, changed, refused };
-  // Entries whose cell holds a number again are stale; trailing blanks are not stored; an emptied column goes.
+  return { data: withSidecar(data, side, values), changed, refused };
+}
+
+/** `data` carrying `values` and the sidecar `side`: entries whose cell holds a number again are stale; trailing blanks are
+ *  not stored; an emptied column goes; the hidden rows ride along untouched. One writer for masks and cell texts. */
+export function withSidecar(data: DataStruct, side: CellMask, values: DataStruct["values"]): DataStruct {
   const live: CellMask = {};
   for (const [col, column] of Object.entries(side)) {
     const kept = column.map((v, row) => (v !== "" && Number.isNaN(values[row]?.[Number(col)] ?? Number.NaN) ? v : ""));
@@ -140,11 +148,11 @@ export function withMask(data: DataStruct, cells: readonly MaskCell[], mask: boo
     if (kept.length) live[col] = kept;
   }
   const hidden = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[HIDDEN_ROWS_CHANNEL];
-  if (hidden) live[HIDDEN_ROWS_CHANNEL] = hidden as CellMask[string]; // the hidden rows ride along untouched
+  if (hidden) live[HIDDEN_ROWS_CHANNEL] = hidden as CellMask[string];
   const metadata = { ...data.metadata };
   if (Object.keys(live).length) metadata[CELL_MASK_KEY] = live;
   else delete metadata[CELL_MASK_KEY];
-  return { data: { ...data, values, metadata }, changed, refused };
+  return { ...data, values, metadata };
 }
 
 // ---- Hidden rows and frozen rows (W27, W31) ---------------------------------------------------------------------

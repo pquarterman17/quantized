@@ -12,6 +12,7 @@ import { Fragment } from "react";
 
 import { type ColumnTime } from "../../../lib/columnTime";
 import { formatTimeStat } from "../../../lib/columnTimeStats";
+import type { ColumnTally } from "../../../lib/cellText";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { CalcResult, ChannelRole } from "../../../lib/types";
 import { fmtDispStat } from "../../../lib/locale";
@@ -39,6 +40,9 @@ export const STAT_ROWS: [string, string, string][] = [
   ["Missing", "missing", "Missing (blank or non-numeric cells)"],
 ];
 
+const TEXT_ROW: [string, string, string] = ["Text", "textCells", "Text cells left out of the statistics"];
+const CODE_ROW: [string, string, string] = ["Code", "codeCells", "Cells missing by the column's missing-value code"];
+
 export interface GridStatsFooterProps {
   channelRoles: Record<number, ChannelRole>;
   colStats: (CalcResult | null)[] | null;
@@ -58,6 +62,8 @@ export interface GridStatsFooterProps {
   frozenLeft?: (col: number) => number;
   /** Which columns hold dates, times, months or weekdays: their statistics read as such (lib/columnTimeStats.ts). */
   kindOf?: (col: number) => ColumnTime | null;
+  /** Text cells and missing-code cells per column (lib/cellText.ts `columnTally`): the rows appear when some column has any. */
+  tally?: ColumnTally;
 }
 
 export default function GridStatsFooter({
@@ -75,6 +81,7 @@ export default function GridStatsFooter({
   frozenCols = [],
   frozenLeft = () => 0,
   kindOf,
+  tally,
 }: GridStatsFooterProps) {
   useFormatEpoch(); // re-render when the Numbers prefs change
   if (statsErr) {
@@ -95,7 +102,9 @@ export default function GridStatsFooter({
   }
 
   /** The statistic `key` of column `c` (-1 = X), in the column's own reading. */
+  const rows = [...STAT_ROWS, ...(tally?.text ? [TEXT_ROW] : []), ...(tally?.code ? [CODE_ROW] : [])];
   const stat = (key: string, c: number): string => {
+    if (key === "textCells" || key === "codeCells") return String((key === "textCells" ? tally?.textBy : tally?.codeBy)?.[c] ?? 0);
     const ct = kindOf?.(c);
     return ct ? formatTimeStat(key, colStats?.[c + 1]?.[key], ct, fmtDispStat) : fmtDispStat(key, colStats?.[c + 1]?.[key]);
   };
@@ -107,7 +116,7 @@ export default function GridStatsFooter({
 
   return (
     <div className="qzk-grid-footer" style={{ position: "sticky", bottom: 0, zIndex: 3 }}>
-      {STAT_ROWS.map(([label, key, full]) => (
+      {rows.map(([label, key, full]) => (
         <div role="row" key={key} className="qzk-grid-row" style={{ height: rowHeight }}>
           <div
             role="rowheader"

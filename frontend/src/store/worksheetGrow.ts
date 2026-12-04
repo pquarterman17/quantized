@@ -51,20 +51,20 @@ export function mergeHistorySince(mark: number, label: string): void {
 /** Write `value` at (`row`, `col`) where `row` is at or past the numeric end:
  *  append blank rows up to it, then set the cell. A blank (NaN) typed into
  *  the entry row adds nothing. */
-export function growAndSetCell(id: string, row: number, col: number, value: number): void {
+export function growAndSetCell(id: string, row: number, col: number, value: number, text?: string): void {
   const ds = get().datasets.find((d) => d.id === id);
   if (!ds) return;
   // The row domain is the longer of the numbers and the text sidecars (a
   // text-only tail row is not empty): grow from its end, never into it.
   const n = sidecarRowCount(ds.data.metadata, ds.data.time.length);
   if (row < n) {
-    get().setCellValue(id, row, col, value);
+    get().setCellValue(id, row, col, value, text);
     return;
   }
-  if (!Number.isFinite(value)) return;
+  if (!Number.isFinite(value) && !text) return;
   const mark = historyMark();
   get().insertRows(id, n, row - n + 1);
-  get().setCellValue(id, row, col, value);
+  get().setCellValue(id, row, col, value, text);
   mergeHistorySince(mark, "cell edit");
 }
 
