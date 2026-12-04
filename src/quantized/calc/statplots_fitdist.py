@@ -13,13 +13,15 @@ Pure scipy; the screen (``routes/statplots``) and the export (``figure_statplots
 
 from __future__ import annotations
 
+import math
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
-__all__ = ["FAMILY_NAMES", "POSITIVE_FAMILIES", "fit_distribution", "fit_param_names", "fit_note"]
+__all__ = ["FAMILY_NAMES", "POSITIVE_FAMILIES", "fit_distribution", "fit_note"]
 
 # scipy name -> (the name a person reads, the parameters scipy returns, in order)
 FAMILY_NAMES: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -54,20 +56,31 @@ def fit_distribution(v: NDArray[np.float64], dist: str) -> tuple[Any, tuple[floa
     return rv, tuple(float(p) for p in params)
 
 
-def fit_param_names(dist: str, n: int) -> tuple[str, ...]:
-    """The parameter names of ``dist`` as scipy orders them (shapes, ``loc``, ``scale``)."""
-    named = FAMILY_NAMES.get(dist)
-    if named is not None and len(named[1]) == n:
-        return named[1]
-    return tuple(f"p{i + 1}" for i in range(n))
+# dist -> (the name a person reads, how the scipy parameters read as the user's own: a list of
+# (label, function of the scipy params)). A location fixed at 0 is never shown.
+_READ: dict[str, tuple[str, tuple[tuple[str, Callable[[Sequence[float]], float]], ...]]] = {
+    "norm": ("normal", (("mean", lambda p: p[0]), ("SD", lambda p: p[1]))),
+    "logistic": ("logistic", (("location", lambda p: p[0]), ("scale", lambda p: p[1]))),
+    "laplace": ("Laplace", (("location", lambda p: p[0]), ("scale", lambda p: p[1]))),
+    "uniform": ("uniform", (("from", lambda p: p[0]), ("to", lambda p: p[0] + p[1]))),
+    "lognorm": (
+        "lognormal",
+        (("mean of ln x", lambda p: math.log(p[2])), ("SD of ln x", lambda p: p[0])),
+    ),
+    "expon": ("exponential", (("mean", lambda p: p[1]), ("rate", lambda p: 1.0 / p[1]))),
+    "gamma": ("gamma", (("shape", lambda p: p[0]), ("scale", lambda p: p[2]))),
+    "weibull_min": ("Weibull", (("shape", lambda p: p[0]), ("scale", lambda p: p[2]))),
+}
 
 
-def fit_note(dist: str, params: list[float] | tuple[float, ...]) -> str:
-    """The sentence under the plot that names the fit and its parameters, e.g.
-    ``lognormal fit: s = 0.5, loc = 0, scale = 2`` (the screen's status line and the export's
-    footnote say exactly this)."""
-    name = FAMILY_NAMES.get(dist, (dist, ()))[0]
-    pairs = ", ".join(
-        f"{k} = {p:.6g}" for k, p in zip(fit_param_names(dist, len(params)), params, strict=True)
-    )
-    return f"{name} fit: {pairs}"
+def fit_note(dist: str, params: Sequence[float]) -> str:
+    """The sentence under the plot that names the fit and its parameters by the names a user knows
+    (``lognormal fit: mean of ln x = 0.6931, SD of ln x = 0.5``), four significant digits; the
+    screen's status line and the export's footnote say exactly this. A family not listed falls back
+    to scipy's own parameter order."""
+    read = _READ.get(dist)
+    if read is None:
+        pairs = ", ".join(f"p{i + 1} = {p:.4g}" for i, p in enumerate(params))
+        return f"{dist} fit: {pairs}"
+    name, fields = read
+    return f"{name} fit: " + ", ".join(f"{k} = {f(params):.4g}" for k, f in fields)

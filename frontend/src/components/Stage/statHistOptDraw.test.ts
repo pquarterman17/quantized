@@ -7,7 +7,7 @@ import { optionsDraw } from "./statHistOptDraw";
 import { stackWire } from "./statHistMulti";
 import { noteLines } from "./statHistNote";
 import { drawNote } from "./statDrawNote";
-import { drawLegendKey } from "./statLegendFont";
+import { drawLegendRow, legendRowHeight } from "./statLegendFont";
 
 const RESPONSE = {
   edges: [0, 5, 10], height: "percent", note: "1 value outside 0 to 10 is not shown",
@@ -120,16 +120,23 @@ describe("the note and the legend place", () => {
     expect(texts).toContain(note1);
     expect(drawNote({ ...base, note: note1 })).toBeNull();
   });
-  it("puts a cumulative line's legend upper left, and a plain legend where it was", () => {
-    const rects: number[] = [];
+  it("puts a cumulative line's legend in one row above the frame, left-aligned, in the room the top margin reserves", () => {
+    const xs: number[] = [];
+    const ys: number[] = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (_t, k: string) => (k === "fillRect" ? (x: number) => rects.push(x) : k === "measureText" ? () => ({ width: 10 }) : () => {}),
+      get: (_t, k: string) => (k === "fillRect" ? (x: number, y: number) => (xs.push(x), ys.push(y)) : k === "measureText" ? () => ({ width: 40 }) : () => {}),
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
-    const rect = { x: 60, y: 20, w: 500, h: 300 };
-    drawLegendKey(ctx, rect, [{ label: "v", color: "red" }], "#000", "left");
-    drawLegendKey(ctx, rect, [{ label: "v", color: "red" }], "#000");
-    expect(rects[0]).toBe(68);
-    expect(rects[1]).toBeGreaterThan(400);
+    const rect = { x: 60, y: 80, w: 500, h: 300 };
+    drawLegendRow(ctx, rect, [{ label: "v", color: "red" }, { label: "Cumulative %", color: "teal" }], "#000");
+    expect(xs[0]).toBe(60); // left-aligned with the frame
+    expect(xs[1]).toBeGreaterThan(xs[0]);
+    expect(ys[0]).toBe(ys[1]); // one row
+    expect(ys[0]).toBeLessThan(rect.y - 4); // above the frame, below the top of the room
+    expect(ys[0]).toBeGreaterThan(rect.y - legendRowHeight() - 4);
+    const plain = hist(optionsDraw({ ...RESPONSE, fit: undefined, note: null }, ["a", "b"], "v", { height: "percent" }));
+    expect(plotRect(800, 600, base).y - plotRect(800, 600, plain).y).toBe(legendRowHeight()); // the room is reserved
+    expect(plotRect(800, 600, { ...base, showLegend: false }).y).toBe(plotRect(800, 600, plain).y); // no legend, no room
+    expect(plotRect(800, 600, { ...base, stack: true }).y).toBe(plotRect(800, 600, plain).y); // no line, nothing moves
   });
 });

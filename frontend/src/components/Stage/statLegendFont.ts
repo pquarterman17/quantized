@@ -55,7 +55,6 @@ export function drawLegendKey(
   rect: { x: number; y: number; w: number; h: number },
   rows: readonly { label: string; color: string }[],
   ink: string,
-  side: "left" | "right" = "right",
 ): void {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
@@ -63,7 +62,7 @@ export function drawLegendKey(
   const pitch = legendRowPitch();
   const widest = Math.max(0, ...rows.map((r) => (ctx.measureText?.(r.label)?.width ?? 0)));
   // The painters' own 120 px inset stays the least; a wide key reaches further left, never past the plot's left edge.
-  const left = side === "left" ? rect.x + 8 : Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
+  const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
   rows.forEach((r, k) => {
     const y = rect.y + 10 + k * pitch;
     ctx.fillStyle = r.color;
@@ -71,4 +70,30 @@ export function drawLegendKey(
     ctx.fillStyle = ink;
     ctx.fillText(r.label, left + SWATCH + 6, y);
   });
+}
+
+/** The height of the one-row legend `drawLegendRow` stands in above the frame. */
+export const legendRowHeight = (): number => legendRowPitch() + 6;
+
+/** One row of name keys ABOVE the frame, left-aligned with it, no box (a cumulative line ends in the upper right corner, so no
+ *  corner is free): one swatch and label per entry, side by side in `rows` order. The export's twin is `ncol=<entries>`,
+ *  `loc="lower left"`, `bbox_to_anchor=(0, 1.0x)`. Sets `ctx.font` itself. */
+export function drawLegendRow(
+  ctx: CanvasRenderingContext2D,
+  rect: { x: number; y: number },
+  rows: readonly { label: string; color: string }[],
+  ink: string,
+): void {
+  ctx.font = legendCtxFont();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  const y = rect.y - legendRowHeight() / 2;
+  let x = rect.x;
+  for (const r of rows) {
+    ctx.fillStyle = r.color;
+    ctx.fillRect(x, y - SWATCH / 2, SWATCH, SWATCH);
+    ctx.fillStyle = ink;
+    ctx.fillText(r.label, x + SWATCH + 6, y);
+    x += SWATCH + 6 + (ctx.measureText?.(r.label)?.width ?? 0) + 16;
+  }
 }

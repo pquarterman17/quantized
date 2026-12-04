@@ -44,6 +44,7 @@ import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlot
 import { clipToView } from "./statViewClip";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
 import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
+import { legendRoom } from "./statHistCumulative";
 import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom, xTitleDy, yTitleX } from "./statTextLayout";
 
@@ -287,7 +288,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
-  const top = MARGIN.top + legendBand(data, rectW); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const top = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   return {
     x: left,
     y: top,

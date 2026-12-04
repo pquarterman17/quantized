@@ -19,13 +19,17 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_labels import shared_axis_title
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.hist_bins import HistRefusal, HistSpec, hist_counts, hist_note, hist_spec
 
-__all__ = ["HIST_ALPHA", "draw_hist", "hist_reasons", "resolve_hist"]
+__all__ = [
+    "HIST_ALPHA", "HIST_Y_TITLES", "draw_hist", "hist_axis_titles", "hist_reasons", "resolve_hist",
+]
 
 HIST_ALPHA = 0.7  # the screen fills a histogram bar at 70 % of the stroke colour
 
+HIST_Y_TITLES = {"count": "Count", "probability": "Probability", "density": "Density"}  # by norm
 Style = Mapping[str, Any] | None
 Bins = tuple[NDArray[np.float64], NDArray[np.float64]]
 
@@ -95,6 +99,32 @@ def resolve_hist(
             continue
         out[i] = {**spec, "hist_bins": hist_counts(values[i], hist_spec(raws[i]))}  # type: ignore[arg-type]
     return out
+
+
+def hist_axis_titles(
+    x_label: str | None,
+    y_label: str | None,
+    styles: Sequence[Style] | None,
+    series: Sequence[Any],
+    overlays: Sequence[bool] | None = None,
+) -> tuple[str | None, str | None]:
+    """The axis titles of a plot whose every drawn curve is a histogram series, where the caller
+    typed none: Y names the bar height ("Count", "Probability", "Density"; "Count / Density" for a
+    mix), X the histogrammed column(s) as the shared auto title does ("v (unit)", "v, w"). A title
+    the caller gave (``None`` means none; an Origin histogram carries its own) is returned
+    unchanged, and so is every plot with a curve that is not a histogram. Twin:
+    ``lib/histSeries.histTitles``."""
+    if not styles or (x_label is not None and y_label is not None):
+        return x_label, y_label
+    flags = list(overlays or [])
+    idx = [i for i, s in enumerate(series) if s.axis == 0 and not (i < len(flags) and flags[i])]
+    raws = [(styles[i] or {}).get("hist") if i < len(styles) else None for i in idx]
+    if not idx or any(r is None for r in raws):
+        return x_label, y_label
+    norms = [str(r.get("norm", "count")) for r in raws if r is not None]
+    heights = list(dict.fromkeys(HIST_Y_TITLES.get(n, "Count") for n in norms))
+    x = x_label if x_label is not None else shared_axis_title([series[i] for i in idx])
+    return x, y_label if y_label is not None else " / ".join(heights)
 
 
 def draw_hist(

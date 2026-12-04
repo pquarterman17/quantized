@@ -12,7 +12,7 @@ import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
 import { cumulativeRows, drawCumulative } from "./statHistCumulative";
 import { drawHistNote } from "./statHistNote";
-import { drawLegendKey } from "./statLegendFont";
+import { drawLegendKey, drawLegendRow } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
@@ -82,8 +82,9 @@ export function drawHistogram(
   const multi = !!d.series && d.series.length > 1;
   if ((multi || lines.length) && d.showLegend !== false) {
     const named = multi ? d.series! : [{ label: d.valueLabel }]; // a lone histogram's bars take its column's name beside the line
-    // a cumulative line ends in the upper right corner, so its legend stands upper left
-    drawLegendKey(ctx, rect, [...named.map((set, k) => ({ label: set.label, color: barColors[k] })), ...lines], ink, lines.length ? "left" : "right");
+    const rows = [...named.map((set, k) => ({ label: set.label, color: barColors[k] })), ...lines];
+    if (lines.length) drawLegendRow(ctx, rect, rows, ink); // a cumulative line ends in the upper right corner: the legend is one row above the frame
+    else drawLegendKey(ctx, rect, rows, ink);
   }
 
   if (d.fit && d.fit.x.length) {

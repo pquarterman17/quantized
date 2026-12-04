@@ -4,11 +4,15 @@
 // never hides in the bars' colour. A stacked draw has none (the server refuses it).
 
 import { seriesColor } from "../../lib/uplotOpts";
+import { legendRowHeight } from "./statLegendFont";
 import type { Rect, StatDrawData } from "./statRender";
 import { drawRightAxis } from "./statRenderPareto";
 
 type Hist = Extract<StatDrawData, { mode: "histogram" }>;
 export const CUM_TITLE = "Cumulative %";
+
+/** The row of room the legend takes above the frame while a cumulative line is drawn and the plot shows a legend (else none). */
+export const legendRoom = (d: Hist): number => (cumulativeOf(d) && d.showLegend !== false ? legendRowHeight() : 0);
 
 /** The lines to draw: absent for no option or a stacked draw. */
 export const cumulativeOf = (d: Hist) => (d.cumulative && !d.stack ? d.cumulative : null);

@@ -255,7 +255,12 @@ def test_export_bars_and_cumulative_equal_the_screen_result() -> None:
     assert right.get_ylim() == (0.0, 100.0) and right.get_ylabel() == "Cumulative %"
     np.testing.assert_allclose(right.lines[0].get_ydata(), want["series"][0]["cumulative"])
     np.testing.assert_allclose(right.lines[0].get_xdata(), want["edges"])
-    assert ax.get_legend()._loc == 2  # upper left: the cumulative line ends in the upper right
+    leg = ax.get_legend()
+    assert leg is not None and not leg.get_frame_on()  # one row above the frame, no box
+    assert leg._ncols == 4 and leg._loc == 3  # one column per entry, anchored lower left
+    anchor = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
+    assert anchor.x0 == 0  # left-aligned with the frame
+    assert anchor.y0 > 1.0  # above it
     texts = [t.get_text() for t in ax.get_legend().get_texts()]
     assert texts == ["v", "w", "v (cumulative %)", "w (cumulative %)"]
     plt.close(fig)
@@ -300,7 +305,7 @@ def test_export_footnote_names_the_left_out_values_and_the_fit() -> None:
     opts = {"fixed": {"width": 5, "begin": 0, "end": 10}, "stack": False}
     note = hist_cut_note([[1.0, 2.0, 3.0, 50.0]], "fd", opts, "gamma")
     assert note is not None
-    head = "1 value outside 0 to 10 is not shown and left out of the fit\ngamma fit: a = "
+    head = "1 value outside 0 to 10 is not shown and left out of the fit\ngamma fit: shape = "
     assert note.startswith(head)
     plain = hist_cut_note([[1.0, 2.0]], "fd", {"stack": False}, "norm")
     assert plain is None  # a plain request gains no note
@@ -351,3 +356,30 @@ def test_the_figure_path_hands_the_styles_line_width_to_the_curve(
         dist2={"fixed": {"width": 1, "begin": 0, "end": 40}, "stack": False},
     )
     assert seen == [figure_style(style).line_width]
+
+
+def test_fit_notes_use_the_names_a_user_knows_with_four_digits() -> None:
+    from quantized.calc.statplots_fitdist import fit_note
+
+    assert fit_note("norm", (5.0, 2.0)) == "normal fit: mean = 5, SD = 2"
+    lognormal = "lognormal fit: mean of ln x = 2, SD of ln x = 0.5"
+    assert fit_note("lognorm", (0.5, 0.0, math.e**2)) == lognormal
+    assert fit_note("gamma", (3.48464, 0.0, 1.67848)) == "gamma fit: shape = 3.485, scale = 1.678"
+    weibull = "Weibull fit: shape = 1.5, scale = 12.35"
+    assert fit_note("weibull_min", (1.5, 0.0, 12.3456)) == weibull
+    assert fit_note("expon", (0.0, 4.0)) == "exponential fit: mean = 4, rate = 0.25"
+    assert fit_note("uniform", (1.0, 3.0)) == "uniform fit: from = 1, to = 4"
+    assert fit_note("laplace", (1.0, 2.0)) == "Laplace fit: location = 1, scale = 2"
+    for dist in ("lognorm", "expon", "weibull_min", "gamma"):
+        assert "loc" not in fit_note(dist, (1.0, 0.0, 2.0) if dist != "expon" else (0.0, 2.0))
+
+
+def test_the_fit_note_is_the_same_string_on_screen_and_in_the_export() -> None:
+    from quantized.calc.statplots_hist_breaks import hist_cut_note
+    from quantized.calc.statplots_hist_opts import extra_note
+
+    fixed = {"width": 1, "begin": 0, "end": 5}  # values above 5 are left out: two clauses
+    r = histogram_options([V], fixed=fixed, fit="gamma")
+    opts = {"fixed": fixed, "stack": False}
+    assert hist_cut_note([V.tolist()], "fd", opts, "gamma") == extra_note(r, "\n")
+    assert r["fit"]["note"] in (extra_note(r) or "")

@@ -45,6 +45,8 @@ export interface PlotPayload {
   series: PlotSeriesSpec[];
   xLabel: string;
   xUnit: string;
+  /** The Y title of an all-histogram plot ("Count", ...; `histSeries.histTitles`): used while the user typed none. */
+  yTitle?: string;
   /** Categorical x-axis (gap #20): when present, `data[0]` holds ORDINAL
    *  positions (0, 1, 2, …) rather than raw channel values, and
    *  `xCategories[i]` is the tick label for position `i`. Optional and

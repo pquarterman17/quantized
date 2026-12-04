@@ -61,5 +61,14 @@ def draw_extras(
         right.set_ylabel(CUM_LABEL)
     if (len(series) > 1 or handles) and o.get("legend", True):
         bars, bar_names = ax.get_legend_handles_labels()
-        # a cumulative line ends in the upper right corner, so its legend stands upper left
-        ax.legend([*bars, *handles], [*bar_names, *names], loc="upper left" if handles else "best")
+        entries, labels_ = [*bars, *handles], [*bar_names, *names]
+        if handles:
+            # a cumulative line ends in the upper right corner and no corner is free: one row
+            # above the frame, left-aligned with it, no box, in the order the canvas draws
+            # (``Stage/statLegendFont.drawLegendRow``)
+            ax.legend(
+                entries, labels_, loc="lower left", bbox_to_anchor=(0, 1.02), ncol=len(entries),
+                borderaxespad=0, frameon=False,
+            )
+        else:
+            ax.legend(entries, labels_)
