@@ -366,7 +366,7 @@ export function sanitizePlotWindows(
       pinned: o.pinned === true, // a boolean, else false (the plain-boolean view fields: plotviewSanitize.boolViewFields)
       ...(snapshot ? { snapshot } : {}),
       ...(panel ? { panel } : {}),
-      ...(kind === "map" && typeof o.mapFigureId === "string" ? { mapFigureId: o.mapFigureId } : {}),
+      ...(kind === "map" && typeof o.pageId === "string" && { pageId: o.pageId }),
     });
   }
   return out;

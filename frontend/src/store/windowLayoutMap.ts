@@ -59,9 +59,9 @@ export async function openMapWindowFor(datasetId: string | null, figureId?: stri
     return { refused };
   }
   const ofData = s.plotWindows.filter((w) => w.kind === "map" && w.datasetId === live.id);
-  const existing = figureId === undefined ? ofData[0] : (ofData.find((w) => w.mapFigureId === figureId) ?? ofData.find((w) => w.mapFigureId === undefined));
+  const existing = figureId === undefined ? ofData[0] : (ofData.find((w) => w.pageId === figureId) ?? ofData.find((w) => w.pageId === undefined));
   const id = existing?.id ?? s.createDocumentWindow("map", live.id);
-  if (figureId !== undefined && existing?.mapFigureId !== figureId) useApp.setState((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, mapFigureId: figureId } : w)) }));
+  if (figureId !== undefined && existing?.pageId !== figureId) useApp.setState((st) => ({ plotWindows: st.plotWindows.map((w) => (w.id === id ? { ...w, pageId: figureId } : w)) }));
   const ref = plotRef(id);
   if (!existing && typeof window !== "undefined" && window.innerWidth < SMALL_SCREEN_PX) applyLayout((l) => float(l, ref), false);
   else reopenRef(ref, false); // opening a window is not a layout edit: the template does not learn from it

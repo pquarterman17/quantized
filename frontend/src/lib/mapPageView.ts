@@ -10,7 +10,7 @@
 // map. Lazy: reached only from the map window and the Origin apply chunk.
 //
 // A matrix book plotted by two pages (or twice on one) has no answer of its own. The map window then says WHICH page it
-// shows (`PlotWindow.mapFigureId`, the figure entry's id; useMapPage passes it as `figureId`). With no such key the
+// shows (`PlotWindow.pageId`, the figure entry's id; useMapPage passes it as `figureId`). With no such key the
 // dataset's single page is used, and a dataset with several pages keeps the default map.
 
 import { type CmapSpec, COLORMAPS, type RGB } from "./colormap";

@@ -367,7 +367,7 @@ export interface PlotWindow {
   panel?: { datasetIds: string[]; layout: PanelLayout };
   /** kind:"map" only: the Origin figure entry (`OriginFigureEntry.id`) whose page look this map window shows, for a matrix
    *  that several pages draw (`lib/mapPageView.ts`). Optional: absent, the look is the dataset's single page, if it has one. */
-  mapFigureId?: string;
+  pageId?: string;
 }
 
 

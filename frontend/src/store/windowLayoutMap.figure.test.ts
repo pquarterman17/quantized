@@ -32,7 +32,7 @@ describe("map windows of a matrix that several pages draw", () => {
     const a = await openMapWindowFor("m1", "figA");
     const b = await openMapWindowFor("m1", "figB");
     expect(a && "id" in a && b && "id" in b && a.id !== b.id).toBe(true);
-    expect(maps().map((w) => w.mapFigureId)).toEqual(["figA", "figB"]);
+    expect(maps().map((w) => w.pageId)).toEqual(["figA", "figB"]);
     const again = await openMapWindowFor("m1", "figA");
     expect(again && "id" in again && again.id).toBe(a && "id" in a && a.id);
     expect(again && "existed" in again && again.existed).toBe(true);
@@ -41,22 +41,22 @@ describe("map windows of a matrix that several pages draw", () => {
 
   it("lets a window that names no page adopt the first page that asks", async () => {
     const plain = await openMapWindowFor("m1");
-    expect(maps()[0].mapFigureId).toBeUndefined();
+    expect(maps()[0].pageId).toBeUndefined();
     const a = await openMapWindowFor("m1", "figA");
     expect(a && "id" in a && plain && "id" in plain && a.id).toBe(plain && "id" in plain && plain.id);
-    expect(maps().map((w) => w.mapFigureId)).toEqual(["figA"]);
+    expect(maps().map((w) => w.pageId)).toEqual(["figA"]);
   });
 
   it("finds a window of the matrix for a request with no page, and keeps its page", async () => {
     await openMapWindowFor("m1", "figA");
     await openMapWindowFor("m1");
-    expect(maps().map((w) => w.mapFigureId)).toEqual(["figA"]);
+    expect(maps().map((w) => w.pageId)).toEqual(["figA"]);
   });
 
   it("is one undo step per new window", async () => {
     await openMapWindowFor("m1", "figA");
     await openMapWindowFor("m1", "figB");
     s().undo();
-    expect(maps().map((w) => w.mapFigureId)).toEqual(["figA"]);
+    expect(maps().map((w) => w.pageId)).toEqual(["figA"]);
   });
 });
