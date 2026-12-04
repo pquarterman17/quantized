@@ -132,6 +132,8 @@ export interface SpatialPanel {
   stat?: { picks: import("./plotviewSanitize").StatPicks };
   /** This panel's own grid switch over the page's (`PlotView.panelViews`, lib/panelViews.ts); absent = the page's. */
   showGrid?: boolean;
+  /** This panel's axes linked to other panels' (`PlotView.panelViews`, lib/panelLinks.ts); its `xLim`/`yLim` are then the linked range. */
+  links?: { x?: import("./panelLinks").ResolvedLink; y?: import("./panelLinks").ResolvedLink };
   /** `false`: this panel draws no legend (`PlotView.panelViews`); absent = the page's switch. */
   showLegend?: boolean;
   row: number;
