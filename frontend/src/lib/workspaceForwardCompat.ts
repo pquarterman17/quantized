@@ -314,7 +314,7 @@ export const DATASET: Classify<Dataset> = {
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G,
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, sheetView: S,
   protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
 };
 

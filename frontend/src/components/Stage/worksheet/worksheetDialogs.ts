@@ -16,6 +16,8 @@ import { sidecarRowCount } from "../../../lib/rowSidecars";
 import { withResolved } from "../../../store/pendingEdit";
 import { useApp } from "../../../store/useApp";
 import { setColumnFormat } from "../../../store/worksheetColumns";
+import { setColumnWidths } from "../../../store/worksheetColumnView";
+import { DEFAULT_COL_WIDTH, MAX_COL_WIDTH, MIN_COL_WIDTH } from "../../../lib/gridwindow";
 import { fillColumns, setRowCount } from "../../../store/worksheetFill";
 import { askParams, type ParamValues } from "../../overlays/ParamDialog";
 
@@ -96,9 +98,27 @@ export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): 
   const format = read(p);
   if (format?.kind === "custom") {
     const parsed = parseNumberPattern(format.pattern ?? "");
-    if (typeof parsed === "string") return useApp.getState().setStatus(`number format not applied: ${parsed}`);
+    if (typeof parsed === "string") return void useApp.setState({ status: `number format not applied: ${parsed}` });
   }
   setColumnFormat(ds.id, cols, format);
+}
+
+/** Column width... : one pixel width for every column in `cols` (-1 is X), saved with the sheet; "back to default" resets. */
+export async function columnWidthDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
+  noteDialog("Column width", ds, cols, columnWidthDialog);
+  const now = ds.sheetView?.colWidths?.[cols[0]] ?? DEFAULT_COL_WIDTH;
+  const p = await askParams(
+    cols.length > 1 ? `Column width — ${cols.length} columns` : "Column width",
+    [
+      { key: "width", label: "Width (pixels)", type: "number", default: now, hint: `${MIN_COL_WIDTH} to ${MAX_COL_WIDTH}` },
+      { key: "reset", label: "Back to the default width", type: "boolean", default: false },
+    ],
+    { confirmLabel: "Apply", message: "Saved with the sheet. Dragging a header edge, or double-clicking it to fit the content, does the same for one column." },
+  );
+  if (!p) return;
+  const w = p.reset === true ? null : Number(p.width);
+  if (w !== null && !Number.isFinite(w)) return void useApp.setState({ status: "column width not applied: type a number of pixels" });
+  setColumnWidths(ds.id, Object.fromEntries(cols.map((c) => [c, w])));
 }
 
 /** Fill Column With (G12): a linear sequence or random numbers, asked for;

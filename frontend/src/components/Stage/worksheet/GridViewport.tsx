@@ -96,11 +96,13 @@ export interface GridViewportProps {
   /** Read-only Origin text columns (item 8) — see module doc above. */
   textCols: TextColumn[];
   /** Per-column width overrides (MAIN_PLAN #3), keyed by column index (-1 =
-   *  the pinned x column). Session state, owned by useWorksheetView; empty →
+   *  the pinned x column). Saved with the sheet (`Dataset.sheetView`), owned by useWorksheetView; empty →
    *  the uniform-width fast path (windowing is one divide, no offsets). */
   colWidths?: Record<number, number>;
   /** Live width update during a header-edge drag. */
   onResizeCol?: (col: number, width: number) => void;
+  /** The drag ended after moving: save the width. */
+  onResizeEnd?: () => void;
   /** Double-click a header edge: autofit the column to a content sample. */
   onAutofitCol?: (col: number) => void;
   /** P1.6b item 6 — see GridHeader's own doc for what each does; all three
@@ -184,6 +186,7 @@ export default function GridViewport({
   textCols,
   colWidths = {},
   onResizeCol = () => {},
+  onResizeEnd,
   onAutofitCol = () => {},
   modelingTypeOf,
   channelTypes,
@@ -219,7 +222,7 @@ export default function GridViewport({
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
   // A date X needs room for "2026-03-01 12:00:00" (audit #7) until the user sizes it.
   const widthOf = (c: number) => colWidths[c] ?? (c < 0 && xIsDate ? DATE_X_COL_WIDTH : colWidth);
-  const colResize = useColResize(widthOf, onResizeCol);
+  const colResize = useColResize(widthOf, onResizeCol, onResizeEnd);
   // Hidden/frozen columns and the windowed run over the rest (./useGridColumnAxis.ts).
   const axis = useGridColumnAxis({
     colCount,

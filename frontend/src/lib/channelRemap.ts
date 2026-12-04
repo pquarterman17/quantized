@@ -75,7 +75,8 @@ import type { FigureEncoding } from "./figureEncoding";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
-import { CELL_NOTES_KEY } from "./rowSidecars";
+import type { SheetView } from "./worksheetSheetView";
+import { CELL_MASK_KEY, CELL_NOTES_KEY } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 
@@ -250,6 +251,8 @@ export interface DatasetChannelState {
   frozenCols?: number;
   /** Conditional-format rules by column (lib/worksheetRulesModel.ts). */
   cellRules?: CellRules;
+  /** Saved column widths (lib/worksheetSheetView.ts). */
+  sheetView?: SheetView;
   /** The cell-notes sidecar is keyed by channel (`CELL_NOTES_KEY`, -1 is X), so it follows a column change
    *  here. Input: the dataset AFTER the caller rebuilt its data. Output: a new `data`, present ONLY when notes
    *  exist, so spreading the result over the dataset never replaces a newer `data` with a stale one. */
@@ -258,11 +261,22 @@ export interface DatasetChannelState {
 
 /** `data` with its cell notes moved past `shift` (a removed column's notes are dropped), or undefined when it has none. */
 function remapNotesData(data: DataStruct | undefined, shift: ColumnShift): DataStruct | undefined {
-  const notes = data?.metadata?.[CELL_NOTES_KEY];
-  if (!data || !notes) return undefined;
-  const metadata = { ...data.metadata, [CELL_NOTES_KEY]: remapKeyedRecord(notes as Record<number, unknown>, shift) };
-  if (!metadata[CELL_NOTES_KEY]) delete metadata[CELL_NOTES_KEY];
+  if (!data || !(data.metadata?.[CELL_NOTES_KEY] || data.metadata?.[CELL_MASK_KEY])) return undefined;
+  const metadata = { ...data.metadata }; // the masked-cell sidecar is keyed by channel too
+  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY]) {
+    if (!metadata[key]) continue;
+    metadata[key] = remapKeyedRecord(metadata[key] as Record<number, unknown>, shift);
+    if (!metadata[key]) delete metadata[key];
+  }
   return { ...data, metadata };
+}
+
+function remapSheetView(v: SheetView | undefined, shift: ColumnShift): SheetView | undefined {
+  if (!v?.colWidths) return v;
+  const { colWidths: own, ...rest } = v;
+  const colWidths = remapKeyedRecord(own, shift);
+  const next = colWidths ? { ...rest, colWidths } : rest;
+  return Object.keys(next).length ? next : undefined;
 }
 
 export function remapDatasetChannels(
@@ -291,6 +305,7 @@ export function remapDatasetChannels(
     hiddenCols: remapHiddenCols(d.hiddenCols, removedCol),
     frozenCols: remapFrozenCols(d.frozenCols, removedCol),
     cellRules: remapKeyedRecord(d.cellRules, removedCol),
+    sheetView: remapSheetView(d.sheetView, removedCol),
   };
 }
 

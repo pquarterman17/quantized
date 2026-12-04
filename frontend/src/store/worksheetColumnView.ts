@@ -5,6 +5,7 @@
 // (lib/worksheetColumnView.ts). Loaded with the worksheet pane (a lazy chunk).
 
 import type { Dataset } from "../lib/types";
+import { withColWidths } from "../lib/worksheetSheetView";
 import { useApp } from "./useApp";
 
 const get = useApp.getState;
@@ -55,4 +56,17 @@ export function setFrozenColumns(id: string, count: number): void {
     hiddenCols: ds.hiddenCols,
     frozenCols: n || undefined,
   });
+}
+
+/** Set the saved width of columns (-1 is X); `null` returns a column to the default width. One undo step.
+ *  Widths are layout (`Dataset.sheetView`), so nothing the data, a plot or an export reads moves. */
+export function setColumnWidths(id: string, widths: Readonly<Record<number, number | null>>): void {
+  const ds = get().datasets.find((d) => d.id === id);
+  if (!ds) return;
+  const sheetView = withColWidths(ds.sheetView, widths);
+  if (JSON.stringify(sheetView?.colWidths ?? null) === JSON.stringify(ds.sheetView?.colWidths ?? null)) return;
+  const n = Object.keys(widths).length;
+  get().recordHistory("column width");
+  useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, sheetView } : d)) }));
+  get().setStatus(`set the width of ${plural(n, "column")}`);
 }

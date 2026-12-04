@@ -149,12 +149,18 @@ describe("useWorksheetView — per-column widths (MAIN_PLAN #3)", () => {
   });
 
   it("autofitCol derives a width from the column's rendered content", () => {
-    const { result } = renderHook(() => useWorksheetView(ds));
+    const { result, rerender } = renderHook(({ d }) => useWorksheetView(d), { initialProps: { d: ds } });
+    const before = useApp.getState().history.length;
     act(() => result.current.autofitCol(0));
-    expect(result.current.colWidths[0]).toBeGreaterThan(0);
+    // The fitted width is saved with the sheet (Dataset.sheetView), as one undo step.
+    const saved = useApp.getState().datasets[0].sheetView?.colWidths?.[0];
+    expect(saved).toBeGreaterThan(0);
+    expect(useApp.getState().history).toHaveLength(before + 1);
+    rerender({ d: useApp.getState().datasets[0] });
+    expect(result.current.colWidths[0]).toBe(saved);
   });
 
-  it("widths are session state, reset on a dataset switch", () => {
+  it("a drag draft is dropped on a dataset switch; saved widths belong to their sheet", () => {
     const other = { ...ds, id: "d2" };
     useApp.setState({ datasets: [ds, other] });
     const { result, rerender } = renderHook(({ d }) => useWorksheetView(d), {

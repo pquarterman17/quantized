@@ -42,7 +42,8 @@ import { useEscapeSurface } from "../../../lib/escapeStack";
 import { channelLetter } from "../../../lib/formula";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
-import { autofitColWidth, clampColWidth } from "../../../lib/gridwindow";
+import { autofitColWidth } from "../../../lib/gridwindow";
+import { useColumnWidths } from "./useColumnWidths";
 import { excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import { planSelectionPlot } from "../../../lib/plotSelectionX";
 import { useFormulaBar } from "./useFormulaBar";
@@ -55,6 +56,7 @@ import { extractSelectedRows, runExtract } from "./extractRowsRun";
 import { gridFormatters } from "./cellFormat";
 import { resolvePendingEdit } from "../../../store/pendingEdit";
 import { openWorksheetAnalysisSelection, openWorksheetGraphBuilder } from "../../../store/worksheetAnalysisHandoff";
+import { setColumnWidths } from "../../../store/worksheetColumnView";
 import {
   analysisWorksheetRows,
   resolvedSourceRow,
@@ -151,12 +153,12 @@ export interface WorksheetView {
   plotSelection: () => void;
   addSelectionToPlot: () => void;
 
-  // Per-column widths + drag resize (MAIN_PLAN #3). SESSION state only, like
-  // the column selection — reset on a dataset switch, never persisted
-  // (per-dataset .dwk persistence is an open owner gate, MAIN_PLAN
-  // "worksheet view-state persistence").
+  // Per-column widths + drag resize (MAIN_PLAN #3). The saved widths
+  // (`Dataset.sheetView`) with the live drag draft over them; the draft is
+  // written to the sheet, as one undo step, when the drag ends.
   colWidths: Record<number, number>;
   setColWidth: (col: number, width: number) => void;
+  commitColWidths: () => void;
   /** Double-click autofit: size the column to its header + a content sample
    *  (the first rows of the DISPLAY order, formatted exactly as rendered). */
   autofitCol: (col: number) => void;
@@ -233,14 +235,13 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   const [filterV2, setFilterV2] = useState("");
   const [pickedCols, setSelectedCols] = useState<Set<number>>(new Set());
   const selectedCols = useShownSelection(pickedCols, ds.hiddenCols); // hidden columns are never selected
-  const [colWidths, setColWidths] = useState<Record<number, number>>({});
+  const { colWidths, setColWidth, commitColWidths } = useColumnWidths(ds);
 
   // On a dataset switch (sheet tab, book switcher, Library click, …) clear the
   // column selection, widths, sort and filter: all keyed by column INDEX, so
   // carried over they point at different columns (or empty the new sheet).
   useEffect(() => {
     setSelectedCols(new Set());
-    setColWidths({});
     setSort(null);
     setFilterCol("");
     setFilterOp(">");
@@ -432,17 +433,6 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     setSort((s) => (s && s.col === col ? (s.dir === 1 ? { col, dir: -1 } : null) : { col, dir: 1 }));
   const sortMark = (col: number) => (sort?.col === col ? (sort.dir === 1 ? " ▲" : " ▼") : "");
 
-  // Per-column widths (MAIN_PLAN #3): clamped on every write so a drag can
-  // never store a degenerate width.
-  const setColWidth = (col: number, width: number) =>
-    setColWidths((w) => {
-      const clamped = clampColWidth(width);
-      // Bail on identity when a drag is pinned at the min/max clamp -
-      // otherwise every pointermove forces a full grid re-render for
-      // zero visual change.
-      return w[col] === clamped ? w : { ...w, [col]: clamped };
-    });
-
   // Double-click autofit: header text + the first rows of the DISPLAY order
   // (post filter/sort — what the user is actually looking at), formatted with
   // the grid's own cell formatter so the estimate matches rendered text.
@@ -454,7 +444,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
         : [labels[col] ?? "", units[col] ? `· ${units[col]}` : ""];
     const fmt = gridFormatters(time, values, undefined, metadata?.time_is_datetime === true)(col); // the grid's per-column precision
     for (const r of order.slice(0, AUTOFIT_SAMPLE_ROWS)) samples.push(fmt(col < 0 ? time[r] : values[r]?.[col]));
-    setColWidth(col, autofitColWidth(samples));
+    setColumnWidths(ds.id, { [col]: autofitColWidth(samples) });
   }
 
   // Selection → Graph Builder handoff (MAIN_PLAN #4). The seed rides the
@@ -544,6 +534,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     addSelectionToPlot,
     colWidths,
     setColWidth,
+    commitColWidths,
     autofitCol,
     openInGraphBuilder,
     openSelectionInGraphBuilder,
