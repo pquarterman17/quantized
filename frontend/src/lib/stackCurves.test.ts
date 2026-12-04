@@ -30,7 +30,7 @@ describe("stackCurves", () => {
   });
   it("the range of a curve survives a very long column, skips gaps, and takes positive values only on a log axis", () => {
     const rows = Array.from({ length: 300_000 }, (_, i) => [i, i % 7 === 0 ? NaN : i - 10]);
-    expect(curveRange(rows, 1, 2, false)).toEqual({ min: -18, max: 2 * 299_989 });
+    expect(curveRange(rows, 1, 2, false)).toEqual({ min: -18, max: 2 * 299_988 });
     expect(curveRange(rows, 1, 1, true).min).toBe(1);
     expect(curveRange([[0, NaN]], 1, 1, false)).toEqual({ min: 0, max: 0 });
   });
