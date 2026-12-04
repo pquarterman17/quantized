@@ -1,7 +1,7 @@
 // Keeps a missing-value code true wherever new numbers come into a dataset that has one (W22). A cell holding a numeric
-// code is stored as missing (lib/missingCodes.ts); this module is what stores it so, in two ways:
+// code is stored as missing (lib/missingCodes.ts); this module stores it so, through the gate:
 //
-//   1. THE GATE (store/missingGate.ts) calls `sweepDatasets` inside the very state update of EVERY write of `datasets`,
+//   THE GATE (store/missingGate.ts) calls `sweepDatasets` inside the very state update of EVERY write of `datasets`,
 //      before any subscriber sees it. It is the one helper; the writers it covers, found by searching the writers of
 //      `data:` in store/ and lib/, are all of these, because they all end in `set` / `useApp.setState`:
 //        - typed, pasted, filled and cleared cells (cellEditRun), Set Column Values and every formula recalculation
@@ -15,9 +15,9 @@
 //        - rows inserted, deleted, sorted, moved, extracted (cellEditRun, sortRows, rowState, extractRows);
 //        - Undo and Redo (history restore), Open, Open Recent, autosave restore, append project (loadWorkspace,
 //          appendWorkspace), duplicate and split of a sheet, the fit output writers (fitModelColumns, derived sheets).
-//   2. THE SAFETY NET: a subscriber (installed when this chunk loads, which every route that can bring a code in waits
-//      for: `workspaceCodec()`, `openPickedFile`, the Missing-value dialog and the Import Wizard) sweeps any write the
-//      gate could not see; it never records history.
+//   There is no second path (no subscriber): `set` and `useApp.setState` are the only ways in, both are gated, and a
+//   second one would hide a writer that bypasses them. This chunk loads before a code can exist (`workspaceCodec()`,
+//   `openPickedFile`, the Missing-value dialog, the Import Wizard), and it imports no store, so it loads in any test.
 //
 // A sweep reads only a dataset whose `data` (or `raw`) object is new and that has a numeric code: one pass over the
 // columns that have one. The same object comes back when nothing changes.
@@ -25,7 +25,6 @@
 import { applyCodes, codesOf } from "../lib/missingCodes";
 import type { DataStruct, Dataset } from "../lib/types";
 import { registerSweep } from "./missingGate";
-import { useApp } from "./useApp";
 
 const seen = new WeakSet<object>();
 
@@ -54,28 +53,10 @@ export function sweepDataset(d: Dataset): Dataset {
 /** Freshly read numbers (a re-import) with `d`'s codes applied: staged BEFORE corrections run, which would shift a code's number. */
 export const sweepFresh = (d: Dataset, fresh: DataStruct): DataStruct => (hasNumberCode(d) ? sweepStruct(fresh, d) : fresh);
 
-export const sweepDatasets = (ds: readonly Dataset[]): Dataset[] => ds.map(sweepDataset);
+/** The same array when no dataset changes: a write that brings no code must not look like a new `datasets` to anyone. */
+export function sweepDatasets(ds: readonly Dataset[]): Dataset[] {
+  const next = ds.map(sweepDataset);
+  return next.some((d, i) => d !== ds[i]) ? next : (ds as Dataset[]);
+}
 
 registerSweep(sweepDatasets);
-
-/** Sweep every dataset now (the state is replaced only when one changed). */
-export function sweepAll(): void {
-  const s = useApp.getState();
-  const next = sweepDatasets(s.datasets);
-  if (next.some((d, i) => d !== s.datasets[i])) useApp.setState({ datasets: next });
-}
-
-let installed = false;
-
-/** The safety net: install the subscriber once, and sweep now. */
-export function installMissingSweep(): void {
-  if (!installed) {
-    installed = true;
-    useApp.subscribe((s, prev) => {
-      if (s.datasets !== prev.datasets) sweepAll();
-    });
-  }
-  sweepAll();
-}
-
-installMissingSweep();
