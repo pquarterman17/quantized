@@ -182,8 +182,32 @@ def test_apply_seeds_the_figure_of_its_layer(monkeypatch: pytest.MonkeyPatch) ->
     out = apply_stat_box_settings(figs, page)
     assert out[0]["stat_box"]["whisker"] == 6 and "box_whisker_rule_differs" not in out[0]
     assert out[1]["stat_box"]["whisker"] == 4 and out[1]["stat_box"]["outliers"] is False
-    assert out[1]["box_whisker_rule_differs"] is True
+    # the whisker rule rides with the stage's box rule now; only a box range / style it lacks is "differs"
+    assert "box_whisker_rule_differs" not in out[1]
+    assert out[0]["box_quantile_not_read"] is True and "box_quantile_not_read" not in out[1]
     assert "stat_box" not in out[2] and "stat_box" not in out[3]  # another kind, a missing layer
+
+
+@pytest.mark.parametrize(
+    ("block", "differs"),
+    [
+        ({"wr": 6}, False),
+        ({"wr": 7}, False),
+        ({"wr": 1}, False),
+        ({"br": 1}, True),  # a box range other than 25 to 75 percent
+        ({"style": 2}, True),  # an I-shaped box
+        ({"style": 0}, True),  # no box
+    ],
+)
+def test_only_a_box_range_or_style_the_stage_lacks_is_a_difference(
+    monkeypatch: pytest.MonkeyPatch, block: dict[str, int], differs: bool
+) -> None:
+    monkeypatch.setattr(mod, "opju_anchor_has_length_prefix", lambda _b, _o: True)
+    page = _page(_block(**block))  # type: ignore[arg-type]
+    monkeypatch.setattr(mod, "page_span", lambda _b, _name: (0, len(page)))
+    figs = [{"name": "G", "layer": 1, "curves": [{"plotType": "box"}]}]
+    out = apply_stat_box_settings(figs, page)
+    assert out[0].get("box_whisker_rule_differs", False) is differs
 
 
 def test_apply_leaves_unnamed_and_mixed_figures_alone() -> None:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { figureStatState } from "./originFigureSelection";
-import { boxMarksSeed, violinInnerSeed } from "./originStatMarks";
+import { boxMarksSeed, boxRuleSeed, violinInnerSeed } from "./originStatMarks";
 import type { Dataset, OriginFigure } from "./types";
 
 // A box layer's own outliers and mean marker, and a violin layer's inner box and mean, as the Stat Stage's existing options (F-604).
@@ -28,19 +28,41 @@ describe("boxMarksSeed", () => {
     expect(boxMarksSeed(box({ outliers: false }))).toEqual({ box: { points: "none" } });
     expect(boxMarksSeed(box({ outliers: true }))).toEqual({ box: { points: "outliers" } });
   });
-  it("hidden outliers are seeded only under Origin's own 1.5 x IQR whiskers: another rule keeps the extremes drawn", () => {
+  it("hidden outliers stay hidden whatever the whisker rule: the rule is now the author's", () => {
     for (const w of [{ whisker: 7 }, { whisker: 4 }, { whisker: 5 }, { whisker: 1 }, { whisker: 6, whisker_coeff: 3 }]) {
-      expect(boxMarksSeed(box({ outliers: false, ...w }))).toEqual({ box: { points: "outliers" } });
+      expect(boxMarksSeed(box({ outliers: false, ...w }))?.box?.points).toBe("none");
     }
-    expect(boxMarksSeed(box({ outliers: false, whisker: 6, whisker_coeff: 1.5 }))).toEqual({ box: { points: "none" } });
   });
   it("the mean marker is the mean summary with no bars", () => {
     expect(boxMarksSeed(box({ mean: true }))).toEqual({ box: { points: "outliers", summary: "mean", errorBars: "none" } });
   });
-  it("seeds nothing without a read, and never the whisker or quantile rule", () => {
+  it("seeds nothing without a read; an unread quantile rule and the default whiskers seed no rule", () => {
     expect(boxMarksSeed(undefined)).toBeUndefined();
-    const m = boxMarksSeed(box({ whisker: 4, whisker_coeff: 1, quantile: "default", box_type: 2 }));
-    expect(Object.keys(m?.box ?? {})).toEqual(["points"]);
+    expect(Object.keys(boxMarksSeed(box())?.box ?? {})).toEqual(["points"]);
+    expect(Object.keys(boxMarksSeed(box({ box_type: 2 }))?.box ?? {})).toEqual(["points"]);
+  });
+});
+
+describe("boxRuleSeed", () => {
+  it("reads Origin's whisker setting as the stage's whisker rule", () => {
+    expect(boxRuleSeed(box({ whisker: 7 }))).toEqual({ whisker: "range" });
+    expect(boxRuleSeed(box({ whisker: 0 }))).toEqual({ whisker: "none" });
+    expect(boxRuleSeed(box({ whisker: 6, whisker_coeff: 3 }))).toEqual({ k: 3 });
+    expect(boxRuleSeed(box({ whisker: 4, whisker_coeff: 1 }))).toEqual({ whisker: "sd" });
+    expect(boxRuleSeed(box({ whisker: 5, whisker_coeff: 1.5 }))).toEqual({ whisker: "se", k: 1.5 });
+    expect(boxRuleSeed(box({ whisker: 1 }))).toEqual({ whisker: "pct", lo: 10, hi: 90 });
+    expect(boxRuleSeed(box({ whisker: 2 }))).toEqual({ whisker: "pct" });
+    expect(boxRuleSeed(box({ whisker: 3 }))).toEqual({ whisker: "pct", lo: 1, hi: 99 });
+  });
+  it("Origin's own quantile rule is the averaged-rank one; an unread one stays linear", () => {
+    expect(boxRuleSeed(box({ quantile: "default" }))).toEqual({ quantile: "avg" });
+    expect(boxRuleSeed(box({ quantile: "default", whisker: 7 }))).toEqual({ quantile: "avg", whisker: "range" });
+    expect(boxRuleSeed(box())).toBeUndefined();
+  });
+  it("rides on the page's box marks and nowhere else", () => {
+    const got = figureStatState(page("box", box({ whisker: 7, quantile: "default" })), book);
+    expect(got.statMarks).toEqual({ box: { points: "outliers", boxRule: { quantile: "avg", whisker: "range" } } });
+    expect(figureStatState(page("violin", box({ whisker: 7 })), book)).not.toHaveProperty("statMarks");
   });
 });
 
