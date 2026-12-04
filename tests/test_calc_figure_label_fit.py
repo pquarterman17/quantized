@@ -132,7 +132,10 @@ def test_rotated_label_depth_is_measured_from_text_metrics_not_counted() -> None
 
 def test_route_takes_fit_auto_and_rotates_the_figure_it_draws() -> None:
     base = {
-        "kind": "box", "data": [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]] * 3, "labels": [w.replace(" ", "") for w in LONG], "fmt": "svg",
+        "kind": "box",
+        "data": [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]] * 3,
+        "labels": [w.replace(" ", "") for w in LONG],
+        "fmt": "svg",
     }
     r = client.post("/api/export/statplot-figure", json={**base, "axis_style": {"fit": "auto"}})
     assert r.status_code == 200, r.text
@@ -144,7 +147,9 @@ def test_route_takes_fit_auto_and_rotates_the_figure_it_draws() -> None:
     assert r.status_code == 422
 
 
-WORDS = ["Hyperspectral optical sensors", "Multispectral imaging sensors", "Radar", "Thermal infrared"]
+WORDS = [
+    "Hyperspectral optical sensors", "Multispectral imaging sensors", "Radar", "Thermal infrared",
+]
 
 
 def test_wrap_to_width_breaks_at_words_and_never_cuts_one() -> None:

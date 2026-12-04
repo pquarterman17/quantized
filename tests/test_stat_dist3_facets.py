@@ -95,7 +95,8 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
         return {"data": [cell(t, s, "value", grp=g, sub=u) for g in (0, 1) for u in (0, 1)],
                 "labels": nest, "dist3": {
                     "type": "sideviolin", "style": "split", "slots": [0, 0, 1, 1],
-                    "sides": ["left", "right", "left", "right"], "slot_labels": ["grp = A", "grp = B"],
+                    "sides": ["left", "right", "left", "right"],
+                    "slot_labels": ["grp = A", "grp = B"],
                     "levels": ["sub = x", "sub = y"], "bw": "scott", "marks": "quartiles"},
                 "color_levels": [0, 1]}  # a split colours by side: its two nest levels
 
