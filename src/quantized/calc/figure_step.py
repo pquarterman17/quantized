@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.figure_connect import CONNECT_KINDS
 from quantized.heavy_import import heavy_imports
 
 MID_RUNS = "steps-mid-runs"
@@ -76,6 +77,6 @@ def drawstyle(step: Any) -> str | None:
 def fill_kwargs(spec: Any) -> dict[str, str]:
     """``fill_between`` keywords for a fill UNDER a step line, so the fill follows the steps as the
     screen's does (uPlot fills under its stepped paths, and ``STEPPED_MID_PATHS`` under the centred
-    one). A spline connect replaces the step shape, so its fill is not stepped either."""
-    step = spec.get("step") if spec and spec.get("connect") != "spline" else None
+    one). A connect (spline, monotone, ...) replaces the step shape: its fill is not stepped."""
+    step = spec.get("step") if spec and spec.get("connect") not in CONNECT_KINDS else None
     return {"step": step} if step in DRAWSTYLE else {}

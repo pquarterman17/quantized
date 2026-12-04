@@ -201,7 +201,7 @@ export function buildSeriesDefs(
       const trace = seriesTrace(style, fitCurve || previewCurve ? "Line" : s.overlay ? (args.defaultTrace ?? "Line") : dataTrace); // an explicit style opts out
       const lineW = style?.width ?? (trace === "Scatter" ? 0 : (args.baseLineWidth ?? 1.5));
       const width = screenStrokeWidth(fitCurve || previewCurve ? fitLineWidth(lineW) : lineW);
-      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? DASH[style.line] : undefined;
+      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? (DASH[style.line] ?? marks()?.dashOf(style)) : undefined;
       // Markers: glyph + size for an explicit `marker` style, or the plain 5px
       // circle of the Scatter / Line + markers default trace —
       // `markers.seriesPoints` owns that decision now, and its doc records why
@@ -247,11 +247,11 @@ export function buildSeriesDefs(
         // Stacked area: the line at the running total, the fill between the two totals.
         def.paths = rows(stackedAreaPaths(stackedBelow(seriesStyles, axes, i)));
         def.fill = translucent(stroke);
-      } else if (style?.connect === "spline" && marks() && !(style.fill && typeof style.fill === "object")) {
-        // N6 Spline connect (wins over a step shape; a fill-under follows it; a fill-BETWEEN keeps
-        // the straight line, as in the export): SPLINE_PATHS strokes the natural cubic spline, or the
-        // row-order polyline where X is not ascending (a loop) / the series is too long.
-        def.paths = marks()!.SPLINE_PATHS;
+      } else if (style?.connect && marks() && !(style.fill && typeof style.fill === "object")) {
+        // N6 connect (spline, monotone, B-spline, segments; wins over a step shape; a fill-under follows it; a
+        // fill-BETWEEN keeps the straight line, as in the export): the kind's curve (lib/connectCurve.ts), or the
+        // row-order polyline where it is refused (X not monotonic for a spline, too many rows).
+        def.paths = marks()!.connectPathsOf(style.connect);
       } else if (style?.step) {
         const builder =
           style.step === "pre" ? args.steppedPathsPre
@@ -269,6 +269,9 @@ export function buildSeriesDefs(
         // with the stroke built by lib/uplotLoopLine.ts (bounded raster cost).
         def.paths = fullLine(args.linearPaths, true);
       }
+      // Line transparency (plan item 55): the stroke only. Symbols keep the opaque stroke (uPlot would otherwise
+      // inherit the series' translucent one), the fill above was made from the opaque colour.
+      if (style?.lineAlpha != null && width > 0 && !style.bars) marks()?.fadeLine(def, style.lineAlpha, stroke);
       // Line polish (plan item 17): the gapped / doubled stroke, or a line drawn over its symbols.
       const polish = width > 0 && !fitCurve && !previewCurve ? lineStyleSpec(style) : null;
       if (polish && marks()) {

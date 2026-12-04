@@ -1,5 +1,5 @@
+import { marks, useMarksVersion } from "../../lib/marksLoader";
 import { markerDecision, seriesTrace } from "../../lib/markers";
-import { marks } from "../../lib/marksLoader";
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "../../lib/types";
 
 interface LegendSampleProps {
@@ -10,10 +10,8 @@ interface LegendSampleProps {
   filled?: boolean;
 }
 
-const DASH: Record<string, string | undefined> = {
-  dashed: "6 3",
-  dotted: "1.5 3",
-};
+// The two kinds that always existed draw here; the others come with the marks chunk (a swatch is solid until it lands).
+const DASH_SVG: Record<string, string | undefined> = { dashed: "6 3", dotted: "1.5 3" };
 
 const css = (c?: string) => c && (c.startsWith("--") ? `var(${c})` : c);
 
@@ -76,6 +74,7 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
  *  filed under byte-identical — the 32-combination differential OFF proof beside
  *  it compares this component against ITSELF and structurally cannot see it. */
 export default function LegendSample({ color, style, defaultTrace = "Line", filled }: LegendSampleProps) {
+  useMarksVersion(); // a swatch of a newer dash kind redraws when the marks chunk lands
   const bar = marks()?.barSwatch(style, color); // wave 50: a bar / an area with a look: box, border, pattern
   if (bar) return bar;
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
@@ -101,7 +100,8 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           y2="6"
           stroke={color}
           strokeWidth={Math.max(1, Math.min(4, width))}
-          strokeDasharray={style?.line ? DASH[style.line] : undefined}
+          strokeDasharray={style?.line ? (DASH_SVG[style.line] ?? marks()?.dashSvg(style.line, style.dash)) : undefined}
+          strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}
       {glyph ? <text className="qzk-lg" x="12" y="6" fill={color}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style)}

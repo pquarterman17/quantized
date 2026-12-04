@@ -25,14 +25,20 @@
  * unrecoverable from the stored data, so this file does not guess: an
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
+import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
+
+/** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
+const LINE_KIND = /^(none|solid|custom|dotted|dash(ed|dot(dot)?)|short(dash(dot)?|dot))$/;
 
 export interface ExportSeriesStyle {
   color?: string;
   width?: number;
   /** `none` is the publication-renderer representation of point-only scatter. */
-  line?: "solid" | "dashed" | "dotted" | "none";
+  line?: LineStyle | "none";
+  /** The custom dash list when `line` is `"custom"` (points; `calc.figure_dash`). */
+  dash?: number[];
   marker?: boolean;
   marker_size?: number;
   /** The wire form of `SeriesStyle.markerShape`, mapped to a matplotlib marker
@@ -72,6 +78,10 @@ export interface ExportSeriesStyle {
   symbol_gap?: number;
   line_front?: boolean;
   double_line?: number;
+  /** The compound kind of a double line: `"thick-thin"` / `"thin-thick"` (absent = two equal strokes; `calc.figure_line_style`). */
+  double_kind?: DoubleKind;
+  /** Line transparency: the stroke's opacity 0..1 (`calc.figure_line_alpha`); symbols keep theirs. */
+  line_alpha?: number;
   /** Gap audit 4 G1: the curve's rank in its graph's colour gradient, so a
    *  greyscale export keeps the order (`calc.figure_greyscale`). */
   ramp_rank?: number;
@@ -87,7 +97,7 @@ export interface ExportSeriesStyle {
   /** Gap audit 3 N6: drop lines to the X axis / Y axis (`calc.figure_marks.
    *  apply_drop_lines`) and the spline connect (`calc.figure_marks.spline_dense`). */
   drop_lines?: "x" | "y" | "both";
-  connect?: "spline";
+  connect?: ConnectKind;
   /** Item 20: rug ticks on an axis (`calc.figure_series_rug`); length and opacity optional. */
   rug?: "x" | "y" | "both";
   rug_length?: number;
@@ -208,7 +218,8 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.colorDerived = raw.colorDerived;
     }
     if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width >= 0) style.width = raw.width;
-    if (raw.line === "solid" || raw.line === "dashed" || raw.line === "dotted" || raw.line === "none") style.line = raw.line;
+    // A custom list is validated by its readers.
+    if (typeof raw.line === "string" && LINE_KIND.test(raw.line)) style.line = raw.line as ExportSeriesStyle["line"];
     if (typeof raw.marker === "boolean") style.marker = raw.marker;
     // Restored alongside `marker`: without this a saved FigureDocument's exact
     // publication styles came back shape-less and every marker reverted to a
@@ -237,7 +248,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area

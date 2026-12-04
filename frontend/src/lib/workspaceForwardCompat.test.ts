@@ -692,7 +692,7 @@ describe("forward compatibility with v0.34.0", () => {
       markerFill: "hollow", markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
-      symbolGap: 3, lineFront: true, doubleLine: 2, markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
+      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, // wave 50
@@ -771,11 +771,14 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.look",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.dash",
+      "ExportSeriesStyle.double_kind",
       "ExportSeriesStyle.edge_color",
       "ExportSeriesStyle.edge_width",
       "ExportSeriesStyle.fill_alpha",
       "ExportSeriesStyle.fill_color",
       "ExportSeriesStyle.fill_pattern",
+      "ExportSeriesStyle.line_alpha",
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",
