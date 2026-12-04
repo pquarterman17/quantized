@@ -12,7 +12,7 @@ import type uPlot from "uplot";
 
 import { cssFamily } from "./annotationFont";
 import { cleanLines, type AxisLines, type SpecialTick } from "./axisLines";
-import { gridDash, ptToPx } from "./axisStyleExtras";
+import { GRID_PT, gridDash, ptToPx } from "./axisStyleExtras";
 
 type Texts = (string | number | null)[];
 type ValuesFn = (u: uPlot, splits: number[], axisIdx: number, space: number, incr: number) => Texts;
@@ -149,8 +149,9 @@ export function drawSpecialGrid(u: uPlot, idx: number, key: string, horizontal: 
     const p = u.valToPos(s.at, key, true);
     if (!Number.isFinite(p) || (horizontal ? p < left || p > left + width : p < top || p > top + height)) continue;
     ctx.strokeStyle = s.grid.color ?? dflt;
-    ctx.lineWidth = Math.max(1, ptToPx(s.grid.width ?? 0.75) * pr);
-    ctx.setLineDash(gridDash(s.grid.dash).map((d) => d * pr));
+    const pt = s.grid.width ?? GRID_PT;
+    ctx.lineWidth = Math.max(1, ptToPx(pt) * pr);
+    ctx.setLineDash(gridDash(s.grid.dash, pt).map((d) => d * pr));
     ctx.beginPath();
     if (horizontal) {
       ctx.moveTo(p, top);

@@ -1,5 +1,5 @@
 """The dash of a grid line for matplotlib: the first kinds (solid, dash, dot) keep their old
-points, the newer ones are the shared dash list's (``calc.figure_dash``) absolute points.
+points, the newer ones are the shared dash list's (``calc.figure_dash``) at the line's own width.
 
 Split out of ``calc.axis_style`` so ``calc.axis_labels`` (a special tick's own grid line) draws
 the same dashes as the axis grid.
@@ -26,7 +26,7 @@ def grid_linestyle(kind: Any, linewidth: float) -> Any:
     name = str(kind)
     if name in DASHES:
         return DASHES[name]
-    pattern = dash_pattern(name)
+    pattern = dash_pattern(name, None, linewidth)
     if pattern is None:
         return "-"
     return (0.0, tuple(d / max(linewidth, 1e-6) for d in pattern))

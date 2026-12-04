@@ -1,0 +1,29 @@
+{
+  "*": [
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'dashed' -> 'dashdot'",
+      "reason": "Dash code 3 is Origin's own dash-dot kind, no longer folded into dashed (F-710). SPEC wave 52 `set %C -d 3` (specimens_w52.md section 5): a dash, a gap, a dot and a gap, and the tree style reads 3; the figure used to draw a plain dashed line. 49 curves, all of dash byte 3."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'dashed' -> 'dashdotdot'",
+      "reason": "Dash code 4 is Origin's dash-dot-dot kind (F-710): SPEC wave 52 `set %C -d 4`, a dash followed by two dots; it used to be folded into dashed. 7 curves, all of dash byte 4."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'dashed' -> 'shortdash'",
+      "reason": "Dash code 5 is Origin's short dash (F-710): SPEC wave 52 `set %C -d 5`, dashes about half as long as dash 1 (3.0 on, 1.7 off at 1 pt); it used to be folded into dashed. 87 curves, all of dash byte 5."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'dashed' -> 'shortdashdot'",
+      "reason": "Dash code 7 is Origin's short dash-dot (F-710): SPEC wave 52 `set %C -d 7`, a short dash and a dot; it used to be folded into dashed. 33 curves, all of dash byte 7."
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'dotted' -> 'shortdot'",
+      "reason": "Dash code 6 is Origin's short dot (F-710): SPEC wave 52 `set %C -d 6`, dots 1.6 pt long with 0.7 pt gaps at a 1 pt line (tighter than dot 2); it used to be folded into dotted. 21 curves, all of dash byte 6."
+    }
+  ]
+}

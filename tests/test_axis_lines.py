@@ -166,9 +166,9 @@ def test_the_export_draws_the_canvas_axes(monkeypatch: pytest.MonkeyPatch) -> No
     assert mgrid and minor
     assert mgrid[0].get_linewidth() == pytest.approx(g["grid"]["minorWidth"])
     assert to_hex(mgrid[0].get_color()) == g["grid"]["minorColor"]
-    # dash-dot: absolute points, as the shared dash list (``calc.figure_dash``)
+    # dash-dot at the line's own width, as the shared dash list (``calc.figure_dash``)
     on_off = mgrid[0]._dash_pattern[1]
-    assert tuple(on_off) == pytest.approx((8, 4, 2, 4))
+    assert tuple(on_off) == pytest.approx((6.6, 2, 2, 2.1))  # 0.5 pt: the floor, the 1 pt set
 
 
 def _axes_for(idx: int, fmt: dict[str, Any]) -> Any:
