@@ -80,6 +80,8 @@ PROB_TICKS_PCT: tuple[float, ...] = (
     99.9,
     99.99,
 )
+#: Origin's Logit majors, in percent (the picture of its Logit axis).
+LOGIT_TICKS_PCT: tuple[float, ...] = (0.01, 0.1, 1, 5, 10, 25, 50, 75, 90, 95, 99, 99.9, 99.99)
 _EPS = 1e-9
 _PROB_UNITS = ("fraction", "percent", "probit", "logit")
 _NORMAL = NormalDist()
@@ -208,13 +210,28 @@ PROB_MIN_GAP_PX = 20.0
 """The least gap (px at 96 to the inch) between two probability labels."""
 
 
+#: The order a probability major earns its place, by its distance from the nearer end in
+#: percent (1 and 99 are one rank): 50, 1 / 99, 10 / 90, 5 / 95, 25 / 75, 20 / 80, 30 / 70,
+#: 40 / 60, then the far tails, the nearer to the middle first.
+_PROB_PRIORITY = (50.0, 1.0, 10.0, 5.0, 25.0, 20.0, 30.0, 40.0)
+
+
+def _prob_share(t: float, unit: str) -> float:
+    f = t / _scale(unit)
+    return float(f"{min(f, 1 - f) * 100:.9g}")
+
+
+def _prob_rank(s: float) -> float:
+    return _PROB_PRIORITY.index(s) if s in _PROB_PRIORITY else len(_PROB_PRIORITY) + 1000 - s
+
+
 def thin_prob_ticks(
     ticks: list[float], vmin: float, vmax: float, unit: str, room: float | None
 ) -> list[float]:
     """``ticks`` thinned so no two sit closer than ``PROB_MIN_GAP_PX`` on an
     axis ``room`` px long over ``[vmin, vmax]`` (the screen's
-    ``thinProbTicks``): the outermost keep their place first, the crowded
-    middle (0.4 / 0.5 / 0.6) gives way."""
+    ``thinProbTicks``): chosen by importance and in pairs (``_PROB_PRIORITY``): 50 first,
+    1 and 99 both or neither, a group that does not fit whole gives way."""
     if room is None or len(ticks) < 3 or not room > 0:
         return ticks
     span = abs(prob_forward(vmax, unit) - prob_forward(vmin, unit))
@@ -222,11 +239,21 @@ def thin_prob_ticks(
         return ticks
     ppz = room / span
     zs = [prob_forward(t, unit) for t in ticks]
-    order = sorted(range(len(ticks)), key=lambda i: (-round(abs(zs[i]) * 1e9), i))
+    groups: dict[float, list[int]] = {}
+    for i, t in enumerate(ticks):
+        groups.setdefault(_prob_share(t, unit), []).append(i)
+
+    def fits(i: int, among: list[int]) -> bool:
+        return all(abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9 for j in among)
+
     kept: list[int] = []
-    for i in order:
-        if all(abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9 for j in kept):
-            kept.append(i)
+    for s in sorted(groups, key=_prob_rank):
+        add: list[int] = []
+        for i in groups[s]:
+            if fits(i, kept) and fits(i, add):
+                add.append(i)
+        if len(add) == len(groups[s]):
+            kept.extend(add)
     return [ticks[i] for i in sorted(kept)]
 
 
@@ -247,7 +274,8 @@ def _prob_ticks_all(vmin: float, vmax: float, unit: str) -> list[float]:
     def inside(v: float) -> bool:
         return lo - _EPS * k <= v <= hi + _EPS * k and in_prob_domain(v, unit)
 
-    std = [v for v in (_p12(t / 100 * k) for t in PROB_TICKS_PCT) if inside(v)]
+    majors = LOGIT_TICKS_PCT if unit == "logit" else PROB_TICKS_PCT
+    std = [v for v in (_p12(t / 100 * k) for t in majors) if inside(v)]
     std = sorted([*_decades(lo - _EPS * k, hi + _EPS * k, unit), *std])
     if len(std) >= 2 or not hi > lo:
         return std

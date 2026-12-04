@@ -611,3 +611,18 @@ def test_crossing_on_y2_keeps_its_labels_on_the_right() -> None:
     fig.canvas.draw()
     assert artist.drawn["fraction"] == pytest.approx(0.5, abs=0.05)
     plt.close(fig)
+
+
+@pytest.mark.parametrize("unit", ["fraction", "percent", "logit"])
+@pytest.mark.parametrize("room", [120.0, 160.0, 250.0, 400.0])
+def test_thinned_probability_labels_keep_the_middle_and_read_symmetrically(
+    unit: str, room: float
+) -> None:
+    k = 1.0 if unit == "fraction" else 100.0
+    ticks = prob_ticks(0.0001 * k, 0.9999 * k, unit, room)
+    assert 0.5 * k in ticks  # 50 is never the one that gives way
+    shares = sorted(min(t / k, 1 - t / k) for t in ticks)
+    both = [t for t in ticks if t != 0.5 * k]
+    # every label has its mirror unless the mirror is not a major of the scale
+    assert len(both) % 2 == 0, ticks
+    assert shares == sorted(shares)

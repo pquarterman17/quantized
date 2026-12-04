@@ -79,6 +79,16 @@ describe("axis_scales.json: the shared math", () => {
     expect(probTicks(c.view[0], c.view[1], c.unit, c.room).length).toBeLessThanOrEqual(probTicks(c.view[0], c.view[1], c.unit).length);
   });
 
+  it.each(["fraction", "percent", "logit"] as const)("%s: a thinned axis keeps 50 and reads symmetrically at every length", (unit) => {
+    const k = unit === "fraction" ? 1 : 100;
+    for (const room of [120, 160, 250, 400]) {
+      const ticks = probTicks(0.0001 * k, 0.9999 * k, unit, room);
+      expect(ticks).toContain(0.5 * k);
+      const mirrored = ticks.filter((t) => t !== 0.5 * k).map((t) => Number((k - t).toPrecision(9)));
+      expect(mirrored.sort((a, b) => a - b)).toEqual(ticks.filter((t) => t !== 0.5 * k).sort((a, b) => a - b));
+    }
+  });
+
   it.each(fx.log2)("log2 over $view", (c) => {
     const ticks = log2Ticks(c.view[0], c.view[1]);
     close(ticks, c.ticks);
