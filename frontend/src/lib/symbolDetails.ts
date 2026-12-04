@@ -19,6 +19,7 @@ import { MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
 import { validEdgeWidth } from "./symbolLook";
+import { paintSpec } from "./symbolPainter";
 import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
 import { translucent } from "./uplotFill";
@@ -77,8 +78,18 @@ export function symbolPoints(
 ): uPlot.Series.Points {
   if (!style || !points.show) return points;
   if ((validText(style.markerText) || (style as { markerTexts?: unknown }).markerTexts) && !style.bars) return { ...points, show: false }; // the text replaces the glyph (item 24)
-  const out = kindPoints(points, style, stroke);
   const alpha = validAlpha(style.markerAlpha) ? style.markerAlpha : undefined; // as the export (review L5)
+  // An inside (a dot, a plus, an X, a line, half in the other colour) or a jitter: the painter stamps the symbols (`symbolPainter.ts`).
+  const shown = style.marker === true;
+  const kind = shown && validKind(style.markerKind) ? style.markerKind : undefined;
+  const shape = kind ?? (shown ? (style.markerShape ?? "circle") : "circle");
+  const size = shown ? Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) : plotStyle.markerSize;
+  const paint = paintSpec(style, shape, size, validEdgeWidth(style.markerEdgeWidth) ? style.markerEdgeWidth : 1, {
+    edge: style.markerEdge ? color(style.markerEdge) : stroke,
+    fill: style.markerFill === "hollow" ? null : style.markerFillColor ? color(style.markerFillColor) : stroke,
+  });
+  if (paint) return { show: false, qzPaint: paint } as uPlot.Series.Points; // native points off, as for a text symbol
+  const out = kindPoints(points, style, stroke);
   if (style.markerEdge || style.markerFillColor || alpha != null) {
     out.stroke = style.markerEdge ? color(style.markerEdge) : stroke;
     // A closed glyph already has a fill; the circle (no `paths`) gets one.

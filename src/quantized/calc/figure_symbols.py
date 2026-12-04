@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.figure_symbol_kinds import apply_symbol_kind
+from quantized.calc.figure_symbol_look import apply_symbol_look
 from quantized.calc.figure_text_symbols import apply_text_symbols
 from quantized.heavy_import import heavy_imports
 
@@ -114,3 +115,4 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
             line.set_markerfacecolor(rgba(face, 1.0 if alpha is None else alpha))
     if every is not None:
         line.set_markevery(_skip_indices(line, every))
+    apply_symbol_look(line, spec)  # item 55: an inside and a jitter; last, it reads the colours

@@ -28,8 +28,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
   const cy = 6;
   const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
   // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
-  const kind = style?.markerKind && marks()?.kindSwatch(style.markerKind, cx, cy, radius, face, common);
-  if (kind) return kind;
+  const look = (style?.markerKind || style?.markerInterior) && marks()?.lookSwatch(style, shape, cx, cy, radius, face, common);
+  if (look) return look;
   switch (shape) {
     case "square":
       return <rect x={cx - radius} y={cy - radius} width={radius * 2} height={radius * 2} fill={face} {...common} />;

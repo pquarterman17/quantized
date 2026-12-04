@@ -5,10 +5,17 @@
 // bundle reads these keys: a saved publication style passes them through as stored (`publicationStyles`), and the
 // backend (`calc/figure_symbol_kinds.py`, `figure_symbols.py`, `figure_text_symbols.py`) and every reader here validate.
 
-import type { MarkerKind } from "./seriesStyleTypes";
+import type { MarkerInterior, MarkerKind } from "./seriesStyleTypes";
 
 /** One of Origin's other shapes (`lib/symbolGeometry.ts` holds their outlines); anything else reads as absent. */
 export const validKind = (v: unknown): v is MarkerKind => typeof v === "string" && /^(hbar|vbar|(left|right)triangle|hexagon|pentagon|fivestar)$/.test(v);
+
+/** What a closed symbol shows inside (`MarkerInterior`). */
+export const validInterior = (v: unknown): v is MarkerInterior =>
+  typeof v === "string" && /^(dot|plus|cross|hline|vline|half(left|right|top|bottom))$/.test(v);
+
+/** A jitter: a fraction 0..0.25 of the plot's width or height (0 = none). */
+export const validJitter = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 0.25;
 
 /** A symbol edge width: a number 0..20 points (0 draws no edge); anything else reads as unset. */
 export const validEdgeWidth = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 20;
@@ -23,6 +30,7 @@ const LOOK: readonly (readonly [string, string, (v: unknown) => boolean])[] = [
   ["markerKind", "marker_kind", validKind], ["markerEdgeWidth", "marker_edge_width", validEdgeWidth],
   ["markerTextColor", "marker_text_color", validTextColor], ["markerTextBold", "marker_text_bold", (v) => v === true],
   ["markerTextFont", "marker_text_font", validTextFont],
+  ["markerInterior", "marker_interior", validInterior], ["jitterX", "jitter_x", validJitter], ["jitterY", "jitter_y", validJitter],
 ];
 type Bag = Record<string, unknown>;
 /** The valid looks of `from` copied to `to`: `dir` "out" = style to wire, "in" = wire to style, "keep" = wire to wire. */
