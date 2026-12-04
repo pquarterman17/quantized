@@ -841,6 +841,7 @@ body {
 .qzk-mirror-badge { margin-left: 4px; color: var(--accent); font-size: var(--type-nano); line-height: 1; cursor: default; white-space: nowrap; }
 .qzk-mirror-badge[data-state="missing"], .qzk-mirror-badge[data-state="removed"], .qzk-mirror-badge[data-state="broken"] { color: var(--danger); }
 .qzk-mirror-badge[data-state="loading"] { color: var(--text-dim); }
+.qzk-daynum-mark { margin-left: 4px; color: var(--text-dim); font-size: var(--type-nano); line-height: 1; cursor: default; white-space: nowrap; }
 .qzk-formula-err { margin-left: 4px; color: var(--danger); font-size: var(--type-nano); line-height: 1; cursor: default; }
 
 /* ── stage ── */

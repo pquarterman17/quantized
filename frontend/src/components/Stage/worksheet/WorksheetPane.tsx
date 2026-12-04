@@ -52,6 +52,7 @@ import { useSelectionStatsPublisher } from "./useSelectionStatsPublisher";
 import { useWorksheetView } from "./useWorksheetView";
 import DerivedWorksheetBanner from "./DerivedWorksheetBanner";
 import WorksheetFilterBar from "./WorksheetFilterBar";
+import { filterTimeHint } from "./worksheetRows";
 import { useBookLoad } from "./useBookLoad";
 import WorksheetMenus, { type WorksheetMenu } from "./WorksheetMenus";
 import WorksheetToolbar from "./WorksheetToolbar";
@@ -269,6 +270,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         maskedCount={view.masked.size}
         canExtract={view.canExtract}
         onExtract={view.extractSubset}
+        time={filterTimeHint(ds, view)}
       />
       {find && (
         <FindReplaceBar
