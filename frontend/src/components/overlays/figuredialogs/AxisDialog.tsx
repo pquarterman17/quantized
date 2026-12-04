@@ -21,6 +21,7 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { TickMode } from "../../../lib/types";
 import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../../../lib/axisDialogParity";
 import ApplyButtons from "./ApplyButtons";
+import AxisLinesTab from "./AxisLinesTab";
 import AxisTitleField from "./AxisTitleField";
 import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
@@ -55,6 +56,11 @@ const DASHES: { value: AxisDraft["gridDash"]; label: string }[] = [
   { value: "solid", label: "Solid" },
   { value: "dash", label: "Dash" },
   { value: "dot", label: "Dot" },
+  { value: "dashdot", label: "Dash dot" },
+  { value: "dashdotdot", label: "Dash dot dot" },
+  { value: "shortdash", label: "Short dash" },
+  { value: "shortdot", label: "Short dot" },
+  { value: "shortdashdot", label: "Short dash dot" },
 ];
 const TOP_KINDS: { value: AxisDraft["topKind"]; label: string }[] = [
   { value: "none", label: "None" },
@@ -69,6 +75,7 @@ const TICKS: { value: AxisDraft["ticks"]; label: string }[] = [
   { value: "out", label: "Out" },
   { value: "in", label: "In" },
   { value: "both", label: "In & out" },
+  { value: "none", label: "None" },
 ];
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -82,6 +89,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: () => void }) {
   const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0);
+  const frame = useApp((s) => s.showAxisBox);
+  const blocked = useApp((s) => (s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
+  const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
+  const [section, setSection] = useState<"scale" | "lines">("scale");
   const [current, setCurrent] = useState<AxisId>(axis);
   // One draft per axis tab, made the first time the tab is shown.
   const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: currentAxisDraft(axis) }));
@@ -92,7 +103,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash">, label: string, placeholder = "auto") => (
     <Row label={label}>
       <input
         className="qz-input qz-num"
@@ -159,6 +170,14 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         Every field here, the scale Type included, takes effect when you press Apply or OK. Cancel or Esc closes the dialog and keeps what you already applied.
       </div>
+      <div role="tablist" aria-label="Axis section" style={{ display: "flex", gap: 4 }}>
+        {([["scale", "Scale & labels"], ["lines", "Line & ticks"]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? "qz-btn qz-primary" : "qz-btn"} onClick={() => setSection(id)}>{label}</button>
+        ))}
+      </div>
+      {section === "lines" ? (
+        <AxisLinesTab axis={current} draft={draft} set={set} rightTaken={rightTaken} frame={frame} blocked={blocked} />
+      ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
       <Row label="Type">
@@ -247,6 +266,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           {draft.topKind !== "none" && text("topTitle", "Title", draft.topKind === "dspacing" ? "d (Å)" : "none")}
         </>
       )}
+      </>)}
       {errors.length > 0 && (
         <div role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>
           {errors.join(" ")}

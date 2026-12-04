@@ -21,6 +21,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 
+import { withoutLines } from "../../lib/axisFormat";
 import { limOr } from "../../lib/axisLimFields";
 import { drawableLim, resolveCanvasLims } from "../../lib/canvasLims";
 
@@ -358,7 +359,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         syncKey, yAuto: !drawableLim(yLim, yScale)?.some((v) => v !== null),
         box, onBox: onPanelBox,
         cell: {
-          yScale, xScale, yLim: breakYLim, xFmt, yFmt, showGrid,
+          yScale, xScale, yLim: breakYLim, xFmt: withoutLines(xFmt), yFmt: withoutLines(yFmt), showGrid,
           axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace,
           tool, onReadout: setReadout, bg,
         },
@@ -392,7 +393,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         onSetScale: xZoomSyncHook(() => plotsRef.current),
         box, onBox: onPanelBox,
         cell: {
-          yScale, xScale, xLim: facetXLim, xReversed, xFmt, yFmt, showGrid,
+          yScale, xScale, xLim: facetXLim, xReversed, xFmt: withoutLines(xFmt), yFmt: withoutLines(yFmt), showGrid,
           axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, titleFont,
           tool, onReadout: setReadout, bg,
         },

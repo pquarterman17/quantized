@@ -205,6 +205,11 @@ export default function PropertyPanels({
         <Checkbox checked={overrides.ticks?.minor ?? false} onChange={(minor) => patch({ ticks: { ...overrides.ticks, minor: minor || undefined } })}>minor ticks</Checkbox>
         <Checkbox checked={overrides.spines?.top ?? true} onChange={(top) => patch({ spines: { ...overrides.spines, top } })}>top spine</Checkbox>
         <Checkbox checked={overrides.spines?.right ?? true} onChange={(right) => patch({ spines: { ...overrides.spines, right } })}>right spine</Checkbox>
+        {(tickFormats?.xFmt.lines || tickFormats?.yFmt.lines) && (
+          <div className="qzk-helptext" style={{ width: "100%" }}>
+            An axis with its own line, tick or opposite-side look (axis popup, Line &amp; ticks) keeps it over the tick direction, tick length and spines above.
+          </div>
+        )}
         <Checkbox checked={overrides.grid ?? false} onChange={(grid) => patch({ grid: grid || undefined })}>grid</Checkbox>
         <div
           ref={breaksRef}
