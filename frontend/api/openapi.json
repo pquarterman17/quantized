@@ -22317,6 +22317,17 @@
             ],
             "description": "Draw a radar chart (spoke per row, polygon per column), not polar lines."
           },
+          "smith": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmithSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a Smith chart (reflection coefficient of two columns), not polar lines."
+          },
           "theta_direction": {
             "default": "ccw",
             "description": "Direction the angle increases.",
@@ -27605,6 +27616,230 @@
           "density"
         ],
         "title": "SldRequest",
+        "type": "object"
+      },
+      "SmithArc": {
+        "properties": {
+          "a0": {
+            "description": "Start angle, degrees, counter-clockwise.",
+            "title": "A0",
+            "type": "number"
+          },
+          "a1": {
+            "description": "End angle, degrees, counter-clockwise (after a0).",
+            "title": "A1",
+            "type": "number"
+          },
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r",
+          "a0",
+          "a1"
+        ],
+        "title": "SmithArc",
+        "type": "object"
+      },
+      "SmithCircle": {
+        "properties": {
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r"
+        ],
+        "title": "SmithCircle",
+        "type": "object"
+      },
+      "SmithLabel": {
+        "properties": {
+          "dx": {
+            "default": 0.0,
+            "title": "Dx",
+            "type": "number"
+          },
+          "dy": {
+            "default": 0.0,
+            "title": "Dy",
+            "type": "number"
+          },
+          "ha": {
+            "default": "center",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Ha",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "va": {
+            "default": "center",
+            "enum": [
+              "top",
+              "center",
+              "bottom"
+            ],
+            "title": "Va",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithLabel",
+        "type": "object"
+      },
+      "SmithPointLabel": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithPointLabel",
+        "type": "object"
+      },
+      "SmithSpec": {
+        "description": "The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).",
+        "properties": {
+          "arcs": {
+            "items": {
+              "$ref": "#/components/schemas/SmithArc"
+            },
+            "title": "Arcs",
+            "type": "array"
+          },
+          "caption": {
+            "default": "",
+            "description": "What the two columns were read as.",
+            "title": "Caption",
+            "type": "string"
+          },
+          "circles": {
+            "items": {
+              "$ref": "#/components/schemas/SmithCircle"
+            },
+            "title": "Circles",
+            "type": "array"
+          },
+          "gamma": {
+            "description": "Gamma of each row; None where nothing is drawn.",
+            "items": {
+              "anyOf": [
+                {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Gamma",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithLabel"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "description": "The legend text of the trace.",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the chart.",
+            "title": "Note"
+          },
+          "point_labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithPointLabel"
+            },
+            "title": "Point Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gamma"
+        ],
+        "title": "SmithSpec",
         "type": "object"
       },
       "SourceStat": {
