@@ -55,12 +55,12 @@ import { create } from "zustand";
 import {
   categoricalLevels,
   columnOf,
-  groupLevelLabel,
   isCategoricalChannel,
   levelOrderFor,
   levelsOf,
   orderLevels,
 } from "../lib/categorical";
+import { levelLabelIn } from "../lib/columnTimeLabel";
 import { resolveRecodeChannel } from "../lib/recode";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import type { DataStruct } from "../lib/types";
@@ -216,7 +216,7 @@ export const useLevelOrder = create<LevelOrderState>((set, get) => ({
       const ds = datasetId != null ? useApp.getState().datasets.find((d) => d.id === datasetId) : undefined;
       const live = ds ? resolvedChannelOf(ds.data, channel, openLabel) : null;
       if (!ds || live == null) return {};
-      const labelOf = (code: number) => groupLevelLabel(ds.data, live, code);
+      const labelOf = (code: number) => levelLabelIn(ds.data, live, code, ds.columnProps);
       // Array.prototype.sort has been a STABLE sort since ES2019 in every
       // engine this app targets — equal labels keep their incoming (prior
       // draft) relative order, never an arbitrary comparator-dependent one.

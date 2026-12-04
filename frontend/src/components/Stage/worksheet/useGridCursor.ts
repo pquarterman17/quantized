@@ -44,6 +44,7 @@ import { growAndSetCell, liveShape, pasteGrowing } from "../../../store/workshee
 import { editNoteAt } from "./cellNoteMenu";
 import type { GridCursorProps, GridReveal } from "./GridViewport";
 import { useCellEdit } from "./useCellEdit";
+import { useColumnKinds } from "./useColumnKinds";
 import { useWorksheetBlockOps, type BlockOpsApi } from "./useWorksheetBlockOps";
 import type { WorksheetView } from "./useWorksheetView";
 import { isDeleteKey } from "../../../lib/deleteKey";
@@ -143,11 +144,11 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
 
   const onEditCell = (row: number, col: number, value: number) =>
     row >= data.time.length ? growAndSetCell(ds.id, row, col, value) : view.onEditCell(row, col, value);
-  const xIsDate = data.metadata?.time_is_datetime === true; // a date X edits as dates (worksheet audit #7)
+  const kindOf = useColumnKinds(data, ds.columnProps); // a date, time, month or weekday column edits as such
   const cellEdit = useCellEdit(
     onEditCell,
-    (text) => setStatus(`"${text}" is not ${xIsDate ? "a number or date" : "a number"} — the cell was not changed`),
-    xIsDate,
+    (text, reason) => setStatus(`"${text}" ${reason ? `was refused: ${reason}` : "is not a number"} — the cell was not changed`),
+    kindOf,
   );
   /** The original row at display `pos`; the entry row's is `order.length`. */
   const rowAt = (pos: number): number => order[pos] ?? order.length + (pos - order.length);

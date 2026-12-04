@@ -1,4 +1,4 @@
-// Number format... from the column header menu through the real dialog (W12): pick a kind, watch the live sample,
+// Format... from the column header menu through the real dialog (W12): pick a kind, watch the live sample,
 // Apply, and the grid cells and the copied text follow; Undo takes it back; a bad pattern is refused with a reason.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -26,11 +26,11 @@ beforeEach(() => {
 
 async function openDialog(col: number) {
   fireEvent.contextMenu(header(col));
-  clickMenuItem(/^Number format/);
+  clickMenuItem(/^Format/);
   return screen.findByRole("dialog");
 }
 
-describe("Number format dialog", () => {
+describe("Format dialog", () => {
   it("thousands separators on a decimal format: live sample, then the grid and Copy follow, Undo restores", async () => {
     render(<><WorksheetPane datasetId="w" /><ParamDialog /></>);
     const dlg = await openDialog(0);

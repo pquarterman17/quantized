@@ -5,6 +5,7 @@
 // `addDataset`. `useWorksheetView` keeps the gesture; this keeps the contract.
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { timeFormatsOf } from "../../../lib/columnTimeCarry";
 import { planSourceLink, stampSourceLink } from "../../../lib/sourceRowLink";
 import type { Dataset } from "../../../lib/types";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
@@ -30,7 +31,7 @@ export function commitExtract(
     settings: { rows: plan.data.time.length, of: source.data.time.length },
     xKey: null, // the rows are cut along the worksheet's own X
     name, data, ...(options.quiet ? { quiet: true } : {}),
-    ...(options.patch ? { patch: options.patch } : {}),
+    patch: { ...timeFormatsOf(source), ...options.patch }, // the rows keep the column layout: a date column stays a date column
   });
   if (outcome.kind === "refused") return { status: outcome.reason, tone: "danger" };
   if (outcome.kind === "existing") {

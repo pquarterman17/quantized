@@ -11,6 +11,8 @@
 // COLUMN INDEXING follows the existing `setCellValue` contract: -1 is the x/time
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
+import type { ColumnTime } from "./columnTime";
+import { parseTimeCell } from "./columnTimeParse";
 import { toNumber } from "./fortranNumber";
 
 /** One cell to write. `value` is NaN for a blank source cell — the same
@@ -30,6 +32,8 @@ export interface PasteBounds {
   /** A categorical column's level table (null for a numeric column). Pasted
    *  labels map to level codes through it. */
   levelsAt?: (col: number) => readonly string[] | null | undefined;
+  /** A date, time, month or weekday column's kind and pattern (lib/columnKind.ts); its cells are read as such. */
+  timeAt?: (col: number) => ColumnTime | null | undefined;
 }
 
 export interface PasteResult {
@@ -44,6 +48,8 @@ export interface PasteResult {
   /** Labels to append to a categorical column's level table, by column. The
    *  codes in `edits` already point at them (levels.length + i). */
   newLevels: Record<number, string[]>;
+  /** The first text a date, time, month or weekday column refused, with the reason (for the status line). */
+  firstRefusal?: string;
 }
 
 /** Parse clipboard text into a rectangular grid of raw strings.
@@ -109,6 +115,7 @@ export function pasteEdits(
   let readOnlyCells = 0;
   let skippedCells = 0;
   const newLevels: Record<number, string[]> = {};
+  let firstRefusal: string | undefined;
 
   for (let r = 0; r < grid.length; r++) {
     const row = r < targetRows.length ? targetRows[r] : -1;
@@ -128,12 +135,15 @@ export function pasteEdits(
         continue;
       }
       const levels = col >= 0 ? bounds.levelsAt?.(col) : null;
-      const value = levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
+      const time = bounds.timeAt?.(col);
+      const read = time && !levels ? parseTimeCell(cells[c], time) : null;
+      if (read && "error" in read) firstRefusal ??= `"${cells[c].trim()}": ${read.error}`;
+      const value = read ? ("value" in read ? read.value : null) : levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
       if (value === null) skippedCells++;
       else edits.push({ row, col, value });
     }
   }
-  return { edits, clippedCells, readOnlyCells, skippedCells, newLevels };
+  return { edits, clippedCells, readOnlyCells, skippedCells, newLevels, ...(firstRefusal ? { firstRefusal } : {}) };
 }
 
 /** A pasted cell in a categorical column, resolved the way

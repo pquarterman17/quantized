@@ -25,11 +25,16 @@ pixels that moved against the control and then LOOKED at. The judge is the pictu
 
 ## What the run did not settle
 
-- **The pie's start angle and direction (F-730, F-732).** The run built the 3D `Pie` template; its `Geometry/Angle` is a tilt. Its
-  tree also holds `Geometry/Azimuth` (270) and `Geometry/CCW` (0), which the word search did not list. Nothing turned a pie in
-  Origin's pictures, so the unit and direction of the angle byte stay unproven and the importer keeps reading 90 only. A second
-  look needs Origin once more: `polar_pie_specimens.py --pie2d-only` sets both nodes on the `Pie2D` template (angles 45, 200 and 300,
-  both directions) and saves Origin's own picture of each.
+- Nothing about the pie: it is settled by the second run, below.
+
+## The pie's start angle and direction (second run, `--pie2d-only`)
+
+The first run built the 3D `Pie` template (its `Geometry/Angle` is a tilt, F-732). The second run built the 2D `Pie2D`
+template the corpus pies use and set `Geometry/Azimuth` to 45, 200 and 300 with `Geometry/CCW` 0 and 1, saving each with Origin's
+own picture. The pictures: the first wedge starts at the azimuth counted CLOCKWISE from 3 o'clock (270 = 12 o'clock, the default) and
+runs clockwise, or counter-clockwise when CCW is 1. The records: the azimuth is the u16 at bytes 154-155, the direction bit `0x20`
+of byte 146, and byte 150 (90) did not move (F-730). All 34 corpus records hold 270 and a clear bit, and every corpus pie page's
+saved preview starts at 12 o'clock and runs clockwise, so the importer reads both and no corpus figure changes.
 
 ## What the importer reads of a polar page
 

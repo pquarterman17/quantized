@@ -799,6 +799,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "InsetView.stat",
       "MapViewState.look",
       "PlotView.axesParked",
+      "PlotView.legendLook",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",
@@ -824,6 +825,22 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
     expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
     expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+  });
+
+  it("the date, time, month and weekday format kinds are NESTED safe-drops: written, read back, and no new rung", () => {
+    const ws = load();
+    const format = { kind: "date", digits: 0, pattern: "DD.MM.YYYY" };
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { format }, 1: { format: { kind: "weekday", digits: 0, pattern: "Mar" } } } } as never;
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: Record<string, { format?: unknown }> }[] };
+    expect(saved.datasets[0].columnProps?.["0"]?.format).toEqual(format);
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated; the kinds add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps?.[0]?.format).toEqual(format);
+    // an unknown kind or pattern in a file shows the number: it is dropped when read, its neighbours stay
+    saved.datasets[0].columnProps = { 0: { format: { kind: "fortnight", digits: 0, pattern: "x" }, comment: "kept" } as never, 1: { format: { kind: "date", digits: 0, pattern: "free" } } };
+    const reread = parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps;
+    expect(reread).toEqual({ 0: { comment: "kept" } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
