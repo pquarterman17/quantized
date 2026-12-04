@@ -21,6 +21,7 @@
 // SEQUENTIALLY (sup then sub, advancing right), not stacked in one column as
 // TeX does.
 
+import { cssFamily } from "./annotationFont";
 import type { RichNode } from "./richtext";
 
 /** Base font for a rich-text run (CSS pixel size; family list as in CSS). */
@@ -130,6 +131,7 @@ function layoutNode(
 ): RichBox {
   switch (n.kind) {
     case "text": {
+      if (n.st) return layoutRun(ctx, n, font, px, x, y, draw);
       ctx.font = fontString(px, n.italic || !!font.italic, n.bold ? "bold" : font.weight, font.family);
       if (draw) ctx.fillText(n.text, x, y);
       return { width: ctx.measureText(n.text).width, ascent: ASCENT_EM * px, descent: DESCENT_EM * px };
@@ -152,6 +154,35 @@ function layoutNode(
     case "bigop":
       return layoutBigop(ctx, n, font, px, x, y, draw);
   }
+}
+
+/** A text run with a look of its own (`lib/richSpans.ts`): its size (points, kept in step with the script level), family, colour
+ *  and underline. The colour and the rule are put back after the run, so the neighbours keep the title's ink. */
+function layoutRun(ctx: RichTextCtx, n: Extract<RichNode, { kind: "text" }>, font: RichFont, px: number, x: number, y: number, draw: boolean): RichBox {
+  const st = n.st!;
+  const rpx = st.pt ? ((st.pt * 4) / 3) * (px / font.px) : px;
+  const family = st.family ? `${cssFamily(st.family)}, ${font.family}` : font.family;
+  ctx.font = fontString(rpx, n.italic || !!font.italic, n.bold ? "bold" : st.family ? undefined : font.weight, family);
+  const width = ctx.measureText(n.text).width;
+  if (draw) {
+    const ink = ctx.fillStyle;
+    const rule = ctx.strokeStyle;
+    const lw = ctx.lineWidth;
+    if (st.color) ctx.fillStyle = st.color;
+    ctx.fillText(n.text, x, y);
+    if (st.u) {
+      ctx.strokeStyle = st.color ?? ink;
+      ctx.lineWidth = Math.max(1, rpx * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(x, y + rpx * 0.12);
+      ctx.lineTo(x + width, y + rpx * 0.12);
+      ctx.stroke();
+    }
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = rule;
+    ctx.lineWidth = lw;
+  }
+  return { width, ascent: ASCENT_EM * rpx, descent: DESCENT_EM * rpx };
 }
 
 function layoutBigop(

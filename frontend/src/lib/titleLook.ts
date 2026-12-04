@@ -13,8 +13,8 @@ import { BLANK_TITLE, isBlankTitle } from "./sharedAxisTitle";
 import type { AxisKey, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Family, colour, angle (degrees counter-clockwise; absent = the axis' own), "Show title" off, the plot title's alignment and dragged
- *  offset (CSS px). Short keys, as a note's look: validated where read, so the eager sanitizer only passes the object on. */
-export interface TitleLook { family?: string; color?: string; rot?: number; hide?: true; al?: "l" | "r"; dx?: number; dy?: number }
+ *  offset (CSS px), `rich`: the text with its span tags (lib/richSpans.ts). Short keys, as a note's look: validated where read, so the eager sanitizer only passes the object on. */
+export interface TitleLook { family?: string; color?: string; rot?: number; hide?: true; al?: "l" | "r"; dx?: number; dy?: number; rich?: string }
 
 export const TITLE_FAMILY = /^[\w .,()+-]{1,64}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -33,6 +33,7 @@ export function readTitleLook(raw: unknown): TitleLook {
     ...(num(o.rot, 360) ? { rot: o.rot } : {}),
     ...(o.hide === true ? { hide: true as const } : {}),
     ...(o.al === "l" || o.al === "r" ? { al: o.al } : {}),
+    ...(typeof o.rich === "string" && o.rich.length > 0 && o.rich.length <= 600 ? { rich: o.rich } : {}),
     ...(num(o.dx, OFFSET_MAX) && o.dx !== 0 ? { dx: o.dx } : {}),
     ...(num(o.dy, OFFSET_MAX) && o.dy !== 0 ? { dy: o.dy } : {}),
   };
@@ -90,7 +91,7 @@ export function titleLookCss(style: AxisLabelStyle | undefined): { fontFamily?: 
 export function portableTitleStyles(styles: AxisLabelStyles): AxisLabelStyles {
   const out: AxisLabelStyles = {};
   for (const k of Object.keys(styles) as (keyof AxisLabelStyles)[]) {
-    const s = withLook(structuredClone(styles[k]), { hide: undefined });
+    const s = withLook(structuredClone(styles[k]), { hide: undefined, rich: undefined }); // the span source belongs to that plot's text
     if (s) out[k] = s;
   }
   return out;

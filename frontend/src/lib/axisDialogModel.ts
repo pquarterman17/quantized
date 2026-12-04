@@ -29,6 +29,7 @@ import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type Lines
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
 import { drawableOn, inProbDomain } from "./axisScales";
+import { hasSpans, RICH_MAX, richFor, stripSpans } from "./richSpans";
 import { labelFor, lookOf, titleHidden, withLook } from "./titleLook";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { AxisFormat, AxisScale, TickMode } from "./types";
@@ -83,7 +84,8 @@ export interface AxisDraft extends LinesDraft {
   cross: string;
   /** Plan item 24: anchored majors, `anchor + k * step` (blank = off; linear axes only). */
   anchor: string;
-  /** The axis title text (`xAxisLabel` / `yAxisLabel` / `y2AxisLabel`); blank = auto. */
+  /** The axis title SOURCE (`xAxisLabel` / `yAxisLabel` / `y2AxisLabel`, with its span tags when the title has colour, size, font or
+   *  underline runs: `TitleLook.rich`); blank = auto. The plain text is the source without its tags. */
   title: string;
   /** "Show title" (`TitleLook.hide` + the old single-space mark in the label); a lone space typed as the title unticks it. */
   titleShow: boolean;
@@ -176,7 +178,7 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     tickLabels: joinLabels(fmt.custom?.labels ?? []),
     cross: str(fmt.cross),
     anchor: str(fmt.anchor),
-    title: titleHidden(titleOf(view, axis)) ? "" : titleOf(view, axis),
+    title: titleHidden(titleOf(view, axis)) ? "" : (richFor(lookOf(view.axisLabelStyles[axis]).rich, titleOf(view, axis)) ?? titleOf(view, axis)),
     titleShow: !titleHidden(titleOf(view, axis)),
     titleFamily: lookOf(view.axisLabelStyles[axis]).family ?? "",
     titleBold: !!view.axisLabelStyles[axis]?.bold,
@@ -257,6 +259,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
  *  `otherAxisKind` of the axis the crossing would sit on (absent = linear). */
 export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): string[] {
   const out: string[] = [];
+  if (d.title.length > RICH_MAX && hasSpans(d.title)) out.push("A title with colour, size, font or underline runs is limited to 600 characters.");
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
   for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Break from", d.breakFrom], ["Break to", d.breakTo], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
@@ -385,11 +388,13 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   const titlePx = titleSize === null ? null : untouched && _old != null ? _old : round4((titleSize * 96) / 72);
   // A lone space typed as the title is the hidden mark: it is the same as unticking Show title (one rule, both ways).
   const show = d.titleShow && d.title !== BLANK_TITLE;
+  const plainTitle = stripSpans(d.title); // the plain key never holds span tags (release v0.46.0 would print them)
+  const rich = show && hasSpans(d.title) ? d.title : undefined;
   const { bold: _b, italic: _i, ...plain } = restStyle;
   void _b; void _i;
   const nextStyle = withLook(
     { ...plain, ...(titlePx !== null ? { size: titlePx } : {}), ...(d.titleBold ? { bold: true } : {}), ...(d.titleItalic ? { italic: true } : {}), look: styles[axis]?.look },
-    { family: d.titleFamily.trim() || undefined, color: d.titleColor.trim() ? d.titleColor.trim().toLowerCase() : undefined, rot: num(d.titleRotate) ?? undefined, hide: show ? undefined : true },
+    { rich, family: d.titleFamily.trim() || undefined, color: d.titleColor.trim() ? d.titleColor.trim().toLowerCase() : undefined, rot: num(d.titleRotate) ?? undefined, hide: show ? undefined : true },
     axis,
   );
   if (nextStyle) styles[axis] = nextStyle;
@@ -401,7 +406,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   }
   const lim = lo === null && hi === null ? null : ([lo, hi] as [number | null, number | null]);
   // The title text is written only when edited, so an untouched title is never rewritten.
-  const text = labelFor(d.title, show);
+  const text = labelFor(plainTitle, show);
   const label = text !== titleOf(view, axis);
   if (axis === "x") return { xScale: scale, xLim: lim, xStep: step, xFmt: fmt, axisLabelStyles: styles, xReversed: d.reverse, ...(label ? { xAxisLabel: text } : {}) };
   if (axis === "y") return { yScale: scale, yLim: lim, yStep: step, yFmt: fmt, axisLabelStyles: styles, ...(label ? { yAxisLabel: text } : {}) };

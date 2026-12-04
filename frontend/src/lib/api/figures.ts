@@ -76,6 +76,8 @@ export interface TitleWire {
   size?: number; bold?: boolean; italic?: boolean; family?: string; color?: string;
   /** An axis title's angle, degrees counter-clockwise; `hidden`: no title (the room goes to the plot). */
   rotation?: number; hidden?: boolean;
+  /** An axis title's text with colour / size / font / underline span tags (`lib/richSpans.ts`), sent only while it is the plain label's text. */
+  rich?: string;
   /** The plot title's alignment over the axes and its dragged offset (`[dx, dy]` screen px read as points). */
   align?: "left" | "right"; offset?: [number, number];
 }

@@ -2,7 +2,8 @@ import type uPlot from "uplot";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { RichNode } from "./richtext";
-import { fitTitleBands, rotOf, styleTitleEl } from "./uplotTitleLook";
+import { spanAst } from "./richSpans";
+import { fitTitleBands, rotOf, styleTitleEl, withSpans } from "./uplotTitleLook";
 
 beforeAll(() => {
   // jsdom has no canvas: a measuring context of 8 px per character.
@@ -55,5 +56,18 @@ describe("styleTitleEl", () => {
     expect(panel.style.textAlign).toBe("");
     expect(panel.style.transform).toBe("");
     expect(panel.style.color).toBe("rgb(17, 34, 51)");
+  });
+});
+
+describe("spans", () => {
+  const rich = "a<size=30>BIG</size>";
+  it("a title with a larger run takes a taller band, and swaps in only for exactly its own text", () => {
+    const o = axes();
+    const ast = withSpans(text("aBIG"), { look: { rich } });
+    expect(ast).toEqual(spanAst(rich));
+    fitTitleBands(o, [ast, null, null], { x: { look: { rich } } }, { x: true }, font, 14);
+    expect(o.axes![0].labelSize).toBe(30 + Math.ceil(40 - 14)); // 30 pt = 40 px, one em of line
+    expect(withSpans(text("other"), { look: { rich } })).toEqual(text("other")); // stale: never drawn
+    expect(withSpans(text("aBIG"), undefined)).toEqual(text("aBIG"));
   });
 });
