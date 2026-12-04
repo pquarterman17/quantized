@@ -58,7 +58,7 @@ export default function MapBarTab({ draft, patch, logZ, on3d, titleHint }: Props
         <BufferedNumberField aria-label="Colour bar digits" width={48} disabled={off || logZ || bar.format === undefined} min={0} max={BAR_DIGITS_MAX} value={bar.digits} onValue={(v) => num("digits", v === undefined ? undefined : Math.round(v))} placeholder="3" />
       </label>
       {logWhy && <div className="qzk-helptext">{logWhy} Step, format and digits apply to a linear scale.</div>}
-      {off ? null : <FontFields name="Colour bar" font={{ size: bar.size, bold: bar.bold, italic: bar.italic }} onChange={(f) => {
+      {off ? null : <FontFields name="Colour bar text" font={{ size: bar.size, bold: bar.bold, italic: bar.italic }} onChange={(f) => {
         const next = { ...bar, ...f };
         if (!next.bold) delete next.bold;
         if (!next.italic) delete next.italic;

@@ -99,7 +99,7 @@ export default function MapColoursTab({ draft, patch, colormap, pageStops }: Pro
       <EndColour label="Missing cells" value={draft.bad} onChange={(bad) => patch({ bad })} />
       <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }} title={centreOk ? undefined : "A centre applies to a diverging palette (RdBu, Coolwarm, PiYG) or your own colours."}>
         Centre value
-        <BufferedNumberField aria-label="Centre value" width={130} disabled={!centreOk} value={draft.centre} onValue={(centre) => patch({ centre })} placeholder="middle of range" />
+        <BufferedNumberField aria-label="Centre value" width={170} disabled={!centreOk} value={draft.centre} onValue={(centre) => patch({ centre })} placeholder="middle of range" />
       </label>
       {!centreOk && <div className="qzk-helptext">Centring needs a diverging palette (RdBu, Coolwarm, PiYG) or your own colours.</div>}
     </div>
