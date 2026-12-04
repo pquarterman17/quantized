@@ -124,7 +124,8 @@ const round4 = (v: number): number => Math.round(v * 1e4) / 1e4;
  *  exactly (axisPatch compares the draft with this display string); an edited
  *  one converts pt x 4/3. */
 const pxToPtStr = (px: number | null | undefined): string => (px == null || !Number.isFinite(px) ? "" : String(round2((px * 72) / 96)));
-const str = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? "" : String(v));
+/** A number as the popup shows it: the shortest text that reads back as the same number to 12 digits (an import's 0.15500000000000003 is 0.155). */
+const str = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? "" : String(Number(v.toPrecision(12))));
 
 function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly (number | null)[] | null; step: number | null; fmt: AxisFormat } {
   if (axis === "x") return { scale: view.xScale, lim: view.xLim, step: view.xStep, fmt: view.xFmt };

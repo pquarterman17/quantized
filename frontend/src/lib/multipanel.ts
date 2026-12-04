@@ -132,6 +132,8 @@ export interface SpatialPanel {
   stat?: { picks: import("./plotviewSanitize").StatPicks };
   /** This panel's own grid switch over the page's (`PlotView.panelViews`, lib/panelViews.ts); absent = the page's. */
   showGrid?: boolean;
+  /** `false`: this panel draws no legend (`PlotView.panelViews`); absent = the page's switch. */
+  showLegend?: boolean;
   row: number;
   col: number;
   /** Set when this layer is an INSET of another panel (its frame lies inside

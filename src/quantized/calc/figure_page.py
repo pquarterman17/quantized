@@ -417,6 +417,10 @@ def _build_page_figure(
             if inset:
                 ax.set_zorder(2)  # an inset: above its parent, on an opaque axes face
             draw_panel(fig, ax, p, st, f)
+            if not inset and ax.get_legend() is not None:
+                # A legend anchored near a frame's edge can run past it, over the next panel, whose
+                # opaque face would hide the overflow (the screen draws every legend on top).
+                ax.set_zorder(1)
             if inset:
                 fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
             if f is None:
