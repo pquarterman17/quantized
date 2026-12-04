@@ -73,6 +73,8 @@ export interface OriginCurve {
   /** F-255: a histogram layer of a multi-layer page whose bins are PROVEN (opju_layer_hist_bins.py): drawn as a histogram series (`SeriesStyle.hist`) on its panel. */
   histBins?: import("./seriesStyleTypes").HistBins;
   /** F-483: Origin draws this curve against the row number 1..n (record X id 0); `x` is empty. Only the overlay draws it (`lib/originRowNumbers`). */
+  /** Item 55: a proven XYXY vector plot (`opju_float_vector._as_vector_curve`): the end columns of its own sheet and whether its head is open. The apply draws it as `SeriesStyle.vectors`. */
+  vector?: { x2: string; y2: string; open?: true };
   xRows?: true;
   /** F-484: the column carries a sampling interval; the X is `xStart + i * xStep` (row i, 0-based) instead of the row number (absent = 1, 1). */
   xStart?: number;
