@@ -15,51 +15,8 @@
 
 import { civilFromDays } from "./formulaCalendar";
 
-export type TimeKind = "date" | "time" | "month" | "weekday";
-
-/** A column's kind and the pattern it is shown in. `auto` (never saved) is the legacy look of a column that only carries
- *  the importers' flag: a date column reads as dates (date only when every value is midnight), a clock as HH:MM:SS. */
-export interface ColumnTime {
-  kind: TimeKind;
-  pattern: string;
-}
-
-export const DATE_PATTERNS = [
-  "YYYY-MM-DD",
-  "YYYY-MM-DD HH:MM",
-  "YYYY-MM-DD HH:MM:SS",
-  "DD.MM.YYYY",
-  "DD/MM/YYYY",
-  "MM/DD/YYYY",
-  "D MMM YYYY",
-  "MMM YYYY",
-  "YYYY",
-] as const;
-export const TIME_PATTERNS = ["HH:MM", "HH:MM:SS", "HH:MM:SS.sss", "h:MM AM/PM"] as const;
-export const NAME_PATTERNS = ["number", "Mar", "March"] as const;
-
-/** The pattern of a column that only carries an importer's flag (see ColumnTime). Never saved. */
-export const AUTO = "auto";
-
-export const TIME_KINDS: readonly TimeKind[] = ["date", "time", "month", "weekday"];
-
-/** The patterns of `kind`, in the order the Format dialog lists them. */
-export function patternsOf(kind: TimeKind): readonly string[] {
-  return kind === "date" ? DATE_PATTERNS : kind === "time" ? TIME_PATTERNS : NAME_PATTERNS;
-}
-
-/** What a column of `kind` shows when the user has chosen no pattern. */
-export const DEFAULT_PATTERN: Readonly<Record<TimeKind, string>> = {
-  date: "YYYY-MM-DD HH:MM:SS",
-  time: "HH:MM:SS",
-  month: "number",
-  weekday: "number",
-};
-
-export const isTimeKind = (k: unknown): k is TimeKind => typeof k === "string" && (TIME_KINDS as readonly string[]).includes(k);
-
-/** Is `p` in the closed list of `kind`? (A saved pattern is checked here when it is read.) */
-export const isKnownPattern = (kind: TimeKind, p: unknown): p is string => typeof p === "string" && patternsOf(kind).includes(p);
+import { AUTO, type ColumnTime, DEFAULT_PATTERN } from "./columnTimeKinds";
+export * from "./columnTimeKinds";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;

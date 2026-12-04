@@ -21,6 +21,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
 from quantized.io._column_marker import apply_marker, find_marker
+from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
     _is_data_cell,
     _looks_like_units_row,
@@ -352,6 +353,11 @@ def import_grid(
             dtype=float,
         )
 
+    # A second date column (real date cells) is a date channel, by the X column's own rule.
+    date_cols = {c for c in range(n_cols) if c != time_idx and dates[keep, c].mean() >= 0.8}
+    for c in date_cols:
+        data[:, c] = [_epoch(grid[i][c]) if dates[i, c] else np.nan for i in keep]
+
     if data_columns is None:
         candidates = [c for c in range(n_cols) if c != time_idx]
         data_idx = [
@@ -387,7 +393,11 @@ def import_grid(
     }
     if time_is_datetime:
         metadata.update({"time_is_datetime": True, "time_timezone": "UTC"})
-    # Text (and non-X date) columns are kept as text, as CSV import keeps
+    date_notes: list[str] = []
+    describe_date_columns(date_cols, data_idx, labels, metadata, date_notes)
+    if date_notes:
+        metadata["notes"] = date_notes
+    # Text columns are kept as text, as CSV import keeps
     # them (`text_columns`), not dropped with no word (audit #11). A column
     # is text when most of its filled cells are not numbers -- a sparse
     # NUMERIC column stays out, as before, rather than turning into text.
