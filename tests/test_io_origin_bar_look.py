@@ -13,7 +13,7 @@ import pytest
 
 from origin_corpus import has_project, origin_corpus_dir
 from quantized.io.origin_project.curve_style_bar import bar_fields, pattern_name
-from quantized.io.origin_project.curve_style_color import style_fields
+from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, style_fields
 
 
 def _bar(plot: int = 0xCB, **dwords: int) -> bytes:
@@ -72,6 +72,17 @@ def test_only_the_patterns_a_picture_proves_are_read() -> None:
     assert auto["barPattern"] == 3 and "barPatternColor" not in auto  # automatic: the border's
     assert "barPattern" not in bar_fields(_bar(h206=2))  # no picture separates 1, 2, 4, 5, 7, 8
     assert "barPattern" not in bar_fields(_bar())
+
+
+def test_a_list_member_with_zero_fill_and_border_says_nothing() -> None:
+    # role 0x19: the colours follow the group's list; the stored zero is not palette black
+    member = _bar(h6=0x19, d194=0, d210=0, w208=500)
+    out = bar_fields(member)
+    assert "color" not in out and "barEdge" not in out and "barEdgeWidth" not in out
+    head = bar_fields(_bar(h6=0x29, d194=0, d210=0, w208=500))
+    assert head["color"] == ORIGIN_PALETTE[0] and head["barEdge"] == ORIGIN_PALETTE[0]
+    # a member that does store its own colour keeps it
+    assert bar_fields(_bar(h6=0x19, d194=0x01AC6B00))["color"] == "#006BAC"
 
 
 def test_no_other_plot_kind_is_read_and_a_short_record_is_refused() -> None:

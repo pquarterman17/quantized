@@ -48,6 +48,8 @@ _BORDER_STYLE_OFF = 207
 _BORDER_WIDTH_OFF = 208
 _BORDER_COLOR_OFF = 210
 _AUTO = 0xFFFFFFF7
+_ROLE_OFF = 6  # the plot's group role: 0x19 is a member whose colours follow the group's list
+_LIST_MEMBER = 0x19
 _NONE = 0xFFFFFFFC
 _BY_POINTS = 0x00080065
 _PALETTE_LEN = 24
@@ -91,18 +93,27 @@ def bar_fields(record: bytes) -> dict[str, str | float | bool]:
         return {}
     out: dict[str, str | float | bool] = {}
     fill = struct.unpack_from("<I", record, _FILL_OFF)[0]
+    border = struct.unpack_from("<I", record, _BORDER_COLOR_OFF)[0]
+    if record[_ROLE_OFF] == _LIST_MEMBER:
+        # a member of the form Origin writes for a group that steps its colours takes its fill and
+        # border from the group's list at draw time and stores ZERO there (not palette black):
+        # ``column/clean``'s members 2 and 3 are green and purple in Origin's own picture
+        fill = _AUTO if fill == 0 else fill
+        border = _AUTO if border == 0 else border
     if fill == _NONE:
         out["barFill"] = "none"
     elif fill == _BY_POINTS:
         out["barByPoint"] = True
     elif rgb := _colour(fill):
         out["color"] = rgb
-    border = struct.unpack_from("<I", record, _BORDER_COLOR_OFF)[0]
     if border == _NONE:
         out["barEdge"] = "none"
     elif rgb := _colour(border):
         out["barEdge"] = rgb
-    if (width := _pt(record, _BORDER_WIDTH_OFF)) is not None and out.get("barEdge") != "none":
+    if (width := _pt(record, _BORDER_WIDTH_OFF)) is not None and out.get("barEdge") not in (
+        None,
+        "none",
+    ):
         out["barEdgeWidth"] = width
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):
         out["barPattern"] = record[_PATTERN_OFF]
