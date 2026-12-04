@@ -9,21 +9,32 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_box_connect import draw_box_curves
 from quantized.calc.figure_box_look import apply_box_looks
 from quantized.calc.statplots import box_stats
 
-__all__ = ["looked_boxes"]
+__all__ = ["curved_boxes", "looked_boxes"]
+
+
+def curved_boxes(layout: Mapping[str, Any] | None) -> bool:
+    """Does the layout put a curve beside any box (the axis then keeps the screen's span)?"""
+    return any((layout or {}).get("curves") or [])
 
 
 def looked_boxes(
     ax: Any,
     parts: Mapping[str, list[Any]],
-    looks: Sequence[Mapping[str, Any] | None],
+    layout: Mapping[str, Any] | None,
     groups: Sequence[np.ndarray],
     ticks: Sequence[float],
     rule: Mapping[str, Any] | None,
 ) -> None:
-    """Redraw the boxes of ``groups`` that have a look in ``looks`` (parallel to ``groups``)."""
-    stats = [box_stats(g, rule=dict(rule) if rule else None) for g in groups]
-    quantile = str((rule or {}).get("quantile", "linear"))
-    apply_box_looks(ax, parts, looks, groups, stats, ticks, quantile)
+    """Redraw the boxes of ``groups`` that have a look in ``layout["looks"]`` (parallel to
+    ``groups``), and draw the curves beside the boxes that have one (``layout["curves"]``)."""
+    looks = (layout or {}).get("looks")
+    if looks:
+        stats = [box_stats(g, rule=dict(rule) if rule else None) for g in groups]
+        quantile = str((rule or {}).get("quantile", "linear"))
+        apply_box_looks(ax, parts, looks, groups, stats, ticks, quantile)
+    if curved_boxes(layout):
+        draw_box_curves(ax, (layout or {})["curves"], groups, ticks)

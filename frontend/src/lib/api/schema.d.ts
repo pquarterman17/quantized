@@ -9343,10 +9343,17 @@ export interface components {
         };
         /**
          * BoxLayoutFields
-         * @description ``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the
-         *     axis runs 0.5 .. 0.5 + span (absent: the number of slots).
+         * @description ``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or
+         *     curve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the
+         *     number of slots).
          */
         BoxLayoutFields: {
+            connect?: components["schemas"]["ConnectFields"] | null;
+            /**
+             * Curves
+             * @default []
+             */
+            curves?: (components["schemas"]["CurveFields"] | null)[];
             /**
              * Looks
              * @default []
@@ -10094,6 +10101,31 @@ export interface components {
             level?: number;
             /** X */
             x: (number | null)[];
+        };
+        /**
+         * ConnectFields
+         * @description The connect line over the plotted groups: what it joins, and where it starts a new line
+         *     (``breaks`` is parallel to the plotted groups).
+         */
+        ConnectFields: {
+            /** Breaks */
+            breaks: boolean[];
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: number[] | null;
+            /**
+             * P
+             * @default 50
+             */
+            p?: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "mean" | "median" | "percentile" | "points";
+            /** Width */
+            width: number;
         };
         /** ConsolidatedItem */
         ConsolidatedItem: {
@@ -10927,6 +10959,27 @@ export interface components {
             area: number;
             /** I */
             i: number;
+        };
+        /**
+         * CurveFields
+         * @description The curve beside one box: normal or kernel, colours, width, the box's half width.
+         */
+        CurveFields: {
+            /** Color */
+            color: string;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /** Half */
+            half: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "normal" | "kernel";
+            /** Width */
+            width: number;
         };
         /** CurveOffset */
         CurveOffset: {

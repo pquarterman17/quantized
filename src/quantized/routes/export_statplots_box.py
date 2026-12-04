@@ -8,7 +8,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-__all__ = ["BoxLayoutFields", "BoxLookFields", "MarkFields", "box_layout_wire"]
+__all__ = [
+    "BoxLayoutFields",
+    "BoxLookFields",
+    "ConnectFields",
+    "CurveFields",
+    "MarkFields",
+    "box_layout_wire",
+]
 
 Hex = Field(pattern=r"^#[0-9a-fA-F]{6}$")
 Shape = Literal[
@@ -75,11 +82,37 @@ class BoxLookFields(BaseModel):
     points: PointsFields | None = None
 
 
+class ConnectFields(BaseModel):
+    """The connect line over the plotted groups: what it joins, and where it starts a new line
+    (``breaks`` is parallel to the plotted groups)."""
+
+    what: Literal["mean", "median", "percentile", "points"]
+    p: float = Field(default=50.0, ge=0.0, le=100.0, allow_inf_nan=False)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
+    dash: list[float] | None = Field(default=None, min_length=1, max_length=16)
+    breaks: list[bool] = Field(max_length=200)
+
+
+class CurveFields(BaseModel):
+    """The curve beside one box: normal or kernel, colours, width, the box's half width."""
+
+    kind: Literal["normal", "kernel"]
+    color: str = Hex
+    fill: str = Hex
+    fill_alpha: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
+    half: float = Field(gt=0.0, le=1.0, allow_inf_nan=False)
+
+
 class BoxLayoutFields(BaseModel):
-    """``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the
-    axis runs 0.5 .. 0.5 + span (absent: the number of slots)."""
+    """``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or
+    curve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the
+    number of slots)."""
 
     looks: list[BoxLookFields | None] = Field(default=[], max_length=200)
+    curves: list[CurveFields | None] = Field(default=[], max_length=200)
+    connect: ConnectFields | None = None
     span: float | None = Field(default=None, gt=0.0, le=2000.0, allow_inf_nan=False)
 
 
@@ -89,5 +122,7 @@ def box_layout_wire(layout: BoxLayoutFields | None) -> dict[str, Any] | None:
         return None
     return {
         "looks": [look.model_dump() if look else None for look in layout.looks],
+        "curves": [c.model_dump() if c else None for c in layout.curves],
+        "connect": layout.connect.model_dump() if layout.connect else None,
         "span": layout.span,
     }
