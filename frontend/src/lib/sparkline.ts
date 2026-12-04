@@ -51,6 +51,13 @@ function seriesOf(data: Pick<DataStruct, "time" | "values">, col: number, drop: 
   return { series: out.subarray(0, k), lo, hi, lines: new Map() };
 }
 
+/** Is the line for this column and width already built? (A painter draws a built line at once and builds a missing one in a task of its own,
+ *  so a sideways scroll that brings in several columns never builds them all inside one frame.) */
+export function sparkBuilt(data: Pick<DataStruct, "values">, col: number, drop: ReadonlySet<number> | undefined, width: number): boolean {
+  const slot = CACHE.get(data.values);
+  return slot !== undefined && slot.drop === drop && slot.cols.get(col)?.lines.has(Math.max(1, Math.round(width))) === true;
+}
+
 /** The line for column `col` at `width` pixels: cached, so a repaint or a scroll never rebuilds it. `drop` must keep its identity
  *  while the dropped rows are the same (the caller memoizes it). */
 export function sparkLine(data: Pick<DataStruct, "time" | "values">, col: number, drop: ReadonlySet<number> | undefined, width: number): SparkLine {

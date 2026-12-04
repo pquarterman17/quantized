@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { SPARK_HEIGHT, sparkLine, sparkRuns } from "../../../lib/sparkline";
+import { SPARK_HEIGHT, sparkBuilt, sparkLine, sparkRuns } from "../../../lib/sparkline";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 
@@ -26,23 +26,28 @@ export default function SparkLine({ data, col, drop, cellWidth, label }: SparkLi
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
-    canvas.width = width * dpr;
-    canvas.height = SPARK_HEIGHT * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, SPARK_HEIGHT);
-    ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue("--accent-text").trim() || "#888";
-    ctx.lineWidth = 1;
-    ctx.lineJoin = "round";
-    for (const run of sparkRuns(sparkLine(data, col, drop, width), width, SPARK_HEIGHT)) {
-      ctx.beginPath();
-      if (run.length === 2) ctx.rect(run[0] - 0.5, run[1] - 0.5, 1, 1); // a lone value is a dot
-      else {
-        ctx.moveTo(run[0], run[1]);
-        for (let i = 2; i < run.length; i += 2) ctx.lineTo(run[i], run[i + 1]);
+    const paint = () => {
+      const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+      canvas.width = width * dpr;
+      canvas.height = SPARK_HEIGHT * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, SPARK_HEIGHT);
+      ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue("--accent-text").trim() || "#888";
+      ctx.lineWidth = 1;
+      ctx.lineJoin = "round";
+      for (const run of sparkRuns(sparkLine(data, col, drop, width), width, SPARK_HEIGHT)) {
+        ctx.beginPath();
+        if (run.length === 2) ctx.rect(run[0] - 0.5, run[1] - 0.5, 1, 1); // a lone value is a dot
+        else {
+          ctx.moveTo(run[0], run[1]);
+          for (let i = 2; i < run.length; i += 2) ctx.lineTo(run[i], run[i + 1]);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
-    }
+    };
+    if (sparkBuilt(data, col, drop, width)) return paint();
+    const task = window.setTimeout(paint, 0); // a column read for the first time is built in a task of its own
+    return () => window.clearTimeout(task);
   }, [data, col, drop, width, theme]);
   return <canvas ref={ref} data-label-row="spark" role="img" aria-label={label} style={{ display: "block", width, height: SPARK_HEIGHT }} />;
 }

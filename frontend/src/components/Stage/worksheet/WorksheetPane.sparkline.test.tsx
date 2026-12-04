@@ -34,23 +34,26 @@ function fakeContext() {
 beforeEach(() => useApp.setState({ datasets: [sheet()], activeId: "w", worksheetId: null, history: [], future: [], status: "", selectedIds: [], selection: null }));
 afterEach(() => vi.restoreAllMocks());
 
-const turnOn = () => {
+/** Switch the row on and let the painters finish: a line read for the first time is built in a task of its own. */
+const turnOn = async () => {
   fireEvent.contextMenu(document.querySelector(".qzk-grid-header")!.firstElementChild!, { clientX: 5, clientY: 5 });
   clickMenuItem(/^Sparkline✓?$/);
+  await settle();
 };
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 
 describe("sparkline row", () => {
-  it("is off by default: no canvas, the default header", () => {
+  it("is off by default: no canvas, the default header", async () => {
     fakeContext();
     render(<WorksheetPane datasetId="w" />);
     expect(canvases()).toHaveLength(0);
     expect(st().datasets[0].labelRows).toBeUndefined();
   });
 
-  it("switched on, draws one canvas per drawn column, X included, as one undo step", () => {
+  it("switched on, draws one canvas per drawn column, X included, as one undo step", async () => {
     fakeContext();
     render(<WorksheetPane datasetId="w" />);
-    turnOn();
+    await turnOn();
     expect(st().datasets[0].labelRows).toEqual(["longName", "units", "comments", "spark"]);
     expect(canvases().map((c) => c.getAttribute("aria-label"))).toEqual(["Sparkline of X", "Sparkline of A", "Sparkline of B"]);
     expect(st().history).toHaveLength(1);
@@ -58,42 +61,54 @@ describe("sparkline row", () => {
     expect(canvases()).toHaveLength(0);
   });
 
-  it("breaks the line at the missing cell of column A and draws column B as one run", () => {
+  it("breaks the line at the missing cell of column A and draws column B as one run", async () => {
     const log = fakeContext();
     render(<WorksheetPane datasetId="w" />);
-    turnOn();
+    await turnOn();
     // per column: one beginPath/stroke per run. X (one run), A (two runs: rows 1-2 and 4-5), B (one run)
     expect(log.filter((l) => l === "beginPath")).toHaveLength(4);
     expect(log.filter((l) => l.startsWith("lineTo"))).toHaveLength(4 + 1 + 1 + 4); // X five points, A two and two, B five
   });
 
-  it("leaves excluded rows out of the line", () => {
+  it("builds a column read for the first time in a task of its own, not inside the click that switched the row on", async () => {
+    const log = fakeContext();
+    render(<WorksheetPane datasetId="w" />);
+    fireEvent.contextMenu(document.querySelector(".qzk-grid-header")!.firstElementChild!, { clientX: 5, clientY: 5 });
+    clickMenuItem(/^Sparkline✓?$/);
+    expect(log.filter((l) => l === "beginPath")).toHaveLength(0); // the canvases are there, empty
+    expect(canvases()).toHaveLength(3);
+    await settle();
+    expect(log.filter((l) => l === "beginPath")).toHaveLength(4);
+  });
+
+  it("leaves excluded rows out of the line", async () => {
     const log = fakeContext();
     useApp.setState({ datasets: [sheet({ excludedRows: [0, 1] })] });
     render(<WorksheetPane datasetId="w" />);
-    turnOn();
+    await turnOn();
     // column A keeps rows 3-5: a missing one, then two values: one run of two points; X keeps three points
     expect(log.filter((l) => l === "beginPath")).toHaveLength(3);
   });
 
-  it("draws only the columns the header shows: 200 columns put far fewer canvases in the header", () => {
+  it("draws only the columns the header shows: 200 columns put far fewer canvases in the header", async () => {
     fakeContext();
     const n = 200;
     const data = { time: [0, 1, 2], values: [0, 1, 2].map((r) => Array.from({ length: n }, (_, c) => r + c)), labels: Array.from({ length: n }, (_, c) => `c${c}`), units: Array.from({ length: n }, () => ""), metadata: {} };
     useApp.setState({ datasets: [{ id: "w", name: "Wide", data }] });
     render(<WorksheetPane datasetId="w" />);
-    turnOn();
+    await turnOn();
     expect(canvases().length).toBeGreaterThan(0);
     expect(canvases().length).toBeLessThan(n);
     expect(canvases().length).toBe(document.querySelectorAll('.qzk-grid-header [role="columnheader"][data-col]').length);
   });
 
-  it("repaints nothing while the header re-renders with the same data (the line comes from the cache)", () => {
+  it("repaints nothing while the header re-renders with the same data (the line comes from the cache)", async () => {
     const log = fakeContext();
     const { rerender } = render(<WorksheetPane datasetId="w" />);
-    turnOn();
+    await turnOn();
     const painted = log.length;
     rerender(<WorksheetPane datasetId="w" />);
+    await settle();
     expect(log.length).toBe(painted);
   });
 });
