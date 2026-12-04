@@ -30,7 +30,14 @@ from quantized.calc.axis_lines import without_opposite
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure import _plot_kwargs, draw_series_axes
 from quantized.calc.figure_axis_titles import apply_axis_titles
-from quantized.calc.figure_bar_kinds import PERCENT_LIM, apply_axis_fills, percent_on
+from quantized.calc.figure_bar_kinds import (
+    PERCENT_LIM,
+    apply_axis_fills,
+    artist_color,
+    bar_room,
+    percent_on,
+)
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_bars import stacked_series
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
 from quantized.calc.figure_decor import _apply_region_shades, _split_region_shades_by_axis
@@ -177,8 +184,8 @@ def draw_secondary_axes(
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         if "color" not in kw:
             kw["color"] = f"C{(color_offset + i) % 10}"
-        line, _ = draw_marked_series(ax2, xv, yv, label, kw, spec, bars=False)
-        _apply_fill(ax2, *fill_xy(line, xv, yv, spec), series, i, spec, line.get_color())
+        line, color = draw_marked_series(ax2, xv, yv, label, kw, spec)  # bars here too
+        _apply_fill(ax2, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
     apply_error_bars(ax2, xv, series, error_spans, artists, series_styles)
     resolved_y_scale = resolve_axis_scale(y_scale, False)
@@ -341,8 +348,9 @@ def render_with_secondary_axis(
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):
-        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, art.get_color())
+        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, artist_color(art))
     apply_axis_fills(ax2)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax2)
     apply_drop_lines(ax2, y2_drops)  # N6: to the secondary axes' final bottom / left edge
     if ov.get("inset"):  # the inset's secondary-axis curves draw no rug: said, not skipped
         warn_marks_not_drawn(y2_styles, "the inset's secondary axis", ("rug",))
@@ -356,6 +364,8 @@ def render_with_secondary_axis(
         st=st, first_slot=1 if y2_series else 0, color_offset=len(primary) + len(y2_series),
         minor_ticks=minor_ticks,
     )
+    if ov.get("x_lim") is None:  # half a slot before the first and after the last bar
+        bar_room(ax, ax2, *(twin for twin, _ in extras))
     apply_layers(extras[-1][0] if extras else ax2, ov)  # over every twin's curves
     groups = [artists, y2_artists, *(arts for _, arts in extras)]
     _combined_legend(fig, ax, st, ov, groups, axis_of, n_series=len(series))
@@ -393,6 +403,11 @@ def _draw_extras(
         mask = [a == 2 + k for a in axis_of]
         _, _, sub, sub_styles = _split_by_mask(series, series_styles, mask)
         if sub:  # an axis with no series is not drawn (the canvas draws none)
+            # A share is Y and Y2 only: a further axis keeps true values, as the canvas.
+            sub_styles = [
+                {k: v for k, v in s.items() if k != "stack_percent"} if s else s
+                for s in sub_styles or []
+            ] or sub_styles
             own = [s for s, on in zip(spans, mask, strict=False) if on]
             subsets.append((spec, sub, sub_styles, own))
     return draw_extra_axes(fig, ax, xv, subsets, draw_axis=draw_secondary_axes, **kw)
