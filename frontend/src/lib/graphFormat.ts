@@ -16,7 +16,7 @@ import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
-import { cleanLineStyle, validLength } from "./lineStyleSanitize";
+import { cleanLineStyle, validLength, validLineAlpha } from "./lineStyleSanitize";
 import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
@@ -225,5 +225,6 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (validLength(style.symbol_gap)) out.symbolGap = style.symbol_gap; // plan item 17
   if (validLength(style.double_line)) out.doubleLine = style.double_line;
   if (style.line_front === true) out.lineFront = true;
+  if (validLineAlpha(style.line_alpha)) out.lineAlpha = style.line_alpha;
   return Object.keys(out).length > 0 ? out : null;
 }

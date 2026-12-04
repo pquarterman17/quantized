@@ -99,6 +99,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           stroke={color}
           strokeWidth={Math.max(1, Math.min(4, width))}
           strokeDasharray={style?.line ? DASH[style.line] : undefined}
+          strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}
       {glyph ? <text className="qzk-lg" x="12" y="6" fill={color}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style)}

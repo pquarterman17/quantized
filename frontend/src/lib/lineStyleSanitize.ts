@@ -16,6 +16,9 @@ export const MAX_LINE_STYLE_PT = 50;
 export const validLength = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_LINE_STYLE_PT;
 
+/** A line opacity worth storing: 0 up to (not including) 1 (1 is opaque = unset). The export's `line_alpha` agrees. */
+export const validLineAlpha = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1;
+
 /** The line-polish options of one style, validated; null when it sets none. */
 export interface LineStyleSpec {
   /** Gap between the line and each symbol, points (0 = none). */
@@ -46,6 +49,7 @@ export function cleanLineStyle<S extends SeriesStyle | null | undefined>(style: 
   if (!validLength(out.symbolGap)) delete out.symbolGap;
   if (!validLength(out.doubleLine)) delete out.doubleLine;
   if (out.lineFront !== true) delete out.lineFront;
+  if (out.lineAlpha !== undefined && !validLineAlpha(out.lineAlpha)) delete out.lineAlpha;
   if (out.connect !== undefined && !CONNECT_KINDS.includes(out.connect)) delete out.connect; // a kind this build cannot draw
   return out;
 }

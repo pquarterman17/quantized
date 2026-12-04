@@ -26,7 +26,7 @@
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
 import type { ConnectKind } from "./seriesStyleTypes";
-import { validLength } from "./lineStyleSanitize";
+import { validLength, validLineAlpha } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 export interface ExportSeriesStyle {
@@ -73,6 +73,8 @@ export interface ExportSeriesStyle {
   symbol_gap?: number;
   line_front?: boolean;
   double_line?: number;
+  /** Line transparency: the stroke's opacity 0..1 (`calc.figure_line_alpha`); symbols keep theirs. */
+  line_alpha?: number;
   /** Gap audit 4 G1: the curve's rank in its graph's colour gradient, so a
    *  greyscale export keeps the order (`calc.figure_greyscale`). */
   ramp_rank?: number;
@@ -233,6 +235,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     }
     if (validLength(raw.symbol_gap)) style.symbol_gap = raw.symbol_gap; // plan item 17
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
+    if (validLineAlpha(raw.line_alpha)) style.line_alpha = raw.line_alpha;
     if (raw.line_front === true) style.line_front = true;
     if (raw.stack === true) style.stack = true;
     if (raw.float === "low" || raw.float === "high") style.float = raw.float;

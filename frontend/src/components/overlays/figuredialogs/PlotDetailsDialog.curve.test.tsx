@@ -290,6 +290,37 @@ describe("Plot details: the Fill and bars tab", () => {
   });
 });
 
+describe("Plot details: the Line tab's transparency and connect (plan item 55)", () => {
+  it("transparency and a monotone connect are one undo step and reach the export request", async () => {
+    await openByDoubleClick(0);
+    fireEvent.change(screen.getByLabelText("Line transparency"), { target: { value: "30" } });
+    select("Line connect", "monotone");
+    expect(styles()[0]).toBeUndefined(); // draft only
+    apply();
+    expect(styles()[0]).toMatchObject({ lineAlpha: 0.7, connect: "monotone" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ line_alpha: 0.7, connect: "monotone" });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("clearing the field makes the line opaque again, and a bar series says why it has no transparency", async () => {
+    useApp.setState({ seriesStyles: { 0: { lineAlpha: 0.4 } } });
+    await openByDoubleClick(0);
+    expect(screen.getByLabelText("Line transparency")).toHaveValue("60");
+    fireEvent.change(screen.getByLabelText("Line transparency"), { target: { value: "" } });
+    apply();
+    expect(styles()[0]?.lineAlpha).toBeUndefined();
+  });
+
+  it("a bar series cannot fade a line it does not have", async () => {
+    useApp.setState({ seriesStyles: { 0: { bars: true } } });
+    await openByDoubleClick(0);
+    expect(screen.getByLabelText("Line transparency")).toBeDisabled();
+    expect(screen.getByText(/Bars have no line to fade/)).toBeInTheDocument();
+  });
+});
+
 describe("Plot details: the Marks tab", () => {
   it("edits size-by, drop lines and rug on Marks, and the connect on Line", async () => {
     await openByDoubleClick(0);

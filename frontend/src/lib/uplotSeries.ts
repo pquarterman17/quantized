@@ -9,7 +9,7 @@ import type uPlot from "uplot";
 
 import { resolveDrawColor } from "./contrastColor";
 import { FIT_DASH, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
-import { lineStyleSpec } from "./lineStyleSanitize";
+import { lineStyleSpec, validLineAlpha } from "./lineStyleSanitize";
 import { logGaps } from "./logGaps";
 import { seriesPoints, seriesTrace } from "./markers";
 import type { PlotPayload } from "./plotdata";
@@ -269,6 +269,12 @@ export function buildSeriesDefs(
         // Loop rendering: draw the line over every point in acquisition order,
         // with the stroke built by lib/uplotLoopLine.ts (bounded raster cost).
         def.paths = fullLine(args.linearPaths, true);
+      }
+      // Line transparency (plan item 55): the stroke only. Symbols keep the opaque stroke (uPlot would otherwise
+      // inherit the series' translucent one), the fill above was made from the opaque colour.
+      if (validLineAlpha(style?.lineAlpha) && width > 0 && !style?.bars) {
+        def.stroke = translucent(stroke, style.lineAlpha * 100);
+        if (def.points?.show !== false) def.points = { ...def.points, stroke: def.points?.stroke ?? stroke };
       }
       // Line polish (plan item 17): the gapped / doubled stroke, or a line drawn over its symbols.
       const polish = width > 0 && !fitCurve && !previewCurve ? lineStyleSpec(style) : null;

@@ -188,6 +188,10 @@ export interface SeriesStyle {
   symbolGap?: number;
   /** Draw the line IN FRONT of the symbols (wire `line_front`). Absent / false = behind them, today's order. */
   lineFront?: boolean;
+  /** Line transparency (plan item 55, Origin's Line > Transparency): the stroke's opacity, 0..1 (absent = opaque).
+   *  The line only: symbols, fills and error bars keep their own opacity. Canvas `lib/uplotSeries.ts`, legend
+   *  swatch `Stage/LegendSample.tsx`, export `calc/figure_line_alpha.py` (wire `line_alpha`). */
+  lineAlpha?: number;
   /** Double line (Origin's compound line): two parallel strokes this many points apart (wire
    *  `double_line`). Absent = one stroke. */
   doubleLine?: number;

@@ -45,6 +45,7 @@ from quantized.calc.figure_connect import (
 )
 from quantized.calc.figure_connect_stroke import stroke_with_curve
 from quantized.calc.figure_hist import draw_hist
+from quantized.calc.figure_line_alpha import apply_line_alpha
 from quantized.calc.figure_line_style import apply_line_style
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_row_states import draw_row_points, row_states
@@ -176,6 +177,7 @@ def _draw_marked(
         add_size_legend(ax, spec, color, _marker(spec))
     elif rows is not None:
         draw_row_points(ax, xv, yv, spec, color, rows, size_pt)
+    apply_line_alpha(line, spec)  # item 55: last, so `color` above is the opaque one
     return line, color
 
 

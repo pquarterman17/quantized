@@ -28,6 +28,7 @@ import SeriesFillColorControls from "./SeriesFillColorControls";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
 import SeriesBarsControl from "./SeriesBarsControl";
 import SeriesConnectControl from "./SeriesConnectControl";
+import SeriesLineAlphaControl from "./SeriesLineAlphaControl";
 import SeriesLineStyleControls from "./SeriesLineStyleControls";
 import SeriesSymbolErrorControls from "./SeriesSymbolErrorControls";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
@@ -302,6 +303,7 @@ function StyleRow({
           markers={style.marker ?? false} errors={errCol != null} drawnColor={drawnColor}
         />
 
+        <SeriesLineAlphaControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
         <SeriesConnectControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
         <SeriesLineStyleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={style.marker ?? false} />
 
