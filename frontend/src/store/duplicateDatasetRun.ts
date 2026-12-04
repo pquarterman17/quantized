@@ -4,10 +4,9 @@
 // already async (it awaits `resolveDataset` first), so the clone builder and
 // the per-dataset view reset it spells out stay out of the startup chunk.
 
-import { cloneDataStruct } from "../lib/dataset";
 import { nextStageTab } from "../lib/stagetab";
-import type { Dataset } from "../lib/types";
 import { refreshFitRefsLater } from "./computedColumns";
+import { cloneDatasetFields } from "./cloneDatasetFields";
 import { nextDatasetId } from "./idSeq";
 import { copyRangesForClone } from "./duplicateNamedRanges";
 import { QFIT_RESULT_RESET } from "./qfitResultReset";
@@ -22,26 +21,7 @@ export function duplicateDatasetRun(id: string, set: SliceSet, get: SliceGet): v
     const idx = s.datasets.findIndex((d) => d.id === id);
     if (idx < 0) return {};
     const src = s.datasets[idx];
-    const clone: Dataset = {
-      id: nextDatasetId(),
-      name: `${src.name} (copy)`,
-      data: cloneDataStruct(src.data),
-      ...(src.raw ? { raw: cloneDataStruct(src.raw) } : {}),
-      ...(src.corrections ? { corrections: { ...src.corrections } } : {}),
-      ...(src.bgRef ? { bgRef: { ...src.bgRef } } : {}),
-      ...(src.notes ? { notes: src.notes } : {}),
-      ...(src.tags?.length ? { tags: [...src.tags] } : {}),
-      ...(src.group ? { group: src.group } : {}),
-      ...(src.formulas?.length ? { formulas: src.formulas.map((f) => ({ ...f })) } : {}),
-      ...(src.channelRoles ? { channelRoles: { ...src.channelRoles } } : {}),
-      ...(src.channelTypes ? { channelTypes: { ...src.channelTypes } } : {}),
-      ...(src.columnDesignations ? { columnDesignations: { ...src.columnDesignations } } : {}),
-      ...(src.columnProps ? { columnProps: { ...src.columnProps } } : {}),
-      ...(src.hiddenCols ? { hiddenCols: [...src.hiddenCols] } : {}),
-      ...(src.frozenCols ? { frozenCols: src.frozenCols } : {}),
-      ...(src.cellRules ? { cellRules: structuredClone(src.cellRules) } : {}),
-      ...(src.errorRoles ? { errorRoles: [...src.errorRoles] } : {}), // F5: [] is truthy, carries the O1 marker too
-    };
+    const clone = cloneDatasetFields(src, nextDatasetId(), `${src.name} (copy)`);
     // The copy reads its OWN named ranges, never the original's block (store/duplicateNamedRanges.ts).
     const copied = copyRangesForClone(s.namedRanges, src, clone, [...s.datasets, clone], clone.formulas);
     clone.formulas = copied.formulas ?? clone.formulas;

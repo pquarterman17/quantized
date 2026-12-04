@@ -9,6 +9,7 @@ import type uPlot from "uplot";
 
 import { annotationBox, type AnnotationLayout } from "./annotationGeometry";
 import type { AnnotationHitGeometry } from "./annotationHit";
+import { turnPoint } from "./noteRotate";
 import type { ShapeGeom } from "./shapeHit";
 import { isTurned, turnedFrame, uprightView } from "./uplotTurnView";
 
@@ -33,7 +34,12 @@ export function annotationHit(l: AnnotationLayout, fr: OverlayFrame): Annotation
   const vh = view.width > 0 ? { x: view.left + view.width, y: view.top + view.height } : { x: l.px + 10, y: l.py + 10 };
   const dot = fr.at(l.px, l.py);
   const noDot = l.rows ? { noDot: true as const } : {};
-  if (!fr.turned) return { id: "", px: dot.x, py: dot.y, box: view, handle: vh, ...noDot };
+  if (!fr.turned) {
+    // A rotated note: its box stays the unrotated one (the hit test turns the pointer back), its handle is where the turn puts it.
+    const turn = l.rot && l.pivot ? { rot: l.rot, pivot: l.pivot } : {};
+    const handle = l.rot && l.pivot ? turnPoint(vh, l.pivot, l.rot) : vh;
+    return { id: "", px: dot.x, py: dot.y, box: view, handle, ...turn, ...noDot };
+  }
   if (l.rows) {
     // A corner note is drawn in the view's frame: its box is the view box through the turn.
     const [p, q] = [fr.at(view.left, view.top), fr.at(view.left + view.width, view.top + view.height)];

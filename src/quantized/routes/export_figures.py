@@ -27,6 +27,7 @@ from pydantic import Field, StrictBool, field_validator, model_validator
 
 from quantized.calc.axis_categories import x_axis_kind
 from quantized.calc.figure_group_styles import expand_grouped_series_styles
+from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
 from quantized.calc.figure_warnings import collect_figure_warnings
 from quantized.calc.plot_log_offsets import apply_log_offsets, scale_error_spans
@@ -359,22 +360,21 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     )
     plot = multi_y.tag_extra_axes(build_series(ds, state), req)  # Y3+ series: axis 2, 3, ...
     plot_series = apply_log_offsets(plot.series, req.log_offsets)  # P2.3 decade offsets
-    # BUG-014 rename is verbatim (see series_legends/series_names' docs); the
-    # offset disclosure (finding 6) is applied separately for that reason.
+    # BUG-014 rename is verbatim (series_legends docs); offset disclosure (finding 6) is separate.
     legends = series_legends(req.series_styles, len(plot_series))
     offsets = req.log_offsets
-    titled = apply_offset_disclosure_to_renames(
-        series_names(plot_series, legends), legends, offsets
-    )
-    # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; the
-    # auto axis titles keep reading the "label (unit)" names, as on screen.
+    titled = series_names(plot_series, legends)
+    titled = apply_offset_disclosure_to_renames(titled, legends, offsets)
+    # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; auto axis titles keep it.
     on_axis = legend_unit_on_axis(ds.metadata, plot_series)
-    names = apply_offset_disclosure_to_renames(
-        series_names(plot_series, legends, unit_on_axis=on_axis), legends, offsets
-    )
-    x_label = derived_axis_label(req.x_label, plot.x_label, plot.x_unit)
+    names = series_names(plot_series, legends, unit_on_axis=on_axis)
+    names = apply_offset_disclosure_to_renames(names, legends, offsets)
     overlays = req.analysis_overlays  # never in an auto title (lane K)
-    y_label = solo_axis_label(req.y_label, titled, plot_series, 0, overlays)
+    x_over, y_over = hist_axis_titles(
+        req.x_label, req.y_label, req.series_styles, plot_series, overlays
+    )
+    x_label = derived_axis_label(x_over, plot.x_label, plot.x_unit)
+    y_label = solo_axis_label(y_over, titled, plot_series, 0, overlays)
     y2_label = solo_axis_label(req.y2_label, titled, plot_series, 1, overlays)
     series: list[tuple[str, Any]] = apply_waterfall_offsets(
         [(name, s.values) for name, s in zip(names, plot_series, strict=True)],

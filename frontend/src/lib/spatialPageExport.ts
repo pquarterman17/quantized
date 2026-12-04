@@ -45,6 +45,7 @@ import {
   secondaryAxisIsLog,
   secondaryAxisWire,
 } from "./axisspec";
+import { readNoteLook } from "./objectLookRead";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from "./exportStyles";
@@ -127,8 +128,8 @@ function panelOverrides(
       y: ann.y,
       text: ann.text,
       // a size the user set is the user's; an imported note's is Origin's points, scaled by the backend (F-471)
-      ...(ann.size ? { size: annotationSizePt(ann.size) } : ann.look?.pt && appearance?.originRef ? { size: ann.look.pt, origin_pt: true } : {}),
-      ...(ann.look?.color ? { color: ann.look.color } : {}),
+      ...(ann.size ? { size: annotationSizePt(ann.size) } : readNoteLook(ann.look)?.pt && appearance?.originRef ? { size: readNoteLook(ann.look)!.pt, origin_pt: true } : {}),
+      ...(readNoteLook(ann.look)?.color ? { color: readNoteLook(ann.look)!.color } : {}),
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),

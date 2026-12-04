@@ -216,9 +216,28 @@ def test_an_arrow_has_its_head_at_the_end_the_file_says() -> None:
         (60.0, 8.0, 10.0, 2.0), abs=1e-3
     )
     both, refused = _read(_line("Arrow", (10.0, 60.0), (2.0, 8.0), hs=1, he=1))
-    assert both == [] and refused == {"double_head": 1}
+    assert refused == {} and both[0]["kind"] == "arrow" and both[0]["head"] == "both"
+    # the points as the file has them
+    assert _pts(both[0]) == pytest.approx((10.0, 2.0, 60.0, 8.0), abs=1e-3)
+    assert "head" not in at_end[0] and "head" not in at_start[0]
     none, _ = _read(_line("Arrow", (10.0, 60.0), (2.0, 8.0)))
     assert none[0]["kind"] == "line"
+
+
+@pytest.mark.parametrize("heads", [(7, 7), (0, 7), (7, 0), (4, 4)])
+def test_an_end_that_is_no_arrowhead_leaves_a_plain_line(heads: tuple[int, int]) -> None:
+    # 7 is a cross bar in Origin's picture (a dimension line): an arrow there would be wrong
+    o = _line("Line", (10.0, 60.0), (2.0, 8.0), hs=heads[0], he=heads[1])
+    shapes, refused = _read(o)
+    assert refused == {} and shapes[0]["kind"] == "line" and "head" not in shapes[0]
+    assert _pts(shapes[0]) == pytest.approx((10.0, 2.0, 60.0, 8.0), abs=1e-3)
+
+
+def test_a_bar_end_beside_an_arrowhead_keeps_the_one_arrowhead() -> None:
+    shapes, _ = _read(_line("Arrow", (10.0, 60.0), (2.0, 8.0), hs=3, he=7))
+    assert shapes[0]["kind"] == "arrow" and "head" not in shapes[0]
+    # the head is at the last point
+    assert _pts(shapes[0]) == pytest.approx((60.0, 8.0, 10.0, 2.0), abs=1e-3)
 
 
 def test_a_curved_arrow_is_refused_with_its_reason() -> None:
@@ -299,6 +318,10 @@ def test_an_arrow_keeps_its_head_inside_the_frame_or_is_refused() -> None:
     # a head at the start is cut when the start is outside
     start, refused = _read(_line("Arrow", (-50.0, 40.0), (5.0, 5.0), hs=1))
     assert start == [] and refused == {"head_outside": 1}
+    # two heads: neither may be cut off
+    for xs in ((-50.0, 50.0), (50.0, -50.0)):
+        two, refused = _read(_line("Arrow", xs, (5.0, 5.0), hs=1, he=1))
+        assert two == [] and refused == {"head_outside": 1}
 
 
 def test_an_object_wholly_past_the_frame_is_refused() -> None:

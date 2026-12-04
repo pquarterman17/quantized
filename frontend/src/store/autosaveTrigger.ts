@@ -99,6 +99,7 @@ export type AutosaveState = Pick<
   // MAIN_PLAN #42: named sample profiles — persist (lib/workspace.ts), mutate
   // independently (store/sampleProfiles.ts), same class as `collections`.
   | "savedSampleProfiles"
+  | "projectNotes" | "projectComment" | "resultsLog" // lib/projectNotes.ts
   | "savedRecodeMappings" // gap audit 5 lane J: saved Recode mappings persist (store/sampleProfiles.ts)
   | "fitModelCarry" // P2.7: a refused fit-model merge grows it on its own (store/workspaceHydration.ts)
   // Gap audit 5 lane C (review N2): the focused window's fit curve is SAVED
@@ -159,6 +160,7 @@ export function shouldAutosave(state: AutosaveState, prev: AutosaveState): boole
     state.collections === prev.collections &&
     state.savedSampleProfiles === prev.savedSampleProfiles &&
     state.savedRecodeMappings === prev.savedRecodeMappings &&
+    state.projectNotes === prev.projectNotes && state.projectComment === prev.projectComment && state.resultsLog === prev.resultsLog &&
     state.visibleDetailsColumns === prev.visibleDetailsColumns &&
     state.ternaryFigures === prev.ternaryFigures &&
     state.namedRanges === prev.namedRanges &&

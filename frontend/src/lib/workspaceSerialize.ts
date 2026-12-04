@@ -66,6 +66,8 @@ import { windowLayoutForSave } from "./workspaceWindowLayout";
 import { windowPagesForSave, type WindowPageRefs } from "./workspaceWindowPages";
 import type { NamedRange } from "./namedRanges";
 import { ternaryFiguresForSave, type TernaryFiguresMap } from "./ternaryProject";
+import { projectNotesForSave, type ProjectNotesFields } from "./projectNotes";
+import { sealMasks } from "./maskCheck";
 
 export { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop };
 
@@ -140,6 +142,10 @@ type SerializedWorkbookNode = Omit<WorkbookNode, "source"> & { source?: Serializ
 export type WorkspaceDocKey = keyof WorkspaceDoc;
 
 interface WorkspaceDoc {
+  /** The project's notes, comment and results log: omitted when empty (lib/projectNotes.ts). */
+  projectNotes?: ProjectNotesFields["projectNotes"];
+  projectComment?: string;
+  resultsLog?: ProjectNotesFields["resultsLog"];
   format: string;
   version: number;
   savedAt: string;
@@ -288,6 +294,7 @@ export function serializeWorkspace(
     ...(ws.savedSampleProfiles?.length ? { savedSampleProfiles: ws.savedSampleProfiles } : {}),
     ...(ws.savedRecodeMappings?.length ? { savedRecodeMappings: ws.savedRecodeMappings } : {}),
     ...(windowLayout ? { windowLayout } : {}),
+    ...projectNotesForSave(ws), // safe-drop for older readers (lib/projectNotes.ts)
     ...(windowPages ? { windowPages } : {}), // safe-drop for older readers (lib/workspaceForwardCompat.ts)
     visibleDetailsColumns: ws.visibleDetailsColumns ?? [], // PR L slice 2 — verbatim; sanitizeVisibleDetailsColumns defaults on PARSE
     plotRecipes: ws.plotRecipes ?? [], // P1.3 — verbatim, same convention as savedPlotSpecs/quickPlotTemplates
@@ -304,7 +311,7 @@ export function serializeWorkspace(
       // BUG-017/BUG-023: the shared replacer at the JSON boundary below
       // sentinel-encodes the four numeric identities JSON cannot preserve.
       // These live objects are never rewritten, and finite output is exact.
-      data: d.data,
+      data: sealMasks(d.data),
       // The object-valued optional fields below are written as PLAIN
       // properties, not `...(d.x ? { x: d.x } : {})` spreads: JSON.stringify
       // drops an `undefined` property exactly as the spread omitted it, so the
@@ -332,6 +339,7 @@ export function serializeWorkspace(
       ...(d.columnProps && Object.keys(d.columnProps).length ? { columnProps: d.columnProps } : {}),
       ...(d.hiddenCols?.length ? { hiddenCols: d.hiddenCols } : {}),
       ...(d.frozenCols ? { frozenCols: d.frozenCols } : {}),
+      ...(d.frozenRows ? { frozenRows: d.frozenRows } : {}),
       ...(d.cellRules && Object.keys(d.cellRules).length ? { cellRules: d.cellRules } : {}),
       ...(d.excludedRows?.length ? { excludedRows: d.excludedRows } : {}),
       ...(d.protectedSheet ? { protectedSheet: true } : {}),

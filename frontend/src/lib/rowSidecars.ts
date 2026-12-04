@@ -37,6 +37,7 @@ export const ROW_INDEXED_SIDECARS = [
   "origin_report_sheets",
   "origin_complex_imaginary",
   "origin_masked_cells", // Origin's masked cells: the cell's own value where masked, "" elsewhere (lib/originOverlayMask)
+  "__quantized_masked_cells", // the worksheet's masked cells, `CELL_MASK_KEY` (lib/cellMask.ts, which owns the model); keyed by channel index
 ] as const;
 
 /** What a gap in one row-indexed sidecar reads as. The text sidecars hold

@@ -31,6 +31,7 @@ import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefus
 import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
 import { runSeriesFill } from "./seriesFillRun";
+import { maskOps, type MaskOps } from "./cellMaskOps";
 
 export interface BlockOpsSource {
   datasetId: string;
@@ -73,6 +74,8 @@ export interface BlockOpsApi {
   insertRows: () => void;
   /** Delete the selected rows (MAIN_PLAN #34). */
   deleteRows: () => void;
+  /** Mask Cells over the selected block (W25; ./cellMaskOps.ts). */
+  mask?: MaskOps;
   /** True when a rectangular selection exists to act on. */
   hasBlock: boolean;
   /** True when rows are selected — the row operations need rows, not a block. */
@@ -338,6 +341,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     hasDates: ds?.data.metadata?.time_is_datetime === true,
     insertRows,
     deleteRows,
+    mask: maskOps(ds, viewRows(), cols),
     hasBlock,
     hasRows: rows.length > 0,
   };

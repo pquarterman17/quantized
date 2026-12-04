@@ -23,6 +23,7 @@
 
 import { originBookFamilies, originSheetGroups, originSheetNumber } from "../../../lib/grouping";
 import { bookLabel, familyBooks } from "../../../lib/originFamilyBooks";
+import WorkbookSheetTabs from "./WorkbookSheetTabs";
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
 import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
@@ -109,31 +110,7 @@ export default function SheetTabs({ datasetId }: SheetTabsProps) {
           })}
         </div>
       )}
-      {book.length > 1 && (
-        <div className="qzk-sheet-tablist" role="tablist" aria-label="Workbook sheets" onKeyDown={(e) => onTabListKeyDown(e, false)}>
-          {book.map((m, i) => {
-            const active = m.id === datasetId;
-            const name = sheetName(m);
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                tabIndex={active ? 0 : -1}
-                className={`qzk-sheet-tab${active ? " active" : ""}`}
-                title={m.name}
-                // Pure browsing, as an Origin sheet tab: the worksheet moves,
-                // the plot window and the Stage tab stay where they are.
-                onClick={() => useApp.setState({ worksheetId: m.id, selectedIds: [m.id], librarySelection: null })}
-              >
-                <span className="qzk-sheet-tab-num">{i + 1}</span>
-                <span className="qzk-sheet-tab-name">{name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {book.length > 1 && <WorkbookSheetTabs sheets={book} datasetId={datasetId} />}
     </div>
   );
 }
@@ -143,10 +120,4 @@ export default function SheetTabs({ datasetId }: SheetTabsProps) {
 function workbookSheets(datasets: Dataset[], datasetId: string): Dataset[] {
   const wb = datasets.find((d) => d.id === datasetId)?.workbookId;
   return wb ? datasets.filter((d) => d.workbookId === wb) : [];
-}
-
-/** A tab's label: the spreadsheet's own sheet name, else the worksheet's. */
-function sheetName(d: Dataset): string {
-  const raw = (d.data.metadata as Record<string, unknown> | undefined)?.["sheet_name"];
-  return typeof raw === "string" && raw ? raw : d.name.replace(/\.[^.]+$/, "");
 }

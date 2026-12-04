@@ -82,6 +82,7 @@ export function histogramDraw(
     density: Boolean(r.density),
     fit: fitBlock ? { dist: String(fitBlock.dist ?? fit), x: numArr(fitBlock.x), pdf: numArr(fitBlock.pdf) } : undefined,
     valueLabel,
+    ...(typeof fitBlock?.note === "string" ? { note: fitBlock.note } : {}), // a lognormal / exponential / Weibull / gamma fit names its parameters
   };
 }
 

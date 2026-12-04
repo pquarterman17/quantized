@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGuard";
 import { fmtNum } from "../../lib/format";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import { IconButton } from "../primitives/IconButton";
 import { NumberField } from "../primitives/NumberField";
@@ -129,6 +130,7 @@ export default function RefLinesCard() {
             <span className="qz-k">
               {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-mono)" }}>{fmtNum(r.value)}</span>
             </span>
+            <Button size="sm" variant="ghost" aria-label={`Format line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
             <IconButton aria-label={`Remove line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} title="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id))}
               onKeyDown={absorbStrayDeleteOnContainer}>
               ✕

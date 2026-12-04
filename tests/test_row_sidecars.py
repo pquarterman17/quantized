@@ -466,3 +466,44 @@ def test_complex_imaginary_gap_is_none_never_a_string() -> None:
     assert out["text_columns"] == {"T": ["a", "", "b", "c"]}
     assert slice_row_sidecars(meta, [1, 2])["origin_complex_imaginary"] == {"A": [None, 2.5]}
 
+
+
+class TestMaskedCellsSidecar:
+    """The worksheet's masked cells (``lib/cellMask.ts``): ``{channel: [number or ""]}`` is one
+    of the row-indexed sidecars, so every slicer carries it with the rows."""
+
+    def test_slice_renumbers_and_drops_rows_that_left(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"0": ["", 12.5, "", 7.0], "2": [1.0]}, "keep": 1}
+        out = slice_row_sidecars(meta, [3, 1])  # a reorder that also drops rows 0 and 2
+        assert out[CELL_MASK_KEY] == {"0": [7.0, 12.5]}
+        assert out["keep"] == 1
+
+    def test_a_column_the_slice_empties_is_removed(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        assert slice_row_sidecars({CELL_MASK_KEY: {"0": ["", 5.0]}}, [])[CELL_MASK_KEY] == {}
+
+    def test_dropped_when_rows_are_replaced(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, drop_row_sidecars
+
+        assert CELL_MASK_KEY not in drop_row_sidecars({CELL_MASK_KEY: {"0": [1.0]}})
+
+
+class TestHiddenRowsInTheMaskSidecar:
+    """The worksheet's hidden rows (``lib/cellMask.ts``) ride the mask sidecar as channel ``"-2"``,
+    ``[1 or ""]`` per row. A channel number below zero never moves with a column change."""
+
+    def test_follows_its_rows(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"-2": ["", "", 1, ""], "0": [5.0]}}
+        out = slice_row_sidecars(meta, [2, 0, 1])[CELL_MASK_KEY]
+        assert out == {"-2": [1, "", ""], "0": ["", 5.0]}
+
+    def test_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import CELL_MASK_KEY
+
+        assert CELL_MASK_KEY in PRIVATE_METADATA_KEYS

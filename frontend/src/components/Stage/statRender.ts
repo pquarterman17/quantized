@@ -15,6 +15,7 @@
 
 import type { BarChartData } from "../../lib/barlayout";
 import type { AxisSlot } from "../../lib/groupAxis";
+import type { HistOpts } from "../../lib/statHistOpts";
 import type { StatView } from "../../lib/statInset";
 import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
@@ -36,7 +37,7 @@ import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
-import { drawPareto, paretoMargins, type ParetoDraw } from "./statRenderPareto";
+import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statRenderPareto";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
@@ -45,6 +46,8 @@ import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { StatAxisView } from "../../lib/statAxisView";
 import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
 import { axisDomain, paintWithAxes } from "./statAxisPaint";
+import { legendRoom } from "./statHistCumulative";
+import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom } from "./statTextLayout";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
@@ -178,6 +181,12 @@ type StatDrawUnion =
       view?: StatView | null;
       /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no series legend; absent = drawn. */
       showLegend?: boolean;
+      /** The opt-in bins / height / cumulative line this draw was made with (`lib/statHistOpts`; `statHistOptDraw`), the Y title
+       *  they give, the cumulative-percent line of each series (a right axis, 0 to 100) and the note under the plot. */
+      histOpts?: HistOpts;
+      yCaption?: string;
+      cumulative?: { lines: number[][]; names: string[] };
+      note?: string;
     }
   | CdfDraw
   | MarginalDraw
@@ -244,6 +253,7 @@ export type Rect = {
   maxBottom?: number;
   /** The text sizes this plot is drawn with (`lib/niceTicks.textSizes(w)`); absent = the legacy 10/11 px. */
   t?: TextSizes;
+  canvasW?: number; // the canvas width `plotRect` was made for (a histogram wraps its note to it)
 };
 
 export function cssVar(name: string, fallback: string): string {
@@ -275,13 +285,14 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const maxBottom = Math.max(baseBottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
-  const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) : { ...MARGIN, bottom: baseBottom }; // the right axis, the table
+  const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
+    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
   const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
-    : pm.bottom;
-  const top = MARGIN.top + legendBand(data, rectW); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+    : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
+  const top = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   return {
     x: left,
     y: top,
@@ -289,6 +300,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     h: Math.max(1, h - top - bottom),
     maxBottom,
     t,
+    canvasW: w,
   };
 }
 
