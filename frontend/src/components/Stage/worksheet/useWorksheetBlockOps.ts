@@ -11,6 +11,8 @@
 // Ctrl+Z to reverse would not be a usable undo model.
 
 import { copyText } from "../../../lib/clipboard";
+import { columnTimeKind } from "../../../lib/columnKind";
+import { isoText } from "../../../lib/columnTime";
 import { setNoteClip } from "../../../lib/cellNotesClip";
 import { copyTableAsync, tableToHtml, tableToPlain } from "../../../lib/clipboardTable";
 import { trimGrid } from "../../../lib/clipboardTrim";
@@ -68,7 +70,7 @@ export interface BlockOpsApi {
   fillDown: () => void;
   /** Fill a number series (or, with `unit`, a date series) down or across the selection. */
   fillSeries?: (direction: SeriesDirection, unit?: SeriesUnit) => void;
-  /** The X column holds dates, so the date series entries apply. */
+  /** A selected column holds dates, so the date series entries apply. */
   hasDates?: boolean;
   /** Insert blank rows above the selection (MAIN_PLAN #34). */
   insertRows: () => void;
@@ -121,6 +123,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     rows: src.rowCount,
     writableCols: src.writableCols,
     levelsAt: src.levelsAt,
+    timeAt: (c) => (ds ? columnTimeKind(ds, c) : null), // dates, times, months and weekdays are read as such
   };
   const hasBlock = rows.length > 0 && cols.length > 0;
 
@@ -134,7 +137,8 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
 
   /** The block as the grid displays it (categorical labels, blanks). */
   function displayGrid(block: number[]): string[][] {
-    return block.map((r) => cols.map((c) => clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null)));
+    // A date goes out as ISO text (lossless, and any pattern reads it back); a time, month or weekday as its number.
+    return block.map((r) => cols.map((c) => (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
   }
 
   function copyBlock() {
@@ -203,13 +207,13 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
           return;
         }
         const targets = pasteTargetRows(src.order, anchor);
-        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels } = pasteEdits(
+        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels, firstRefusal } = pasteEdits(
           grid,
           targets,
           cols[0],
           bounds,
         );
-        const skipped = skippedCells ? `skipped ${skippedCells} non-numeric` : "";
+        const skipped = skippedCells ? `skipped ${skippedCells} ${firstRefusal ? `it could not read (${firstRefusal})` : "non-numeric"}` : "";
         if (edits.length === 0) {
           src.setStatus(skipped ? `nothing pasted, ${skipped}` : "nothing pasted (outside the sheet or read-only columns)");
           return;
@@ -338,7 +342,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     clearBlock,
     fillDown,
     fillSeries,
-    hasDates: ds?.data.metadata?.time_is_datetime === true,
+    hasDates: ds != null && cols.some((c) => columnTimeKind(ds, c)?.kind === "date"),
     insertRows,
     deleteRows,
     mask: maskOps(ds, viewRows(), cols),

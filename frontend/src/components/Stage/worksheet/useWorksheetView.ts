@@ -38,6 +38,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { copyText, tableToTSV } from "../../../lib/clipboard";
 import { categoricalLevels } from "../../../lib/categorical";
+import { columnTimeKind } from "../../../lib/columnKind";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { channelLetter } from "../../../lib/formula";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -359,8 +360,8 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   // Memoised on the data and the rules only, never the whole Dataset: a rename
   // or an exclusion toggle must not re-sort 1M rows (audit, 1M x 6).
   const filtered = useMemo(
-    () => visibleWorksheetRows(ds.data, ds.pending, { filterCol, filterOp, filterV1, filterV2 }),
-    [ds.data, ds.pending, filterCol, filterOp, filterV1, filterV2],
+    () => visibleWorksheetRows(ds.data, ds.pending, { filterCol, filterOp, filterV1, filterV2 }, ds.columnProps),
+    [ds.data, ds.pending, ds.columnProps, filterCol, filterOp, filterV1, filterV2],
   );
   const sorted = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
   const { order, hiddenRows, frozenRows } = useRowView(ds, sorted); // hidden rows leave the display order only
@@ -447,7 +448,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
       col < 0
         ? [xName, xUnit ? `X · ${xUnit}` : "X"]
         : [labels[col] ?? "", units[col] ? `· ${units[col]}` : ""];
-    const fmt = gridFormatters(time, values, undefined, metadata?.time_is_datetime === true)(col); // the grid's per-column precision
+    const fmt = gridFormatters(time, values, ds.columnProps, (c) => columnTimeKind(ds, c))(col); // the grid's per-column precision
     for (const r of order.slice(0, AUTOFIT_SAMPLE_ROWS)) samples.push(fmt(col < 0 ? time[r] : values[r]?.[col]));
     setColumnWidths(ds.id, { [col]: autofitColWidth(samples) });
   }
