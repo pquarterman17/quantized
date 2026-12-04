@@ -61,7 +61,7 @@ export function errorReach(
       if (rows.some((e) => e.length)) out.push({ series: i, on: axis === "x" ? "x" : s.axis ?? 0, rows });
     }
   });
-  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles), ...(marks()?.barReach(payload, styles) ?? [])); // stacked totals, bar room and zero (lazy)
+  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles), ...(marks()?.barReach(payload, styles) ?? []), ...(marks()?.vectorReach(payload, styles) ?? [])); // stacked totals, bar room and zero (lazy)
   return out.length ? out : null;
 }
 

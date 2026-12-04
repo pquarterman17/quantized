@@ -131,6 +131,12 @@ function withMarkerColumns(
   curve: OriginCurve,
   letters: string[],
 ): SeriesStyle | null {
+  const v = curve.vector;
+  const ends = v ? [letters.indexOf(v.x2), letters.indexOf(v.y2)] : [-1, -1];
+  if (v && ends[0] >= 0 && ends[1] >= 0) { // item 55: an XYXY vector plot is a curve of arrows over its end columns
+    const w = curve.lineWidth;
+    return { ...(style ?? {}), vectors: { form: "xyxy", x2: ends[0], y2: ends[1], ...(v.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
+  }
   const size = curve.sizeBy ? letters.indexOf(curve.sizeBy) : -1;
   const color = curve.colorBy ? letters.indexOf(curve.colorBy) : -1;
   if (size < 0 && color < 0) return style;
