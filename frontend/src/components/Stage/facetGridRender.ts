@@ -143,6 +143,6 @@ export function resizeFacetGrid(
   const w = host.clientWidth || fallback.w;
   const h = host.clientHeight || fallback.h;
   const { cellW, cellH } = cellSize(w, h, grid, gap);
-  const plotH = Math.max(1, cellH - titleRoom(titleFont, plots.some((u) => !!u.root.querySelector(".u-title"))));
+  const plotH = Math.max(1, cellH - titleRoom(titleFont, plots.some((u) => !!u.root?.querySelector(".u-title"))));
   resizeAligned(plots, () => plots.forEach((u) => u.setSize({ width: cellW, height: plotH })));
 }

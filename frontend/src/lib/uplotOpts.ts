@@ -695,6 +695,9 @@ function scaleDistrProps(
   return { distr: 1 };
 }
 
+/** Whether a plot built `a` px wide and now `b` px wide draws its fitted Screen text at another size (it is built again). */
+export const fontStepped = (px: number | undefined, a: number, b: number): boolean => fitTickPx(px ?? 12, a) !== fitTickPx(px ?? 12, b);
+
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
   const args = orientArgs(given), { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
