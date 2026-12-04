@@ -6,6 +6,7 @@ import { keptRefusal } from "../lib/columnFormulas";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import { patchColumnProps } from "../lib/columnProps";
 import { columnTypeOf, type ColumnType } from "../lib/cellText";
+import { complexBase, realLabel } from "../lib/complexColumn";
 import { convertColumnData, type ConvertOptions } from "../lib/columnTypeData";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { PROTECTED_NOTICE } from "../lib/sheetProtection";
@@ -16,7 +17,7 @@ import { recompute, useApp } from "./useApp";
 
 const get = useApp.getState;
 
-export const TYPE_LABELS: Record<ColumnType, string> = { number: "Number", text: "Text", mixed: "Text and numbers" };
+export const TYPE_LABELS: Record<ColumnType, string> = { number: "Number", text: "Text", mixed: "Text and numbers", complex: "Complex" };
 
 /** Why `cols` of `ds` cannot change type, or null. */
 export function typeRefusal(ds: Dataset, cols: readonly number[]): string | null {
@@ -50,7 +51,13 @@ export function setColumnsType(id: string, cols: readonly number[], to: ColumnTy
       let data = d.data;
       let props = d.columnProps;
       for (const c of todo) {
-        data = convertColumnData(data, c, columnTypeOf({ data, columnProps: props }, c), to, o(c, d));
+        const was = columnTypeOf({ data, columnProps: props }, c);
+        data = convertColumnData(data, c, was, to, o(c, d));
+        if (to === "complex" || was === "complex") {
+          // The channel IS the real part, so its label says so: Re(Z) for the complex column Z, and Z again when it is not complex.
+          const base = complexBase(data.labels[c]);
+          data = { ...data, labels: data.labels.map((l, k) => (k === c ? (to === "complex" ? realLabel(base) : base) : l)) };
+        }
         props = patchColumnProps(props, c, { type: to === "number" ? undefined : to });
       }
       let next: Dataset = { ...d, data, columnProps: props, peakTable: undefined };
