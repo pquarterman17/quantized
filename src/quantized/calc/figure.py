@@ -86,9 +86,7 @@ def _plot_kwargs(
     if width is not None:
         kw["linewidth"] = width
     if (dashes := dash_linestyle(spec, kw["linewidth"])) is not None:
-        kw["linestyle"] = (
-            dashes  # a newer kind, a custom list, or Origin's lengths of dashed / dotted
-        )
+        kw["linestyle"] = dashes  # newer kind, custom list, or Origin's lengths of dashed / dotted
     elif spec.get("line") in _LINESTYLE:
         kw["linestyle"] = _LINESTYLE[spec["line"]]
     if (ds := step_drawstyle(spec.get("step"))) is not None:
@@ -216,15 +214,7 @@ def draw_series_axes(
         ax, artists, ov, resolved_x_scale, resolved_y_scale, st.grid_alpha, styles=series_styles
     )
     apply_late_layers(
-        ax,
-        xv,
-        series,
-        series_styles,
-        ov,
-        artists,
-        resolved_x_scale,
-        resolved_y_scale,
-        y_fmt,
+        ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale, y_fmt,
         error_spans,
     )
     return artists
@@ -413,31 +403,13 @@ def _render_impl(
                 from quantized.calc.figure_y2 import render_with_secondary_axis
 
             artists = render_with_secondary_axis(
-                fig,
-                ax,
-                xv,
-                series,
-                series_styles,
-                y2_mask_list,
-                st=st,
-                ov=ov,
-                x_log=x_log,
-                y_log=y_log,
-                x_scale=x_scale,
-                y_scale=y_scale,
-                title=title,
-                x_label=x_label,
-                y_label=y_label,
-                x_fmt=x_fmt,
-                y_fmt=y_fmt,
-                x_step=x_step,
-                y_step=y_step,
-                y2_label=y2_label,
-                y2_scale=y2_scale,
-                y2_fmt=y2_fmt,
-                y2_step=y2_step,
-                error_spans=error_spans,
-                extra_y=extra_y,
+                fig, ax, xv, series, series_styles, y2_mask_list,
+                st=st, ov=ov, x_log=x_log, y_log=y_log,
+                x_scale=x_scale, y_scale=y_scale,
+                title=title, x_label=x_label, y_label=y_label,
+                x_fmt=x_fmt, y_fmt=y_fmt, x_step=x_step, y_step=y_step,
+                y2_label=y2_label, y2_scale=y2_scale,
+                y2_fmt=y2_fmt, y2_step=y2_step, error_spans=error_spans, extra_y=extra_y,
             )
         else:
             artists = draw_series_axes(
