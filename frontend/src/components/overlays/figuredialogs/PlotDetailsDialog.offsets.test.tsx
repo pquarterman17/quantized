@@ -99,6 +99,24 @@ describe("Plot details: Offset", () => {
     expect(styles()[0]?.yFactor).toBeUndefined();
   });
 
+  it("a date curve's offset is in seconds, the axis' own unit; a factor has no meaning there and is disabled with the reason", async () => {
+    const dated: Dataset = { ...DS, data: { ...DS.data, metadata: { ...DS.data.metadata, time_columns: { Other: "datetime" } } } };
+    useApp.setState({ datasets: [dated] });
+    await openByDoubleClick(2); // "Other" is a date column
+    tab("Offset");
+    const factor = screen.getByLabelText("Y factor") as HTMLInputElement;
+    expect(factor.disabled).toBe(true);
+    expect(factor.title).toMatch(/no meaning on a date or time axis/);
+    expect((screen.getByLabelText("Y offset") as HTMLInputElement).title).toMatch(/many seconds/);
+    type("Y offset", "86400");
+    apply();
+    expect(styles()[2]).toMatchObject({ yOffset: 86400 }); // a day, on the date axis
+    const view = { ...defaultPlotView(), yKeys: [2], seriesStyles: useApp.getState().seriesStyles };
+    const spec = buildFigureSpecFromDocument(createFigureDocument({ id: "f", name: "F", datasetId: "d1", view }), dated, "f", { fmt: "svg" });
+    expect(spec.curve_offsets).toEqual([{ y_offset: 86400 }]); // the export shifts by the same seconds
+    expect(spec.y_time).toBeUndefined(); // flag only: the server reads the flag
+  });
+
   it("a waterfall is in charge: the fields are disabled with the reason", async () => {
     useApp.setState({ waterfall: 0.2 });
     await openByDoubleClick(0);

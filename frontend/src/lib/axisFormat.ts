@@ -50,6 +50,8 @@ export interface AxisFormat {
    *  integer digits; percent (the value x 100 and a "%": 0.5 reads "50%"); a custom pattern (the worksheet's own
    *  language, lib/columnProps.ts), which then decides every digit. Ride on mode "fixed", so an older release
    *  that drops them still draws the true values as plain decimals. */
+  /** Origin's Offset reciprocal scale on a LINEAR axis (`lib/axisOffsetRecip.ts`, `calc/axis_offset_recip.py`): a value v sits at -1 / (v + c); c is this number. */
+  recipOffset?: number;
   thousands?: boolean;
   percent?: boolean;
   pattern?: string;
@@ -213,6 +215,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(fin(fmt.cross) ? { cross: fmt.cross } : {}),
     ...(breaks ? { breaks } : {}),
     ...(fmt.breakLook && typeof fmt.breakLook === "object" ? { breakLook: fmt.breakLook } : {}),
+    ...(fin(fmt.recipOffset) ? { recipOffset: fmt.recipOffset } : {}),
     ...(fmt.reverse === true ? { reverse: true } : {}),
     ...(fmt.equal === true ? { equal: true } : {}),
     ...(fin(fmt.anchor) ? { anchor: fmt.anchor } : {}),
@@ -239,7 +242,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
   return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
-    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern));
+    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern) || fmt.recipOffset !== undefined);
 }
 
 /** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`

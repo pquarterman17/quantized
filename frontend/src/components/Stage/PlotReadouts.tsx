@@ -37,7 +37,7 @@ function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
     if (!readout) return null;
     return (
       <div className="qzk-glass qzk-readout">
-        <div style={{ color: "var(--text-dim)" }}>x = {readout.x.toPrecision(5)}</div>
+        <div style={{ color: "var(--text-dim)" }}>x = {readout.xText ?? readout.x.toPrecision(5)}</div>
         {pointRow && (
           <div style={{ display: "flex", gap: 6, justifyContent: "space-between", color: "var(--text-dim)" }}>
             <span>row {pointRow.row}</span>
@@ -51,7 +51,7 @@ function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
           >
             <span>{r.label || "y"}</span>
             <span title={r.total === undefined ? undefined : "This series' own value, then the running stacked total"}>
-              {r.y.toPrecision(5)}
+              {r.text ?? r.y.toPrecision(5)}
               {r.total === undefined ? "" : ` (total ${r.total.toPrecision(5)})`}
             </span>
           </div>

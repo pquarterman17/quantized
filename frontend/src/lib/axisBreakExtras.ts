@@ -27,7 +27,7 @@ export interface AxisExtrasContext {
   /** The scales object `buildOpts` is about to return (edited in place). */
   scales: uPlot.Scales;
   /** The drawn payload: `data[0]` is x, then one column per series. */
-  payload: { data: ArrayLike<ArrayLike<number | null | undefined>>; series: readonly { axis?: number; overlay?: boolean; band?: number }[] };
+  payload: { data: ArrayLike<ArrayLike<number | null | undefined>>; series: readonly { axis?: number; overlay?: boolean; band?: number }[]; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; yIsDate?: boolean | "clock" | "date"; yTimePattern?: string };
   /** Per axis (x, y, y2): a typed limit ranges it, so no auto range applies. */
   typed: readonly boolean[];
   /** Per axis: the typed major increment, if any. */
