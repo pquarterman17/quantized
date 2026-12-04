@@ -20,6 +20,8 @@ export interface ShapeDraft {
   headLen: string;
   headWid: string;
   headOpen: boolean;
+  /** The head's shape: the arrow, or a bar, square, circle or diamond standing on the end point. */
+  headShape: "arrow" | NonNullable<NonNullable<Shape["look"]>["hk"]>;
   noFill: boolean;
   fill: string | undefined;
   /** Percent, of the fill colour itself (the colour's own alpha, times the shape's opacity). */
@@ -52,6 +54,7 @@ export function draftFromShape(s: Shape): ShapeDraft {
     headLen: String(k?.hl ?? d.len),
     headWid: String(k?.hw ?? d.wid),
     headOpen: !!k?.ho,
+    headShape: k?.hk ?? "arrow",
     noFill: fill === "none" || fill === "transparent" || fill === "",
     fill: m ? `#${m[1]}`.toLowerCase() : undefined,
     fillOpacity: String(m?.[2] ? Math.round((parseInt(m[2], 16) / 255) * 100) : 100),
@@ -59,7 +62,7 @@ export function draftFromShape(s: Shape): ShapeDraft {
   };
 }
 
-const HEAD_KEYS: (keyof ShapeDraft)[] = ["heads", "headLen", "headWid", "headOpen"];
+const HEAD_KEYS: (keyof ShapeDraft)[] = ["heads", "headLen", "headWid", "headOpen", "headShape"];
 
 export function shapePatch(
   s: Shape,
@@ -90,9 +93,15 @@ export function shapePatch(
     delete look.hl;
     delete look.hw;
     delete look.ho;
-    out.kind = d.heads === "none" || d.heads === "start" ? "line" : "arrow";
+    delete look.hk;
+    const other = d.heads !== "none" && d.headShape !== "arrow"; // an older release draws such a line plain, never with an arrowhead
+    out.kind = d.heads === "none" || d.heads === "start" || other ? "line" : "arrow";
     if (d.heads === "start") look.hd = "s";
     if (d.heads === "both") look.hd = "se";
+    if (other) {
+      look.hd = d.heads === "start" ? "s" : d.heads === "both" ? "se" : "e";
+      if (d.headShape !== "arrow") look.hk = d.headShape;
+    }
     if (d.heads !== "none") {
       if (hl !== undefined && hl > 0) look.hl = r2(hl);
       if (hw !== undefined && hw > 0) look.hw = r2(hw);

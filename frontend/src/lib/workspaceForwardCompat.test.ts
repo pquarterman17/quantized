@@ -800,6 +800,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.pie",
+      "PlotView.polar",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -971,7 +972,7 @@ function populate(ws: LoadedWorkspace): void {
     intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, show_label: true,
   };
   const box: Required<NonNullable<FigureOverrides["margins"]>> = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
-  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true };
+  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true, look: { b: true } };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,
