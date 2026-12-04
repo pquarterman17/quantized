@@ -49,6 +49,7 @@
 // `resolveSeriesStyle` returns the CALLER'S OWN reference untouched (an
 // explicit identity, not a shallow copy that happens to compare equal).
 
+import { dashPattern } from "./dashList";
 import { rampLive, type SeriesRamp } from "./seriesRamp";
 import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
 
@@ -60,9 +61,19 @@ import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
  *  spelling of the same three styles (a different unit system, not a copy). */
 export const DASH: Record<LineStyle, number[] | undefined> = {
   solid: undefined,
-  dashed: [8, 4],
-  dotted: [2, 4],
+  dashed: dashPattern("dashed"),
+  dotted: dashPattern("dotted"),
+  dashdot: dashPattern("dashdot"),
+  dashdotdot: dashPattern("dashdotdot"),
+  shortdash: dashPattern("shortdash"),
+  shortdot: dashPattern("shortdot"),
+  shortdashdot: dashPattern("shortdashdot"),
+  custom: undefined, // the style's own list: `dashOf`
 };
+
+/** The canvas dash array of a style: its kind's pattern, or its custom list (undefined = solid). */
+export const dashOf = (style: Pick<SeriesStyle, "line" | "dash"> | undefined): number[] | undefined =>
+  style?.line ? dashPattern(style.line, style.dash) : undefined;
 
 /**
  * One render path's opt-in to the cycle: the DISPLAY POSITION of each series

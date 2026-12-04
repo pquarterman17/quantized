@@ -16,6 +16,7 @@ import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
+import { validDashList } from "./dashList";
 import { cleanLineStyle, validLength, validLineAlpha } from "./lineStyleSanitize";
 import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
@@ -203,6 +204,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.width === "number") out.width = style.width;
   if (style.line === "none") out.width = 0;
   else if (style.line) out.line = style.line;
+  if (style.line === "custom" && validDashList(style.dash)) out.dash = style.dash;
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];

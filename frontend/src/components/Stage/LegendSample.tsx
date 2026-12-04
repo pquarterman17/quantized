@@ -1,3 +1,4 @@
+import { dashSvg } from "../../lib/dashList";
 import { markerDecision, seriesTrace } from "../../lib/markers";
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "../../lib/types";
 
@@ -8,11 +9,6 @@ interface LegendSampleProps {
   /** Fill the default circle with `color` (the canvas' selected-row companion). */
   filled?: boolean;
 }
-
-const DASH: Record<string, string | undefined> = {
-  dashed: "6 3",
-  dotted: "1.5 3",
-};
 
 const css = (c?: string) => c && (c.startsWith("--") ? `var(${c})` : c);
 
@@ -98,7 +94,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           y2="6"
           stroke={color}
           strokeWidth={Math.max(1, Math.min(4, width))}
-          strokeDasharray={style?.line ? DASH[style.line] : undefined}
+          strokeDasharray={style?.line ? dashSvg(style.line, style.dash) : undefined}
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}

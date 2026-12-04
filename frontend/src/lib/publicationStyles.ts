@@ -25,7 +25,8 @@
  * unrecoverable from the stored data, so this file does not guess: an
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
-import type { ConnectKind } from "./seriesStyleTypes";
+import { DASH_KINDS, validDashList } from "./dashList";
+import type { ConnectKind, LineStyle } from "./seriesStyleTypes";
 import { validLength, validLineAlpha } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
@@ -33,7 +34,9 @@ export interface ExportSeriesStyle {
   color?: string;
   width?: number;
   /** `none` is the publication-renderer representation of point-only scatter. */
-  line?: "solid" | "dashed" | "dotted" | "none";
+  line?: LineStyle | "none";
+  /** The custom dash list when `line` is `"custom"` (points; `calc.figure_dash`). */
+  dash?: number[];
   marker?: boolean;
   marker_size?: number;
   /** The wire form of `SeriesStyle.markerShape`, mapped to a matplotlib marker
@@ -201,7 +204,8 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.colorDerived = raw.colorDerived;
     }
     if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width >= 0) style.width = raw.width;
-    if (raw.line === "solid" || raw.line === "dashed" || raw.line === "dotted" || raw.line === "none") style.line = raw.line;
+    if (raw.line === "none" || (typeof raw.line === "string" && (DASH_KINDS as readonly string[]).includes(raw.line) && (raw.line !== "custom" || validDashList(raw.dash)))) style.line = raw.line as ExportSeriesStyle["line"];
+    if (style.line === "custom") style.dash = raw.dash as number[];
     if (typeof raw.marker === "boolean") style.marker = raw.marker;
     // Restored alongside `marker`: without this a saved FigureDocument's exact
     // publication styles came back shape-less and every marker reverted to a

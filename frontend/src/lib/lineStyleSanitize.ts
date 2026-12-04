@@ -7,6 +7,7 @@
 // exactly what these accept.
 
 import { CONNECT_KINDS } from "./connectKinds";
+import { validDashList } from "./dashList";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** Largest gap / separation a style may carry, in points. */
@@ -49,6 +50,8 @@ export function cleanLineStyle<S extends SeriesStyle | null | undefined>(style: 
   if (!validLength(out.symbolGap)) delete out.symbolGap;
   if (!validLength(out.doubleLine)) delete out.doubleLine;
   if (out.lineFront !== true) delete out.lineFront;
+  if (out.dash !== undefined && !validDashList(out.dash)) delete out.dash;
+  if (out.line === "custom" && out.dash === undefined) delete out.line; // a custom line with no list: as if unset
   if (out.lineAlpha !== undefined && !validLineAlpha(out.lineAlpha)) delete out.lineAlpha;
   if (out.connect !== undefined && !CONNECT_KINDS.includes(out.connect)) delete out.connect; // a kind this build cannot draw
   return out;

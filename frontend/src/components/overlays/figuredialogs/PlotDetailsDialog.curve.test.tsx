@@ -321,6 +321,36 @@ describe("Plot details: the Line tab's transparency and connect (plan item 55)",
   });
 });
 
+describe("Plot details: the dash list (plan item 55)", () => {
+  it("picks one of Origin's kinds and a custom list, in one undo step, and the request carries the lengths", async () => {
+    await openByDoubleClick(0);
+    select("Dash pattern", "dashdot");
+    expect(screen.queryByLabelText("Dash lengths")).toBeNull();
+    select("Dash pattern", "custom");
+    expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 3"); // a visible start
+    fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 2 1 2" } });
+    fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 x" } }); // refused: keeps the last good list
+    expect(screen.getByLabelText("Dash lengths")).toHaveAttribute("aria-invalid", "true");
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("the quick buttons and the list are one key: Dashed shows in the list", async () => {
+    await openByDoubleClick(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
+    expect(screen.getByLabelText("Dash pattern")).toHaveValue("dashed");
+    select("Dash pattern", "shortdot");
+    expect(screen.getByRole("radio", { name: "Dashed" })).not.toBeChecked();
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "shortdot" });
+    expect(styles()[0]).not.toHaveProperty("dash");
+  });
+});
+
 describe("Plot details: the Marks tab", () => {
   it("edits size-by, drop lines and rug on Marks, and the connect on Line", async () => {
     await openByDoubleClick(0);

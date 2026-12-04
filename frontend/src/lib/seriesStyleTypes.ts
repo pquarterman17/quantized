@@ -7,8 +7,9 @@
 
 import type { ColormapName } from "./colormap";
 
-/** Per-channel line style (solid/dashed/dotted) — maps to a uPlot dash array. */
-export type LineStyle = "solid" | "dashed" | "dotted";
+/** Per-channel line style: Origin's dash kinds and `"custom"` (the list in `SeriesStyle.dash`) — a uPlot dash array.
+ *  The lengths of every kind are `lib/dashList.ts`. */
+export type LineStyle = "solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot" | "custom";
 
 /** The app-wide default-trace preference's four values (`store/prefs.ts`'s
  *  `TRACES`, which sanitizes the persisted blob against exactly this list).
@@ -48,6 +49,8 @@ export interface SeriesStyle {
   color?: string;
   width?: number;
   line?: LineStyle;
+  /** The custom dash list (`line: "custom"`): on / off lengths in points, 1 to 8 of them (`lib/dashList.ts`). */
+  dash?: number[];
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
