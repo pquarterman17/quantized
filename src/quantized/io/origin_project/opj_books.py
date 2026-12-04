@@ -19,6 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project.opj_mixed_x import merge_mixed_text_x
 from quantized.io.origin_project.origin_richtext import clean_richtext
 from quantized.io.origin_project.sheet_order import in_sheet_order, sheet_column_order
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
@@ -269,11 +270,13 @@ def _build_book(
     # Book3; the hc2convert.opj "A6221Lockin*" TDI family — 34 of 74 books). Use
     # a synthetic row-index axis instead, keep every decoded column as a value
     # series, and flag the loss in metadata (``x_column_recovered``).
+    declared_x = next((c for c, m in col_meta.items() if m.designation == "X"), None)
+    # A designated X that is mostly text plus a few numbers is a text (category) X (opj_mixed_x).
+    cols, text_cols = merge_mixed_text_x(cols, text_cols, declared_x)
     decoded_x = next(
         (j for j, (c, _) in enumerate(cols) if (m := col_meta.get(c)) and m.designation == "X"),
         None,
     )
-    declared_x = next((c for c, m in col_meta.items() if m.designation == "X"), None)
     # No numeric column at all (an all-text book): nothing can be the axis.
     x_unrecovered = (
         decoded_x is None
