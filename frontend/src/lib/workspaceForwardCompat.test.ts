@@ -107,6 +107,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
+  "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
   "PlotView.legendFont": (ws) => editView(ws, (v) => { v.legendFont = { size: 14, bold: true }; }),
   "PlotView.titleFont": (ws) => editView(ws, (v) => { v.titleFont = { size: 18, italic: true }; }),
@@ -258,6 +259,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
   "Dataset.hiddenCols": (ws) => { dataset(ws, "c").hiddenCols = [0]; },
   "Dataset.frozenCols": (ws) => { dataset(ws, "c").frozenCols = 1; },
+  "Dataset.colFormulas": (ws) => { dataset(ws, "c").colFormulas = { 0: { expr: "A * 2", mode: "auto" } }; },
   "Dataset.cellRules": (ws) => { dataset(ws, "c").cellRules = { 0: [{ kind: "value", op: ">", a: 1, tone: "danger" }] }; },
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
@@ -841,6 +843,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.size_max",
       "ExportSeriesStyle.size_min",
       "ExportSeriesStyle.size_scale",
+      "ExportSeriesStyle.skip_rows",
       "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",

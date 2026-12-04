@@ -59,7 +59,7 @@
 //   datediff parse_date  date-time functions (lib/formulaDate.ts) — G16.
 
 import { maxOf, minOf } from "./arrayExtent";
-import { applyFormulasWithErrors, baseColumns, channelLetter } from "./formula";
+import { channelLetter } from "./formula";
 import { AGGREGATE_NAMES, computeAggregate, type AggregateName } from "./formulaAggregates";
 import { registerFormulaExtension } from "./formulaExt";
 import { COMPLEX_OPS, REAL_COMPLEX_FUNCS } from "./formulaComplex";
@@ -84,6 +84,7 @@ import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
 import { categoricalLevels } from "./categorical";
 import { channelIndexOf } from "./formulaRename";
+import { calcColumnFormulas, recalcAfterLoad } from "./columnFormulaRun";
 import { mirrorLink } from "./mirrorColumn";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 
@@ -442,12 +443,9 @@ export const ROW_FUNCS: Record<string, (...a: number[]) => number> = {
 export function recomputeExtensionPending(datasets: Dataset[]): Dataset[] {
   // The SAME array when nothing was waiting: the store's `datasets` identity
   // must not change just because this module finished loading.
-  if (!datasets.some((d) => d.formulas && Object.keys(d.formulaErrors ?? {}).length)) return datasets;
-  return datasets.map((d) => {
-    if (!d.formulas || !Object.keys(d.formulaErrors ?? {}).length) return d;
-    const { data, errors } = applyFormulasWithErrors(baseColumns(d.data, d.formulas.length), d.formulas);
-    return { ...d, data, formulaErrors: Object.keys(errors).length ? errors : undefined };
-  });
+  const waiting = (d: Dataset): boolean => !!(d.formulas || d.colFormulas) && Object.keys(d.formulaErrors ?? {}).length > 0;
+  if (!datasets.some(waiting)) return datasets;
+  return datasets.map((d) => (waiting(d) ? recalcAfterLoad(d) : d)); // kept formulas too (lib/columnFormulaRun.ts)
 }
 
 /** The named ranges `ranges` changed: every worksheet with a formula linked to one of `ids` (all of them when undefined)
@@ -490,4 +488,5 @@ registerFormulaExtension({
   withSheetDatasets,
   refreshRangeReaders,
   mirrorLevels,
+  calcColumns: calcColumnFormulas,
 });

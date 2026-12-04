@@ -37,6 +37,7 @@ import { segmentYErr } from "./modelFitWeights";
 import { setupProblems } from "./modelSetupChecks";
 import { buildSetup, modelFitBody } from "./peakModelParams";
 import { recipeBaseline, recipeFind } from "./recipeSteps";
+import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
 
 /** The backend's per-fit caps (src/quantized/routes/peaks.py). */
 export const BATCH_MAX_PEAKS = 50;
@@ -152,6 +153,8 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
   if (!data) throw new Error("no data");
   const yi = columnOf(data.labels, ch.yLabel, ch.yIndex);
   if (yi < 0) throw new Error(`no column named "${ch.yLabel}"`);
+  const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
+  if (limited) throw new Error(limited);
   let x = data.time;
   if (ch.xLabel !== null) {
     const xi = columnOf(data.labels, ch.xLabel, ch.xIndex);

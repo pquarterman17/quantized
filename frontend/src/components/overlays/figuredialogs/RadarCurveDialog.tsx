@@ -29,7 +29,8 @@ const LINES: { value: LineStyle; label: string; ariaLabel: string }[] = [
   { value: "solid", label: "──", ariaLabel: "Solid" }, { value: "dashed", label: "╌╌", ariaLabel: "Dashed" }, { value: "dotted", label: "···", ariaLabel: "Dotted" },
 ];
 
-export default function RadarCurveDialog({ channel, onClose }: { channel: number; onClose: () => void }) {
+/** `fill` false = no polygon fill (the Smith chart's trace has none). */
+export default function RadarCurveDialog({ channel, fill = true, onClose }: { channel: number; fill?: boolean; onClose: () => void }) {
   const name = useApp((s) => {
     const ds = s.datasets.find((d) => d.id === s.activeId);
     return s.seriesLabels[channel] ?? ds?.data.labels[channel] ?? `Series ${channel + 1}`;
@@ -88,8 +89,8 @@ export default function RadarCurveDialog({ channel, onClose }: { channel: number
           }}
         />
       </div>
-      <h3 style={{ margin: "4px 0" }}>Fill</h3>
-      <Checkbox checked={style.fill === "under"} onChange={(c) => setSeriesStyle(channel, { fill: c ? "under" : undefined })}>Fill the polygon (a missing cell leaves a gap)</Checkbox>
+      {fill && <h3 style={{ margin: "4px 0" }}>Fill</h3>}
+      {fill && <Checkbox checked={style.fill === "under"} onChange={(c) => setSeriesStyle(channel, { fill: c ? "under" : undefined })}>Fill the polygon (a missing cell leaves a gap)</Checkbox>}
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>Reset style</button>
         <span style={{ display: "flex", gap: 6 }}>

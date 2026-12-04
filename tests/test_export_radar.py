@@ -86,7 +86,7 @@ def test_names_and_tick_labels_are_the_canvas_texts(
     for labels in case["ring_labels"]:
         for text in labels:
             assert text in texts
-    assert [t.get_text() for t in ax.get_legend().get_texts()] == (
+    assert [t.get_text().replace(chr(10), " ") for t in ax.figure.legends[0].get_texts()] == (
         case["request"]["polar"]["radar"]["curve_names"]
     )
 

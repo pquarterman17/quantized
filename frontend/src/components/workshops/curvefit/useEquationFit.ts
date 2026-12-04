@@ -186,7 +186,7 @@ export function useEquationFit(
   rowsRef.current = rows;
 
   const xRange = useMemo(() => {
-    const d = selectedFitData(active, xKey, yKeys, seriesOrder, selected ?? undefined);
+    const d = selectedFitData(active, xKey, yKeys, seriesOrder, selected ?? undefined, "read");
     if (!d) return null;
     const finite = d.x.filter((v) => Number.isFinite(v));
     if (finite.length === 0) return null;
@@ -294,9 +294,9 @@ export function useEquationFit(
     const runYKeys = runSelection?.yKeys ?? state.yKeys;
     const badRange = fitRangeRefusal(runSelection, ds.data.time.length);
     if (badRange) throw new Refusal(badRange);
-    const d = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
+    const d = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection, "read");
     if (!d) {
-      const why = fitSelectionRefusal(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
+      const why = fitSelectionRefusal(ds, runXKey, runYKeys, state.seriesOrder, runSelection, "read");
       if (why) throw new Refusal(why);
       return null;
     }
