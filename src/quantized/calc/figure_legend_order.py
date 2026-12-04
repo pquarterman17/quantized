@@ -35,6 +35,7 @@ from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
+from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
@@ -120,6 +121,24 @@ def _is_bar(handle: Any) -> bool:
 
 
 def draw_legend(
+    ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
+) -> Any:
+    """The first legend (:func:`_draw_first`), then each legend after it (``legend.more``)."""
+    first = _draw_first(ax, ov, kw, handles)
+    more = legend_look(ov).get("more")
+    if more:
+        found: list[Any] = (
+            list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
+        )
+        every = [area_swatch(text_swatch(h)) for h in found]
+        draw_more_legends(
+            ax, every, [getattr(h, _SLOT_ATTR, None) for h in every], more,
+            legend_look(ov), kw,
+        )
+    return first
+
+
+def _draw_first(
     ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
 ) -> Any:
     """``ax.legend`` for ``kw``, with the waterfall's top-first row order when

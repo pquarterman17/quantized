@@ -59,4 +59,12 @@ def statplot_panel_args(req: StatplotFigureRequest, title: str | None = None) ->
             req.legend_rows,
         ),
         "x_positions": req.x_positions,
+        "notes": req.stat_notes.model_dump() if req.stat_notes else None,
+        "y_range": _domain(req),
     }
+
+
+def _domain(req: StatplotFigureRequest) -> tuple[float, float] | None:
+    """The value span the canvas drew (``stat_axes.y.domain``), sent with a panel's notes."""
+    axes = req.stat_axes
+    return axes.y.domain if axes is not None and req.stat_notes is not None else None

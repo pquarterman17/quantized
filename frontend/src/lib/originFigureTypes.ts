@@ -174,6 +174,8 @@ export interface OriginFigure {
   legend_labels?: string[];
   /** Indices of `curves` the layer's legend text does not name: each gets an empty caption, which the legend drops as a row (F-501). */
   legend_unlisted?: number[];
+  /** The layer's legend boxes told apart (F-750): each box's plots (0-based, as `legend_labels` counts them) and its top-left in data coordinates, the first box first. Absent: one merged legend. */
+  legend_boxes?: { plots: number[]; pos: { x: number; y: number } }[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode
    *  #52; `io/origin_project/figure_text._parse_legend_title`). "" / absent =
    *  the legend carries no title line. Strictly the Legend object's OWN text,

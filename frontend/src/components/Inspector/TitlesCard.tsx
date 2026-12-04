@@ -16,6 +16,7 @@ import RichLabelInput from "../primitives/RichLabelInput";
 import { setAxisTitleText } from "../../store/axisTitleText";
 
 const TitleFontRow = lazy(() => import("./TitleFontRow"));
+const PlotTitleField = lazy(() => import("./PlotTitleField")); // the title field with the span toolbar
 
 function LabelRow({
   label,
@@ -54,7 +55,9 @@ export default function TitlesCard() {
 
   return (
     <Card title="Titles & labels" defaultOpen={false}>
-      <LabelRow label="Title" name="Plot title" placeholder="(none)" value={plotTitle} onCommit={setPlotTitle} />
+      <Suspense fallback={<LabelRow label="Title" name="Plot title" placeholder="(none)" value={plotTitle} onCommit={setPlotTitle} />}>
+        <PlotTitleField />
+      </Suspense>
       <Suspense fallback={null}><TitleFontRow /></Suspense>
       {!popup && <LabelRow label="X label" name="Plot X label" placeholder="auto" value={xAxisLabel} onCommit={(v) => setAxisTitleText("x", v)} />}
       {!popup && <LabelRow label="Y label" name="Plot Y label" placeholder="auto" value={yAxisLabel} onCommit={(v) => setAxisTitleText("y", v)} />}

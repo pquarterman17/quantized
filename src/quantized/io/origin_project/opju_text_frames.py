@@ -70,7 +70,11 @@ from quantized.io.origin_project.figure_text import (
 )
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
-from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
+from quantized.io.origin_project.opju_legend_names import (
+    adopted_legends,
+    merge_legend_lines,
+    split_legend_boxes,
+)
 from quantized.io.origin_project.opju_text_marks import (
     Geometry,
     framed_mark,
@@ -237,6 +241,7 @@ def _framed(
     marks: list[dict[str, Any]] = []
     page_notes: list[dict[str, Any]] = []
     legend_pos: dict[str, float] | None = None
+    apart: list[dict[str, Any]] = []  # the boxes told apart (F-750)
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend" or pos in adopted_at
@@ -274,6 +279,13 @@ def _framed(
         boxes.sort(key=lambda box: box[2])
         lines = merge_legend_lines([ln for _, ln, _ in boxes]) if adopted_at else boxes[0][1]
         labels = _legend_labels(lines, layer, bool(adopted_at))
+        if adopted_at and labels and len(boxes) > 1:
+            apart = split_legend_boxes(
+                [
+                    (ln, framed_position(r, True, geometry) if r is not None else None)
+                    for r, ln, _ in boxes
+                ]
+            ) or []
         if not labels:
             legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
         elif (first := boxes[0][0]) is not None and (
@@ -290,7 +302,7 @@ def _framed(
         return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
-        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes)
+        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart)
     ), legend_lines
 
 
@@ -334,6 +346,7 @@ def with_framed_text(
         annotation_marks=routed.annotation_marks if routed.annotations else framed.annotation_marks,
         page_notes=routed.page_notes if routed.annotations else framed.page_notes,
         legend_pos=routed.legend_pos if routed.legend_labels else framed.legend_pos,
+        legend_boxes=framed.legend_boxes,
     )
 
 

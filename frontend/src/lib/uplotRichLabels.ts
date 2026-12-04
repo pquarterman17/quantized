@@ -186,9 +186,13 @@ export function richLabelsPlugin(
       init: (u: uPlot): void => {
         const el = u.root.querySelector<HTMLElement>(".u-title");
         if (el && style.titleFont) Object.assign(el.style, textFontCss(style.titleFont));
-        if (!asts.title || !el) return;
+        if (!el) return;
+        // The title with colour / size / font / underline spans swaps in while the tagged source is exactly this text.
+        const plain = asts.title ?? ((el.textContent ?? "").trim() ? [{ kind: "text" as const, text: (el.textContent ?? "").trim(), italic: false }] : null);
+        const title = withSpans(plain, style.titleFont);
+        if (!title || (!asts.title && title === plain)) return;
         el.textContent = "";
-        el.appendChild(richDomFragment(asts.title, el.ownerDocument));
+        el.appendChild(richDomFragment(title, el.ownerDocument));
       },
       draw: (u: uPlot): void => {
         const pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;

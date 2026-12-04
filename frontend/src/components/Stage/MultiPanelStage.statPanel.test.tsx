@@ -103,8 +103,12 @@ describe("a violin layer beside an XY panel", () => {
     useApp.setState({ datasets: [ds], activeId: "d1", composition: spatialComposition(ps) });
     render(<MultiPanelStage composition={spatialComposition(ps)} />);
     await screen.findByTestId("stat-panel-cell", {}, { timeout: 5000 });
-    const got = await collectStatPanelSpecs(ps);
-    if ("refusal" in got) throw new Error(got.refusal);
+    // the cell registers its exporter in an effect AFTER it is in the page: on a loaded machine the export could come first
+    const got = await waitFor(async () => {
+      const g = await collectStatPanelSpecs(ps);
+      if ("refusal" in g) throw new Error(g.refusal);
+      return g;
+    }, { timeout: 5000 });
     const spec = got.specs.get(statPanelKey(ps[1]))!;
     expect(spec.data).toEqual([[0.8, 0.7, 0.9], [0.2, 0.3, 0.4, 0.5]]); // the groups, in the screen's order
     expect(spec.labels?.[0]).toMatch(/a$/);

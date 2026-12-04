@@ -38,86 +38,7 @@ import type {
   SeriesStyle,
 } from "./types";
 
-/** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
- *  model the backend used to decode the position — see annotation_marks.py).
- *  NaN when the range is degenerate/invalid, so callers can bail. */
-function axisFraction(v: number, lo: number, hi: number, log: boolean): number {
-  if (log && lo > 0 && hi > 0 && v > 0) {
-    const [a, b] = [Math.log10(lo), Math.log10(hi)];
-    return b === a ? NaN : (Math.log10(v) - a) / (b - a);
-  }
-  return hi === lo ? NaN : (v - lo) / (hi - lo);
-}
-
-/** Map a figure's decoded Origin legend-box corner (data coords, box
- *  top-left) to the nearest legend corner preset, or null when no position
- *  decoded / the figure's range is degenerate. The store's `legendPos`
- *  presets are the four corners, so nearest-quadrant is the faithful apply. */
-export function originLegendPos(
-  fig: Pick<OriginFigure, "legend_pos" | "x_from" | "x_to" | "x_log" | "y_from" | "y_to" | "y_log">,
-): "ne" | "nw" | "se" | "sw" | null {
-  const p = fig.legend_pos;
-  if (!p) return null;
-  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
-  const fy = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
-  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
-  return `${fy >= 0.5 ? "n" : "s"}${fx >= 0.5 ? "e" : "w"}` as "ne" | "nw" | "se" | "sw";
-}
-
-/** Origin's decoded legend-box TOP-LEFT as a fraction of the plot FRAME
- *  (decode #52) — the faithful FRAME-anchored placement Origin actually draws,
- *  which corner-snap (`originLegendPos`) loses. Returns `[fx, fy]` with fx
- *  rightward from the left edge and fy DOWNWARD from the TOP edge (see
- *  `PlotView.legendFrameXY`). This is the exact inverse of the backend decode:
- *  `legend_pos` came from `frac_to_data(fracs, axes)` (annotation_marks.py), so
- *  `axisFraction` recovers the original stored frame fraction — `fx` directly,
- *  and `fy = 1 - axisFraction_y` because `axisFraction` measures UP from the
- *  bottom while the stored fraction (and our convention) measures DOWN from the
- *  top. Returns null when no position decoded, the range is degenerate, OR the
- *  box top-left lands OUTSIDE the frame ([0, 1]²): an out-of-frame decode is
- *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. */
-export function originLegendFrameXY(
-  fig: Parameters<typeof originLegendPos>[0],
-): [number, number] | null {
-  const p = fig.legend_pos;
-  if (!p) return null;
-  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
-  const fyUp = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
-  if (!Number.isFinite(fx) || !Number.isFinite(fyUp)) return null;
-  const fy = 1 - fyUp; // 0 = top (box top-left, matches the stored fraction)
-  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null; // out of frame → corner-snap
-  return [fx, fy];
-}
-
-/** The legend state `applyOriginFigure` pins for a figure (decode #52): the
- *  decoded legend-box corner preset (only when the position decoded — never
- *  guessed), the decoded legend title header, AND the faithful FRAME-anchored
- *  box position. `legendTitle` and `legendFrameXY` are ALWAYS present (null
- *  when absent/untrustworthy) so re-applying / switching figures clears a
- *  previous figure's stale title and stale anchor. Spread into the apply
- *  `set({...})` in place of the bare `legendPos` conditional — one call site
- *  per apply branch, so the coupled legend fields never drift apart. */
-export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend">,
-): {
-  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
-  plotTitle?: string;
-  showLegend: boolean;
-  legendPos?: "ne" | "nw" | "se" | "sw";
-  legendTitle: string | null;
-  legendFrameXY: [number, number] | null;
-  legendSize: null;
-} {
-  const pos = originLegendPos(fig);
-  return {
-    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
-    showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
-    ...(pos ? { legendPos: pos } : {}),
-    legendTitle: fig.legend_title ? fig.legend_title : null,
-    legendFrameXY: originLegendFrameXY(fig),
-    legendSize: null,
-  };
-}
+export { originLegendFrameXY, originLegendPos, originLegendState } from "./originLegendState"; // the legend placement and state (split out for the module ceiling)
 
 /** Whether a figure layer carries evidence of curves Origin draws: decoded
  *  curve bindings, or curves the importer LEFT OUT with a reason
@@ -294,6 +215,8 @@ export function figureChannelSelection(
    *  never applied error pairing, so a "Y-error" column rendered as its own
    *  spurious series — see `resolveFigurePanels`). */
   errKeys: Record<number, number>;
+  /** The channel each legend plot number (0-based, as `legend_labels` counts) plots; what separate legend boxes name their rows by (`originLegendBoxes`). */
+  curveChannels?: Record<number, number>;
   /** Origin's asymmetric / X error bars on this figure's curves
    *  (`originCurveErrorRoles.figureCurveErrorBindings`). */
   errors?: ErrorBinding[];
@@ -315,6 +238,7 @@ export function figureChannelSelection(
   const yKeys: number[] = [];
   const styles: Record<number, SeriesStyle> = {};
   const labels: Record<number, string> = {};
+  const curveChannels: Record<number, number> = {};
   const legend = figure.legend_labels ?? [];
   // The nth bound curve's display name (1-based Origin numbering minus one),
   // for resolveLegendTemplate's `%(n)` substitution — same "only curves that
@@ -363,6 +287,7 @@ export function figureChannelSelection(
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);
     if (figure.legend_unlisted?.includes((figure.curves ?? []).indexOf(curve))) labels[yIdx] = ""; // Origin's legend does not list it (F-501)
     else if (shown !== undefined) labels[yIdx] = shown;
+    curveChannels[curveIdx] = yIdx;
     curveIdx++;
   }
   if (yKeys.length === 0) return null;
@@ -370,7 +295,7 @@ export function figureChannelSelection(
   const errors = figureCurveErrorBindings(figure, meta); // asymmetric / X bars: whiskers only
   const hidden = new Set([...originHiddenChannels(ds.data), ...Object.values(own), ...errors.map((e) => e.channel)]);
   return {
-    xKey, yKeys, styles, labels, ...(errors.length ? { errors } : {}),
+    xKey, yKeys, styles, labels, ...(figure.legend_boxes ? { curveChannels } : {}), ...(errors.length ? { errors } : {}),
     errKeys: withCurveErrKeys(originErrKeys(ds.data), own),
     hiddenChannels: [...hidden].sort((a, b) => a - b),
   };
