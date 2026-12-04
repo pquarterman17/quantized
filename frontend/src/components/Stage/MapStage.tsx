@@ -80,7 +80,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   const dsId = raw?.id ?? null;
   const mapView = useApp((s) => mapViewFor(s.mapViews, dsId));
   // An imported Origin heat-map page: cells, the page's axes, notes and colour scale (useMapPage.ts).
-  const page = useMapPage(raw, mapView.colormap, mapView.colorLimits);
+  const page = useMapPage(raw, mapView.colormap, mapView.colorLimits, windowId);
   const active = page.active;
   const setMapColormap = useApp((s) => s.setMapColormap);
   const setMapLogZ = useApp((s) => s.setMapLogZ), setMapView3d = useApp((s) => s.setMapView3d);
