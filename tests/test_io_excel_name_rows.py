@@ -45,13 +45,14 @@ def test_names_units_and_comments_rows(tmp_path: Path) -> None:
     ds = import_excel(_workbook(tmp_path / "t.xlsx", rows))
     assert ds.metadata["x_column_name"] == "Temperature"
     assert ds.metadata["x_column_unit"] == "K"
-    assert ds.labels == ("Resistance",)
-    assert ds.units == ("Ohm",)
+    assert ds.labels == ("Resistance", "Logged")  # the second date column is a date channel now
+    assert ds.units[0] == "Ohm"
+    assert ds.metadata["time_columns"] == {"Logged": "datetime"}
     # the description row is kept, not taken for names
     assert ds.metadata["comments"] == ["sample stage T\t4-probe R\tsample id\ttimestamp"]
     text = ds.metadata["text_columns"]
     assert text["Sample"] == ["S0", "S1", "S2", "S0", "S1", "S2"]
-    assert text["Logged"][0] == "2026-03-01 12:00:00"
+    assert "Logged" not in text
 
 
 def test_a_sparse_numeric_column_does_not_become_text(tmp_path: Path) -> None:

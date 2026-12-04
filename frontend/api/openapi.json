@@ -1133,6 +1133,22 @@
       "AxisLabelStyle": {
         "description": "One axis title's Format choices; an absent field keeps the preset's.",
         "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's alignment over the axes (absent: centred).",
+            "title": "Align"
+          },
           "bold": {
             "anyOf": [
               {
@@ -1144,6 +1160,44 @@
             ],
             "title": "Bold"
           },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Title colour `#rrggbb`; absent keeps the axis ink.",
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "pattern": "^[\\w .,()+-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font family name (the export's font list); absent keeps the preset's.",
+            "title": "Family"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title that is not shown: no text, its room goes to the plot.",
+            "title": "Hidden"
+          },
           "italic": {
             "anyOf": [
               {
@@ -1154,6 +1208,56 @@
               }
             ],
             "title": "Italic"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+            "title": "Offset"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "maximum": 360.0,
+                "minimum": -360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.",
+            "title": "Rotation"
           },
           "size": {
             "anyOf": [
@@ -10035,6 +10139,16 @@
               }
             ],
             "title": "X Step Hint"
+          },
+          "x_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y2_fmt": {
             "anyOf": [
@@ -30360,6 +30474,22 @@
       "TextFontStyle": {
         "description": "A legend or plot-title font: size / bold / italic, and for the LEGEND its own look\n(``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch\nlength and row gap in ems, and the rows listed (display slots, in order). Absent = the\npreset's.",
         "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's alignment over the axes (absent: centred).",
+            "title": "Align"
+          },
           "bg": {
             "anyOf": [
               {
@@ -30460,6 +30590,18 @@
             "description": "Points.",
             "title": "Frame Width"
           },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title that is not shown: no text, its room goes to the plot.",
+            "title": "Hidden"
+          },
           "hide": {
             "anyOf": [
               {
@@ -30486,6 +30628,28 @@
             ],
             "title": "Italic"
           },
+          "offset": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+            "title": "Offset"
+          },
           "one_row": {
             "anyOf": [
               {
@@ -30496,6 +30660,34 @@
               }
             ],
             "title": "One Row"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "maximum": 360.0,
+                "minimum": -360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.",
+            "title": "Rotation"
           },
           "row_gap": {
             "anyOf": [
@@ -32058,6 +32250,29 @@
           "facets"
         ],
         "title": "WulffRequest",
+        "type": "object"
+      },
+      "XTime": {
+        "description": "``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the\ncolumn's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own\ndate ticks.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "date",
+              "time"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "XTime",
         "type": "object"
       },
       "XrayCalcRequest": {

@@ -8,7 +8,7 @@
 // mode -- the chunk is normally already there. A plot built before it lands
 // rebuilds once `shapesSettled` resolves (Stage/useLazyPlotParts.ts).
 
-type ShapesModule = typeof import("./uplotShapes");
+type ShapesModule = typeof import("./uplotShapePlugins");
 
 let shapes: ShapesModule | null = null;
 let settled = false;
@@ -32,7 +32,7 @@ export async function settleShapes(load: () => Promise<ShapesModule>): Promise<S
 }
 
 /** Settles once the shapes chunk has loaded -- or failed to twice. */
-export const shapesSettled: Promise<void> = settleShapes(() => import("./uplotShapes")).then((m) => {
+export const shapesSettled: Promise<void> = settleShapes(() => import("./uplotShapePlugins")).then((m) => {
   shapes = m;
   settled = true;
 });

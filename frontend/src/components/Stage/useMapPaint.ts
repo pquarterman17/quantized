@@ -43,6 +43,7 @@
 // used) would show a stale "effective" hint — a pair from a canvas that no
 // longer exists — for as long as the fresh mount's first repaint takes.
 
+import "../../store/moreActionsWarm";
 import { useEffect, useRef, useState } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";

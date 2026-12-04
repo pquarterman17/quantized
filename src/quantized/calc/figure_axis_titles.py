@@ -10,6 +10,11 @@ folds into the override bag as ONE per-axis map (``routes.export_figures_schema
     {"x": {"size": 14, "bold": True, "italic": False, "offset": [dx, dy]},
      "y": {...}, "y2": {...}}
 
+The look (``family``, ``color``, ``rotation``, ``hidden``): a ``hidden`` title is emptied, so the
+layout takes its room back; ``rotation`` is the angle in degrees counter-clockwise (the screen's
+convention, 0 flat, 90 reading upward) and the title is aligned by the INNER edge of its turned
+box, which is what the screen draws.
+
 Units: ``size`` is the title's font size in POINTS (the Stage converts its
 canvas px, x 0.75, exactly as it does an annotation's ``size``). ``offset``
 still follows the export's screen-px convention (a CSS px value read as a
@@ -25,10 +30,14 @@ normal-weight title. Pure layer: mutates the given axes' label artists.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
 from matplotlib.transforms import ScaledTranslation
+
+from quantized.calc.figure_rich_runs import attach_runs
+from quantized.calc.rich_spans import RICH_MAX, parse_spans
 
 __all__ = ["apply_axis_titles", "validate_axis_titles"]
 
@@ -50,9 +59,36 @@ def validate_axis_titles(spec: Any) -> None:
         size = entry.get("size")
         if size is not None and (isinstance(size, bool) or not 0 < float(size) <= 200):
             raise ValueError("axis_titles size must be in (0, 200]")
+        _validate_look(entry)
         offset = entry.get("offset")
         if offset is not None and (not isinstance(offset, (list, tuple)) or len(offset) != 2):
             raise ValueError("axis_titles offset must be a [dx, dy] pair")
+
+
+def _validate_look(entry: Mapping[str, Any]) -> None:
+    rich = entry.get("rich")
+    if rich is not None and not (isinstance(rich, str) and 0 < len(rich) <= RICH_MAX):
+        raise ValueError("axis_titles rich must be a string of at most 600 characters")
+    family, color, rotation = entry.get("family"), entry.get("color"), entry.get("rotation")
+    if family is not None and not (isinstance(family, str) and 0 < len(family) <= 64):
+        raise ValueError("axis_titles family must be a font name")
+    hexed = isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color)
+    if color is not None and not hexed:
+        raise ValueError("axis_titles color must be #rrggbb")
+    if rotation is not None and (isinstance(rotation, bool) or not -360 <= float(rotation) <= 360):
+        raise ValueError("axis_titles rotation must be in [-360, 360] degrees")
+
+
+#: Where a turned title is anchored: the middle of the box's edge that faces the plot (the screen
+#: centres it in the same band).
+_ANCHOR = {"x": ("center", "top"), "y": ("right", "center"), "y2": ("left", "center")}
+
+
+def _turn(label: Any, key: str, rotation: float) -> None:
+    label.set_rotation_mode("default")
+    label.set_rotation(rotation)
+    label.set_horizontalalignment(_ANCHOR[key][0])
+    label.set_verticalalignment(_ANCHOR[key][1])
 
 
 def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
@@ -66,6 +102,15 @@ def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
         if not isinstance(entry, Mapping):
             continue
         label = (ax.xaxis if key == "x" else ax.yaxis).label
+        if entry.get("hidden"):
+            label.set_text("")  # nothing is drawn, and the layout gives the room to the plot
+            continue
+        if entry.get("family"):
+            label.set_fontfamily(entry["family"])
+        if entry.get("color"):
+            label.set_color(entry["color"])
+        if entry.get("rotation") is not None:
+            _turn(label, key, float(entry["rotation"]))
         size = entry.get("size")
         if size is not None:
             label.set_fontsize(float(size))
@@ -73,6 +118,10 @@ def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
             label.set_fontweight("bold")
         if entry.get("italic"):
             label.set_fontstyle("italic")
+        runs = parse_spans(entry["rich"]) if isinstance(entry.get("rich"), str) else None
+        if runs and label.get_text():
+            along = round(label.get_rotation()) % 180 == (90 if key != "x" else 0)
+            attach_runs(label, runs, along)  # colour / size / font / underline runs
         offset = entry.get("offset")
         if offset is not None:
             dx, dy = float(offset[0]), float(offset[1])

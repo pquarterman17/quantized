@@ -11,6 +11,7 @@
 // hook) supply the plotted channel order (`effectiveChannels`) and decide how
 // to commit the returned patch.
 
+import { portableTitleStyles } from "./titleLook";
 import { isAxisScale } from "./plotviewAxis";
 import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
@@ -99,7 +100,7 @@ export function captureGraphFormat(
     legendPos: view.legendPos,
     legendStatic: view.legendStatic,
     plotTemplate: view.plotTemplate,
-    axisLabelStyles: structuredClone(view.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(view.axisLabelStyles),
     series: plotted.map((ch) => {
       const style = portableStyle(view.seriesStyles[ch]);
       return style ? structuredClone(style) : null;
@@ -144,7 +145,7 @@ export function graphFormatPatch(
     legendPos: format.legendPos,
     legendStatic: format.legendStatic,
     plotTemplate: format.plotTemplate,
-    axisLabelStyles: structuredClone(format.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(format.axisLabelStyles),
     seriesStyles,
     ...(format.seriesRamp === undefined ? {} : { seriesRamp: format.seriesRamp ? { ...format.seriesRamp } : null }),
     ...multiYPatch(format, plotted, current ?? {}),
@@ -187,7 +188,7 @@ export function sanitizeGraphFormat(v: unknown): GraphFormat | null {
     legendStatic: bool(o.legendStatic, false),
     plotTemplate: typeof o.plotTemplate === "string" ? o.plotTemplate : "screen",
     axisLabelStyles: typeof o.axisLabelStyles === "object" && o.axisLabelStyles !== null
-      ? (structuredClone(o.axisLabelStyles) as PlotView["axisLabelStyles"])
+      ? portableTitleStyles(o.axisLabelStyles as PlotView["axisLabelStyles"])
       : {},
     series: o.series.map((s) => (typeof s === "object" && s !== null ? portableStyle(s as SeriesStyle) : null)),
     ...(o.seriesRamp === undefined ? {} : { seriesRamp: sanitizeSeriesRamp(o.seriesRamp) }),

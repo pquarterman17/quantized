@@ -232,15 +232,14 @@ export type AxisKey = "x" | "y" | "y2";
  *  default position. Persisted in the plot view (`.dwk`), like `legendXY`. */
 export type AxisLabelOffsets = Partial<Record<AxisKey, [number, number]>>;
 
-/** Per-axis title text style (right-click ▸ Format). Any field absent = the
- *  default (size = the template's title size, upright, semibold). Persisted in
- *  the plot view (`.dwk`). */
+/** Per-axis title text style (right-click Format, the Axis popup). Any field absent = the default; persisted in the plot view. */
 export interface AxisLabelStyle {
   size?: number; // font size in CSS px
   italic?: boolean;
   bold?: boolean;
+  look?: import("./titleLook").TitleLook; // family, colour, angle, "Show title", the plot title's place: read key by key (lib/titleLook.ts)
 }
-export type AxisLabelStyles = Partial<Record<AxisKey, AxisLabelStyle>>;
+export type AxisLabelStyles = Partial<Record<AxisKey | "top", AxisLabelStyle>>; // "top": the top X axis' title (font family, bold, italic)
 
 // The fit recipe types (WeightMode / FitWeighting / FitSpec) live in
 // lib/fitTypes.ts; re-exported at the top of this file.
