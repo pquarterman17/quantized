@@ -34,6 +34,7 @@ from typing import Any
 
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
+from quantized.calc.figure_scale_bars import place_deferred_bars
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = ["PAGE_PAD_MAX", "apply_figure_layout", "page_pad_rect", "validate_page_pad"]
@@ -81,6 +82,12 @@ def page_pad_rect(ov: Mapping[str, Any]) -> tuple[float, float, float, float] | 
 
 
 def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool = True) -> None:
+    """:func:`_lay_out`, then the colour bars a figure with secondary axes kept for last."""
+    _lay_out(fig, ov, default_tight=default_tight)
+    place_deferred_bars(fig)
+
+
+def _lay_out(fig: Any, ov: Mapping[str, Any], *, default_tight: bool = True) -> None:
     """Lay ``fig`` out for export. Explicit ``margins`` (already applied by
     ``_apply_overrides``): nothing to do. ``page_pad``: ``tight_layout``
     inside the padded rect. Neither: matplotlib's plain ``tight_layout``
