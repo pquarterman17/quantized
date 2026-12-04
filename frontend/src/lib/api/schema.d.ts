@@ -1703,6 +1703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/picture-figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Picture Figure */
+        post: operations["export_picture_figure_api_export_picture_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/pie-figure": {
         parameters: {
             query?: never;
@@ -15931,6 +15948,54 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** PictureFigureRequest */
+        PictureFigureRequest: {
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default picture
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default png
+             */
+            fmt?: string;
+            /** Height In */
+            height_in?: number | null;
+            /** Labels */
+            labels?: components["schemas"]["MapLabel"][] | null;
+            /** Png */
+            png: string;
+            scale_bar?: components["schemas"]["MapScaleBar"] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Width In */
+            width_in?: number | null;
+            /** X */
+            x?: number[] | null;
+            /**
+             * X Label
+             * @default
+             */
+            x_label?: string;
+            /** Y */
+            y?: number[] | null;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label?: string;
+        };
         /** PieFigureRequest */
         PieFigureRequest: {
             /**
@@ -23483,6 +23548,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PcaScreeFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_picture_figure_api_export_picture_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureFigureRequest"];
             };
         };
         responses: {

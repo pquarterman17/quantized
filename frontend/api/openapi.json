@@ -20431,6 +20431,147 @@
         "title": "PercentRequest",
         "type": "object"
       },
+      "PictureFigureRequest": {
+        "properties": {
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "filename": {
+            "default": "picture",
+            "title": "Filename",
+            "type": "string"
+          },
+          "fmt": {
+            "default": "png",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLabel"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "png": {
+            "maxLength": 17000000,
+            "title": "Png",
+            "type": "string"
+          },
+          "scale_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapScaleBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "default": "default",
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "png"
+        ],
+        "title": "PictureFigureRequest",
+        "type": "object"
+      },
       "PieFigureRequest": {
         "properties": {
           "clockwise": {
@@ -36673,6 +36814,45 @@
           }
         },
         "summary": "Export Pca Scree Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/picture-figure": {
+      "post": {
+        "operationId": "export_picture_figure_api_export_picture_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Picture Figure",
         "tags": [
           "export"
         ]

@@ -45,6 +45,7 @@ from numpy.typing import NDArray
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
 from quantized.io._array_books import MAX_BOOKS, MAX_MAP_POINTS, grid_map_datastruct
+from quantized.io.image_picture import PICTURE_MAX_PIXELS, is_grey_mode, picture_book
 
 __all__ = ["CHANNELS", "import_image", "read_image_books"]
 
@@ -63,8 +64,20 @@ def _pillow() -> Any:
     return Image
 
 
-def _open(path: Path) -> Any:
-    """Open ``path`` and check its size from the header. Nothing is decoded."""
+def _size_error(w: int, h: int, limit: int) -> ValueError:
+    if limit == PICTURE_MAX_PIXELS:
+        return ValueError(
+            f"image is {w} x {h} = {w * h:,} pixels; the limit is {limit:,} "
+            "(50 megapixels). Crop or downscale it first"
+        )
+    return ValueError(
+        f"image is {w} x {h} = {w * h:,} pixels; the limit is {limit:,} "
+        "(2048 x 2048). Crop or downscale it first"
+    )
+
+
+def _open(path: Path, limit: int = MAX_MAP_POINTS) -> Any:
+    """Open ``path`` and check its size from the header against ``limit``. Nothing is decoded."""
     image_mod = _pillow()
     try:
         # Pillow's own bomb guard warns past ~89 Mpx and raises past twice that;
@@ -73,12 +86,9 @@ def _open(path: Path) -> Any:
     except (image_mod.UnidentifiedImageError, image_mod.DecompressionBombError, OSError) as exc:
         raise ValueError(f"not a readable image ({type(exc).__name__}): {path.name}") from exc
     w, h = im.size
-    if w * h > MAX_MAP_POINTS:
+    if w * h > limit:
         im.close()
-        raise ValueError(
-            f"image is {w} x {h} = {w * h:,} pixels; the limit is {MAX_MAP_POINTS:,} "
-            "(2048 x 2048). Crop or downscale it first"
-        )
+        raise _size_error(w, h, limit)
     return im
 
 
@@ -167,12 +177,43 @@ def _frame_book(im: Any, path: Path, channel: str, page: int | None) -> DataStru
     )
 
 
-def read_image_books(path: str | Path, *, channel: str = "luminance") -> list[DataStruct]:
-    """Every frame of ``path`` as a map book (one for a single-frame image)."""
+def _picture_frame(im: Any, path: Path) -> DataStruct:
+    """A single-frame colour (or oversize grey) image as a true-colour picture.
+
+    See ``io/image_picture``."""
+    w, h = im.size
+    upright, orientation = _upright(im)
+    note = f"turned upright by its EXIF orientation ({orientation})" if orientation != 1 else None
+    meta: dict[str, Any] = {
+        "source": str(path),
+        "parser_name": "import_image",
+        "image_mode": str(im.mode),
+        "image_format": str(im.format or ""),
+        "image_size": [int(w), int(h)],
+        "y_axis": "bottom-up",
+    }
+    if orientation != 1:
+        meta["exif_orientation"] = orientation
+    return picture_book(upright, meta, orientation_note=note)
+
+
+def read_image_books(path: str | Path, *, channel: str | None = None) -> list[DataStruct]:
+    """Every frame of ``path`` as a map book (one for a single-frame image).
+
+    A single-frame COLOUR image, or a grey one above the map limit, comes as a true-colour picture
+    (``io/image_picture``, up to 50 megapixels) unless ``channel`` asks for one channel as a
+    grey map."""
     p = Path(path)
-    im = _open(p)
+    im = _open(p, PICTURE_MAX_PIXELS)
     try:
         n_frames = int(getattr(im, "n_frames", 1))
+        w0, h0 = im.size
+        one_page = n_frames == 1 and channel is None
+        if one_page and (not is_grey_mode(im.mode) or w0 * h0 > MAX_MAP_POINTS):
+            return [_picture_frame(im, p)]
+        if w0 * h0 > MAX_MAP_POINTS:  # a stack of pages, or one channel asked for: a grey map
+            raise _size_error(w0, h0, MAX_MAP_POINTS)
+        channel = channel or "luminance"
         budget = MAX_MAP_POINTS
         books: list[DataStruct] = []
         for k in range(min(n_frames, MAX_BOOKS)):
@@ -206,7 +247,7 @@ def read_image_books(path: str | Path, *, channel: str = "luminance") -> list[Da
     return books
 
 
-def import_image(filepath: str | Path, *, channel: str = "luminance") -> DataStruct:
+def import_image(filepath: str | Path, *, channel: str | None = None) -> DataStruct:
     """Import ``.png`` / ``.tif`` / ``.tiff`` / ``.jpg`` as a 2-D map (first page
     of a multi-page TIFF). ``channel`` picks ``"luminance"`` (default, for
     colour), ``"R"``, ``"G"``, ``"B"`` or ``"A"``; see the module docstring."""
