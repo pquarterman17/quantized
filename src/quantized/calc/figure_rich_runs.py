@@ -34,7 +34,7 @@ _UNDERLINE_EM = 0.12
 _RULE_EM = 0.07
 
 
-def _figure(artist: Artist) -> Any:
+def figure_of(artist: Artist) -> Any:
     fig = artist.get_figure(root=False)
     if fig is None:
         raise ValueError("a title artist must belong to a figure")
@@ -67,13 +67,13 @@ class RunsOverlay(Artist):
             color=run.st.get("color", self._ink), rotation=rotation,
             rotation_mode="anchor", ha="left", va="baseline", transform=IdentityTransform(),
         )
-        child.set_figure(_figure(self))
+        child.set_figure(figure_of(self))
         return child
 
     def draw(self, renderer: Any) -> None:
         if not self.get_visible() or not self._anchor.get_visible():
             return
-        fig = _figure(self)
+        fig = figure_of(self)
         box = self._anchor.get_window_extent(renderer)
         cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
         deg = float(self._anchor.get_rotation())
@@ -126,6 +126,6 @@ def attach_runs(anchor: Text, runs: list[Run], thick_is_height: bool = True) -> 
     overlay = RunsOverlay(anchor, runs, base)
     anchor.set_fontsize(reserve)
     anchor.set_alpha(0.0)
-    fig = _figure(anchor)
+    fig = figure_of(anchor)
     overlay.set_zorder(10)
     fig.add_artist(overlay)

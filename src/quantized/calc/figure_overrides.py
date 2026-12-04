@@ -42,6 +42,7 @@ from quantized.calc.figure_note_look import (
 )
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_page_note import keep_on_page
+from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
 from quantized.calc.figure_text_fonts import apply_text_fonts, validate_text_fonts
@@ -297,7 +298,8 @@ def _apply_overrides(
             y = 1.0 - y
         frame = ann.get("frame")
         fontsize = float(size) if size else float(ov.get("font_size", st.font_size))
-        if frame:
+        run_lines = note_run_lines(ann.get("rich"), str(ann.get("text", "")))  # colour / size / ...
+        if frame and not run_lines:
             # MAIN #27 "text box": a bbox behind the annotation text (calc.figure_note_look).
             ann_kw["bbox"] = frame_bbox(frame, fontsize)
         # The canvas marks every annotation's anchor with a 3 px dot and sets
@@ -330,6 +332,8 @@ def _apply_overrides(
         )
         if ann.get("anchor") == "page":
             keep_on_page(fig, note, x, y)
+        if run_lines:
+            attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame
 
     margins = ov.get("margins")
     if margins is not None:
