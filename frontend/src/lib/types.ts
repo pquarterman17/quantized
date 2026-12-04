@@ -144,6 +144,7 @@ export interface BookSource extends BookSourceRef {
    *  for correctness, and `undefined` means "unknown", which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
+  rawDates?: boolean; // the stub is from before date columns were converted (`metadata.origin_dates` absent): read them as day numbers
   fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
 }
 

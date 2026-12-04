@@ -24,6 +24,8 @@ export interface OriginProjectResult {
   /** `X-Opj-Dropped-Text-Columns`: "Book: col, col; …" the .opj format cannot
    *  carry (empty when none). */
   droppedTextColumns: string;
+  /** `X-Opj-Date-Columns`: "Book: col, col; …" written as Origin day numbers, without Origin's Date format. */
+  dateColumns: string;
 }
 
 /** Write the datasets into one .opj project and download it. */
@@ -33,11 +35,17 @@ export async function exportOriginProject(
 ): Promise<OriginProjectResult> {
   const h = await postDownloadHeaders("/api/export/opj", body, `${body.filename ?? "project"}.opj`, signal);
   const n = Number(h.get("X-Opj-Matrix-Fallback") ?? "0");
-  let dropped = h.get("X-Opj-Dropped-Text-Columns") ?? "";
-  try {
-    dropped = decodeURIComponent(dropped);
-  } catch {
-    /* keep the raw text */
-  }
-  return { matrixFallbacks: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, droppedTextColumns: dropped };
+  const header = (name: string): string => {
+    const raw = h.get(name) ?? "";
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw; // keep the raw text
+    }
+  };
+  return {
+    matrixFallbacks: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0,
+    droppedTextColumns: header("X-Opj-Dropped-Text-Columns"),
+    dateColumns: header("X-Opj-Date-Columns"),
+  };
 }
