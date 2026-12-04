@@ -67,7 +67,7 @@ export function withFitPreview(
   plotted: { datasetId: string | null; xKey: number | null; shifted?: boolean },
 ): PlotPayload | null {
   if (!payload || !curve || curve.datasetId !== plotted.datasetId || curve.xKey !== plotted.xKey || plotted.shifted) return payload;
-  if (payload.xCategories) return payload; // a category axis has no numeric x to evaluate at
+  if (payload.xCategories || payload.yCategories) return payload; // a category axis has no numeric x to evaluate at
   const y = evaluatePreview(curve.expr, curve.params, payload.data[0] as readonly (number | null)[]);
   if (!y) return payload;
   return {

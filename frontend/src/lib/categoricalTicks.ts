@@ -17,12 +17,13 @@ type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) =>
  *  categories at some zoom levels) or an out-of-range one renders blank
  *  rather than a misleading label. */
 export function categoricalTickFormatter(categories: readonly string[], base = 0): ValuesFn {
-  return (_u, splits) =>
+  // `text`: the cursor reads a value through this formatter (lib/uplotPointerTools.ts), so it names the level.
+  return Object.assign<ValuesFn, { text: true }>((_u, splits) =>
     splits.map((v) => {
       if (v == null) return null;
       const i = Math.round(v) - base;
       return i >= 0 && i < categories.length && Math.abs(v - Math.round(v)) < 1e-6 ? categories[i] : "";
-    });
+    }), { text: true });
 }
 
 /** The whole category x-axis for uPlot: the label formatter, integer-only
@@ -34,9 +35,10 @@ export function categoricalXAxis(
   categories: readonly string[],
   base: number,
   tickPx: number,
+  vertical = false,
 ): { values: ValuesFn; splits: uPlot.Axis.Splits; space: number } {
   const longest = categories.reduce((m, s) => Math.max(m, s.length), 1);
-  const space = longest * tickPx * 0.6 + 8;
+  const space = vertical ? tickPx * 2 : longest * tickPx * 0.6 + 8; // a Y label lies across the axis: two font sizes a level
   return {
     values: categoricalTickFormatter(categories, base),
     space,
