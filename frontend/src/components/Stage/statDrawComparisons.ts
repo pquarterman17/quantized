@@ -6,6 +6,7 @@
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { CategorySlot } from "../../lib/statstage";
 import type { Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 
 /** Brackets (a line with two end ticks and its label above) and letters, in
  *  `ink`, over the plot rect. `slots` is the axis's slot list, `vy` the value
@@ -24,7 +25,7 @@ export function drawComparisons(
   ctx.strokeStyle = ink;
   ctx.fillStyle = ink;
   ctx.lineWidth = 1;
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = monoFont((rect.t ?? LEGACY_TEXT).legend);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   for (const b of c.brackets) {

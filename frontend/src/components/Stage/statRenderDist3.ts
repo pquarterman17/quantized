@@ -22,6 +22,7 @@ import { legendCtxFont } from "./statLegendFont";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
 export const SIDE_FILL_ALPHA = 0.7;
@@ -106,12 +107,13 @@ function drawPositions(
   ink: string,
   muted: string,
 ) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = monoFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  const room = Math.max(3, Math.floor(rect.w / Math.max(1, labels.length) / 6));
+  const room = Math.max(3, Math.floor(rect.w / Math.max(1, labels.length) / (0.6 * tick)));
   labels.forEach((s, k) => {
     const x = sx(k);
     ctx.beginPath();
@@ -273,19 +275,20 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
 }
 
 /** The left margin a horizontal lollipop needs for its category names (6 px a character). */
-export function lollipopLeft(d: LollipopDraw, w: number, base: number): number {
+export function lollipopLeft(d: LollipopDraw, w: number, base: number, tick = 10): number {
   const longest = Math.max(0, ...d.labels.map((s) => s.length));
-  return Math.min(Math.max(base, 6 * longest + 14), Math.max(base, w * 0.35));
+  return Math.min(Math.max(base, 0.6 * tick * longest + 14), Math.max(base, w * 0.35));
 }
 
 /** Category names right-aligned at the left of the plot, one per Y position. */
 function drawPositionsY(ctx: CanvasRenderingContext2D, rect: Rect, sy: (v: number) => number, at: readonly number[], names: readonly string[], ink: string, muted: string) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = monoFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  const room = Math.max(3, Math.floor((rect.x - 12) / 6));
+  const room = Math.max(3, Math.floor((rect.x - 12) / (0.6 * tick)));
   at.forEach((p, k) => {
     ctx.beginPath();
     ctx.moveTo(rect.x - 4, sy(p));

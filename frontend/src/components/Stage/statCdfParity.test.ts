@@ -21,7 +21,7 @@ import { parseWorkspace } from "../../lib/workspace";
 import { serializeWorkspace } from "../../lib/workspaceSerialize";
 import { setStatPicks } from "../../store/statLevelOptions";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { draw } from "./statRender";
+import { draw, plotRect } from "./statRender";
 import { useStatStage } from "./useStatStage";
 
 vi.mock("../../lib/api", async (importOriginal) => ({
@@ -172,10 +172,10 @@ describe("CDF plot: the canvas draws the fixture vertices", () => {
     const { ctx, paths, alphas } = recorder();
     const canvas = { getContext: () => ctx, width: 0, height: 0 } as unknown as HTMLCanvasElement;
     draw(canvas, { clientWidth: 600, clientHeight: 400 } as HTMLElement, result.current.draw);
-    // The plot rect of a 600 x 400 canvas: x 60..580, y 20..352 (margins 60 / 20 / 20 / 48).
+    const r = plotRect(600, 400); // the margins grow with the default text size (item 52)
     const [d0, d1] = FX.geometry.domain;
-    const px = (x: number) => 60 + ((x - d0) / (d1 - d0)) * 520;
-    const py = (y: number) => 352 - (y / FX.geometry.y_max) * 332;
+    const px = (x: number) => r.x + ((x - d0) / (d1 - d0)) * r.w;
+    const py = (y: number) => r.y + r.h - (y / FX.geometry.y_max) * r.h;
     const matches = (p: Path, poly: number[][]) =>
       p.length === poly.length &&
       p.every((v, i) => Math.abs(v.x - px(poly[i][0])) < 1e-6 && Math.abs(v.y - py(poly[i][1])) < 1e-6);

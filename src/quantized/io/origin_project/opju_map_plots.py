@@ -54,6 +54,7 @@ from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_map_scale import decode_map_scale
 from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 from quantized.io.origin_project.opju_style_record import opju_style_record
+from quantized.io.origin_project.opju_vm_links import vm_refs
 
 __all__ = [
     "MAP_NOT_DECODED",
@@ -84,12 +85,14 @@ _Z_FLAGS = ((0x00, 0x60), (0x20, 0x61))
 class MapIds:
     """``matrix``: id -> one-matrix book page; ``z``: Z column id -> (book,
     name, Y id); ``cols``: X / Y column id -> (book, name, associated id);
-    ``pages``: the matrix book pages (book pages, not graph pages)."""
+    ``pages``: the matrix book pages (book pages, not graph pages); ``vm``: a virtual
+    matrix's plot id (its stub's ordinal, ``opju_vm_links``) -> its book name."""
 
     matrix: dict[int, str] = field(default_factory=dict)
     z: dict[int, tuple[str, str, int]] = field(default_factory=dict)
     cols: dict[int, tuple[str, str, int, int]] = field(default_factory=dict)
     pages: frozenset[str] = frozenset()
+    vm: dict[int, str] = field(default_factory=dict)
 
 
 def _name(buf: bytes, lit: bytes) -> str | None:
@@ -140,7 +143,10 @@ def map_ids(b: bytes, pages: Sequence[tuple[int, str]]) -> MapIds:
     for cid in poisoned:
         for d in (matrix, z, cols):
             d.pop(cid, None)
-    return MapIds(matrix, z, cols, frozenset(matrix.values()))
+    vm = {o: r.name for o, r in vm_refs(b, link=False).items()}
+    for cid in set(vm) & set(matrix):  # one plot id, two readings: neither is trusted
+        del vm[cid], matrix[cid]
+    return MapIds(matrix, z, cols, frozenset(matrix.values()), vm)
 
 
 def _xyz(ids: MapIds, cid: int, off_sheet: Mapping[int, str]) -> tuple[str, str, str, str] | None:
@@ -205,8 +211,11 @@ def layer_map(
         rec = opju_style_record(b, m.start() + 3)
         pt = rec[PLOT_TYPE_OFF] if rec is not None and len(rec) > PLOT_TYPE_OFF else None
         if pt in MATRIX_KINDS:
-            if cid in ids.matrix:
-                spec = {"book": ids.matrix[cid], "kind": MATRIX_KINDS[pt]}
+            book = ids.matrix.get(cid) if cid is not None else None
+            if book is None and cid is not None:
+                book = ids.vm.get(cid)  # a virtual matrix: bound only if its book was built
+            if book is not None:
+                spec = {"book": book, "kind": MATRIX_KINDS[pt]}
                 found.append({"map": spec, _TOKEN_POS: m.start()})
             else:
                 undecoded = True

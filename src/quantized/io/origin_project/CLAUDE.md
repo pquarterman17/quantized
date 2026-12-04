@@ -65,6 +65,10 @@ grey `#XXXXXX`).
 - Then prove each field at a FIXED offset with specimens that differ in one
   setting, and judge every object of the corpus. Never write a "grammar" for a
   stream whose fields change its length: that is a packing.
+- When a search ends with "the file does not hold it", search the whole file, raw AND
+  unpacked, for the ids you DO have (the two bytes `70 03` of a stub) before you
+  write that sentence: a virtual matrix's range was "missing" until that search
+  found it in the packed tail (F-677).
 
 ## Owner decisions (ledger section 3)
 

@@ -38,11 +38,13 @@ import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
-import { drawPareto, MARGIN_RIGHT, paretoMargins, type ParetoDraw } from "./statRenderPareto";
+import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statRenderPareto";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
+import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
+import { leftMargin, numericBottom, xTitleDy, yTitleX } from "./statTextLayout";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -243,6 +245,8 @@ export type Rect = {
    *  rather than an uncapped one nothing else agrees with. Absent when
    *  `data` has no category axis at all (bottom is the plain margin). */
   maxBottom?: number;
+  /** The text sizes this plot is drawn with (`lib/niceTicks.textSizes(w)`); absent = the legacy 10/11 px. */
+  t?: TextSizes;
 };
 
 export function cssVar(name: string, fallback: string): string {
@@ -269,15 +273,17 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   // fit it (shorter wrap, then no rotation, then an outright clamp) instead
   // of this function clamping the NUMBER externally while the painter drew
   // an uncapped one nothing here agreed with.
-  const maxBottom = Math.max(MARGIN.bottom, h * 0.45);
-  const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, MARGIN.left)
-    : data?.mode === "ridgeline" ? ridgelineLeft(data, w, MARGIN.left) : MARGIN.left; // the row names need room
-  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom, w - left)
-    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, right: MARGIN_RIGHT } : MARGIN; // the right axis, the table
+  const t = textSizes(w);
+  const baseLeft = leftMargin(t), baseBottom = numericBottom(t);
+  const maxBottom = Math.max(baseBottom, h * 0.45);
+  const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
+    : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
+  const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
+    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
   const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
-    ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length).bottom
+    ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom;
   const top = MARGIN.top + legendBand(data, rectW); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   return {
@@ -286,6 +292,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     w: rectW,
     h: Math.max(1, h - top - bottom),
     maxBottom,
+    t,
   };
 }
 
@@ -297,7 +304,7 @@ export function paintedAxisRotation(w: number, h: number, data: StatDrawData | n
   const labels = axisLabelsOf(data);
   if (!labels.length) return null;
   const rect = plotRect(w, h, data);
-  return categoryAxisLayout(labels, axisStyleOf(data), rect.maxBottom, rect.w / labels.length).rotation;
+  return categoryAxisLayout(labels, axisStyleOf(data), rect.maxBottom, rect.w / labels.length, rect.t?.tick).rotation;
 }
 
 export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDrawData | null) {
@@ -350,7 +357,8 @@ export function drawValueAxis(
   ink: string,
   muted: string,
 ) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const t = rect.t ?? LEGACY_TEXT;
+  ctx.font = monoFont(t.tick);
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
@@ -365,8 +373,8 @@ export function drawValueAxis(
   }
   ctx.save();
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.translate(14, rect.y + rect.h / 2);
+  ctx.font = monoFont(t.title);
+  ctx.translate(yTitleX(t), rect.y + rect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -382,7 +390,8 @@ export function drawNumericXAxis(
   ink: string,
   muted: string,
 ) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const t = rect.t ?? LEGACY_TEXT;
+  ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "center";
@@ -396,8 +405,8 @@ export function drawNumericXAxis(
     ctx.fillText(fmt(v), sx, rect.y + rect.h + 6);
   }
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + rect.h + 24);
+  ctx.font = monoFont(t.title);
+  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
 }
 
 // ── Violin ───────────────────────────────────────────────────────────────────

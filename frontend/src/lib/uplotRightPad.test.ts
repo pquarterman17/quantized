@@ -17,8 +17,9 @@ const payload: PlotPayload = {
 /** A uPlot stand-in after an axes pass: the x axis' drawn tick strings. */
 const plotWith = (values: (string | null)[]): uPlot => ({ axes: [{ _values: values }] }) as unknown as uPlot;
 
-function rightPad(fontSize: number, p: PlotPayload = payload) {
-  const opts = buildOpts(p, { width: 600, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(), fontSize });
+function rightPad(fontSize: number, p: PlotPayload = payload, width = 1000) {
+  // 1000 px: the Screen text (16 px) is not scaled down below 900 px, so the font the pad is sized for is the one drawn
+  const opts = buildOpts(p, { width, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(), fontSize });
   return opts.padding?.[1];
 }
 

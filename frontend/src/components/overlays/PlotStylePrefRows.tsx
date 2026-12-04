@@ -71,7 +71,7 @@ export default function PlotStylePrefRows() {
           />
         </div>
       </PrefRow>
-      <PrefRow label="Font size" hint={`px; the Screen template's axis text only, other templates keep their own (default ${PLOT_STYLE_DEFAULTS.fontSize})`}>
+      <PrefRow label="Font size" hint={`px; the Screen template's axis text on every plot kind, scaled down in small plots, other templates keep their own (default ${PLOT_STYLE_DEFAULTS.fontSize})`}>
         <div style={{ width: 160 }}>
           <SliderRow
             aria-label="Font size"
@@ -80,7 +80,7 @@ export default function PlotStylePrefRows() {
             min={FONT_SIZE_RANGE[0]}
             max={FONT_SIZE_RANGE[1]}
             step={1}
-            onChange={(v) => save({ fontSize: v })}
+            onChange={(v) => save({ fontSize: v, fontSet: true })}
             format={(v) => String(v)}
           />
         </div>

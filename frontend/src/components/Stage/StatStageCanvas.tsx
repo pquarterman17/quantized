@@ -17,6 +17,7 @@ import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import { draw, type StatDrawData } from "./statRender";
 import { paintWithLegendFont } from "./statLegendFont";
+import { textSizes } from "../../lib/niceTicks";
 import { clickedSlotAt } from "./statRenderSelection";
 
 export interface StatStageCanvasProps {
@@ -41,7 +42,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data));
+    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend);
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
