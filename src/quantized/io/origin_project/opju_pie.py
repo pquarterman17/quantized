@@ -29,9 +29,17 @@ plots (``BarofPie`` pages):
 * bytes 27 and 114: ``04`` on both bar-of-pie plots, ``00`` on every pie and
   ring. A bar-of-pie is not drawn (its bar is not decoded): any non-zero
   value leaves the plot out.
-* byte 150: ``0x5a`` = 90 on all 34 (the first wedge starts at 12 o'clock in
-  every preview); another value is not read (left out). Every preview runs
-  clockwise; no record byte varies with it in the corpus.
+* byte 150: ``0x5a`` = 90 on all 34: the TILT (``Geometry/Angle``) of a flat 2D pie, not
+  the start (wave 52 specimen: it never moved when the start did; the 3D ``Pie`` template
+  tilts to 33). A tilted pie is a 3D pie, not drawn: another value leaves the plot out.
+* bytes 154-155, a little-endian u16: the START ANGLE, ``Geometry/Azimuth``, in degrees
+  CLOCKWISE from 3 o'clock (270 = 12 o'clock, Origin's default). Specimen: set to 45, 200
+  and 300, the record held 45, 200 and 300 and Origin's own pictures began the first wedge at
+  -45, -200 and -300 degrees counter-clockwise from east (F-730). Corpus: 270 on all 34, every
+  preview begins at 12 o'clock. A value of 360 or more is not read.
+* byte 146: ``0x01``; bit ``0x20`` (``0x21``) is ``Geometry/CCW``: the wedges run
+  COUNTER-clockwise from the same start (specimen, both directions at three starts). The bit is
+  clear on all 34 (every preview runs clockwise); any other value of the byte is not read.
 
 Wedge colours, the wedge labels Origin prints, the radius and explosion are
 not decoded (``pie_marks_not_decoded``): quantized draws the theme's series
@@ -62,6 +70,7 @@ from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 
 __all__ = [
     "PIE_MARKS_NOT_DECODED",
+    "DEFAULT_AZIMUTH",
     "PIE_PLOT",
     "mark_pie",
     "pie_spec",
@@ -72,11 +81,19 @@ PIE_PLOT = 225
 PIE_MARKS_NOT_DECODED = "pie_marks_not_decoded"
 _DOUGHNUT_OFF = 206  # 00 pie, 01 doughnut
 _HOLE_OFF = 165  # hole size in percent, read only on a doughnut
-_START_OFF = 150  # 90: the first wedge at 12 o'clock
+_TILT_OFF = 150  # 90: a flat 2D pie (a 3D pie's tilt is another value)
+_AZIMUTH_OFF = 154  # u16 LE: the start angle, degrees clockwise from 3 o'clock
+_DIRECTION_OFF = 146  # 0x01, or 0x21 with the counter-clockwise bit
+_CCW_BIT = 0x20
+DEFAULT_AZIMUTH = 270  # 12 o'clock
 _BAR_OF_PIE_OFFS = (27, 114)  # 04 on a bar-of-pie, 00 on a pie / ring
 _GROUP_OFF = 6
 _GROUP_ROLES = {0x20: "head", 0x10: "member", 0x00: "standalone"}
 _RECORD_LEN = _DOUGHNUT_OFF + 1
+
+
+def _azimuth(record: bytes) -> int:
+    return record[_AZIMUTH_OFF] + 256 * record[_AZIMUTH_OFF + 1]
 
 
 def pie_hole(record: bytes | None) -> float | None:
@@ -85,7 +102,9 @@ def pie_hole(record: bytes | None) -> float | None:
     (module docstring)."""
     if record is None or len(record) < _RECORD_LEN or record[PLOT_TYPE_OFF] != PIE_PLOT:
         return None
-    if record[_START_OFF] != 90 or any(record[o] for o in _BAR_OF_PIE_OFFS):
+    if record[_TILT_OFF] != 90 or any(record[o] for o in _BAR_OF_PIE_OFFS):
+        return None
+    if record[_DIRECTION_OFF] not in (0x01, 0x01 | _CCW_BIT) or _azimuth(record) >= 360:
         return None
     flag = record[_DOUGHNUT_OFF]
     if flag == 0:
@@ -98,11 +117,13 @@ def mark_pie(curve: MutableMapping[str, str | float], record: bytes | None) -> N
     """``plotType`` ``"pie"`` plus its provisional ``pieHole`` when the
     record reads, else ``"not_drawn"`` (left out by ``opju_bar_kinds``)."""
     hole = pie_hole(record)
-    if hole is None:
+    if hole is None or record is None:
         curve["plotType"] = "not_drawn"
     else:
         curve["plotType"] = "pie"
         curve["pieHole"] = hole
+        curve["pieAzimuth"] = _azimuth(record)
+        curve["pieCcw"] = bool(record[_DIRECTION_OFF] & _CCW_BIT)
 
 
 def plot_group(record: bytes | None) -> str | None:
@@ -120,7 +141,8 @@ def pie_spec(
     is_book_x: Any,
 ) -> dict[str, Any] | None:
     """The ``pie`` figure key -- ``{"book", "x", "y": [...], "hole"}`` -- for
-    a layer whose every curve is a read pie plot, or ``None`` to leave them
+    a layer whose every curve is a read pie plot (plus ``azimuth`` and ``ccw`` when the start
+    is not 12 o'clock or the wedges run counter-clockwise), or ``None`` to leave them
     out: the page has one layer, the plots share one sheet and its own X
     (``is_book_x(book, x)``), one hole, several plots only as doughnut
     rings, and the page template does not contradict the record
@@ -129,8 +151,9 @@ def pie_spec(
     if layers != 1 or not curves or any(c.get("plotType") != "pie" for c in curves):
         return None
     holes = {c.get("pieHole") for c in curves}
-    if len(holes) != 1:
-        return None
+    starts = {(c.get("pieAzimuth", DEFAULT_AZIMUTH), bool(c.get("pieCcw"))) for c in curves}
+    if len(holes) != 1 or len(starts) != 1:
+        return None  # rings that start or run apart are not one doughnut
     hole = holes.pop()
     if not isinstance(hole, float) or (len(curves) > 1 and hole <= 0):
         return None
@@ -145,4 +168,10 @@ def pie_spec(
     ys = [str(c.get("y")) for c in curves]
     if len(set(ys)) != len(ys) or not is_book_x(book, x):
         return None
-    return {"book": book, "x": x, "y": ys, "hole": hole}
+    spec: dict[str, Any] = {"book": book, "x": x, "y": ys, "hole": hole}
+    (azimuth, ccw) = starts.pop()
+    if azimuth != DEFAULT_AZIMUTH:  # absent = 12 o'clock: a pie at the default keeps its shape
+        spec["azimuth"] = azimuth
+    if ccw:
+        spec["ccw"] = True
+    return spec
