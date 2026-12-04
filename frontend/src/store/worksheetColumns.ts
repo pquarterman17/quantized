@@ -295,6 +295,6 @@ export function setColumnFormat(id: string, cols: readonly number[], format: Num
       return { ...d, columnProps };
     }),
   }));
-  const what = format ? `${format.kind === "custom" ? `pattern ${format.pattern}` : `${format.kind} (${format.digits})`}` : "Auto";
-  get().setStatus(`number format ${what} on ${targets.length} column${targets.length === 1 ? "" : "s"} — display only`);
+  const what = format ? `${format.kind === "custom" || format.pattern ? `pattern ${format.pattern}` : `${format.kind} (${format.digits})`}` : "Auto";
+  get().setStatus(`${format?.pattern && format.kind !== "custom" ? "column" : "number"} format ${what} on ${targets.length} column${targets.length === 1 ? "" : "s"} — display only`);
 }

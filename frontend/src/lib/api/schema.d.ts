@@ -19113,7 +19113,7 @@ export interface components {
         };
         /**
          * TableColumn
-         * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``)
+         * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)
          *     and one cell per row (numbers, strings, or null for a blank).
          */
         TableColumn: {
@@ -19129,9 +19129,14 @@ export interface components {
              * @default number
              * @enum {string}
              */
-            kind?: "number" | "text" | "datetime";
+            kind?: "number" | "text" | "datetime" | "time";
             /** Name */
             name: string;
+            /**
+             * Pattern
+             * @default
+             */
+            pattern?: string;
             /**
              * Unit
              * @default

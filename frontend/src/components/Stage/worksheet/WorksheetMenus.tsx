@@ -24,7 +24,8 @@ import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { CORNER_COL } from "./GridHeader";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
-import { fillColumnsDialog, numberFormatDialog, setRowCountDialog, sortWorksheetDialog } from "./worksheetDialogs";
+import { columnFormatDialog } from "./columnFormatDialog";
+import { fillColumnsDialog, setRowCountDialog, sortWorksheetDialog } from "./worksheetDialogs";
 import { legendFromParamsDialog, orderByParamDialog } from "./worksheetParamDialogs";
 import { sortColumnsDialog } from "./sortColumnsDialog";
 import { modelingTypeItems } from "./columnTypeMenu";
@@ -178,7 +179,7 @@ function columnItems(
           setColumnValues: (c) => onSetColumnValues({ kind: "column", col: c }),
           fill: (kind) => void fillColumnsDialog(ds, targets, kind),
           setRowCount: () => void setRowCountDialog(ds),
-          numberFormat: () => void numberFormatDialog(ds, targets),
+          numberFormat: () => void columnFormatDialog(ds, targets),
           legendFromParams: () => void legendFromParamsDialog(ds, targets),
           orderByParam: () => void orderByParamDialog(ds, targets),
           insertColumn: (c) => insertColumn(ds.id, Math.max(0, c)),

@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula
 from quantized.heavy_import import heavy_imports
+from quantized.io.table_export_time import check_pattern, clock_text, excel_format
 
 __all__ = [
     "COLUMN_KINDS",
@@ -42,8 +43,10 @@ __all__ = [
 
 #: ``number`` cells are floats (``None``/NaN = blank); ``text`` cells strings;
 #: ``datetime`` cells UTC epoch seconds, written as ``YYYY-MM-DD HH:MM:SS``
-#: text in CSV/TSV and as real date cells in Excel.
-COLUMN_KINDS = ("number", "text", "datetime")
+#: text in CSV/TSV and as real date cells in Excel; ``time`` cells are seconds since
+#: midnight, written ``HH:MM:SS`` in CSV/TSV and as real time cells in Excel
+#: (``io/table_export_time.py``).
+COLUMN_KINDS = ("number", "text", "datetime", "time")
 
 #: Excel's sheet-name rules: at most 31 characters, none of ``[]:*?/\``.
 _SHEET_NAME_MAX = 31
@@ -77,6 +80,10 @@ class ExportColumn:
     #: The column's Comments cell (may hold line breaks). A "Comments" header row is written
     #: only when some column has one, so the app's default exports (which send none) are unchanged.
     comment: str = ""
+    #: A ``datetime`` / ``time`` column's pattern from the closed lists of
+    #: ``io/table_export_time.py``: the Excel number format of its cells. Empty: the default
+    #: look (``yyyy-mm-dd hh:mm:ss`` / ``hh:mm:ss``).
+    pattern: str = ""
 
 
 @dataclass(frozen=True)
@@ -124,6 +131,7 @@ def _check(sheet: ExportSheet) -> int:
             raise ValueError(f"column {c.name!r}: unknown kind {c.kind!r}")
         if c.kind == "number":
             _check_numeric(c)
+        check_pattern(c.kind, c.pattern)
     return rows.pop()
 
 
@@ -209,6 +217,8 @@ def _cell_text(column: ExportColumn, value: float | str | None, date_only: bool 
         return "" if value is None else neutralize_formula(str(value))
     if column.kind == "datetime":
         return _date_text(value)[:10] if date_only else _date_text(value)
+    if column.kind == "time":
+        return clock_text(_number(value))
     return _number_text(value)
 
 
@@ -289,9 +299,9 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
             cell = ws.cell(row=first + n.row, column=n.col + 1)
             cell.comment = Comment(_xlsx_text(n.text), _NOTE_AUTHOR)
         for k, c in enumerate(sheet.columns, start=1):
-            if c.kind == "datetime":
+            if c.kind in ("datetime", "time"):
                 for row_cells in ws.iter_rows(min_row=first, min_col=k, max_col=k):
-                    row_cells[0].number_format = "yyyy-mm-dd hh:mm:ss"
+                    row_cells[0].number_format = excel_format(c.kind, c.pattern)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -303,4 +313,7 @@ def _xlsx_cell(column: ExportColumn, value: float | str | None) -> float | str |
     if column.kind == "datetime":
         stamp = _stamp(value)
         return None if stamp is None else stamp.replace(tzinfo=None)  # Excel has no zones
+    if column.kind == "time":
+        number = _number(value)
+        return None if number is None else number / 86400.0  # a time of day is a fraction of a day
     return _number(value)

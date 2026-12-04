@@ -28688,7 +28688,7 @@
         "type": "object"
       },
       "TableColumn": {
-        "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``)\nand one cell per row (numbers, strings, or null for a blank).",
+        "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)\nand one cell per row (numbers, strings, or null for a blank).",
         "properties": {
           "cells": {
             "items": {
@@ -28717,13 +28717,19 @@
             "enum": [
               "number",
               "text",
-              "datetime"
+              "datetime",
+              "time"
             ],
             "title": "Kind",
             "type": "string"
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
             "type": "string"
           },
           "unit": {

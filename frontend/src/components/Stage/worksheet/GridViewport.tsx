@@ -45,6 +45,7 @@ import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
 import GridStatsFooter from "./GridStatsFooter";
+import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
 import { useLineSelect } from "./useLineSelect";
 import { useColResize } from "./useColResize";
@@ -54,7 +55,6 @@ import { revealColumnStart } from "./revealColumnStart";
 import { useTextColumnLayout } from "./useTextColumnLayout";
 
 const NO_COLS: ReadonlySet<number> = new Set();
-const DATE_X_COL_WIDTH = 168; // px: a full "YYYY-MM-DD HH:MM:SS" in mono
 
 export interface GridViewportProps {
   data: DataStruct;
@@ -215,19 +215,19 @@ export default function GridViewport({
     { toggle: onToggleSelect, range: onSelectRange },
     { toggle: onToggleColSelect, range: onSelectColRange },
   );
-  const xIsDate = data.metadata?.time_is_datetime === true; // audit #7: a date X shows and edits as dates
-  const ownCellEdit = useCellEdit(onEditCell, undefined, xIsDate);
+  const kindOf = useColumnKinds(data, columnProps); // dates, times, months and weekdays show and edit as such
+  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf);
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
   // Per-column number precision: each drawn column is scanned once per data change.
   // A column with a user display format (Column Properties) uses that instead.
-  const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, xIsDate || (data.metadata?.time_is_clock === true && "clock")), [data.time, data.values, columnProps, xIsDate, data.metadata, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
+  const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
 
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
   const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
   // A date X needs room for "2026-03-01 12:00:00" (audit #7) until the user sizes it.
-  const widthOf = (c: number) => colWidths[c] ?? (c < 0 && xIsDate ? DATE_X_COL_WIDTH : colWidth);
+  const widthOf = (c: number) => colWidths[c] ?? timeColumnWidth(kindOf(c)) ?? colWidth;
   const colResize = useColResize(widthOf, onResizeCol, onResizeEnd);
   // Hidden/frozen columns and the windowed run over the rest (./useGridColumnAxis.ts).
   const axis = useGridColumnAxis({
@@ -277,7 +277,7 @@ export default function GridViewport({
     el.scrollTop = top;
     el.scrollLeft = left;
     setScroll({ top, left });
-  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, xIsDate, setScroll, hiddenCols, pinnedCols, band.k]);
+  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, setScroll, hiddenCols, pinnedCols, band.k]);
 
   // The blank entry row (cursor.entryRow) renders at display position
   // `order.length`, past every data row; it has no original row yet.
@@ -345,6 +345,7 @@ export default function GridViewport({
         baseCount={baseCount}
         formulaErrors={formulaErrors}
         mirrors={mirrors}
+        kindOf={kindOf}
         visibleCols={visibleCols}
         leadingSpacer={leadingColSpacer}
         trailingSpacer={trailingColSpacer}
@@ -390,7 +391,7 @@ export default function GridViewport({
           rowHeight={metrics.rowHeight}
           textLayout={textLayout}
           frozenCols={pinnedCols}
-          frozenLeft={axis.frozenLeft}
+          frozenLeft={axis.frozenLeft} kindOf={kindOf}
         />
       )}
     </div>
