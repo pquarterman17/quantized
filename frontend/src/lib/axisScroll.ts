@@ -15,7 +15,7 @@ import type { Dataset } from "./types";
 
 export type Extent = readonly [number, number];
 /** How an axis is laid out, so the slider moves in ITS coordinates. */
-export type ScrollKind = "linear" | "log" | "reciprocal" | "prob" | "probPct";
+export type ScrollKind = "linear" | "log" | "reciprocal" | "prob" | "probPct" | "probit" | "logit";
 /** Which Y axis' curves the Y extent spans: the primary, the secondary, or an axis NUMBER 3..8 (Y3 ...). */
 export type YSide = "primary" | "y2" | number;
 /** What an axis can draw: `true` = only values above zero (log, reciprocal); a unit = only inside that probability
@@ -79,9 +79,11 @@ const SPACE = {
   reciprocal: { to: (v: number) => 1 / v, back: (v: number) => 1 / v, flip: true },
   prob: prob("fraction"),
   probPct: prob("percent"),
+  probit: prob("probit"),
+  logit: prob("logit"),
 } as const;
 const toSpace = (kind: Exclude<ScrollKind, "linear">, v: Extent): Extent | null => {
-  if (kind !== "prob" && kind !== "probPct" && !(v[0] > 0 && v[1] > 0)) return null;
+  if (kind !== "prob" && kind !== "probPct" && kind !== "probit" && kind !== "logit" && !(v[0] > 0 && v[1] > 0)) return null;
   const out: Extent = [SPACE[kind].to(v[0]), SPACE[kind].to(v[1])];
   return Number.isFinite(out[0]) && Number.isFinite(out[1]) ? out : null;
 };

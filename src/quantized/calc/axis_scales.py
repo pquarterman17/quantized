@@ -54,6 +54,7 @@ __all__ = [
     "prob_auto_range",
     "prob_backward",
     "prob_forward",
+    "prob_label",
     "prob_ticks",
     "thin_prob_ticks",
     "prob_unit_of",
@@ -80,13 +81,14 @@ PROB_TICKS_PCT: tuple[float, ...] = (
     99.99,
 )
 _EPS = 1e-9
+_PROB_UNITS = ("fraction", "percent", "probit", "logit")
 _NORMAL = NormalDist()
 _SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 _PROB_AXES: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
 
 
 def _scale(unit: str) -> float:
-    return 100.0 if unit == "percent" else 1.0
+    return 1.0 if unit == "fraction" else 100.0
 
 
 def in_prob_domain(v: float, unit: str) -> bool:
@@ -96,7 +98,11 @@ def in_prob_domain(v: float, unit: str) -> bool:
 
 def prob_forward(v: float, unit: str) -> float:
     """A probability axis' position of ``v`` (NaN off the domain)."""
-    return _NORMAL.inv_cdf(v / _scale(unit)) if in_prob_domain(v, unit) else math.nan
+    if not in_prob_domain(v, unit):
+        return math.nan
+    f = v / _scale(unit)
+    # Logit: ln(p / (1 - p)); the others: the normal quantile (``axisScales.ts``'s ``probForward``)
+    return math.log(f / (1 - f)) if unit == "logit" else _NORMAL.inv_cdf(f)
 
 
 def _norm_cdf(z: float) -> float:
@@ -110,7 +116,26 @@ def _norm_cdf(z: float) -> float:
 
 def prob_backward(z: float, unit: str) -> float:
     """The value at probability-axis position ``z``."""
-    return _norm_cdf(z) * _scale(unit) if math.isfinite(z) else math.nan
+    if not math.isfinite(z):
+        return math.nan
+    if unit == "logit":
+        p = 1 / (1 + math.exp(-max(z, -700.0)))
+    else:
+        p = _norm_cdf(z)
+    return p * _scale(unit)
+
+
+def prob_label(v: float, unit: str) -> str:
+    """A major's label: Origin's Probit scale labels in probit units (z + 5), the rest the value."""
+    if unit == "probit":
+        return str(float(f"{_NORMAL.inv_cdf(v / 100) + 5:.8g}")).removesuffix(".0")
+    return plain_label(v)
+
+
+def _probit_ticks(lo: float, hi: float) -> list[float]:
+    """The Probit scale's majors in ``[lo, hi]`` (percent): the values at z + 5 = 0 .. 10."""
+    vals = (_p12(_norm_cdf(k - 5) * 100) for k in range(11))
+    return [v for v in vals if lo <= v <= hi and 0 < v < 100]
 
 
 def prob_unit_of(axis: Any) -> str | None:
@@ -215,6 +240,8 @@ def _prob_ticks_all(vmin: float, vmax: float, unit: str) -> list[float]:
     """The majors inside ``[vmin, vmax]``: the standard ones, or -- on a view
     too narrow to hold two -- even steps of the value."""
     lo, hi = min(vmin, vmax), max(vmin, vmax)
+    if unit == "probit":
+        return _probit_ticks(lo, hi)
     k = _scale(unit)
 
     def inside(v: float) -> bool:
@@ -279,7 +306,7 @@ def drawable_on(v: float, scale: str, fmt: Mapping[str, Any] | None) -> bool:
     if scale in ("log", "reciprocal"):
         return v > 0
     prob = (fmt or {}).get("prob")
-    if scale == "linear" and prob in ("fraction", "percent"):
+    if scale == "linear" and prob in _PROB_UNITS:
         return in_prob_domain(v, str(prob))
     return True
 
@@ -378,18 +405,23 @@ def _apply_prob(ax: Any, which: str, axis: Any, unit: str) -> None:
         from scipy.special import ndtr, ndtri
     k = _scale(unit)
 
+    logit = unit == "logit"
+
     def fwd(v: Any) -> NDArray[np.float64]:
         arr = np.asarray(v, dtype=float)
         ok = (arr > 0) & (arr < k)
         safe = np.where(ok, arr / k, 0.5)
-        return np.asarray(np.where(ok, ndtri(safe), np.nan), dtype=float)
+        pos = np.log(safe / (1 - safe)) if logit else ndtri(safe)
+        return np.asarray(np.where(ok, pos, np.nan), dtype=float)
 
     def bwd(z: Any) -> NDArray[np.float64]:
-        return np.asarray(ndtr(np.asarray(z, dtype=float)) * k, dtype=float)
+        zz = np.asarray(z, dtype=float)
+        p = 1 / (1 + np.exp(-np.clip(zz, -700, 700))) if logit else ndtr(zz)
+        return np.asarray(p * k, dtype=float)
 
     (ax.set_xscale if which == "x" else ax.set_yscale)("function", functions=(fwd, bwd))
     axis.set_major_locator(_FuncLocator(lambda a, b: prob_ticks(a, b, unit, _axis_room_px(axis))))
-    axis.set_major_formatter(FuncFormatter(plain_label))
+    axis.set_major_formatter(FuncFormatter(lambda v, _p=None: prob_label(v, unit)))
     axis.set_minor_locator(NullLocator())
     axis.set_minor_formatter(NullFormatter())
     (ax.set_xlim if which == "x" else ax.set_ylim)(lo, hi)
@@ -401,7 +433,7 @@ def apply_scale_extras(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[
     returns the drawn scale ("probit" for a probability axis). A probability
     type wins over a log scale (the screen's rule: the first-plot auto-log)."""
     prob = fmt.get("prob")
-    if scale in ("linear", "log") and prob in ("fraction", "percent"):
+    if scale in ("linear", "log") and prob in _PROB_UNITS:
         _apply_prob(ax, which, axis, str(prob))
         return "probit"
     if scale == "log" and fmt.get("base") == "2":

@@ -39,6 +39,7 @@ from quantized.calc.axis_scales import (  # noqa: E402
     prob_auto_range,
     prob_backward,
     prob_forward,
+    prob_label,
     prob_ticks,
     thin_prob_ticks,
 )
@@ -74,6 +75,27 @@ EXPORT_CASES: list[dict[str, Any]] = [
         "y": [-5, 0, 2, 45, 97, 100],
         "y_fmt": {**AUTO, "prob": "percent"},
         "axis": "y",
+    },
+    {
+        "name": "probit (z + 5): ticks 3 to 7",
+        "x": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "y": [1, 5, 10, 25, 50, 75, 90, 95, 99],
+        "y_fmt": {**AUTO, "prob": "probit"},
+        "axis": "y",
+    },
+    {
+        "name": "logit: 1, 5, 10, 25, 50, 75, 90, 95, 99",
+        "x": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "y": [1, 5, 10, 25, 50, 75, 90, 95, 99],
+        "y_fmt": {**AUTO, "prob": "logit"},
+        "axis": "y",
+    },
+    {
+        "name": "logit on X: points off (0, 100) are not drawn and do not range",
+        "x": [-3, 0, 2, 45, 99.5, 100],
+        "y": [1, 2, 3, 4, 5, 6],
+        "x_fmt": {**AUTO, "prob": "logit"},
+        "axis": "x",
     },
     {
         "name": "probability on X, narrow typed view: even steps",
@@ -249,16 +271,23 @@ def _live_fixture() -> dict[str, Any]:
         ("fraction", [1e-6, 0.5]),
         ("fraction", [0.3, 0.99999]),
         ("percent", [1e-12, 99.9999999999]),
+        # Item 54 (P5): Origin's Probit (labels z + 5) and Logit, values in percent.
+        ("probit", [1, 99]),
+        ("probit", [0.5, 99.5]),
+        ("probit", None),
+        ("logit", [1, 99]),
+        ("logit", [0.005, 99.995]),
+        ("logit", None),
     ):
         lo, hi = prob_auto_range(*(data or (None, None)), unit)
-        samples = [lo, (lo + hi) / 2, hi, -1.0, 0.0, 100.0 if unit == "percent" else 1.0]
+        samples = [lo, (lo + hi) / 2, hi, -1.0, 0.0, 1.0 if unit == "fraction" else 100.0]
         probs.append(
             {
                 "unit": unit,
                 "data": data,
                 "autoRange": [_r(lo), _r(hi)],
                 "ticks": [_r(v) for v in prob_ticks(lo, hi, unit)],
-                "labels": [plain_label(v) for v in prob_ticks(lo, hi, unit)],
+                "labels": [prob_label(v, unit) for v in prob_ticks(lo, hi, unit)],
                 "samples": [_r(v) for v in samples],
                 "forward": [_r(prob_forward(v, unit)) for v in samples],
                 "backward": [_r(prob_backward(prob_forward(v, unit), unit)) for v in samples[:3]],
@@ -271,6 +300,8 @@ def _live_fixture() -> dict[str, Any]:
         ("fraction", [0.0001, 0.9999], 300.0),
         ("fraction", [0.01, 0.95], 150.0),
         ("percent", [0.001, 99.999], 250.0),
+        ("logit", [0.01, 99.99], 250.0),
+        ("logit", [1, 99], 150.0),
         ("fraction", [0.01, 0.95], 900.0),
     ):
         thin.append(
