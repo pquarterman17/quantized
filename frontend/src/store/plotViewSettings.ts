@@ -161,6 +161,8 @@ export interface PlotViewSettingsSlice {
   rowRange?: RowRange;
   /** A spatial page: each panel's own window (lib/panelRowRanges.ts), by the panel's key. Written by `setPanelRowRange` (store/panelRowRangeSet.ts, lazy). */
   panelRowRanges?: Record<string, RowRange>;
+  /** A spatial page: each panel's own axes over the import's (lib/panelViews.ts), by the panel's key. Written by `store/panelViewSet.ts` (lazy). */
+  panelViews?: Record<string, import("../lib/panelViews").PanelView>;
   /** The other plot's range, step and titles (`lib/statAxisFields`): X-Y while this window shows statistics, and back. */
   axesParked?: ParkedAxes;
 }
