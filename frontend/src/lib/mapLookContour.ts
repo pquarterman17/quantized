@@ -52,6 +52,7 @@ export const LABEL_SIZE_RANGE = [6, 40] as const;
 export const DEFAULT_LINE_WIDTH = 1;
 export const DEFAULT_LABEL_PX = 10;
 export const DEFAULT_LABEL_DIGITS = 3;
+export const MAX_BAR_TICKS = 8;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const hex = (v: unknown): string | undefined => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : undefined);
@@ -111,7 +112,14 @@ export interface ResolvedContours {
   colour: string | null;
   palette: boolean;
   width: number;
-  dash: number[] | null;
+  /** The dash of each line in points, by its tier's width (the dash table grows the newer kinds with the width); null = solid. */
+  dashes: (number[] | null)[];
+  /** Line opacity (the old Contour toggle draws its lines at 0.8). */
+  alpha: number;
+  /** The edges of the filled bands, the data's own lowest and highest value included (so nothing is left blank); null when no fill. */
+  fill: number[] | null;
+  /** The major levels a band bar is ticked at, thinned to at most `MAX_BAR_TICKS`. */
+  majors: number[];
   labels: { texts: string[]; sizePx: number; colour: string | null } | null;
 }
 
@@ -135,6 +143,8 @@ function majors(look: MapLevelsLook | undefined, zMin: number, zMax: number, sca
 
 /** The kind, levels and lines of a look, or null when it names no kind (the map then keeps its Contour toggle as it was).
  *  `legacy` is the app-wide Contour card's count and spacing, the defaults of a look that sets neither. */
+type Lv = { v: number; major: boolean; idx: number };
+
 export function resolveContours(
   look: { kind?: MapKind; levels?: MapLevelsLook; lines?: MapLinesLook } | undefined,
   legacy: { count: number; scale: LevelScale },
@@ -152,7 +162,6 @@ export function resolveContours(
   // levels-allowlist: contour levels are numbers on the z axis, not a column's categories
   let big = [...new Set(majors(lv, lo, hi, scale, legacy.count).filter((v) => Number.isFinite(v) && (!logZ || v > 0)))].sort((a, b) => a - b);
   const minor = lv?.minor ?? 0;
-  type Lv = { v: number; major: boolean; idx: number };
   let all: Lv[] = big.map((v, idx) => ({ v, major: true, idx }));
   if (minor > 0 && big.length > 1 && big.length * (minor + 1) <= MAX_LEVELS) {
     all = [];
@@ -167,22 +176,59 @@ export function resolveContours(
   all = all.slice(0, MAX_LEVELS);
   const ln = look.lines;
   const every = ln?.every ?? 0;
-  const tiers = all.map((l) => (!l.major ? 0 : every >= 2 && l.idx % every === every - 1 ? 2 : 1));
-  // a fill needs two edges: with fewer the map keeps its colours (and its lines, if it has them)
-  const kind: MapKind = fills && all.length < 2 ? (hasLines ? "heatLines" : "heat") : look.kind;
+  const tierOf = (l: Lv) => (!l.major ? 0 : every >= 2 && l.idx % every === every - 1 ? 2 : 1);
+  // the band bar is ticked at every major level, the data's extremes included
+  const majorValues = all.filter((l) => l.major).map((l) => l.v);
+  // a line at the data's own lowest or highest value is no contour (matplotlib traces the plateau, d3 nothing): none is drawn
+  const inside = (v: number) => !(Number.isFinite(lo) && v - lo <= 1e-9 * Math.max(1, Math.abs(lo))) && !(Number.isFinite(hi) && hi - v <= 1e-9 * Math.max(1, Math.abs(hi)));
+  const drawn = all.filter((l) => inside(l.v));
+  const tiers = drawn.map(tierOf);
+  const levels = drawn.map((l) => l.v);
+  const fill = hasFill(look.kind) ? fillEdges(all.map((l) => l.v), zMin, zMax) : null;
+  // a fill needs a level and a range to fill: without them the map keeps its colours (and its lines, if it has them)
+  const kind: MapKind = fills && !fill ? (hasLines ? "heatLines" : "heat") : look.kind;
   const digits = ln?.digits ?? DEFAULT_LABEL_DIGITS;
-  const labelled = hasLines && ln?.labels === true;
-  const kindLines = kind === "heatLines" || kind === "filledLines" || kind === "lines";
+  const kindLines = hasLinesOf(kind);
+  const width = ln?.width ?? DEFAULT_LINE_WIDTH;
+  const stride = Math.max(1, Math.ceil(majorValues.length / MAX_BAR_TICKS));
   return {
     kind,
-    levels: all.map((l) => l.v),
+    levels,
     tiers,
     colour: ln?.colour ?? null,
     palette: ln?.colour === undefined && (ln?.palette === true || kind === "lines"),
-    width: ln?.width ?? DEFAULT_LINE_WIDTH,
-    dash: ln?.dash ? (dashPattern(ln.dash, ln.dashList) ?? null) : null,
-    labels: labelled && kindLines ? { texts: all.map((l) => (l.major ? formatCellValue(l.v, "general", digits) : "")), sizePx: ln?.size ?? DEFAULT_LABEL_PX, colour: ln?.labelColour ?? null } : null,
+    width,
+    dashes: tiers.map((t) => (ln?.dash ? (dashPattern(ln.dash, ln.dash === "custom" ? ln.dashList : undefined, tierWidth(width, t)) ?? null) : null)),
+    alpha: 1,
+    fill: hasFill(kind) ? fill : null,
+    majors: majorValues.filter((_, i) => i % stride === 0),
+    labels: hasLines && ln?.labels === true && kindLines ? { texts: drawn.map((l) => (l.major ? formatCellValue(l.v, "general", digits) : "")), sizePx: ln?.size ?? DEFAULT_LABEL_PX, colour: ln?.labelColour ?? null } : null,
   };
+}
+
+/** The band edges of a fill: the levels, with the data's lowest value before the first and its highest after the last
+ *  when they lie beyond it (one more band on each side, so no cell with data is left blank); null with no level or range. */
+function fillEdges(levels: readonly number[], zMin: number | null, zMax: number | null): number[] | null {
+  if (!levels.length || zMin === null || zMax === null || !Number.isFinite(zMin) || !Number.isFinite(zMax)) return null;
+  // an extreme only counts as beyond a level when it is by more than rounding (10 ** log10(z) is not exactly z)
+  const beyond = (a: number, b: number) => a - b > 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const edges = [...(beyond(levels[0], zMin) ? [zMin] : []), ...levels, ...(beyond(zMax, levels[levels.length - 1]) ? [zMax] : [])];
+  return edges.length >= 2 ? edges : null;
+}
+
+/** What the old Contour toggle draws (no kind saved): the heat map with the card's count of ink lines at 0.8 opacity.
+ *  The export draws these lines too (the canvas is unchanged); null when the range gives no level. */
+export function legacyContours(count: number, scale: LevelScale, zMin: number | null, zMax: number | null, logZ: boolean): ResolvedContours | null {
+  let levels: number[];
+  try {
+    levels = contourLevels(zMin ?? Number.NaN, zMax ?? Number.NaN, count, scale);
+  } catch {
+    return null;
+  }
+  const [lo, hi] = [zMin ?? Number.NaN, zMax ?? Number.NaN];
+  // a log colour scale goes out as log10(z); a line at the data's own extreme is no contour (see `resolveContours`)
+  levels = levels.filter((v) => Number.isFinite(v) && (!logZ || v > 0) && v - lo > 1e-9 * Math.max(1, Math.abs(lo)) && hi - v > 1e-9 * Math.max(1, Math.abs(hi)));
+  return levels.length ? { kind: "heatLines", levels, tiers: levels.map(() => 1), colour: null, palette: false, width: 1, dashes: levels.map(() => null), alpha: 0.8, fill: null, majors: [], labels: null } : null;
 }
 
 /** A line's width in points by tier (a minor line is half, a thick one double). */

@@ -13,7 +13,8 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
 import { drawColorbar, fmt } from "./mapColorbar";
 import { drawColorbarLook } from "./mapColorbarLook";
-import { drawLookContours } from "./mapContourPaint";
+import { barBands } from "./mapBarBands";
+import { bandColours, drawLookContours } from "./mapContourPaint";
 import { hasHeat, type MapKind, type MapLevelsLook, type MapLinesLook, resolveContours } from "../../lib/mapLookContour";
 import { BAR_LEFT, mapMargins, monoFont, type MapMargins } from "./mapTextLayout";
 import { textSizes } from "../../lib/niceTicks";
@@ -239,7 +240,7 @@ export function draw(
   const hi = limits ? limits[1] : null;
 
   // Offscreen nx×ny image (built pure), then one scaled blit.
-  const spec = resolveContours(contourLook ?? undefined, { count: contour?.levelCount ?? 8, scale: contour?.scale ?? "linear" }, p.zMin, p.zMax, logZ);
+  const spec = resolveContours(contourLook ?? undefined, { count: contour?.levelCount ?? 8, scale: contour?.scale ?? "linear" }, logZ ? minPositive(p.zGrid) : p.zMin, p.zMax, logZ);
   if (lo != null && hi != null && hi > lo && (!spec || hasHeat(spec.kind))) {
     const { data, width: nx, height: ny } = buildHeatmapImage(p, lo, hi, logZ, cmap, look);
     const off = document.createElement("canvas");
@@ -286,8 +287,10 @@ export function draw(
     return contrastTextColor(r, g, b);
   });
   const mm = mapMargins(W, p.bar, H);
-  if (p.bar) drawColorbarLook(ctx, p, rect, W, H, cmap, lo, hi, logZ, look?.centre ?? null, ink, muted, mm, p.bar);
-  else drawColorbar(ctx, p, rect, W - mm.right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mm);
+  // the two filled kinds show their bands on the bar
+  const bands = spec && lo != null && hi != null ? barBands(spec, bandColours(spec, { cmap, lo, hi, logZ, paint: look })) : undefined;
+  if (p.bar) drawColorbarLook(ctx, p, rect, W, H, cmap, lo, hi, logZ, look?.centre ?? null, ink, muted, mm, p.bar, bands);
+  else drawColorbar(ctx, p, rect, W - mm.right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mm, bands);
   if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks, ink);
   if (scaleBar) drawMapScaleBar(ctx, p, rect, scaleBar);
   return limits;

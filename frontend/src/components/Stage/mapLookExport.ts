@@ -7,6 +7,7 @@ import type { ColormapName, RGB } from "../../lib/colormap";
 import { MORE_PALETTES } from "../../lib/colormapMore";
 import { type MapLook, MPL_CMAP, mplName, resolveBar } from "../../lib/mapLook";
 import type { ResolvedContours } from "../../lib/mapLookContour";
+import { barLabel } from "./mapColorbarLook";
 import type { MapFigureSpec } from "../../lib/api/mapFigure";
 
 const hex = ([r, g, b]: RGB) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
@@ -59,9 +60,11 @@ export function lookBody(colormap: ColormapName, pageStops: readonly RGB[] | nul
   if (contours && contours.kind !== "heat") {
     const lg = (v: number) => (logZ ? Math.log10(v) : v); // z goes out as log10 under a log colour scale, so do the levels
     out.contour = {
-      kind: contours.kind, levels: contours.levels.map(lg), tiers: contours.tiers, palette: contours.palette, width: contours.width,
+      kind: contours.kind, levels: contours.levels.map(lg), tiers: contours.tiers, palette: contours.palette, width: contours.width, alpha: contours.alpha,
       ...(contours.colour ? { colour: contours.colour } : {}),
-      ...(contours.dash ? { dash: contours.dash } : {}),
+      ...(contours.dashes.some(Boolean) ? { dashes: contours.dashes } : {}),
+      // the filled kinds: the band edges, and the ticks of the banded colour bar (texts by the bar's own number format)
+      ...(contours.fill ? { fill_levels: contours.fill.map(lg), bar_ticks: contours.majors.map(lg), bar_tick_text: contours.majors.map((v) => barLabel(v, resolveBar(look?.bar ?? {}) as NonNullable<ReturnType<typeof resolveBar>>, false)) } : {}),
       ...(contours.labels ? { label_text: contours.labels.texts, label_size_pt: Math.round(contours.labels.sizePx * 75) / 100, ...(contours.labels.colour ? { label_colour: contours.labels.colour } : {}) } : {}),
     };
   }

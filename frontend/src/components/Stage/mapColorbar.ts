@@ -7,6 +7,7 @@ import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
+import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
 import { BAR_W, monoFont, type MapMargins } from "./mapTextLayout";
 
 /** Compact numeric label: ≤4 sig figs, exponential outside [1e-3, 1e5). */
@@ -52,13 +53,17 @@ export function drawColorbar(
   ink: string,
   muted: string,
   m: MapMargins,
+  bands?: BarBands,
 ) {
   const t = m.t;
   const bw = BAR_W;
   const grad = ctx.createLinearGradient(0, rect.y + rect.h, 0, rect.y);
   for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${sampleColormap(stopsOf(cmap), s / 8).join(", ")})`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(bx, rect.y, bw, rect.h);
+  if (bands && lo != null && hi != null) paintBands(ctx, bands, lo, hi, logZ, (f0, f1) => [bx, rect.y + rect.h - f1 * rect.h, bw, (f1 - f0) * rect.h]);
+  else {
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, rect.y, bw, rect.h);
+  }
   ctx.strokeStyle = muted;
   ctx.strokeRect(bx + 0.5, rect.y + 0.5, bw, rect.h);
 
@@ -67,14 +72,15 @@ export function drawColorbar(
   ctx.font = monoFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  if (hi != null) ctx.fillText(fmt(hi), bx + bw + 4, rect.y);
-  if (lo != null) ctx.fillText(fmt(lo), bx + bw + 4, rect.y + rect.h);
+  if (hi != null && !bands) ctx.fillText(fmt(hi), bx + bw + 4, rect.y);
+  if (lo != null && !bands) ctx.fillText(fmt(lo), bx + bw + 4, rect.y + rect.h);
   const base = withUnit(p.zLabel, p.zUnit);
   const title = logZ ? `${base} — log` : base;
   // A long tick label beside the bar's middle would run into the rotated title.
   const half = (title.length * t.title * 0.6) / 2 + 4;
   if (lo != null && hi != null) {
-    for (const { y, label } of colorbarTicks(lo, hi, logZ, rect.h)) {
+    const ticks = bands ? bandTicks(bands, lo, hi, logZ, rect.h, t.legend * 1.8, fmt).map((k) => ({ y: k.f * rect.h, label: k.label })) : colorbarTicks(lo, hi, logZ, rect.h);
+    for (const { y, label } of ticks) {
       const sy = rect.y + rect.h - y;
       ctx.beginPath();
       ctx.moveTo(bx + bw - 3, sy);

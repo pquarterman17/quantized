@@ -14123,10 +14123,21 @@ export interface components {
          *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
          */
         MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
             /** Colour */
             colour?: string | null;
-            /** Dash */
-            dash?: number[] | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
             /**
              * Kind
              * @enum {string}

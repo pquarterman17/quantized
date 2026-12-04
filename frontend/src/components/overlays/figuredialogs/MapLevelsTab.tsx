@@ -10,6 +10,7 @@ import { BAR_DIGITS_MAX } from "../../../lib/mapLook";
 import { DEFAULT_LABEL_DIGITS, DEFAULT_LABEL_PX, DEFAULT_LINE_WIDTH, EVERY_RANGE, LABEL_SIZE_RANGE, LEVEL_COUNT_RANGE, LINE_WIDTH_RANGE, MAP_KINDS, MAX_MINOR, type MapKind, type MapLevelsLook, type MapLinesLook, hasLinesOf } from "../../../lib/mapLookContour";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
+import ColorField from "./ColorField";
 import { pxToPt, ptToPx } from "./FontFields";
 import type { ColourDraft } from "./mapColourDraft";
 
@@ -140,10 +141,8 @@ export default function MapLevelsTab({ draft, patch, legacyOn, legacyCount, on3d
         <label className="qzk-field-lbl" style={row}>Size (pt)
           <BufferedNumberField aria-label="Label size (pt)" width={56} disabled={!lines || !ln.labels} min={Number(pxToPt(LABEL_SIZE_RANGE[0]))} max={Number(pxToPt(LABEL_SIZE_RANGE[1]))} value={Number(pxToPt(ln.size ?? DEFAULT_LABEL_PX))} onValue={(v) => (v === undefined ? dropLn("size" as never) : setLn({ size: ptToPx(String(v)) }))} />
         </label>
-        <label className="qzk-field-lbl" style={row}>Colour
-          <input type="color" aria-label="Label colour" disabled={!lines || !ln.labels} value={ln.labelColour ?? "#000000"} onChange={(e) => setLn({ labelColour: e.target.value })} />
-        </label>
       </div>
+      {lines && ln.labels && <ColorField label="Label colour" value={ln.labelColour} onChange={(c) => (c === undefined ? dropLn("labelColour") : setLn({ labelColour: c }))} autoLabel="Same as the line" />}
     </div>
   );
 }
