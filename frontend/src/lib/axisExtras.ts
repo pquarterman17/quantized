@@ -17,6 +17,7 @@ import type uPlot from "uplot";
 
 import { divideFont, divideLabelSpot, reserveDivideBand, topAxisLift, type AxisSide } from "./axisDivideLabel";
 import { activeBreaks, applyAxisBreaks, drawBreakMarks, insideBreak, type AxisExtrasContext } from "./axisBreakExtras";
+import { readBreakLook } from "./axisBreakLook";
 import { drawLineCutNote, lineCutNote, reserveNoteBand } from "./axisBreakNote";
 import type { AxisBreak } from "./axisBreaks";
 import { applyAxisLook, drawMinorGrid, drawSpine, lookFormat, topAxis, type AxisLook } from "./axisStyleExtras";
@@ -115,7 +116,7 @@ export function applyAxisExtras(
     }
     // Before divide-by, so the divided labels wrap the break's own formatter.
     const breaks = activeBreaks(idx, fmt.breaks, scale, ctx);
-    if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx);
+    if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx, readBreakLook(fmt.breakLook, breaks).rows);
     if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1) axis.values = divided(axis.values, fmt.divide);
     // After divide-by and before custom labels: the number carries the affix, a typed label stays literal.
     if (fmt.prefix || fmt.suffix) axis.values = affixed(axis.values, fmt.prefix ?? "", fmt.suffix ?? "");

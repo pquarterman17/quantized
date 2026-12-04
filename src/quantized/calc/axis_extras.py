@@ -160,7 +160,7 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
     # Last: the break keeps the formatter and typed increment set above.
     broken = which == "y" and scale == "linear" and bool(fmt.get("breaks"))
     if broken:
-        apply_y_breaks(ax, fmt.get("breaks"), minor)
+        apply_y_breaks(ax, fmt.get("breaks"), minor, look=fmt.get("breakLook"))
     breaks = normalize_breaks(fmt.get("breaks")) if broken else []
     apply_custom_ticks(axis, fmt, scale, lambda v: any(lo < v < hi for lo, hi in breaks))
     apply_anchor_ticks(axis, fmt, scale, broken=broken)  # plan item 24

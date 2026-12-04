@@ -19772,6 +19772,10 @@ export interface components {
             anchor?: number | null;
             /** Base */
             base?: ("e" | "2") | null;
+            /** Breaklook */
+            breakLook?: {
+                [key: string]: unknown;
+            } | null;
             /** Breaks */
             breaks?: [
                 number,

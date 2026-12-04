@@ -44,6 +44,8 @@ export interface AxesInfo {
    *  transform pixels are linear in (`yscale` still reads "linear"). */
   ybreaks?: [number, number][];
   ybreak_gap?: number;
+  /** A typed gap / share (`calc.axis_break_look`): the knots of the piecewise map, and the slope past the last. */
+  ybreak_knots?: { xs: number[]; ps: number[]; slope: number };
 }
 
 /** One facet panel's axes geometry (FU-facet-hitmap): everything `AxesInfo`
@@ -151,6 +153,18 @@ const lerpAxis = (
   return lim[0] + frac * (lim[1] - lim[0]);
 };
 
+type Knots = NonNullable<AxesInfo["ybreak_knots"]>;
+const lerpKnots = (v: number, xs: number[], ys: number[], lo: number, hi: number): number => {
+  const n = xs.length - 1;
+  if (v <= xs[0]) return ys[0] + lo * (v - xs[0]);
+  if (v >= xs[n]) return ys[n] + hi * (v - xs[n]);
+  let i = 0;
+  while (v > xs[i + 1]) i++;
+  return ys[i] + ((ys[i + 1] - ys[i]) * (v - xs[i])) / (xs[i + 1] - xs[i]);
+};
+const knotForward = (v: number, k: Knots): number => lerpKnots(v, k.xs, k.ps, 1, k.slope);
+const knotBackward = (p: number, k: Knots): number => lerpKnots(p, k.ps, k.xs, 1, 1 / k.slope);
+
 /** Image pixels -> data coordinates (log/reciprocal-aware, MAIN #12). The y
  *  pixel axis points down, the data axis up — hence the flip. */
 export function pxToData(axes: AxesInfo, px: number, py: number): { x: number; y: number } {
@@ -160,7 +174,10 @@ export function pxToData(axes: AxesInfo, px: number, py: number): { x: number; y
   const gap = axes.ybreak_gap ?? 0;
   // A broken Y axis: pixels are linear in the BROKEN coordinate, so invert
   // through it (lib/axisBreaks.ts, the export's own math).
-  const y = breaks?.length && gap > 0
+  const knots = axes.ybreak_knots;
+  const y = knots?.xs.length
+    ? knotBackward(lerpAxis(fy, [knotForward(axes.ylim[0], knots), knotForward(axes.ylim[1], knots)], "linear"), knots)
+    : breaks?.length && gap > 0
     ? breakBackward(lerpAxis(fy, [breakForward(axes.ylim[0], breaks, gap), breakForward(axes.ylim[1], breaks, gap)], "linear"), breaks, gap)
     : lerpAxis(fy, axes.ylim, axisScaleOf(axes.yscale, axes.ylog));
   return { x: lerpAxis(fx, axes.xlim, axisScaleOf(axes.xscale, axes.xlog)), y };

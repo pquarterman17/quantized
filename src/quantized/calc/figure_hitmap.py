@@ -38,7 +38,7 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.axis_breaks import axis_break_info
+from quantized.calc.axis_breaks import axis_break_info, axis_break_model
 from quantized.calc.figure_render import savefig_bytes
 from quantized.heavy_import import heavy_imports
 
@@ -280,7 +280,11 @@ def _y_break_fields(ax: Any) -> dict[str, Any]:
     if info is None:
         return {}
     breaks, gap = info
-    return {"ybreaks": [[lo, hi] for lo, hi in breaks], "ybreak_gap": gap}
+    out: dict[str, Any] = {"ybreaks": [[lo, hi] for lo, hi in breaks], "ybreak_gap": gap}
+    model = axis_break_model(ax.yaxis)
+    if model is not None:  # typed gap / share: the map's knots (``previewmap.pxToData``)
+        out["ybreak_knots"] = {"xs": model.xs, "ps": model.ps, "slope": model.slopes[-1]}
+    return out
 
 
 def _clip_box(box: dict[str, float], to: dict[str, float]) -> dict[str, float] | None:

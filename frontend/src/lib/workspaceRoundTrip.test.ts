@@ -60,7 +60,7 @@ function everyFieldChanged(): PlotView {
       cols: { group: [0, "a"], group2: [2, "c"], value: [1, "b"], facet: [2, "c"], color: [0, "a"] },
     },
     xLim: [1, 2], yLim: [3, 4], xStep: 0.5, yStep: 2,
-    xFmt: { mode: "sci", digits: 3 }, yFmt: { mode: "eng", digits: 1 }, y2Fmt: { mode: "fixed", digits: 4 },
+    xFmt: { mode: "sci", digits: 3, breaks: [[1, 2]], breakLook: { one: true, rows: [{ at: 1, gap: 5, share: 20, step: 0.1 }] } }, yFmt: { mode: "eng", digits: 1 }, y2Fmt: { mode: "fixed", digits: 4 },
     plotTitle: "Ti", xAxisLabel: "X", yAxisLabel: "Y",
     xKey: 0, yKeys: [1], groupKey: 2, facetKey: 2, y2Keys: [2],
     y2Lim: [5, 6], y2Scale: "log", y2Step: 1, y2AxisLabel: "Y2",

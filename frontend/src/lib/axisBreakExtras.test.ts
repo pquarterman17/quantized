@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { activeBreaks, seriesExtent, type AxisExtrasContext } from "./axisBreakExtras";
 import { breakAutoRange, breakTicks } from "./axisBreaks";
+import type { BreakRowDraft } from "./axisBreakDraft";
 import { axisDraft, axisDraftErrors, axisPatch } from "./axisDialogModel";
 import { applyAxisExtras } from "./axisExtras";
 import { loadAxisExtras } from "./axisExtrasHook";
@@ -63,6 +64,29 @@ describe("axis breaks on the canvas", () => {
     expect((y.range as Range)({} as uPlot, 2, 1010, "y")).toEqual(breakAutoRange(2, 1010, BREAKS));
     expect((y.range as Range)({} as uPlot, null, null, "y")).toEqual([null, null]);
     expect(ctx.scales.x).toEqual({}); // x is never broken this way
+  });
+
+  it("a typed gap, share and own step reach the scale, the ticks and the range", () => {
+    const ctx = context();
+    const axes: uPlot.Axis[] = [{}, { scale: "y" }];
+    const look = { rows: [{ at: 12, gap: 20, share: 30, step: 50 }] };
+    applyAxisExtras(axes, [null, { ...broken, breakLook: look }], ["linear", "linear"], "#000", ctx);
+    const y = ctx.scales.y;
+    const total = y.fwd!(1010) - y.fwd!(2);
+    expect((y.fwd!(990) - y.fwd!(12)) / total).toBeCloseTo(0.2, 6);
+    expect((y.fwd!(1010) - y.fwd!(990)) / total).toBeCloseTo(0.3, 6);
+    const ticks = (axes[1].splits as Splits)({} as uPlot, 1, 0, 1012, 200, 40);
+    expect(ticks.filter((t) => t > 990).every((t) => t % 50 === 0)).toBe(true);
+    expect(ticks).toContain(1000);
+    expect((y.range as Range)({} as uPlot, 2, 1010, "y")![0]).toBeLessThan(2);
+  });
+
+  it("a plot with no typed value is the plain break, and a bad saved value is dropped when read", () => {
+    const plain = context();
+    applyAxisExtras([{}, { scale: "y" }], [null, broken], ["linear", "linear"], "#000", plain);
+    const same = context();
+    applyAxisExtras([{}, { scale: "y" }], [null, { ...broken, breakLook: { rows: [{ at: 12, gap: -3, share: 99, step: 0 }, { at: 5, gap: 2 }] } }], ["linear", "linear"], "#000", same);
+    for (const v of [2, 12, 500, 990, 1010]) expect(same.scales.y.fwd!(v)).toBe(plain.scales.y.fwd!(v));
   });
 
   it("labels every tick: uPlot's distr >= 3 default filter is the log one (live check)", () => {
@@ -154,31 +178,53 @@ describe("axis breaks — stored, inherited and sent", () => {
 describe("Axis dialog model — the Break rows", () => {
   const view = defaultPlotView();
 
-  it("round-trips a Y break and clears it when both rows are blanked", () => {
-    const set = axisPatch(view, "y", { ...axisDraft(view, "y"), breakFrom: "12", breakTo: "990" });
+  const row = (from: string, to: string, more: Partial<BreakRowDraft> = {}): BreakRowDraft => ({ from, to, gap: "", share: "", step: "", ...more });
+
+  it("round-trips a Y break and clears it when the row is blanked", () => {
+    const set = axisPatch(view, "y", { ...axisDraft(view, "y"), breakRows: [row("12", "990")] });
     expect(set.yFmt?.breaks).toEqual([[12, 990]]);
+    expect(set.yFmt?.breakLook).toBeUndefined(); // nothing typed: today's look, nothing stored
     const after = { ...view, ...set };
     const draft = axisDraft(after, "y");
-    expect([draft.breakFrom, draft.breakTo]).toEqual(["12", "990"]);
-    expect(axisPatch(after, "y", { ...draft, breakFrom: "", breakTo: "" }).yFmt?.breaks).toBeUndefined();
+    expect(draft.breakRows).toEqual([row("12", "990")]);
+    expect(axisPatch(after, "y", { ...draft, breakRows: [row("", "")] }).yFmt?.breaks).toBeUndefined();
   });
 
-  it("keeps further breaks a file carried, and never offers Y's break to Y2 or X", () => {
+  it("edits every break, with its gap, share and own step, keyed by its from", () => {
+    const rows = [row("100", "200", { share: "30", step: "5" }), row("3", "4", { gap: "6" })];
+    const set = axisPatch(view, "y", { ...axisDraft(view, "y"), breakRows: rows });
+    expect(set.yFmt?.breaks).toEqual([[3, 4], [100, 200]]);
+    expect(set.yFmt?.breakLook).toEqual({ rows: [{ at: 3, gap: 6 }, { at: 100, share: 30, step: 5 }] });
+    expect(axisDraft({ ...view, ...set }, "y").breakRows).toEqual([row("3", "4", { gap: "6" }), row("100", "200", { share: "30", step: "5" })]);
+  });
+
+  it("never offers Y's break to Y2 or X, and X breaks as one axis only when asked", () => {
     const two = { ...view, yFmt: { mode: "auto" as const, digits: 2, breaks: [[1, 2], [100, 200]] as [number, number][] } };
-    const d = axisDraft(two, "y");
-    expect(axisPatch(two, "y", { ...d, breakFrom: "3", breakTo: "4" }).yFmt?.breaks).toEqual([[3, 4], [100, 200]]);
-    expect(axisDraft(two, "y2").breakFrom).toBe(""); // inherited format: no break
-    expect(axisDraft({ ...view, xFmt: { mode: "auto", digits: 2, breaks: [[1, 2]] } }, "x").breakFrom).toBe("");
-    const y2 = axisPatch(view, "y2", { ...axisDraft(view, "y2"), inheritFmt: false, breakFrom: "5", breakTo: "9" });
+    expect(axisDraft(two, "y2").breakRows).toEqual([row("", "")]); // inherited format: no break
+    const old = { ...view, xFmt: { mode: "auto" as const, digits: 2, breaks: [[1, 2]] as [number, number][] } };
+    expect(axisDraft(old, "x").breakRows).toEqual([row("", "")]);
+    expect(axisPatch(old, "x", axisDraft(old, "x")).xFmt?.breaks).toEqual([[1, 2]]); // kept as a file had it, not drawn
+    expect(axisPatch(old, "x", axisDraft(old, "x")).xFmt?.breakLook).toBeUndefined();
+    const one = axisPatch(view, "x", { ...axisDraft(view, "x"), breakOne: true, breakRows: [row("5", "9")] });
+    expect(one.xFmt?.breakLook).toEqual({ one: true });
+    expect(axisDraft({ ...view, ...one }, "x")).toMatchObject({ breakOne: true, breakRows: [row("5", "9")] });
+    const y2 = axisPatch(view, "y2", { ...axisDraft(view, "y2"), inheritFmt: false, breakRows: [row("5", "9")] });
     expect(y2.y2Fmt?.breaks).toEqual([[5, 9]]);
   });
 
-  it("validates the break before Apply", () => {
+  it("validates the table before Apply", () => {
     const d = axisDraft(view, "y");
-    expect(axisDraftErrors({ ...d, breakFrom: "5" }, "y").join(" ")).toMatch(/both Break from and Break to/);
-    expect(axisDraftErrors({ ...d, breakFrom: "9", breakTo: "5" }, "y").join(" ")).toMatch(/must be below/);
-    expect(axisDraftErrors({ ...d, breakFrom: "x", breakTo: "5" }, "y").join(" ")).toMatch(/Break from must be a number/);
-    expect(axisDraftErrors({ ...d, scale: "log", breakFrom: "5", breakTo: "9" }, "y").join(" ")).toMatch(/needs a linear scale/);
-    expect(axisDraftErrors({ ...d, breakFrom: "5", breakTo: "9" }, "y")).toEqual([]);
+    const errs = (rows: BreakRowDraft[], more: object = {}) => axisDraftErrors({ ...d, ...more, breakRows: rows }, "y").join(" ");
+    expect(errs([row("5", "")])).toMatch(/both Break from and Break to/);
+    expect(errs([row("9", "5")])).toMatch(/must be below/);
+    expect(errs([row("x", "5")])).toMatch(/Break from must be a number/);
+    expect(errs([row("5", "9")], { scale: "log" })).toMatch(/needs a linear scale/);
+    expect(errs([row("5", "9")])).toEqual("");
+    expect(errs([row("1", "5"), row("4", "9")])).toMatch(/must not overlap/);
+    expect(errs([row("1", "5", { gap: "50" })])).toMatch(/Gap must be above 0 and at most 30/);
+    expect(errs([row("1", "5", { share: "0" })])).toMatch(/Share must be above 0/);
+    expect(errs([row("1", "5", { step: "-1" })])).toMatch(/Step must be positive/);
+    expect(errs([row("1", "5", { gap: "30", share: "60" })])).toMatch(/together must stay under 90/);
+    expect(errs([1, 2, 3, 4, 5].map((i) => row(String(i * 10), String(i * 10 + 1))))).toMatch(/At most 4 breaks/);
   });
 });

@@ -12,6 +12,7 @@
 import type uPlot from "uplot";
 
 import { breakAutoRange, breakBackward, breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
+import { breakModel, modelAutoRange, modelBackward, modelForward, modelTicks, type RowLook } from "./axisBreakLook";
 import type { CutPart } from "./axisBreakNote";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
@@ -91,26 +92,28 @@ export function activeBreaks(
 }
 
 /** Make `axis` (and its scale in `ctx.scales`) a broken axis. */
-export function applyAxisBreaks(axis: uPlot.Axis, idx: number, breaks: readonly AxisBreak[], ctx: AxisExtrasContext): void {
+export function applyAxisBreaks(axis: uPlot.Axis, idx: number, breaks: readonly AxisBreak[], ctx: AxisExtrasContext, rows?: readonly (RowLook | undefined)[]): void {
   const key = axis.scale ?? "y";
   const extent = (idx === 1 ? ctx.extent : null) ?? seriesExtent(ctx.payload, idx === 2 ? 1 : 0, ctx.hidden);
+  // Typed gap / share / own step (`lib/axisBreakLook.ts`); none typed = today's look, byte for byte.
+  const model = rows?.some(Boolean) ? breakModel(breaks, rows, extent?.[0] ?? 0, extent?.[1] ?? 0) : null;
   const gap = extent ? breakGap(breaks, extent[0], extent[1]) : breakGap(breaks, 0, 0);
   const scale: uPlot.Scale = {
     ...ctx.scales[key],
     distr: 100,
-    fwd: (v: number) => breakForward(v, breaks, gap),
-    bwd: (p: number) => breakBackward(p, breaks, gap),
+    fwd: model ? (v: number) => modelForward(v, model) : (v: number) => breakForward(v, breaks, gap),
+    bwd: model ? (p: number) => modelBackward(p, model) : (p: number) => breakBackward(p, breaks, gap),
   };
   if (!ctx.typed[idx]) {
     scale.range = (_u, dataMin, dataMax) => {
       const [lo, hi] = ctx.scan && extent ? extent : [dataMin, dataMax];
       if (lo == null || hi == null) return [null, null] as unknown as uPlot.Range.MinMax;
-      return breakAutoRange(lo, hi, breaks);
+      return model ? modelAutoRange(lo, hi, model) : breakAutoRange(lo, hi, breaks);
     };
   }
   ctx.scales[key] = scale;
   const step = ctx.steps[idx];
-  axis.splits = (_u, _i, min, max) => breakTicks(min, max, breaks, step);
+  axis.splits = (_u, _i, min, max) => (model ? modelTicks(min, max, model, step) : breakTicks(min, max, breaks, step));
   // Every split gets its label. uPlot's default label filter for any scale
   // with distr >= 3 is the LOG one (it keeps 1/2/5 x 10^n), and a custom
   // scale is distr 100: in the live check a 0..6 | 996..1008 axis labelled

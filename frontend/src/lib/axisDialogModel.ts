@@ -24,7 +24,8 @@
 
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
-import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, normalizeBreaks, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
+import { breakFmtOf, breakRowsErrors, breakRowsOf, emptyBreakRow, hasBreakRows, type BreakRowDraft } from "./axisBreakDraft";
+import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
 import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
@@ -53,9 +54,10 @@ export interface AxisDraft extends LinesDraft {
   suffix: string;
   size: string;
   titleSize: string;
-  /** The elided stretch of a broken Y / Y2 axis; both blank = no break. */
-  breakFrom: string;
-  breakTo: string;
+  /** The break table (`lib/axisBreakDraft.ts`): one row per break; all blank = no break. */
+  breakRows: BreakRowDraft[];
+  /** X only: break as ONE axis with a gap (not the side-by-side panels). */
+  breakOne: boolean;
   reverse: boolean;
   /** Y only: one X unit as long as one Y unit (`AxisFormat.equal`). */
   equal: boolean;
@@ -143,8 +145,8 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     suffix: fmt.suffix ?? "",
     size: str(fmt.size),
     titleSize: pxToPtStr(view.axisLabelStyles[axis]?.size),
-    breakFrom: axis === "x" ? "" : str(fmt.breaks?.[0]?.[0]),
-    breakTo: axis === "x" ? "" : str(fmt.breaks?.[0]?.[1]),
+    breakRows: axis === "x" && !fmt.breakLook?.one ? [emptyBreakRow()] : breakRowsOf(fmt).concat(breakRowsOf(fmt).length ? [] : [emptyBreakRow()]),
+    breakOne: axis === "x" && fmt.breakLook?.one === true,
     reverse: axis === "x" ? !!view.xReversed : !!fmt.reverse,
     equal: axis === "y" && !!fmt.equal,
     gridLines: !fmt.grid ? "plot" : fmt.grid.major && fmt.grid.minor ? "both" : fmt.grid.major ? "major" : fmt.grid.minor ? "minor" : "none",
@@ -208,7 +210,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
   const prob = probOf(d.scale);
   const span = prob === "percent" ? "0 and 100 %" : "0 and 1";
   if (prob && ((lo !== null && !inProbDomain(lo, prob)) || (hi !== null && !inProbDomain(hi, prob)))) out.push(`A probability axis needs limits strictly between ${span}.`);
-  if (prob && axis !== "x" && (d.breakFrom.trim() !== "" || d.breakTo.trim() !== "")) out.push("A probability axis cannot have a break.");
+  if (prob && hasBreakRows(d.breakRows)) out.push("A probability axis cannot have a break.");
   const at = listOf(d.tickAt);
   const labels = splitLabels(d.tickLabels);
   const vals = at.map((t) => (t === "" ? NaN : Number(t)));
@@ -235,7 +237,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
 export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): string[] {
   const out: string[] = [];
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
-  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Minor ticks", d.minor], ["Digits", d.digits], ["Break from", d.breakFrom], ["Break to", d.breakTo], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
+  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
   }
   const lo = num(d.from);
@@ -245,7 +247,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
     out.push("A log, ln, log2 or reciprocal axis needs positive limits.");
   }
   out.push(...scaleExtraErrors(d, axis, other, lo, hi));
-  const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", d.breakFrom.trim() !== "" || d.breakTo.trim() !== "") : null;
+  const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", hasBreakRows(d.breakRows)) : null;
   if (why0) out.push(why0);
   if (axis === "y2" && (lo === null) !== (hi === null)) out.push("The Y2 axis takes both limits or neither.");
   const inc = num(d.increment);
@@ -254,12 +256,9 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (div !== null && div <= 0) out.push("Divide by must be positive.");
   const minor = num(d.minor);
   if (minor !== null && (!Number.isInteger(minor) || minor < 0 || minor > 20)) out.push("Minor ticks must be a whole number from 0 to 20.");
-  const bLo = num(d.breakFrom);
-  const bHi = num(d.breakTo);
-  if (axis !== "x" && (d.breakFrom.trim() !== "" || d.breakTo.trim() !== "")) {
-    if (bLo === null || bHi === null) out.push("An axis break needs both Break from and Break to.");
-    else if (bLo >= bHi) out.push("Break from must be below Break to.");
-    if (d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
+  if (axis !== "x" || d.breakOne) {
+    out.push(...breakRowsErrors(d.breakRows));
+    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
   const rot = num(d.rotate);
   if (rot !== null && Math.abs(rot) > 90) out.push("Rotation must be between -90 and 90 degrees.");
@@ -312,11 +311,9 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   const div = num(d.divide);
   const minor = num(d.minor);
   const size = num(d.size);
-  const bLo = num(d.breakFrom);
-  const bHi = num(d.breakTo);
-  // The dialog edits the FIRST break; any further ones a file or template
-  // carried stay, as long as they still sit clear of it.
-  const breaks = axis === "x" ? base.breaks : bLo !== null && bHi !== null ? normalizeBreaks([[bLo, bHi], ...(base.breaks ?? []).slice(1)]) : undefined;
+  // The table edits every break. An X axis that is not drawn as one axis keeps the breaks a file carried, as before.
+  const brk = axis === "x" && !d.breakOne ? { ...(base.breaks ? { breaks: base.breaks } : {}) } : breakFmtOf(d.breakRows, axis === "x");
+  const breaks = brk.breaks;
   const prob = probOf(d.scale);
   const at = listOf(d.tickAt).map(Number);
   const labels = splitLabels(d.tickLabels);
@@ -339,6 +336,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(cross !== null ? { cross } : {}),
     ...(num(d.anchor) !== null ? { anchor: num(d.anchor) as number } : {}),
     ...(breaks ? { breaks } : {}),
+    ...(brk.breakLook ? { breakLook: brk.breakLook } : {}),
     ...(axis !== "x" && d.reverse ? { reverse: true } : {}),
     ...(axis === "y" && d.equal ? { equal: true } : {}),
     ...(num(d.rotate) ? { rotate: num(d.rotate) as number } : {}), // any axis (item 54, P24)

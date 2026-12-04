@@ -1,0 +1,76 @@
+// The axis popup's break table: every break of an axis (up to the app's limit) as a row -- from, to, gap in percent of the
+// axis, the share of the axis the part after the break takes, and that part's own step -- plus, on X, the choice to break
+// as ONE axis. Screen and export read the same values (`lib/axisBreakLook.ts`, `calc/axis_break_look.py`).
+
+import { useApp } from "../../../store/useApp";
+import { focusedXBreaks } from "../../Stage/useEffectiveComposition";
+import { emptyBreakRow, type BreakRowDraft } from "../../../lib/axisBreakDraft";
+import { MAX_AXIS_BREAKS } from "../../../lib/axisFormat";
+import type { AxisDraft } from "../../../lib/axisDialogModel";
+import type { AxisId } from "../../../store/figureDialogs";
+
+const COLUMNS: { key: keyof BreakRowDraft; label: string; tip?: string; look?: boolean }[] = [
+  { key: "from", label: "From" },
+  { key: "to", label: "To" },
+  { key: "gap", label: "Gap %", tip: "The gap that stands for the cut stretch, in percent of the axis (blank: the usual small gap).", look: true },
+  { key: "share", label: "After %", tip: "The part after this break takes this percent of the axis (blank: the same scale as before the break).", look: true },
+  { key: "step", label: "Step", tip: "Tick step of the part after this break (blank: the axis step).", look: true },
+];
+
+interface Props {
+  axis: AxisId;
+  draft: AxisDraft;
+  set: <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) => void;
+  /** Why the plot cannot draw the break fields (a statistics plot), or null. */
+  why: string | null;
+  /** The popup's own name for the axis, for the field labels. */
+  name: string;
+}
+
+export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
+  // A break drawn as side-by-side panels keeps today's look: the gap, share and step fields do nothing there.
+  const panels = useApp((s) => s.composition?.kind === "break" || !!focusedXBreaks(s)?.length);
+  const lookWhy = why ?? (panels ? "not with the break panels of Plot ▸ Layout yet." : null);
+  const rows = draft.breakRows;
+  const edit = (i: number, key: keyof BreakRowDraft, v: string) => set("breakRows", rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  const x = axis === "x";
+  return (
+    <>
+      <h3 style={{ margin: "4px 0" }}>Break</h3>
+      {x && <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Side-by-side panels: Plot ▸ Layout ▸ Break x-axis at gaps…</div>}
+      {!x && (
+        <table aria-label={`${name} breaks`} style={{ borderCollapse: "collapse" }}>
+          <thead>
+            <tr>{COLUMNS.map((c) => <th key={c.key} title={c.tip} style={{ textAlign: "left", fontWeight: 500, fontSize: 11 }}>{c.label}</th>)}<th /></tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                {COLUMNS.map((c) => (
+                  <td key={c.key}>
+                    <input
+                      className="qz-input qz-num"
+                      style={{ width: 62 }}
+                      aria-label={c.look ? `${name} Break ${i + 1} ${c.label}` : `${name} Break ${i ? `${i + 1} ` : ""}${c.key}`}
+                      value={r[c.key]}
+                      placeholder={c.look ? "auto" : "none"}
+                      disabled={c.look ? !!lookWhy : !!why}
+                      title={(c.look ? lookWhy : why) ?? c.tip}
+                      onChange={(e) => edit(i, c.key, e.target.value)}
+                    />
+                  </td>
+                ))}
+                <td>
+                  <button type="button" className="qz-btn" aria-label={`${name} Remove break ${i + 1}`} disabled={!!why} onClick={() => set("breakRows", rows.length > 1 ? rows.filter((_r, j) => j !== i) : [emptyBreakRow()])}>×</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!x && rows.length < MAX_AXIS_BREAKS && (
+        <button type="button" className="qz-btn" style={{ alignSelf: "flex-start" }} disabled={!!why} onClick={() => set("breakRows", [...rows, emptyBreakRow()])}>Add break</button>
+      )}
+    </>
+  );
+}
