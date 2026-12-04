@@ -1,0 +1,42 @@
+{
+  "note": "Hand-counted. The server (calc/statplots_hist_opts.py) makes these numbers for the screen and the export; the saved options become the request through lib/statHistOpts.histWire. Asserted by tests/test_stat_hist_wire.py and Stage/statHistWire.test.ts.",
+  "cases": [
+    {
+      "name": "left_percent_cumulative",
+      "values": [0.5, 1.5, 1.5, 2.5, 2.5, 2.5, 3.5, 9.5, -1.0],
+      "saved": {"histFixed": {"width": 1, "begin": 0, "end": 4}, "histHeight": "percent", "histCum": true},
+      "wire": {"fixed": {"width": 1, "begin": 0, "end": 4, "closed": "left"}, "height": "percent", "cumulative": true},
+      "edges": [0, 1, 2, 3, 4],
+      "raw": [1, 2, 3, 1],
+      "heights": [14.285714285714286, 28.571428571428573, 42.857142857142854, 14.285714285714286],
+      "cumulative": [0, 14.285714285714286, 42.857142857142854, 85.71428571428571, 100],
+      "outside": 2,
+      "note": "2 values outside 0 to 4 are not shown",
+      "caption": "Percent"
+    },
+    {
+      "name": "right_closed_probability",
+      "values": [0, 1, 2, 2, 3, 4],
+      "saved": {"histFixed": {"count": 4, "begin": 0, "end": 4, "closed": "right"}, "histHeight": "probability"},
+      "wire": {"fixed": {"count": 4, "begin": 0, "end": 4, "closed": "right"}, "height": "probability"},
+      "edges": [0, 1, 2, 3, 4],
+      "raw": [2, 2, 1, 1],
+      "heights": [0.3333333333333333, 0.3333333333333333, 0.16666666666666666, 0.16666666666666666],
+      "outside": 0,
+      "note": null,
+      "caption": "Probability"
+    },
+    {
+      "name": "density_width_two",
+      "values": [0.5, 1, 1.5, 3],
+      "saved": {"histFixed": {"width": 2, "begin": 0, "end": 4}, "histHeight": "density"},
+      "wire": {"fixed": {"width": 2, "begin": 0, "end": 4, "closed": "left"}, "height": "density"},
+      "edges": [0, 2, 4],
+      "raw": [3, 1],
+      "heights": [0.375, 0.125],
+      "outside": 0,
+      "note": null,
+      "caption": "Density"
+    }
+  ]
+}

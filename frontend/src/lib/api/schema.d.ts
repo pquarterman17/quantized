@@ -12946,6 +12946,27 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * HistFixed
+         * @description Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``
+         *     (absent: the smallest and largest value of all the columns) and the ``closed`` side.
+         */
+        HistFixed: {
+            /** Begin */
+            begin?: number | null;
+            /**
+             * Closed
+             * @default left
+             * @enum {string}
+             */
+            closed?: "left" | "right";
+            /** Count */
+            count?: number | null;
+            /** End */
+            end?: number | null;
+            /** Width */
+            width?: number | null;
+        };
         /** HistogramMultiRequest */
         HistogramMultiRequest: {
             /**
@@ -12955,6 +12976,14 @@ export interface components {
             bins?: string | number;
             /** Columns */
             columns: number[][];
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -12963,6 +12992,11 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
             /** Data */
             data: number[];
             /**
@@ -12972,6 +13006,9 @@ export interface components {
             density?: boolean;
             /** Fit */
             fit?: string | null;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HitOut */
         HitOut: {
@@ -18489,7 +18526,8 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -18497,6 +18535,16 @@ export interface components {
                 number,
                 number
             ][];
+            /** Cum Color */
+            cum_color?: string | null;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
             /**
              * Legend
              * @default true

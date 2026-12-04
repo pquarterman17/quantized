@@ -12623,6 +12623,69 @@
         "title": "HierarchicalRequest",
         "type": "object"
       },
+      "HistFixed": {
+        "description": "Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``\n(absent: the smallest and largest value of all the columns) and the ``closed`` side.",
+        "properties": {
+          "begin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Begin"
+          },
+          "closed": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Closed",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "HistFixed",
+        "type": "object"
+      },
       "HistogramMultiRequest": {
         "properties": {
           "bins": {
@@ -12650,6 +12713,38 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -12674,6 +12769,11 @@
             "default": "fd",
             "title": "Bins"
           },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -12696,6 +12796,33 @@
               }
             ],
             "title": "Fit"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -26847,7 +26974,7 @@
         "type": "object"
       },
       "StackOptions": {
-        "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
+        "description": "``kind=\"histogram\"``: stack the series of several columns on the shared bins, and carry the\nopt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).",
         "properties": {
           "breaks": {
             "items": {
@@ -26866,6 +26993,50 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "cum_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cum Color"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "legend": {
             "default": true,
