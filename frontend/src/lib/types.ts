@@ -463,7 +463,7 @@ export interface SldPreset {
 
 export type { Annotation, ReferenceStick, RefLine, RegionShade, Shape } from "./plotDecorTypes";
 
-export type { ConnectKind, DoubleKind, DefaultTrace, DropLines, ErrorBarStyle, LineStyle, MarkerShape, SeriesStyle, StepMode, VectorSpec } from "./seriesStyleTypes";
+export type { ConnectKind, DoubleKind, DefaultTrace, DropLines, ErrorBarStyle, LineStyle, MarkerInterior, MarkerKind, MarkerShape, SeriesStyle, StepMode, VectorSpec } from "./seriesStyleTypes";
 
 /** A non-data column role (W5 DataWorkspace column roles). A channel with a role
  *  is excluded from the plot. `label` keeps it in the worksheet + its statistics

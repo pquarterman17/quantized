@@ -689,11 +689,11 @@ describe("forward compatibility with v0.34.0", () => {
     const kept = Object.keys(SERIES_STYLE).filter((k) => SERIES_STYLE[k as keyof typeof SERIES_STYLE] === "kept-by-034");
     expect(kept.length).toBeGreaterThan(0);
     const style = {
-      markerFill: "hollow", markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
+      markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
-      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
+      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, // wave 50, 52, 53
@@ -796,7 +796,15 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.fill_base",
       "ExportSeriesStyle.fill_color",
       "ExportSeriesStyle.fill_pattern",
+      "ExportSeriesStyle.jitter_x",
+      "ExportSeriesStyle.jitter_y",
       "ExportSeriesStyle.line_alpha",
+      "ExportSeriesStyle.marker_edge_width",
+      "ExportSeriesStyle.marker_interior",
+      "ExportSeriesStyle.marker_kind",
+      "ExportSeriesStyle.marker_text_bold",
+      "ExportSeriesStyle.marker_text_color",
+      "ExportSeriesStyle.marker_text_font",
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",

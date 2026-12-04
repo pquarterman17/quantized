@@ -171,9 +171,9 @@ def test_style_fields_fail_closed_gates() -> None:
     assert "color" not in style_fields(_record(kind=2, style=0xC9, symbol_color=24))
     # Official Origin plot:=202 / record 0xca is line+symbol. The unknown
     # symbol kind remains omitted independently.
-    out = style_fields(_record(kind=9, style=0xCA, symbol_color=1, size500=3500))
+    out = style_fields(_record(kind=13, style=0xCA, symbol_color=1, size500=3500))
     assert out["style"] == "line_symbol" and "symbol" not in out
-    assert "symbol" not in style_fields(_record(kind=9, style=0xC8, symbol_color=1))
+    assert "symbol" not in style_fields(_record(kind=13, style=0xC8, symbol_color=1))
     # a record too short to hold the line-color field decodes nothing
     assert style_fields(b"\x00" * 100) == {}
 

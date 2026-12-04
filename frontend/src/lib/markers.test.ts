@@ -16,9 +16,10 @@ describe("markerSubpaths", () => {
     ]);
   });
 
-  it("diamond has its vertices on the axes", () => {
+  it("diamond has its vertices on the axes, a square of the same size turned 45 degrees (a corner is 1.41 r out)", () => {
+    const q = 5 * Math.SQRT2;
     expect(markerSubpaths("diamond", 0, 0, 5)).toEqual([
-      [[0, -5], [5, 0], [0, 5], [-5, 0]],
+      [[0, -q], [q, 0], [0, q], [-q, 0]],
     ]);
   });
 

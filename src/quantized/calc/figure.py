@@ -45,6 +45,7 @@ from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
+from quantized.calc.figure_symbol_kinds import asterisk_path
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.figure_vectors import draw_vectors
 from quantized.heavy_import import heavy_imports
@@ -99,6 +100,8 @@ def _plot_kwargs(
     if spec.get("marker"):
         shape = spec.get("marker_shape")
         kw["marker"] = _MARKER.get(shape, "o") if isinstance(shape, str) else "o"
+        if shape == "star":  # the canvas's asterisk, not matplotlib's "*" (item 55)
+            kw["marker"] = asterisk_path()
         ms = spec.get("marker_size")
         kw["markersize"] = default_marker_size if ms is None else max(float(ms), _MIN_MARKER_PT)
         if spec.get("marker_fill") == "hollow":  # an open symbol (gap audit 2 #6)
