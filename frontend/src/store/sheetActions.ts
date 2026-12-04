@@ -60,7 +60,7 @@ function show(id: string): void {
 }
 
 /** Insert `sheet` right after the last sheet of its book. */
-function insertAfterBook(datasets: Dataset[], workbookId: string, sheet: Dataset): Dataset[] {
+export function insertAfterBook(datasets: Dataset[], workbookId: string, sheet: Dataset): Dataset[] {
   let at = -1;
   datasets.forEach((d, i) => { if (d.workbookId === workbookId) at = i; });
   const next = [...datasets];
