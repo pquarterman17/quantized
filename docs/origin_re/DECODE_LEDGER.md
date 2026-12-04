@@ -285,7 +285,7 @@ Guards: F-049, F-100 rows. Other codes (232, 241, 249, ...) are unmapped.
 | F-697 | Text symbols and drop lines (C22, C51): LabTalk names and units | `set -ka <code>` draws that character code (low byte; a quoted string is ignored): tree `Symbol/Type` 1, `Symbol/Character` = code - 33; `-ki` italic; `-kn` font did nothing visible (unsettled). Drop lines `-lv/-lh` show, `-lvw/-lhw` width in POINTS (integers, cut at about 36), `-lvs/-lhs` the line dash codes, `-lvc/-lhc` colour; tree `DropLines/Vertical`, `VerticalColor` (-9 auto), `VerticalStyle`, `VerticalWidth`, `VerticalArrow/*` | SPEC + COM + PREV: 15 text-symbol and 17 drop-line specimens; style codes other than 4 and 5 not read | [specimens_w52.md](specimens_w52.md) section 8 | UNGUARDED (evidence only) |
 | F-500 to F-505 | Automatic axis titles, legend presence and listing, log-axis notes: see [ledger/auto_titles.md](ledger/auto_titles.md). |
 
-Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534 and F-600 to F-605 (box pages, heat-map pages, drawn objects, notes and legends,
+Rows F-373 to F-391, F-410 to F-429, F-440 to F-447, F-460 to F-473, F-530 to F-534, F-600 to F-605 and F-620 to F-623 (box pages, heat-map pages, drawn objects, notes and legends,
 page size and sizes) live in [ledger/page_object_rows.md](ledger/page_object_rows.md). Add new rows of those areas there.
 
 ### 2.10 Plot kinds: columns, bars, stacks, histograms (#787)

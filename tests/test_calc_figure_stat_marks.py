@@ -561,9 +561,9 @@ def test_box_stats_computed_once_per_group_shared_across_scatter_summary_connect
     real_box_stats = fs._box_stats
     assert fsm._box_stats is real_box_stats  # same underlying function, two aliases
 
-    def counting(g: Any) -> Any:
+    def counting(g: Any, **kw: Any) -> Any:
         calls.append(len(g))
-        return real_box_stats(g)
+        return real_box_stats(g, **kw)
 
     monkeypatch.setattr(fs, "_box_stats", counting)
     monkeypatch.setattr(fsm, "_box_stats", counting)
@@ -585,9 +585,9 @@ def test_box_stats_skipped_entirely_when_nothing_needs_it(monkeypatch: pytest.Mo
     calls: list[int] = []
     real_box_stats = fs._box_stats
 
-    def counting(g: Any) -> Any:
+    def counting(g: Any, **kw: Any) -> Any:
         calls.append(len(g))
-        return real_box_stats(g)
+        return real_box_stats(g, **kw)
 
     monkeypatch.setattr(fs, "_box_stats", counting)
     monkeypatch.setattr(fsm, "_box_stats", counting)
