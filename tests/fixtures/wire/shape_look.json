@@ -1,0 +1,118 @@
+{
+  "_doc": "A drawn shape's own dash and arrow heads (plan item 56). Screen: Shape.look { hd, hl, hw, ho, ds } -> frontend/src/lib/shapeStyle.ts + shapeLookWire.ts; export: calc/figure_shape_look.py reads the flat wire keys. Asserted by tests/test_figure_shape_look.py and frontend/src/lib/shapeLook.test.ts. 'dashes' is the pattern of each dash kind in points (the names and lengths of curve-line's dashList.ts), the same numbers on screen and in the export, absolute: the export divides them by the line width. 'ends' is which ends carry a head for a kind and a stored choice. 'default_head' is the length and full width in points of the head an arrow has when it sets none, for a line width. 'wire' maps a stored look to the wire keys.",
+  "dashes": {
+    "dashed": [
+      8,
+      4
+    ],
+    "dotted": [
+      2,
+      4
+    ],
+    "dashdot": [
+      8,
+      4,
+      2,
+      4
+    ],
+    "dashdotdot": [
+      8,
+      4,
+      2,
+      4,
+      2,
+      4
+    ],
+    "shortdash": [
+      4,
+      2
+    ],
+    "shortdot": [
+      1,
+      2
+    ],
+    "shortdashdot": [
+      4,
+      2,
+      1,
+      2
+    ]
+  },
+  "ends": [
+    {
+      "name": "a plain arrow",
+      "kind": "arrow",
+      "hd": null,
+      "start": false,
+      "end": true
+    },
+    {
+      "name": "a plain line",
+      "kind": "line",
+      "hd": null,
+      "start": false,
+      "end": false
+    },
+    {
+      "name": "start only",
+      "kind": "line",
+      "hd": "s",
+      "start": true,
+      "end": false
+    },
+    {
+      "name": "both",
+      "kind": "arrow",
+      "hd": "se",
+      "start": true,
+      "end": true
+    }
+  ],
+  "default_head": [
+    {
+      "width": 1.5,
+      "len_wid": [
+        7.43,
+        7.16
+      ]
+    },
+    {
+      "width": 3,
+      "len_wid": [
+        9.46,
+        9.11
+      ]
+    },
+    {
+      "width": 0.5,
+      "len_wid": [
+        6.08,
+        5.86
+      ]
+    }
+  ],
+  "wire": [
+    {
+      "name": "nothing",
+      "look": {},
+      "wire": {}
+    },
+    {
+      "name": "both, open, sized",
+      "look": {
+        "hd": "se",
+        "hl": 10,
+        "hw": 6,
+        "ho": true,
+        "ds": "dotted"
+      },
+      "wire": {
+        "heads": "se",
+        "head_len": 10,
+        "head_wid": 6,
+        "head_open": true,
+        "dash_style": "dotted"
+      }
+    }
+  ]
+}

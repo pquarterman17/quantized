@@ -331,6 +331,7 @@ export function sanitizeRegionShades(v: unknown): RegionShade[] {
       fill: o.fill,
       ...(o.axis === 0 || o.axis === 1 ? { axis: o.axis } : {}),
       ...(o.fullHeight === true && { fullHeight: true }),
+      ...(typeof o.opacity === "number" && o.opacity >= 0 && o.opacity <= 1 && { opacity: o.opacity }),
     });
   }
   return out;

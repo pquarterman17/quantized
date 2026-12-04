@@ -892,6 +892,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
         onMove: args.shapeEdit?.onMove,
         onReshape: args.shapeEdit?.onReshape,
         onContextMenu: args.shapeEdit?.onContextMenu,
+        onOpen: args.shapeEdit?.onOpen,
         drawKind: shapeKind,
         onDrawCommit: args.shapeDraw?.onDrawCommit,
       }),

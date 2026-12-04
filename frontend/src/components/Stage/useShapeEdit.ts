@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
 import type { BuildOptsArgs } from "../../lib/uplotOpts";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import type { ShapeConv } from "./annotationShapeActions";
@@ -84,6 +85,8 @@ export function useShapeEdit(tool: string): ShapeEditResult {
       onMove: (id, x1, y1, x2, y2, arm) => updateShape(id, { x1, y1, x2, y2, ...arm }),
       onReshape: (id, patch) => updateShape(id, patch),
       onContextMenu: openMenu,
+      // A double-click formats the shape: its popup.
+      onOpen: (id, conv) => openFigureDialog({ kind: "shape", id, conv }),
     };
   }, [tool, hasShapes, selectedShapeId, setSelectedShapeId, updateShape]);
 

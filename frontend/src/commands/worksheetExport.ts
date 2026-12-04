@@ -14,6 +14,8 @@ import { textColumnRowCount, worksheetTextColumns } from "../components/Stage/wo
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { noteCount } from "../lib/cellNotes";
+import { allMasked } from "../lib/cellMask";
+import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
@@ -63,7 +65,8 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "format", label: "Format", type: "select", default: "CSV (comma-separated)", options: Object.keys(FORMATS),
         hint: several ? "Excel puts every worksheet on its own tab; CSV and TSV write one file each." : undefined },
       { key: "header", label: "Long Name and Units rows", type: "boolean", default: true },
-      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false },
+      { key: "comments", label: "Comments row", type: "boolean", default: false, hint: "Adds a row of the columns' comments under the units (line breaks kept); needs the header rows" },
+      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
     ],
     { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}` },
@@ -74,17 +77,24 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   try {
     const sheets = [];
     let hiddenN = 0;
+    let hiddenRowsN = 0;
+    let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
     for (const id of ids) {
       const ds = await s().resolveDataset(id);
       if (!ds) continue;
       hiddenN += ds.hiddenCols?.length ?? 0; // hiding is view-only: those columns are written too
+      hiddenRowsN += hiddenRowSet(ds.data.metadata).size; // and so are hidden rows
       const masked = answer.skipMasked === true ? excludedSet(ds) : new Set<number>();
       const rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
       // A spreadsheet's own sheet name ("Run2") over the dataset's ("run.xlsx:Run2").
       const sheet = ds.data.metadata?.sheet_name;
       const name = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
       const skip = answer.skipDisregard === true;
-      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
+      if (answer.skipMasked === true) {
+        const kept = new Set(rows);
+        blankedMasks += allMasked(ds.data).filter((c) => kept.has(c.row)).length;
+      }
+      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true, answer.skipMasked === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {
@@ -95,7 +105,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       }
     }
     const what = sheets.length === 1 ? `"${sheets[0].name}"` : `${sheets.length} worksheets`;
-    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}`;
+    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

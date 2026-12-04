@@ -770,6 +770,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.corner",
       "Annotation.look",
       "AxisFormat.lines",
+      "Dataset.frozenRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
@@ -786,11 +787,25 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "PlotWindow.pageId",
+      "RefLine.look",
+      "RegionShade.opacity",
+      "Shape.look",
       "Shape.originWidth",
       "StatMarks.boxRule",
       "StatMarks.seriesLooks",
       "Workspace.windowPages",
     ]);
+  });
+
+  it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -915,13 +930,14 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2, look: { hd: "se", ds: "dotted" },
   };
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
+    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true },
   };
-  const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true };
+  const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
   const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } } };
   editView(ws, (v) => {
