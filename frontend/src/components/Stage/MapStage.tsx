@@ -38,6 +38,7 @@ import { useMapPointer } from "./useMapPointer";
 import { useMapTools } from "./useMapTools";
 import MapInterpolatedBadge from "./MapInterpolatedBadge";
 import MapMatrixBar from "./MapMatrixBar";
+import PictureStage from "./PictureStage";
 import { MapStageNotices } from "./MapStageNotice";
 import { useRegisterMapExporter } from "./useRegisterMapExporter";
 const Map3dStageView = lazyRegion(() => import("./Map3D/Map3dStageView"), "3-D view");
@@ -379,6 +380,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       {docked && active && enoughChannels && <Map3dDock datasetId={dsId} top={hostTop} host={hostRef} />}
       {payload?.interpolated && <MapInterpolatedBadge nPoints={payload.interpolated.nPoints} />}
       {active && enoughChannels && <MapMatrixBar datasetId={dsId} tabs={windowId === undefined} />}
+      {dsId && active?.data.metadata["picture"] !== undefined && <PictureStage datasetId={dsId} />}
 
       {readout && (
         <div className="qzk-glass qzk-readout">

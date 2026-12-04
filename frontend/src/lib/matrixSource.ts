@@ -147,7 +147,7 @@ export function describeStanding(rec: MatrixSource, source: Dataset | undefined,
   if (s.kind === "broken") return { kind: "broken", text: `The source can no longer be read exactly: ${s.reason}. The matrix keeps its numbers.` };
   if (rebuiltHash === null) return { kind: "broken", text: `The source no longer gives a valid matrix. The matrix keeps its numbers.` };
   return rebuiltHash === rec.hash
-    ? { kind: "current", text: `Same as “${rec.sourceName}” (${rec.rowIds.length.toLocaleString()} rows by ${rec.cols.length.toLocaleString()} columns).` }
+    ? { kind: "current", text: `Same as “${rec.sourceName}” (a block of ${rec.rowIds.length.toLocaleString()} rows by ${rec.cols.length.toLocaleString()} columns).` }
     : { kind: "changed", text: `“${rec.sourceName}” changed since this matrix was made. Update from the worksheet to read it again.` };
 }
 

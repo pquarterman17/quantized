@@ -11,7 +11,9 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { matrixMenuItems } from "./matrixMenu";
 
-const isMatrix = (d: Dataset | undefined): d is Dataset => d?.data.metadata["map_grid"] === "native" && Array.isArray(d.data.metadata["map_shape"]);
+// a colour picture has the stage of its own (PictureStage) and only a 2 x 2 placeholder under it: no matrix bar for it
+const isMatrix = (d: Dataset | undefined): d is Dataset =>
+  d?.data.metadata["map_grid"] === "native" && Array.isArray(d.data.metadata["map_shape"]) && d.data.metadata["picture"] === undefined;
 
 export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | null; tabs: boolean }) {
   const datasets = useApp((s) => s.datasets);

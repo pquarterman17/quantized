@@ -54,6 +54,7 @@ describe("Map from this range", () => {
     expect(rec.cols.map((c) => c.name)).toEqual(["10", "20", "30"]);
     expect(rec.rowIds).toHaveLength(4);
     expect(useApp.getState().activeId).toBe(id);
+    expect(useApp.getState().stageTab).toBe("map"); // opened to be seen, even when asked from the Worksheet tab
   });
 
   it("is ONE undo step that also takes back the row identities, and redo brings both back", () => {

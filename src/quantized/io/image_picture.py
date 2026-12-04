@@ -3,7 +3,7 @@ S73).
 
 A colour image has no single intensity, so the grey map ``io/image_import`` builds throws its
 colours
-away. This module keeps them. The result is a small placeholder map (2 x 2 cells, so every map code
+away. This module keeps them. The result is a small placeholder map (2 x 2 blank cells, so every map code
 path still has a grid) whose ``metadata["picture"]`` block carries the picture itself:
 
 ``png``
@@ -177,7 +177,7 @@ def picture_book(
     block = picture_block(im, orientation_note=orientation_note)
     w, h = float(block["width"]), float(block["height"])
     return grid_map_datastruct(
-        np.zeros((2, 2)),
+        np.full((2, 2), np.nan),  # blank: an older reader shows an empty map, never a made-up one
         np.array([0.0, w]),
         np.array([0.0, h]),
         x_label="X",

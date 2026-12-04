@@ -80,6 +80,7 @@ export function mapFromRange(req: MapFromRange): string | false {
       useApp.setState((s) => ({ datasets: insertAfterBook(s.datasets.filter((d) => d.id !== sheet.id), into.workbookId!, sheet) }));
     }
     installSourceIdentities(ds.id, bound.metadata);
+    useApp.setState({ stageTab: "map" }); // the point of a matrix is to see it: open it on the Map tab even from the worksheet
   });
   get().setStatus(`Matrix “${sheet.name}”: ${plural(built.grid.x.length, "column")} by ${plural(built.grid.y.length, "row")} from “${ds.name}”${into ? `, a sheet of the same book as “${into.name}”` : ""}`);
   return sheet.id;
@@ -214,7 +215,10 @@ export function xyzToMatrix(datasetId: string, xCol: number, yCol: number, zCol:
   if (!g.ok) return refuse(`XYZ columns to a matrix: ${g.reason}`);
   const data = gridDataStruct(g.grid, { x: src.colName(xCol), y: src.colName(yCol), z: src.colName(zCol) });
   const sheet: Dataset = { id: nextDatasetId(), name: free(`${stem(ds.name)} (matrix)`), data };
-  asOneEditStep(get, "XYZ columns to matrix", () => get().addDataset(sheet));
+  asOneEditStep(get, "XYZ columns to matrix", () => {
+    get().addDataset(sheet);
+    useApp.setState({ stageTab: "map" });
+  });
   get().setStatus(`Matrix “${sheet.name}”: ${plural(g.grid.x.length, "column")} by ${plural(g.grid.y.length, "row")}${g.skipped ? `; ${plural(g.skipped, "row")} without a number for X or Y left out` : ""}`);
   return sheet.id;
 }
