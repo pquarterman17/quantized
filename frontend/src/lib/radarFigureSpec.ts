@@ -6,13 +6,14 @@
 
 import type { FigureSpec } from "./api/figures";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
-import type { FigureRenderOpts } from "./figureSpec";
+import type { FigureDocument } from "./figureDocument";
+import type { FigureDocumentRenderOpts, FigureRenderOpts } from "./figureSpec";
 import { pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { POLAR_CANVAS, polarLineWidth } from "./polar";
 import { radarModel } from "./radarModel";
 import { radarWire } from "./radarOptions";
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 
 export type RadarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "chart">;
 
@@ -47,4 +48,29 @@ export function buildRadarFigureSpec(st: RadarSpecView, ds: Dataset, stem: strin
     ...(o.greyscale ? { greyscale: true } : {}),
     filename: stem,
   } as FigureSpec;
+}
+
+// A saved (Library) figure of a radar chart, exported: its document's view carries `polarMode` and `chart`, and the XY builder would draw
+// rows against X. A frozen document reads only its snapshot, never the live sheet's exclusions.
+/** The radar request for `document`, or null when its view is not a radar chart. */
+export function radarDocumentSpec(
+  document: FigureDocument,
+  dataset: Dataset | null | undefined,
+  data: DataStruct,
+  view: PlotView,
+  stem: string,
+  overrides: FigureDocumentRenderOpts,
+): FigureSpec | null {
+  if (!view.polarMode || view.chart?.kind !== "radar") return null;
+  const frozen = document.data.mode === "frozen";
+  const ds = (frozen || !dataset ? { id: document.id, name: document.name, data } : { ...dataset, data }) as Dataset;
+  const spec = buildRadarFigureSpec(view, ds, stem, {
+    fmt: overrides.fmt ?? document.output.format,
+    style: overrides.style ?? document.output.stylePreset,
+    dpi: overrides.dpi ?? document.output.dpi,
+    title: overrides.title ?? view.plotTitle,
+    greyscale: overrides.greyscale,
+  });
+  const filename = overrides.filename === undefined ? document.output.filename : overrides.filename;
+  return { ...spec, transparent: overrides.transparent ?? document.output.transparent, filename: filename ?? stem };
 }

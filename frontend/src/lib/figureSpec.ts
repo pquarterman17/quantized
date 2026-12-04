@@ -63,7 +63,7 @@ import { rampView } from "./seriesRampImpl";
 import { axisFmtParam } from "./types";
 import { exportExtraYAxes } from "./multiYWire";
 import { withDocumentOverlays } from "./figureDocumentOverlaySpec";
-import { radarDocumentSpec } from "./radarDocumentSpec";
+import { radarDocumentSpec } from "./radarFigureSpec";
 
 /** The render-time choices a caller supplies. Everything else about the spec
  *  is derived from live view state, so the two callers cannot diverge on it. */
