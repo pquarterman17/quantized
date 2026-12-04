@@ -24,6 +24,7 @@ import type uPlot from "uplot";
 
 import {
   thawEntries,
+  thawScales,
   thawList,
   type FrozenPlotBundle,
 } from "../../lib/plotsnapshot";
@@ -56,7 +57,7 @@ export default function SnapshotPlotWindow({ frozen, view, bg }: SnapshotPlotWin
   const errorBars = useMemo(() => thawEntries(frozen.errorBars), [frozen]);
   const styleList = useMemo(() => thawList(frozen.styleList), [frozen]);
   const labelList = useMemo(() => thawList(frozen.labelList), [frozen]);
-  const colorByColumns = useMemo(() => thawEntries(frozen.colorByColumns), [frozen]);
+  const colorByColumns = useMemo(() => thawScales(thawEntries(frozen.colorByColumns)), [frozen]);
   const hidden = useMemo(() => frozen.hidden ?? undefined, [frozen]);
 
   return (

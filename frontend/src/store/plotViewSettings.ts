@@ -213,7 +213,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     cyclePanelFit: () => { get().recordHistory("change panel fit"); set((s) => ({ panelFit: nextPanelFit(s.panelFit, s.pageSetup != null) })); },
     setPageSetup: (pageSetup) => { get().recordHistory("change page setup"); set({ pageSetup }); },
     setInsetMode: (insetMode) => { get().recordHistory("toggle inset"); set({ insetMode }); },
-    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
+    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode, chart: undefined }); },
     setStatMode: (statMode) => {
       get().recordHistory("toggle statistics plot");
       const { statMode: was, focusedWindowId: win } = get();
@@ -261,13 +261,11 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
     setYKeys: (picked) => {
-      // A date or time column is never a Y curve (Y has no date axis yet): refused, with the reason.
+      // The left Y axis is a date, a time of day or numbers, never a mix: a pick of another kind than its first is refused, with the reason.
       const d = get().datasets.find((x) => x.id === get().activeId);
-      const keep = d && picked?.filter((c) => !timeKindAt(d.data, d.columnProps, c));
-      if (d && keep && keep.length < picked!.length) {
-        get().setStatus("not plotted on Y: a date or time column has no Y axis yet, use it as X");
-        if (!keep.length) return;
-      }
+      const kind = (c: number) => (d ? timeKindAt(d.data, d.columnProps, c) : null);
+      const keep = picked?.filter((c) => kind(c) === kind(picked[0]));
+      if (keep && keep.length < picked!.length) get().setStatus("not plotted on Y: a date, a time of day and numbers do not share a Y axis");
       const yKeys = keep ?? picked;
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);

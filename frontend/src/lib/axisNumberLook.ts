@@ -3,6 +3,8 @@
 // `thousands` / `percent` / `pattern` (lib/axisFormat.ts); the labels are drawn by lib/tickFormats.ts and
 // `calc/number_pattern.py`. Pure.
 //
+// `recipOffset` (Offset reciprocal's typed c, lib/axisOffsetRecip.ts) is SAFE-DROP the same way: v0.46.0 draws a plain linear axis with the true tick labels.
+//
 // SAFE-DROP against v0.46.0 (`git show v0.46.0:frontend/src/lib/axisFormat.ts`): its sanitizeAxisExtras copies known keys
 // only, and these three ride on mode "fixed", which it knows. So a file saved here opens there with the labels as plain
 // decimals of the TRUE values (0.5 reads 0.50, never a wrong number) and every neighbour in the same format kept. Were

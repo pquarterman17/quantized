@@ -1,0 +1,96 @@
+{
+  "request": {
+    "dataset": {
+      "time": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "values": [
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
+      ],
+      "labels": [
+        "Y"
+      ],
+      "units": [
+        ""
+      ],
+      "metadata": {}
+    },
+    "y_keys": [
+      0
+    ],
+    "x_scale": "linear",
+    "y_scale": "linear",
+    "x_step": null,
+    "y_step": null,
+    "fmt": "svg",
+    "style": "default",
+    "dpi": 100,
+    "title": "",
+    "series_styles": [
+      {
+        "color": "#336699",
+        "row_colors": [
+          null,
+          "#d62728",
+          null,
+          null,
+          "#1f77b4"
+        ],
+        "row_markers": [
+          null,
+          "square",
+          null,
+          null,
+          "star"
+        ],
+        "row_sizes": [
+          null,
+          null,
+          12,
+          null,
+          6
+        ],
+        "width": 1.5
+      }
+    ],
+    "overrides": {
+      "legend": {
+        "show": true,
+        "loc": "auto"
+      },
+      "grid": true,
+      "spines": {
+        "top": true,
+        "right": true
+      }
+    },
+    "filename": "points"
+  },
+  "screen": {
+    "diam": [
+      4,
+      4,
+      12,
+      4,
+      6
+    ]
+  }
+}

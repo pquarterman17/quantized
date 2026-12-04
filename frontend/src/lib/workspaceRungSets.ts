@@ -82,7 +82,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
   ...GATED_METADATA_FEATURES,
-])
+]);
 
 /** Gated fields added AFTER v0.46.0-rc2. rc2 (and every release below) accepts a version-9 file at most, so v9 alone does
  *  not protect these: a file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which they all refuse.
@@ -103,7 +103,7 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // Pareto mode: v0.46.0-rc2's sanitizeStatPicks drops the unknown mode and both keys. The mode VALUE is gated (STAT_MODE_PARETO),
   // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
   STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
-])
+]);
 //
 // NESTED KEY `WorkbookNode.shortName` (a workbook's short name, lib/bookShortName.ts; inside `workbooks[]`): SAFE-DROP, classified by hand against
 // `git show v0.46.0:frontend/src/lib/workbooks.ts`. Its sanitizeWorkbooks builds each node from listed keys only (id, name, folderId, order, importedAt,
@@ -121,4 +121,9 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
-export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([COMPLEX_COLUMN]); // a complex column (W23): see COMPLEX_COLUMN
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
+  "PlotView.chart",
+  // A complex column (W23): see COMPLEX_COLUMN.
+  COMPLEX_COLUMN,
+]);

@@ -228,7 +228,7 @@ export function dedupeWindowTitle(baseName: string, existingTitles: readonly str
  *  Statistics bar chart or a polar plot leaked into every window opened from
  *  it. */
 export function newGraphWindowView(source: PlotView): PlotView {
-  return { ...snapshotView(source), statMode: false, polarMode: false };
+  return { ...snapshotView(source), statMode: false, polarMode: false, chart: undefined };
 }
 
 /** True for the computed default title of a window bound to `datasetName`:

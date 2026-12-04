@@ -22,6 +22,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
+from quantized.calc.figure_color_scale import with_scale
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.calc.figure_colorscatter_rows import _scale_fills
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
@@ -54,6 +55,8 @@ def series_marks(spec: Mapping[str, Any] | None, n: int) -> SeriesMarks | None:
     zz = np.full(n, np.nan)
     raw = np.asarray(z, dtype=float)[:n]
     zz[: len(raw)] = raw
+    if isinstance(spec.get("color_scale"), Mapping):  # wave 53: the series' own colour scale
+        spec = with_scale(spec, zz)
     gradient = bool(spec.get("color_stops") and spec.get("color_lim"))
     base, mappable = _scale_fills(zz, spec, gradient)
     return SeriesMarks(base, mappable, diam)
