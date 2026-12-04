@@ -28,6 +28,7 @@ import { type BoxRule, cleanBoxRule } from "./boxRule";
 import { normalizeSig, type SigMarks } from "./sigMarks";
 import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
+import { cleanSigLook, type SigLook } from "./sigLook";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -56,6 +57,8 @@ export interface ResolvedStatMarks {
   modeLooks?: BoxLooks;
   /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
   boxRule?: BoxRule;
+  /** The look of the significance brackets, stars and letters (`lib/sigLook`); absent = as drawn before. */
+  sigLook?: SigLook;
 }
 
 /** Characters per line when category labels wrap (screen and export). With
@@ -103,6 +106,11 @@ const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
   return boxRule ? { boxRule } : {};
 };
 
+const sigLookField = (mode: StatMode, raw: unknown): { sigLook?: SigLook } => {
+  const sigLook = mode === "box" || mode === "violin" || mode === "strip" || mode === "bar" ? cleanSigLook(raw) : undefined;
+  return sigLook ? { sigLook } : {};
+};
+
 /** Resolve the persisted (sparse) marks for `mode`. Bar's error bars
  *  default to SE (its long-standing mean +/- SEM); box / strip's to the 95% CI
  *  (the mean marker's long-standing interval). */
@@ -123,6 +131,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     ...sigField(marks.sig),
     ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : mode === "violin" || mode === "strip" || mode === "paired" ? modeLookField(marks.seriesLooks) : {}),
     ...boxRuleField(marks.boxRule),
+    ...sigLookField(mode, marks.sigLook),
   };
 }
 

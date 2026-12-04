@@ -10073,6 +10073,7 @@ export interface components {
              * @default []
              */
             letters?: components["schemas"]["ComparisonLetter"][];
+            look?: components["schemas"]["SigLookFields"] | null;
             /** Note */
             note: string;
             /**
@@ -18418,6 +18419,26 @@ export interface components {
              * @enum {string}
              */
             type: "sideviolin";
+        };
+        /**
+         * SigLookFields
+         * @description The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
+         *     null fields are the plain look (the plot's font, black, 1 pt).
+         */
+        SigLookFields: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Line Width */
+            line_width?: number | null;
+            /** Size */
+            size?: number | null;
         };
         /** SigopRequest */
         SigopRequest: {

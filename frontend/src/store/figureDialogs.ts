@@ -53,6 +53,8 @@ export type FigureDialog =
   /** The look of a violin or a strip group (by its name), and of the paired plot (one look for the whole plot). */
   | { kind: "statViolin" | "statStrip"; label: string }
   | { kind: "statPaired" }
+  /** The look of the significance brackets, stars and letters over a statistics plot of this type. */
+  | { kind: "statSig"; mode: "box" | "violin" | "strip" | "bar" }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));

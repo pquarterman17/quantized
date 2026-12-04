@@ -27,6 +27,7 @@ import {
 import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
 import { curveExtents } from "./statCurveExtent";
+import { sigLookWire, type SigLook } from "../../lib/sigLook";
 
 export type CategoricalDraw = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -115,11 +116,12 @@ export function alignGroups(
 }
 
 /** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. */
-export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[]): ComparisonMarks {
+export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look?: SigLook): ComparisonMarks {
   const tops = groupTops(d);
   const slots = groupSlots(d);
   const s = span(d);
-  const gap = GAP * s;
+  const gap = look?.gap === undefined ? GAP * s : (look.gap / 100) * s; // `SIG_GAP_DEFAULT` percent is `GAP`
+  const tick = look?.tip === undefined ? TICK * s : (look.tip / 100) * s;
   const step = STEP * s;
   const textH = TEXT * s;
   const brackets: ComparisonMarks["brackets"] = [];
@@ -152,5 +154,6 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
     });
   }
   const none = r.display === "brackets" && !brackets.length ? "; no pair significant" : "";
-  return { note: r.note + none, brackets, letters, tick: TICK * s, top: Number.isFinite(top) ? top : NaN };
+  const wire = sigLookWire(look);
+  return { note: r.note + none, brackets, letters, tick, top: Number.isFinite(top) ? top : NaN, ...(wire ? { look: wire } : {}) };
 }

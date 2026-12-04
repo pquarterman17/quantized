@@ -18,6 +18,8 @@
 // The export twin draws the SAME geometry (`calc.figure_stat_comparisons`):
 // the layout is computed once, on the client, and posted.
 
+import type { SigLookWire } from "./sigLook";
+
 export type ComparisonDisplay = "off" | "brackets" | "letters";
 export type ComparisonMethod = "tukey" | "dunnett";
 
@@ -57,6 +59,8 @@ export interface ComparisonMarks {
   tick: number;
   /** Highest extent (label headroom included), data units — folded into the value domain. */
   top: number;
+  /** The text and line look (`lib/sigLook`); absent = the plain one. */
+  look?: SigLookWire;
 }
 
 /** Stars for an adjusted p ("" when not significant at `COMPARE_ALPHA`). */

@@ -11,7 +11,7 @@ from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "BoxRuleFields", "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt",
-    "LegendLoc", "PageBracket", "PageStar", "page_marks_of",
+    "LegendLoc", "PageBracket", "PageStar", "SigLookFields", "page_marks_of",
 ]
 
 # where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
@@ -47,6 +47,17 @@ class ComparisonLetter(BaseModel):
     text: str = Field(max_length=40)
 
 
+class SigLookFields(BaseModel):
+    """The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
+    null fields are the plain look (the plot's font, black, 1 pt)."""
+
+    family: str | None = Field(default=None, max_length=80)
+    size: float | None = Field(default=None, ge=1.0, le=200.0, allow_inf_nan=False)
+    bold: bool = False
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    line_width: float | None = Field(default=None, ge=0.1, le=10.0, allow_inf_nan=False)
+
+
 class ComparisonMarks(BaseModel):
     """Significance brackets / compact letters, ALREADY laid out by the client
     (``lib/statComparisons.ComparisonMarks``): the figure draws them and names
@@ -58,6 +69,7 @@ class ComparisonMarks(BaseModel):
     letters: list[ComparisonLetter] = Field(default=[], max_length=400)
     tick: float = Field(default=0.0, allow_inf_nan=False)
     top: float | None = Field(default=None, allow_inf_nan=False)
+    look: SigLookFields | None = None
 
 
 class PageStar(BaseModel):

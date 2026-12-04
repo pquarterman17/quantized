@@ -4466,6 +4466,16 @@
             "title": "Letters",
             "type": "array"
           },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "maxLength": 300,
             "title": "Note",
@@ -26874,6 +26884,68 @@
           "sides"
         ],
         "title": "SideViolinOptions",
+        "type": "object"
+      },
+      "SigLookFields": {
+        "description": "The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);\nnull fields are the plain look (the plot's font, black, 1 pt).",
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "line_width": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "title": "SigLookFields",
         "type": "object"
       },
       "SigopRequest": {

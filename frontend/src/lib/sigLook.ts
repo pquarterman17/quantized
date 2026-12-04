@@ -1,0 +1,63 @@
+// The look of the significance brackets, stars and letters over a statistics plot (plan item 53, S27/P78/S25): the font, its size and
+// colour, the line width, the gap between a bracket and what it spans, and the length of its end tips. One record per plot type, saved
+// as `statMarks.<mode>.sigLook` and validated where it is read (`cleanSigLook`), so a saved value that is wrong in type or range is dropped.
+//
+// The screen and the export read ONE resolved object (`SigLookWire`, pinned by `tests/fixtures/wire/sig_look.json`): the text and line
+// parts ride on `ComparisonMarks.look`; the gap and the tips change WHERE the bracket stands, so the client's layout folds them in
+// (`statCompareLayout`) and the export draws the laid-out numbers, as it always did. An unset record draws exactly as before.
+//
+// FORWARD COMPATIBILITY: the key sits inside `statMarks.<mode>`; v0.46.0 keeps only the keys it knows there and draws the default look
+// (SAFE-DROP, `workspaceForwardCompatStat.ts`).
+
+export interface SigLook {
+  /** A font family name; unset = the plot's own. */
+  family?: string;
+  /** Points. */
+  size?: number;
+  bold?: boolean;
+  /** Hex; unset = the plot's ink. */
+  color?: string;
+  /** Points (the bracket's lines). */
+  lineWidth?: number;
+  /** Percent of the value span between a bracket and the tallest thing it spans. */
+  gap?: number;
+  /** Percent of the value span: the length of a bracket's two end tips. */
+  tip?: number;
+}
+
+export const SIG_GAP_DEFAULT = 3;
+export const SIG_TIP_DEFAULT = 2;
+
+export interface SigLookWire {
+  family: string | null;
+  size: number | null;
+  bold: boolean;
+  /** null = the ink (screen) / black (export). */
+  color: string | null;
+  /** null = 1 pt. */
+  line_width: number | null;
+}
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const inRange = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+
+/** The fields of a saved look that validate, or undefined when none does. */
+export function cleanSigLook(raw: unknown): SigLook | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const out: SigLook = {};
+  if (typeof o.family === "string" && o.family.trim() && o.family.length <= 80) out.family = o.family.trim();
+  if (inRange(o.size, 1, 200)) out.size = o.size;
+  if (o.bold === true) out.bold = true;
+  if (typeof o.color === "string" && HEX.test(o.color)) out.color = o.color.toLowerCase();
+  if (inRange(o.lineWidth, 0.1, 10)) out.lineWidth = o.lineWidth;
+  if (inRange(o.gap, 0, 20)) out.gap = o.gap;
+  if (inRange(o.tip, 0, 10)) out.tip = o.tip;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The text and line part the painters and the export read; null when the look sets none of it. */
+export function sigLookWire(look: SigLook | undefined): SigLookWire | null {
+  if (!look || (look.family === undefined && look.size === undefined && !look.bold && look.color === undefined && look.lineWidth === undefined)) return null;
+  return { family: look.family ?? null, size: look.size ?? null, bold: look.bold === true, color: look.color ?? null, line_width: look.lineWidth ?? null };
+}
