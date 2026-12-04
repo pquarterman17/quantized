@@ -39,7 +39,9 @@ describe("a date column on the left Y axis", () => {
     const props = { 0: { format: { kind: "date", digits: 0, pattern: "DD.MM.YYYY" } } } as never;
     expect(yTimeFlags(data(), [0], null)).toEqual({ yIsDate: true });
     expect(yTimeFlags(data(), [0], null, props)).toEqual({ yIsDate: true, yTimePattern: "DD.MM.YYYY" });
-    expect(yTimeFlags(data(), [0, 2], null, props)).toEqual({}); // two patterns: no one axis look
+    expect(yTimeFlags(data(), [0, 2], null, props)).toEqual({ yIsDate: true }); // two patterns, and dates beside dates with times: still a date axis, as in the export
+    expect(yTimeSpec({ id: "d", name: "d", data: data(), columnProps: props } as never, [0, 2], null)).toEqual({ y_time: { kind: "date", pattern: "" } });
+    expect(yTimeFlags(data({ time_columns: { When: "datetime", Also: "clock" } }), [0, 2], null)).toEqual({});
     expect(yTimeFlags(data(), [0, 1], null)).toEqual({}); // a date and numbers: a numeric axis
     expect(yTimeFlags(data(), [1, 3], null)).toEqual({});
     expect(yTimeFlags(data(), [1, 0], [0])).toEqual({}); // the date is on Y2: the left axis holds Temp

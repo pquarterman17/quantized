@@ -34,10 +34,12 @@ export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Co
   return f ? { xIsDate: f.is, xTimePattern: f.pattern } : {};
 }
 
-/** The left Y axis is a date (or time-of-day) axis when every curve on it (`yKeys` not in `y2Keys`) is a column of the same kind
- *  and pattern: a mix, or dates and numbers, stays numeric (`setYKeys` refuses to make one). */
+/** The left Y axis is a date (or time-of-day) axis when every curve on it (`yKeys` not in `y2Keys`) is a column of the same
+ *  kind: a date with a clock, or with numbers, stays numeric (`setYKeys` refuses to make one). */
 export function yTimeFlags(ds: DataStruct, yKeys: readonly number[] | null | undefined, y2Keys: readonly number[] | null | undefined, columnProps?: Cols): Pick<PlotPayload, "yIsDate" | "yTimePattern"> {
   const own = (yKeys ?? []).filter((c) => !y2Keys?.includes(c)).map((c) => flagsOf(ds, columnProps, c, ds.values.map((row) => row[c])));
   const f = own[0];
-  return f && own.every((o) => o && o.is === f.is && o.pattern === f.pattern) ? { yIsDate: f.is, yTimePattern: f.pattern } : {};
+  if (!f || own.some((o) => !o || (o.is === "clock") !== (f.is === "clock"))) return {};
+  // One kind is enough; the date-only look and a pattern need every curve to agree (`yTimeSpec` and the server say the same).
+  return { yIsDate: own.every((o) => o?.is === f.is) ? f.is : true, yTimePattern: own.every((o) => o?.pattern === f.pattern) ? f.pattern : undefined };
 }
