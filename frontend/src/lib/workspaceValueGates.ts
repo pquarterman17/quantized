@@ -15,6 +15,17 @@ const EXT_OWNER: readonly (readonly [string, RegExp])[] = [["bars3d", /^bar/], [
 /** Overlay options added by item 24 (centroid, hull, the mean ellipse): `PlotView.overlays` / `overrides.overlays`. */
 export const groupShapesOn = (o: Obj): boolean => !!o.centroid || !!o.hull || (isObj(o.ellipse) && o.ellipse.kind === "mean");
 
+/** A view whose axis is a Category axis (`AxisFormat.category`, P6) AND holds something placed by the axis' values: typed limits or a
+ *  step, typed ticks, notes, shapes or reference lines. They are saved as level POSITIONS (0, 1, 2 ...), which v0.46.0 and earlier
+ *  would draw against the raw values (a numeric column picked as Category, or a text column whose level order is not its codes'):
+ *  a wrong picture. So such a file is v11 (`NEW_SINCE_V046RC3`). A Category axis with none of them reads as plain numbers there. */
+export const CATEGORY_ORDINALS = "AxisFormat.category=ordinals";
+export const categoryOrdinalsOn = (v: Obj): boolean => {
+  const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
+  const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);
+  return on(v.xFmt, v.xLim, v.xStep) || on(v.yFmt, v.yLim, v.yStep) || (placed && [v.xFmt, v.yFmt].some((f) => isObj(f) && f.category === true));
+};
+
 /** A saved result that records the row range its tool read (OG20, `lib/inputRowRange.ts`):
  *  `analysisResults[].parameters.rowRange`. MEASURED by reading v0.45.0's `analysisResult.ts`: its `parameters`
  *  sanitizer keeps any nested JSON, so the key is not dropped, but v0.45.0 would show the result with no sign of

@@ -15,7 +15,13 @@ from __future__ import annotations
 import math
 from datetime import date
 
-__all__ = ["DATE_PATTERNS", "TIME_PATTERNS", "format_time_cell", "is_known_pattern"]
+__all__ = [
+    "DATE_PATTERNS",
+    "TIME_PATTERNS",
+    "format_time_cell",
+    "is_known_pattern",
+    "widest_time_label",
+]
 
 DATE_PATTERNS = (
     "YYYY-MM-DD",
@@ -99,6 +105,12 @@ def _clock(v: float, pattern: str) -> str:
         return f"{12 if hh % 12 == 0 else hh % 12}:{_p2(mi)} {'AM' if hh < 12 else 'PM'}"
     out = f"{_p2(hh)}:{_p2(mi)}:{_p2(ss)}"
     return f"{out}.{sod % 1000:03d}" if pattern == "HH:MM:SS.sss" else out
+
+
+def widest_time_label(kind: str, pattern: str) -> int:
+    """The most characters a label of ``pattern`` takes (the clock axis spaces its ticks by it)."""
+    probes = (0.0, 9 * 3600 + 5 * 60 + 5.5, 12 * 3600 + 59 * 60 + 59.5, 23 * 3600 + 59 * 60 + 59.5)
+    return max(len(format_time_cell(v, kind, pattern)) for v in probes)
 
 
 def format_time_cell(v: float, kind: str, pattern: str) -> str:

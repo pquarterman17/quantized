@@ -3,17 +3,18 @@
 
 import type { AxisFormat } from "./types";
 
-export interface RecipDraft { recipOffset: string }
+/** The offset field, and (P29) the NAME of the column the tick labels come from (blank = none). */
+export interface RecipDraft { recipOffset: string; labelFrom: string }
 
 /** The draft's offset field for a format. */
-export const recipDraft = (fmt: AxisFormat): RecipDraft => ({ recipOffset: fmt.recipOffset === undefined ? "" : String(fmt.recipOffset) });
+export const recipDraft = (fmt: AxisFormat): RecipDraft => ({ recipOffset: fmt.recipOffset === undefined ? "" : String(fmt.recipOffset), labelFrom: fmt.labelFrom ?? "" });
 
 const offsetOf = (s: string): number | null => (s.trim() !== "" && Number.isFinite(Number(s)) ? Number(s) : null);
 
 /** The format key of a draft whose Type is the Offset reciprocal. */
-export const recipFmt = (d: RecipDraft & { scale: string }): Pick<AxisFormat, "recipOffset"> => {
+export const recipFmt = (d: RecipDraft & { scale: string }): Pick<AxisFormat, "recipOffset" | "labelFrom"> => {
   const c = d.scale === "offsetRecip" ? offsetOf(d.recipOffset) : null;
-  return c === null ? {} : { recipOffset: c };
+  return { ...(c === null ? {} : { recipOffset: c }), ...(d.labelFrom ? { labelFrom: d.labelFrom } : {}) };
 };
 
 /** Why the draft cannot be drawn: the offset must be a number, and no limit or tick may sit at or below -c. */

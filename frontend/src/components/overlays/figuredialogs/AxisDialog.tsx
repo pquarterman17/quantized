@@ -14,7 +14,7 @@
 // applies and closes, Cancel closes and keeps what was applied; the whole popup
 // session is ONE undo step (plan item 44, figuredialogs/useApplySession.ts).
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { AxisId } from "../../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -33,6 +33,8 @@ import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogAct
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import { NUM_LOOKS } from "../../../lib/axisNumberLook";
+import { axisColumns, catRefusal } from "../../../lib/catRefusal";
+import { defaultDenseChannels } from "../../../lib/plotdata";
 import { statAxisWhy } from "../../../lib/statAxisFields";
 import { PAGE_AXES } from "../../../lib/pageAxisWhy";
 
@@ -56,6 +58,7 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "probitZ", label: "Probit (z + 5)" },
   { value: "logit", label: "Logit" },
   { value: "offsetRecip", label: "Offset reciprocal" },
+  { value: "category", label: "Category (the column's levels)" },
 ];
 /** The scales a statistics plot draws (the others are not offered there). */
 const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
@@ -131,7 +134,15 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const [applyTo, setApplyTo] = useState<ApplyTo>("panel");
   const draft = drafts[current] ?? fresh(current);
   const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? fresh(current)) }));
-  const errors = ctx ? panelAxisErrors(drafts as PanelAxisDrafts, ctx) : axisDraftsErrors(drafts);
+  const pickX = useApp((s) => s.xKey), pickY = useApp((s) => s.yKeys), pickY2 = useApp((s) => s.y2Keys); // the plotted columns (a Category axis needs levels in them)
+  const catData = useActiveDataset()?.data;
+  const xCat = drafts.x?.scale === "category", yCat = drafts.y?.scale === "category";
+  const catErrors = useMemo(() => {
+    if (!catData) return [];
+    const view = { xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, all = defaultDenseChannels(catData, pickX);
+    return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
+  }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
+  const errors = [...(ctx ? panelAxisErrors(drafts as PanelAxisDrafts, ctx) : axisDraftsErrors(drafts)), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {
     if (!ctx || (current !== "x" && current !== "y")) return null;
@@ -235,7 +246,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} showWhy={scope ? (panelAxisWhy("titleShow", current, ctx)) : lookWhy} />
       <Row label="Type" mark={mark("scale")}>
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
-          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && !(current === "y2" && o.value === "category") && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}

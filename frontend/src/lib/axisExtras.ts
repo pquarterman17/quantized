@@ -29,6 +29,7 @@ import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPl
 import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { labelFmt } from "./labelColumn";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -108,7 +109,8 @@ export function applyAxisExtras(
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
   axes.forEach((axis, idx) => {
-    const fmt = fmts[idx];
+    const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
+    const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column
     const tp = ctx && idx < 2 ? (idx ? [ctx.payload.yIsDate, ctx.payload.yTimePattern] : [ctx.payload.xIsDate, ctx.payload.xTimePattern]) : [];
     if (idx === 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[1] ?? "linear", ctx?.steps[1], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y
     if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern

@@ -43,7 +43,7 @@ export function overlayInputs(
     return { refusal: "not drawn: the plot is thinned for display (use the Scatter default trace to plot every point)" };
   }
   if (payload.yShift) return { refusal: "not drawn on a waterfall (its offsets are display-only)" };
-  if (payload.xCategories || payload.blockRows) return { refusal: "not drawn on a categorical or block-offset X axis" };
+  if (payload.xCategories || payload.yCategories || payload.blockRows) return { refusal: "not drawn on a category axis or a block-offset X axis" };
   const cols: number[] = [];
   const series: { label: string; y: Num[] }[] = [];
   payload.series.forEach((s, i) => {
