@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeGuard
 
 from quantized.calc.figure_fonts import resolve_font
 from quantized.calc.figure_warnings import note_figure_warning
@@ -28,7 +28,7 @@ _CLEAR = re.compile(r"#[0-9a-fA-F]{6}00")  # the popup's "no background": a colo
 _MAX_FAMILY = 120
 
 
-def _finite(v: Any) -> bool:
+def _finite(v: Any) -> TypeGuard[float]:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 

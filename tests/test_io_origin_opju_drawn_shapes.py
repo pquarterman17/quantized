@@ -483,3 +483,32 @@ def test_realdata_every_drawn_object_lies_inside_origins_box() -> None:
     # the layers of SOP_meas whose decoded frame disagrees with Origin's are the known exception
     assert all("SOP_meas" in w for w in wrong), wrong
     assert judged[("line", "equal")] >= 250 and judged[("arrow", "equal")] >= 50, judged
+
+
+@pytest.mark.realdata
+def test_realdata_the_dimension_lines_of_a_bar_chart_have_cross_bars() -> None:
+    """F-760: gubing's dimension lines: bars at both ends of one, at the right end of the other."""
+    from origin_corpus import has_project
+    from quantized.io.origin_project import read_origin_project_all
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+
+    path = (
+        origin_corpus_dir()
+        / "public"
+        / "shawxgf_APFD-in-RAS-affect-tilapia-s-growth"
+        / "生化指标非线性.opju"
+    )
+    if not has_project(path):
+        pytest.skip("tilapia project not in the local corpus")
+    raw = path.read_bytes()
+    primary, books = read_origin_project_all(path, raw=raw)
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    page = next(f for f in figs if f["name"] == "gubing")
+    looks = sorted(json.dumps(s.get("look"), sort_keys=True) for s in page["drawn_shapes"])
+    assert looks == sorted(
+        [
+            json.dumps({"hd": "se", "hk": "bar"}, sort_keys=True),
+            json.dumps({"hd": "e", "hk": "bar"}, sort_keys=True),
+        ]
+    )
+    assert all(s["kind"] == "line" for s in page["drawn_shapes"])

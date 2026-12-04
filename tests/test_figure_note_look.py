@@ -117,7 +117,7 @@ def test_malformed_look_keys_are_refused(bad: dict[str, Any]) -> None:
 
 
 def test_a_nested_look_of_the_annotation_editor_draws_as_the_flat_keys_do() -> None:
-    """The Figure Builder's editor writes ``look`` (``Annotation.look``'s shape); it is the flat keys' twin."""
+    """The editor writes ``look`` (``Annotation.look``'s shape): the flat keys' twin."""
     nested = {
         "x": 5,
         "y": 5,
