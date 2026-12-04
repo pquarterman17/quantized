@@ -97,6 +97,20 @@ def test_a_non_solid_fill_mode_claims_no_colour() -> None:
     assert bar_fields(_bar(d194=0x0197C8FD))["color"] == "#FDC897"
 
 
+def test_a_gradient_or_a_colour_per_point_is_named_in_the_figure_notes() -> None:
+    from quantized.io.origin_project.fidelity import assess_origin_figures
+
+    def codes(curve: dict) -> list[str]:  # type: ignore[type-arg]
+        fig = {"name": "Graph1", "layer": 1, "curves": [{"y": "B", "style": "line", **curve}]}
+        figures, _manifest = assess_origin_figures([fig], container="opju")
+        return [o for f in figures for o in f["fidelity"]["omissions"]]
+
+    assert "bar_fill_not_decoded" in codes({"barFill": "gradient"})
+    assert "bar_fill_not_decoded" in codes({"barByPoint": True})
+    assert "bar_fill_not_decoded" not in codes({"color": "#C0C0C0", "barFill": "none"})
+    assert "bar_fill_not_decoded" not in codes({})
+
+
 def test_no_other_plot_kind_is_read_and_a_short_record_is_refused() -> None:
     assert bar_fields(_bar(plot=0xC8, d194=0x01AC6B00)) == {}
     assert bar_fields(bytes(100)) == {}

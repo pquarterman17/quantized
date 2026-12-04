@@ -52,6 +52,17 @@ export interface OriginCurve {
   markerAlpha?: number;
   markerEdge?: string;
   markerFillColor?: string;
+  /** The look of a column / bar plot (curve_style_bar.py, F-650 on): `color` is its FILL; `barFill` is "none" for no fill or "gradient" for a fill
+   *  that is not one colour (no colour then); `barEdge` its border colour (or "none") and `barEdgeWidth` points; `barPattern` the number of a
+   *  proven pattern (3 forward, 6 backward, 9 cross) with `barPatternColor` (absent = the border's) and `barPatternWidth` points;
+   *  `barByPoint` a colour per point. */
+  barFill?: "none" | "gradient";
+  barEdge?: string;
+  barEdgeWidth?: number;
+  barPattern?: number;
+  barPatternColor?: string;
+  barPatternWidth?: number;
+  barByPoint?: true;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with

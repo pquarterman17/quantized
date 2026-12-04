@@ -24,6 +24,16 @@
       "kind": "project_omissions_changed",
       "contains": "some_curve_colors",
       "reason": "Project-level echo of the page notes above: the 'some_curve_colors' note is dropped where every column and bar fill is decoded (F-650)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "A page with a column or bar whose fill is a gradient (2 plots, `Fig2.a&b` Graph1 and Graph2, record byte 217) or a colour per point says so: it keeps the palette look it had and the note names why (F-656, F-657). A new note, never a changed value."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "Project-level echo of the page note above."
     }
   ]
 }
