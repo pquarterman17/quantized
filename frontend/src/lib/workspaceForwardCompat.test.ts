@@ -695,7 +695,7 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, // wave 50, 52
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", // wave 50, 52
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -774,6 +774,13 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
       "ExportSeriesStyle.bar_side",
+      "ExportSeriesStyle.bar_value",
+      "ExportSeriesStyle.bar_value_color",
+      "ExportSeriesStyle.bar_value_digits",
+      "ExportSeriesStyle.bar_value_fmt",
+      "ExportSeriesStyle.bar_value_share",
+      "ExportSeriesStyle.bar_value_size",
+      "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
@@ -792,7 +799,9 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "InsetView.stat",
       "MapViewState.look",
       "PlotView.axesParked",
+      "PlotView.legendLook",
       "PlotView.pie",
+      "PlotView.polar",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -816,6 +825,22 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
     expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
     expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+  });
+
+  it("the date, time, month and weekday format kinds are NESTED safe-drops: written, read back, and no new rung", () => {
+    const ws = load();
+    const format = { kind: "date", digits: 0, pattern: "DD.MM.YYYY" };
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { format }, 1: { format: { kind: "weekday", digits: 0, pattern: "Mar" } } } } as never;
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: Record<string, { format?: unknown }> }[] };
+    expect(saved.datasets[0].columnProps?.["0"]?.format).toEqual(format);
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated; the kinds add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps?.[0]?.format).toEqual(format);
+    // an unknown kind or pattern in a file shows the number: it is dropped when read, its neighbours stay
+    saved.datasets[0].columnProps = { 0: { format: { kind: "fortnight", digits: 0, pattern: "x" }, comment: "kept" } as never, 1: { format: { kind: "date", digits: 0, pattern: "free" } } };
+    const reread = parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps;
+    expect(reread).toEqual({ 0: { comment: "kept" } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -964,7 +989,7 @@ function populate(ws: LoadedWorkspace): void {
     intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, show_label: true,
   };
   const box: Required<NonNullable<FigureOverrides["margins"]>> = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
-  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true };
+  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true, look: { b: true } };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,

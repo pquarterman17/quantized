@@ -28,6 +28,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
+from quantized.calc.figure_bar_kinds import apply_axis_fills, artist_color
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_marks import DropLine, apply_drop_lines, collect_drop
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_styles import FigureStyle
@@ -108,7 +110,9 @@ def draw_extra_axes(
             _colour(axk, str(spec["color"]))
         drops: list[DropLine] = []
         for (_, y), sty, art in zip(series, styles or [None] * len(series), artists, strict=False):
-            collect_drop(drops, xv, np.asarray(y, dtype=float), sty, art.get_color())
+            collect_drop(drops, xv, np.asarray(y, dtype=float), sty, artist_color(art))
+        apply_axis_fills(axk)
+        apply_bar_values(axk)
         apply_drop_lines(axk, drops)
         out.append((axk, artists))
     return out

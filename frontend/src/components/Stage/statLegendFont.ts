@@ -6,26 +6,31 @@
 
 import type { SeriesLook } from "../../lib/statSeriesLooks";
 import { paintStatBar } from "./statBarPaint";
+import { familyStack } from "../../lib/legendLookCss";
+import type { LegendLook } from "../../lib/legendLookRead";
 import type { AxisLabelStyle } from "../../lib/types";
 
 let current: AxisLabelStyle | undefined;
+let currentLook: LegendLook | undefined; // the legend box look of the same paint: text family and colour, the key's frame and background
 let fallbackPx = 11; // the legend size of a paint whose font sets none (`textSizes(w).legend`, item 52)
 
 /** Run one synchronous paint with `font` as the legend font (undefined: the painters' own 11 px). */
-export function paintWithLegendFont<T>(font: AxisLabelStyle | undefined, paint: () => T, defaultPx = 11): T {
+export function paintWithLegendFont<T>(font: AxisLabelStyle | undefined, paint: () => T, defaultPx = 11, look?: LegendLook): T {
   current = font;
+  currentLook = look;
   fallbackPx = defaultPx;
   try {
     return paint();
   } finally {
     current = undefined;
+    currentLook = undefined;
     fallbackPx = 11;
   }
 }
 
 /** The `ctx.font` of a legend row: the user's size / bold / italic, else the painters' 11 px sans-serif. */
 export function legendCtxFont(): string {
-  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px sans-serif`;
+  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px ${currentLook?.family ? familyStack(currentLook.family) : "sans-serif"}`;
 }
 
 const KEY_ROW = 11;
@@ -63,8 +68,10 @@ export function drawLegendKey(
   ctx.textBaseline = "middle";
   const pitch = legendRowPitch();
   const widest = Math.max(0, ...rows.map((r) => (ctx.measureText?.(r.label)?.width ?? 0)));
+  const text = currentLook?.color ?? ink;
   // The painters' own 120 px inset stays the least; a wide key reaches further left, never past the plot's left edge.
   const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
+  paintKeyBox(ctx, left - 6, rect.y + 10 - pitch / 2 - 2, SWATCH + 6 + widest + 12, rows.length * pitch + 4);
   rows.forEach((r, k) => {
     const y = rect.y + 10 + k * pitch;
     if (r.look) paintStatBar(ctx, r.color, r.look, left, y - SWATCH / 2, SWATCH, SWATCH); // wave 50: the series' fill, pattern and border
@@ -72,9 +79,25 @@ export function drawLegendKey(
       ctx.fillStyle = r.color;
       ctx.fillRect(left, y - SWATCH / 2, SWATCH, SWATCH);
     }
-    ctx.fillStyle = ink;
+    ctx.fillStyle = text;
     ctx.fillText(r.label, left + SWATCH + 6, y);
   });
+}
+
+/** The key's background and frame (`PlotView.legendLook`): none unless the look sets them, so a key nobody touched is the key it was. */
+function paintKeyBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  const l = currentLook;
+  if (l?.bg) {
+    ctx.fillStyle = l.bg;
+    ctx.globalAlpha = l.bgOpacity ?? 1;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+  }
+  if (l && (l.frameWidth !== undefined || l.frameColor) && l.frameWidth !== 0) {
+    ctx.strokeStyle = l.frameColor ?? "#808080";
+    ctx.lineWidth = l.frameWidth ?? 1;
+    ctx.strokeRect(x, y, w, h);
+  }
 }
 
 /** The height of the one-row legend `drawLegendRow` stands in above the frame. */
@@ -97,7 +120,7 @@ export function drawLegendRow(
   for (const r of rows) {
     ctx.fillStyle = r.color;
     ctx.fillRect(x, y - SWATCH / 2, SWATCH, SWATCH);
-    ctx.fillStyle = ink;
+    ctx.fillStyle = currentLook?.color ?? ink;
     ctx.fillText(r.label, x + SWATCH + 6, y);
     x += SWATCH + 6 + (ctx.measureText?.(r.label)?.width ?? 0) + 16;
   }

@@ -10,7 +10,8 @@
 
 import type { TernaryFigureSpec } from "../../../lib/api/figures";
 import type { DataStruct } from "../../../lib/types";
-import { isMapKind, TERNARY_MPL_CMAP, type TernaryField } from "../../../lib/ternaryProject";
+import { ternaryMplCmap } from "./ternaryPaletteLook";
+import { isMapKind, type TernaryField } from "../../../lib/ternaryProject";
 import { cellValue, columnAxisLabel, columnLabel } from "./auxColumns";
 
 export interface TernaryPicks {
@@ -75,7 +76,7 @@ export function buildTernaryRequest(data: DataStruct, picks: TernaryPicks, opts:
       ...(field && picks.colorBy !== null
         ? {
             kind: field.kind as "contour" | "heatmap",
-            cmap: TERNARY_MPL_CMAP[field.cmap],
+            cmap: ternaryMplCmap(field),
             levels: field.levels,
             contour_lines: field.lines,
             contour_labels: field.labels,

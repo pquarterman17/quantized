@@ -284,12 +284,30 @@
           0,
           100
         ],
-        "kind": "contourf",
-        "levels": 6,
-        "level_scale": "linear",
+        "kind": "heatmap",
         "fmt": "svg",
         "style": "default",
         "cmap": "viridis",
+        "look": {
+          "contour": {
+            "kind": "heatLines",
+            "levels": [
+              32,
+              44,
+              56,
+              68
+            ],
+            "tiers": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "palette": false,
+            "width": 1,
+            "alpha": 0.8
+          }
+        },
         "title": "",
         "x_label": "2Theta (deg)",
         "y_label": "Omega (deg)",

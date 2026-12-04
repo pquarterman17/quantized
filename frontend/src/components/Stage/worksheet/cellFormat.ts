@@ -10,6 +10,7 @@ import { fmtCfg } from "../../../lib/format";
 export { useFormatEpoch } from "../../../lib/useFormatEpoch";
 import { clockCell } from "../../../lib/importTimeFormats";
 import type { ColumnProps } from "../../../lib/columnProps";
+import { AUTO, type ColumnTime, formatTimeCell, isTimeKind } from "../../../lib/columnTime";
 
 /** fmtCell's exponential threshold, and the largest magnitude shown in full. */
 const BIG = 1e4;
@@ -125,8 +126,8 @@ export function fmtClockCell(v: number | undefined): string {
  *  each column is scanned the first time it is drawn. Rebuild it when the
  *  data changes (the store replaces `time`/`values` on every edit). A column
  *  with a user display format (`Dataset.columnProps`, Origin's Column
- *  Properties › Display) uses that instead — no scan. `xIsDate`: the x column holds
- *  timestamps (`metadata.time_is_datetime`) and shows dates.
+ *  Properties › Display) uses that instead — no scan. `kinds`: which columns hold dates, times, months or
+ *  weekdays (lib/columnKind.ts `columnTimeKind`); those draw in their pattern.
  *
  *  Numbers prefs (display only; the stored values and every export are
  *  untouched): the lazy `fmtCfg.h.cell` hook (lib/locale.ts) may swap
@@ -137,18 +138,22 @@ export function gridFormatters(
   time: number[],
   values: number[][],
   props?: Record<number, ColumnProps>,
-  xIsDate: boolean | "clock" = false,
+  kinds: ((col: number) => ColumnTime | null) | boolean | "clock" = false,
 ): (col: number) => CellFormatter {
   const cache = new Map<number, CellFormatter>();
+  // A boolean / "clock" is the old X-only form: the importers' flag on the X column.
+  const kindOf = typeof kinds === "function" ? kinds : (col: number): ColumnTime | null => (col >= 0 || !kinds ? null : { kind: kinds === "clock" ? "time" : "date", pattern: AUTO });
   return (col) => {
     let f = cache.get(col);
     const user = props?.[col]?.format;
+    const ct = user && !isTimeKind(user.kind) ? null : kindOf(col); // a number format the user set on a flagged column still wins, as it always did
+    if (!f && ct) f = ct.pattern === AUTO ? (ct.kind === "time" ? fmtClockCell : isDateOnly(col < 0 ? time : values.map((r) => r[col])) ? fmtDayCell : fmtDateCell) : (v) => formatTimeCell(v, ct);
     if (!f && user) f = (v) => formatCellNumber(v, user, formatNumber);
     if (!f) {
       const own = () => (col < 0 ? columnFormatter(time.length, (r) => time[r]) : columnFormatter(values.length, (r) => values[r]?.[col]));
-      f = col < 0 && xIsDate === "clock" ? fmtClockCell : col < 0 && xIsDate ? (isDateOnly(time) ? fmtDayCell : fmtDateCell) : fmtCfg.h.cell?.(own) || own();
-      cache.set(col, f);
+      f = fmtCfg.h.cell?.(own) || own();
     }
+    cache.set(col, f);
     return f;
   };
 }

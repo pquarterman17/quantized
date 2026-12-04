@@ -67,6 +67,7 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
       yKeys={view.yKeys}
       seriesStyles={view.seriesStyles}
       showGrid={view.showGrid}
+      options={view.polar}
       rowRange={view.rowRange}
       theme={theme}
       accent={accent}
@@ -108,7 +109,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     <>
       {/* The focused stage's plot shell (no facets, no selection link), so
           the P2.6 error-bar footnote rides the background window too. */}
-      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={view.showLegend} title={view.plotTitle} />
+      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={view.showLegend} title={view.plotTitle} legendFont={view.legendFont} legendLook={view.legendLook} />
       {st.error && (
         <div
           className="qzk-ds-meta"

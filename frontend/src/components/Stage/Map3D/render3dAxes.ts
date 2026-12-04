@@ -4,7 +4,7 @@
 // colour bar. Theme colours come in as `Ink` (read from the design tokens by
 // the caller). Canvas2D; pure apart from drawing.
 
-import { colormapCss } from "../../../lib/colormap";
+import { rampColour } from "../../../lib/mapLook";
 import { niceTicks } from "../../../lib/niceTicks";
 import { axisEdges, backFaces, BOX, boxScale, camera, project, type Camera, type Side, type View3d } from "../../../lib/project3d";
 import { fmt } from "../mapColorbar";
@@ -225,7 +225,7 @@ export function drawColorbar3d(ctx: CanvasRenderingContext2D, f: Frame, scene: S
   const r = f.bar;
   if (!r) return;
   const grad = ctx.createLinearGradient(0, r.y + r.h, 0, r.y);
-  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, colormapCss(scene.cmap, s / 8));
+  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${rampColour(scene.cmap, s / 8).join(", ")})`);
   ctx.fillStyle = grad;
   ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.strokeStyle = ink.border;

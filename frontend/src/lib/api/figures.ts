@@ -79,6 +79,8 @@ export interface TitleWire {
   /** The plot title's alignment over the axes and its dragged offset (`[dx, dy]` screen px read as points). */
   align?: "left" | "right"; offset?: [number, number];
 }
+/** One text font on the wire: size (points) / bold / italic, and for the legend its look keys (`lib/legendLookWire.ts`). */
+export type TextFontWire = { size?: number; bold?: boolean; italic?: boolean } & Record<string, unknown>;
 
 export interface FigureSpec {
   dataset: DataStruct;
@@ -227,7 +229,7 @@ export interface FigureSpec {
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;
   /** The legend's and the plot title's font (`PlotView.legendFont` / `titleFont`); size in points (canvas px x 0.75). */
-  text_fonts?: Partial<Record<"legend" | "title", TitleWire>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   filename?: string;
 }
 

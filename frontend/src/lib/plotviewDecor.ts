@@ -260,7 +260,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Record<string, unknown>;
     const { id, axis, value: position } = raw;
-    if (typeof id !== "string" || !id || (axis !== "x" && axis !== "y") ||
+    if (typeof id !== "string" || !id || (axis !== "x" && axis !== "y" && axis !== "y2") ||
         typeof position !== "number" || !Number.isFinite(position)) continue;
     const line: RefLine = { id, axis, value: position };
     const bounded = (key: "label" | "groupId" | "groupLabel", length: number) => {

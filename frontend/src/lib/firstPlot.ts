@@ -24,6 +24,7 @@
 // Log Y: when every finite Y1 value is positive and they span more than
 // three decades (XRR, R(T) through a transition). The import toast says so
 // and offers "Linear Y" (store/firstPlotNotice.ts).
+import { xFlagTime } from "./columnKind";
 import { defaultDenseChannels } from "./plotdata";
 import type { DataStruct } from "./types";
 
@@ -94,7 +95,7 @@ export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly nu
     const xLabel = xKey == null ? String(md["x_column_long"] || md["x_column_name"] || "") : ds.labels[xKey];
     const xUnit = (xKey == null ? String(md["x_column_unit"] ?? "") : (ds.units[xKey] ?? "")).trim();
     const timeX =
-      (xKey == null && md["time_is_datetime"] === true) || TIME_UNIT.test(xUnit) || /^(time|date|elapsed)/i.test(xLabel);
+      (xKey == null && xFlagTime(md)?.kind === "date") || TIME_UNIT.test(xUnit) || /^(time|date|elapsed)/i.test(xLabel);
     const unit = (c: number) => (ds.units[c] ?? "").trim();
     const monitor = (c: number) =>
       (isTemp(ds.labels[c], unit(c)) && !isTemp(xLabel, xUnit)) ||

@@ -1,0 +1,29 @@
+{
+  "_doc": "Shared by tests/test_calc_figure_bar_values.py and frontend/src/lib/barValues.test.ts: the text of a value on a bar and the one rule that moves a label or leaves it out (points; a label is 0.6 * size wide per character and size high; 3 pt gap, 2 pt padding).",
+  "text": [
+    {"v": 1234.5678, "fmt": "auto", "digits": null, "percent": false, "text": "1234.57"},
+    {"v": 5, "fmt": "auto", "digits": null, "percent": false, "text": "5"},
+    {"v": 0.000012345678, "fmt": "auto", "digits": null, "percent": false, "text": "0.0000123457"},
+    {"v": 12.25, "fmt": "fixed", "digits": 1, "percent": false, "text": "12.3"},
+    {"v": 2.5, "fmt": "fixed", "digits": 0, "percent": false, "text": "3"},
+    {"v": -0.001, "fmt": "fixed", "digits": 1, "percent": false, "text": "0.0"},
+    {"v": 7, "fmt": "fixed", "digits": null, "percent": false, "text": "7.00"},
+    {"v": 12345.678, "fmt": "sci", "digits": 2, "percent": false, "text": "1.23e+4"},
+    {"v": 0.00123, "fmt": "sci", "digits": 1, "percent": false, "text": "1.2e-3"},
+    {"v": 33.3333, "fmt": "auto", "digits": null, "percent": true, "text": "33.3 %"},
+    {"v": 50, "fmt": "fixed", "digits": 0, "percent": true, "text": "50 %"},
+    {"v": 100, "fmt": "auto", "digits": null, "percent": true, "text": "100 %"}
+  ],
+  "place": [
+    {"position": "inside", "length": 30, "width": 20, "room": 50, "along": 10, "across": 15, "expect": "inside"},
+    {"position": "inside", "length": 12, "width": 20, "room": 50, "along": 10, "across": 15, "expect": "outside"},
+    {"position": "inside", "length": 30, "width": 10, "room": 50, "along": 10, "across": 15, "expect": "outside"},
+    {"position": "inside", "length": 12, "width": 20, "room": 5, "along": 10, "across": 15, "expect": null},
+    {"position": "outside", "length": 12, "width": 20, "room": 13, "along": 10, "across": 15, "expect": "outside"},
+    {"position": "outside", "length": 12, "width": 20, "room": 12.9, "along": 10, "across": 15, "expect": null},
+    {"position": "centre", "length": 14, "width": 20, "room": 0, "along": 10, "across": 15, "expect": "centre"},
+    {"position": "centre", "length": 13.9, "width": 20, "room": 50, "along": 10, "across": 15, "expect": "outside"},
+    {"position": "foot", "length": 14, "width": 15, "room": 0, "along": 10, "across": 15, "expect": "foot"},
+    {"position": "foot", "length": 13.9, "width": 20, "room": 50, "along": 10, "across": 15, "expect": "outside"}
+  ]
+}

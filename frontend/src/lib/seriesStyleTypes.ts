@@ -130,6 +130,20 @@ export interface SeriesStyle {
    *  Absent = bars overlap at one X, as before. Wire `bar_side`, `bar_gap`. */
   barSide?: boolean;
   barGap?: number;
+  /** The value written on each bar of a bar curve (wave 52, Origin's data labels of a column), off when absent: beyond the end of the bar
+   *  (`"outside"`), inside the end, in the centre or at the foot. A stacked bar shows its OWN value (the total is `stackTotal`), a floating bar
+   *  its length, a 100 % stack the true value or, with `barValueShare`, the percent. A label that does not fit inside moves outside, one that
+   *  has no room there is left out (`lib/barValues.placeLabel`). Canvas `lib/uplotBarValues.ts`, export `calc/figure_bar_values.py`
+   *  (wire `bar_value` ... `bar_value_share`). */
+  barValue?: "outside" | "inside" | "centre" | "foot";
+  /** The number format of the label (absent = auto: 6 significant figures), its decimals 0 to 8, size in points (4 to 72, default 9),
+   *  colour (token or hex, absent = the ink), whether it is turned to run along a vertical bar, and `"percent"` for the share of a 100 % stack. */
+  barValueFmt?: "auto" | "fixed" | "sci";
+  barValueDigits?: number;
+  barValueSize?: number;
+  barValueColor?: string;
+  barValueTurn?: boolean;
+  barValueShare?: "percent";
   /** Floating column (Origin's FloatCol): `"high"` on a bar series that directly
    *  follows a `"low"` one on the same Y axis draws each bar from the low
    *  series' value to its own (instead of from zero); the low series draws

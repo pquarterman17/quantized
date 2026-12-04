@@ -38,7 +38,7 @@ function everyFieldChanged(): PlotView {
     yScale: "log", xScale: "reciprocal", showGrid: false, showLegend: false, legendPos: "sw",
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
     axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true, look: { family: "DejaVu Serif", color: "#cc0000", rot: 30, hide: true } }, y: { bold: true, look: { rot: 0 } }, top: { bold: true, look: { family: "DejaVu Sans" } } },
-    legendFont: { size: 13, bold: true }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
+    legendFont: { size: 13, bold: true }, legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
     axesParked: { xLim: [1, 2], yLim: [null, 9], xStep: 0.5, yStep: 2, xAxisLabel: "Time", yAxisLabel: "Voltage" },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true,
     inset: { x: [1, 2], y: [3, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.4], lines: false },
@@ -73,6 +73,7 @@ function everyFieldChanged(): PlotView {
     seriesOrder: [1], hiddenChannels: [2],
     waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelFit: "window",
     pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
+    polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0 },
     pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
   };
 }

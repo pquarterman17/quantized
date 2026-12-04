@@ -28,6 +28,7 @@ __all__ = [
     "headed_artists",
     "head_ends",
     "head_style",
+    "marker_heads",
     "shape_linestyle",
     "validate_shape_look",
 ]
@@ -47,7 +48,7 @@ DASHES_PT: dict[str, tuple[float, ...]] = {
     "shortdashdot": (4, 2, 1, 2),
 }
 _PX_TO_PT = 0.75
-_HEAD_KEYS = ("heads", "head_len", "head_wid", "head_open")
+_HEAD_KEYS = ("heads", "head_len", "head_wid", "head_open", "head_kind")
 
 
 def _num(v: Any) -> bool:
@@ -65,6 +66,9 @@ def validate_shape_look(sh: Mapping[str, Any]) -> None:
             raise ValueError(f"shape {key} must be a number of points in (0, 200]")
     if sh.get("head_open") is not None and not isinstance(sh["head_open"], bool):
         raise ValueError("shape head_open must be true or false")
+    hk = sh.get("head_kind")
+    if hk is not None and hk not in ("bar", "sq", "ci", "di"):
+        raise ValueError("shape head_kind must be 'bar', 'sq', 'ci' or 'di'")
     ds = sh.get("dash_style")
     if ds is not None and not (isinstance(ds, str) and ds in DASHES_PT):
         raise ValueError(f"shape dash_style must be one of {sorted(DASHES_PT)}")
@@ -93,6 +97,21 @@ def default_head_pt(width: float) -> tuple[float, float]:
         round(size * math.cos(math.pi / 7) * _PX_TO_PT, 2),
         round(2 * size * math.sin(math.pi / 7) * _PX_TO_PT, 2),
     )
+
+
+def marker_heads(
+    sh: Mapping[str, Any], width: float
+) -> tuple[str, bool, bool, float, float] | None:
+    """``(kind, start, end, length_pt, width_pt)`` of a head of another shape than the arrow
+    (``head_kind``), or ``None`` for the arrow's own heads."""
+    kind = sh.get("head_kind")
+    start, end = head_ends(sh)
+    if kind is None or not (start or end):
+        return None
+    d_len, d_wid = default_head_pt(width)
+    length = float(sh["head_len"]) if sh.get("head_len") is not None else d_len
+    wid = float(sh["head_wid"]) if sh.get("head_wid") is not None else d_wid
+    return str(kind), start, end, length, wid
 
 
 def head_style(sh: Mapping[str, Any], width: float) -> str | None:

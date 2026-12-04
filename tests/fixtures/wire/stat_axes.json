@@ -3,22 +3,113 @@
   "mode": "box",
   "fields": {
     "xLim": null,
-    "yLim": [0, 12],
+    "yLim": [
+      0,
+      12
+    ],
     "xStep": null,
     "yStep": 4,
-    "xFmt": {"mode": "auto", "digits": 2},
-    "yFmt": {"mode": "fixed", "digits": 1, "minor": 1, "prefix": "$", "size": 12, "grid": {"major": true, "minor": false, "dash": "dash", "color": "#336699"}},
+    "xFmt": {
+      "mode": "auto",
+      "digits": 2
+    },
+    "yFmt": {
+      "mode": "fixed",
+      "digits": 1,
+      "minor": 1,
+      "prefix": "$",
+      "size": 12,
+      "grid": {
+        "major": true,
+        "minor": false,
+        "dash": "dash",
+        "color": "#336699"
+      }
+    },
     "xReversed": false,
     "xAxisLabel": "Group name",
     "yAxisLabel": "Signal (a.u.)",
-    "axisLabelStyles": {"y": {"size": 20, "bold": true}},
-    "showAxisBox": false
+    "axisLabelStyles": {
+      "y": {
+        "size": 20,
+        "bold": true
+      }
+    },
+    "showAxisBox": false,
+    "xScale": "linear",
+    "yScale": "linear"
   },
   "view": {
-    "x": {"lim": null, "reversed": false, "step": null, "minor": 0, "fmt": null, "title": "Group name", "titleStyle": "", "grid": null},
-    "y": {"lim": [0, 12], "reversed": false, "step": 4, "minor": 1, "fmt": {"mode": "fixed", "digits": 1, "prefix": "$", "suffix": ""}, "title": "Signal (a.u.)", "titleStyle": "bold ", "grid": {"major": true, "minor": false, "dash": "dash", "color": "#336699"}},
+    "x": {
+      "lim": null,
+      "reversed": false,
+      "scale": "linear",
+      "step": null,
+      "minor": 0,
+      "fmt": null,
+      "title": "Group name",
+      "titleStyle": "",
+      "grid": null
+    },
+    "y": {
+      "lim": [
+        0,
+        12
+      ],
+      "reversed": false,
+      "scale": "linear",
+      "step": 4,
+      "minor": 1,
+      "fmt": {
+        "mode": "fixed",
+        "digits": 1,
+        "prefix": "$",
+        "suffix": ""
+      },
+      "title": "Signal (a.u.)",
+      "titleStyle": "bold ",
+      "grid": {
+        "major": true,
+        "minor": false,
+        "dash": "dash",
+        "color": "#336699"
+      }
+    },
     "frame": false,
     "tickPx": 16,
     "titlePx": 20
+  },
+  "resolved": {
+    "_comment": "A typed range 0 to 16 with no typed step: the canvas's own major positions (niceTicks) and span travel with the view, so the figure ticks where the screen does (screen 5 apart, not matplotlib's 2).",
+    "yLim": [
+      0,
+      16
+    ],
+    "y": {
+      "domain": [
+        0,
+        16
+      ],
+      "ticks": [
+        0,
+        5,
+        10,
+        15
+      ]
+    }
+  },
+  "scale": {
+    "_comment": "A log10 value axis over a box plot of whiskers 0.4 to 250 with no typed step: the canvas pads the top by 8 %, starts at the lowest value it can draw, and places a major tick at every power of ten inside it (statAxes.scale.test.ts paints exactly this and reads it back).",
+    "y": {
+      "domain": [
+        0.4,
+        269.968
+      ],
+      "ticks": [
+        1,
+        10,
+        100
+      ]
+    }
   }
 }

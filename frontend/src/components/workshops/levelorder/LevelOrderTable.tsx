@@ -6,7 +6,8 @@
 // either way.
 
 import { DataTable } from "../../primitives/DataTable";
-import { groupLevelLabel } from "../../../lib/categorical";
+import type { ColumnProps } from "../../../lib/columnProps";
+import { levelLabelIn } from "../../../lib/columnTimeLabel";
 import type { DataStruct } from "../../../lib/types";
 import { useLevelOrder } from "../../../store/levelOrder";
 import LevelNameCell from "./LevelNameCell";
@@ -32,17 +33,19 @@ export default function LevelOrderTable({
   data,
   channel,
   draft,
+  columnProps,
 }: {
   datasetId: string;
   data: DataStruct;
   channel: number;
   draft: number[];
+  columnProps?: Record<number, ColumnProps>;
 }) {
   const moveUp = useLevelOrder((s) => s.moveUp);
   const moveDown = useLevelOrder((s) => s.moveDown);
   const byLabel = new Map<string, number>();
   for (const code of draft) {
-    const l = groupLevelLabel(data, channel, code);
+    const l = levelLabelIn(data, channel, code, columnProps);
     byLabel.set(l, (byLabel.get(l) ?? 0) + 1);
   }
 
@@ -50,7 +53,7 @@ export default function LevelOrderTable({
     <DataTable
       columns={["Level", "Order"]}
       rows={draft.map((code, i) => {
-        const label = groupLevelLabel(data, channel, code);
+        const label = levelLabelIn(data, channel, code, columnProps);
         return [
           <LevelNameCell
             key={`name-${code}-${label}`}

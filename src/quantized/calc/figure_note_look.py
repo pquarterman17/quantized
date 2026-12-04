@@ -16,25 +16,53 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeGuard
 
 from quantized.calc.figure_fonts import resolve_font
 from quantized.calc.figure_warnings import note_figure_warning
 
-__all__ = ["frame_bbox", "note_look_kwargs", "rotation_degrees", "validate_note_looks"]
+__all__ = ["frame_bbox", "note_look_kwargs", "rotation_degrees", "validate_note_looks", "with_look"]
 
 _PX_TO_PT = 0.75  # one CSS px in points
 _CLEAR = re.compile(r"#[0-9a-fA-F]{6}00")  # the popup's "no background": a colour with no alpha
 _MAX_FAMILY = 120
 
 
-def _finite(v: Any) -> bool:
+def _finite(v: Any) -> TypeGuard[float]:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def with_look(ann: Mapping[str, Any]) -> Mapping[str, Any]:
+    """``ann`` with its nested ``look`` (the shape of the screen's ``Annotation.look``: the Figure
+    Builder's annotation editor writes it) turned into the flat keys a plot's own notes send:
+    ``family``, ``color``, ``bold``, ``italic``, ``rotate`` and ``frame.width`` (``bw``). Read key
+    by key like the screen reads it: a key of the wrong type or out of range is as if absent. Flat
+    keys already on ``ann`` win. ``ann`` itself when it has no usable look."""
+    look = ann.get("look")
+    if not isinstance(look, Mapping):
+        return ann
+    out = dict(ann)
+    fam, col = look.get("family"), look.get("color")
+    if isinstance(fam, str) and 0 < len(fam) <= _MAX_FAMILY:
+        out.setdefault("family", fam)
+    if isinstance(col, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", col):
+        out.setdefault("color", col)
+    for src, dst in (("b", "bold"), ("i", "italic")):
+        if look.get(src) is True:
+            out.setdefault(dst, True)
+    rot = look.get("rot")
+    if _finite(rot) and rot != 0 and abs(rot) <= 3600:
+        out.setdefault("rotate", rot)
+    bw = look.get("bw")
+    frame = out.get("frame")
+    if _finite(bw) and 0 <= bw <= 50 and isinstance(frame, Mapping) and "width" not in frame:
+        out["frame"] = {**frame, "width": bw}
+    return out
 
 
 def validate_note_looks(annotations: Any) -> None:
     """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
-    for ann in annotations or ():
+    for ann in map(with_look, annotations or ()):
         fam = ann.get("family")
         if fam is not None and (not isinstance(fam, str) or len(fam) > _MAX_FAMILY):
             raise ValueError("annotation family must be a font name")

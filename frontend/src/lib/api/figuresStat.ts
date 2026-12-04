@@ -6,7 +6,6 @@ import type { BoxRule } from "../boxRule";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
-import type { TitleWire } from "./figures";
 
 /** One box/violin small-multiple panel (GUI_INTERACTION #12 slice 4b —
  *  StatStage's faceted export). `kind` is per-facet MODE FIDELITY: a violin
@@ -14,6 +13,7 @@ import type { TitleWire } from "./figures";
  *  failed independently of its sibling facets) carries `kind: "box"` so the
  *  export shows the SAME degrade rather than a fresh recompute; omitted
  *  falls back to the request's own top-level `kind`. */
+import type { TextFontWire } from "./figures";
 export interface StatplotFacetSpec {
   label: string;
   kind?: StatplotFigureSpec["kind"];
@@ -58,7 +58,7 @@ export interface StatplotFigureSpec {
   /** The magnifier inset of a flat box / violin / histogram plot (`calc/statplots_inset.py`). */
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
-  text_fonts?: Partial<Record<"legend" | "title", TitleWire>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" | "pareto";
   data: number[][] | number[];
   labels?: string[] | null;
@@ -233,7 +233,7 @@ export interface CategoricalFigureSpec {
   /** The magnifier inset of a flat bar plot (`calc/statplots_inset.py`). */
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
-  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   /** `PlotView.showLegend`: a multi-series bar draws its series legend only while it is on (absent = on). */
   show_legend?: boolean;
   groups: string[]; // category tick labels, in axis order

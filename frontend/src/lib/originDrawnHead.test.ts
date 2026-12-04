@@ -20,4 +20,9 @@ describe("a double-headed Origin arrow", () => {
     expect(s).not.toHaveProperty("look");
     expect(headEnds(s!)).toEqual({ start: false, end: true });
   });
+  it("a dimension line with cross bars keeps its bar head shape, and nothing else changes", () => {
+    const [s] = originDataMarkShapes([], fig([{ kind: "line", x1: 1, y1: 2, x2: 3, y2: 2, look: { hd: "se", hk: "bar" } }]), "k");
+    expect(s).toMatchObject({ kind: "line", look: { hd: "se", hk: "bar" } });
+    expect(headEnds(s!)).toEqual({ start: true, end: true });
+  });
 });

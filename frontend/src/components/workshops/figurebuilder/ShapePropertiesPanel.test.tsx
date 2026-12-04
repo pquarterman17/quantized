@@ -71,10 +71,21 @@ describe("ShapePropertiesPanel", () => {
     expect(onStyle).toHaveBeenCalledWith("s1", { width: 2.5 });
   });
 
-  it("toggles the dash checkbox", () => {
+  it("picks a dash kind, as the shape popup writes it", () => {
     const { onStyle } = renderPanel([ARROW]);
-    fireEvent.click(screen.getByLabelText("dashed"));
-    expect(onStyle).toHaveBeenCalledWith("s1", { dash: true });
+    fireEvent.change(screen.getByLabelText("arrow 1 dash"), { target: { value: "dashdot" } });
+    expect(onStyle).toHaveBeenCalledWith("s1", { dash: true, look: { ds: "dashdot" } });
+    fireEvent.change(screen.getByLabelText("arrow 1 dash"), { target: { value: "dash" } });
+    expect(onStyle).toHaveBeenLastCalledWith("s1", { dash: true }); // the one older dash, no look key
+  });
+
+  it("picks the heads and their shape, kind and look as the popup writes them; a rect has neither", () => {
+    const { onStyle } = renderPanel([ARROW, RECT]);
+    fireEvent.change(screen.getByLabelText("arrow 1 heads"), { target: { value: "both" } });
+    expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "arrow", look: { hd: "se" } });
+    fireEvent.change(screen.getByLabelText("arrow 1 head shape"), { target: { value: "bar" } });
+    expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "line", look: { hd: "e", hk: "bar" } });
+    expect(screen.queryByLabelText("rect 1 heads")).toBeNull();
   });
 
   it("removes a shape via its remove button", () => {

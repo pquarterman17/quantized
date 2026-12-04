@@ -433,6 +433,7 @@ export function runOriginFigureApply(
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,
     ...libs.figurePolarState(fig),
+    ...libs.figurePieState(fig),
     // A heatmap / contour opens the Map tab on its matrix / XYZ columns.
     ...libs.figureMapState(fig, ds),
     hiddenChannels: ds
