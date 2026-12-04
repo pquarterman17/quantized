@@ -233,6 +233,36 @@ describe("Plot details: the Symbol tab", () => {
     expect(styles()[0]?.markerTextColor).toBeUndefined();
   });
 
+  it("sets an inside and a jitter: stored, sent to the export, one undo step; an open shape has no inside and says why", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
+    fireEvent.click(screen.getByText("Show symbols"));
+    select("Symbol shape", "square");
+    select("Symbol inside", "halfleft");
+    fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Symbol jitter Y"), { target: { value: "40" } }); // refused: over 25 %
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerShape: "square", markerInterior: "halfleft", jitterX: 0.05 });
+    expect(styles()[0]?.jitterY).toBeUndefined();
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_interior: "halfleft", jitter_x: 0.05 });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerShape: "plus", markerInterior: "dot" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
+    expect(screen.getByLabelText("Symbol inside")).toHaveAttribute("title", "Only a closed shape has an inside");
+    select("Symbol shape", "hexagon");
+    expect(screen.getByLabelText("Symbol inside")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "" } });
+    select("Symbol inside", "");
+    apply();
+    expect(styles()[0]?.markerInterior).toBeUndefined();
+  });
+
   it("shows the cycled glyph marked auto, and picking it stores it", async () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);

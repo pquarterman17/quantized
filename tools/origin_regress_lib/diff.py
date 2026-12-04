@@ -34,6 +34,7 @@ _ATTR_KINDS = {
     "hidden": "hidden_changed",
     "lineStyle": "line_style_changed",
     "markerFill": "marker_look_changed",
+    "markerInterior": "marker_look_changed",
     "markerAlpha": "marker_look_changed",
     "markerEdge": "marker_look_changed",
     "connect": "curve_shape_changed",
