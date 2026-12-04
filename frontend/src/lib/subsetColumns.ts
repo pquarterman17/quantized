@@ -9,8 +9,7 @@
 // spreadsheet import carries (`all_column_names`, `label_rows`) and the cell notes are renumbered here, so the
 // checklist works on an ordinary file; only the parser declarations of a channel list stay refused.
 
-const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
-import { CELL_NOTES_KEY } from "./rowSidecars";
+import { CHANNEL_KEYED_SIDECARS } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 /** Metadata that is indexed by channel and that a column drop does NOT renumber (so a drop is refused): a
@@ -79,7 +78,7 @@ function renumberMetadata(data: DataStruct, keep: readonly number[], drop: Reado
     if (!ok) return null;
     meta["label_rows"] = rows.map((r) => ({ ...(r as object), cells: (r as { cells: unknown[] }).cells.filter((_c, i) => keep.includes(i)) }));
   }
-  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY, "__quantized_imaginary"]) {
+  for (const key of CHANNEL_KEYED_SIDECARS) {
     const sidecar = meta[key];
     if (!sidecar || typeof sidecar !== "object") continue;
     const moved = renumber(sidecar as Record<number, unknown>, (c) => (c < 0 ? c : at(c)));

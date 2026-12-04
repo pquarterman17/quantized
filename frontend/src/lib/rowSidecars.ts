@@ -172,6 +172,14 @@ function sliceSparse(raw: unknown, rowIndexes: readonly number[], ok: (v: unknow
  *  editing live in `lib/cellNotes.ts`. Gated at v9 (`lib/workspaceMetadataGate.ts`). */
 export const CELL_NOTES_KEY = "__quantized_cell_notes";
 
+/** The private metadata key of the cell-looks sidecar (fill, font colour, bold, italic, alignment), shaped like the notes
+ *  (`{ [col]: { [row | "*"]: look } }`; "*" is a whole-column look, channel -3 holds the row looks). Sliced with the rows
+ *  below, remapped with the columns, gated at v9; the model and editing live in `lib/cellLooks.ts`. */
+export const CELL_LOOKS_KEY = "__quantized_cell_looks";
+
+/** The sidecars keyed by channel, which follow a column change (`lib/channelRemap.ts`, `lib/subsetColumns.ts`). */
+export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
+
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
  *  SOURCE's rows (positions on the source sheet when the output was committed), not the output's own rows, so
@@ -294,15 +302,17 @@ export function sliceRowSidecars(
     if (identities === null) delete out[FIT_ROW_IDENTITIES];
     else out[FIT_ROW_IDENTITIES] = identities;
   }
-  if (CELL_NOTES_KEY in out) {
-    // The notes of the kept rows; a malformed sidecar reads as no notes, and an emptied result is `{}`, which the
-    // v9 gate treats as absent (`lib/workspaceMetadataGate.ts`).
-    const notes: Record<string, unknown> = {};
-    for (const [col, rows] of Object.entries(Object(out[CELL_NOTES_KEY]))) {
-      const kept = sliceSparse(rows, rowIndexes, (v) => !!v && typeof v === "string");
-      if (kept && Object.keys(kept).length) notes[col] = kept;
+  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY]) {
+    if (!(key in out)) continue;
+    // The notes (text) or looks (records) of the kept rows; a malformed sidecar reads as none, and an emptied result is
+    // `{}`, which the v9 gate treats as absent (`lib/workspaceMetadataGate.ts`). A looks column keeps its "*" record.
+    const kept: Record<string, unknown> = {};
+    for (const [col, rows] of Object.entries(Object(out[key]))) {
+      const part = sliceSparse(rows, rowIndexes, (v) => !!v && typeof v === (key === CELL_NOTES_KEY ? "string" : "object"));
+      if (part && key === CELL_LOOKS_KEY && Object(rows)["*"]) part["*"] = Object(rows)["*"];
+      if (part && Object.keys(part).length) kept[col] = part;
     }
-    out[CELL_NOTES_KEY] = notes;
+    out[key] = kept;
   }
   if (SOURCE_ROWS_KEY in out) {
     // The link of the kept rows; a link left with none is dropped (a malformed one too).

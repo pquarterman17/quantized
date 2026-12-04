@@ -32,7 +32,7 @@ import {
 import type { SeriesDirection, SeriesUnit } from "../../../lib/gridSeries";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
-import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
+import { looksAfter, notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
 import { askThenEdit } from "./keptFormulaView";
 import { runSeriesFill } from "./seriesFillRun";
@@ -327,7 +327,9 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       // A cut MOVES the notes: the cleared cells give them up here, and the paste record (taken at copy time) attaches them.
       // Say so when it did: a cut with no paste after it has taken the notes off the sheet (Undo puts them back).
       ask(cols, () => {
-        notesAfter(setCellBlock(src.datasetId, edits, "cut cells"), (m) => {
+        const cut = setCellBlock(src.datasetId, edits, "cut cells");
+        looksAfter(cut, (m) => m.clearLooks(src.datasetId, edits)); // the cut cells give up their own looks too (the copy record carries them)
+        notesAfter(cut, (m) => {
           const moved = m.clearNotes(src.datasetId, edits);
           if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
         });
