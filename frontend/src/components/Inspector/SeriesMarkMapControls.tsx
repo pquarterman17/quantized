@@ -14,6 +14,7 @@ import { Checkbox } from "../primitives/Checkbox";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";
+import SeriesDropLookControls from "./SeriesDropLookControls";
 import { useEffectiveComposition } from "../Stage/useEffectiveComposition";
 import { ARRANGEMENT_NOTICES } from "./seriesArrangementNotice";
 
@@ -104,6 +105,9 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
           onChange={(e) => setSeriesStyle(channel, { dropLines: e.target.value === "none" ? undefined : (e.target.value as DropLines) })}
         />
       </div>
+      {style.dropLines && (
+        <SeriesDropLookControls style={style} set={(patch, coalesce) => setSeriesStyle(channel, patch, coalesce)} />
+      )}
       <div style={row}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Rug</span>
         <Select

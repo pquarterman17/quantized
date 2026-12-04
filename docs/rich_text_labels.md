@@ -78,10 +78,11 @@ plain text (`stripSpans(rich) === title`): a title edited anywhere else makes it
 Invalid values, tags that do not nest and tags around no text are plain text as typed.
 
 Screen: `lib/richSpans.ts` (tags -> runs -> the label AST, each run's `st`), drawn by `lib/richtextCanvas.ts`. Export:
-`calc/rich_spans.py` parses, `calc/figure_rich_runs.py` draws the runs about the middle of the title's box at its angle. Both
-parsers read `tests/fixtures/wire/rich_spans.json`. Offered for X, Y and Y2 titles on a plot that draws them; greyed out with
-the reason on a statistics plot, a polar plot, small multiples and stacked panels. Not offered for the plot title, notes, legend
-rows or tick texts (each draws its text through its own routine).
+`calc/rich_spans.py` parses, `calc/figure_rich_runs.py` (titles) and `calc/figure_rich_notes.py` (notes, with their frame)
+draw the runs. Both parsers read `tests/fixtures/wire/rich_spans.json`. Offered for the X, Y and Y2 titles (Axis popup), the
+plot title (Titles card) and notes (the note popup's text field; the source lives in `Annotation.look.rich`, a line's tags close
+in that line). Each is greyed out with the reason on a plot that draws its text another way (statistics, polar, small
+multiples, stacked panels; a statistics plot for notes). Not offered yet: legend rows, the legend title and tick texts.
 
 Origin's own `\c<n>( )` colour, `\f:<font>( )` font and `\p<size>( )` size escapes are read and dropped to plain text by the
 importer (`origin_richtext.py`); their values are not proven by a picture, so they are not mapped to spans.

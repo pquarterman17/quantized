@@ -26,6 +26,7 @@ __all__ = ["frame_bbox", "note_look_kwargs", "rotation_degrees", "validate_note_
 _PX_TO_PT = 0.75  # one CSS px in points
 _CLEAR = re.compile(r"#[0-9a-fA-F]{6}00")  # the popup's "no background": a colour with no alpha
 _MAX_FAMILY = 120
+_MAX_RICH = 600
 
 
 def _finite(v: Any) -> TypeGuard[float]:
@@ -53,6 +54,9 @@ def with_look(ann: Mapping[str, Any]) -> Mapping[str, Any]:
     rot = look.get("rot")
     if _finite(rot) and rot != 0 and abs(rot) <= 3600:
         out.setdefault("rotate", rot)
+    rich = look.get("rich")  # the text with span tags (calc.rich_spans)
+    if isinstance(rich, str) and 0 < len(rich) <= _MAX_RICH:
+        out.setdefault("rich", rich)
     bw = look.get("bw")
     frame = out.get("frame")
     if _finite(bw) and 0 <= bw <= 50 and isinstance(frame, Mapping) and "width" not in frame:

@@ -59,6 +59,22 @@ DASH_STYLE = {
     7: "shortdashdot",
 }
 INTERIOR_FILL = {0: "solid", 1: "hollow"}
+# What a closed symbol shows inside (F-715), from Origin's own contact sheet of the interiors
+# (``specimens_w52.md`` section 2, ``interiors/sheet_interiors.png``): 4 divided in four by a plus,
+# 5 crossed by an X, 6 one line across, 7 one line up and down, 8 the top half in the edge colour
+# and the bottom half in the fill colour, 9 the left half fill and the right edge, 10 the top half
+# fill and the bottom edge, 11 the left half edge and the right fill. The app names the half that
+# is the fill colour.
+INTERIOR_INSIDE = {
+    4: "plus",
+    5: "cross",
+    6: "hline",
+    7: "vline",
+    8: "halfbottom",
+    9: "halfleft",
+    10: "halftop",
+    11: "halfright",
+}
 # Record byte 6 of a plot that is a MEMBER of a group (``curve_style_color._GROUP_ROLES``: 0x19 is
 # pixel-verified, 0x10 / 0x11 are what newer files write). Its shape 0 is the group's (F-431).
 MEMBER_ROLES = frozenset({0x10, 0x11, 0x19})
@@ -90,6 +106,21 @@ def marker_fill(record: bytes) -> str | None:
     return INTERIOR_FILL.get(record[_INTERIOR_OFF])
 
 
+# The symbol kinds (byte 23) that have an inside the app draws: the closed shapes it names (square,
+# circle, triangles, diamond, hexagon, star, pentagon; 44 and 100 are squares). Not the sphere (20:
+# Origin's shading ignores the interior and the colours), not an open shape, and not kind 0 (a group
+# member takes the group's shape, which is not read here).
+_INSIDE_KINDS = frozenset({1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 44, 100})
+_KIND_OFF = 23
+
+
+def marker_inside(record: bytes) -> str | None:
+    """``markerInterior`` from the interior byte (4 to 11, F-715) of a closed shape."""
+    if len(record) <= _INTERIOR_OFF or record[_KIND_OFF] not in _INSIDE_KINDS:
+        return None
+    return INTERIOR_INSIDE.get(record[_INTERIOR_OFF])
+
+
 def marker_alpha(record: bytes) -> float | None:
     """The symbol fill's opacity (1 = opaque) where its byte is proven, else ``None``."""
     if len(record) <= _ALPHA_OFF + 2 or record[_TERM_OFF] != 0xFF:
@@ -112,6 +143,8 @@ def look_fields(record: bytes, *, symbols: bool, line: bool) -> dict[str, str | 
     if symbols:
         if fill := marker_fill(record):
             out["markerFill"] = fill
+        if inside := marker_inside(record):
+            out["markerInterior"] = inside
         if (alpha := marker_alpha(record)) is not None and out.get("markerFill") != "hollow":
             out["markerAlpha"] = alpha
     return out
