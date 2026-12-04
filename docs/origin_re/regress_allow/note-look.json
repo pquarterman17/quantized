@@ -1,0 +1,33 @@
+{
+  "public:Since-Ufa_Diplom/paper/pictures/Absorption-D3.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "Graph1/L1 held an arrow with a head at BOTH ends (F-411: u8 at 96 = head at the start and u8 at 108 = head at the end, both non-zero), refused as double_head because the app had one head. The shape popup now draws a head at each end (Shape.look.hd = se), so the arrow is imported with its points in the file's own order and the refusal reason is gone. Nothing else of the page changed: base and head have 4031 figures and 10216 curves, and only the omission list differs. Each end's head byte is proven separately by F-411's pictures (head at the file's END point, and the start byte with the points swapped)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "The same Graph1/L1 arrow, seen at project level: the only omission removed is drawn_shapes_refused, because its one refused object (double_head) is now drawn"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "Graph27/L5: its refused object was a double-headed arrow (head start and head end bytes both set, F-411), now drawn with a head at each end; every other omission of the page is unchanged, and no figure or curve count moved"
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生化指标非线性.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "gubing/L1: its refused object is a dimension line whose two ends are cross bars (head type 7 in bytes 96 and 108, F-740), not arrowheads; it is now a plain line where it was left out before. The bars themselves are not drawn; the other omissions are unchanged"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "The same gubing/L1 line at project level: only drawn_shapes_refused is removed"
+    }
+  ]
+}

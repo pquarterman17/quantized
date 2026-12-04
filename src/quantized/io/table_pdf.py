@@ -92,7 +92,7 @@ def page_plan(sheet: ExportSheet, *, header: bool = True) -> list[PdfPage]:
             PdfPage(
                 title,
                 ", ".join(notes),
-                [[_cut(v) for v in row[c0:c1]] for row in head],
+                [[_cut(" / ".join(v.splitlines())) for v in row[c0:c1]] for row in head],
                 [[_cut(v) for v in row[c0:c1]] for row in cells[r0:r1]],
             )
         )

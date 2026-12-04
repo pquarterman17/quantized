@@ -24,6 +24,7 @@ export function cloneDatasetFields(src: Dataset, id: string, name: string): Data
     ...(src.columnProps ? { columnProps: { ...src.columnProps } } : {}),
     ...(src.hiddenCols ? { hiddenCols: [...src.hiddenCols] } : {}),
     ...(src.frozenCols ? { frozenCols: src.frozenCols } : {}),
+    ...(src.frozenRows ? { frozenRows: src.frozenRows } : {}),
     ...(src.cellRules ? { cellRules: structuredClone(src.cellRules) } : {}),
     ...(src.errorRoles ? { errorRoles: [...src.errorRoles] } : {}), // F5: [] is truthy, carries the O1 marker too
   };

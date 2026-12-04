@@ -48,7 +48,8 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   layers: K, exchange_xy: K, overlays: K, point_labels: K,
 };
 
-// The export-request element is a subset of Annotation: a new key must be one.
+// The export-request element is a subset of Annotation: a new key must be one. (The note popup's family, bold, italic and
+// rotation, and `frame.width`, ride the wire only, like `color`: `lib/noteLookWire.ts`; never a saved override.)
 type _OverrideAnnotationIsAnnotation = Exclude<
   keyof NonNullable<FigureOverrides["annotations"]>[number],
   keyof Annotation

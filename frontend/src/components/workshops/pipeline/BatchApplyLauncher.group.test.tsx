@@ -61,7 +61,8 @@ describe("BatchApplyLauncher grouping", () => {
     expect(outs.every((d) => d.folderId === s.folders[0].id)).toBe(true);
     expect(s.history).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /Overlay these 3/ }));
+    // the folder is in the store one render before the button is on the screen
+    fireEvent.click(await screen.findByRole("button", { name: /Overlay these 3/ }));
     expect(plotMock).toHaveBeenCalledWith(outs.map((d) => d.id));
 
     act(() => useApp.getState().undo());

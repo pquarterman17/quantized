@@ -74,6 +74,9 @@ class ExportColumn:
     unit: str
     kind: str
     cells: Sequence[float | str | None]
+    #: The column's Comments cell (may hold line breaks). A "Comments" header row is written
+    #: only when some column has one, so the app's default exports (which send none) are unchanged.
+    comment: str = ""
 
 
 @dataclass(frozen=True)
@@ -210,10 +213,13 @@ def _cell_text(column: ExportColumn, value: float | str | None, date_only: bool 
 
 
 def _header_rows(sheet: ExportSheet) -> list[list[str]]:
-    """The Long Name row, and the Units row when any column has a unit."""
+    """The Long Name row, the Units row when any column has a unit, and the Comments row
+    when any column has a comment."""
     rows = [[neutralize_formula(c.name) for c in sheet.columns]]
     if any(c.unit for c in sheet.columns):
         rows.append([neutralize_formula(c.unit) for c in sheet.columns])
+    if any(c.comment for c in sheet.columns):
+        rows.append([neutralize_formula(c.comment) for c in sheet.columns])
     return rows
 
 

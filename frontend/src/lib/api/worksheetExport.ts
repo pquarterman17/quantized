@@ -14,6 +14,8 @@ export interface TableColumnWire {
   unit: string;
   kind: TableColumnKind;
   cells: (number | string | null)[];
+  /** The Comments cell, line breaks kept; sent only when the user asks for the row. */
+  comment?: string;
 }
 
 export interface WorksheetExportSheet {
