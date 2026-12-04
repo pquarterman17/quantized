@@ -22,7 +22,7 @@ from typing import Any, TypeGuard
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["KIND_FALLBACK", "KIND_OUTLINE", "apply_symbol_kind", "valid_kind"]
+__all__ = ["KIND_FALLBACK", "KIND_OUTLINE", "apply_symbol_kind", "asterisk_path", "valid_kind"]
 
 _STAR_INNER = 0.381966
 
@@ -69,6 +69,18 @@ KIND_FALLBACK = {
     "fivestar": "star",
 }
 _OPEN = ("hbar", "vbar")
+
+
+def asterisk_path() -> Any:
+    """The older ``star`` as the canvas draws it (``markers.markerSubpaths``): a plus and an X
+    whose arms are 0.7 as long, four open segments. matplotlib's own ``*`` is a FILLED five-point
+    star, a different shape (Origin's kind 18, ``fivestar`` here)."""
+    with heavy_imports("matplotlib.path"):
+        from matplotlib.path import Path
+    d = 0.7
+    segs = [((-1, 0), (1, 0)), ((0, -1), (0, 1)), ((-d, -d), (d, d)), ((-d, d), (d, -d))]
+    verts = [p for seg in segs for p in seg]
+    return Path(verts, [c for _ in segs for c in (Path.MOVETO, Path.LINETO)])
 
 
 def valid_kind(v: Any) -> TypeGuard[str]:

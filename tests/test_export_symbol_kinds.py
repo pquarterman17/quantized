@@ -159,3 +159,15 @@ def test_a_text_symbols_colour_bold_and_font_reach_the_export(
     )
     assert matplotlib.colors.to_hex(bad[0].get_color()) == "#112233"
     assert bad[0].get_fontweight() == "normal" and bad[0].get_fontfamily() != ["Comic"]
+
+
+def test_the_older_star_is_the_asterisk_the_canvas_draws(monkeypatch: pytest.MonkeyPatch) -> None:
+    line = _line(monkeypatch, {"marker": True, "marker_size": 8, "marker_shape": "star"})
+    marker = line.get_marker()
+    assert isinstance(marker, Path) and len(marker.codes) == 8  # four open segments, no fill
+    np.testing.assert_allclose(marker.vertices[:4], [(-1, 0), (1, 0), (0, -1), (0, 1)], atol=1e-9)
+    five = _line(
+        monkeypatch,
+        {"marker": True, "marker_size": 8, "marker_shape": "star", "marker_kind": "fivestar"},
+    )
+    assert len(five.get_marker().codes) == 11  # Origin's filled star: ten corners and the close
