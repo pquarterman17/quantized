@@ -83,7 +83,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   xLim: "limitsX", xStep: "limitsX", yLim: "limitsY", yStep: "limitsY", y2Lim: "limitsY2", y2Step: "limitsY2",
   yAxes: "extraAxes", yAxisOf: "extraAxes",
   y2Keys: "extraAxes", // only ever changes to take a curve OFF Y2 onto a Y3+ axis (lib/graphFormatMultiY.ts)
-  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend",
+  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend", moreLegends: "never",
   seriesStyles: "series", seriesRamp: "colorCurves",
   showGrid: "colorGrid",
   showLegend: "legend", legendPos: "legend", legendStatic: "legend", legendXY: "legend", legendFrameXY: "legend", legendSize: "legend",
@@ -109,7 +109,7 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales",
   size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 
@@ -133,7 +133,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
+  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */

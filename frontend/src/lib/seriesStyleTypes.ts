@@ -290,6 +290,34 @@ export interface SeriesStyle {
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
    *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
   originPt?: { width?: number; markerSize?: number; page?: OriginPageInfo };
+  /** The curve is drawn as ARROWS from its (X, Y) points (plan item 55, Origin's Vector plots): `lib/vectorGeometry.ts`
+   *  validates it where it is read, `lib/uplotVectors.ts` draws it on the canvas, `calc/figure_vectors.py` in the export. */
+  vectors?: VectorSpec;
+}
+
+/** One vector curve (`SeriesStyle.vectors`). The columns are channel indices of the curve's dataset. XYXY: an arrow from
+ *  (X, Y) to (`x2`, `y2`). XYAM: `angle` and `mag` columns; the angle runs counter-clockwise from +X in `unit` (default
+ *  degrees) and, with `space` "screen" (Origin's rule, F-232) the arrow is `mag` x `factor` POINTS long whatever the axes
+ *  scale; with "data" it is a displacement in data units. `factor` is a number or "auto" (screen only: the longest arrow
+ *  is 40 pt); `anchor` is the point of the arrow that sits on (X, Y). Sizes are points. `colorBy`: a column that colours each
+ *  arrow through `cmap` (absent: the curve's colour). */
+export interface VectorSpec {
+  form: "xyxy" | "xyam";
+  x2?: number;
+  y2?: number;
+  angle?: number;
+  mag?: number;
+  unit?: "deg" | "rad";
+  space?: "screen" | "data";
+  factor?: number | "auto";
+  anchor?: "start" | "centre" | "end";
+  width?: number;
+  head?: "tri" | "bar" | "sq" | "ci" | "di";
+  headLen?: number;
+  headWid?: number;
+  open?: boolean;
+  colorBy?: number;
+  cmap?: "viridis" | "magma" | "gray" | "rdbu";
 }
 
 /** The page an imported single-panel Origin figure came from (F-530), kept beside the sizes it scales: its true size in

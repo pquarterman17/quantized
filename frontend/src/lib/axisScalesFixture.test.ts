@@ -15,7 +15,7 @@ import { applyAxisExtras } from "./axisExtras";
 import type { AxisFormat } from "./axisFormat";
 import {
   crossPosition, customTicksIn, drawableOn, log2Label, log2Ticks, plainLabel,
-  probAutoRange, probBackward, probForward, probTicks, type ProbUnit,
+  probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/axis_scales.json");
@@ -56,7 +56,8 @@ const fx = JSON.parse(readFileSync(FIXTURE, "utf8")) as {
 
 const close = (got: readonly number[], want: readonly number[]) => {
   expect(got.length).toBe(want.length);
-  got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+  // the fixture keeps 10 significant digits, so a value above 10 is held to the same relative width
+  got.forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(5e-10 * Math.max(1, Math.abs(want[i]))));
 };
 
 describe("axis_scales.json: the shared math", () => {
@@ -64,7 +65,7 @@ describe("axis_scales.json: the shared math", () => {
     close(probAutoRange(c.data?.[0] ?? null, c.data?.[1] ?? null, c.unit), c.autoRange);
     const ticks = probTicks(c.autoRange[0], c.autoRange[1], c.unit);
     close(ticks, c.ticks);
-    expect(ticks.map(plainLabel)).toEqual(c.labels);
+    expect(ticks.map((v) => probLabel(v, c.unit))).toEqual(c.labels);
     c.samples.forEach((v, i) => {
       const want = c.forward[i];
       if (want === null) expect(probForward(v, c.unit)).toBeNaN();

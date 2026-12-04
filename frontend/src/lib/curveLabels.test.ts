@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
-import { remapStyleLabels } from "./curveLabelRemap";
+import { remapStyleChannels as remapStyleLabels } from "./styleChannelRemap";
 import type { CurveLabels } from "./curveLabels";
 import { cleanCurveLabels, labelLook, labelSlot } from "./pointLabelLayout";
 import { pointLabelLayoutFor, pointLabelsOverride, type LabelContext } from "./figurePointLabels";

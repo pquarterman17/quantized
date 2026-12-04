@@ -163,6 +163,7 @@ from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
+from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
 from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
@@ -434,6 +435,13 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                 **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
                 "legend_labels": without_captions(  # one caption per KEPT curve
                     routed.legend_labels if routed else [], {i for i, _ in omitted}
+                ),
+                # the legend boxes told apart, where they can be (F-750); absent: one merged legend
+                **(
+                    {"legend_boxes": kb}
+                    if routed
+                    and (kb := kept_legend_boxes(routed.legend_boxes, {i for i, _ in omitted}))
+                    else {}
                 ),
                 # Legend TITLE (Legend object's own header line, "" = none).
                 "legend_title": routed.legend_title if routed else "",

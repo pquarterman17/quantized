@@ -64,6 +64,9 @@ def _drawn(legend: Any) -> dict[str, Any]:
         "color": to_hex(texts[0].get_color()),
         "handlelength": legend.handlelength,
         "labelspacing": legend.labelspacing,
+        "title": legend.get_title().get_text(),
+        "title_bold": legend.get_title().get_fontweight() == "bold",
+        "alignment": legend._alignment,
     }
 
 
@@ -87,6 +90,12 @@ def test_the_legend_is_drawn_as_the_screen_draws_it(
         assert got["color"] == want["textColor"]
     if want["swatchEm"] is not None:
         assert got["handlelength"] == pytest.approx(want["swatchEm"])
+    if want["title"] is not None:  # left-aligned, bold only with a bold legend font
+        assert got["title"] == want["title"]["text"]
+        assert got["title_bold"] is want["title"]["bold"]
+        assert got["alignment"] == "left"
+    else:
+        assert got["title"] == ""
     if want["gapEm"] is not None:
         assert got["labelspacing"] == pytest.approx(want["gapEm"])
 

@@ -38,7 +38,8 @@ function axisOf(v: ScrollView, axis: ScrollAxisName): { scale: AxisScale; fmt: A
 export function scrollKind(v: ScrollView, axis: ScrollAxisName): ScrollKind {
   const { scale, fmt } = axisOf(v, axis);
   if (scale !== "linear") return scale;
-  return fmt?.prob === "percent" ? "probPct" : fmt?.prob === "fraction" ? "prob" : "linear";
+  const p = fmt?.prob;
+  return p === "percent" ? "probPct" : p === "fraction" ? "prob" : p === "probit" || p === "logit" ? p : "linear";
 }
 
 /** The window `axis` is zoomed to (null = auto: nothing to scroll). */
@@ -49,7 +50,7 @@ export function drawableRules(v: ScrollView, axes: readonly ScrollAxisName[]): R
   const out: Record<string, Drawable> = {};
   for (const a of axes) {
     const k = scrollKind(v, a);
-    out[a] = k === "log" || k === "reciprocal" ? true : k === "prob" ? "fraction" : k === "probPct" ? "percent" : undefined;
+    out[a] = k === "log" || k === "reciprocal" ? true : k === "prob" ? "fraction" : k === "probPct" ? "percent" : k === "probit" || k === "logit" ? k : undefined;
   }
   return out;
 }

@@ -6,7 +6,9 @@ import { Checkbox } from "../../../primitives/Checkbox";
 import type { DraftRow, LegendDraft } from "./legendDraft";
 import type { SetLegend } from "./LegendBoxTab";
 
-export default function LegendRowsTab({ draft, set, own, natural, off }: {
+export default function LegendRowsTab({ draft, set, own, natural, off, extra = false }: {
+  /** A legend after the first: a tick puts a curve in this legend; there is no reset. */
+  extra?: boolean;
   draft: LegendDraft;
   set: SetLegend;
   /** The curve's own legend text ("label (unit)"). */
@@ -45,8 +47,8 @@ export default function LegendRowsTab({ draft, set, own, natural, off }: {
           </li>
         ))}
       </ul>
-      <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
-      <div><button type="button" className="qz-btn qz-ghost" disabled={!!off} onClick={reset}>Reset to curves</button></div>
+      <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : extra ? "Tick the curves this legend lists and order them with the arrows. A curve you untick that no other legend lists goes back to the first legend." : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
+      {!extra && <div><button type="button" className="qz-btn qz-ghost" disabled={!!off} onClick={reset}>Reset to curves</button></div>}
     </div>
   );
 }
