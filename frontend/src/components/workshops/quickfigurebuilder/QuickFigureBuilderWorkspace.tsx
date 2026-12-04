@@ -30,6 +30,7 @@ import { seriesXKey, usesPerSeriesX } from "../../../lib/quickFigureSeriesX";
 import type { QuickPlotTemplateScope } from "../../../lib/quickPlotTemplates";
 import type { Dataset } from "../../../lib/types";
 import { askParams } from "../../overlays/ParamDialog";
+import "../../../store/moreActionsReady"; // the Create button reads the result of the commit action on its first click
 import { useApp } from "../../../store/useApp";
 import QuickErrorSuggestions from "./QuickErrorSuggestions";
 import QuickFigurePreviewCanvas from "./QuickFigurePreviewCanvas";
