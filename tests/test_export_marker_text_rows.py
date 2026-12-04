@@ -13,11 +13,12 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib.figure
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
-from quantized.calc.figure_text_symbols import apply_text_symbols, row_texts
+from quantized.calc.figure_text_symbols import apply_text_symbols, glyph_marker, row_texts
 
 client = TestClient(app)
 FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "marker_text_rows.json"
@@ -73,7 +74,10 @@ def test_the_legend_swatch_is_the_first_character(
     fig = _fig(monkeypatch, body)
     handles = fig.axes[0].get_legend().legend_handles if fig.axes[0].get_legend() else []
     assert handles, "the figure has a legend"
-    assert handles[0].get_marker() == "$F$"
+    # the glyph in the symbol's own font, upright (math text is always italic)
+    expected, _ = glyph_marker("F", 10.0, {})
+    assert expected is not None
+    np.testing.assert_allclose(handles[0].get_marker().vertices, expected.vertices)
 
 
 def test_row_texts_must_fit_the_rows_and_blank_means_none() -> None:
