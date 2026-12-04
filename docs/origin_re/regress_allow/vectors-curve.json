@@ -1,0 +1,36 @@
+{
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/30流场.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book1 X=A Y=B",
+      "reason": "The proven XYXY vector plot (218, F-113 / F-116: modifiers 13 / 14 name the end columns C / D of its own sheet) used to be 227 arrow marks and is now ONE curve that carries them (OriginCurve.vector): the same arrows, drawn, edited and exported as a vector curve (plan item 55). The picture is the one F-116 compared with the saved preview: horizontal arrows from the station lines to the profile the layer's other plot draws"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_styles",
+      "reason": "fidelity notes follow the plots: the layer no longer carries data_marks_not_decoded, because the arrows are a curve now; the curve's style record is not read beyond colour, width and the open head (the head's length and angle units are not proven, F-231), which the notes say as some_curve_styles"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_styles",
+      "reason": "fidelity notes follow the plots: see the layer's note (data_marks_not_decoded goes, some_curve_styles comes: the head size of the vector curve is not decoded)"
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/50流场.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book1@3 X=A Y=B",
+      "reason": "Same plot as 30流场 Graph6 (XYXY 218 over Book1@3): 227 arrow marks become one vector curve (OriginCurve.vector), the same arrows"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_styles",
+      "reason": "fidelity notes follow the plots: data_marks_not_decoded goes (the arrows are a curve), some_curve_styles comes (head size not decoded)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_styles",
+      "reason": "fidelity notes follow the plots: see the layer's note"
+    }
+  ]
+}
