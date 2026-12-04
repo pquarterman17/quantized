@@ -23,7 +23,7 @@ import type { ExportSeriesStyle } from "../exportStyles";
 import type { FigureOverrides } from "../figureOverrides";
 import type { FigureHitmap } from "../previewmap";
 import type { ExtraYAxisWire } from "../multiYWire";
-import type { AxisFormat, AxisKey, AxisLabelStyle, AxisScale, DataStruct } from "../types";
+import type { AxisFormat, AxisKey, AxisScale, DataStruct } from "../types";
 import type { ErrorPair } from "../api";
 import type { components } from "./schema";
 
@@ -69,6 +69,15 @@ export interface FigureEncodingSpec {
   gradient_col?: number;
   /** P1.4 residual 5: text columns appended as channels n, n+1, … (by name). */
   text_columns?: string[];
+}
+
+/** One title's font on the wire: size in points, bold / italic, and the look (`lib/exportAxisTitles.ts`). */
+export interface TitleWire {
+  size?: number; bold?: boolean; italic?: boolean; family?: string; color?: string;
+  /** An axis title's angle, degrees counter-clockwise; `hidden`: no title (the room goes to the plot). */
+  rotation?: number; hidden?: boolean;
+  /** The plot title's alignment over the axes and its dragged offset (`[dx, dy]` screen px read as points). */
+  align?: "left" | "right"; offset?: [number, number];
 }
 
 export interface FigureSpec {
@@ -213,12 +222,12 @@ export interface FigureSpec {
   /** Property-panel overrides (#11): fonts/legend/ticks/spines/limits/margins. */
   overrides?: FigureOverrides | null;
   /** Axis-title Format (`PlotView.axisLabelStyles`); size in points (canvas px x 0.75). */
-  axis_label_styles?: Partial<Record<AxisKey, AxisLabelStyle>>;
+  axis_label_styles?: Partial<Record<AxisKey, TitleWire>>;
   /** The axis titles' dragged offsets (`PlotView.axisLabelOffsets`), `[dx, dy]`
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;
   /** The legend's and the plot title's font (`PlotView.legendFont` / `titleFont`); size in points (canvas px x 0.75). */
-  text_fonts?: Partial<Record<"legend" | "title", AxisLabelStyle>>;
+  text_fonts?: Partial<Record<"legend" | "title", TitleWire>>;
   filename?: string;
 }
 

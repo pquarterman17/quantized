@@ -26,7 +26,7 @@ import type { PlotPayload } from "./plotdata";
 import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
 import { richLabelAst, type RichNode } from "./richtext";
-import { clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
+import { BLANK_TITLE, clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
 import { logGridSplits, logMajorTickFilter, spansDecade } from "./logTicks";
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
@@ -962,7 +962,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // present, pointer tool). Facet panels (MultiPanelStage) pass no edit bridge,
   // so plain unmoved titles there stay on uPlot's draw with no extra plugin.
   const rl = richLabels();
-  if (rl && (xDrawn || yDrawn || y2Drawn || titleRich || args.titleFont || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
+  if (rl && (xDrawn || yDrawn || y2Drawn || sty.top || titleRich || args.titleFont || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
     plugins.push(
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
@@ -1073,7 +1073,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       size: xAxisSize,
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
-      label: xDrawn ? "" : clipAxisTitle(xLabel),
+      label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
       ...(xValues ? { values: xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
       ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),

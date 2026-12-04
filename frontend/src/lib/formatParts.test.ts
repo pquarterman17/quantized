@@ -21,7 +21,7 @@ describe("part ownership tables", () => {
   it("the AxisFormat and SeriesStyle tables name exactly the fields the workspace classifier knows", () => {
     expect(Object.keys(AXIS_FMT_OWNER).sort()).toEqual(Object.keys(AXIS_FORMAT).sort());
     expect(Object.keys(SERIES_OWNER).sort()).toEqual(Object.keys(SERIES_STYLE).sort());
-    expect(Object.keys(AXIS_LABEL_STYLE_OWNER).sort()).toEqual(["bold", "italic", "size"]);
+    expect(Object.keys(AXIS_LABEL_STYLE_OWNER).sort()).toEqual(["bold", "italic", "look", "size"]);
   });
   it("every owner is a real part, and every part owns something", () => {
     const owners = new Set<string>([

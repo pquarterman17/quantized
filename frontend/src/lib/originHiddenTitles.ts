@@ -15,6 +15,8 @@
 
 import type { OriginFigure } from "./originFigureTypes";
 import { BLANK_TITLE } from "./sharedAxisTitle";
+import { withLook } from "./titleLook";
+import type { AxisLabelStyles } from "./types";
 
 type Axis = "x" | "y" | "y2";
 type TitleFig = Pick<OriginFigure, "x_title" | "y_title" | "y2_title" | "x_title_hidden" | "y_title_hidden" | "y2_title_hidden">;
@@ -32,4 +34,17 @@ export function axisTitleLabel(axis: Axis, ...figs: TitleFig[]): string {
  *  else its `y_title`, else blank when the layer proves BOTH of those objects hidden. */
 export function rightTitleLabel(fig: TitleFig, withY2 = true): string {
   return (withY2 && fig.y2_title) || fig.y_title || (titleHidden(fig, "y2") && titleHidden(fig, "y") ? BLANK_TITLE : "");
+}
+
+/** `styles` with the "Show title" switch (`TitleLook.hide`) set for exactly the axes whose label in `labels` is the hidden mark,
+ *  and cleared for every other axis: a figure applied after another must not inherit a hidden title. The label keeps the old
+ *  mark beside the switch, so release v0.46.0, which knows only the mark, hides the same titles. */
+export function hiddenTitleStyles(styles: AxisLabelStyles, labels: Partial<Record<Axis, string>>): AxisLabelStyles {
+  const next: AxisLabelStyles = { ...styles };
+  for (const axis of ["x", "y", "y2"] as const) {
+    const style = withLook(styles[axis], { hide: labels[axis] === BLANK_TITLE ? true : undefined }, axis);
+    if (style) next[axis] = style;
+    else delete next[axis];
+  }
+  return next;
 }

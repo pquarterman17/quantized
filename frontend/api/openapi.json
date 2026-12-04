@@ -1133,6 +1133,22 @@
       "AxisLabelStyle": {
         "description": "One axis title's Format choices; an absent field keeps the preset's.",
         "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's alignment over the axes (absent: centred).",
+            "title": "Align"
+          },
           "bold": {
             "anyOf": [
               {
@@ -1144,6 +1160,44 @@
             ],
             "title": "Bold"
           },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Title colour `#rrggbb`; absent keeps the axis ink.",
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "pattern": "^[\\w .,()+-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font family name (the export's font list); absent keeps the preset's.",
+            "title": "Family"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title that is not shown: no text, its room goes to the plot.",
+            "title": "Hidden"
+          },
           "italic": {
             "anyOf": [
               {
@@ -1154,6 +1208,42 @@
               }
             ],
             "title": "Italic"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+            "title": "Offset"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "maximum": 360.0,
+                "minimum": -360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.",
+            "title": "Rotation"
           },
           "size": {
             "anyOf": [

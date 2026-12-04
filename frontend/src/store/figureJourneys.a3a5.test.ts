@@ -20,8 +20,8 @@ function everyFieldChanged(): PlotView {
   return {
     yScale: "log", xScale: "reciprocal", showGrid: false, showLegend: false, legendPos: "sw",
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
-    axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true }, y: { bold: true } },
-    legendFont: { size: 13, bold: true }, titleFont: { size: 20, italic: true },
+    axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true, look: { family: "DejaVu Serif", color: "#cc0000", rot: 30, hide: true } }, y: { bold: true, look: { rot: 0 } }, top: { bold: true, look: { family: "DejaVu Sans" } } },
+    legendFont: { size: 13, bold: true }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true, axesParked: { yLim: [5, 6] },
     inset: { x: [1, 2], y: [3, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.4], lines: false },
     // Origin gap audit 3 #15: one of each layer kind, every field non-default.

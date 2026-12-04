@@ -19,6 +19,7 @@ import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
 import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
 import { openFigureDialog } from "../../store/figureDialogs";
+import { titleLookCss } from "../../lib/titleLook";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -147,7 +148,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
               color: "var(--text-dim)",
               padding: "0 2px 2px",
               fontSize: 10,
-              ...definedOnly(textFontCss(titleFont)), // an unset part must not blank the stylesheet default above
+              ...definedOnly(textFontCss(titleFont)), ...definedOnly({ fontFamily: titleLookCss(titleFont).fontFamily, color: titleLookCss(titleFont).color }), // an unset part must not blank the stylesheet default above
             }}
           >
             {f.label}
@@ -173,7 +174,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
           onDoubleClick={onTitleEdit ? () => setEditing(true) : undefined}
           style={{
             position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: onTitleEdit ? "auto" : "none",
-            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)),
+            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)), ...titleLookCss(titleFont),
           }}
         >
           {editing && onTitleEdit ? (

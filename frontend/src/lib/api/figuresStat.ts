@@ -6,6 +6,7 @@ import type { BoxRule } from "../boxRule";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
+import type { TitleWire } from "./figures";
 
 /** One box/violin small-multiple panel (GUI_INTERACTION #12 slice 4b —
  *  StatStage's faceted export). `kind` is per-facet MODE FIDELITY: a violin
@@ -57,7 +58,7 @@ export interface StatplotFigureSpec {
   /** The magnifier inset of a flat box / violin / histogram plot (`calc/statplots_inset.py`). */
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
-  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
+  text_fonts?: Partial<Record<"legend" | "title", TitleWire>>;
   kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" | "pareto";
   data: number[][] | number[];
   labels?: string[] | null;

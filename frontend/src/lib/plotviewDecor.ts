@@ -4,7 +4,7 @@
 
 import type { LegendPos } from "./plotview";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
-import type { Annotation, AxisLabelOffsets, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
+import type { Annotation, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
 
 /** The corner-preset nearest a free legend position (MAIN #18's pointer-mode
  *  drag): quadrant of the fractional position within the plot area — the
@@ -64,7 +64,7 @@ export function axisLabelOffsetsOrDefault(v: unknown): AxisLabelOffsets {
 export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
   const out: AxisLabelStyles = {};
   if (!v || typeof v !== "object") return out;
-  for (const k of ["x", "y", "y2"] as const) {
+  for (const k of ["x", "y", "y2", "top"] as const) {
     const style = fontStyleOrNull((v as Record<string, unknown>)[k]);
     if (style) out[k] = style;
   }
@@ -73,13 +73,14 @@ export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid
  *  is left (the template's font). Also the legend's and the plot title's (`PlotView.legendFont` / `titleFont`). */
-export function fontStyleOrNull(raw: unknown): { size?: number; italic?: boolean; bold?: boolean } | undefined {
+export function fontStyleOrNull(raw: unknown): AxisLabelStyle | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const s = raw as Record<string, unknown>;
-  const style: { size?: number; italic?: boolean; bold?: boolean } = {};
+  const style: AxisLabelStyle = {};
   if (typeof s.size === "number" && Number.isFinite(s.size)) style.size = Math.max(6, Math.min(96, s.size));
   if (s.italic === true) style.italic = true;
   if (s.bold === true) style.bold = true;
+  if (s.look && typeof s.look === "object") style.look = s.look; // key by key where read (lib/titleLook.ts)
   return Object.keys(style).length ? style : undefined;
 }
 

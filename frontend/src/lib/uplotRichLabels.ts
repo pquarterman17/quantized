@@ -25,6 +25,8 @@ import { axisLabelRect, hitAxisLabel, type LabelRect } from "./axisLabelHit";
 import type { RichNode } from "./richtext";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
 import { textFontCss } from "./textFontCss";
+import { lookOf } from "./titleLook";
+import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
@@ -165,6 +167,12 @@ export function richLabelsPlugin(
     drag && drag.axis === axis ? drag.live : (edit?.offsets[axis] ?? [0, 0]);
 
   return {
+    // Before uPlot lays out: a hidden title gives its band back, a turned one widens it (lib/uplotTitleLook.ts).
+    opts: (_u: uPlot, o: uPlot.Options): uPlot.Options => {
+      fitTitleBands(o, byAxis, edit?.styles ?? {}, drawn ?? {}, { family: style.family, weight: style.weight ?? "600" }, style.px);
+      styleTopTitle(o, edit?.styles.top, style.family, style.px);
+      return o;
+    },
     hooks: {
       init: (u: uPlot): void => {
         const el = u.root.querySelector<HTMLElement>(".u-title");
@@ -178,6 +186,8 @@ export function richLabelsPlugin(
         const { ctx } = u;
         const cssCenterX = (u.bbox.left + u.bbox.width / 2) / pxr;
         const cssCenterY = (u.bbox.top + u.bbox.height / 2) / pxr;
+        const titleEl = style.titleFont?.look ? u.root.querySelector<HTMLElement>(".u-title") : null;
+        if (titleEl) styleTitleEl(titleEl, style.titleFont, style.family, u.bbox.left / pxr, u.width - (u.bbox.left + u.bbox.width) / pxr, !!edit);
         byAxis.forEach((ast, i) => {
           const key = AXIS_KEYS[i];
           if (!ast || ast.length === 0) {
@@ -202,11 +212,13 @@ export function richLabelsPlugin(
           const lpos = Math.round(lposCss * pxr);
           // Per-axis Format style (size/italic/bold) overrides the defaults.
           const st = edit?.styles?.[key];
+          const look = lookOf(st);
           const labelCssPx = st?.size ?? style.px;
           const px = labelCssPx * pxr; // uPlot scales fonts to device px; so do we
+          const ink = look.color ?? style.color;
           const font = {
             px,
-            family: style.family,
+            family: familyOf(look.family, style.family),
             weight: st?.bold ? "700" : (style.weight ?? "600"),
             italic: st?.italic,
           };
@@ -218,17 +230,24 @@ export function richLabelsPlugin(
           const [dx, dy] = isDrawn ? offsetFor(key) : ([0, 0] as [number, number]);
           let cssW = 0;
           ctx.save();
+          if (isDrawn && look.rot !== undefined) {
+            // A title turned off its axis' own angle: drawn about the centre of the band it takes.
+            const t = drawTurned(ctx, ast, font, ink, rotOf(key, st), side, lpos, [Math.round(u.bbox.left + u.bbox.width / 2), Math.round(u.bbox.top + u.bbox.height / 2)], [dx, dy], pxr);
+            ctx.restore();
+            rects[key] = axisLabelRect(t.cx, t.cy, t.w, t.h, false);
+            return;
+          }
           if (!isDrawn) {
             cssW = measureRich(ctx, ast, font) / pxr;
           } else if (vertical) {
             ctx.translate(lpos + dx * pxr, Math.round(u.bbox.top + u.bbox.height / 2) + dy * pxr);
             ctx.rotate((side === 3 ? -Math.PI : Math.PI) / 2);
-            cssW = drawRich(ctx, ast, 0, -DESCENT_EM * px, font, style.color, "center") / pxr;
+            cssW = drawRich(ctx, ast, 0, -DESCENT_EM * px, font, ink, "center") / pxr;
           } else {
             const x = Math.round(u.bbox.left + u.bbox.width / 2) + dx * pxr;
             // side 2 (bottom): uPlot uses a TOP baseline at lpos; side 0: BOTTOM.
             const y = (side === 2 ? lpos + ASCENT_EM * px : lpos - DESCENT_EM * px) + dy * pxr;
-            cssW = drawRich(ctx, ast, x, y, font, style.color, "center") / pxr;
+            cssW = drawRich(ctx, ast, x, y, font, ink, "center") / pxr;
           }
           ctx.restore();
           // Record the CSS-px grab box centered on the (offset) title.
@@ -240,6 +259,7 @@ export function richLabelsPlugin(
       ready: edit?.interactive
         ? (u: uPlot): void => {
             const root = u.root;
+            enableTitleDrag(root, () => style.titleFont);
             const at = (e: MouseEvent): { x: number; y: number } => {
               const r = root.getBoundingClientRect();
               return { x: e.clientX - r.left, y: e.clientY - r.top };
