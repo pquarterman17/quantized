@@ -14,7 +14,7 @@ import type { StatMode } from "./statstage";
 const here = dirname(fileURLToPath(import.meta.url));
 const FIX = JSON.parse(readFileSync(join(here, "../../../tests/fixtures/wire/stat_axes.json"), "utf-8")) as { mode: StatMode; fields: StatAxisFields; view: unknown };
 const NEUTRAL: StatAxisFields = {
-  xLim: null, yLim: null, xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
+  xLim: null, yLim: null, xScale: "linear", yScale: "linear", xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
   xReversed: false, xAxisLabel: "", yAxisLabel: "", axisLabelStyles: {}, showAxisBox: true,
 };
 const MODES: StatMode[] = ["box", "strip", "violin", "qq", "histogram", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto", "bar"];

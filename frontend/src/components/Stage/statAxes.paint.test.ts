@@ -16,7 +16,7 @@ import { paintWithAxes, withResolvedAxes } from "./statAxisPaint";
 import { draw, type StatDrawData } from "./statRender";
 
 const NEUTRAL: StatAxisFields = {
-  xLim: null, yLim: null, xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
+  xLim: null, yLim: null, xScale: "linear", yScale: "linear", xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
   xReversed: false, xAxisLabel: "", yAxisLabel: "", axisLabelStyles: {}, showAxisBox: true,
 };
 const box = (label: string, q: [number, number, number], lo: number, hi: number) =>

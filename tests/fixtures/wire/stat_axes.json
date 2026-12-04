@@ -35,12 +35,15 @@
         "bold": true
       }
     },
-    "showAxisBox": false
+    "showAxisBox": false,
+    "xScale": "linear",
+    "yScale": "linear"
   },
   "view": {
     "x": {
       "lim": null,
       "reversed": false,
+      "scale": "linear",
       "step": null,
       "minor": 0,
       "fmt": null,
@@ -54,6 +57,7 @@
         12
       ],
       "reversed": false,
+      "scale": "linear",
       "step": 4,
       "minor": 1,
       "fmt": {
