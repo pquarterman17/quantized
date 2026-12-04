@@ -23,9 +23,13 @@ export const GRID_DASH: Record<"solid" | "dash" | "dot", number[]> = {
   dot: [1.3, 2.7],
 };
 
-/** The css-px dash of a grid kind: the first three are the old table, the rest the shared dash list's (`lib/dashList.ts`). */
-export function gridDash(kind: AxisGrid["dash"]): number[] {
-  return kind === "solid" || kind === "dash" || kind === "dot" ? GRID_DASH[kind] : kind ? dashPattern(kind) ?? [] : [];
+/** The width of a grid line that has none of its own, pt (the export's). */
+const GRID_PT = 0.8;
+
+/** The css-px dash of a grid kind on a line `pt` wide: the first three are the old table, the rest the shared dash list's,
+ *  whose lengths follow the width (`lib/dashList.ts`). Twin: `calc/axis_style.py` `_grid_look`. */
+export function gridDash(kind: AxisGrid["dash"], pt = GRID_PT): number[] {
+  return kind === "solid" || kind === "dash" || kind === "dot" ? GRID_DASH[kind] : kind ? (dashPattern(kind, undefined, pt) ?? []).map(ptToPx) : [];
 }
 
 /** pt -> css px, as the tick-label size converts. */
@@ -69,14 +73,14 @@ export function applyAxisLook(axis: uPlot.Axis, idx: number, fmt: AxisFormat, sc
   if (fmt.grid) {
     const g = fmt.grid;
     const stroke = g.color ?? tickStroke;
-    const dash = gridDash(g.dash);
+    const dash = gridDash(g.dash, g.width);
     const width = g.width ? ptToPx(g.width) : 1;
     axis.grid = { show: g.major, stroke, width, dash };
     // The minor lines take the major look unless they have their own; an own colour is drawn at full strength.
     if (g.minor && scale === "linear") {
       minorGrid = {
         stroke: g.minorColor ?? stroke,
-        dash: g.minorDash ? gridDash(g.minorDash) : dash,
+        dash: gridDash(g.minorDash ?? g.dash, g.minorWidth ?? g.width),
         per: fmt.minor && fmt.minor > 0 ? fmt.minor : 1,
         width: g.minorWidth ? ptToPx(g.minorWidth) : width,
         alpha: g.minorColor ? 1 : 0.5,

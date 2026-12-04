@@ -5,11 +5,12 @@
 // assertions of the Series style card's tests are re-homed here (the card's
 // own tests stay, lane D hides the card behind the switch).
 
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
+import { dashPattern } from "../../../lib/dashList";
 import { buildExportStyles } from "../../../lib/exportStyles";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { Dataset } from "../../../lib/types";
@@ -339,6 +340,15 @@ describe("Plot details: the dash list (plan item 55)", () => {
     expect(styles()[0]).toBeUndefined();
   });
 
+  it("an own list comes back when Custom is chosen again", async () => {
+    useApp.setState({ seriesStyles: { 0: { line: "custom", dash: [6, 2, 1, 2] } } });
+    await openByDoubleClick(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
+    select("Dash pattern", "shortdot");
+    select("Dash pattern", "custom");
+    expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 2 1 2");
+  });
+
   it("the quick buttons and the list are one key: Dashed shows in the list", async () => {
     await openByDoubleClick(0);
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
@@ -348,6 +358,47 @@ describe("Plot details: the dash list (plan item 55)", () => {
     apply();
     expect(styles()[0]).toMatchObject({ line: "shortdot" });
     expect(styles()[0]).not.toHaveProperty("dash");
+  });
+});
+
+describe("Plot details: an imported dash keeps its name and Origin's lengths", () => {
+  const imported = { line: "dashed" as const, dash: "origin" as const, width: 2 };
+
+  it("shows Dashed, follows a width change on screen and in the request, and any kind drops the marker", async () => {
+    useApp.setState({ seriesStyles: { 0: imported } });
+    await openByDoubleClick(0);
+    expect(screen.getByLabelText("Dash pattern")).toHaveValue("dashed");
+    expect(screen.getByRole("radio", { name: "Dashed" })).toBeChecked();
+    expect(screen.getByText("Origin's lengths")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Line width"), { target: { value: "4" } });
+    apply();
+    const st = styles()[0]!;
+    expect(st).toMatchObject({ line: "dashed", dash: "origin", width: 4 });
+    expect(dashPattern(st.line, st.dash, st.width)).toEqual([21.7, 19.9]); // the lengths of the 4 pt line, what the stage strokes
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ line: "dashed", dash: "origin", width: 4 }); // the export reads the width too
+    cleanup();
+    await openByDoubleClick(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dotted" })); // the quick button
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "dotted", width: 4 });
+    expect(styles()[0]?.dash).toBeUndefined();
+    expect(dashPattern("dotted", styles()[0]?.dash, 4)).toEqual([2, 4]); // the app's own again
+  });
+
+  it("choosing a kind in the Dash list drops the marker, and a list is not offered the marker's text", async () => {
+    useApp.setState({ seriesStyles: { 0: imported } });
+    await openByDoubleClick(0);
+    select("Dash pattern", "custom");
+    expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 3"); // not "origin"
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "custom", dash: [6, 3] });
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: imported } });
+    await openByDoubleClick(0);
+    select("Dash pattern", "shortdash");
+    apply();
+    expect(styles()[0]?.line).toBe("shortdash");
+    expect(styles()[0]?.dash).toBeUndefined();
   });
 });
 
