@@ -7,8 +7,7 @@
 import type uPlot from "uplot";
 
 import { cssFamily } from "./annotationFont";
-import { labelSlot } from "./curveLabels";
-import { layoutMessage } from "./pointLabelLayout";
+import { labelSlot, layoutMessage } from "./pointLabelLayout";
 import { DEFAULT_TICK_PX, EXPORT_TICK_PT, labelMetrics, tickPxOf } from "./pointLabelMetrics";
 import { drawAvoiding, overlapNote, type AvoidAnchor } from "./pointLabelsAvoidDraw";
 import type { LabelLayout } from "./pointLabelText";

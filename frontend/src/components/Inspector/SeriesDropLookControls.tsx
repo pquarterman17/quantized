@@ -1,7 +1,7 @@
 // The look of one curve's drop lines (wave 53): colour, width, dash and "every n-th point". Shown under "Drop lines" in the curve popup's Marks tab,
-// once drop lines are on. Rules `lib/dropLook.ts` (canvas) and `calc/figure_drop_look.py` (export). Untouched = today's thin dotted line.
+// once drop lines are on. Rules `lib/symbolSanitize.ts` (canvas) and `calc/figure_drop_look.py` (export). Untouched = today's thin dotted line.
 
-import { DROP_DASHES, DROP_EVERY_MAX, DROP_WIDTH, type DropDash } from "../../lib/dropLook";
+import { DROP_DASHES, DROP_EVERY_MAX, DROP_WIDTH, type DropDash } from "../../lib/symbolSanitize";
 import type { SeriesStyle } from "../../lib/types";
 import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";

@@ -6,9 +6,8 @@ import { useEffect, useState } from "react";
 
 import { fetchFigureFonts, type FigureFonts } from "../../../../lib/api/figureRenderInfo";
 import { categoricalLevels } from "../../../../lib/categorical";
-import {
-  cleanCurveLabels, LABEL_EVERY_MAX, LABEL_OFFSET, LABEL_POSITIONS, LABEL_SIZE, type CurveLabelPosition, type CurveLabelWhat, type CurveLabels,
-} from "../../../../lib/curveLabels";
+import type { CurveLabelPosition, CurveLabelWhat, CurveLabels } from "../../../../lib/curveLabels";
+import { cleanCurveLabels, LABEL_EVERY_MAX, LABEL_OFFSET, LABEL_POSITIONS, LABEL_SIZE } from "../../../../lib/pointLabelLayout";
 import { textColumnEntries } from "../../../../lib/originTextColumnCells";
 import { DEFAULT_TOP_N, MAX_TOP_N } from "../../../../lib/pointLabels";
 import { useActiveDataset, useApp } from "../../../../store/useApp";

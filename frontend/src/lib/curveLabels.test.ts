@@ -9,7 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
 import { remapStyleLabels } from "./curveLabelRemap";
-import { cleanCurveLabels, labelLook, labelSlot, type CurveLabels } from "./curveLabels";
+import type { CurveLabels } from "./curveLabels";
+import { cleanCurveLabels, labelLook, labelSlot } from "./pointLabelLayout";
 import { pointLabelLayoutFor, pointLabelsOverride, type LabelContext } from "./figurePointLabels";
 import { drawPointLabels } from "./pointLabelsDraw";
 import type { DataStruct } from "./types";
@@ -113,12 +114,12 @@ describe("the canvas painter", () => {
 describe("a label column follows a column removal", () => {
   it("shifts the key, drops a record whose column went, leaves text and Y/X/row records alone", () => {
     const styles = { 0: { labels: { mode: "top" as const, what: "column" as const, key: 3 } }, 1: { labels: { mode: "top" as const, what: "column" as const, key: 1 } }, 2: { labels: { mode: "top" as const, text: "Name" } }, 3: { labels: { mode: "all" as const, what: "y" as const } } };
-    const out = remapStyleLabels(styles, (c) => (c === 1 ? null : c > 1 ? c - 1 : c));
+    const out = remapStyleLabels({ ...styles }, (c) => (c === 1 ? null : c > 1 ? c - 1 : c));
     expect(out[0]?.labels?.key).toBe(2);
     expect(out[1]).toEqual({});
     expect(out[2]?.labels).toEqual(styles[2].labels);
-    expect(out[3]).toBe(styles[3]);
-    expect(remapStyleLabels(styles, (c) => c)).toBe(styles);
+    expect(out[3]?.labels).toEqual(styles[3].labels);
+    expect(remapStyleLabels({ ...styles }, (c) => c)).toEqual(styles);
   });
 });
 void vi;

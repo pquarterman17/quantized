@@ -5,12 +5,10 @@
 // export from one layout (lib/pointLabelLayout.ts). The card shows that layout's own message: why nothing is drawn, or how many crowded labels
 // were left out. With a label column set the hover readout also shows the row number and the label value.
 
-import { useShallow } from "zustand/react/shallow";
-
 import { categoricalLevels } from "../../lib/categorical";
 import { textColumnEntries } from "../../lib/originTextColumnCells";
-import { cleanCurveLabels, type CurveLabels, type CurveLabelWhat } from "../../lib/curveLabels";
-import { layoutMessage } from "../../lib/pointLabelLayout";
+import type { CurveLabels, CurveLabelWhat } from "../../lib/curveLabels";
+import { cleanCurveLabels, layoutMessage } from "../../lib/pointLabelLayout";
 import { DEFAULT_TOP_N, MAX_TOP_N, POINT_LABEL_MODE_NAMES, POINT_LABEL_MODES } from "../../lib/pointLabels";
 import { shownCurves } from "../../lib/shownCurves";
 import { setCurveLabels } from "../../store/curveLabels";
@@ -33,8 +31,8 @@ const WHATS: { value: string; label: string }[] = [
 export default function PointLabelsCard() {
   const active = useActiveDataset();
   const legacy = useApp((s) => s.pointLabels);
-  const view = useApp(useShallow((s) => ({ yKeys: s.yKeys, xKey: s.xKey, seriesOrder: s.seriesOrder, hiddenChannels: s.hiddenChannels })));
-  const shown = active ? shownCurves(active.data, view, active.channelRoles) : [];
+  const yKeys = useApp((s) => s.yKeys), xKey = useApp((s) => s.xKey), seriesOrder = useApp((s) => s.seriesOrder), hiddenChannels = useApp((s) => s.hiddenChannels);
+  const shown = active ? shownCurves(active.data, { yKeys, xKey, seriesOrder, hiddenChannels }, active.channelRoles) : [];
   const first = shown[0];
   const own = useApp((s) => (first === undefined ? undefined : s.seriesStyles[first]?.labels));
   const cur: CurveLabels | null = (own === undefined ? null : cleanCurveLabels(own)) ?? (legacy && legacy.key !== first ? { ...legacy } : null);

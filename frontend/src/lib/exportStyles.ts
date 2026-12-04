@@ -13,8 +13,7 @@ import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
 import { kindsWire } from "./barKindsWire";
-import { dropWire } from "./dropLook";
-import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { dropWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";
 

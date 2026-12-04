@@ -4,9 +4,9 @@
 // both run `layoutPointLabels` on the same inputs; the export draws exactly the
 // returned list (`overrides.point_labels`, `calc/figure_point_labels.py`).
 
-import { curveLabelRecords, type CurveLabels, type LabelLook } from "./curveLabels";
+import type { CurveLabels, LabelLook } from "./curveLabels";
 import type { FigureOverrides } from "./figureOverrides";
-import { layoutMessage, layoutPointLabels } from "./pointLabelLayout";
+import { curveLabelRecords, layoutMessage, layoutPointLabels } from "./pointLabelLayout";
 import { NO_LABELS, type LabelLayout } from "./pointLabelText";
 import type { LabelAvoid } from "./pointLabelAvoid";
 import type { PointLabels } from "./pointLabels";

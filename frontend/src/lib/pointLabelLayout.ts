@@ -21,13 +21,85 @@
 //    names why.
 
 import { curveTexter } from "./curveLabelText";
-import { labelLook, type CurveLabels } from "./curveLabels";
+import type { CurveLabelMode, CurveLabelPosition, CurveLabelWhat, CurveLabels, LabelLook, LabelSlot } from "./curveLabels";
 import { textColumnCells } from "./originTextColumnCells";
 import { perSeriesXData } from "./perSeriesX";
-import { MAX_ALL_POINTS, type PointLabels } from "./pointLabels";
-import { DEFAULT_TOP_N } from "./pointLabels";
+import { DEFAULT_TOP_N, MAX_ALL_POINTS, MAX_TOP_N, type PointLabels } from "./pointLabels";
+import { sanitizeLabelAvoid } from "./pointLabelAvoid";
 import { NO_LABELS, type LabelLayout, type LabelPoint } from "./pointLabelText";
 import type { Dataset } from "./types";
+
+// ---- The record of one curve (wave 53): validation, look and slot. Types: `lib/curveLabels.ts`; slot rule shared with `calc/figure_label_look.py`
+// through `tests/fixtures/wire/curve_label_look.json`.
+
+export const LABEL_MODES = ["off", "all", "every", "selected", "top"] as const;
+export const LABEL_WHATS = ["column", "y", "x", "xy", "row"] as const;
+export const LABEL_POSITIONS = ["above", "below", "left", "right", "centre"] as const;
+export const LABEL_EVERY_MAX = 100000;
+export const LABEL_OFFSET = { min: 0, max: 40, dflt: 3 } as const;
+export const LABEL_SIZE = { min: 4, max: 72 } as const;
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const within = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+
+/** A stored record -> a valid one, or null (absent). Fails closed per field; a column that is not an index or a name is no column. */
+export function cleanCurveLabels(raw: unknown): CurveLabels | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (!LABEL_MODES.includes(o.mode as CurveLabelMode)) return null;
+  const out: CurveLabels = { mode: o.mode as CurveLabelMode };
+  if (LABEL_WHATS.includes(o.what as CurveLabelWhat)) out.what = o.what as CurveLabelWhat;
+  if (typeof o.text === "string" && o.text) out.text = o.text;
+  else if (typeof o.key === "number" && Number.isInteger(o.key) && o.key >= 0) out.key = o.key;
+  if (Number.isInteger(o.topN) && within(o.topN, 1, MAX_TOP_N)) out.topN = o.topN as number;
+  if (Number.isInteger(o.every) && within(o.every, 2, LABEL_EVERY_MAX)) out.every = o.every as number;
+  if (o.fmt === "fixed" || o.fmt === "sci") out.fmt = o.fmt;
+  if (Number.isInteger(o.digits) && within(o.digits, 0, 8)) out.digits = o.digits as number;
+  if (LABEL_POSITIONS.includes(o.position as CurveLabelPosition)) out.position = o.position as CurveLabelPosition;
+  if (within(o.offset, LABEL_OFFSET.min, LABEL_OFFSET.max)) out.offset = o.offset;
+  if (within(o.size, LABEL_SIZE.min, LABEL_SIZE.max)) out.size = o.size;
+  if (typeof o.font === "string" && o.font.trim() && o.font.length <= 80) out.font = o.font;
+  if (typeof o.color === "string" && HEX.test(o.color)) out.color = o.color.toLowerCase();
+  if (within(o.angle, -90, 90) && o.angle !== 0) out.angle = o.angle;
+  const avoid = sanitizeLabelAvoid(o.avoid);
+  if (avoid) out.avoid = avoid;
+  return out;
+}
+
+/** The record of each curve that has one (channel -> record), from the style map. */
+export function curveLabelRecords(styles: Readonly<Record<number, { labels?: unknown } | undefined>>): Map<number, CurveLabels> {
+  const out = new Map<number, CurveLabels>();
+  for (const [ch, st] of Object.entries(styles)) {
+    const rec = st?.labels === undefined ? null : cleanCurveLabels(st.labels);
+    if (rec) out.set(Number(ch), rec);
+  }
+  return out;
+}
+
+/** A record's look, or null when it has none (the point is then drawn as every label always was). */
+export function labelLook(spec: CurveLabels): LabelLook | null {
+  const { position, offset, size, font, color, angle } = spec;
+  const look: LabelLook = {
+    ...(position ? { position } : {}), ...(offset !== undefined ? { offset } : {}), ...(size !== undefined ? { size } : {}),
+    ...(font ? { font } : {}), ...(color ? { color } : {}), ...(angle ? { angle } : {}),
+  };
+  return Object.keys(look).length ? look : null;
+}
+
+/** Where a label stands against its point: the one rule of the canvas and the export (`calc/figure_point_labels.label_slot`). No position =
+ *  the diagonal slot every label had (up and right, by the baseline) at the offset; a position puts the text centred on that side. */
+export function labelSlot(look: Pick<LabelLook, "position" | "offset"> | null): LabelSlot {
+  const d = look?.offset ?? LABEL_OFFSET.dflt;
+  switch (look?.position) {
+    case "above": return { dx: 0, dy: d, ha: "center", va: "bottom" };
+    case "below": return { dx: 0, dy: -d, ha: "center", va: "top" };
+    case "left": return { dx: -d, dy: 0, ha: "right", va: "middle" };
+    case "right": return { dx: d, dy: 0, ha: "left", va: "middle" };
+    case "centre": return { dx: 0, dy: 0, ha: "center", va: "middle" };
+    default: return { dx: d, dy: d, ha: "left", va: "baseline" };
+  }
+}
+
+// ---- The layout
 
 export const GRID_X = 14;
 export const GRID_Y = 10;

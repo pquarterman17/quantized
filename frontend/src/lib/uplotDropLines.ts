@@ -9,7 +9,7 @@
 
 import type uPlot from "uplot";
 
-import { cleanDropLook, DROP_PATTERNS, dropKeeps, type DropLook } from "./dropLook";
+import { cleanDropLook, DROP_PATTERNS, dropKeeps, type DropLook } from "./symbolSanitize";
 import type { DropLines, SeriesStyle } from "./seriesStyleTypes";
 
 /** A series' resolved stroke: uPlot turns the configured string into a function once initialised. */

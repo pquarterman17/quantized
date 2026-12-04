@@ -206,7 +206,7 @@ export interface SeriesStyle {
   dropLines?: DropLines;
   /** The look of the drop lines (wave 53; absent = today's thin dotted line in the curve's colour, under the curves in the export): colour
    *  (`#rrggbb`), width (0.25 to 8; screen px read as export pt), dash (`DROP_DASHES`) and "every n-th point" (2 and more). Any of them
-   *  also draws the export's drop lines over the curves, as the canvas does. Rules `lib/dropLook.ts`, `calc/figure_drop_look.py`. */
+   *  also draws the export's drop lines over the curves, as the canvas does. Rules `lib/symbolSanitize.ts`, `calc/figure_drop_look.py`. */
   dropColor?: string;
   dropWidth?: number;
   dropDash?: "dotted" | "solid" | "dashed" | "dashdot";

@@ -1,5 +1,5 @@
 {
-  "_doc": "Shared by tests/test_calc_figure_drop_look.py and frontend/src/lib/dropLook.test.ts: what a style's drop look reads as (wire keys, null = no look = today's drawing; a bad value reads as absent) and which of 10 rows get a drop line for 'every n-th' (the first, then every n-th by position).",
+  "_doc": "Shared by tests/test_calc_figure_drop_look.py and frontend/src/lib/dropLook.test.ts (rules in lib/symbolSanitize.ts): what a style's drop look reads as (wire keys, null = no look = today's drawing; a bad value reads as absent) and which of 10 rows get a drop line for 'every n-th' (the first, then every n-th by position).",
   "look": [
     {"style": {"drop_color": "#AA0000"}, "expect": {"color": "#aa0000", "width": null, "dash": null, "every": null}},
     {"style": {"drop_width": 2.5, "drop_dash": "dashed"}, "expect": {"color": null, "width": 2.5, "dash": "dashed", "every": null}},

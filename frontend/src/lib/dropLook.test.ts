@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { cleanDropLook, dropFromWire, dropKeeps, dropWire } from "./dropLook";
+import { cleanDropLook, dropFromWire, dropKeeps, dropWire } from "./symbolSanitize";
 import { buildExportStyles } from "./exportStyles";
 import { seriesStyleFromExport } from "./graphFormat";
 import { dropLinePlugins } from "./uplotDropLines";
