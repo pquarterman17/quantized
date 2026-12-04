@@ -333,6 +333,9 @@ def test_the_import_and_the_lazy_book_route_decide_the_same(tmp_path: Path) -> N
 
 
 @real
+@pytest.mark.skipif(
+    not has_project(_CORPUS / "generated/line/dates/specimen.opju"), reason="no specimen"
+)
 def test_no_converted_cell_of_the_corpus_is_wrong() -> None:
     """Every converted cell equals an independent datetime computation."""
     wrong = converted = 0
