@@ -204,11 +204,15 @@ export default function GridHeader({
   // The Comments row: the user's own (columnProps), else the book's.
   const comment = (col: number, book: string | undefined) => {
     const text = commentOf?.(col) ?? book;
-    return text ? (
+    if (!text) return null;
+    // The header shows the first line; the whole comment, line breaks kept, is in the tooltip.
+    const [first, ...rest] = text.split(/\r?\n/);
+    return (
       <span className="comment" title={text}>
-        {text}
+        {first}
+        {rest.length > 0 && " …"}
       </span>
-    ) : null;
+    );
   };
   const selStyle = (selected: boolean): React.CSSProperties =>
     selected ? { background: "var(--accent-soft)", borderBottomColor: "var(--accent)", borderBottomWidth: 2 } : {};

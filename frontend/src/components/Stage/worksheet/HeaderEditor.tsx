@@ -118,6 +118,27 @@ export default function HeaderEditor({
     </label>
   );
 
+  // Comments are multi-line (Origin's cell is): Enter is a new line there, Ctrl/Cmd+Enter applies.
+  const comments = (
+    <label style={{ display: "grid", gridTemplateColumns: "84px 1fr", alignItems: "start", gap: 6 }}>
+      <span title="Comments">Comments</span>
+      <textarea
+        className="qz-input"
+        aria-label={`Comments, ${name}`}
+        rows={2}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            apply();
+          }
+        }}
+        style={{ resize: "vertical" }}
+      />
+    </label>
+  );
+
   return (
     <div
       role="dialog"
@@ -143,7 +164,7 @@ export default function HeaderEditor({
       <div className="qzk-ds-meta">Column header — {name}</div>
       {field("Long name", label, setLabel, first)}
       {field("Units", unit, setUnit)}
-      {field("Comments", note, setNote)}
+      {comments}
       {field("Tags", tagText, setTagText, undefined, `Tags, ${name}`, "comma-separated")}
       <div className="qzk-ds-meta">Spec limits (optional)</div>
       {field("LSL", spec.lsl, (v) => setSpec((o) => ({ ...o, lsl: v })), undefined, undefined, "lower limit")}

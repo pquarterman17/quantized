@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from quantized.app import app
 from quantized.io.delimited import import_csv
-from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited, format_xlsx
+from quantized.io.table_export import ExportColumn, ExportNote, ExportSheet, format_delimited, format_xlsx
 
 openpyxl = pytest.importorskip("openpyxl")
 
@@ -229,3 +229,33 @@ def test_date_only_text_round_trips_through_export_and_import(tmp_path: Path) ->
     again = import_csv(out)
     assert again.metadata["time_is_datetime"] is True
     np.testing.assert_allclose(again.time, first.time)
+
+
+def test_comments_row_is_written_only_when_a_column_has_a_comment() -> None:
+    plain = ExportSheet("s", [ExportColumn("A", "K", "number", [1.0]), ExportColumn("B", "", "number", [2.0])])
+    assert format_delimited(plain) == "A,B\nK,\n1,2\n"  # nothing sent: bytes unchanged
+    sheet = ExportSheet(
+        "s",
+        [
+            ExportColumn("A", "K", "number", [1.0], "first line\nsecond line"),
+            ExportColumn("B", "", "number", [2.0], "=HYPERLINK(1)"),
+        ],
+    )
+    lines = format_delimited(sheet)
+    assert lines == 'A,B\nK,\n"first line\nsecond line",\'=HYPERLINK(1)\n1,2\n'
+
+
+def test_comments_row_in_excel_keeps_line_breaks_and_shifts_the_notes() -> None:
+    sheet = ExportSheet(
+        "s",
+        [ExportColumn("A", "", "number", [1.0, 2.0], "a\nb")],
+        notes=[ExportNote(1, 0, "n")],
+    )
+    ws = openpyxl.load_workbook(io.BytesIO(format_xlsx([sheet]))).active
+    assert [ws.cell(row=r, column=1).value for r in (1, 2, 3, 4)] == ["A", "a\nb", 1, 2]
+    assert ws.cell(row=4, column=1).comment.text == "n"  # the note still sits on its own data cell
+
+
+def test_comments_row_through_the_route() -> None:
+    body = {"sheets": [{"name": "s", "columns": [{"name": "A", "cells": [1.0], "comment": "why"}]}], "fmt": "csv"}
+    assert client.post("/api/export/worksheet", json=body).content.decode("utf-8-sig") == "A\nwhy\n1\n"
