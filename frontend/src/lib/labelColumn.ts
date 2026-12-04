@@ -6,7 +6,6 @@
 
 import { MAX_CUSTOM_TICKS } from "./axisFormat";
 import { levelLabel } from "./categorical";
-import { useApp } from "../store/useApp";
 import type { AxisFormat, DataStruct } from "./types";
 
 /** `fmt` with the ticks its label column gives. `col` is the column whose values the axis shows (-1 = the sheet's X). */
@@ -31,6 +30,6 @@ export const labelColumnGone = (fmt: AxisFormat, data: DataStruct | undefined): 
 /** The format the canvas draws for axis `idx` (0 = X, 1 = the left Y): its label column's ticks; a column that is gone is said once in the
  *  status line and the ticks stay automatic. (Loaded with the axis extras; the export resolves the same way in lib/figureSpec.ts.) */
 export function labelFmt(fmt: AxisFormat, src: { data: DataStruct; x: number; y?: number }, idx: number): AxisFormat {
-  if (labelColumnGone(fmt, src.data)) queueMicrotask(() => useApp.getState().setStatus("Tick labels from a column: that column is gone, so the ticks are automatic."));
+  if (labelColumnGone(fmt, src.data)) void import("../store/useApp").then((m) => m.useApp.getState().setStatus("Tick labels from a column: that column is gone, so the ticks are automatic.")).catch(() => undefined);
   return withLabelColumn(fmt, src.data, idx ? src.y : src.x);
 }
