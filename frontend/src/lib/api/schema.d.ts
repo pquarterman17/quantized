@@ -12946,6 +12946,27 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * HistFixed
+         * @description Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``
+         *     (absent: the smallest and largest value of all the columns) and the ``closed`` side.
+         */
+        HistFixed: {
+            /** Begin */
+            begin?: number | null;
+            /**
+             * Closed
+             * @default left
+             * @enum {string}
+             */
+            closed?: "left" | "right";
+            /** Count */
+            count?: number | null;
+            /** End */
+            end?: number | null;
+            /** Width */
+            width?: number | null;
+        };
         /** HistogramMultiRequest */
         HistogramMultiRequest: {
             /**
@@ -12955,6 +12976,14 @@ export interface components {
             bins?: string | number;
             /** Columns */
             columns: number[][];
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -12963,6 +12992,11 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
             /** Data */
             data: number[];
             /**
@@ -12972,6 +13006,9 @@ export interface components {
             density?: boolean;
             /** Fit */
             fit?: string | null;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HitOut */
         HitOut: {
@@ -13697,6 +13734,50 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** MapBarStyle */
+        MapBarStyle: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Digits */
+            digits?: number | null;
+            /** Format */
+            format?: ("general" | "fixed" | "scientific") | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+            /**
+             * Length
+             * @default 100
+             */
+            length?: number;
+            /**
+             * Show
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Side
+             * @default right
+             * @enum {string}
+             */
+            side?: "right" | "left" | "top" | "bottom";
+            /** Size Pt */
+            size_pt?: number | null;
+            /** Step */
+            step?: number | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Width
+             * @default 5
+             */
+            width?: number;
+        };
         /**
          * MapCellLabels
          * @description Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).
@@ -13855,6 +13936,7 @@ export interface components {
             levels?: number | number[];
             /** Lines */
             lines?: number[][] | null;
+            look?: components["schemas"]["MapLookStyle"] | null;
             /**
              * Max Lines
              * @default 0
@@ -14034,6 +14116,27 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** MapLookStop */
+        MapLookStop: {
+            /** At */
+            at: number;
+            /** Color */
+            color: string;
+        };
+        /** MapLookStyle */
+        MapLookStyle: {
+            /** Bad */
+            bad?: string | null;
+            bar?: components["schemas"]["MapBarStyle"] | null;
+            /** Centre */
+            centre?: number | null;
+            /** Over */
+            over?: string | null;
+            /** Stops */
+            stops?: components["schemas"]["MapLookStop"][] | null;
+            /** Under */
+            under?: string | null;
         };
         /**
          * MapNativeCells
@@ -18423,7 +18526,8 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -18431,6 +18535,16 @@ export interface components {
                 number,
                 number
             ][];
+            /** Cum Color */
+            cum_color?: string | null;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
             /**
              * Legend
              * @default true
@@ -19119,6 +19233,11 @@ export interface components {
         TableColumn: {
             /** Cells */
             cells: (number | string | null)[];
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
             /**
              * Kind
              * @default number

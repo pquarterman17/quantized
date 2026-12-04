@@ -7,6 +7,8 @@ import { statsCdf } from "../../lib/api";
 import { statsQQ } from "../../lib/api/statsQQ";
 import type { CdfY, RugPick } from "../../lib/statCdf";
 import { resolveRug } from "../../lib/statCdf";
+import { histOptsOf } from "../../lib/statHistOpts";
+import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { QQOpts } from "../../lib/statQQOpts";
 import { finiteOf } from "../../lib/statstage";
 import type { DataStruct } from "../../lib/types";
@@ -28,6 +30,8 @@ export interface SampleOpts {
   cdfBand: boolean;
   /** Histogram only: split the value column by these "group by" levels (a series each). */
   groups?: readonly GroupSpec[];
+  /** Histogram only: the saved opt-in fixed bins, height and cumulative line (`lib/statHistOpts`). */
+  extra?: Dist2Extra;
 }
 
 /** The CDF plot's draw: one series per picked column that has a finite value
@@ -49,9 +53,10 @@ export async function computeSampleDraw(mode: "qq" | "histogram" | "cdf", data: 
     if (finite.length < 3) throw new Error("need ≥ 3 finite values");
     return qqDraw(await statsQQ(finite, o.dist, o.qq), o.valueLabel, o.qq?.orientation);
   }
-  if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel);
+  const hist = histOptsOf(o.extra);
+  if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel, 2, hist);
   const cols = histogramColumns(o.valueCol, o.histCols, data.labels.length);
-  return computeHistogramDraw(data, cols, cols.map((c) => data.labels[c] ?? ""), o.bins, o.fit, o.valueLabel);
+  return computeHistogramDraw(data, cols, cols.map((c) => data.labels[c] ?? ""), o.bins, o.fit, o.valueLabel, hist);
 }
 
 /** A several-column histogram draw with `stack` stamped on (any other draw is returned as is). */

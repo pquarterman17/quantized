@@ -8,6 +8,7 @@ import SeriesBarsControl from "../../../Inspector/SeriesBarsControl";
 import SeriesStackControls from "../../../Inspector/SeriesStackControls";
 import SeriesFillColorControls from "../../../Inspector/SeriesFillColorControls";
 import type { CurveTabProps } from "./curveTabProps";
+import HistogramBlock from "./HistogramBlock";
 
 export default function FillBarsTab({
   channel, style, setSeriesStyle, ctx, aboveStyle, styles,
@@ -18,6 +19,7 @@ export default function FillBarsTab({
       <SeriesBarsControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} above={ctx.above} aboveStyle={aboveStyle} />
       <SeriesStackControls channel={channel} style={style} styles={styles ?? {}} setSeriesStyle={setSeriesStyle} />
       <SeriesBarLookControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
+      <HistogramBlock channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
     </div>
   );
 }

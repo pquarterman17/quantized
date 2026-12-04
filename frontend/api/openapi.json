@@ -12623,6 +12623,69 @@
         "title": "HierarchicalRequest",
         "type": "object"
       },
+      "HistFixed": {
+        "description": "Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``\n(absent: the smallest and largest value of all the columns) and the ``closed`` side.",
+        "properties": {
+          "begin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Begin"
+          },
+          "closed": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Closed",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "HistFixed",
+        "type": "object"
+      },
       "HistogramMultiRequest": {
         "properties": {
           "bins": {
@@ -12650,6 +12713,38 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -12674,6 +12769,11 @@
             "default": "fd",
             "title": "Bins"
           },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -12696,6 +12796,33 @@
               }
             ],
             "title": "Fit"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -14400,6 +14527,118 @@
         "title": "MannKendallRequest",
         "type": "object"
       },
+      "MapBarStyle": {
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "fixed",
+                  "scientific"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
+          "length": {
+            "default": 100.0,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "show": {
+            "default": true,
+            "title": "Show",
+            "type": "boolean"
+          },
+          "side": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left",
+              "top",
+              "bottom"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 150.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Pt"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "width": {
+            "default": 5.0,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "title": "MapBarStyle",
+        "type": "object"
+      },
       "MapCellLabels": {
         "description": "Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).",
         "properties": {
@@ -14781,6 +15020,16 @@
               }
             ],
             "title": "Lines"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_lines": {
             "default": 0,
@@ -15330,6 +15579,106 @@
           "text"
         ],
         "title": "MapLabel",
+        "type": "object"
+      },
+      "MapLookStop": {
+        "properties": {
+          "at": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "color"
+        ],
+        "title": "MapLookStop",
+        "type": "object"
+      },
+      "MapLookStyle": {
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapBarStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "centre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centre"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLookStop"
+                },
+                "maxItems": 128,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          }
+        },
+        "title": "MapLookStyle",
         "type": "object"
       },
       "MapNativeCells": {
@@ -26625,7 +26974,7 @@
         "type": "object"
       },
       "StackOptions": {
-        "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
+        "description": "``kind=\"histogram\"``: stack the series of several columns on the shared bins, and carry the\nopt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).",
         "properties": {
           "breaks": {
             "items": {
@@ -26644,6 +26993,50 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "cum_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cum Color"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "legend": {
             "default": true,
@@ -28706,6 +29099,11 @@
             },
             "title": "Cells",
             "type": "array"
+          },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
           },
           "kind": {
             "default": "number",

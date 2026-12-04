@@ -139,7 +139,7 @@ export function buildDatasetRowMenu(
       )),
     ],
     [
-      ...(wb ? wb.rename : pick(["dataset.rename"])),
+      ...(wb ? [...wb.rename, ...(multi ? [] : wb.addSheet)] : pick(["dataset.rename", "dataset.addSheet"])),
       ...pick(["dataset.addTag"]),
       ...(wb ? wb.copyDuplicate : pick(["dataset.duplicate"])),
     ],

@@ -16,6 +16,8 @@ export interface LegacyNullTally {
   cells: number;
   /** Where they were found, as display labels (`"run-a.csv"`, `report "Figs"`). */
   names: string[];
+  /** Other sentences for the load warnings (a mask sidecar dropped by `lib/maskCheck.verifyMasks`). */
+  notes?: string[];
 }
 
 /** `v` with each `null` cell read as NaN, counted into `tally`. Returns `v`

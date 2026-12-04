@@ -86,10 +86,10 @@ def _plot_kwargs(
     width = spec.get("width")
     if width is not None:
         kw["linewidth"] = width
-    if spec.get("line") in _LINESTYLE:
+    if (dashes := dash_linestyle(spec, kw["linewidth"])) is not None:
+        kw["linestyle"] = dashes  # newer kind, custom list, or Origin's lengths of dashed / dotted
+    elif spec.get("line") in _LINESTYLE:
         kw["linestyle"] = _LINESTYLE[spec["line"]]
-    elif (dashes := dash_linestyle(spec, kw["linewidth"])) is not None:
-        kw["linestyle"] = dashes
     if (ds := step_drawstyle(spec.get("step"))) is not None:
         kw["drawstyle"] = ds
     if spec.get("marker"):

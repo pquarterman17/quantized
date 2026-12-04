@@ -1061,7 +1061,7 @@ const TS_MODULE_PINS: Record<string, number> = {
   // under the general ceiling and off this list entirely.
   // 593 -> 550 (wave 22): the draw-a-new-shape gesture moved whole to lib/shapeDrawGesture.ts.
   // 550 -> 516 (wave 47): the default opacity, stroke, fill, width and dash moved to lib/shapeLook.ts.
-  "/lib/uplotShapes.ts": 516,
+  // uplotShapes.ts GRADUATED (pin was 516): drawing one shape moved whole to lib/shapeDraw.ts (plan item 56), 476 lines.
   // components/Stage/statRender.ts GRADUATED (P2.6 box 2, pin was 505): the
   // bar painter moved whole to statRenderBar.ts (the missing-level work
   // changes it more than any other mode) and the `n=` caption helper to
@@ -1254,6 +1254,11 @@ function enclosingActionName(src: string, at: number): string | null {
 }
 
 const PENDING_EDIT_EXEMPT = new Map<string, string>([
+  [
+    "sheetActions.ts",
+    "refuses a dataset that is still `pending` (`sheetRefusal`) before any write; it only sets `workbookId` (placement), the label " +
+      "`metadata.sheet_name` of a plain sheet it just refused to be pending, and creates NEW datasets whose data is cloned from a loaded one.",
+  ],
   [
     "reimport.ts",
     "REPLACES data deliberately with freshly fetched bytes and clears `pending` in " +
@@ -2363,6 +2368,8 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   rightCollapsed: "right panel collapsed; shell layout UI",
   stageTab: "Plot/Worksheet stage tab; shell navigation UI",
   openReportId: "which report window is open; UI open state",
+  openNoteIds: "which note windows are open; UI open state (lib/projectNotes.ts)",
+  resultsLog: "the results log is an append-only record of what was run, not an edit: an undo does not unwrite it (lib/projectNotes.ts)",
   openAnalysisResultId: "which analysis-result workspace is open; UI open state",
   prefsOpen: "Preferences dialog visibility; UI state",
   cmdkOpen: "Command Palette visibility; UI state",

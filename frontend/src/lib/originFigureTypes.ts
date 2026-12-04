@@ -45,7 +45,7 @@ export interface OriginCurve {
    *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
    *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
    *  `SeriesStyle` field of the same name (`line` for `lineStyle`). */
-  lineStyle?: "solid" | "dashed" | "dotted";
+  lineStyle?: "solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot";
   /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
   connect?: "spline";
   markerFill?: "solid" | "hollow";
@@ -227,8 +227,10 @@ export interface OriginFigure {
   drawn_shapes?: {
     kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
     stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+    /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
+    head?: "both";
   }[];
-  /** Drawn objects left out, by reason (`outside`, `double_head`, `head_outside`, `curve`, ...): never drawn, never guessed. */
+  /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
