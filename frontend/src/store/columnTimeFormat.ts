@@ -2,6 +2,7 @@
 // are (or the column was text), convert the stored numbers, as ONE undo step. The plan is worked out by
 // lib/columnTimePlan.ts; this writes it. Loaded with the worksheet pane (a lazy chunk), never at first paint.
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { patchColumnProps, type NumberFormat } from "../lib/columnProps";
 import type { TimeFormatPlan } from "../lib/columnTimePlan";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
@@ -19,6 +20,8 @@ export function applyColumnTimeFormat(id: string, cols: readonly number[], forma
   const targets = cols.filter((c) => c >= -1 && c < ds.data.labels.length);
   if (targets.length === 0) return;
   if (plan.edits.length === 0 && plan.texts.length === 0) return setColumnFormat(id, targets, format);
+  const keptWhy = keptRefusal(ds, targets, "converting its values");
+  if (keptWhy) return void get().setStatus(keptWhy, "danger");
   get().recordHistory("format column");
   useApp.setState((s) => ({
     datasets: s.datasets.map((d) => {

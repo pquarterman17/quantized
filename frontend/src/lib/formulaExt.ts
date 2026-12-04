@@ -68,6 +68,8 @@ export interface FormulaExtension {
   /** The level table of the categorical column a mirror column (lib/mirrorColumn.ts)
    *  reads, or null when `f` is no mirror or its source column has none. */
   mirrorLevels(f: ComputedColumn): readonly string[] | null;
+  /** A dataset with its data columns' kept formulas evaluated (lib/columnFormulaRun.ts); `manual` adds the "when asked" ones, `only` one column. */
+  calcColumns(d: Dataset, manual?: boolean, only?: number): Dataset;
   /** Columns of worksheet `id` other worksheets read via sheet(): index -> reader names. */
   sheetColumnsRead(datasets: readonly Dataset[], id: string): Map<number, string[]>;
   /** The named ranges `ranges` changed (their rows or columns moved, or they were re-pointed): every formula reading one

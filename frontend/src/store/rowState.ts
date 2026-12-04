@@ -47,6 +47,7 @@
 // contract and remain tracked in BUG-009.
 
 import { isActive } from "../lib/datafilter";
+import "./curveRowsLive"; // registers the live reader of the focused plot's curve rows at lib/curveRowsGate (pure helpers ask the gate)
 import type { ColumnFilter, DataFilter } from "../lib/types";
 import { moreActions } from "./moreActionsLazy";
 import { resolvePendingEdit } from "./pendingEdit";

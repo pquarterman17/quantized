@@ -226,11 +226,11 @@ export function captureRecipe(
   // in-Stage style edit made AFTER capture would silently mutate the
   // already-saved recipe too. (`seriesLabels` values are plain strings, so
   // the clone is a no-op there -- one helper for both, not two.)
-  const pickRecord = <T>(rec: Readonly<Record<number, T>>): Record<string, T> => {
+  const pickRecord = <T>(rec: Readonly<Record<number, T>>, noRows = false): Record<string, T> => {
     const out: Record<string, T> = {};
     for (const [k, val] of Object.entries(rec)) {
       const id = channelToId.get(Number(k));
-      if (id !== undefined) out[id] = structuredClone(val);
+      if (id !== undefined) out[id] = structuredClone(noRows && val && typeof val === "object" ? Object.fromEntries(Object.entries(val).filter(([key]) => key !== "rows")) as T : val);
     }
     return out;
   };
@@ -291,7 +291,7 @@ export function captureRecipe(
       waterfall: view.waterfall,
       ...(view.waterfallDx ? { waterfallDx: view.waterfallDx } : {}),
       plotTemplate: view.plotTemplate,
-      seriesStyles: pickRecord(view.seriesStyles),
+      seriesStyles: pickRecord(view.seriesStyles, true), // a curve's own rows are one sheet's positions: a recipe never carries them (lib/curveRows.ts)
       seriesLabels: pickRecord(view.seriesLabels),
       seriesOrder: view.seriesOrder ? pickList(view.seriesOrder) : null,
       hiddenChannels: pickList(view.hiddenChannels),

@@ -18,7 +18,6 @@
 // for shift-range extension. Text columns (item 8) are unvirtualized — always
 // rendered in full, never part of the row/column windowing math — but
 // POSITIONED per the file's own column order, not always trailing (`useTextColumnLayout`).
-
 import { useMemo, useRef } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
@@ -32,6 +31,7 @@ import {
 } from "../../../lib/gridwindow";
 import type { OriginDesignation } from "../../../lib/columnmeta";
 import type { ColumnProps } from "../../../lib/columnProps";
+import { headNote } from "./keptFormulaView";
 import type { MirrorStatus } from "../../../lib/mirrorColumn";
 import type { CellTint } from "../../../lib/worksheetRules";
 import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
@@ -349,7 +349,7 @@ export default function GridViewport({
         channelTypes={channelTypes}
         onChangeChannelType={onChangeChannelType}
         onHeaderDoubleClick={onHeaderDoubleClick}
-        commentOf={(c) => columnProps?.[c]?.comment}
+        commentOf={(c) => headNote(columnProps?.[c])}
         labelView={labelView}
         onEditLabel={onEditLabel}
         shortOf={(c) => shorts.get(c)}

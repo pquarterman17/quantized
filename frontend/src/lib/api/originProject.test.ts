@@ -33,10 +33,10 @@ describe("exportOriginProject", () => {
   it("returns how many matrix books went out as worksheet columns", async () => {
     const body = { datasets: [{ dataset: ds }] };
     vi.mocked(postDownloadHeaders).mockResolvedValueOnce(new Headers({ "X-Opj-Matrix-Fallback": "2" }));
-    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 2, droppedTextColumns: "" });
-    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 0, droppedTextColumns: "" }); // no header
+    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 2, droppedTextColumns: "", dateColumns: "" });
+    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 0, droppedTextColumns: "", dateColumns: "" }); // no header
     vi.mocked(postDownloadHeaders).mockResolvedValueOnce(new Headers({ "X-Opj-Matrix-Fallback": "x" }));
-    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 0, droppedTextColumns: "" });
+    expect(await exportOriginProject(body)).toEqual({ matrixFallbacks: 0, droppedTextColumns: "", dateColumns: "" });
   });
 
   it("returns the text columns the .opj could not carry, decoded", async () => {
@@ -45,5 +45,11 @@ describe("exportOriginProject", () => {
     );
     const r = await exportOriginProject({ datasets: [{ dataset: ds }] });
     expect(r.droppedTextColumns).toBe("A: Sample, \u03b8");
+  });
+
+  it("returns the date columns written as day numbers", async () => {
+    vi.mocked(postDownloadHeaders).mockResolvedValueOnce(new Headers({ "X-Opj-Date-Columns": "Run: X, t" }));
+    const r = await exportOriginProject({ datasets: [{ dataset: ds }] });
+    expect(r.dateColumns).toBe("Run: X, t");
   });
 });

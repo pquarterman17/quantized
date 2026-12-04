@@ -39,6 +39,8 @@ import {
 } from "../lib/worksheetColumnOps";
 import { columnRemovalRefsPatch } from "./columnRemovalRefs";
 import { withRecomputedFormulas } from "./computedColumns";
+import { relabelKept } from "../lib/columnFormulasShift";
+import { recompute } from "./recompute";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp, type AppState } from "./useApp";
 
@@ -70,7 +72,8 @@ export function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Da
   const { data, formulaErrors } = withRecomputedFormulas(base, formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, edit.shift) }; // from `next`: the notes remap returns `data`
+  const shifted = relabelKept({ ...next, ...remapDatasetChannels(next, edit.shift) }, edit.shift); // from `next`: the notes remap returns `data`
+  return shifted.colFormulas ? recompute(shifted) : shifted; // a kept formula that read the removed column now blanks its own
 }
 
 /** Dataset `d` with the computed column at full index `col` removed — the
@@ -82,7 +85,8 @@ function withoutFormula(d: Dataset, col: number): Dataset {
   const { data, formulaErrors } = withRecomputedFormulas(baseColumns(d.data, formulaCount(d)), formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, col) };
+  const shifted = relabelKept({ ...next, ...remapDatasetChannels(next, col) }, col);
+  return shifted.colFormulas ? recompute(shifted) : shifted;
 }
 
 /** Commit a sequence of (dataset, shift) steps as ONE store write: each step
@@ -146,7 +150,14 @@ export function deleteColumns(id: string, cols: readonly number[]): void {
     ),
   );
   const skippedX = cols.includes(-1) ? " (the X column stays)" : "";
-  get().setStatus(`deleted ${names.join(", ")}${skippedX} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
+  // A kept formula that read a deleted column keeps its values and its text, set to never: say so.
+  const after = get().datasets.find((d) => d.id === id);
+  const frozen = Object.entries(ds.colFormulas ?? {})
+    .filter(([, f]) => f.mode !== "never")
+    .map(([c]) => columnName(ds, Number(c)))
+    .filter((n) => after?.colFormulas?.[after.data.labels.indexOf(n)]?.mode === "never");
+  const kept = frozen.length ? `; ${frozen.map((n) => `"${n}"`).join(", ")} read${frozen.length === 1 ? "s" : ""} a deleted column, so ${frozen.length === 1 ? "its" : "their"} values stay and the formula is set to never recalculate` : "";
+  get().setStatus(`deleted ${names.join(", ")}${skippedX}${kept} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
   get().recordMacro(
     `Delete ${targets.length} column(s) from ${ds.name}`,
     `qz.deleteColumns(${lit(ds.name)}, ${lit(targets)})`,

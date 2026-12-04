@@ -6,6 +6,7 @@
 // on demand. store/removeFormulaLazy.ts is the eager proxy; it loads this
 // module the way store/cellEdit.ts loads store/cellEditRun.ts.
 
+import { relabelKept } from "../lib/columnFormulasShift";
 import { baseColumns } from "../lib/formula";
 import { remapDatasetChannels } from "../lib/channelRemap";
 import { remapSurvivingFormulas } from "../lib/formulaRename";
@@ -58,7 +59,7 @@ export function createRemoveFormulaSlice(set: SliceSet, get: SliceGet): Pick<Com
             formulas: formulas.length ? formulas : undefined,
             ...withRecomputedFormulasAnd(base, formulas, forcedErrors),
           };
-          return { ...next, ...remapDatasetChannels(next, removedCol) }; // from `next`: the notes remap returns `data`
+          return relabelKept({ ...next, ...remapDatasetChannels(next, removedCol) }, removedCol); // from `next`: the notes remap returns `data`
         });
         // Every holder outside the dataset (windows, saved/legacy figures,
         // saved graph specs, the live view) — shared with the derived-sheet

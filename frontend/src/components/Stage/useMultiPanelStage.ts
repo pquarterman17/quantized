@@ -61,6 +61,7 @@ import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
 import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazyPlotParts";
 import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal, SpatialStatPortal } from "./useMultiPanelStageTypes";
 import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
+import { linkPanelZoom } from "./spatialLinkSync";
 
 export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
@@ -297,6 +298,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         });
         setSpatialLegends(legends);
         setStatCells(stats);
+        linkPanelZoom(byPanel(), panels); // a zoom of a linked panel moves its group
         place(width, height);
       };
       build(null, w, h);

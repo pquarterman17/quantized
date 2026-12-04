@@ -17,3 +17,15 @@ export function inFileOrder(data: { metadata?: Record<string, unknown> }): boole
 export function needsFileOrder(ds: { metadata?: Record<string, unknown> }, fresh: Record<string, unknown> | undefined): boolean {
   return inFileOrder(ds) && JSON.stringify(ds.metadata?.["origin_column_names"]) !== JSON.stringify(fresh?.["origin_column_names"]);
 }
+
+/** F-781: a book read by this release carries `metadata.origin_dates` (io/origin_dates.py: which date columns turned into dates, which stayed
+ *  day numbers). A saved preview WITHOUT it is from before: its view and its saved figure hold day numbers, so reading its book again asks for
+ *  them (`BookSource.rawDates`, `raw_dates`). Only an Origin book can be one. */
+export const beforeDates = (data: { metadata?: Record<string, unknown> }): boolean =>
+  typeof data.metadata?.["origin_book"] === "string" && !data.metadata["origin_dates"];
+
+/** Does reading `ds`'s book again, from a file whose book now lists `fresh`, change a date column? Only then the old numbers are asked for. */
+export function needsRawDates(ds: { metadata?: Record<string, unknown> }, fresh: Record<string, unknown> | undefined): boolean {
+  const rule = fresh?.["origin_dates"] as { converted?: unknown[] } | undefined;
+  return beforeDates(ds) && !!rule?.converted?.length;
+}

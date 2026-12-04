@@ -139,6 +139,17 @@ describe("label rows", () => {
     expect(lines(0)).toEqual(["Temperature: 300"]);
   });
 
+  it("F(x): the kept formula is its own row in a customised header, and the default header still shows it first in the Comments row", () => {
+    load({ colFormulas: { 1: { expr: "A * 2", mode: "auto" } } });
+    render(<WorksheetPane datasetId="w" />);
+    expect(lines(1)).toEqual(["ƒ = A * 2 · automatic", "Temperature: 400"]);
+    openLabelMenu();
+    toggle("Temperature");
+    expect(ds().labelRows).toEqual(["longName", "units", "fx", "comments", "param:Sample"]);
+    expect(lines(1)).toEqual(["ƒ = A * 2 · automatic", " ", " "]); // comments and Sample are empty here, drawn blank so the rows line up
+    expect(lines(0)).toEqual([" ", "first column", "Sample: S1"]);
+  });
+
   it("a protected sheet can change which rows show, but refuses to edit a value in place", () => {
     load({ labelRows: ["longName", "param:Temperature"] });
     useApp.setState((x) => ({ datasets: x.datasets.map((d) => ({ ...d, protectedSheet: true })) }));

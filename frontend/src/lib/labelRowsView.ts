@@ -12,6 +12,7 @@
 // that no longer exists and a repeat are dropped, so a hand-edited file cannot break the header. The list holds names
 // of kinds, never column numbers, so a column insert, delete or move needs no remap.
 
+import { keptFormulaText } from "./columnFormulas";
 import { columnMetaAt } from "./columnmeta";
 import { userParamRows, userParamValue } from "./userParams";
 import type { Dataset } from "./types";
@@ -43,7 +44,7 @@ export interface LabelRow {
 }
 
 /** The pieces of a sheet a row reads; the header passes the X column's own name and unit. */
-export type LabelSource = Pick<Dataset, "data" | "columnProps">;
+export type LabelSource = Pick<Dataset, "data" | "columnProps"> & Partial<Pick<Dataset, "colFormulas">>;
 
 interface Kind {
   /** The row key; a kind with several rows (parameters) owns the prefix `key + ":"`. */
@@ -54,6 +55,12 @@ interface Kind {
 const KINDS: readonly Kind[] = [
   { key: "longName", rows: (ds) => [{ key: "longName", name: "Long name", placement: "title", byDefault: true, text: (c) => (c < 0 ? "" : (ds.data.labels[c] ?? "")) }] },
   { key: "units", rows: (ds) => [{ key: "units", name: "Units", placement: "role", byDefault: true, text: (c) => (c < 0 ? "" : (ds.data.units[c] ?? "")) }] },
+  {
+    // A data column's kept formula (lib/columnFormulas.ts), as the header's Comments row shows it in the default view. Only a sheet
+    // that has one offers the row.
+    key: "fx",
+    rows: (ds) => (ds.colFormulas && Object.keys(ds.colFormulas).length ? [{ key: "fx", name: "F(x)", placement: "line" as const, byDefault: true, text: (c: number) => (ds.colFormulas?.[c] ? keptFormulaText(ds.colFormulas[c]) : "") }] : []),
+  },
   {
     key: "comments",
     rows: (ds) => [{

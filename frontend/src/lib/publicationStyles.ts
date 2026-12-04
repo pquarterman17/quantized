@@ -94,6 +94,9 @@ export interface ExportSeriesStyle {
   double_kind?: DoubleKind;
   /** Line transparency: the stroke's opacity 0..1 (`calc.figure_line_alpha`); symbols keep theirs. */
   line_alpha?: number;
+  /** Row positions of the request's dataset a plain LINE curve leaves out (its "every n-th row"): the line joins the kept points
+   *  (`calc.figure_skip_rows`). Wire only, added where the request is built (`lib/figureCurveRows.withSkipRows`), never saved. */
+  skip_rows?: number[];
   /** Gap audit 4 G1: the curve's rank in its graph's colour gradient, so a
    *  greyscale export keeps the order (`calc.figure_greyscale`). */
   ramp_rank?: number;

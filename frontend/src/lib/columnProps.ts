@@ -45,6 +45,9 @@ export interface ColumnProps {
   missing?: (number | string)[];
   /** The column's short name: formulas accept it beside the letter (lib/columnShortNames.ts). Absent = the letter only. */
   short?: string;
+  /** DISPLAY ONLY (never saved, never read back): the kept formula of a data column, put here for the header
+   *  (components/Stage/worksheet/keptFormulaView.ts); the formula itself is `Dataset.colFormulas`. */
+  formula?: string;
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own

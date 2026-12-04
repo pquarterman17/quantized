@@ -39,6 +39,9 @@ export type FigureDialog =
   /** Plan item 59: the radar chart's options, and one radar curve's look (by dataset channel). */
   | { kind: "radar" }
   | { kind: "radarCurve"; channel: number }
+  /** Plan item 59: the Smith chart's options, and its trace's look (the radar curve popup without the fill). */
+  | { kind: "smith" }
+  | { kind: "smithCurve"; channel: number }
   | { kind: "pie"; labels: string[]; keys: string[]; colors: string[]; slice: number | null }
   /** Plan item 56: one note's popup (text, font, colour, rotation, frame, pin); `conv` is its data<->page conversion where it was opened from the plot. */
   | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }

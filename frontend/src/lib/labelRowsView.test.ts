@@ -23,6 +23,14 @@ describe("label rows", () => {
     expect([text("longName", 1), text("units", 0), text("comments", 0), text("comments", 1), text("param:T", 1), text("param:T", 0)]).toEqual(["B", "K", "c0", "", "7", ""]);
   });
 
+  it("F(x): a sheet that keeps a column formula offers the row, before Comments, with the text the header's Comments row shows", () => {
+    const colFormulas = { 1: { expr: "A * 2", mode: "auto" as const } };
+    const rows = availableLabelRows({ data: base(), colFormulas });
+    expect(rows.map((r) => r.key)).toEqual(["longName", "units", "fx", "comments", "spark"]);
+    expect([rows[2].text(0), rows[2].text(1)]).toEqual(["", "ƒ = A * 2 · automatic"]);
+    expect(availableLabelRows({ data: base() }).some((r) => r.key === "fx")).toBe(false); // none kept: no row
+  });
+
   it("an absent list is the default view; a saved list is validated when read", () => {
     const data = withParam("T", 0, "5");
     expect(shownLabelRows({ data }).custom).toBe(false);

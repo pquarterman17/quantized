@@ -65,8 +65,8 @@ describe("per-series X on the live plot", () => {
     // Block 1 = T1 rows, block 2 = T2 rows in acquisition order (5, 3, 9).
     expect(p.data[0]).toEqual([1, 2, 3, 5, 3, 9]);
     // Row 1 is excluded: masked in BOTH blocks.
-    expect(p.data[label("R1")]).toEqual([10, null, 30, null, null, null]);
-    expect(p.data[label("R2")]).toEqual([null, null, null, 100, null, 300]);
+    expect(p.data[label("R1")]).toEqual([10, undefined, 30, null, undefined, null]); // a masked row is `undefined` (the line joins across it), another block's row `null`
+    expect(p.data[label("R2")]).toEqual([null, undefined, null, 100, undefined, 300]);
     expect(p.blockRows).toBe(3);
     expect(p.xLabel).toBe("T1 / T2");
     expect(result.current.hidden).toEqual(p.series.map((s) => s.label === "T2"));

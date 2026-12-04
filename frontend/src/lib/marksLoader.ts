@@ -40,7 +40,7 @@ export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.d
   || Object.keys(s).some((k) => /^(fill[CAPB]|pattern|edge|bar[WSGV]|stackP)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
 
 /** Loads the chunk without hiding the series: a bar series asks for it (its automatic range, `uplotBarReach`) and is drawn meanwhile. */
-export const wantsMarks = (s?: SeriesStyle): boolean => usesMarks(s) || !!s?.bars || !!s?.rowStates; // a row-states series may carry sizes (wave 53): `sizeScatterPlugin` draws them
+export const wantsMarks = (s?: SeriesStyle): boolean => usesMarks(s) || !!s?.bars || !!s?.rowStates || s?.colorBy != null; // a row-states series may carry sizes (wave 53): `sizeScatterPlugin` draws them
 
 /** Do these styles (over `rows` data rows) need the FULL-resolution rows? A size-by column is indexed
  *  by row, and a spline is fitted through the rows, so neither tolerates decimation (a spline only up to

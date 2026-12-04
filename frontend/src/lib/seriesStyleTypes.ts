@@ -307,6 +307,10 @@ export interface SeriesStyle {
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
    *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
   originPt?: { width?: number; markerSize?: number; page?: OriginPageInfo };
+  /** The rows this curve draws and analyses (plan item 55, audit row C61): worksheet rows by POSITION, 0-based inclusive, shown 1-based
+   *  everywhere. It wins over the plot-wide window (`PlotView.rowRange`) for this curve. ONE resolver, `lib/curveRows.ts`, answers
+   *  for the screen, the export and every analysis; its header lists the readers. Absent = as before. Gated at v11. */
+  rows?: CurveRows;
   /** The curve is drawn as ARROWS from its (X, Y) points (plan item 55, Origin's Vector plots): `lib/vectorGeometry.ts`
    *  validates it where it is read, `lib/uplotVectors.ts` draws it on the canvas, `calc/figure_vectors.py` in the export. */
   vectors?: VectorSpec;
@@ -336,6 +340,10 @@ export interface VectorSpec {
   colorBy?: number;
   cmap?: "viridis" | "magma" | "gray" | "rdbu";
 }
+
+/** A curve's own rows: `from` (default the first row), `to` (default the last; one past the end is clamped to the last row, a
+ *  `from` past the end draws and analyses nothing) and `every` (every n-th row counting from `from`; default 1). */
+export interface CurveRows { from?: number; to?: number; every?: number }
 
 /** The page an imported single-panel Origin figure came from (F-530), kept beside the sizes it scales: its true size in
  *  inches (`w`, `h`) and the font sizes of its axis titles and legend in points of that page. The figure export sends

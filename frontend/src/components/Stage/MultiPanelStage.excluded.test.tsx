@@ -62,12 +62,12 @@ describe("spatial grid follows the Excluded rows mode", () => {
     render(<MultiPanelStage composition={COMPOSITION} />);
     await waitFor(() => expect(created.at(-1)?.data).toHaveLength(3));
     expect(created.at(-1)?.data.slice(1)).toEqual([
-      [1, null, 3],
+      [1, undefined, 3],
       [null, 2, null],
     ]);
 
     act(() => useApp.getState().setPref("excludedDisplay", "hide"));
     await waitFor(() => expect(created.at(-1)?.data).toHaveLength(2));
-    expect(created.at(-1)?.data[1]).toEqual([1, null, 3]);
+    expect(created.at(-1)?.data[1]).toEqual([1, undefined, 3]);
   });
 });

@@ -25,10 +25,10 @@ export interface LabelHeaderProps {
 }
 
 export function useLabelHeader(ds: Dataset): LabelHeaderProps {
-  const { data, columnProps, labelRows } = ds;
+  const { data, columnProps, labelRows, colFormulas } = ds;
   const labelView = useMemo(
-    () => (labelRows ? drawnLabelRows({ data, columnProps, labelRows }, data.labels.map((_, c) => c)) : undefined),
-    [data, columnProps, labelRows],
+    () => (labelRows ? drawnLabelRows({ data, columnProps, labelRows, colFormulas }, data.labels.map((_, c) => c)) : undefined),
+    [data, columnProps, labelRows, colFormulas],
   );
   const spark = labelView?.rows.some((r) => r.key === "spark") === true;
   const [excluded, filter] = rowStateIdentity(ds); // what the dropped rows read: a new reference on any change (lib/rowstate.ts)

@@ -31,6 +31,7 @@ import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type
 import { equalAspectPlugin } from "./axisEqualAspect";
 import { labelFmt } from "./labelColumn";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
+import { fitDateAxis } from "./dateLabelAxis";
 import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
@@ -150,6 +151,13 @@ export function applyAxisExtras(
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
     const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : null;
     extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, pen, labels, special: cross ? [] : cleanLines(own.lines)?.special ?? [], note });
+  });
+  // Readable labels on a date axis (lib/dateLabelFit.ts): after every other extra has settled the labels.
+  axes.forEach((axis, idx) => {
+    const fmt = fmts[idx];
+    if (idx > 1 || !fmt || !/^(date|time|datetime)$/.test(fmt.mode)) return;
+    const pattern = ctx ? (idx ? ctx.payload.yTimePattern : ctx.payload.xTimePattern) : undefined;
+    fitDateAxis(axis, idx === 1, !pattern && !fmt.custom && !hasNumberLook(fmt));
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).

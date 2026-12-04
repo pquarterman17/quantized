@@ -2,6 +2,7 @@
 // back with it (the history snapshot holds the doubles, not the text the grid showed). Lazy: the column menu loads it.
 // What the change does to every cell is planned and confirmed in components/Stage/worksheet/columnTypeDialog.ts.
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { noteCellEdit } from "../lib/api/datasetCache";
 import { patchColumnProps } from "../lib/columnProps";
 import { columnTypeOf, type ColumnType } from "../lib/cellText";
@@ -27,7 +28,7 @@ export function typeRefusal(ds: Dataset, cols: readonly number[]): string | null
     if (c >= base) return "a computed column follows its formula";
     if (categoricalLevels(ds.data, c)) return `"${ds.data.labels[c]}" is a category column: use Recode`;
   }
-  return null;
+  return keptRefusal(ds, cols, "changing its type");
 }
 
 /** Make `cols` of dataset `id` columns of type `to`. Returns how many changed type. */
@@ -53,7 +54,7 @@ export function setColumnsType(id: string, cols: readonly number[], to: ColumnTy
         props = patchColumnProps(props, c, { type: to === "number" ? undefined : to });
       }
       let next: Dataset = { ...d, data, columnProps: props, peakTable: undefined };
-      if (d.formulas?.length && data !== d.data) next = recompute(next);
+      if ((d.formulas?.length || d.colFormulas) && data !== d.data) next = recompute(next);
       noteCellEdit(d.data, next.data);
       return next;
     }),

@@ -122,9 +122,15 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
 export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // A curve's own rows (`SeriesStyle.rows`, lib/curveRows.ts): v0.46.0 spreads the style and ignores the key (MEASURED: `git show
+  // v0.46.0:frontend/src/lib/symbolSanitize.ts`), so it would draw EVERY row of a curve the author limited, and a fit or statistic
+  // on it would then read other rows than the file shows. Gated at v11 like the plot window (`PlotView.rowRange`).
+  "SeriesStyle.rows",
   CATEGORY_ORDINALS, // a Category axis with something placed by level (P6)
   // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
   "PlotView.chart",
   // Cell looks (lib/cellLooks.ts): the sidecar is not sliced with the rows by v0.46.0 (see workspaceMetadataGate.ts).
   ...V11_METADATA_KEYS.map(metadataFeature),
+  // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
+  "Dataset.colFormulas",
 ]);

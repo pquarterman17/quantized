@@ -276,7 +276,7 @@ Mirror: ${mirrors[c].detail}` : "")}
           {computed && <RemoveFormulaButton onRemove={() => onRemoveFormula(c - baseCount)} />}
           {mirrors?.[c] && <MirrorBadge status={mirrors[c]} />}
           {dayUnit(c) && <DayNumberMark unit={dayUnit(c)!} />}
-          {computed && !mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
+          {!mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
             <span className="qzk-formula-err" title={`Formula error: ${formulaErrors[data.labels[c]]}`}>
               ⚠
             </span>

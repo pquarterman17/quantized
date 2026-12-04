@@ -94,6 +94,7 @@ export function fetchBookData(source: BookSource): Promise<DataStruct> {
     book_id: source.bookId,
     ...(source.kind === "path" ? { path: source.path } : { token: source.token }),
     ...(source.fileOrder ? { file_order: true } : {}),
+    ...(source.rawDates ? { raw_dates: true } : {}),
   });
 }
 

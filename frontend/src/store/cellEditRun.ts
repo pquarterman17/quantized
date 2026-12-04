@@ -42,6 +42,7 @@
 // paste?), a typed LABEL is always resolvable to one of the first two
 // options, so nothing is ever silently dropped.
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { categoricalLevels } from "../lib/categorical";
 import { withEditTexts } from "../lib/cellText";
 import { insertRowIndexes, sidecarRowCount, sliceRowSidecars } from "../lib/rowSidecars";
@@ -90,6 +91,7 @@ function noted(d: Dataset, next: Dataset): Dataset {
 }
 
 function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
+  if (d.colFormulas) return recompute(d); // a kept column formula reads any column: the full pass
   if (!d.formulas?.length) return d;
   const incremental = computeFormulasIncremental(asAlreadyComputed(d.data), d.formulas, [row], d.formulaErrors);
   if (!incremental) return recompute(d);
@@ -295,6 +297,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
     // ds.data.time.length` filter below.
     if (row < 0 || row >= ds.data.time.length) return;
     const baseCount = ds.data.labels.length - (ds.formulas?.length ?? 0);
+    const keptWhy = keptRefusal(ds, [col], "editing its cells"); // any caller that did not ask first (a macro, the palette)
+    if (keptWhy) return void get().setStatus(keptWhy);
     if (col >= baseCount) {
       // A computed column is read-only; a mirror says why and names the way out.
       const why = mirrorEditReason(ds, col, get().datasets);
@@ -364,6 +368,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
     // A paste's new labels are validated as levels of THIS write (one undo).
     const catLevels = withNewLevels(ds, newLevels);
     const guardDs = catLevels ? { ...ds, data: { ...ds.data, cat_levels: catLevels } } : ds;
+    const keptWhy = keptRefusal(ds, [...new Set(edits.map((e) => e.col))], "writing into its cells");
+    if (keptWhy) return void get().setStatus(keptWhy);
     const usable = edits.filter(
       (e) =>
         e.col < baseCount &&
