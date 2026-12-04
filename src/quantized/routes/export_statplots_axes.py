@@ -43,6 +43,9 @@ class _Side(BaseModel):
     title: str = Field(default="", max_length=300)
     titleStyle: str = Field(default="", max_length=20)
     grid: _Grid | None = None
+    # The axis as the canvas drew it: its span (low end first) and its major tick values.
+    domain: tuple[float, float] | None = None
+    ticks: list[float] | None = Field(default=None, max_length=400)
 
 
 class StatAxes(BaseModel):

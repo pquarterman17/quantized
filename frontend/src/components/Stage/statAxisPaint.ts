@@ -20,6 +20,27 @@ export function paintWithAxes<T>(view: StatAxisView | null | undefined, paint: (
   }
 }
 
+/** What the last paint of a view's plot resolved on each axis: the domain it drew (low first) and its major tick values. */
+export interface ResolvedAxis {
+  domain: [number, number];
+  ticks: number[];
+}
+const resolved = new WeakMap<StatAxisView, Partial<Record<"x" | "y", ResolvedAxis>>>();
+
+/** Called by the shared axis drawers while painting a plot that has settings: remember the axis as drawn. */
+export function recordAxis(role: "x" | "y", domain: [number, number], ticks: number[]): void {
+  if (!current) return;
+  const [lo, hi] = domain[0] <= domain[1] ? domain : [domain[1], domain[0]];
+  resolved.set(current, { ...resolved.get(current), [role]: { domain: [lo, hi], ticks } });
+}
+
+/** The view with the axes as the canvas drew them (domain and major ticks), for the export: the figure then ticks where
+ *  the screen does. A plot never painted, and a facet grid (whose panels each have their own), send the view as it is. */
+export function withResolvedAxes(view: StatAxisView, faceted: boolean): StatAxisView {
+  const r = faceted ? undefined : resolved.get(view);
+  return r ? { ...view, x: { ...view.x, ...r.x }, y: { ...view.y, ...r.y } } : view;
+}
+
 /** The settings of the horizontal ("x") or vertical ("y") screen axis in this paint, or null. */
 export const axisSide = (role: "x" | "y"): StatAxisSide | null => current?.[role] ?? null;
 

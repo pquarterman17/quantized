@@ -2,11 +2,17 @@
 // the labels, their places, the frame, the title. With none set the call log is the one a draw without `axes` makes.
 import { describe, expect, it } from "vitest";
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
+
+const FIXTURE = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_axes.json"), "utf-8")) as { resolved: { yLim: [number, number]; y: { domain: number[]; ticks: number[] } } };
 import { GRID_DASH } from "../../lib/axisStyleExtras";
 import { GRID_DASHES } from "../overlays/figuredialogs/AxisLinesTab";
 import { drawUncaptionedTitles } from "./statAxisDraw";
-import { paintWithAxes } from "./statAxisPaint";
+import { paintWithAxes, withResolvedAxes } from "./statAxisPaint";
 import { draw, type StatDrawData } from "./statRender";
 
 const NEUTRAL: StatAxisFields = {
@@ -106,5 +112,17 @@ describe("the painters with the page's axis settings", () => {
     expect(texts("ridgeline")).toEqual(["Rows"]);
     expect(texts("box")).toEqual([]); // captioned by the shared drawers
     expect(texts("histogram")).toEqual([]);
+  });
+
+  it("a painted plot with settings tells the export the axis it drew; one without settings tells nothing", () => {
+    const axes = view({ yLim: FIXTURE.resolved.yLim })!;
+    paint({ ...BOX, axes });
+    expect(withResolvedAxes(axes, false).y).toMatchObject(FIXTURE.resolved.y); // the wire fixture's numbers, as the figure gets them
+    expect(withResolvedAxes(axes, true)).toBe(axes); // a facet grid (one view, several panels) sends none
+    const typedStep = view({ yLim: [0, 16], yStep: 4 })!;
+    paint({ ...BOX, axes: typedStep });
+    expect(withResolvedAxes(typedStep, false).y).toMatchObject({ domain: [0, 16], ticks: [0, 4, 8, 12, 16] });
+    const never = view({ yFmt: { mode: "auto", digits: 2, minor: 1 } })!; // an unpainted view carries no resolved axes
+    expect(withResolvedAxes(never, false)).toBe(never);
   });
 });

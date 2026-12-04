@@ -24,7 +24,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
-from matplotlib.ticker import MultipleLocator
+from matplotlib.ticker import FixedLocator, MultipleLocator
 
 from quantized.calc.axis_extras import apply_axis_extras
 from quantized.calc.axis_style import apply_axis_style
@@ -79,8 +79,11 @@ def _ticks(ax: Any, axis: Any, which: str, side: Mapping[str, Any], px: float | 
     if px is not None:
         extras["size"] = px * 0.75
     step = _num(side.get("step"))
+    ticks = side.get("ticks")
     if step is not None and step > 0:
         axis.set_major_locator(MultipleLocator(step))
+    elif isinstance(ticks, (list, tuple)) and ticks:  # the screen's own major positions
+        axis.set_major_locator(FixedLocator([float(t) for t in ticks]))
     if extras:
         apply_axis_extras(ax, extras if which == "x" else None, extras if which == "y" else None)
         # the canvas draws minor ticks on the left and bottom only
@@ -90,6 +93,10 @@ def _ticks(ax: Any, axis: Any, which: str, side: Mapping[str, Any], px: float | 
 def _range(ax: Any, which: str, side: Mapping[str, Any]) -> None:
     lim = side.get("lim")
     cur = ax.get_xlim() if which == "x" else ax.get_ylim()
+    dom = side.get("domain")  # the span the canvas drew
+    if isinstance(dom, (list, tuple)) and len(dom) == 2 and None not in dom and dom[0] < dom[1]:
+        cur = (float(dom[0]), float(dom[1]))
+        (ax.set_xlim if which == "x" else ax.set_ylim)(*cur)
     lo, hi = sorted(cur)
     if isinstance(lim, (list, tuple)) and len(lim) == 2:
         a, b = _num(lim[0]), _num(lim[1])

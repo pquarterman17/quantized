@@ -42,6 +42,10 @@ export interface StatAxisSide {
   /** Bold / italic of the axis title, as a canvas font prefix ("" = upright). */
   titleStyle: string;
   grid: AxisGrid | null;
+  /** The axis as the canvas DREW it (low end first) and its major tick values: added by `withResolvedAxes` when the figure is
+   *  exported, never by `statAxisView`. The figure then spans and ticks exactly the screen's axis. */
+  domain?: [number, number];
+  ticks?: number[];
 }
 
 export interface StatAxisView {

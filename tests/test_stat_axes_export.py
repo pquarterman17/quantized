@@ -127,3 +127,15 @@ def test_every_grid_dash_kind_the_popup_offers_is_accepted(dash: str) -> None:
     view = {"y": {"lim": [0, 9], "grid": grid}}
     res = client.post(route, json={**body, "fmt": "png", "dpi": 40, "stat_axes": view})
     assert res.status_code == 200, res.text
+
+
+def test_the_canvas_own_domain_and_major_ticks_reach_the_axes() -> None:
+    """With no typed step the figure ticks where the screen does (`stat_axes.resolved` in the fixture)."""
+    res = FIX["resolved"]
+    fig, ax = _fig()
+    apply_stat_axes(fig, {"y": {"lim": res["yLim"], **res["y"]}})
+    assert ax.get_ylim() == tuple(res["y"]["domain"])
+    assert [float(t) for t in ax.get_yticks() if 0 <= t <= 16] == res["y"]["ticks"]
+    fig2, ax2 = _fig()
+    apply_stat_axes(fig2, {"y": {"lim": res["yLim"], "step": 4, **res["y"]}})  # a typed step wins over the positions
+    assert [float(t) for t in ax2.get_yticks() if 0 <= t <= 16] == [0.0, 4.0, 8.0, 12.0, 16.0]
