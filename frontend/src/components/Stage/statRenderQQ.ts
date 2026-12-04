@@ -6,6 +6,7 @@ import { finiteDomain } from "../../lib/statstage";
 import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 
 export function drawQQ(
   ctx: CanvasRenderingContext2D,
@@ -18,8 +19,8 @@ export function drawQQ(
   // the line runs the data's theoretical range (the first to the last quantile), as the export's does
   const g = qqGeometry(d);
   const all = [g.points, g.line, ...(g.lower && g.upper ? [g.lower, g.upper] : [])].flat();
-  const xDomain = finiteDomain([all.map((v) => v[0])]);
-  const yDomain = finiteDomain([all.map((v) => v[1])]);
+  const xDomain = axisDomain("x", finiteDomain([all.map((v) => v[0])]));
+  const yDomain = axisDomain("y", finiteDomain([all.map((v) => v[1])]));
   const theory = `Theoretical quantiles (${d.dist})`;
   const sample = `Sample quantiles (${d.valueLabel})`;
   const onX = d.orientation === "data";

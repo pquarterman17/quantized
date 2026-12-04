@@ -34,6 +34,8 @@ export interface StatExportOut {
   showLegend?: boolean;
   /** The plot's title (`PlotView.plotTitle`): drawn above a flat figure and a facet grid, on screen and in export. */
   title?: string;
+  /** The page's axis settings the painters drew with (`StatDrawData.axes`), set by the export from the settled draw; sent as `stat_axes`. */
+  statAxes?: import("./statAxisView").StatAxisView;
   textFonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
 }
 

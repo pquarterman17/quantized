@@ -18,6 +18,7 @@ import type { PageDocument } from "./pageDocument";
 import type { PipelineStep } from "./pipeline";
 import type { SavedPlotSpec } from "./plotspec";
 import { serializePeakTable } from "./peakTable";
+import { markStatFigures, markStatWindows } from "./statAxesFile";
 import type { PlotRecipe } from "./plotRecipe";
 import type { QuickPlotTemplate } from "./quickPlotTemplates";
 import type { RoiDef } from "./roi";
@@ -256,13 +257,13 @@ export function serializeWorkspace(
     pipeline: ws.macroSteps ?? [],
     recalcMode: ws.recalcMode ?? "auto",
     figureDocs: ws.figureDocs ?? [],
-    editableFigures: ws.editableFigures ?? [],
+    editableFigures: markStatFigures(ws.editableFigures ?? []),
     pages: ws.pages ?? [],
     // The caller (`windowsForSave()`) still owns the focused window's
     // save-time-fresh view. The JSON boundary below preserves numeric
     // identities in frozen documents and snapshot bundles without mutating
     // these live objects.
-    plotWindows: ws.plotWindows ?? [],
+    plotWindows: markStatWindows(ws.plotWindows ?? []), // a window in statistics mode always carries `axesParked` (lib/statAxesFile)
     focusedWindowId: ws.focusedWindowId ?? null,
     toolWindowLayout: ws.toolWindowLayout ?? {},
     savedPlotSpecs: ws.savedPlotSpecs ?? [],
