@@ -132,8 +132,8 @@ describe("formats and templates", () => {
 });
 
 describe("Avoid overlaps per curve (shared fixture)", () => {
-  const FIXA = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/curve_label_avoid.json"), "utf8"));
-  const data: DataStruct = { time: FIXA.x, values: FIXA.x.map((_: number, i: number) => [FIXA.y0[i], FIXA.y1[i]]), labels: ["a", "b"], units: ["", ""], metadata: {} };
+  const FIXA = (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/curve_label_avoid.json"), "utf8")) as { x: number[]; y0: number[]; y1: number[]; styles: Record<number, { labels: CurveLabels }>; wire_points: unknown[]; wire_looks: unknown; wire_avoid: unknown });
+  const data: DataStruct = { time: FIXA.x, values: FIXA.x.map((_, i) => [FIXA.y0[i], FIXA.y1[i]]), labels: ["a", "b"], units: ["", ""], metadata: {} };
   const c: LabelContext = { dataset: null, data, view: { ...VIEW, seriesStyles: FIXA.styles }, spec: null, groupKey: null, encoding: undefined, selected: null };
 
   it("only the curves that ask are placed: their points are flagged, the others stay plain, and the export request is the fixture's", () => {

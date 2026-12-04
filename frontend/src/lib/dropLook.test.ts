@@ -50,7 +50,7 @@ function paint(style: object, drops = 1) {
   const calls: string[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (t, k: string) => (k in t ? t[k] : (...a: unknown[]) => calls.push(`${k}(${a.join(",")})`)),
-    set: (t, k: string, v) => { t[k] = v; calls.push(`${k}=${Array.isArray(v) ? `[${v}]` : v}`); return true; },
+    set: (t, k: string, v) => { t[k] = v; calls.push(`${k}=${Array.isArray(v) ? `[${(v as number[]).join(",")}]` : String(v)}`); return true; },
   });
   const u = {
     ctx, bbox: { left: 0, top: 0, width: 100, height: 100 }, valToPos: (v: number) => v,
