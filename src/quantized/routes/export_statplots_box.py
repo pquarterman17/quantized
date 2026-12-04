@@ -4,7 +4,7 @@ A wrong style, shape, colour or size is a 422 here, never a silent default."""
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ __all__ = [
     "BoxLookFields",
     "ConnectFields",
     "CurveFields",
+    "ViolinLookFields",
     "MarkFields",
     "box_layout_wire",
 ]
@@ -82,6 +83,21 @@ class BoxLookFields(BaseModel):
     points: PointsFields | None = None
 
 
+class ViolinLookFields(BaseModel):
+    """One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot
+    units, what stands inside it (``inner``) and the mean marker."""
+
+    fill: str = Hex
+    fill_alpha: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    edge: str = Hex
+    edge_width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
+    width: float = Field(gt=0.0, le=1.0, allow_inf_nan=False)
+    inner: Literal["box", "none", "median", "quartiles", "both"]
+    inner_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    inner_width: float | None = Field(default=None, gt=0.0, le=10.0, allow_inf_nan=False)
+    mean: MarkFields | None = None
+
+
 class PointAtFields(BaseModel):
     """Where the points of a "points" line stand, per plotted group: the box's half width in slot
     units, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it."""
@@ -124,6 +140,12 @@ class BoxLayoutFields(BaseModel):
     looks: list[BoxLookFields | None] = Field(default=[], max_length=200)
     curves: list[CurveFields | None] = Field(default=[], max_length=200)
     connect: ConnectFields | None = None
+    # S30-S32, S35: the violins' looks and kernel bandwidth, the strip groups' points looks
+    violins: list[ViolinLookFields | None] = Field(default=[], max_length=200)
+    strips: list[PointsFields | None] = Field(default=[], max_length=200)
+    bandwidth: Literal["scott", "silverman"] | Annotated[
+        float, Field(ge=0.001, le=100.0, allow_inf_nan=False)
+    ] | None = None
     span: float | None = Field(default=None, gt=0.0, le=2000.0, allow_inf_nan=False)
 
 
@@ -135,5 +157,8 @@ def box_layout_wire(layout: BoxLayoutFields | None) -> dict[str, Any] | None:
         "looks": [look.model_dump() if look else None for look in layout.looks],
         "curves": [c.model_dump() if c else None for c in layout.curves],
         "connect": layout.connect.model_dump() if layout.connect else None,
+        "violins": [v.model_dump() if v else None for v in layout.violins],
+        "strips": [p.model_dump() if p else None for p in layout.strips],
+        "bandwidth": layout.bandwidth,
         "span": layout.span,
     }

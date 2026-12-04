@@ -9,6 +9,7 @@
 // same figure" structural rather than a promise.
 
 import { looksNeedValues } from "../../lib/boxLook";
+import { pairedLookWire } from "../../lib/statModeLookWire";
 import { resolveStatMarks, type ResolvedStatMarks, type StatMarks } from "../../lib/statMarks";
 import type { StatMode } from "../../lib/statstage";
 import { isPlainDraw } from "./statDrawKinds";
@@ -53,6 +54,7 @@ export function needsPoints(mode: StatMode, r: ResolvedStatMarks): boolean {
 }
 
 function stamp(d: StatDrawData, r: ResolvedStatMarks): StatDrawData {
+  if (d.mode === "paired") return r.modeLooks ? { ...d, looks: pairedLookWire(r.modeLooks) } : d; // S36, S37: the paired plot's lines
   if (isPlainDraw(d)) return d;
   return { ...d, marks: r };
 }
@@ -78,8 +80,8 @@ export function withNestLabel(d: StatDrawData, nestLabel: string | null): StatDr
  *  includes the connect-means line: each panel joins its own means, and the
  *  faceted export draws it per panel (`show_connect_means`, `connect_breaks`). */
 export function facetMarks(r: ResolvedStatMarks): ResolvedStatMarks {
-  if (!r.boxLooks) return r;
-  const { boxLooks: _flatOnly, ...panel } = r; // plan item 53: the looks and spacing of boxes are a flat plot's; a facet panel (and its export) keep the plain box
+  if (!r.boxLooks && !r.modeLooks) return r;
+  const { boxLooks: _flatOnly, modeLooks: _flatToo, ...panel } = r; // plan item 53: the looks and spacing of boxes are a flat plot's; a facet panel (and its export) keep the plain box
   return panel;
 }
 

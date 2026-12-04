@@ -117,3 +117,10 @@ export function violinInnerSeed(box: OriginFigure["stat_box"]): Pick<StatPicks, 
   if (!box) return {};
   return { violinMarks: box.box_style === 0 ? "none" : "both", violinMean: box.mean };
 }
+
+/** The same inner box and mean as the PLAIN violin's look (`statMarks.violin.seriesLooks["*"]`, `lib/statModeLook`): the plain violin reads its own
+ *  look, never the half violin's picks, so a window saved before this look existed keeps its inner box. */
+export function violinLookSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
+  if (!box) return undefined;
+  return { violin: { seriesLooks: { "*": { inner: box.box_style === 0 ? "none" : "both", ...(box.mean ? { mean: { on: true } } : {}) } } } };
+}

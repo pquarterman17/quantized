@@ -1,0 +1,25 @@
+{
+  "note": "ONE rule for the Q-Q reference line, the violin's inner bar and median dot and the marker sizes of the strip, Q-Q and paired plots (frontend/src/lib/statMarkRule.ts, calc/figure_stat_rule.py). The export's sizes are in points at a reference plot of reference_axes_pt; the screen draws them scaled by its plot width over that, clamped. Loaded by statMarkRule.test.ts and test_stat_marker_rule.py.",
+  "reference_axes_pt": 360,
+  "scale_min": 0.5,
+  "scale_max": 2.5,
+  "qq_line": "solid",
+  "qq_point_area": 12,
+  "paired_point_area": 18,
+  "violin_bar_pt": 3,
+  "violin_dot_pt": 5,
+  "violin_dot_edge_pt": 0.8,
+  "strip_dot": { "reference_plot_px": 700, "diameter_px": 4, "min": 1.5, "max": 8 },
+  "scale_cases": [
+    { "plot_px": 360, "scale": 1 },
+    { "plot_px": 720, "scale": 2 },
+    { "plot_px": 100, "scale": 0.5 },
+    { "plot_px": 3000, "scale": 2.5 }
+  ],
+  "strip_cases": [
+    { "plot_px": 700, "diameter": 4 },
+    { "plot_px": 360, "diameter": 2.0571428571 },
+    { "plot_px": 100, "diameter": 1.5 },
+    { "plot_px": 5000, "diameter": 8 }
+  ]
+}

@@ -13,7 +13,7 @@ from quantized.calc.figure_box_connect import draw_box_curves
 from quantized.calc.figure_box_look import apply_box_looks
 from quantized.calc.statplots import box_stats
 
-__all__ = ["curved_boxes", "looked_boxes"]
+__all__ = ["curved_boxes", "looked_boxes", "point_looks"]
 
 
 def curved_boxes(layout: Mapping[str, Any] | None) -> bool:
@@ -38,3 +38,15 @@ def looked_boxes(
         apply_box_looks(ax, parts, looks, groups, stats, ticks, quantile)
     if curved_boxes(layout):
         draw_box_curves(ax, (layout or {})["curves"], groups, ticks)
+
+
+def point_looks(
+    kind: str, layout: Mapping[str, Any] | None, half_width: float
+) -> list[Mapping[str, Any] | None] | None:
+    """The per-group looks ``scatter_points`` reads: a box's own, or (strip) the points look of
+    each group laid over a box as wide as the strip's slot (``half_width`` data units)."""
+    if kind == "strip":
+        strips = (layout or {}).get("strips")
+        wide = 2 * half_width
+        return [{"width": wide, "points": p} if p else None for p in strips] if strips else None
+    return (layout or {}).get("looks") or None
