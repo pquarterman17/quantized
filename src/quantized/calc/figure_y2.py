@@ -30,9 +30,14 @@ from quantized.calc.axis_lines import without_opposite
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure import _plot_kwargs, draw_series_axes
 from quantized.calc.figure_axis_titles import apply_axis_titles
+from quantized.calc.figure_bar_kinds import PERCENT_LIM, apply_axis_fills, percent_on
 from quantized.calc.figure_bars import stacked_series
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
-from quantized.calc.figure_decor import _apply_region_shades, _split_region_shades_by_axis
+from quantized.calc.figure_decor import (
+    _apply_ref_lines,
+    _apply_region_shades,
+    _split_region_shades_by_axis,
+)
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_inset import apply_inset
@@ -168,7 +173,8 @@ def draw_secondary_axes(
     Returns the per-series drawn artist, in ``series`` order.
     """
     artists: list[Any] = []
-    series, series_styles = stacked_series(xv, series, series_styles)
+    log = resolve_axis_scale(y_scale, False) == "log"
+    series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not log)
     for i, (label, y) in enumerate(series):
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
@@ -183,6 +189,8 @@ def draw_secondary_axes(
     apply_axis_scale(ax2, "y", resolved_y_scale)
     apply_tick_steps(ax2, None, y_step, "linear", resolved_y_scale, ("X", "Y2"))
     apply_tick_formats(ax2, None, y_fmt)
+    if not log and percent_on(series_styles):
+        ax2.set_ylim(*PERCENT_LIM)  # a 100 % stack on the secondary axis runs 0 to 100
     # A value inside the secondary axis' own break is named too, on the stacked totals just drawn.
     apply_line_cut_note(
         ax2, xv, series, series_styles, error_spans, y_fmt, resolved_y_scale, prefix=Y2_NOTE_PREFIX
@@ -334,10 +342,13 @@ def render_with_secondary_axis(
     # After the y2 limits (audit #11): a shade's log-floor clamp and its
     # off-scale warning read the FINAL secondary range.
     _apply_region_shades(ax2, secondary_shades)
+    if y2_series:
+        _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True)
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):
         collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, art.get_color())
+    apply_axis_fills(ax2)  # a fill down to the axis or to a value needs the final limits
     apply_drop_lines(ax2, y2_drops)  # N6: to the secondary axes' final bottom / left edge
     if ov.get("inset"):  # the inset's secondary-axis curves draw no rug: said, not skipped
         warn_marks_not_drawn(y2_styles, "the inset's secondary axis", ("rug",))

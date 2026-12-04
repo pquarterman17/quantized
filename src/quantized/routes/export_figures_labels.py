@@ -26,6 +26,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_bar_kinds import percent_title
 from quantized.calc.figure_labels import series_display_name, shared_axis_title
 from quantized.calc.plot_log_offsets import log_offset_decades, log_offset_suffix
 from quantized.calc.plotting import PlotSeries
@@ -162,3 +163,22 @@ def solo_axis_label(
     if len(idxs) == 1:
         return names[idxs[0]]
     return shared_axis_title([series[i] for i in idxs])
+
+
+def percent_titles(
+    req: Any,
+    styles: Sequence[Mapping[str, Any] | None] | None,
+    plot_series: Sequence[PlotSeries],
+    y_label: str,
+    y2_label: str,
+) -> tuple[str, str]:
+    """The Y and Y2 titles with a 100 % stack's axis titled as such
+    (``calc.figure_bar_kinds.percent_title``), unless the request gave a title or the axis
+    is log."""
+    axes = [s.axis for s in plot_series]
+    scale = "log" if req.y_scale == "log" or (req.y_scale is None and req.y_log) else "linear"
+    scale2 = "log" if req.y2_scale == "log" else "linear"
+    return (
+        percent_title(req.y_label, y_label, styles, axes, 0, scale),
+        percent_title(req.y2_label, y2_label, styles, axes, 1, scale2),
+    )

@@ -17,7 +17,12 @@ from matplotlib.text import Annotation
 
 import quantized.calc.figure as fig_mod
 from quantized.calc.figure import render_figure
-from quantized.calc.figure_refline_look import LEGACY_DASH, label_spec, validate_ref_look
+from quantized.calc.figure_refline_look import (
+    LEGACY_DASH,
+    label_spec,
+    ref_line_style,
+    validate_ref_look,
+)
 
 F = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "refline_look.json").read_text(encoding="utf-8")
@@ -45,6 +50,13 @@ def _refs(fig: Any) -> list[Any]:
 
 def test_the_legacy_dash_is_the_canvas_one() -> None:
     assert list(LEGACY_DASH) == F["legacy_dash"]
+
+
+def test_the_legacy_dash_keeps_its_length_on_a_wider_line() -> None:
+    for width in (0.5, 1.0, 3.0):  # matplotlib multiplies the pattern by the width
+        kw = ref_line_style({"width": width}, "black", 1.0)
+        assert [p * width for p in kw["dashes"]] == pytest.approx(list(LEGACY_DASH))
+    assert ref_line_style({}, "black", 1.0)["dashes"] == LEGACY_DASH
 
 
 @pytest.mark.parametrize("c", F["labels"], ids=lambda c: f"{c['axis']}-{c['pos']}-{c['side']}")

@@ -111,7 +111,7 @@ export interface PlotViewSettingsSlice {
   setYKeys: (yKeys: number[] | null) => void;
   setGroupKey: (groupKey: number | null) => void;
   setY2Keys: (y2Keys: number[] | null) => void;
-  addRefLine: (axis: "x" | "y", value: number) => void;
+  addRefLine: (axis: "x" | "y" | "y2", value: number) => void;
   removeRefLine: (id: string) => void;
   updateRefLine: (id: string, value: number) => void;
   /** `historyToken`: forward the token an enclosing `withHistoryBatch` gave

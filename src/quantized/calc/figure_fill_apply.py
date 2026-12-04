@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.figure_bar_kinds import FILL_ATTR, read_fill_base
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, apply_look, read_look
 from quantized.calc.figure_step import fill_kwargs
 
@@ -38,6 +39,10 @@ def apply_fill(
         base = spec.get("stack_base", 0.0)
         area = ax.fill_between(xv, yv, base, color=color, alpha=_FILL_ALPHA, **fill_kwargs(spec))
         _look(ax, area, spec, color, series[idx][0])
+        floor = read_fill_base(spec)
+        if floor is not None and "stack_base" not in spec:  # a stacked area keeps its two totals
+            path = (np.asarray(xv, dtype=float), np.asarray(yv, dtype=float))
+            setattr(area, FILL_ATTR, (floor, *path))
     elif isinstance(fill, Mapping):
         vs = fill.get("vs")
         if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:

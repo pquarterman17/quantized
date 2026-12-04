@@ -33,9 +33,10 @@ fallback: the screen's own plugin does the same (`u.scales.y2 != null`
 gates the y2 lookup; absent a y2 scale, an axis-1 shade still draws, just on
 the primary scale, matching `annotationLayout`'s identical axis-1 fallback).
 
-``RefLine`` has no secondary-axis concept at all (`axis: "x" | "y"` only --
-the screen never offers a y2 reference line), so ``_apply_ref_lines`` only
-ever targets the primary ``ax``.
+A ``RefLine`` of ``axis: "y2"`` (plan item 56, P77) belongs to the secondary
+axes: ``figure_y2.render_with_secondary_axis`` draws it on ``ax2`` with
+``_apply_ref_lines(ax2, ..., y2=True)``; the primary call skips it, and a
+render with no secondary axis draws none (the screen draws none either).
 
 Pure layer: mapping in -> mutates the passed matplotlib Axes, no return
 value. No fastapi/pydantic/starlette/routes imports.
@@ -113,8 +114,8 @@ def _validate_ref_lines(ref_lines: Sequence[Mapping[str, Any]] | None) -> None:
         return
     for rl in ref_lines:
         axis = rl.get("axis")
-        if axis not in ("x", "y"):
-            raise ValueError("ref_lines axis must be 'x' or 'y'")
+        if axis not in ("x", "y", "y2"):
+            raise ValueError("ref_lines axis must be 'x', 'y' or 'y2'")
         validate_ref_look(rl)
         value = rl.get("value")
         bad_value = (
@@ -195,7 +196,9 @@ def _outside_autoscale(ax: Any) -> Iterator[None]:
         ax.ignore_existing_data_limits = ignore
 
 
-def _apply_ref_lines(ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None) -> None:
+def _apply_ref_lines(
+    ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None, *, y2: bool = False
+) -> None:
     """Draw dashed reference lines at fixed X/Y DATA values on ``ax`` -- the
     export counterpart of ``refLinePlugin``. Always the PRIMARY axes (see
     this module's header). Called from ``_apply_overrides``, itself
@@ -209,6 +212,8 @@ def _apply_ref_lines(ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None) -> 
     if not ref_lines:
         return
     for index, rl in enumerate(ref_lines):
+        if (rl["axis"] == "y2") != y2:
+            continue  # a y2 line is ``figure_y2``'s, drawn on the twin
         value = float(rl["value"])
         stick = rl.get("stick")
         if isinstance(stick, Mapping):
