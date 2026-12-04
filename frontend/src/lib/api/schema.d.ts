@@ -14980,7 +14980,10 @@ export interface components {
                 number,
                 number
             ];
-            /** Bg */
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;
@@ -20328,7 +20331,10 @@ export interface components {
              * @description The plot title's alignment over the axes (absent: centred).
              */
             align?: ("left" | "right") | null;
-            /** Bg */
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;

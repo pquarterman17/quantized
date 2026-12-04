@@ -101,6 +101,8 @@ def validate_legend_look(entry: Mapping[str, Any]) -> None:
         raise ValueError("legend family must be a font name")
     for key in ("color", "frame_color", "bg"):
         v = entry.get(key)
+        if key == "bg" and v == "axes":  # the plot's own background, see :func:`style_look`
+            continue
         if v is not None and not (isinstance(v, str) and _HEX.fullmatch(v)):
             raise ValueError(f"legend {key} must be a #rrggbb colour")
     for key, lo, hi in (
@@ -216,4 +218,6 @@ def style_look(legend: Any, look: Mapping[str, Any]) -> None:
 
         alpha = look.get("bg_alpha")
         frame.set_alpha(None)  # the patch's own alpha would also fade the border
+        if bg == "axes":  # the plot's background colour, whatever the preset's face is
+            bg = legend.axes.get_facecolor() if legend.axes is not None else "#ffffff"
         frame.set_facecolor(to_rgba(bg, 1.0 if alpha is None else float(alpha)))
