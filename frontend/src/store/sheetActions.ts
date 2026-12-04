@@ -4,7 +4,7 @@
 // Each action is ONE undo step. A book from an Origin import keeps Origin's sheet order and its own tab strip, so every action here
 // refuses one with the reason (`sheetRefusal`) rather than add a sheet the strip would not show.
 
-import { cloneDatasetFields } from "./duplicateDatasetRun";
+import { cloneDatasetFields } from "./cloneDatasetFields";
 import { copyRangesForClone } from "./duplicateNamedRanges";
 import { nextDatasetId } from "./idSeq";
 import { blankWorksheetData } from "./newWorkbook";
@@ -23,6 +23,7 @@ export const sheetsOf = (workbookId: string | undefined): Dataset[] => (workbook
 /** Why `ds` (or its book) cannot take a sheet action, or null. */
 export function sheetRefusal(ds: Dataset | undefined): string | null {
   if (!ds) return "no such sheet";
+  if (ds.pending) return "its full data has not loaded yet";
   if (isOriginBookDataset(ds) || sheetsOf(ds.workbookId).some(isOriginBookDataset)) return "an Origin book keeps Origin's sheets and their order";
   return null;
 }
