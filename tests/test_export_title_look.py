@@ -49,6 +49,28 @@ def _titles(fig: Any) -> dict[str, Any]:
     return out
 
 
+def _check_runs(fig: Any, case: dict[str, Any]) -> None:
+    """A title with spans: the plain title is kept for the layout, undrawn; an overlay draws the
+    runs."""
+    want = case.get("runs")
+    overlays = [a for a in fig.artists if type(a).__name__ == "RunsOverlay"]
+    if not want:
+        assert not overlays
+        return
+    assert len(overlays) == 1
+    runs = overlays[0]._runs
+    got = [(r.text, r.st.get("color"), r.st.get("pt"), bool(r.st.get("u"))) for r in runs]
+    # the " " between the runs is a run of the title's own look
+    text = "".join(t for t, *_ in got)
+    assert text == "".join(w["text"] for w in want)
+    assert fig.axes[0].xaxis.label.get_alpha() == 0.0
+    for (_, color, pt, u), w in zip(
+        [g for g in got if g[0].strip()], [w for w in want if w["text"].strip()], strict=True
+    ):
+        assert color == w["color"] and bool(u) is w["u"]
+        assert pt == w["pt"]
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_each_title_is_drawn_as_the_canvas_draws_it(
     monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
@@ -69,6 +91,7 @@ def test_each_title_is_drawn_as_the_canvas_draws_it(
             assert to_hex(label.get_color()) == want["color"], axis
         if body["axis_label_styles"][axis].get("rotation") is not None:
             assert round(label.get_rotation()) % 360 == want["rot"], axis
+    _check_runs(fig, case)
     want_title = case["plot_title"]
     if want_title:
         title = fig.axes[0].title
@@ -135,3 +158,24 @@ def test_a_page_panel_draws_the_same_titles(
             assert label.get_fontfamily()[0] == want["family"], axis
         if want["color"]:
             assert to_hex(label.get_color()) == want["color"], axis
+
+
+def test_the_runs_are_drawn_in_their_own_colour() -> None:
+    """Pixels: the run set to red puts red ink in the figure; a title with no runs has none."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    case = next(c for c in CASES if c["name"].startswith("an X title with a red run"))
+    body = {**case["request"], "fmt": "png", "dpi": 100}
+    plain = {**body, "axis_label_styles": {"x": {"hidden": False}}}
+    rich = client.post("/api/export/figure", json=body)
+    flat = client.post("/api/export/figure", json=plain)
+    assert rich.status_code == 200 and flat.status_code == 200
+    a = np.asarray(Image.open(io.BytesIO(rich.content)).convert("RGB")).astype(int)
+    b = np.asarray(Image.open(io.BytesIO(flat.content)).convert("RGB")).astype(int)
+    red = (np.abs(a[..., 0] - 204) < 40) & (a[..., 1] < 60) & (a[..., 2] < 60)
+    assert red.sum() > 20  # the "Field" run is drawn in #cc0000
+    assert not ((np.abs(b[..., 0] - 204) < 40) & (b[..., 1] < 60) & (b[..., 2] < 60)).any()
+    assert a.shape == b.shape
