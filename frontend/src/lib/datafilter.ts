@@ -5,6 +5,7 @@
 // every view that reads the analysis view (Tabulate, Distribution, …) honors the
 // filter for free. Pure: filter + data in → the set of failing row indices out.
 
+import { slot } from "./filterEngineSlot"; // the condition engine registers here when its chunk loads (every path that can put a condition on a sheet imports it first)
 import { channelModelingType } from "./modeling";
 import type { ColumnFilter, DataFilter, DataStruct, Dataset } from "./types";
 
@@ -15,6 +16,16 @@ declare module "./types" {
      *  rows the filter drops, not even greyed (`lib/rowstate.hiddenOnPlot`). Absent = today: they are greyed or hidden
      *  as the "excluded rows" preference says. Only the plot changes: analysis drops filtered rows either way. */
     filterHide?: boolean;
+  }
+  /** What a condition adds to a predicate (lib/filterEngine.ts, the condition engine): a test (`op` with a number `a`, a text or a list
+   *  of texts), `off` (switched off, kept in the file) and `g` (its group: groups are OR-ed, the conditions of one group AND-ed). */
+  interface ColumnFilter {
+    op?: "lt" | "gt" | "ne" | "empty" | "full" | "is" | "has" | "starts" | "in";
+    a?: number;
+    text?: string;
+    texts?: string[];
+    off?: true;
+    g?: number;
   }
 }
 
@@ -27,7 +38,7 @@ export function applicableFilter(ds: Dataset): DataFilter {
   return (ds.filter || []).filter(
     (f) =>
       (f.col === -1 || f.col in ds.data.labels) &&
-      f.kind === (f.col >= 0 && channelModelingType(ds, f.col) !== "continuous" ? "set" : "range"),
+      (f.kind === "cond" || f.kind === (f.col >= 0 && channelModelingType(ds, f.col) !== "continuous" ? "set" : "range")),
   );
 }
 
@@ -35,7 +46,7 @@ export function applicableFilter(ds: Dataset): DataFilter {
  *  row (so a half-configured card doesn't hide all data). */
 export function isActive(f: ColumnFilter): boolean {
   if (f.kind === "range") return Number.isFinite(f.min) || Number.isFinite(f.max);
-  return !!f.values?.length;
+  return f.kind === "cond" || !!f.values?.length;
 }
 
 /** Does row value `v` pass a single (assumed-active) predicate? */
@@ -63,6 +74,7 @@ export function rowPasses(filter: DataFilter | undefined, data: DataStruct, row:
 export function filteredOutRows(filter: DataFilter | undefined, data: DataStruct): Set<number> {
   const out = new Set<number>();
   if (!filter?.length) return out;
+  if (filter.some((f) => f.kind === "cond" || f.off || f.g)) return slot.engine?.(filter, data) ?? out; // conditions, switched-off ones and OR groups
   const n = data.time.length;
   for (let r = 0; r < n; r++) {
     if (!rowPasses(filter, data, r)) out.add(r);

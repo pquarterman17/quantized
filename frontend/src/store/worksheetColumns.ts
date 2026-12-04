@@ -144,7 +144,9 @@ export function deleteColumns(id: string, cols: readonly number[]): void {
     ),
   );
   const skippedX = cols.includes(-1) ? " (the X column stays)" : "";
-  get().setStatus(`deleted ${names.join(", ")}${skippedX} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
+  const lost = (ds.filter ?? []).filter((f) => targets.includes(f.col)).length; // conditions follow their column; one on a deleted column goes with it
+  const filterNote = lost ? `; ${lost} filter condition${lost === 1 ? "" : "s"} on ${lost === 1 ? "it" : "them"} went too` : "";
+  get().setStatus(`deleted ${names.join(", ")}${skippedX}${filterNote} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
   get().recordMacro(
     `Delete ${targets.length} column(s) from ${ds.name}`,
     `qz.deleteColumns(${lit(ds.name)}, ${lit(targets)})`,

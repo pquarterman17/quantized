@@ -215,7 +215,7 @@ export interface ComputedColumn extends SheetLinked {
  *  keeps values in `values` (nominal columns). See lib/datafilter. */
 export interface ColumnFilter {
   col: number;
-  kind: "range" | "set";
+  kind: "range" | "set" | "cond"; // "cond": a condition of lib/filterEngine.ts (tests, text, empty, strict bounds)
   min?: number;
   max?: number;
   values?: number[];

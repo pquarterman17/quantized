@@ -12,6 +12,7 @@
 // field + a serializer default + a parseWorkspace sanitize step" (see
 // `store/recode.ts`'s note) a two-file change instead of a scattered one.
 
+import { filterForSave } from "./datafilterSanitize"; // a filter the old window could write is written in its old form
 import type { FigureDoc } from "./figuredoc";
 import type { FigureDocument } from "./figureDocument";
 import type { PageDocument } from "./pageDocument";
@@ -345,7 +346,7 @@ export function serializeWorkspace(
       ...(d.cellRules && Object.keys(d.cellRules).length ? { cellRules: d.cellRules } : {}),
       ...(d.excludedRows?.length ? { excludedRows: d.excludedRows } : {}),
       ...(d.protectedSheet ? { protectedSheet: true } : {}),
-      ...(d.filter?.length ? { filter: d.filter } : {}),
+      ...(d.filter?.length ? { filter: filterForSave(d.filter) } : {}),
       ...(d.filter?.length && d.filterHide ? { filterHide: true } : {}),
       ...(d.rowStyle ? { rowStyle: d.rowStyle } : {}),
       fitSpec: d.fitSpec,
