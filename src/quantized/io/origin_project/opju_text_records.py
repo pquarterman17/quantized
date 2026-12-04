@@ -176,11 +176,20 @@ def layer_text_pt(b: bytes, start: int, end: int) -> dict[str, dict[str, int]]:
     each axis title (``x_title`` the bottom ``XB``, ``y_title`` the left ``YL``, ``y2_title`` the
     right ``YR``) and of the ``legend``. A key is there only when the layer holds exactly one
     visible object of that name whose record states a size (a size of 0 is "not stated"); the
-    result is empty, not ``{"text_pt": {}}``, when no key is."""
+    result is empty, not ``{"text_pt": {}}``, when no key is. With no ``Legend`` object, a single
+    ``Text`` object adopted as the legend (``opju_legend_names``, F-640) sizes the ``legend``."""
+    from quantized.io.origin_project.opju_figure_text import _object_headers
+    from quantized.io.origin_project.opju_legend_names import adopted_legends
+
     seen: dict[str, list[TextRecord]] = {}
-    for r in text_records(b, start, end):
+    records = text_records(b, start, end)
+    for r in records:
         if r.name in _TITLE_KEYS:
             seen.setdefault(r.name, []).append(r)
+    if "Legend" not in seen:
+        found = adopted_legends(_object_headers(b, start, end), records)
+        if len(found) == 1:
+            seen["Legend"] = [found[0][1]]
     out = {
         _TITLE_KEYS[n]: rs[0].font
         for n, rs in seen.items()

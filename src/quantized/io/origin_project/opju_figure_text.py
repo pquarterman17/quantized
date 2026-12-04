@@ -74,6 +74,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _parse_legend_title,
 )
+from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
 from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
@@ -198,6 +199,10 @@ def routed_figure_text(
         return None
     headers = _object_headers(b, start, end)
     records = text_records(b, start, end)
+    adopted = adopted_legends(headers, records)  # a Text object that is the legend (F-640)
+    adopted_at = {pos for pos, _ in adopted}
+    # each legend box: (adopted from a Text object, its lines, its place in data coordinates)
+    legend_boxes: list[tuple[bool, list[str], dict[str, float] | None]] = []
     buckets: dict[str, list[str]] = {
         "x_title": [],
         "y_title": [],
@@ -218,7 +223,7 @@ def routed_figure_text(
         header_pos: int | None = None
         pending_name = ""
         if pending is not None and pos - pending[0] <= _MAX_NAME_TO_TEXT:
-            bucket = _object_bucket(pending[1])
+            bucket = "legend" if pending[0] in adopted_at else _object_bucket(pending[1])
             header_pos = pending[0]
             pending_name = pending[1]
         else:
@@ -227,7 +232,8 @@ def routed_figure_text(
         if bucket not in buckets:
             continue
         lines = [line for line in re.split(r"\r\n|[\r\n]", value) if line.strip()]
-        buckets[bucket].extend(lines)
+        if bucket != "legend":
+            buckets[bucket].extend(lines)
         if bucket == "annotations" and header_pos is not None and axes is not None:
             rec = record_at(records, header_pos, pending_name)
             mark = build_mark(
@@ -235,12 +241,25 @@ def routed_figure_text(
             )
             if mark is not None:
                 marks.append(mark | (text_look(rec) if rec else {}))
-        if bucket == "legend" and header_pos is not None and axes is not None:
-            rec = record_at(records, header_pos, pending_name)
-            fracs = record_fractions(rec) if rec else None
-            if fracs is not None and legend_pos is None:
-                lx, ly = frac_to_data(fracs[0], fracs[1], *axes, x_log, y_log)
-                legend_pos = {"x": lx, "y": ly}
+        if bucket == "legend":
+            spot: dict[str, float] | None = None
+            if header_pos is not None and axes is not None:
+                rec = record_at(records, header_pos, pending_name)
+                fracs = record_fractions(rec) if rec else None
+                if fracs is not None:
+                    lx, ly = frac_to_data(fracs[0], fracs[1], *axes, x_log, y_log)
+                    spot = {"x": lx, "y": ly}
+            legend_boxes.append((header_pos in adopted_at, lines, spot))
+
+    # one legend per layer: a Legend object's box comes first, then the adopted Text boxes; the
+    # first box places it and its caption of a plot wins (F-641)
+    legend_boxes.sort(key=lambda box: box[0])
+    if adopted_at:
+        buckets["legend"] = merge_legend_lines([lines for _, lines, _ in legend_boxes])
+        legend_pos = legend_boxes[0][2] if legend_boxes else None
+    else:
+        buckets["legend"] = [t for _, lines, _ in legend_boxes for t in lines]
+        legend_pos = next((spot for _, _, spot in legend_boxes if spot is not None), None)
 
     def _title(lines: list[str]) -> str:
         # .opj's _texts_in drops the %(?X)/%(?Y) auto-templates via its letter

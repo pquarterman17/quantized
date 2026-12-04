@@ -31,15 +31,36 @@ from score_import import import_specimen  # noqa: E402
 _ENTRY = re.compile(r"\\l\((\d+)(\.\d+)?\)")
 
 
-def judge_layer(fig: dict[str, Any], legend: dict[str, Any], before: bool) -> list[tuple[str, str]]:
+_TEXT_NAME = re.compile(r"Text\d*\Z")
+
+
+def legend_texts(layer: dict[str, Any]) -> list[str]:
+    r"""The texts Origin draws as the layer's legend: the object named ``Legend``, when it exists
+    and is shown, and every shown ``Text`` / ``Text<n>`` object whose text holds ``\l(n)`` lines.
+
+    Origin's own ``exist`` / ``show`` read-back asks for the object NAMED ``Legend`` and answers
+    "no" on a legend copied from another graph (Origin names it ``Text6``): right about the
+    name, wrong about the picture, so the objects of the layer judge here (F-640).
+    """
+    legend = layer.get("legend") or {}
+    out = [str(legend.get("text", ""))] if legend.get("exists") and legend.get("show") else []
+    for o in layer.get("objects") or []:
+        if _TEXT_NAME.match(str(o.get("name"))) and o.get("show") and _ENTRY.search(o["text"]):
+            out.append(str(o["text"]))
+    return out
+
+
+def judge_layer(fig: dict[str, Any], layer: dict[str, Any], before: bool) -> list[tuple[str, str]]:
     """``(kind, verdict)`` rows of one layer."""
-    theirs = bool(legend.get("exists")) and bool(legend.get("show"))
+    texts = legend_texts(layer)
+    theirs = bool(texts)
     ours = before or fig.get("show_legend") is not False
     rows = [
         ("legend", f"origin {'shows' if theirs else 'hides'} / we {'show' if ours else 'hide'}")
     ]
-    text = str(legend.get("text", ""))
-    entries = _ENTRY.findall(text)
+    entries = [e for t in texts for e in _ENTRY.findall(t)]
+    if not before and any(chr(92) + "l(" in str(a) for a in fig.get("annotations") or []):
+        rows.append(("note", "legend text listed as a note"))
     if theirs and ours and entries and all(not dotted for _, dotted in entries):
         want = len({int(n) for n, _ in entries})
         curves = len(fig.get("curves") or [])
@@ -77,9 +98,9 @@ def main() -> int:
             idx = int(fig.get("layer") or 0) - 1
             if pg is None or not 0 <= idx < len(pg["layers"]):
                 continue
-            for kind, verdict in judge_layer(fig, pg["layers"][idx].get("legend") or {}, a.before):
+            for kind, verdict in judge_layer(fig, pg["layers"][idx], a.before):
                 count[(kind, verdict)] += 1
-                if verdict in ("origin shows / we hide", "extra"):
+                if verdict in ("origin shows / we hide", "extra", "legend text listed as a note"):
                     bad.append(
                         {
                             "file": rel,
