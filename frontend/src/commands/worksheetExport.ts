@@ -64,7 +64,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
         hint: several ? "Excel puts every worksheet on its own tab; CSV and TSV write one file each." : undefined },
       { key: "header", label: "Long Name and Units rows", type: "boolean", default: true },
       { key: "comments", label: "Comments row", type: "boolean", default: false, hint: "Adds a row of the columns' comments under the units (line breaks kept); needs the header rows" },
-      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false },
+      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
     ],
     { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}` },
@@ -85,7 +85,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       const sheet = ds.data.metadata?.sheet_name;
       const name = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
       const skip = answer.skipDisregard === true;
-      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
+      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true, answer.skipMasked === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {

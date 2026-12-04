@@ -45,6 +45,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 __all__ = [
+    "CELL_MASK_KEY",
     "CELL_NOTES_KEY",
     "INPUT_ROW_RANGE_KEY",
     "ROW_INDEXED_SIDECARS",
@@ -57,6 +58,10 @@ __all__ = [
 #: The cell-notes sidecar, ``{col: {row: text}}`` (frontend ``lib/cellNotes.ts``). PRIVATE: it rides
 #: in a dataset's metadata for the project file only, and no export writes it (``io.convert_meta``).
 CELL_NOTES_KEY = "__quantized_cell_notes"
+
+#: The masked-cells sidecar, ``{col: {row: value}}`` (frontend ``lib/cellMask.ts``): the number a masked
+#: cell hides, whose own cell holds NaN. PRIVATE like the notes: project file only, no export writes it.
+CELL_MASK_KEY = "__quantized_masked_cells"
 
 #: A subset worksheet's link back to its source rows,
 #: ``{source: datasetId, rows: {childRow: identity}}`` (frontend ``lib/sourceRowLink.ts``).
@@ -299,12 +304,35 @@ def slice_row_sidecars(metadata: Mapping[str, Any], row_indexes: Iterable[Any]) 
             out[key] = _slice_one(out[key], rows, sidecar_blank(key))
     if CELL_NOTES_KEY in out:
         out[CELL_NOTES_KEY] = _slice_notes(out[CELL_NOTES_KEY], rows)
+    if CELL_MASK_KEY in out:
+        out[CELL_MASK_KEY] = _slice_mask(out[CELL_MASK_KEY], rows)
     if SOURCE_ROWS_KEY in out:
         link = _slice_source_rows(out[SOURCE_ROWS_KEY], rows)
         if link is None:
             del out[SOURCE_ROWS_KEY]
         else:
             out[SOURCE_ROWS_KEY] = link
+    return out
+
+
+def _slice_mask(raw: Any, rows: list[Any]) -> dict[str, dict[str, float]]:
+    """The masked cells of the kept rows, renumbered (the frontend's ``sliceRowSidecars`` branch for
+    ``CELL_MASK_KEY``); a malformed sidecar reads as no masks."""
+    out: dict[str, dict[str, float]] = {}
+    if not isinstance(raw, Mapping):
+        return out
+    for col, cells in raw.items():
+        if not isinstance(cells, Mapping):
+            continue
+        kept = {
+            str(new): cells[str(old)]
+            for new, old in enumerate(rows)
+            if isinstance(old, int)
+            and isinstance(cells.get(str(old)), (int, float))
+            and not isinstance(cells[str(old)], bool)
+        }
+        if kept:
+            out[str(col)] = kept
     return out
 
 
@@ -356,5 +384,6 @@ def drop_row_sidecars(metadata: Mapping[str, Any]) -> dict[str, Any]:
     for key in ROW_INDEXED_SIDECARS:
         out.pop(key, None)
     out.pop(CELL_NOTES_KEY, None)
+    out.pop(CELL_MASK_KEY, None)
     out.pop(SOURCE_ROWS_KEY, None)
     return out

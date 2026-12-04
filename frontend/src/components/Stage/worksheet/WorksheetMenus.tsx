@@ -37,6 +37,7 @@ import { cellBlockItems } from "./cellMenu";
 import { complexPairItems } from "./complexPairMenu";
 import { rowSelectionItems } from "./rowSelectionMenu";
 import { cellNoteItems } from "./cellNoteMenu";
+import { cellMaskItems } from "./cellMaskMenu";
 import { mirrorCellItems, mirrorHeaderItems } from "./mirrorMenu";
 import { useApp } from "../../../store/useApp";
 import { subsetItems, subsetSourceName } from "./subsetMenu";
@@ -105,7 +106,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
     menu.kind === "col"
       ? columnItems(ds, view, t, readOnly, onEditHeader, onSetColumnValues, colView)
       : menu.kind === "cell" && blockOps
-        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), { separator: true } as const, ...rowItems(ds, view, t, readOnly)]
+        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), { separator: true } as const, ...(blockOps.mask ? cellMaskItems(ds, blockOps.mask, blockOps.hasBlock) : []), ...rowItems(ds, view, t, readOnly)]
         : [...subsetItems(ds, subsetSource), ...rowItems(ds, view, t, readOnly)];
   return <ContextMenu x={menu.x} y={menu.y} help={{ label: "worksheets", query: "worksheet" }} onClose={onClose} items={items} />;
 }

@@ -170,6 +170,12 @@ function sliceSparse(raw: unknown, rowIndexes: readonly number[], ok: (v: unknow
  *  editing live in `lib/cellNotes.ts`. Gated at v9 (`lib/workspaceMetadataGate.ts`). */
 export const CELL_NOTES_KEY = "__quantized_cell_notes";
 
+/** The private metadata key of the masked-cells sidecar, `{ [col]: { [row]: value } }` (sparse, `col` a value
+ *  channel): the number each masked cell hides while its own cell holds NaN. Sliced with the rows exactly as the
+ *  notes are, remapped with the columns; the model lives in `lib/cellMask.ts`. NOT gated: an older release shows
+ *  the blank cell, which is what a mask means. */
+export const CELL_MASK_KEY = "__quantized_masked_cells";
+
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
  *  SOURCE's rows (positions on the source sheet when the output was committed), not the output's own rows, so
@@ -292,15 +298,17 @@ export function sliceRowSidecars(
     if (identities === null) delete out[FIT_ROW_IDENTITIES];
     else out[FIT_ROW_IDENTITIES] = identities;
   }
-  if (CELL_NOTES_KEY in out) {
-    // The notes of the kept rows; a malformed sidecar reads as no notes, and an emptied result is `{}`, which the
-    // v9 gate treats as absent (`lib/workspaceMetadataGate.ts`).
-    const notes: Record<string, unknown> = {};
-    for (const [col, rows] of Object.entries(Object(out[CELL_NOTES_KEY]))) {
-      const kept = sliceSparse(rows, rowIndexes, (v) => !!v && typeof v === "string");
-      if (kept && Object.keys(kept).length) notes[col] = kept;
+  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY]) {
+    if (!(key in out)) continue;
+    // The notes (text) or masked values (finite numbers) of the kept rows; a malformed sidecar reads as none, and
+    // an emptied result is `{}`, which the v9 gate treats as absent (`lib/workspaceMetadataGate.ts`).
+    const ok = key === CELL_NOTES_KEY ? (v: unknown) => !!v && typeof v === "string" : (v: unknown) => typeof v === "number" && Number.isFinite(v);
+    const kept: Record<string, unknown> = {};
+    for (const [col, rows] of Object.entries(Object(out[key]))) {
+      const sliced = sliceSparse(rows, rowIndexes, ok);
+      if (sliced && Object.keys(sliced).length) kept[col] = sliced;
     }
-    out[CELL_NOTES_KEY] = notes;
+    out[key] = kept;
   }
   if (SOURCE_ROWS_KEY in out) {
     // The link of the kept rows; a link left with none is dropped (a malformed one too).

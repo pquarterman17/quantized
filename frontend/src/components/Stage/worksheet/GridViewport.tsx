@@ -39,7 +39,7 @@ import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../..
 import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
-import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
+import { CELL_MASK_KEY, CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
 import GridStatsFooter from "./GridStatsFooter";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
@@ -310,6 +310,7 @@ export default function GridViewport({
       colPos={colPos}
       tintOf={tintOf}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
+      masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
     />
   );
