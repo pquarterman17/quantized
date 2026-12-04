@@ -91,5 +91,5 @@ export function buildRowStyle(source: DataStruct, req: RowStyleRequest, columnPr
  *  are replaced independently ("colour by sample, mark by phase" is two runs).
  *  The legend describes the LATEST build only (provisional, owner to confirm). */
 export function mergeRowStyle(current: RowStyle | undefined, fresh: RowStyle): RowStyle {
-  return { color: fresh.color ?? current?.color, marker: fresh.marker ?? current?.marker, ...(fresh.legend ? { legend: fresh.legend } : {}) };
+  return { color: fresh.color ?? current?.color, marker: fresh.marker ?? current?.marker, ...(current?.size ? { size: current.size } : {}), ...(fresh.legend ? { legend: fresh.legend } : {}) };
 }

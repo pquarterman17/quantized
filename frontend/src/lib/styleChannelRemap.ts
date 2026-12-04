@@ -27,7 +27,10 @@ export function remapOneStyle(style: SeriesStyle, remap: Remap): SeriesStyle {
     const v = out[k];
     if (typeof v !== "number") continue;
     const n = remap(v);
-    if (n === null) drop(k);
+    if (n === null) {
+      if (k === "colorBy") drop(k, "colorScale"); // its scale / fixed range went with the column
+      else drop(k, "sizeMin", "sizeMax", "sizeScale");
+    }
     else if (!same(n, v)) set({ [k]: n });
   }
   const text = out.markerTextFrom;

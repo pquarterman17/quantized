@@ -89,6 +89,8 @@ export interface FigureSpec {
   x_key?: number | string;
   /** The plotted X column's kind (date, time of day) from the worksheet's column format (lib/figureXTime.ts). */
   x_time?: { kind: "date" | "time"; pattern: string };
+  /** The left Y axis' kind, when every curve on it is a date or time column (lib/figureXTime.ts). */
+  y_time?: { kind: "date" | "time"; pattern: string };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;

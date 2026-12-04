@@ -8,6 +8,7 @@
 // copy cannot disagree with the screen. A missing or non-finite cell is an
 // empty field, not the grid's em-dash (an em-dash pasted into Excel is text).
 
+import { cellTextAt } from "../../../lib/cellText";
 import { categoricalLevels } from "../../../lib/categorical";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
 import type { Dataset } from "../../../lib/types";
@@ -37,6 +38,8 @@ export function displayedBlock(ds: Dataset, rows: readonly number[], cols: reado
   const grid = rows.map((r) =>
     cols.map((c, k) => {
       const v = c < 0 ? time[r] : values[r]?.[c];
+      const text = c >= 0 ? cellTextAt(ds.data, r, c) : undefined; // a Text or Text and numbers cell
+      if (text !== undefined) return text;
       if (v == null || !Number.isFinite(v)) return "";
       const lv = levels[k];
       return lv ? clipboardCellText(v, lv) : formats[k](v);

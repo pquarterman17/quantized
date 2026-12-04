@@ -55,6 +55,7 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "probitPct", label: "Probability (%)" },
   { value: "probitZ", label: "Probit (z + 5)" },
   { value: "logit", label: "Logit" },
+  { value: "offsetRecip", label: "Offset reciprocal" },
 ];
 /** The scales a statistics plot draws (the others are not offered there). */
 const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
@@ -237,6 +238,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
+      {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
       <Row label="Reverse">

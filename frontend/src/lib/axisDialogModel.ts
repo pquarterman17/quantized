@@ -22,6 +22,7 @@
 //   tickAt/Labels    the same AxisFormat's `custom` ticks
 //   cross            the same AxisFormat's `cross` (axis position at)
 
+import { recipDraft, recipErrors, recipFmt, type RecipDraft } from "./axisRecipDraft";
 import { numLookDraft, numLookErrors, numLookFmt, type NumLookDraft } from "./axisNumberLook";
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
@@ -40,9 +41,9 @@ import type { AxisFormat, AxisScale, TickMode } from "./types";
 export type GridLines = "plot" | "none" | "major" | "minor" | "both";
 export type TopKind = "none" | TopAxis["kind"];
 
-export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit";
+export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit" | "offsetRecip";
 
-export interface AxisDraft extends LinesDraft, NumLookDraft {
+export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   scale: AxisScaleChoice;
   from: string;
   to: string;
@@ -134,6 +135,7 @@ function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly 
 }
 
 function scaleChoice(scale: AxisScale, fmt: AxisFormat): AxisScaleChoice {
+  if (scale === "linear" && fmt.recipOffset !== undefined) return "offsetRecip";
   if (scale === "log") return fmt.base === "e" ? "ln" : fmt.base === "2" ? "log2" : "log";
   if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : fmt.prob === "probit" ? "probitZ" : fmt.prob === "logit" ? "logit" : "probit";
   return scale;
@@ -156,6 +158,7 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     mode: fmt.mode,
     digits: str(fmt.digits),
     ...numLookDraft(fmt),
+    ...recipDraft(fmt),
     minor: str(fmt.minor),
     ticks: directionOf(fmt),
     ...linesDraft(fmt),
@@ -275,7 +278,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if ((d.scale === "log" || d.scale === "ln" || d.scale === "log2" || d.scale === "reciprocal") && ((lo !== null && lo <= 0) || (hi !== null && hi <= 0))) {
     out.push("A log, ln, log2 or reciprocal axis needs positive limits.");
   }
-  out.push(...scaleExtraErrors(d, axis, other, lo, hi), ...numLookErrors(d));
+  out.push(...scaleExtraErrors(d, axis, other, lo, hi), ...numLookErrors(d), ...recipErrors(d, hasBreakRows(d.breakRows)));
   const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", hasBreakRows(d.breakRows)) : null;
   if (why0) out.push(why0);
   if (axis === "y2" && (lo === null) !== (hi === null)) out.push("The Y2 axis takes both limits or neither.");
@@ -288,7 +291,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (axis === "x" && d.breakOne && d.topKind !== "none") out.push("A top axis cannot be drawn on an X axis broken as one axis.");
   if (axis !== "x" || d.breakOne) {
     out.push(...breakRowsErrors(d.breakRows));
-    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
+    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && d.scale !== "offsetRecip" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
   if (num(d.titleRotate) !== null && Math.abs(num(d.titleRotate) as number) > 360) out.push("Title rotation must be between -360 and 360 degrees.");
   if (d.titleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.titleColor.trim())) out.push("Title color must be #rrggbb, or blank for the axis color.");
@@ -354,6 +357,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     mode: d.mode,
     digits: num(d.digits) ?? base.digits,
     ...numLookFmt(d),
+    ...recipFmt(d),
     // An Origin "Divide by" draws no "×factor" mark (divideMark: false); it
     // stays Origin's while the factor is untouched, a new factor is the user's.
     ...(div !== null && div !== 1 ? { divide: div, ...(base.divideMark === false && base.divide === div ? { divideMark: false } : {}) } : {}),
@@ -377,7 +381,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(gridOf(d) ? { grid: gridOf(d) } : {}),
     ...(axis === "x" && topOf(d) ? { top: topOf(d) } : {}),
   };
-  const scale: AxisScale = d.scale === "ln" || d.scale === "log2" ? "log" : prob ? "linear" : (d.scale as AxisScale);
+  const scale: AxisScale = d.scale === "ln" || d.scale === "log2" ? "log" : prob || d.scale === "offsetRecip" ? "linear" : (d.scale as AxisScale);
   const lo = num(d.from);
   const hi = num(d.to);
   const step = num(d.increment);

@@ -42,13 +42,59 @@ def _range(spec: Mapping[str, Any]) -> tuple[float, float]:
     return DEFAULT_SIZE_RANGE
 
 
+def _bound(spec: Mapping[str, Any], key: str) -> float | None:
+    v = spec.get(key)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return float(v)
+
+
 def _size_lim(spec: Mapping[str, Any]) -> tuple[float, float] | None:
+    """The column range the sizes are mapped over: its own finite range, or the fixed ``size_min`` /
+    ``size_max`` (wave 53; a pair with min >= max reads as absent, as on the canvas)."""
     z = np.asarray(spec.get("size_by", ()), dtype=float)
     fin = z[np.isfinite(z)]
-    return (float(fin.min()), float(fin.max())) if fin.size else None
+    if not fin.size:
+        return None
+    lo, hi = _bound(spec, "size_min"), _bound(spec, "size_max")
+    if lo is not None and hi is not None and lo >= hi:
+        lo = hi = None
+    return (lo if lo is not None else float(fin.min()), hi if hi is not None else float(fin.max()))
+
+
+def _row_sizes(spec: Mapping[str, Any], n: int) -> NDArray[np.float64] | None:
+    """The per-row diameters of "Format this point" (``row_sizes``), or ``None``.
+
+    One entry per row, in points; an entry that is not a number of 0.5 to 40 reads as none."""
+    raw = spec.get("row_sizes")
+    if not isinstance(raw, (list, tuple)) or len(raw) != n:
+        return None
+    out = np.full(n, np.nan)
+    for i, v in enumerate(raw):
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0.5 <= v <= 40:
+            out[i] = float(v)
+    return out if np.isfinite(out).any() else None
 
 
 def size_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64] | None:
+    """Per-point marker diameters (points) for ``n`` rows, or ``None``.
+
+    The size-by column's, with a row's own size (``row_sizes``, "Format this point") laid over it;
+    a row without one reads the series' size (``marker_size``, default 4). NaN where a size is
+    non-finite or missing; ``None`` when neither applies."""
+    by_column = _column_diameters(spec, n)
+    own = _row_sizes(spec, n) if spec else None
+    if own is None:
+        return by_column
+    base = (
+        by_column
+        if by_column is not None
+        else np.full(n, float((spec or {}).get("marker_size") or 4.0))
+    )
+    return np.asarray(np.where(np.isfinite(own), own, base), dtype=float)
+
+
+def _column_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64] | None:
     """Per-point marker diameters (points) for ``n`` rows, NaN where the size
     value is non-finite or missing; ``None`` when the style has no ``size_by``."""
     if not spec or not isinstance(spec.get("size_by"), (list, tuple, np.ndarray)):
@@ -61,7 +107,9 @@ def size_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64
         return None  # no finite size value: the series draws normal markers, as on screen
     lo, hi = _range(spec)
     span = lim[1] - lim[0]
-    t = np.full(n, 0.5) if span <= 0 else (z - lim[0]) / span
+    t = np.full(n, 0.5) if span <= 0 else np.clip((z - lim[0]) / span, 0.0, 1.0)
+    if spec.get("size_scale") == "sqrt":
+        t = np.sqrt(t)
     t = np.where(np.isfinite(z), t, np.nan)
     return np.asarray(lo + t * (hi - lo), dtype=float)
 
@@ -89,14 +137,26 @@ def add_size_legend(ax: Any, spec: Mapping[str, Any], color: Any, marker: str = 
         from matplotlib.lines import Line2D
         from matplotlib.transforms import ScaledTranslation
     handles = [
-        Line2D([], [], linestyle="none", marker=marker, markersize=d, color=color,
-               markerfacecolor="none" if spec.get("marker_fill") == "hollow" else color)
+        Line2D(
+            [],
+            [],
+            linestyle="none",
+            marker=marker,
+            markersize=d,
+            color=color,
+            markerfacecolor="none" if spec.get("marker_fill") == "hollow" else color,
+        )
         for d in diam
     ]
     below = sum(h for _, h in placed)  # points already used by earlier keys
     leg = Legend(
-        ax, handles, [f"{v:.3g}" for v in vals], title=title or None,
-        loc="lower right", frameon=False, labelspacing=1.0,
+        ax,
+        handles,
+        [f"{v:.3g}" for v in vals],
+        title=title or None,
+        loc="lower right",
+        frameon=False,
+        labelspacing=1.0,
         bbox_to_anchor=(1.0, 0.0),
         bbox_transform=ax.transAxes + ScaledTranslation(0.0, below / 72.0, fig.dpi_scale_trans),
     )

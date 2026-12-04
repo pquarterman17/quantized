@@ -17,6 +17,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from quantized.calc.axis_dates import is_date_only, x_time_kind
+from quantized.calc.time_patterns import is_known_pattern
 
 __all__ = [
     "CATEGORY_MODE",
@@ -77,6 +78,8 @@ class XAxisKind(NamedTuple):
     is_clock: bool = False
     #: A timestamp X whose every value is midnight UTC (``axis_dates.is_date_only``).
     is_date_only: bool = False
+    #: The column's own display pattern (closed list, ``calc.time_patterns``); "" = automatic look.
+    time_pattern: str = ""
 
 
 def x_axis_kind(
@@ -95,9 +98,11 @@ def x_axis_kind(
     kind = x_time_kind(metadata, x_key, labels, x_time)
     is_datetime = kind == "date"
     values = x_values if x_values is not None else time
+    pattern = (x_time or {}).get("pattern", "")
     return XAxisKind(
         is_datetime,
         x_category_labels(metadata, x_key, time),
         kind == "time",
         is_datetime and values is not None and is_date_only(values),
+        pattern if kind in ("date", "time") and is_known_pattern(kind, pattern) else "",
     )
