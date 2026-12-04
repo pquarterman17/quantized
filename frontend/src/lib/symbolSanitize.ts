@@ -23,12 +23,21 @@ export const validEdgeWidth = (v: unknown): v is number => typeof v === "number"
 export const validTextColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 export const validTextFont = (v: unknown): v is "serif" | "sans-serif" | "monospace" => v === "serif" || v === "sans-serif" || v === "monospace";
 
-/** The wire keys of a text symbol's look, valid ones only. */
-export const textLookWire = (st: SeriesStyle): Record<string, string | boolean> => ({
-  ...(validTextColor(st.markerTextColor) ? { marker_text_color: st.markerTextColor.toLowerCase() } : {}),
-  ...(st.markerTextBold === true ? { marker_text_bold: true } : {}),
-  ...(validTextFont(st.markerTextFont) ? { marker_text_font: st.markerTextFont } : {}),
-});
+/** The symbol looks of item 55 as ONE table (style key, wire key, validator): the sanitizer, the export request, a
+ *  saved figure and Copy format all read the same rule, so a value one of them drops none of them keeps. */
+const LOOK: readonly (readonly [string, string, (v: unknown) => boolean])[] = [
+  ["markerKind", "marker_kind", validKind], ["markerEdgeWidth", "marker_edge_width", validEdgeWidth],
+  ["markerTextColor", "marker_text_color", validTextColor], ["markerTextBold", "marker_text_bold", (v) => v === true],
+  ["markerTextFont", "marker_text_font", validTextFont],
+];
+type Bag = Record<string, unknown>;
+/** The valid looks of `from` copied to `to`: `dir` "out" = style to wire, "in" = wire to style, "keep" = wire to wire. */
+export function copyLook(from: object, to: object, dir: "out" | "in" | "keep"): void {
+  for (const [k, w, ok] of LOOK) {
+    const v = (from as Bag)[dir === "out" ? k : w];
+    if (ok(v)) (to as Bag)[dir === "in" ? k : w] = v;
+  }
+}
 
 /** A text symbol: 1-3 characters (plan item 24); anything else draws no text, as the export. */
 export const validText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && [...v].length <= 3;
@@ -42,13 +51,8 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   const out = { ...style };
   if (!validEvery(out.markerEvery)) delete out.markerEvery;
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
-  if (out.markerEdgeWidth != null && !validEdgeWidth(out.markerEdgeWidth)) delete out.markerEdgeWidth;
   if (!validText(out.markerText)) delete out.markerText;
-  if (out.markerKind != null && !validKind(out.markerKind)) delete out.markerKind;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
-  if (out.markerTextColor != null && !validTextColor(out.markerTextColor)) delete out.markerTextColor;
-  if (out.markerTextBold !== true) delete out.markerTextBold;
-  if (out.markerTextFont != null && !validTextFont(out.markerTextFont)) delete out.markerTextFont;
   return out;
 }
 

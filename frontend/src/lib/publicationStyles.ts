@@ -27,7 +27,7 @@
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
 import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
-import { validEdgeWidth, validKind, validTextColor, validTextFont } from "./symbolSanitize";
+import { copyLook } from "./symbolSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 /** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
@@ -240,11 +240,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     if (typeof raw.marker_shape === "string" && MARKER_SHAPE_VALUES.has(raw.marker_shape)) {
       style.marker_shape = raw.marker_shape;
     }
-    if (validKind(raw.marker_kind)) style.marker_kind = raw.marker_kind;
-    if (validEdgeWidth(raw.marker_edge_width)) style.marker_edge_width = raw.marker_edge_width;
-    if (validTextColor(raw.marker_text_color)) style.marker_text_color = raw.marker_text_color;
-    if (raw.marker_text_bold === true) style.marker_text_bold = true;
-    if (validTextFont(raw.marker_text_font)) style.marker_text_font = raw.marker_text_font;
+    copyLook(raw, style, "keep"); // item 55
     if (typeof raw.marker_size === "number" && Number.isFinite(raw.marker_size) && raw.marker_size >= 0) style.marker_size = raw.marker_size;
     if (raw.marker_fill === "hollow" || raw.marker_fill === "solid") style.marker_fill = raw.marker_fill;
     for (const k of ["error_cap", "error_width"] as const) {

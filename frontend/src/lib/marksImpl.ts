@@ -9,7 +9,7 @@ import type { DataStruct, SeriesStyle } from "./types";
 
 export { SPLINE_PATHS, connectPathsOf } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
-export { KIND_NAMES, KIND_OUTLINE, KIND_FALLBACK, validKind, isOpenKind } from "./symbolGeometry"; // item 55: Origin's other shapes
+export { kindSwatch } from "./kindSwatch"; // item 55: Origin's other shapes, in the legend
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
 export { fadeLine } from "./uplotLineAlpha"; // item 55

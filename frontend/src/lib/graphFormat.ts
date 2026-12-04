@@ -19,7 +19,7 @@ import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
-import { cleanSymbols, validAlpha, validEdgeWidth, validEvery, validKind, validText, validTextColor, validTextFont, validTextSize } from "./symbolSanitize";
+import { cleanSymbols, validAlpha, validEvery, copyLook, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -209,8 +209,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
-  if (validEdgeWidth(style.marker_edge_width)) out.markerEdgeWidth = style.marker_edge_width;
-  if (validKind(style.marker_kind)) out.markerKind = style.marker_kind;
+  copyLook(style, out, "in"); // item 55
   if (style.step) out.step = style.step;
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
@@ -226,9 +225,6 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (validAlpha(style.marker_alpha)) out.markerAlpha = style.marker_alpha;
   if (validEvery(style.marker_every)) out.markerEvery = style.marker_every;
   if (validText(style.marker_text)) Object.assign(out, { markerText: style.marker_text, ...(validTextSize(style.marker_text_size) ? { markerTextSize: style.marker_text_size } : {}) }); // item 24
-  if (validTextColor(style.marker_text_color)) out.markerTextColor = style.marker_text_color; // item 55
-  if (style.marker_text_bold === true) out.markerTextBold = true;
-  if (validTextFont(style.marker_text_font)) out.markerTextFont = style.marker_text_font;
   if (style.marker_text_from) out.markerTextFrom = style.marker_text_from; // item 24 (a bad value draws no text: `textSourceOf`)
   if (validLength(style.symbol_gap)) out.symbolGap = style.symbol_gap; // plan item 17
   if (validLength(style.double_line)) out.doubleLine = style.double_line;

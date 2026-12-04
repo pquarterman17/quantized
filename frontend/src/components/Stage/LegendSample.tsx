@@ -25,11 +25,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
   const cy = 6;
   const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
   // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
-  const m = marks();
-  if (style?.markerKind && m?.validKind(style.markerKind)) {
-    const pts = m.KIND_OUTLINE[style.markerKind].map(([x, y]) => `${cx + x * radius},${cy + y * radius}`).join(" ");
-    return m.isOpenKind(style.markerKind) ? <polyline points={pts} fill="none" {...common} /> : <polygon points={pts} fill={face} {...common} />;
-  }
+  const kind = style?.markerKind && marks()?.kindSwatch(style.markerKind, cx, cy, radius, face, common);
+  if (kind) return kind;
   switch (shape) {
     case "square":
       return <rect x={cx - radius} y={cy - radius} width={radius * 2} height={radius * 2} fill={face} {...common} />;
