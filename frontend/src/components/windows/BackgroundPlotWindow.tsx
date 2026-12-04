@@ -307,6 +307,7 @@ function BackgroundXYWindow({
         axisBox={view.showAxisBox}
         xReversed={view.xReversed}
         exchangeXY={view.exchangeXY}
+        waterfallFill={view.waterfallFill}
         fontSize={resolveTemplate(view.plotTemplate).fontSize}
         baseLineWidth={canvasLineWidth(view.plotTemplate, defaultLineWidth)}
         defaultTrace={defaultTrace}
