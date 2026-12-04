@@ -303,9 +303,9 @@ export function unsortedCursorPlugin(): uPlot.Plugin {
 /** `v` as the axis on scale `key` writes a tick (the column's pattern, else the automatic date or clock text, to the second), or
  *  undefined when that axis is not a date or time axis. The cursor shows dates, not seconds since 1970. */
 function timeText(u: uPlot, key: string, v: number): string | undefined {
-  const i = u.axes.findIndex((a) => a.scale === key);
-  const ax = u.axes[i];
-  return u.scales[key]?.time && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
+  const i = (u.axes ?? []).findIndex((a) => a.scale === key);
+  const ax = u.axes?.[i];
+  return u.scales?.[key]?.time && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
 }
 
 export function readoutPlugin(
