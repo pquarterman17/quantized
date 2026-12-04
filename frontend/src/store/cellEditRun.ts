@@ -61,7 +61,6 @@ import { noteCellEdit } from "../lib/api/datasetCache";
 import type { CellEdit } from "../lib/clipboardGrid";
 import type { Dataset } from "../lib/types";
 import { shiftRowRangesForDelete, shiftRowRangesForInsert } from "./rowRangeShift";
-import { installMissingSweep } from "./missingSweep";
 import { isValidExistingCode, withNewLevels } from "./cellEditLevels";
 import { recompute, type AppState } from "./useApp";
 
@@ -137,7 +136,6 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice {
-  installMissingSweep(); // a missing-value code stays true for every cell typed or pasted from here on (store/missingSweep.ts)
   return {
     insertRows: (id, at, count) => {
       const ds = get().datasets.find((d) => d.id === id);

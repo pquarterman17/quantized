@@ -67,7 +67,7 @@ export function openPickedFile(
   id: OpId, label: string, verb: string, setStatus: SetStatus, file: File, viewport: ViewportSize,
 ): Promise<LoadedWorkspace | null> {
   return cancellableOpen(id, label, verb, setStatus, (signal) =>
-    import("./parseWorkspaceFile").then((m) => m.parseWorkspaceFile(file, viewport, signal)), file.size);
+    import("../store/missingSweep").then(() => import("./parseWorkspaceFile")).then((m) => m.parseWorkspaceFile(file, viewport, signal)), file.size); // the sweep chunk first: see store/missingGate.ts
 }
 
 /** Desktop path: the native dialog already read the text; parse it with the lazy codec. */

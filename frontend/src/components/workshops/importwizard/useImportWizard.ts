@@ -36,6 +36,7 @@ import { notifyParserNotes, parserNotes } from "../../../store/importNotes";
 import { toast } from "../../../store/toasts";
 import { nextDatasetId, useApp } from "../../../store/useApp";
 import { applyImportCodes } from "../../../lib/missingCodes";
+import "../../../store/missingSweep"; // registers the gate's sweep (store/missingGate.ts)
 import { useImportErrorBindings } from "./useImportErrorBindings";
 
 const PREVIEW_ROWS = 30;

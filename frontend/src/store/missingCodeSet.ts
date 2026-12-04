@@ -8,7 +8,7 @@ import { applyCodes, codesOf, type MissingCode, releaseCodes } from "../lib/miss
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { PROTECTED_NOTICE } from "../lib/sheetProtection";
 import type { Dataset } from "../lib/types";
-import { installMissingSweep } from "./missingSweep";
+import "./missingSweep"; // registers the gate's sweep (store/missingGate.ts)
 import { resolvePendingEdit } from "./pendingEdit";
 import { recompute, useApp } from "./useApp";
 
@@ -42,23 +42,24 @@ export function setMissingCodes(id: string, cols: readonly number[], codes: read
     datasets: s.datasets.map((d) => {
       if (d.id !== id) return d;
       let data = d.data;
+      let raw = d.raw; // the pre-corrections numbers carry the codes too, or a correction would shift a code into a number
       let props = d.columnProps;
       for (const c of todo) {
         const had = codesOf(props, c).numbers;
         const now = codes.filter((x): x is number => typeof x === "number");
         const before = data;
-        data = releaseCodes(data, c, had.filter((x) => !now.includes(x)));
-        data = applyCodes(data, c, now);
+        const gone = had.filter((x) => !now.includes(x));
+        data = applyCodes(releaseCodes(data, c, gone), c, now);
+        if (raw) raw = applyCodes(releaseCodes(raw, c, gone), c, now);
         if (data !== before) changed += data.values.reduce((n, row, r) => n + (Object.is(row[c], before.values[r][c]) ? 0 : 1), 0);
         props = patchColumnProps(props, c, { missing: [...codes] });
       }
-      let next: Dataset = { ...d, data, columnProps: props, peakTable: undefined };
+      let next: Dataset = { ...d, data, ...(raw ? { raw } : {}), columnProps: props, peakTable: undefined };
       if (d.formulas?.length && data !== d.data) next = recompute(next);
       noteCellEdit(d.data, next.data);
       return next;
     }),
   }));
-  if (codes.some((c) => typeof c === "number")) installMissingSweep();
   get().touchDataset(id);
   const list = codes.map((c) => (typeof c === "number" ? String(c) : `"${c}"`)).join(", ");
   get().setStatus(
