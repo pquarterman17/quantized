@@ -34,9 +34,11 @@ const CollectionsSection = lazyRegion(() => import("./CollectionsSection"), "Lib
 const FigurePdfBar = lazyRegion(() => import("./FigurePdfBar"), "Library");
 const EditableFiguresSection = lazyRegion(() => import("./EditableFiguresSection"), "Library");
 const FiguresSection = lazyRegion(() => import("./FiguresSection"), "Library");
+const NotesSection = lazyRegion(() => import("./NotesSection"), "Library");
 const OriginFidelitySection = lazyRegion(() => import("./OriginFidelitySection"), "Library");
 const PagesSection = lazyRegion(() => import("./PagesSection"), "Library");
 const ReportsSection = lazyRegion(() => import("./ReportsSection"), "Library");
+const ResultsLogSection = lazyRegion(() => import("./ResultsLogSection"), "Library");
 const SavedFiguresSection = lazyRegion(() => import("./SavedFiguresSection"), "Library");
 const SmartFoldersSection = lazyRegion(() => import("./SmartFoldersSection"), "Library");
 
@@ -49,6 +51,8 @@ export interface LibrarySectionsProps {
   onFilterTag: (query: string) => void;
   onShowInLibrary: (node: LibraryNode) => void;
   onStageOpen?: () => void;
+  /** The Library search box's text: the Notes group filters by it. */
+  query?: string;
   /** Focus mode deliberately suppresses project-wide navigation sections so
    *  the selected Origin branch is the only hierarchy competing for space. */
   focusActive?: boolean;
@@ -68,6 +72,8 @@ export default function LibrarySections(p: LibrarySectionsProps) {
   const originFidelityCount = useApp((s) => s.originFidelity.length);
   const figureDocCount = useApp((s) => s.figureDocs.length);
   const reportCount = useApp((s) => s.reports.length);
+  const logCount = useApp((s) => s.resultsLog.length);
+  const noteCount = useApp((s) => s.projectNotes.length);
   const smartFolderCount = useApp((s) => s.smartFolders.length);
   const collectionCount = useApp((s) => s.collections.length);
   const pdfTicked = useFigurePdfTicks((s) => s.ids.length);
@@ -83,6 +89,8 @@ export default function LibrarySections(p: LibrarySectionsProps) {
       {flat && figureDocCount > 0 && <SavedFiguresSection />}
       {flat && <PagesSection />}
       {flat && reportCount > 0 && <ReportsSection />}
+      {noteCount > 0 && <NotesSection query={p.query} />}
+      {!p.searchActive && (logCount > 0 || hasOriginBooks) && <ResultsLogSection />}
       {!p.searchActive && hasOriginBooks && <BookFamiliesSection />}
       {smartFolderCount > 0 && <SmartFoldersSection onFilterTag={p.onFilterTag} />}
       {collectionCount > 0 && (

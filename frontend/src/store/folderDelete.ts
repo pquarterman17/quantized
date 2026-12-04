@@ -45,6 +45,10 @@ export function folderDeletePatch(
       w.folderId && dead.has(w.folderId) ? { ...w, folderId: dest } : w,
     ),
     expandedFolders: s.expandedFolders.filter((fid) => !dead.has(fid)),
+    // A note in a deleted folder moves up with it (to the parent, or the top of the Notes group), like a workbook.
+    ...(s.projectNotes.some((n) => n.folderId && dead.has(n.folderId))
+      ? { projectNotes: s.projectNotes.map(({ folderId, ...n }) => (folderId && dead.has(folderId) ? { ...n, ...(dest ? { folderId: dest } : {}) } : { ...n, ...(folderId ? { folderId } : {}) })) }
+      : {}),
     librarySelection:
       sel?.kind === "folder" && dead.has(sel.id)
         ? dest

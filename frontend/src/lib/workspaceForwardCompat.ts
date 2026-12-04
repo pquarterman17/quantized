@@ -357,6 +357,7 @@ export const WORKSPACE_TOP: Classify<Record<NewTopKey, unknown>> = {
   // only the page (rebuilt from the saved figure entries and datasets) is lost, exactly as before the key existed; nothing is replayed more
   // widely. Not gated, so no v10 rung entry.
   windowPages: S,
+  projectNotes: S, projectComment: S, resultsLog: S, // SAFE-DROP, measured against v0.46.0: the reasoning is in lib/projectNotes.ts's header
 };
 
 /** Every classification map by type name (the test's ratchet reads this). */

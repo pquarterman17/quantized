@@ -171,6 +171,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // usePackProjectPanel, and store/packProject.ts off the eager bundle.
       run: () => import("./packProjectCommands").then((m) => m.runPackProject()),
     },
+    // The project's own notes and comment (lib/projectNotes.ts); bodies load on the click.
+    { id: "new-note", group: "File", label: "New note", run: () => void runLazy("Opening a new note…", () => import("../store/projectNotesRun")).then((m) => m.newNote(), onLoadFailure) },
+    { id: "project-properties", group: "File", label: "Project properties…", run: () => void runLazy("Opening project properties…", () => import("../store/projectPropertiesDialog")).then((m) => m.useProjectProperties.getState().show(), onLoadFailure) },
     {
       id: "quick-convert",
       group: "File",

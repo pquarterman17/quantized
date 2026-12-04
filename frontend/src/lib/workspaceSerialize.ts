@@ -65,6 +65,7 @@ import { windowLayoutForSave } from "./workspaceWindowLayout";
 import { windowPagesForSave, type WindowPageRefs } from "./workspaceWindowPages";
 import type { NamedRange } from "./namedRanges";
 import { ternaryFiguresForSave, type TernaryFiguresMap } from "./ternaryProject";
+import { projectNotesForSave, type ProjectNotesFields } from "./projectNotes";
 
 export { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop };
 
@@ -139,6 +140,10 @@ type SerializedWorkbookNode = Omit<WorkbookNode, "source"> & { source?: Serializ
 export type WorkspaceDocKey = keyof WorkspaceDoc;
 
 interface WorkspaceDoc {
+  /** The project's notes, comment and results log: omitted when empty (lib/projectNotes.ts). */
+  projectNotes?: ProjectNotesFields["projectNotes"];
+  projectComment?: string;
+  resultsLog?: ProjectNotesFields["resultsLog"];
   format: string;
   version: number;
   savedAt: string;
@@ -287,6 +292,7 @@ export function serializeWorkspace(
     ...(ws.savedSampleProfiles?.length ? { savedSampleProfiles: ws.savedSampleProfiles } : {}),
     ...(ws.savedRecodeMappings?.length ? { savedRecodeMappings: ws.savedRecodeMappings } : {}),
     ...(windowLayout ? { windowLayout } : {}),
+    ...projectNotesForSave(ws), // safe-drop for older readers (lib/projectNotes.ts)
     ...(windowPages ? { windowPages } : {}), // safe-drop for older readers (lib/workspaceForwardCompat.ts)
     visibleDetailsColumns: ws.visibleDetailsColumns ?? [], // PR L slice 2 — verbatim; sanitizeVisibleDetailsColumns defaults on PARSE
     plotRecipes: ws.plotRecipes ?? [], // P1.3 — verbatim, same convention as savedPlotSpecs/quickPlotTemplates

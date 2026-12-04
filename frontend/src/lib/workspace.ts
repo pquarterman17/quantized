@@ -51,6 +51,7 @@ import type { CustomFitModel } from "./fitmodels";
 import type { AnalysisTemplate } from "./template";
 import { splitProjectTemplates } from "./templatesProject";
 import { sanitizeTernaryFigures, type TernaryFiguresMap } from "./ternaryProject";
+import { parseProjectNotes, type ProjectNotesFields } from "./projectNotes";
 import type { Dataset, FolderNode } from "./types";
 import type { AnalysisResult } from "./analysisResult";
 import { workspaceAnalysisResults } from "./analysisResultWorkspace";
@@ -104,7 +105,7 @@ export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and ea
  *  live view frozen into its record (the store's `windowsForSave()` getter does
  *  this — never pass `state.plotWindows` raw, or the focused window's on-screen
  *  changes are lost). */
-export interface WorkspaceState extends WindowPagesSource {
+export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields {
   datasets: Dataset[];
   folders?: FolderNode[];
   /** LIBRARY_WORKBOOK_UX_PLAN L0.1's middle hierarchy layer (folder ->
@@ -195,7 +196,7 @@ export interface WorkspaceState extends WindowPagesSource {
 
 /** A parsed workspace — every field populated (folder tree defaults to empty,
  *  active/selection defaulted from the datasets). Assignable to WorkspaceState. */
-export interface LoadedWorkspace {
+export interface LoadedWorkspace extends ProjectNotesFields {
   /** Browser Open only: the picked file's name, so a later download is named after it. */
   fileName?: string;
   datasets: Dataset[];
@@ -471,6 +472,7 @@ export function parseWorkspace(
     ternaryFigures: sanitizeTernaryFigures(o.ternaryFigures, dsIds),
     namedRanges: sanitizeNamedRanges(o.namedRanges, datasets, workbooks, (m) => migrationWarnings.push(m)),
     windowLayout: parseSavedWindowLayout(o.windowLayout, plotWindows, dsIds, migrationWarnings, viewport),
+    ...parseProjectNotes(o, new Set(migration.folders.map((f) => f.id))),
   };
 }
 

@@ -2363,6 +2363,8 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   rightCollapsed: "right panel collapsed; shell layout UI",
   stageTab: "Plot/Worksheet stage tab; shell navigation UI",
   openReportId: "which report window is open; UI open state",
+  openNoteIds: "which note windows are open; UI open state (lib/projectNotes.ts)",
+  resultsLog: "the results log is an append-only record of what was run, not an edit: an undo does not unwrite it (lib/projectNotes.ts)",
   openAnalysisResultId: "which analysis-result workspace is open; UI open state",
   prefsOpen: "Preferences dialog visibility; UI state",
   cmdkOpen: "Command Palette visibility; UI state",

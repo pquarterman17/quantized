@@ -764,7 +764,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.windowPages"]);
+    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "Workspace.projectComment", "Workspace.projectNotes", "Workspace.resultsLog", "Workspace.windowPages"]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
