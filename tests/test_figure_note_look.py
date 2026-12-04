@@ -172,3 +172,25 @@ def test_a_damaged_nested_look_is_as_if_absent_and_never_an_error() -> None:
     fig = _render([bad])
     (t,) = [a for a in fig.axes[0].texts if isinstance(a, Annotation)]
     assert t.get_rotation() == 0 and t.get_fontweight() == "normal"
+
+
+def _page_note(x: float, y: float, text: str = "(a) margin note", **k: Any) -> Any:
+    note = {"text": text, "x": x, "y": y, "anchor": "page", "dot": False, "corner": True, **k}
+    fig = _render([note])
+    (drawn,) = _notes(fig)
+    return drawn, drawn.get_window_extent(fig.canvas.get_renderer()), fig.bbox
+
+
+@pytest.mark.parametrize("xy", [(0.02, 0.99), (0.95, 0.5), (0.97, 0.995)])
+def test_a_page_note_at_the_edge_stays_whole(xy: tuple[float, float]) -> None:
+    _, box, page = _page_note(*xy)
+    assert box.x0 >= -0.5 and box.y0 >= -0.5
+    assert box.x1 <= page.width + 0.5 and box.y1 <= page.height + 0.5
+
+
+def test_a_page_note_that_fits_or_stands_off_the_page_is_not_moved() -> None:
+    assert _page_note(0.4, 0.4)[0].xy == pytest.approx((0.4, 0.6))
+    assert _page_note(0.4, 1.2)[0].xy == pytest.approx((0.4, -0.2))  # off the page: stays off
+    note, box, _ = _page_note(0.5, 0.5, "long " * 60)
+    assert box.x0 == pytest.approx(0, abs=1)  # longer than the page: its start shows
+    assert note.xy[1] == pytest.approx(0.5)

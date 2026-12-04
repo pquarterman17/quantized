@@ -41,6 +41,7 @@ from quantized.calc.figure_note_look import (
     with_look,
 )
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
+from quantized.calc.figure_page_note import keep_on_page
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
 from quantized.calc.figure_text_fonts import apply_text_fonts, validate_text_fonts
@@ -319,7 +320,7 @@ def _apply_overrides(
         colour = ann.get("color")
         if isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour):  # an imported note's own
             ann_kw["color"] = colour
-        ax.annotate(
+        note = ax.annotate(
             safe_mathtext_label(note_text),
             xy=(x, y),
             fontsize=fontsize,
@@ -327,6 +328,8 @@ def _apply_overrides(
             **note_look_kwargs(ann),
             **ann_kw,
         )
+        if ann.get("anchor") == "page":
+            keep_on_page(fig, note, x, y)
 
     margins = ov.get("margins")
     if margins is not None:
