@@ -35,6 +35,8 @@ const MOVE = "mousemove", UP = "mouseup";
 // The last click on a note, kept outside the plugin: selecting a note rebuilds the plot, and the rebuilt plugin must still know
 // the click before it (a double-click that opens the popup would otherwise need a priming click first).
 let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
+/** Forget the last click (a test of one plugin must not see another test's press). */
+export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 export function annotationPlugin(
   annotations: Annotation[],
@@ -241,7 +243,7 @@ export function annotationPlugin(
                   // gesture) sidesteps the race entirely.
                   const now = e.timeStamp; // the event's own time, not the clock at handling
                   const isDblClick = lastClick.id === hit && now - lastClick.time < DBLCLICK_MS;
-                  lastClick = isDblClick ? { id: null, time: 0 } : { id: hit, time: now };
+                  if (isDblClick) lastClick = { id: null, time: 0 }; // else the release below records a plain click
                   if (isDblClick) {
                     const g = gs.find((x) => x.id === hit)!;
                     o.onEditText?.(hit, annotationAnchorConversions(u, live(annotations.find((x) => x.id === hit)!), { px: g.hit.px, py: g.hit.py }));
@@ -291,7 +293,9 @@ export function annotationPlugin(
                     // A plain click (already selected via onSelect above, no
                     // actual drag) commits nothing — avoids a no-op store write
                     // + uPlot rebuild on every simple select click.
-                    if (dragMove && Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) {
+                    const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
+                    lastClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
+                    if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x, dragMove.y);
                     }
                     dragMove = null;

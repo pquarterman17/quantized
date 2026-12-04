@@ -59,7 +59,8 @@ describe("a double-click through buildOpts", () => {
       try { (p.hooks?.ready as ((u: uPlot) => void) | undefined)?.(u); } catch { /* other plugins need a real instance */ }
     }
     void plugin;
-    const press = (t: number) => { const e = new MouseEvent("mousedown", { clientX: 50, clientY: 50, button: 0, bubbles: true, cancelable: true }); Object.defineProperty(e, "timeStamp", { value: t }); root.dispatchEvent(e); document.dispatchEvent(new MouseEvent("mouseup", { clientX: 50, clientY: 50 })); };
+    const at = (e: MouseEvent, t: number) => { Object.defineProperty(e, "timeStamp", { value: t }); return e; };
+    const press = (t: number) => { root.dispatchEvent(at(new MouseEvent("mousedown", { clientX: 50, clientY: 50, button: 0, bubbles: true, cancelable: true }), t)); document.dispatchEvent(at(new MouseEvent("mouseup", { clientX: 50, clientY: 50 }), t + 20)); };
     press(1000);
     expect(onOpen).not.toHaveBeenCalled();
     press(1200);

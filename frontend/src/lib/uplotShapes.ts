@@ -113,6 +113,8 @@ export function shapeAnchorConversions(
 }
 
 let lastShapeClick: { id: string | null; time: number } = { id: null, time: 0 };
+/** Forget the last click (tests). */
+export const resetShapeClick = (): void => { lastShapeClick = { id: null, time: 0 }; };
 
 export interface ShapeEditOpts {
   /** Non-null id draws a selection outline + handles for that ONE shape. */
@@ -350,7 +352,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   // a shape rebuilds the plot, and the rebuilt plugin must still know the click before it.
                   const now = e.timeStamp; // the event's own time: a slow redraw between two clicks must not turn them into two single clicks
                   const dbl = lastShapeClick.id === hit && now - lastShapeClick.time < 400;
-                  lastShapeClick = dbl ? { id: null, time: 0 } : { id: hit, time: now };
+                  if (dbl) lastShapeClick = { id: null, time: 0 }; // else the release below records a plain click
                   if (dbl && o.onOpen) {
                     o.onOpen(hit, shapeAnchorConversions(u, gs.find((x) => x.id === hit)!.geom));
                     return;
@@ -388,7 +390,9 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     document.removeEventListener("mousemove", onMoveEv);
                     document.removeEventListener("mouseup", onUp);
                     const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-                    if (dragMove && Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) {
+                    const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
+                    lastShapeClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
+                    if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x1, dragMove.y1, dragMove.x2, dragMove.y2, armOf(live(shapes.find((x) => x.id === dragMove!.id)!)));
                     }
                     dragMove = null;
