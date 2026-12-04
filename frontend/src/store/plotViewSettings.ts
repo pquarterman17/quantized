@@ -47,7 +47,7 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
-import { refuseTimeOnY } from "../lib/dateOnY";
+import { timeKindAt } from "../lib/plotXTime";
 import type { HalfLim } from "../lib/axisLim";
 import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
@@ -259,11 +259,12 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
     setYKeys: (picked) => {
-      // A date or time-of-day column is never a Y curve: refused with the reason (lib/dateOnY.ts).
-      const { keys, why } = picked ? refuseTimeOnY(get().datasets.find((d) => d.id === get().activeId), picked) : { keys: null, why: [] as string[] };
-      if (why.length) get().setStatus(`not plotted on Y: ${why.join("; ")}`);
-      if (picked && picked.length > 0 && keys && keys.length === 0) return;
-      const yKeys = picked ? keys : null;
+      // A date or time-of-day column is never a Y curve (its numbers are seconds, and Y has no date axis yet): refused with the reason.
+      const d = get().datasets.find((x) => x.id === get().activeId);
+      const bad = d && picked ? picked.filter((c) => timeKindAt(d.data, d.columnProps, c)) : [];
+      if (d && bad.length) get().setStatus(`not plotted on Y: ${bad.map((c) => d.data.labels[c]).join(", ")} (a date or time has no Y axis yet: use it as X)`);
+      if (picked && bad.length === picked.length && bad.length) return;
+      const yKeys = picked && picked.filter((c) => !bad.includes(c));
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },

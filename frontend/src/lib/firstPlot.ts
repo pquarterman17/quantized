@@ -24,7 +24,7 @@
 // Log Y: when every finite Y1 value is positive and they span more than
 // three decades (XRR, R(T) through a transition). The import toast says so
 // and offers "Linear Y" (store/firstPlotNotice.ts).
-import { flagKind, xFlagTime } from "./columnKind";
+import { flagKind, xFlagTime } from "./columnTimeKinds";
 import { defaultDenseChannels } from "./plotdata";
 import type { DataStruct } from "./types";
 

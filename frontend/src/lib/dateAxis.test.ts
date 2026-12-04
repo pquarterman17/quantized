@@ -62,7 +62,7 @@ describe("a date on Y", () => {
   it("is refused with the reason, and the other columns are drawn", () => {
     useApp.getState().setYKeys([0, 1]);
     expect(useApp.getState().yKeys).toEqual([1]);
-    expect(useApp.getState().status).toMatch(/"Stamp" holds dates, and there is no date axis for Y yet: use it as X/);
+    expect(useApp.getState().status).toMatch(/not plotted on Y: Stamp \(a date or time has no Y axis yet: use it as X\)/);
   });
 
   it("alone it changes nothing", () => {

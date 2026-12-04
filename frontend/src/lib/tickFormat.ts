@@ -9,8 +9,8 @@
 // of each mode live on `TickMode` in lib/types.ts; this module is only the
 // presentation vocabulary.
 
-import { xFlagTime } from "./columnKind";
-import type { ColumnTime } from "./columnTime";
+import { xFlagTime } from "./columnTimeKinds";
+import type { ColumnTime } from "./columnTimeKinds";
 import type { TickMode } from "./types";
 
 /** The numeric modes, in the order both controls render them. Excludes the

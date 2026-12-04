@@ -4,7 +4,7 @@
 // importers' flags, as the screen does.
 
 import { columnTimeKind } from "./columnKind";
-import { AUTO } from "./columnTime";
+import { AUTO } from "./columnTimeKinds";
 import type { Dataset } from "./types";
 
 export interface XTimeWire {

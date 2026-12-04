@@ -1,16 +1,23 @@
 // Which kind of X a plot draws: the payload's `xIsDate` (lib/plotdata.ts). The plotted X (`xKey`, null = the sheet's own X)
-// is a date column (`true`: dates with a time of day, `"date"`: every value midnight) or a time of day (`"clock"`). Read through
-// the one column reader (lib/columnKind.ts): the importers' flags first, then the user's Format choice when the caller
-// passes the dataset's `columnProps`. A column picked as X later, or the X of a second data set, is read the same way.
+// is a date column (`true`: dates with a time of day, `"date"`: every value midnight) or a time of day (`"clock"`). Read like
+// the one column reader (lib/columnKind.ts) does, kept this small because the plot loads it first: the importers' flags, then
+// the user's Format choice when the caller passes the dataset's `columnProps`. A column picked as X later, or the X of a
+// second data set, is read the same way.
 
-import { columnTimeKind } from "./columnKind";
+import { flagKind } from "./columnTimeKinds";
 import type { ColumnProps } from "./columnProps";
 import { isDateOnly } from "./dateOnly";
 import type { PlotPayload } from "./plotdata";
 import type { DataStruct } from "./types";
 
+/** `"date"` or `"time"` when column `col` (-1 = X) of `data` holds one, else null. */
+export function timeKindAt(data: Pick<DataStruct, "metadata" | "labels">, props: Record<number, ColumnProps> | undefined, col: number): "date" | "time" | null {
+  const t = (k: unknown) => (k === "date" || k === "time" ? k : null);
+  return t(flagKind(data.metadata, data.labels, col)) ?? t(props?.[col]?.format?.kind);
+}
+
 export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Record<number, ColumnProps>): Pick<PlotPayload, "xIsDate"> {
-  const kind = columnTimeKind({ data: ds, columnProps }, xKey ?? -1)?.kind;
+  const kind = timeKindAt(ds, columnProps, xKey ?? -1);
   const d = kind === "date" ? (isDateOnly(xKey == null ? ds.time : ds.values.map((row) => row[xKey])) ? "date" : true) : kind === "time" && "clock";
   return d ? { xIsDate: d } : {};
 }
