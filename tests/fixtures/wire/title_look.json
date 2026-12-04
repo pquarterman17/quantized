@@ -94,7 +94,8 @@
         }
       },
       "plot_title": null,
-      "runs": null
+      "runs": null,
+      "title_runs": null
     },
     {
       "name": "Show title off for X and Y: nothing drawn, the old mark kept",
@@ -190,7 +191,8 @@
         }
       },
       "plot_title": null,
-      "runs": null
+      "runs": null,
+      "title_runs": null
     },
     {
       "name": "the right axis title turned to 90 degrees and coloured",
@@ -287,7 +289,8 @@
         }
       },
       "plot_title": null,
-      "runs": null
+      "runs": null,
+      "title_runs": null
     },
     {
       "name": "the plot title left-aligned and dragged, in a serif face and a colour",
@@ -381,7 +384,8 @@
           -4
         ]
       },
-      "runs": null
+      "runs": null,
+      "title_runs": null
     },
     {
       "name": "an X title with a red run, a larger run and an underlined run",
@@ -481,6 +485,113 @@
         },
         {
           "text": " ",
+          "color": null,
+          "pt": null,
+          "u": false
+        },
+        {
+          "text": "now",
+          "color": null,
+          "pt": null,
+          "u": true
+        }
+      ],
+      "title_runs": null
+    },
+    {
+      "name": "the plot title with a red run and an underlined run",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "Loop at 5 K now",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "title": {
+            "rich": "<color=#cc0000>Loop</color> at 5 K <u>now</u>"
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {},
+      "plot_title": {
+        "family": null,
+        "color": null,
+        "align": "center",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "runs": null,
+      "title_runs": [
+        {
+          "text": "Loop",
+          "color": "#cc0000",
+          "pt": null,
+          "u": false
+        },
+        {
+          "text": " at 5 K ",
           "color": null,
           "pt": null,
           "u": false
