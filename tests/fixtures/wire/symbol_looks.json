@@ -1,0 +1,63 @@
+{
+  "rule": "A closed symbol may show an inside (dot, plus, cross, a line across, half in the other colour: the named half is the FILL colour, the other the edge colour) and every symbol may jitter by a seeded random share of the plot (jitter_x, jitter_y, 0 to 0.25 of its width / height). The row's number is the same integer hash on both sides.",
+  "insides": [
+    "dot",
+    "plus",
+    "cross",
+    "hline",
+    "vline",
+    "halfleft",
+    "halfright",
+    "halftop",
+    "halfbottom"
+  ],
+  "jitter": {
+    "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      100,
+      9999
+    ],
+    "x": [
+      0.920915599,
+      0.137066482,
+      0.704172887,
+      0.727934057,
+      0.889079205,
+      0.50761524,
+      0.465731261,
+      0.334144778,
+      0.422234507,
+      0.045340122
+    ],
+    "y": [
+      0.373821247,
+      0.834727321,
+      0.391979423,
+      0.253246651,
+      0.671262584,
+      0.906082399,
+      0.956221337,
+      0.417659057,
+      0.430980814,
+      0.486164706
+    ]
+  },
+  "request": {
+    "color": "#8b5cf6",
+    "marker": true,
+    "marker_size": 10,
+    "marker_shape": "square",
+    "marker_edge": "#000000",
+    "marker_face": "#ffaa00",
+    "marker_interior": "halfleft",
+    "jitter_x": 0.05,
+    "jitter_y": 0.02
+  }
+}
