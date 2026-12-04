@@ -75,6 +75,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
  *  it compares this component against ITSELF and structurally cannot see it. */
 export default function LegendSample({ color, style, defaultTrace = "Line", filled }: LegendSampleProps) {
   useMarksVersion(); // a swatch of a newer dash kind redraws when the marks chunk lands
+  const bar = marks()?.barSwatch(style, color); // wave 50: a bar / an area with a look: box, border, pattern
+  if (bar) return bar;
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
   const showLine = width > 0;
   const { show: showMarker, shape, size } = markerDecision(style, defaultTrace);

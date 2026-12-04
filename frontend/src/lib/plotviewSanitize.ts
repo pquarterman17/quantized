@@ -57,6 +57,8 @@ export interface StatMarks {
   /** Significance marks from supplied p-values (plan item 23). Held as saved; `lib/sigMarks.normalizeSig`
    *  validates it where it is read (lazy), so the eager sanitizer stays small. */
   sig?: unknown;
+  /** The look of each series of a bar chart, by series name (wave 50); held as saved, validated where read (`lib/statSeriesLooks`). */
+  seriesLooks?: unknown;
   /** A box's quartile and whisker rule (`lib/boxRule`). Held as saved, like `sig`; `boxRule.cleanBoxRule` validates it where it is read. */
   boxRule?: unknown;
 }
@@ -78,7 +80,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
-    for (const k of ["sig", "boxRule"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
+    for (const k of ["sig", "boxRule", "seriesLooks"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }
   return out as StatMarks;
 }

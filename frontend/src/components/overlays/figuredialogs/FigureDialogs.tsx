@@ -8,7 +8,7 @@ import { useId, useRef } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { sanitizeLayers } from "../../../lib/graphLayers";
-import { useFigureDialog } from "../../../store/figureDialogs";
+import { useFigureDialog, type FigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";
 import { useDialogFocus } from "../useDialogFocus";
 import AxisDialog from "./AxisDialog";
@@ -26,8 +26,26 @@ import PanelCurveDialog from "./PanelCurveDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
+import StatBarDialog from "./StatBarDialog";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
+
+/** The popup's name by its kind, one per line (a graph layer is named for what it shows). */
+const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, string> = {
+  axis: "Axis",
+  plotDetails: "Plot details",
+  layerContents: "Layer contents",
+  plotSetup: "Plot setup",
+  plotType: "Plot type",
+  colorGradient: "Color gradient",
+  legend: "Legend",
+  panelCurve: "Panel curve",
+  note: "Note",
+  shape: "Shape",
+  refLine: "Reference line",
+  regionShade: "Shaded region",
+  statBar: "Bar look",
+};
 
 export default function FigureDialogs() {
   const open = useFigureDialog((s) => s.open);
@@ -42,7 +60,7 @@ export default function FigureDialogs() {
   // UX10-D: a layer dialog is named for what the Insert command made ("Table",
   // like Insert ▸ Table…), not the generic "Layer properties".
   const layerKind = open.kind === "graphLayer" ? (open.draft ?? sanitizeLayers(layers).find((l) => l.id === open.id))?.kind : undefined;
-  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : open.kind === "note" ? "Note" : open.kind === "shape" ? "Shape" : open.kind === "refLine" ? "Reference line" : open.kind === "regionShade" ? "Shaded region" : "Plot type";
+  const title = open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : TITLES[open.kind];
   return (
     <div className="qz-overlay-backdrop" onMouseDown={guard.onBackdrop}>
       <div
@@ -69,6 +87,7 @@ export default function FigureDialogs() {
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
+          : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}

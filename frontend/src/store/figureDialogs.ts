@@ -34,6 +34,8 @@ export type FigureDialog =
   /** Plan item 56: a reference line's popup (colour, width, dash, opacity, label) and a shaded region's (colour, opacity). */
   | { kind: "refLine"; id: string }
   | { kind: "regionShade"; id: string }
+  /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
+  | { kind: "statBar"; series: string }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));
