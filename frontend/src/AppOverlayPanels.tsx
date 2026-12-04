@@ -75,6 +75,7 @@ import { useStatsTestsStore } from "./store/statsTests";
 import { useVariabilityStore } from "./store/variability";
 import { useAnalysisExtras } from "./store/analysisExtras";
 import { useRelinkPanel } from "./store/relinkPanel";
+import { useNotesHostOpen } from "./store/notesHostOpen";
 import { useRecodePanel } from "./store/recodePanel";
 import { useFigureDialog } from "./store/figureDialogs";
 import { useLevelOrderPanel } from "./store/levelOrderPanel";
@@ -84,7 +85,6 @@ import { useSimsDialog } from "./store/simsDialog";
 import { useMetaFactorsDialog } from "./store/metaFactorsDialog";
 import { useTransformPreviewDialog } from "./store/transformPreviewDialog";
 import { useRecipeManager } from "./store/recipeManager";
-import { useWorkbookPropertiesDialog } from "./store/workbookPropertiesDialog";
 import { useAuxFigureStore } from "./components/workshops/ternary/auxFigureStore";
 import { lazyRegion } from "./lib/lazyRegion";
 import { useKeepMountedAfterOpen } from "./lib/useKeepMountedAfterOpen";
@@ -207,7 +207,7 @@ const RecodePanel = lazyPanel(() => import("./components/workshops/recode/Recode
 const LevelOrderPanel = lazyPanel(() => import("./components/workshops/levelorder/LevelOrderPanel"), "LevelOrderPanel");
 // UX-007: invoked from the shared workbook menu registry, so its tiny store
 // keeps this dialog out of the eager Library renderer graph.
-const WorkbookPropertiesDialog = lazyPanel(() => import("./components/Library/WorkbookPropertiesDialog"), "WorkbookPropertiesDialog");
+const NotesHost = lazyPanel(() => import("./components/workshops/notes/NotesHost"), "Notes");
 // Origin gap #23 frontend: the ternary-diagram and vector-field workshops
 // (Plot ▸ Charts) share one chunk and one tiny open-flag store, so
 // the eager bundle pays for the flags and a single stub; see
@@ -315,7 +315,7 @@ function MainPanels() {
   const recodeOpen = useRecodePanel((s) => s.open);
   const figureDialogOpen = useFigureDialog((s) => s.open !== null);
   const levelOrderOpen = useLevelOrderPanel((s) => s.open);
-  const workbookPropertiesOpen = useWorkbookPropertiesDialog((s) => s.properties !== null);
+  const notesOpen = useNotesHostOpen(); // notes, project and workbook dialogs, and the results-log watch
   const auxFigureOpen = useAuxFigureStore((s) => s.ternaryOpen || s.fieldOpen || s.pieOpen);
 
   useEffect(() => watchPlotToolOpens(), []); // UX10 P0-1/2: tools open on their data's plot
@@ -381,7 +381,7 @@ function MainPanels() {
       {recodeOpen && <RecodePanel />}
       {figureDialogOpen && <FigureDialogs />}
       {levelOrderOpen && <LevelOrderPanel />}
-      {workbookPropertiesOpen && <WorkbookPropertiesDialog />}
+      {notesOpen && <NotesHost />}
       {auxFigureOpen && <AuxFigurePanels />}
     </>
   );
