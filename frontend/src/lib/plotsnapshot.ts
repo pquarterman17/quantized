@@ -67,6 +67,12 @@ export interface FrozenPlotBundle {
   hidden: boolean[] | null;
 }
 
+/** A frozen colour scale: stops of three bytes each, a finite range; anything else reads as absent (the older colormap rule). */
+const validScale = (v: unknown): v is NonNullable<ColorScatterSpec["scale"]> => {
+  const s = v as ColorScatterSpec["scale"];
+  return typeof s === "object" && s !== null && Array.isArray(s.stops) && s.stops.length >= 2 && s.stops.every((c) => Array.isArray(c) && c.length === 3 && c.every((n) => typeof n === "number")) && Number.isFinite(s.lo) && Number.isFinite(s.hi) && typeof s.css === "string";
+};
+
 // ── The live seam (written by PlotStage, read by the snapshot command) ──────
 
 let _live: LivePlotSnapshot | null = null;
@@ -198,6 +204,7 @@ export function sanitizeFrozenBundle(v: unknown): FrozenPlotBundle | null {
               hi: spec.hi,
               z: (spec.z as unknown[]).map(persistedCell),
               ...(spec.flat === true && Array.isArray(spec.fills) ? { flat: true } : {}),
+              ...(validScale(spec.scale) ? { scale: spec.scale } : {}), // wave 53: the series' own colour scale (`lib/colorScale.ts`)
               ...(["fills", "shapes"] as const).reduce((o2, k) => (Array.isArray(spec[k]) ? { ...o2, [k]: (spec[k] as unknown[]).map((c) => (typeof c === "string" ? c : null)) } : o2), {}), // G24 row states
             },
           ]);

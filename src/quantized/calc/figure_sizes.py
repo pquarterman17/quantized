@@ -42,10 +42,24 @@ def _range(spec: Mapping[str, Any]) -> tuple[float, float]:
     return DEFAULT_SIZE_RANGE
 
 
+def _bound(spec: Mapping[str, Any], key: str) -> float | None:
+    v = spec.get(key)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return float(v)
+
+
 def _size_lim(spec: Mapping[str, Any]) -> tuple[float, float] | None:
+    """The column range the sizes are mapped over: its own finite range, or the fixed ``size_min`` /
+    ``size_max`` (wave 53; a pair with min >= max reads as absent, as on the canvas)."""
     z = np.asarray(spec.get("size_by", ()), dtype=float)
     fin = z[np.isfinite(z)]
-    return (float(fin.min()), float(fin.max())) if fin.size else None
+    if not fin.size:
+        return None
+    lo, hi = _bound(spec, "size_min"), _bound(spec, "size_max")
+    if lo is not None and hi is not None and lo >= hi:
+        lo = hi = None
+    return (lo if lo is not None else float(fin.min()), hi if hi is not None else float(fin.max()))
 
 
 def size_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64] | None:
@@ -61,7 +75,9 @@ def size_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64
         return None  # no finite size value: the series draws normal markers, as on screen
     lo, hi = _range(spec)
     span = lim[1] - lim[0]
-    t = np.full(n, 0.5) if span <= 0 else (z - lim[0]) / span
+    t = np.full(n, 0.5) if span <= 0 else np.clip((z - lim[0]) / span, 0.0, 1.0)
+    if spec.get("size_scale") == "sqrt":
+        t = np.sqrt(t)
     t = np.where(np.isfinite(z), t, np.nan)
     return np.asarray(lo + t * (hi - lo), dtype=float)
 

@@ -5,6 +5,8 @@
 // 5th point on screen and every point in the PDF, whose `calc.figure_symbols`
 // rejects it). Both sides accept exactly what these accept.
 
+import { cleanColorScale } from "./colorScale";
+import { sizeFixed } from "./sizescatter";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** "Symbol every N points": an integer 2..100000 (1 = every point = unset). */
@@ -27,6 +29,15 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
   if (!validText(out.markerText)) delete out.markerText;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
+  if (out.colorScale !== undefined) {
+    const look = cleanColorScale(out.colorScale); // wave 53: a colour scale that is not valid reads as absent
+    if (look) out.colorScale = look;
+    else delete out.colorScale;
+  }
+  const fixed = sizeFixed(out);
+  if (out.sizeMin !== fixed.min) delete out.sizeMin;
+  if (out.sizeMax !== fixed.max) delete out.sizeMax;
+  if (out.sizeScale !== undefined && out.sizeScale !== "sqrt") delete out.sizeScale;
   return out;
 }
 

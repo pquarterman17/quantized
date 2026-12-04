@@ -106,6 +106,12 @@ export interface ExportSeriesStyle {
    *  (`calc.figure_sizes`). */
   size_by?: number;
   size_range?: [number, number];
+  /** Wave 53: the fixed column range and the square-root map of `size_by` (`calc.figure_sizes`), and the colour scale of `color_by`
+   *  (`lib/colorScale.colorScaleWire`, `calc.figure_color_scale`); each is validated where it is drawn. */
+  size_min?: number;
+  size_max?: number;
+  size_scale?: "sqrt";
+  color_scale?: Record<string, unknown>;
   /** Gap audit 3 N6: drop lines to the X axis / Y axis (`calc.figure_marks.
    *  apply_drop_lines`) and the spline connect (`calc.figure_marks.spline_dense`). */
   drop_lines?: "x" | "y" | "both";
@@ -278,7 +284,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "marker_kind", "marker_edge_width", "marker_text_color", "marker_text_bold", "marker_text_font", "marker_interior", "jitter_x", "jitter_y", "dash", "line_alpha", "double_kind"] as const) {
+    for (const k of ["size_by", "size_range", "size_min", "size_max", "size_scale", "color_scale", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "marker_kind", "marker_edge_width", "marker_text_color", "marker_text_bold", "marker_text_font", "marker_interior", "jitter_x", "jitter_y", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area

@@ -382,6 +382,11 @@ def resolve_style_channels(
         if isinstance(color_by, int) and not isinstance(color_by, bool):
             if 0 <= color_by < ds.n_channels:
                 resolved["color_by"] = ds.values[:, color_by].tolist()
+                if isinstance(resolved.get("color_scale"), dict):
+                    # Wave 53: the key reads the column's name, as the canvas' key does.
+                    names = ds.labels
+                    name = names[color_by] if color_by < len(names) else f"channel {color_by}"
+                    resolved["color_label"] = name
             else:
                 resolved.pop("color_by", None)
         size_by = resolved.get("size_by")  # N5: marker size from a column
