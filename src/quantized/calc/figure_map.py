@@ -46,7 +46,20 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
-from quantized.calc.figure_map_look import look_bar, look_centre, look_colormap, place_look_bar
+from quantized.calc.figure_map_contour import (
+    band_bar_kwargs,
+    draw_look_contours,
+    look_contour,
+    style_band_bar,
+)
+from quantized.calc.figure_map_look import (
+    check_z_limits,
+    look_bar,
+    look_centre,
+    look_cmap_name,
+    look_colormap,
+    place_look_bar,
+)
 from quantized.calc.figure_map_marks import draw_marks as _draw_marks
 from quantized.calc.figure_map_page import apply_page, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
@@ -63,6 +76,7 @@ _CONTOUR_SOURCES = ("grid", "points", "curves")
 # Scattered-source kinds: the two tri-contours, and a 3-D scatter of the raw
 # points themselves (never a regridded surface sampled as points).
 _POINTS_KINDS = ("contour", "contourf", "scatter3d")
+_NO_HEAT = ("filled", "filledLines", "lines")  # the look's kinds that draw no heat map
 
 
 # A contour level count/list above this is a typo or an attack: `np.linspace`
@@ -206,6 +220,8 @@ def render_map_figure(
     """
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
+    if kind in EXT_3D_KINDS or kind in _3D_KINDS:
+        cmap = look_cmap_name(cmap, look)  # a 3-D view takes the look's own stops
     if kind in EXT_3D_KINDS or (kind == "scatter3d" and scatter_active(ext)):
         # 3-D bars / vectors / scatter extras: calc.figure_map3d_ext(_render)
         return render_ext_figure(
@@ -226,7 +242,7 @@ def render_map_figure(
     if kind in _3D_KINDS:
         check_zoom(view_zoom)
     curve_list: list[Any] = []
-    clim = _z_limits(z_limits)
+    clim = check_z_limits(z_limits)
     colors: Any = page_cmap(page) or cmap  # an imported Origin page's own colour scale
     if kind not in _3D_KINDS:
         colors = look_colormap(colors, look)
@@ -315,11 +331,16 @@ def render_map_figure(
             ax = axes_3d(fig)
         else:
             ax = fig.subplots()
-        mappable = _draw(
+        contour = look_contour(look) if kind == "heatmap" and contour_source == "grid" else None
+        mappable = None if contour and contour["kind"] in _NO_HEAT else _draw(
             ax, kind, x, y, z, z_min, z_max, colors, levels, level_scale,
             label_contours, contour_source=contour_source,
             max_lines=max_lines, curve_list=curve_list,
         )
+        if contour:
+            mappable = draw_look_contours(
+                ax, x, y, z, contour, colors, clim or (z_min, z_max), look, mappable
+            )
         if kind == "scatter3d" and drop_lines:
             draw_drop_lines(ax, x, y, z)
         if kind in _3D_KINDS:
@@ -352,11 +373,14 @@ def render_map_figure(
         if colorbar and mappable is not None and bar is None:
             cb = (
                 fig.colorbar(mappable, cax=cax, label=z_label or None) if cax is not None
-                else fig.colorbar(mappable, ax=ax, label=z_label or None, shrink=0.8)
+                else fig.colorbar(
+                    mappable, ax=ax, label=z_label or None, shrink=0.8, **band_bar_kwargs(mappable)
+                )
             )
             if colorbar_log10:
                 ticks = log_decade_ticks(*mappable.get_clim())
                 cb.set_ticks([k for k, _ in ticks], labels=[label for _, label in ticks])
+            style_band_bar(cb, contour)
         if kind in _3D_KINDS:  # a fixed, measured layout (figure_map3d_layout)
             note_3d = safe_mathtext_label(note) if note else ""
             finish_3d(fig, ax, cax, title, st.title_font_size, note_3d, st.font_size * 0.7)
@@ -365,7 +389,7 @@ def render_map_figure(
             if colorbar and mappable is not None and bar is not None:
                 place_look_bar(
                     fig, ax, mappable, bar, z_label,
-                    log10=colorbar_log10, log_ticks=log_decade_ticks,
+                    log10=colorbar_log10, log_ticks=log_decade_ticks, contour=contour,
                 )
             if cell_labels and contour_source == "grid":
                 draw_cell_labels(
@@ -394,16 +418,6 @@ def log_decade_ticks(lo: float, hi: float) -> list[tuple[int, str]]:
     step = max(1, math.ceil(n / 6))
     ks = [k0 + i * step for i in range(math.ceil(n / step))]
     return [(k, f"1e{k}" if abs(k) >= 3 else f"{10.0**k:g}") for k in ks]
-
-
-def _z_limits(z_limits: Sequence[float] | None) -> tuple[float, float] | None:
-    """Validate ``z_limits``: two finite numbers, ascending, or ``None``."""
-    if z_limits is None:
-        return None
-    lim = [float(v) for v in z_limits]
-    if len(lim) != 2 or not all(np.isfinite(lim)) or not lim[0] < lim[1]:
-        raise ValueError("z_limits must be two finite numbers [lo, hi] with lo < hi")
-    return lim[0], lim[1]
 
 
 def _draw(

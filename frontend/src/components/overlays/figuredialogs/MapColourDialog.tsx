@@ -14,10 +14,11 @@ import { useApp } from "../../../store/useApp";
 import ApplyButtons from "./ApplyButtons";
 import MapBarTab from "./MapBarTab";
 import MapColoursTab from "./MapColoursTab";
+import MapLevelsTab from "./MapLevelsTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
 import { applyMapLook } from "../../../store/mapLookApply";
 
-const TABS = ["Colours", "Colour bar"] as const;
+const TABS = ["Colours", "Levels and lines", "Colour bar"] as const;
 
 export default function MapColourDialog({ datasetId, windowId, onClose }: { datasetId: string; windowId?: string; onClose: () => void }) {
   const view = useApp((s) => mapViewFor(s.mapViews, datasetId));
@@ -31,6 +32,8 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
   const [draft, setDraft] = useState<ColourDraft>(() => draftOf(view.colormap, look, pageStops !== null));
   const patch = (p: Partial<ColourDraft>) => setDraft((d) => ({ ...d, ...p }));
   const inSession = useApplySession("map colours");
+  const contourOn = useApp((s) => s.contourOn);
+  const contourCount = useApp((s) => s.contourLevelCount);
   const setMapColormap = useApp((s) => s.setMapColormap);
 
   const apply = () => {
@@ -56,7 +59,8 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
         ))}
       </div>
       <div role="tabpanel" aria-label={tab} style={{ minHeight: 220 }}>
-        {tab === "Colours" && <MapColoursTab draft={draft} patch={patch} colormap={view.colormap} pageStops={pageStops} />}
+        {tab === "Colours" && <MapColoursTab draft={draft} patch={patch} colormap={view.colormap} pageStops={pageStops} on3d={view.view3d !== undefined} />}
+        {tab === "Levels and lines" && <MapLevelsTab draft={draft} patch={patch} legacyOn={contourOn} legacyCount={contourCount} on3d={view.view3d !== undefined} />}
         {tab === "Colour bar" && <MapBarTab draft={draft} patch={patch} logZ={view.logZ} on3d={view.view3d !== undefined} titleHint={page?.zLabel} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>

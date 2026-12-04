@@ -15,6 +15,7 @@ import { boxRuleNote } from "../../lib/boxRule";
 import { errorBarNote } from "../../lib/statMarks";
 import { barErrorHalf, drawMarks, summaryErrorBounds } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
+import { scaleNote } from "./statScaleNote";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
@@ -50,5 +51,6 @@ function boxRuleFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[]
 
 /** The figure's footnote: which error bar is drawn and, for a box, which quartile / whisker rule (one text, screen and export). */
 export function figureErrorNote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
-  return [errorBarFootnote(draw, facets), boxRuleFootnote(draw, facets)].filter((t) => t).join(" ") || null;
+  const drawn = facets ? facets.map((f) => f.draw) : [draw];
+  return [errorBarFootnote(draw, facets), boxRuleFootnote(draw, facets), scaleNote(drawn)].filter((t) => t).join(" ") || null;
 }

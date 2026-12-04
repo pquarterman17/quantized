@@ -14144,6 +14144,53 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
+            /** Colour */
+            colour?: string | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
         /** MapLookStop */
         MapLookStop: {
             /** At */
@@ -14158,6 +14205,7 @@ export interface components {
             bar?: components["schemas"]["MapBarStyle"] | null;
             /** Centre */
             centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
             /** Over */
             over?: string | null;
             /** Stops */
@@ -20475,6 +20523,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
             fmt?: components["schemas"]["_Fmt"] | null;
             grid?: components["schemas"]["_Grid"] | null;
             /** Lim */
@@ -20492,8 +20545,16 @@ export interface components {
              * @default false
              */
             reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
             /** Step */
             step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
             /**
              * Title
              * @default

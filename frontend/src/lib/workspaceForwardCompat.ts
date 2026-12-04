@@ -282,6 +282,7 @@ export const MAP_VIEW: Classify<MapViewState> = {
   // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
   // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
   // slices and the labels beside it are kept. Not gated.
+  // The look also holds the map's kind, levels and lines (a map kept the Contour toggle before): the same key, so the same drop.
   look: S,
 };
 
@@ -482,3 +483,8 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
   }
   return [...found].sort();
 }
+
+// NESTED KEY `TernaryField.look` (the ternary field's palette name and reversal; lib/ternaryProject.ts): SAFE-DROP, classified by hand
+// against `git show v0.46.0:frontend/src/lib/ternaryProject.ts`. Its sanitizeTernaryField builds the field key by key and reads no
+// `look`, so v0.46.0 drops it on open + save and draws the figure with `cmap` (viridis unless the file names another of the four),
+// the neighbours (kind, levels, lines, Z range, path style) kept. Never a wrong value. Not gated; `ternaryFigures` is gated already.

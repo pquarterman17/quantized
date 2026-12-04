@@ -5,7 +5,7 @@
 import { gridDash } from "../../lib/axisStyleExtras";
 import { LEGACY_TEXT, monoFont, niceTicks } from "../../lib/niceTicks";
 import type { AxisGrid } from "../../lib/axisFormat";
-import { axisSide, axisTicks, type TickSet } from "./statAxisPaint";
+import { axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
 
@@ -39,7 +39,9 @@ export function drawValueAxis(
   const side = axisSide("y");
   const ticks: TickSet | null = side ? axisTicks(domain, side, fmt) : null;
   const major = ticks ? ticks.major : niceTicks(domain[0], domain[1]);
-  const at = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  if (ticks) recordAxis("y", domain, major);
+  const frac = axisFrac("y", domain);
+  const at = (v: number) => rect.y + rect.h - frac(v) * rect.h;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, true);
   ctx.font = monoFont(t.tick);
   ctx.strokeStyle = muted;
@@ -84,7 +86,9 @@ export function drawNumericXAxis(
   const side = axisSide("x");
   const ticks: TickSet | null = side ? axisTicks(domain, side, fmt) : null;
   const major = ticks ? ticks.major : niceTicks(domain[0], domain[1]);
-  const at = (v: number) => rect.x + ((v - domain[0]) / (domain[1] - domain[0])) * rect.w;
+  if (ticks) recordAxis("x", domain, major);
+  const frac = axisFrac("x", domain);
+  const at = (v: number) => rect.x + frac(v) * rect.w;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, false);
   ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;

@@ -44,6 +44,8 @@ export interface TernaryField {
    *  the eager project loader stays small; the lazy workshop validates it
    *  (`workshops/ternary/ternaryPathStyle.ts`) before use. */
   path?: Record<string, unknown>;
+  /** The palette beyond the four colormaps (name, reversed): opaque here, validated by `workshops/ternary/ternaryPaletteLook.ts`. */
+  look?: Record<string, unknown>;
 }
 
 export interface TernarySaved {
@@ -92,6 +94,7 @@ export function sanitizeTernaryField(raw: unknown): TernaryField {
   return {
     ...(zLimits ? { zLimits } : {}),
     ...(isObj(o.path) ? { path: o.path } : {}),
+    ...(isObj(o.look) ? { look: o.look } : {}),
     kind: TERNARY_KINDS.includes(o.kind as TernaryKind) ? (o.kind as TernaryKind) : d.kind,
     cmap: typeof o.cmap === "string" && o.cmap in COLORMAPS ? (o.cmap as ColormapName) : d.cmap,
     levels: typeof o.levels === "number" ? clampLevels(o.levels) : d.levels,

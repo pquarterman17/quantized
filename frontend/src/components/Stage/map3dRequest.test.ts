@@ -46,9 +46,10 @@ describe("static 3-D map request", () => {
     expect(mapFigureBody(payload, view(V), view3dOptions(V, "svg", "f")).z_label).toBe("Intensity (cps)");
   });
 
-  it("the 2-D request is unchanged: heatmap/contour kinds, no view angles", () => {
+  it("the 2-D request has no view angles; the Contour toggle is the heat map with its lines", () => {
     const body = mapFigureBody(payload, view(undefined), { fmt: "pdf", style: "default", title: "", filename: "f" });
-    expect(body.kind).toBe("contourf");
+    expect(body.kind).toBe("heatmap");
+    expect(body.look?.contour?.kind).toBe("heatLines");
     expect(body.view_elev).toBeUndefined();
   });
 
