@@ -23,7 +23,7 @@ export function lookSwatch(style: SeriesStyle, shape: string, cx: number, cy: nu
   const body = (extra: object = {}) => (name === "circle" ? h("circle", { cx, cy, r, ...extra }) : h("polygon", { points: pts(sub[0]), ...extra }));
   if (kind && isOpenKind(kind)) return h("polyline", { points: pts(sub[0]), fill: "none", ...common });
   if (!interior) return body({ fill: face, ...common });
-  const id = `qzk-in-${name}-${interior}`;
+  const id = `qzk-in-${name}-${interior}-${cx}-${cy}-${r}`; // the clip has the swatch's own place and size: two swatches share an id only when they are equal
   const edge = (common.stroke as string | undefined) ?? "currentColor";
   const big = 2 * r;
   const stroke = { stroke: edge, strokeWidth: common.strokeWidth ?? 1 };

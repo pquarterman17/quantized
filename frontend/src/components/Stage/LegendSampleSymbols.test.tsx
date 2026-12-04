@@ -62,3 +62,10 @@ describe.each([0.8, 1.6, 4])("a legend swatch %s em long", (lenEm) => {
     expect(swatch({ marker: true, markerShape: "plus", markerInterior: "dot" }, lenEm).querySelector("clipPath")).toBeNull();
   });
 });
+
+it("gives swatches of another length or size a clip of their own", () => {
+  const idOf = (markerSize: number, lenEm: number) =>
+    swatch({ marker: true, markerShape: "square", markerSize, markerInterior: "plus" }, lenEm).querySelector("clipPath")!.id;
+  expect(idOf(8, 1.6)).toBe(idOf(8, 1.6));
+  expect(idOf(8, 4)).not.toBe(idOf(8, 1.6));
+});
