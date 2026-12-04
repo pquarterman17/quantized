@@ -38,9 +38,10 @@ function adoptable(o: { id: string; anchor?: string; look?: { pin?: string } }, 
 }
 
 /** The raw (stored) x of an object that is drawn `by` slots away from where it was pinned. */
-const unshiftAll = <T extends Partial<Record<"x1" | "x2" | "x3", number>>>(patch: T, by: number): T => {
-  const out: Record<string, number> = { ...patch } as Record<string, number>;
-  for (const k of ["x1", "x2", "x3"]) if (typeof out[k] === "number") out[k] -= by;
+const unshiftAll = <T extends Partial<Record<"x1" | "x2" | "x3", number>> & { pts?: [number, number][] }>(patch: T, by: number): T => {
+  const out: Record<string, unknown> = { ...patch };
+  for (const k of ["x1", "x2", "x3"]) if (typeof out[k] === "number") out[k] = (out[k] as number) - by;
+  if (patch.pts) out.pts = patch.pts.map(([x, y]) => [x - by, y]);
   return out as T;
 };
 

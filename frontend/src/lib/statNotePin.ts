@@ -53,4 +53,5 @@ export function placeOnAxis<T extends Annotation | Shape>(objs: readonly T[], ke
 export const shiftNote = (a: Annotation, by: number): Annotation => ({ ...a, x: a.x + by });
 export const shiftShape = (s: Shape, by: number): Shape => ({
   ...s, x1: s.x1 + by, x2: s.x2 + by, ...(s.x3 !== undefined ? { x3: s.x3 + by } : {}),
+  ...(s.pts ? { pts: s.pts.map(([x, y]): [number, number] => [x + by, y]) } : {}), // a path's points move with it
 });

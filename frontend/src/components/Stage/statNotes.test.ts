@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
 import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX } from "../../lib/originDataMarks";
-import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, readPin, shiftNote } from "../../lib/statNotePin";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, readPin, shiftNote, shiftShape } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { hasFrame, noteFrame } from "./statNoteFrame";
 import { statNoteExport } from "./statNoteWire";
@@ -101,6 +101,12 @@ describe("a category slot keeps its notes", () => {
     expect(pinShift(note(0.6, "0|-"), ["label:z"])).toBe(0);
     expect(placeOnAxis([note(1)], keys, shiftNote)).toEqual({ drawn: [], hidden: 1 });
     expect(placeOnAxis([{ ...note(0.3, undefined), anchor: "page" }], keys, shiftNote).drawn).toHaveLength(1);
+  });
+
+  it("moves a path's points with its slot", () => {
+    const path: Shape = { id: "p", kind: "polyline", x1: 1, y1: 2, x2: 3, y2: 4, pts: [[1, 2], [2, 3], [3, 4]] };
+    const moved = shiftShape(path, 1);
+    expect([moved.x1, moved.x2, moved.pts]).toEqual([2, 4, [[2, 2], [3, 3], [4, 4]]]);
   });
 
   it("draws everything where it stands on a numeric axis (no slots)", () => {
