@@ -17,7 +17,7 @@ export function worksheetLabelRowsWire(ds: Dataset, skipDisregard: boolean): Lab
   if (!ds.labelRows) return null;
   const shown = shownLabelRows(ds).rows;
   const cols = worksheetTableColumns(ds, skipDisregard);
-  const extra = shown.filter((r) => r.placement === "line" && r.key !== "comments");
+  const extra = shown.filter((r) => r.placement === "line" && r.key !== "comments" && !r.drawn);
   return {
     units: shown.some((r) => r.key === "units"),
     comments: shown.some((r) => r.key === "comments"),

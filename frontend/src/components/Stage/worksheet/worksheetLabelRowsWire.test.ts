@@ -21,7 +21,7 @@ describe("the label rows of an export", () => {
   });
 
   it("lists the shown parameter rows in order, one cell per exported column (the X column and text columns blank)", () => {
-    const w = worksheetLabelRowsWire(ds({ labelRows: ["longName", "param:Temp", "comments"] }), false)!;
+    const w = worksheetLabelRowsWire(ds({ labelRows: ["longName", "param:Temp", "spark", "comments"] }), false)!; // the sparkline is a picture: never written
     expect(w.rows).toEqual([{ name: "Temp", cells: ["", "", "300 K"] }]);
     expect(w.units).toBe(false);
     expect(w.comments).toBe(true);

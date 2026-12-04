@@ -11,9 +11,9 @@ const withParam = (name: string, col: number, text: string): DataStruct => {
 };
 
 describe("label rows", () => {
-  it("lists long name, units, comments and each parameter, in that order", () => {
+  it("lists long name, units, comments, each parameter and the sparkline, in that order; the sparkline is off by default", () => {
     const data = withParam("T", 0, "5");
-    expect(availableLabelRows({ data }).map((r) => r.key)).toEqual(["longName", "units", "comments", "param:T"]);
+    expect(availableLabelRows({ data }).map((r) => r.key)).toEqual(["longName", "units", "comments", "param:T", "spark"]);
     expect(defaultLabelKeys({ data })).toEqual(["longName", "units", "comments", "param:T"]);
   });
 

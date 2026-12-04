@@ -6,10 +6,16 @@
 import { useState } from "react";
 
 import type { LabelRow } from "../../../lib/labelRowsView";
+import type { DataStruct } from "../../../lib/types";
+import SparkLine from "./SparkLine";
 
 export interface LabelLinesProps {
   rows: readonly LabelRow[];
   col: number;
+  /** For the sparkline row: the sheet's data, the rows left out, and the column's width in pixels. */
+  data: DataStruct;
+  drop?: ReadonlySet<number>;
+  cellWidth: number;
   onEdit?: (row: LabelRow, col: number, text: string) => void;
 }
 
@@ -54,12 +60,16 @@ function Line({ row, col, text, onEdit }: { row: LabelRow; col: number; text: st
   );
 }
 
-export default function LabelRowLines({ rows, col, onEdit }: LabelLinesProps) {
+export default function LabelRowLines({ rows, col, data, drop, cellWidth, onEdit }: LabelLinesProps) {
   return (
     <>
-      {rows.filter((r) => r.placement === "line").map((r) => (
-        <Line key={r.key} row={r} col={col} text={r.text(col)} onEdit={onEdit} />
-      ))}
+      {rows.filter((r) => r.placement === "line").map((r) =>
+        r.key === "spark" ? (
+          <SparkLine key={r.key} data={data} col={col} drop={drop} cellWidth={cellWidth} label={`Sparkline of ${col < 0 ? "X" : data.labels[col]}`} />
+        ) : (
+          <Line key={r.key} row={r} col={col} text={r.text(col)} onEdit={onEdit} />
+        ),
+      )}
     </>
   );
 }

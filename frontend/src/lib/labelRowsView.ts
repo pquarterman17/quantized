@@ -36,6 +36,8 @@ export interface LabelRow {
   text: (col: number) => string;
   /** How a value is edited in place; absent = only the header editor edits it. */
   edit?: { kind: "comment" } | { kind: "param"; name: string };
+  /** The row is a picture, not text (the sparkline): it is drawn in every column even where no cell has text, and no export writes it. */
+  drawn?: boolean;
   /** Shown in the default view and in a list that was never customised (default true). */
   byDefault: boolean;
 }
@@ -69,6 +71,8 @@ const KINDS: readonly Kind[] = [
       }));
     },
   },
+  // The sparkline is drawn, not read as text: its cell is the canvas of components/Stage/worksheet/SparkLine.tsx (lib/sparkline.ts).
+  { key: "spark", rows: () => [{ key: "spark", name: "Sparkline", placement: "line", byDefault: false, drawn: true, text: () => "" }] },
 ];
 
 /** Every row the sheet can show, in the default order. */
@@ -101,6 +105,6 @@ export const defaultLabelKeys = (ds: LabelSource): string[] => availableLabelRow
 export function drawnLabelRows(ds: LabelSource & Pick<Dataset, "labelRows">, cols: readonly number[]): { custom: boolean; rows: LabelRow[] } {
   const shown = shownLabelRows(ds);
   if (!shown.custom) return shown;
-  return { custom: true, rows: shown.rows.filter((r) => r.placement !== "line" || cols.some((c) => r.text(c).trim() !== "")) };
+  return { custom: true, rows: shown.rows.filter((r) => r.placement !== "line" || r.drawn === true || cols.some((c) => r.text(c).trim() !== "")) };
 }
 

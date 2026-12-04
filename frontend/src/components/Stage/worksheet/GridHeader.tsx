@@ -310,7 +310,7 @@ Mirror: ${mirrors[c].detail}` : "")}
               </div>
             );
           })()}
-          {custom ? <LabelRowLines rows={labelView!.rows} col={c} onEdit={onEditLabel} /> : <>{comment(c, meta?.comment)}{paramLines(c)}</>}
+          {custom ? <LabelRowLines rows={labelView!.rows} col={c} data={data} drop={labelView!.drop} cellWidth={widthOf(c)} onEdit={onEditLabel} /> : <>{comment(c, meta?.comment)}{paramLines(c)}</>}
           {hiddenMarker(c)}
           {resizeHandle(c)}
         </div>
@@ -351,7 +351,7 @@ Mirror: ${mirrors[c].detail}` : "")}
           )}
           {sortMark(-1)}
         </span>
-        {custom ? <LabelRowLines rows={labelView!.rows} col={-1} onEdit={onEditLabel} /> : comment(-1, undefined)}
+        {custom ? <LabelRowLines rows={labelView!.rows} col={-1} data={data} drop={labelView!.drop} cellWidth={widthOf(-1)} onEdit={onEditLabel} /> : comment(-1, undefined)}
         {hiddenMarker(-1)}
         {resizeHandle(-1)}
       </div>

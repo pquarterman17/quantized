@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 
 import { drawnLabelRows, type LabelRow } from "../../../lib/labelRowsView";
+import { droppedRows, rowStateIdentity } from "../../../lib/rowstate";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import type { Dataset } from "../../../lib/types";
 import { setUserParam } from "../../../store/userParamActions";
@@ -13,6 +14,8 @@ import { setColumnHeader } from "../../../store/worksheetColumns";
 export interface LabelView {
   custom: boolean;
   rows: LabelRow[];
+  /** Rows left out of analysis, for the sparkline row (undefined while that row is off or nothing is dropped). */
+  drop?: ReadonlySet<number>;
 }
 
 export interface LabelHeaderProps {
@@ -27,10 +30,13 @@ export function useLabelHeader(ds: Dataset): LabelHeaderProps {
     () => (labelRows ? drawnLabelRows({ data, columnProps, labelRows }, data.labels.map((_, c) => c)) : undefined),
     [data, columnProps, labelRows],
   );
+  const spark = labelView?.rows.some((r) => r.key === "spark") === true;
+  const [excluded, filter] = rowStateIdentity(ds); // what the dropped rows read: a new reference on any change (lib/rowstate.ts)
+  const drop = useMemo(() => (spark ? droppedRows(ds) : undefined), [spark, excluded, filter, data]); // eslint-disable-line react-hooks/exhaustive-deps -- ds changes on every edit; the dropped rows read only these
   const id = ds.id;
   const readOnly = isRederived(ds) ? editRefusalNotice(ds) : null;
   return {
-    labelView,
+    labelView: labelView && drop && drop.size ? { ...labelView, drop } : labelView,
     onEditLabel: readOnly
       ? undefined
       : (row, col, text) => {
