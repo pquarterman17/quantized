@@ -342,6 +342,7 @@ export function serializeWorkspace(
       ...(d.hiddenCols?.length ? { hiddenCols: d.hiddenCols } : {}),
       ...(d.frozenCols ? { frozenCols: d.frozenCols } : {}),
       ...(d.frozenRows ? { frozenRows: d.frozenRows } : {}),
+      ...(d.labelRows ? { labelRows: d.labelRows } : {}),
       ...(d.cellRules && Object.keys(d.cellRules).length ? { cellRules: d.cellRules } : {}),
       ...(d.excludedRows?.length ? { excludedRows: d.excludedRows } : {}),
       ...(d.protectedSheet ? { protectedSheet: true } : {}),

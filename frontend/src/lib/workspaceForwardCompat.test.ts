@@ -804,6 +804,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.thousands",
       "Dataset.filterHide",
       "Dataset.frozenRows",
+      "Dataset.labelRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
       "ExportSeriesStyle.bar_side",

@@ -19,7 +19,7 @@
 // rendered in full, never part of the row/column windowing math — but
 // POSITIONED per the file's own column order, not always trailing (`useTextColumnLayout`).
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -29,7 +29,6 @@ import {
   DEFAULT_FALLBACK_ROWS,
   gutterWidthFor,
   DEFAULT_ROW_OVERSCAN,
-  revealScrollOffset,
 } from "../../../lib/gridwindow";
 import type { OriginDesignation } from "../../../lib/columnmeta";
 import type { ColumnProps } from "../../../lib/columnProps";
@@ -37,6 +36,7 @@ import type { MirrorStatus } from "../../../lib/mirrorColumn";
 import type { CellTint } from "../../../lib/worksheetRules";
 import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
 import GridHeader from "./GridHeader";
+import type { LabelHeaderProps } from "./useLabelHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
@@ -51,14 +51,14 @@ import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
 import { useLineSelect } from "./useLineSelect";
 import { useColResize } from "./useColResize";
-import { readRowHeight, useGridScroll } from "./useGridScroll";
+import { useGridScroll } from "./useGridScroll";
 import { useColumnMarks, useGridColumnAxis } from "./useGridColumnAxis";
-import { revealColumnStart } from "./revealColumnStart";
+import { useGridReveal } from "./useGridReveal";
 import { useTextColumnLayout } from "./useTextColumnLayout";
 
 const NO_COLS: ReadonlySet<number> = new Set();
 
-export interface GridViewportProps {
+export interface GridViewportProps extends LabelHeaderProps {
   data: DataStruct;
   xName: string;
   xUnit: string;
@@ -206,6 +206,8 @@ export default function GridViewport({
   onShowCols,
   tintOf,
   formulaText,
+  labelView,
+  onEditLabel,
 }: GridViewportProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const looks = useCellLooks(data.metadata);
@@ -254,28 +256,8 @@ export default function GridViewport({
   const { anchors: textAnchors, layout: textLayout } = useTextColumnLayout(data, textCols, visibleCols, hiddenCols, pinnedCols);
   const { runs, colPos } = useColumnMarks(colCount, hiddenCols, textCols, textAnchors);
 
-  // Reveal (store/worksheetReveal.ts): scroll once per request key. Reads the
-  // live element — rows sit under the sticky header, and the gutter
-  // + x column are pinned — then mirrors the result into `scroll` so the window
-  // moves this render, not after the browser's async scroll event.
-  const revealed = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !reveal || revealed.current === reveal.key) return;
-    revealed.current = reveal.key;
-    const rh = readRowHeight(el);
-    const headerH = (el.firstElementChild as HTMLElement | null)?.offsetHeight || rh;
-    const top = reveal.pos < band.k ? el.scrollTop : revealScrollOffset((reveal.pos - band.k) * rh, rh, el.scrollTop, el.clientHeight - headerH - band.k * rh, true); // below the frozen band
-    const c = reveal.column;
-    const start = revealColumnStart({ column: c, textCols, textAnchors, hidden: hiddenCols, pinned: pinnedCols, colCount, textWidth: colWidth, startOfCol: axis.startOfCol, startAfterCol: axis.startAfterCol });
-    const value = typeof c === "number" && c >= 0 && c < colCount;
-    const size = (value && colWidths[c]) || colWidth;
-    const avail = el.clientWidth - axis.fixedWidth;
-    const left = start == null ? el.scrollLeft : revealScrollOffset(start, size, el.scrollLeft, avail, false);
-    el.scrollTop = top;
-    el.scrollLeft = left;
-    setScroll({ top, left });
-  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, setScroll, hiddenCols, pinnedCols, band.k]);
+  // Reveal (store/worksheetReveal.ts): scroll once per request key (./useGridReveal.ts).
+  useGridReveal({ scrollRef, reveal, band, textCols, textAnchors, colCount, colWidth, colWidths, axis, hiddenCols, pinnedCols, setScroll });
 
   // The blank entry row (cursor.entryRow) renders at display position
   // `order.length`, past every data row; it has no original row yet.
@@ -366,6 +348,8 @@ export default function GridViewport({
         onChangeChannelType={onChangeChannelType}
         onHeaderDoubleClick={onHeaderDoubleClick}
         commentOf={(c) => columnProps?.[c]?.comment}
+        labelView={labelView}
+        onEditLabel={onEditLabel}
         frozenCols={pinnedCols}
         frozenLeft={axis.frozenLeft}
         hiddenRuns={runs}
