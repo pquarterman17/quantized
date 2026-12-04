@@ -225,7 +225,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
     if (c === null) out.push("Cross at must be a number.");
     else if (!drawableOn(c, scale === "prob" ? "linear" : scale, otherFmt)) out.push(`The ${axis === "x" ? "Y" : "X"} axis cannot show ${c} (its scale), so this axis cannot cross there.`);
     if (num(d.offset)) out.push("An axis that crosses the other cannot also be offset.");
-    if (axis === "x" && num(d.rotate)) out.push("An X axis that crosses Y cannot have rotated labels.");
+    if (num(d.rotate)) out.push(`${axis === "x" ? "An X axis that crosses Y" : "A Y axis that crosses X"} cannot have rotated labels.`);
   }
   return out;
 }
@@ -331,7 +331,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(cleanAffix(d.suffix) ? { suffix: cleanAffix(d.suffix) } : {}),
     ...(minor ? { minor } : {}),
     ...(d.ticks === "in" || d.ticks === "both" ? { ticks: d.ticks } : {}),
-    ...(linesOf(d, d.ticks) ? { lines: linesOf(d, d.ticks) } : {}),
+    ...(linesOf(d, d.ticks, at.filter(Number.isFinite)) ? { lines: linesOf(d, d.ticks, at.filter(Number.isFinite)) } : {}),
     ...(size !== null ? { size } : {}),
     ...(d.scale === "ln" ? { base: "e" as const } : d.scale === "log2" ? { base: "2" as const } : {}),
     ...(prob ? { prob } : {}),
@@ -341,7 +341,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(breaks ? { breaks } : {}),
     ...(axis !== "x" && d.reverse ? { reverse: true } : {}),
     ...(axis === "y" && d.equal ? { equal: true } : {}),
-    ...(axis === "x" && num(d.rotate) ? { rotate: num(d.rotate) as number } : {}),
+    ...(num(d.rotate) ? { rotate: num(d.rotate) as number } : {}), // any axis (item 54, P24)
     ...(num(d.offset) ? { offset: num(d.offset) as number } : {}),
     ...(gridOf(d) ? { grid: gridOf(d) } : {}),
     ...(axis === "x" && topOf(d) ? { top: topOf(d) } : {}),

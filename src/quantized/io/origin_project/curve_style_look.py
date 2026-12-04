@@ -42,20 +42,21 @@ _TERM_OFF = 310
 _CONNECT_OFF = 17
 SPLINE_CONNECT = 9
 
-# Origin's ``PlotLineStyle`` onto the app's three line styles. Dash and short dash are dashed, dot
-# and short dot dotted; the three dash-dot patterns are broken lines the app has no pattern for, so
-# they are dashed (a broken line, never a wrong dot). 101 (a custom list) is not decoded.
-# Census over the corpus: no two Origin dash values of one layer's same-colour, same-width curves
-# fall onto one app style (``curve_style_compare.py`` prints the check), so three are enough.
+# Origin's ``PlotLineStyle`` onto the app's line kinds (F-710): all seven are proven by the wave 52
+# specimens (``docs/origin_re/specimens_w52.md`` section 5: Origin draws eight kinds, 0 to 7, and
+# the five newer ones are the app's ``dashdot`` .. ``shortdashdot``). Dash (1) and dot (2) are the
+# app's ``dashed`` / ``dotted`` by name only: their lengths are not Origin's, so the frontend
+# draws an imported one with Origin's own lengths at the curve's width (``originCurveText``). 101
+# (a custom list) is not decoded and stays absent (solid).
 DASH_STYLE = {
     0: "solid",
     1: "dashed",
     2: "dotted",
-    3: "dashed",
-    4: "dashed",
-    5: "dashed",
-    6: "dotted",
-    7: "dashed",
+    3: "dashdot",
+    4: "dashdotdot",
+    5: "shortdash",
+    6: "shortdot",
+    7: "shortdashdot",
 }
 INTERIOR_FILL = {0: "solid", 1: "hollow"}
 # Record byte 6 of a plot that is a MEMBER of a group (``curve_style_color._GROUP_ROLES``: 0x19 is
@@ -64,7 +65,7 @@ MEMBER_ROLES = frozenset({0x10, 0x11, 0x19})
 
 
 def line_style(record: bytes) -> str | None:
-    """``"solid"``, ``"dashed"`` or ``"dotted"`` as the dash byte of a line plot says; ``None``
+    """The app's line kind (``DASH_STYLE``) the dash byte of a line plot says; ``None``
     where nothing is proven: a custom list, a short record or a plot with no line."""
     if len(record) <= _STYLE_BYTE_OFF or record[_STYLE_BYTE_OFF] not in _LINE_PLOT_BYTES:
         return None

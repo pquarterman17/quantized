@@ -40,17 +40,11 @@ from matplotlib.ticker import AutoMinorLocator
 
 from quantized.calc.axis_cross import apply_cross
 from quantized.calc.axis_lines import apply_axis_lines
+from quantized.calc.axis_style_dash import DASHES, grid_linestyle
 from quantized.calc.axis_top import apply_top_axis
-from quantized.calc.figure_dash import dash_pattern
 
 __all__ = ["DASHES", "apply_axis_style"]
 
-# Dash patterns in points -- the screen's `GRID_DASH` (in px at 96/72).
-DASHES: dict[str, tuple[float, tuple[float, float]] | str] = {
-    "solid": "-",
-    "dash": (0.0, (4.0, 2.5)),
-    "dot": (0.0, (1.0, 2.0)),
-}
 _OUTWARD_EDGE = {
     "bottom": (0.0, 1.0, 0.0, 0.0),
     "left": (0.0, 0.0, 0.0, 1.0),
@@ -74,11 +68,8 @@ def _grid_look(grid: Mapping[str, Any], minor: bool) -> dict[str, Any]:
     color = pick("color", "minorColor")
     width = pick("width", "minorWidth")
     dash = pick("dash", "minorDash")
-    kind = str(dash)
-    style: Any = DASHES.get(kind, "-")
     lw = _number(width, 0, 8) or 0.8
-    if kind not in DASHES and (pattern := dash_pattern(kind)) is not None:
-        style = (0.0, tuple(d / lw for d in pattern))
+    style = grid_linestyle(dash, lw)
     kw: dict[str, Any] = {"linestyle": style, "linewidth": lw}
     if isinstance(color, str):
         kw["color"] = color
@@ -152,6 +143,8 @@ def apply_axis_style(
     if which == "x" and rotate:
         # "xtick" anchors each label at its end, as the canvas draws one.
         ax.tick_params(axis="x", labelrotation=rotate, labelrotation_mode="xtick")
+    elif rotate:  # a Y axis' labels turn about their end too (item 54, P24)
+        ax.tick_params(axis="y", labelrotation=rotate)
     crossing = _number(fmt.get("cross"), -math.inf, math.inf) is not None
     offset = _number(fmt.get("offset"), 0, 72)
     if offset and side in _OUTWARD_EDGE and not crossing:

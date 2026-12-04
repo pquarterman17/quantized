@@ -34,9 +34,11 @@ const ds: Dataset = {
 
 describe("originCurveSeriesStyle: how a curve looks", () => {
   it("draws a decoded dash on a line, never on a scatter", () => {
+    // a dot keeps its name and carries the marker: Origin's lengths at the line's width, not the app's own 2 4 (F-710)
     expect(originCurveSeriesStyle({ style: "line", lineStyle: "dotted" })).toEqual({
       width: 1.5,
       line: "dotted",
+      dash: "origin",
     });
     expect(originCurveSeriesStyle({ style: "scatter", lineStyle: "dashed" })).toEqual({
       marker: true,
@@ -46,7 +48,18 @@ describe("originCurveSeriesStyle: how a curve looks", () => {
 
   it("keeps the dash of a step line", () => {
     const st = originCurveSeriesStyle({ style: "line", plotType: "step", lineStyle: "dashed" });
-    expect(st).toMatchObject({ step: "post", line: "dashed" });
+    expect(st).toMatchObject({ step: "post", line: "dashed", dash: "origin" });
+  });
+
+  it("keeps the name of a dash and a dot, with the marker; the five newer kinds need none", () => {
+    expect(originCurveSeriesStyle({ style: "line", lineWidth: 2, lineStyle: "dashed" })).toMatchObject({ line: "dashed", dash: "origin", width: 2 });
+    expect(originCurveSeriesStyle({ style: "line", lineWidth: 4, lineStyle: "dotted" })).toMatchObject({ line: "dotted", dash: "origin", width: 4 });
+    expect(originCurveSeriesStyle({ style: "line", lineWidth: 2, lineStyle: "solid" })).not.toHaveProperty("dash");
+    for (const kind of ["dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"] as const) {
+      const st = originCurveSeriesStyle({ style: "line", lineWidth: 2, lineStyle: kind });
+      expect(st).toMatchObject({ line: kind });
+      expect(st).not.toHaveProperty("dash"); // the width-scaled kind draws Origin's lengths itself
+    }
   });
 
   it("passes the interior, opacity and edge colour of a symbol curve", () => {
@@ -83,7 +96,8 @@ describe("the apply path: two curves told apart by their look", () => {
     ]);
     const sel = figureChannelSelection(fig, ds);
     expect(sel?.styles[0]?.line).toBe("solid");
-    expect(sel?.styles[1]?.line).toBe("dotted");
+    expect(sel?.styles[1]?.line).toBe("dotted"); // Origin's lengths by marker, not as a list
+    expect(sel?.styles[1]?.dash).toBe("origin");
   });
 
   it("tells an open marker from a solid one and a line without symbols from both", () => {
@@ -113,7 +127,7 @@ describe("the apply path: two curves told apart by their look", () => {
     ]);
     const sel = figureChannelSelection(fig, ds);
     const wire = buildExportStyles(sel!.yKeys, sel!.styles);
-    expect(wire?.[0]).toMatchObject({ line: "dashed", marker_fill: "hollow", marker_alpha: 0.4 });
+    expect(wire?.[0]).toMatchObject({ line: "dashed", dash: "origin", marker_fill: "hollow", marker_alpha: 0.4 });
   });
 });
 

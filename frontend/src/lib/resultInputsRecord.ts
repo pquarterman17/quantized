@@ -177,7 +177,8 @@ function digest(text: string): string {
 /** What the fingerprint covers (see the header). */
 function identity(field: RecordField, record: Record<string, unknown>): unknown {
   if (field === "fitSpec") {
-    const { xKey: _x, yKey: _y, weight, ...rest } = record;
+    // `recalc` is the fit's recalculation mode (lib/fitRecalcMode.ts), a policy and not part of the fit this result recorded.
+    const { xKey: _x, yKey: _y, recalc: _mode, weight, ...rest } = record;
     const w = object(weight);
     return { ...rest, weight: w ? { ...w, errKey: undefined } : weight };
   }

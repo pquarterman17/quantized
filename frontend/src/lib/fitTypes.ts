@@ -99,6 +99,10 @@ export interface FitSpec {
    *  instead of reusing that first dataset's guess. Recorded in a fit STEP and in the saved fit (a Recalculate guesses again).
    *  A release before it drops it on open + save and recalculates from the recorded `p0`, as before (safe-drop). */
   autoStart?: number[];
+  /** This fit's own recalculation mode (plan item 61, W56): "auto" refits when its data change, "manual" only marks it out of date,
+   *  "off" (Never) freezes it. Absent: it follows the project's mode (`recalcMode`), which is what every older file did.
+   *  A release before it drops the key on open + save and follows its project mode (safe-drop; lib/workspaceRungSets.ts). */
+  recalc?: "auto" | "manual" | "off";
   /** Parameter bounds, `null` where unbounded — JSON has no Infinity literal,
    *  and leaning on `JSON.stringify`'s silent Infinity→null is how a bound
    *  turns into garbage on the round trip. */

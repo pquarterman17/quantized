@@ -35,12 +35,19 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.axis_labels import apply_special_ticks, apply_tick_labels
+
 __all__ = ["TICK_DIRS", "apply_axis_lines", "clean_lines", "line_shown", "without_opposite"]
 
 TICK_DIRS = ("in", "out", "both", "none")
 _MPL_DIR = {"in": "in", "out": "out", "both": "inout", "none": "out"}
 _OPPOSITE = {"bottom": "top", "left": "right"}
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_FAMILY = re.compile(r"^[\w .,()+-]{1,64}$", re.ASCII)  # the canvas' check (JS \w is ASCII too)
+GRID_DASHES = (
+    "solid", "dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot",
+)
+MAX_SPECIAL = 50
 
 
 def _num(v: Any, lo: float, hi: float, *, open_lo: bool = False) -> float | None:
@@ -93,15 +100,83 @@ def clean_lines(raw: Any) -> dict[str, Any] | None:
         opp = {k: opp_raw[k] for k in keys if isinstance(opp_raw.get(k), bool)}
         if opp:
             out["opposite"] = opp
+    labels = _labels(raw.get("labels"))
+    if labels:
+        out["labels"] = labels
+    special = _special(raw.get("special"))
+    if special:
+        out["special"] = special
     return out or None
 
 
+def _colour(v: Any) -> str | None:
+    return v.lower() if isinstance(v, str) and _COLOUR.match(v) else None
+
+
+def _labels(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        return {}
+    out: dict[str, Any] = {}
+    if isinstance(raw.get("show"), bool):
+        out["show"] = raw["show"]
+    colour = _colour(raw.get("color"))
+    if colour:
+        out["color"] = colour
+    family = raw.get("family")
+    if isinstance(family, str) and _FAMILY.match(family):
+        out["family"] = family
+    if isinstance(raw.get("bold"), bool):
+        out["bold"] = raw["bold"]
+    return out
+
+
+def _special(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, (list, tuple)):
+        return []
+    seen: set[float] = set()
+    out: list[dict[str, Any]] = []
+    for r in raw[:MAX_SPECIAL]:
+        raw_at = r.get("at") if isinstance(r, Mapping) else None
+        if isinstance(raw_at, bool) or not isinstance(raw_at, (int, float)):
+            continue
+        if not math.isfinite(raw_at) or raw_at in seen:
+            continue
+        at = float(raw_at)
+        t: dict[str, Any] = {"at": at}
+        colour = _colour(r.get("color"))
+        if colour:
+            t["color"] = colour
+        length = _num(r.get("length"), 0, 24)
+        if length is not None:
+            t["length"] = length
+        g = r.get("grid")
+        if isinstance(g, Mapping):
+            grid: dict[str, Any] = {}
+            gcolour = _colour(g.get("color"))
+            if gcolour:
+                grid["color"] = gcolour
+            width = _num(g.get("width"), 0, 8, open_lo=True)
+            if width is not None:
+                grid["width"] = width
+            if g.get("dash") in GRID_DASHES:
+                grid["dash"] = g["dash"]
+            t["grid"] = grid
+        if len(t) > 1:
+            seen.add(at)
+            out.append(t)
+    return out
+
+
 def without_opposite(fmt: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
-    """``fmt`` minus the opposite-side fields: a Y axis whose right side is the Y2 axis."""
-    lines = fmt.get("lines") if fmt else None
-    if not fmt or not isinstance(lines, Mapping) or lines.get("opposite") is None:
+    """``fmt`` for a Y axis whose right side is the Y2 axis: no opposite-side fields, and the
+    axis box does not restyle that side (``_side_taken``)."""
+    if not fmt:
         return fmt
-    return {**fmt, "lines": {k: v for k, v in lines.items() if k != "opposite"}}
+    out = {**fmt, "_side_taken": True}
+    lines = fmt.get("lines")
+    if isinstance(lines, Mapping):
+        out["lines"] = {k: v for k, v in lines.items() if k != "opposite"}
+    return out
 
 
 def line_shown(line: Mapping[str, Any] | None) -> bool | None:
@@ -168,7 +243,13 @@ def apply_axis_lines(
                 minor["length"] = 0.0
         if minor:
             ax.tick_params(axis=which, which="minor", **minor)
+    axis = ax.xaxis if which == "x" else ax.yaxis
+    if lines.get("labels"):
+        apply_tick_labels(ax, which, axis, lines["labels"], side=side)
     _apply_opposite(ax, which, fmt, lines, side, color, major)
+    # Last: any later tick_params(length=, direction=) resets every tick's own marker size.
+    if lines.get("special"):
+        apply_special_ticks(axis, lines["special"])
 
 
 def _apply_opposite(
@@ -180,13 +261,20 @@ def _apply_opposite(
     color: str | None,
     major: Mapping[str, Any],
 ) -> None:
-    opp = lines.get("opposite")
+    opp = lines.get("opposite") or {}
     other = _OPPOSITE.get(side)
-    if not opp or other is None or (which == "x" and isinstance(fmt.get("top"), Mapping)):
+    if other is None or (which == "x" and isinstance(fmt.get("top"), Mapping)):
         return
+    # The axis box's line of this axis takes a styled axis line (a width or a colour): P91.
+    line = lines.get("line") or {}
+    styled = line.get("width") is not None or line.get("color") is not None
+    boxed = styled and ax.spines[other].get_visible() and not fmt.get("_side_taken")
+    if not opp and not boxed:
+        return
+    line_on = bool(opp["line"]) if "line" in opp else boxed
     if "line" in opp:
-        ax.spines[other].set_visible(bool(opp["line"]))
-    if opp.get("line"):
+        ax.spines[other].set_visible(line_on)
+    if line_on:
         src = ax.spines[side]
         ax.spines[other].set_linewidth(src.get_linewidth())
         ax.spines[other].set_edgecolor(color if color is not None else src.get_edgecolor())
