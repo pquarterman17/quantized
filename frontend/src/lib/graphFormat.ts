@@ -55,7 +55,8 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
  *  index from one dataset means nothing on another. */
 export function portableStyle(style: SeriesStyle | undefined): SeriesStyle | null {
   if (!style) return null;
-  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, fill, ...rest } = style;
+  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, vectors: _vectors, fill, ...rest } = style;
+  void _vectors; // item 55: it names columns
   void _colorBy;
   void _colormap;
   void _sizeBy;

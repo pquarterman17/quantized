@@ -1,7 +1,7 @@
 // Origin's Plot Details for ONE curve (gap audit 2 #8, plan item 50 / OG23):
 // the whole curve editor. Double-click a curve on the Stage (or its right-click
 // > Plot Details...) to edit everything the right panel's Series style card
-// holds, in tabs: Line, Symbol, Error bars, Fill and bars, Marks.
+// holds, in tabs: Line, Symbol, Error bars, Fill and bars, Marks, Vectors.
 //
 // All tabs edit ONE draft (`curve/useCurveDraft.ts`); Apply writes it through
 // the store's own setters and keeps the popup open, OK applies and closes,
@@ -20,12 +20,13 @@ import FillBarsTab from "./curve/FillBarsTab";
 import LineTab from "./curve/LineTab";
 import MarksTab from "./curve/MarksTab";
 import SymbolTab from "./curve/SymbolTab";
+import VectorsTab from "./curve/VectorsTab";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
 import { useApplySession } from "../../../lib/useApplySession";
 
-const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks"] as const;
+const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Vectors"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlotDetailsDialog({ channel, onClose }: { channel: number; onClose: () => void }) {
@@ -79,6 +80,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Error bars" && <ErrorBarsTab {...props} errCol={draft.errCol} setErrCol={setErrCol} />}
         {tab === "Fill and bars" && <FillBarsTab {...props} aboveStyle={aboveStyle} styles={draft.styles} />}
         {tab === "Marks" && <MarksTab {...props} />}
+        {tab === "Vectors" && <VectorsTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>

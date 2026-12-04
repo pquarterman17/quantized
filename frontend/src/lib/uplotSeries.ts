@@ -225,7 +225,8 @@ export function buildSeriesDefs(
         ...(xAscending ? { gaps: logGaps } : {}),
       };
       // A size-only series (N5): the plugin draws the points; the line stays.
-      if (cbSpec?.flat) def.points = { show: false };
+      if (cbSpec?.flat || style?.vectors) def.points = { show: false };
+      if (style?.vectors) { def.width = 0; delete def.fill; } // the arrows are drawn by `uplotVectors`
       if (qzErr) def.qzErr = qzErr;
       // Per-series step alignment (SeriesStyle.step, GAP_PLOTTYPES "step"
       // mark) — a MORE SPECIFIC override than the "Step" default-trace

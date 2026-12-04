@@ -12,6 +12,7 @@ import { validDash, validDashList } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
+import { readVectors } from "./vectorGeometry";
 import { kindsWire } from "./barKindsWire";
 import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
@@ -126,6 +127,8 @@ export function buildExportStyles(
     if (ebHex) spec.error_color = ebHex;
     if (eb?.band) spec.error_band = true; // gap audit 4 G8
     if (eb?.box) spec.error_box = true; // item 24
+    const vec = st?.vectors ? readVectors(st) : null;
+    if (vec) Object.assign(spec, { vectors: vec }); // item 55: wire-only like `hist`; the columns are channel indices the server resolves (`calc/figure_vectors`)
     if (st?.hist) Object.assign(spec, { hist: st.hist }); // F-255: wire-only, binned by calc/figure_hist (not an ExportSeriesStyle key: it is never persisted)
     if (st?.rampRank != null) spec.ramp_rank = st.rampRank; // G1: greyscale greys in the gradient's order
     // Gap audit 4 G10: edge / fill colours resolved to hex like the error colour;

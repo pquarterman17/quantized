@@ -131,7 +131,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
+  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic and bold are one font. */

@@ -37,7 +37,7 @@ export function shapeDrawStyle(s: Shape, ink: string): ResolvedShapeStyle {
 }
 
 /** One head at (tx, ty), pointing away from (fx, fy): a filled triangle, or two strokes when open. */
-function drawHead(ctx: CanvasRenderingContext2D, tx: number, ty: number, fx: number, fy: number, h: Heads, color: string, width: number): void {
+export function drawHead(ctx: CanvasRenderingContext2D, tx: number, ty: number, fx: number, fy: number, h: Heads, color: string, width: number): void {
   const len = Math.hypot(tx - fx, ty - fy);
   if (len === 0) return;
   if (h.shape) {

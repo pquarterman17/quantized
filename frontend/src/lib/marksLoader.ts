@@ -34,7 +34,7 @@ export const marksFailed = (): boolean => failed;
 /** Still on its way: a series that uses a mark is hidden meanwhile. */
 export const marksPending = (): boolean => !mod && !failed;
 
-export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.sizeBy != null
+export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.vectors || s.sizeBy != null
   || s.markerEdge || s.markerFillColor || s.markerAlpha != null || (s.markerEvery ?? 1) > 1
   || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.dash === "origin" || s.doubleLine != null || s.lineFront || s.hist
   || Object.keys(s).some((k) => /^(fill[CAPB]|pattern|edge|bar[WSGV]|stackP)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
@@ -51,7 +51,7 @@ export const wantsMarks = (s?: SeriesStyle): boolean => usesMarks(s) || !!s?.bar
  *  symbol on every point), so the full-row path stays; a decimated line with the skip's rows kept
  *  would need the filter to map back to source rows. */
 export const blocksDecimation = (styles: Iterable<SeriesStyle | undefined>, rows: number): boolean =>
-  [...styles].some((s) => s && (s.sizeBy != null || (s.markerEvery ?? 1) > 1 || s.markerTextFrom || s.hist || (!!s.connect && (s.connect.startsWith("seg") || rows <= SPLINE_MAX_ROWS)))); // G10: a symbol skip counts rows
+  [...styles].some((s) => s && (s.sizeBy != null || s.vectors || (s.markerEvery ?? 1) > 1 || s.markerTextFrom || s.hist || (!!s.connect && (s.connect.startsWith("seg") || rows <= SPLINE_MAX_ROWS)))); // G10: a symbol skip counts rows
 
 /** Fetch the chunk (two attempts); resolves when settled either way. */
 export function loadMarks(): Promise<void> {

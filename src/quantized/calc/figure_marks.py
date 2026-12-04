@@ -217,7 +217,7 @@ def _plain(ax: Any, xv: Any, yv: Any, label: str, kw: dict[str, Any]) -> tuple[A
 
 _MARK_NAMES = {
     "connect": "spline connect", "size_by": "size-by", "drop_lines": "drop lines",
-    "rug": "rug marks",
+    "rug": "rug marks", "vectors": "vector arrows",
     "symbol_gap": "gap to symbol",
     "line_front": "line in front of symbols",
     "double_line": "double line",
@@ -237,9 +237,12 @@ def _asked(spec: Mapping[str, Any] | None, key: str) -> bool:
 #: What a panel figure (facet grid, x-break) still cannot draw (rug marks it now can: item 20).
 PANEL_MARKS_NOT_DRAWN = (
     "connect", "size_by", "drop_lines", "symbol_gap", "line_front", "double_line",
+    "vectors",
 )
 #: What an x-break figure still cannot draw (its panels draw size-by since plan item 31).
-BREAK_MARKS_NOT_DRAWN = ("connect", "drop_lines", "symbol_gap", "line_front", "double_line")
+BREAK_MARKS_NOT_DRAWN = (
+    "connect", "drop_lines", "symbol_gap", "line_front", "double_line", "vectors",
+)
 
 
 def warn_marks_not_drawn(

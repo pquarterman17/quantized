@@ -17,7 +17,7 @@ from matplotlib.patches import Patch
 from matplotlib.path import Path
 from matplotlib.transforms import IdentityTransform
 
-__all__ = ["HEAD_KINDS", "EndMarker", "head_outline"]
+__all__ = ["HEAD_KINDS", "EndMarker", "head_outline", "outline_path"]
 
 #: The wire's ``head_kind`` values (the screen's ``look.hk``).
 HEAD_KINDS = ("bar", "sq", "ci", "di")
@@ -26,10 +26,12 @@ Point = tuple[float, float]
 
 
 def head_outline(
-    kind: str, tip: Point, frm: Point, length: float, width: float
+    kind: str, tip: Point, frm: Point, length: float, width: float, open_head: bool = False
 ) -> dict[str, Any] | None:
     """The outline of head ``kind`` at ``tip`` of the line coming from ``frm`` (any one unit for
-    all lengths); ``None`` when the two points coincide."""
+    all lengths); ``None`` when the two points coincide. ``"tri"`` (the arrow's own head, used by
+    the vector curves: ``lib/shapeDraw.drawHead``) has its tip ON ``tip`` and its base ``length``
+    back along the line; ``open_head`` makes it two strokes (a ``"polyline"``)."""
     d = math.hypot(tip[0] - frm[0], tip[1] - frm[1])
     if d == 0:
         return None
@@ -40,6 +42,11 @@ def head_outline(
         return [tip[0] + ux * a + nx * b, tip[1] + uy * a + ny * b]
 
     hl, hw = length / 2, width / 2
+    if kind == "tri":
+        base = [at(-length, hw), at(0, 0), at(-length, -hw)]
+        if open_head:
+            return {"type": "polyline", "points": base}
+        return {"type": "polygon", "points": [at(0, 0), base[0], base[2]]}
     if kind == "bar":
         return {"type": "segment", "points": [at(0, hw), at(0, -hw)]}
     if kind == "sq":
@@ -56,8 +63,15 @@ def head_outline(
     }
 
 
+def outline_path(o: dict[str, Any]) -> Path:
+    """The matplotlib path of a head outline (display space)."""
+    return _path(o)
+
+
 def _path(o: dict[str, Any]) -> Path:
-    if o["type"] == "segment":
+    if o["type"] in ("segment", "polyline"):
+        if len(o["points"]) > 2:
+            return Path(o["points"], [Path.MOVETO, *[Path.LINETO] * (len(o["points"]) - 1)])
         return Path(o["points"], [Path.MOVETO, Path.LINETO])
     if o["type"] == "polygon":
         pts = [*o["points"], o["points"][0]]
