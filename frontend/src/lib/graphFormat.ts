@@ -16,7 +16,9 @@ import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
-import { cleanLineStyle, validLength } from "./lineStyleSanitize";
+import { validDashList } from "./dashList";
+import { validLineAlpha } from "./lineAlpha";
+import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
 import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
@@ -203,6 +205,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.width === "number") out.width = style.width;
   if (style.line === "none") out.width = 0;
   else if (style.line) out.line = style.line;
+  if (style.line === "custom" && validDashList(style.dash)) out.dash = style.dash;
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
@@ -225,5 +228,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (validLength(style.symbol_gap)) out.symbolGap = style.symbol_gap; // plan item 17
   if (validLength(style.double_line)) out.doubleLine = style.double_line;
   if (style.line_front === true) out.lineFront = true;
+  if (validDoubleKind(style.double_kind)) out.doubleKind = style.double_kind;
+  if (validLineAlpha(style.line_alpha)) out.lineAlpha = style.line_alpha;
   return Object.keys(out).length > 0 ? out : null;
 }

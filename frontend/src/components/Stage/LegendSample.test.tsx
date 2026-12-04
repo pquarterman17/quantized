@@ -23,3 +23,15 @@ describe("LegendSample marker interior", () => {
     expect(fillOf(undefined, "square")).toBe("#f00");
   });
 });
+
+describe("LegendSample line transparency (plan item 55)", () => {
+  it("fades the line stroke and not the symbol; an unfaded or bar swatch is as before", () => {
+    const { container } = render(<LegendSample color="#f00" style={{ marker: true, lineAlpha: 0.4 }} />);
+    expect(container.querySelector("line")?.getAttribute("stroke-opacity")).toBe("0.4");
+    expect(container.querySelector("circle")?.getAttribute("stroke-opacity")).toBeNull();
+    const plain = render(<LegendSample color="#f00" style={{ marker: true }} />);
+    expect(plain.container.querySelector("line")?.hasAttribute("stroke-opacity")).toBe(false);
+    const bars = render(<LegendSample color="#f00" style={{ bars: true, lineAlpha: 0.4 }} />);
+    expect(bars.container.querySelector("line")?.hasAttribute("stroke-opacity")).toBe(false);
+  });
+});
