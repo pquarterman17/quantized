@@ -67,7 +67,7 @@ describe("Axis popup: title look", () => {
 
   it("writes colour, angle, bold and italic into the title's look, and reads them back", async () => {
     open("y");
-    await waitFor(() => expect(screen.getByRole("option", { name: "DejaVu Serif" })).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByRole("option", { name: "DejaVu Serif" }).length).toBe(2)); // the title's font and the span bar's
     fireEvent.change(screen.getByRole("combobox", { name: "Y axis title font" }), { target: { value: "DejaVu Serif" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Y axis title color" }), { target: { value: "#CC0000" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Y axis title angle" }), { target: { value: "0" } });
