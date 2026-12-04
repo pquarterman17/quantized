@@ -53,7 +53,7 @@ const CASES: Case[] = [
   {
     name: "a background alone, and a frame width of 0 (no line)",
     look: { bg: "#ffff00", frameWidth: 0 },
-    drawn: { ...NONE, rows: ["A", "B", "C"], frame: { px: 0, color: null }, bg: { hex: "#ffff00", alpha: 1 } },
+    drawn: { ...NONE, rows: ["A", "B", "C"], frame: { px: 0, color: null }, bg: { hex: "#ffff00", alpha: 1 }, textColor: "#000000" }, // a light background: the text turns black on both sides
   },
   {
     name: "two columns, a longer swatch, a wider gap",

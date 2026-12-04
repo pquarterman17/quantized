@@ -3,7 +3,7 @@
 // other by `tests/fixtures/wire/legend_look.json`. Nothing set draws nothing extra: the legend is the one it always was.
 import type { CSSProperties } from "react";
 
-import { readLegendLook, type LegendLook } from "./legendLookRead";
+import { legendAutoText, readLegendLook, type LegendLook } from "./legendLookRead";
 
 /** A family name as a CSS font stack: quoted, with a fallback of its OWN class (a serif name falls back to serif, a fixed-width one to
  *  monospace), so a font that is not installed still draws as the kind the user chose. The export names the same classes
@@ -33,7 +33,8 @@ export function legendLookCss(raw: unknown): CSSProperties {
     css.backdropFilter = "none";
   }
   if (l.family) css.fontFamily = familyStack(l.family);
-  if (l.color) css["--lg-color"] = l.color;
+  const ink = l.color ?? legendAutoText(l);
+  if (ink) css["--lg-color"] = ink;
   if (l.swatch) {
     css["--lg-sw"] = `${l.swatch}em`;
     css["--lg-sh"] = "auto";

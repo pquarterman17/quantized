@@ -297,6 +297,7 @@
         },
         "text_fonts": {
           "legend": {
+            "color": "#000000",
             "bg": "#ffff00",
             "frame_width": 0
           }
@@ -314,7 +315,7 @@
           "hex": "#ffff00",
           "alpha": 1
         },
-        "textColor": null,
+        "textColor": "#000000",
         "swatchEm": null,
         "gapEm": null,
         "rows": [

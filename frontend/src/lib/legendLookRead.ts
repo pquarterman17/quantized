@@ -46,6 +46,16 @@ export function readLegendLook(raw: unknown): LegendLook | undefined {
   return Object.keys(out).length ? (out as LegendLook) : undefined;
 }
 
+/** The text colour a legend with a background but no text colour of its own gets: black on a light background, white on a dark one (a
+ *  theme's light text on a light box, or the export's black on a dark one, would not read). Only where the background is mostly opaque (0.5
+ *  and up): a faint one lets the plot show through, and the plot's own ink reads. Screen (`legendLookCss`) and export (`legendLookWire`)
+ *  both send it, so they cannot choose differently. */
+export function legendAutoText(l: LegendLook): string | undefined {
+  if (l.color || !l.bg || (l.bgOpacity ?? 1) < 0.5) return undefined;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(l.bg!.slice(i, i + 2), 16));
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! > 140 ? "#000000" : "#ffffff";
+}
+
 /** The display positions of the legend's rows, in the order they are listed. `base` is the natural order (a permutation of the
  *  positions; the waterfall's top-first order is one). With no order of the user's own it comes back as it is; with one, the rows
  *  it names (matched by channel, `plotted[i]` for position i) come first and the rest follow in drawing order. */

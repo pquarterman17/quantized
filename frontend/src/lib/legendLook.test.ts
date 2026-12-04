@@ -6,7 +6,7 @@ import { remapViewChannels, type ViewChannelState } from "./channelRemap";
 import { lookWithoutRows } from "./graphFormatExtras";
 import { familyStack, legendColumnSizes, legendLookCss } from "./legendLookCss";
 import { legendLookWire } from "./legendLookWire";
-import { legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead";
+import { legendAutoText, legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead";
 import { defaultPlotView, sanitizePlotView } from "./plotview";
 import { textFontsWire } from "./exportAxisTitles";
 import { loadMarks } from "./marksLoader";
@@ -51,6 +51,21 @@ describe("the rows are matched by the curve's key", () => {
     expect(legendLookWire({ order: [2, 0], hide: [1] }, [1, 2])).toEqual({ rows: [1, 0], hide: [0] }); // channel 0 not plotted: ignored
     expect(legendLookWire({ order: [2, 0], hide: [1] }, [0, 1, 2])).toEqual({ rows: [2, 0, 1], hide: [1] });
     expect(legendLookWire({ hide: [7] }, [0, 1])).toEqual({}); // a row of a curve that is not there
+  });
+});
+
+describe("the text colour of a legend with a background", () => {
+  it("is black on a light background and white on a dark one, only when the background is mostly opaque and no colour is set", () => {
+    expect(legendAutoText({ bg: "#ffffdd" })).toBe("#000000");
+    expect(legendAutoText({ bg: "#101830" })).toBe("#ffffff");
+    expect(legendAutoText({ bg: "#101830", bgOpacity: 0.4 })).toBeUndefined();
+    expect(legendAutoText({ bg: "#101830", color: "#ff0000" })).toBeUndefined();
+    expect(legendAutoText({})).toBeUndefined();
+  });
+  it("screen and export send the same", () => {
+    expect(legendLookCss({ bg: "#101830" })).toMatchObject({ "--lg-color": "#ffffff" });
+    expect(legendLookWire({ bg: "#101830" }, [0]).color).toBe("#ffffff");
+    expect(legendLookCss({ bg: "#101830", color: "#ff0000" })).toMatchObject({ "--lg-color": "#ff0000" });
   });
 });
 
