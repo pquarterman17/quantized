@@ -48,10 +48,10 @@ async function prepare(activeId: string) {
   // One predicate for every fit mode (lib/analysisRangeRule): a range that cannot apply refuses, never widens.
   const badRange = fitRangeRefusal(runSelection, ds.data.time.length);
   if (badRange) throw new FitRefusal(badRange);
-  const localXy = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
+  const localXy = selectedFitData(ds, runXKey, runYKeys, state.seriesOrder, runSelection, "read"); // "read": a limited curve is fitted on exactly its rows, laid back by `sourceRows` below
   if (!localXy) {
     try {
-      return throwFitSelectionRefusal(ds, runXKey, runYKeys, state.seriesOrder, runSelection);
+      return throwFitSelectionRefusal(ds, runXKey, runYKeys, state.seriesOrder, runSelection, "read");
     } catch (e) {
       throw new FitRefusal(e instanceof Error ? e.message : "nothing to fit");
     }

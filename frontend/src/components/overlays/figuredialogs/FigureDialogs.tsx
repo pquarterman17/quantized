@@ -29,6 +29,7 @@ import PieDialog from "./PieDialog";
 import PointFormatDialog from "./PointFormatDialog";
 import PolarDialog from "./PolarDialog";
 import RadarCurveDialog from "./RadarCurveDialog";
+import SmithDialog from "./SmithDialog";
 import RadarDialog from "./RadarDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PanelCurveStyleDialog from "./PanelCurveStyleDialog";
@@ -69,6 +70,8 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   polar: "Polar plot",
   radar: "Radar chart",
   radarCurve: "Radar curve",
+  smith: "Smith chart",
+  smithCurve: "Smith chart trace",
 };
 
 export default function FigureDialogs() {
@@ -122,6 +125,8 @@ export default function FigureDialogs() {
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "radar" ? <RadarDialog onClose={close} />
           : open.kind === "radarCurve" ? <RadarCurveDialog key={open.channel} channel={open.channel} onClose={close} />
+          : open.kind === "smith" ? <SmithDialog onClose={close} />
+          : open.kind === "smithCurve" ? <RadarCurveDialog key={open.channel} channel={open.channel} fill={false} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "stackCurves" ? <StackCurvesDialog onClose={close} />

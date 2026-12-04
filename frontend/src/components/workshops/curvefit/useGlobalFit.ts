@@ -65,6 +65,7 @@ import { takeBackOverlay } from "./fitOverlayOwnership";
 import { extendedOverlay, useExtendCurve } from "./useExtendFitCurve";
 import { collapsedRangeRefusal, holdWire } from "./globalHold";
 import { isMultiModel, memberSpec, modelOfMember, unionModel } from "./globalMemberModels";
+import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
 
 /** The model to fit: a registry model, or a saved equation (`equation` set). */
 export type GlobalModel = Pick<FitModel, "name" | "paramNames" | "p0" | "lb" | "ub"> & { equation?: string };
@@ -303,6 +304,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         const use: FitRangeInput = own ?? { range: sharedX, rowRange: null };
         const badRange = ds ? fitRangeRefusal(use, ds.data.time.length) : null;
         if (badRange) throw new Refusal(`${m.label}: ${badRange}`);
+        const limited = ds ? wholeSheetRowsRefusal(ds.id, m.yKey, ds.data.time.length) : null; // the plot's own limited curve (lib/curveRows.ts)
+        if (limited) throw new Refusal(`${m.label}: ${limited}`);
         const d = ds ? memberData(ds, m, use) : null;
         if (!ds || !d || d.x.length === 0) throw new Refusal(`${m.label} has no finite X/Y pairs to fit`);
         const tooFew = fitRangeRefusal(use, ds.data.time.length, { points: d.x.length, free });

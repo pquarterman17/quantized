@@ -32,6 +32,8 @@
 import type { AnalysisRangeSelection, AnalysisSelectionItem } from "./analysisSelection";
 import { sliceDataStruct } from "./datasetsplit";
 import { magXAxis } from "./magDataKind";
+import type { CurveRowsInput, CurveSpan } from "./curveRows";
+import { analysisCurveRowsGate } from "./curveRowsGate";
 import { rowRangeLabel, rowRangeRefusal, type RowRange } from "./rowRange";
 import { analysisView, excludedSet, filteredOutSet } from "./rowstate";
 import { xUnitOf } from "./transformResample";
@@ -98,6 +100,11 @@ export interface AnalysisInputRequest {
    *  Distribution...): the summary line omits "X:". Does not change which rows
    *  or columns are resolved. */
   noX?: boolean;
+  /** The rows the FOCUSED plot gives each response curve (lib/curveRows.ts, THE resolver of which rows a curve draws): a fit or
+   *  statistic on a limited curve reads exactly the rows drawn. Every production caller passes it (`architecture.test.ts` scans for it): `null` only where no plot is
+   *  read (a recorded result's replay, a tool that makes a new worksheet from the whole one). Ignored under a `rowRange: "ignore"`
+   *  policy (the line says so). */
+  curveRows?: CurveRowsInput;
   /** False = the lean path: skip the excluded / filtered-out recount (an
    *  O(rows) pass plus two Sets) for a caller that never prints it, such as a
    *  per-render memo. The rows, columns and refusals are identical; the result
@@ -148,6 +155,10 @@ export interface AnalysisInputsResolved extends Common {
   /** A row range set on this worksheet that the tool's policy does not apply
    *  (`rowRange: "ignore"`), so the line can say it is not applied. */
   rowRangeIgnored: RowRange | null;
+  /** The rows the plot gives the response curve(s), when it limits them and the policy applies a range; else null. */
+  curveRows: CurveSpan | null;
+  /** The same, for a policy that reads every row (the line says the curve's rows are not applied). */
+  curveRowsIgnored: CurveSpan | null;
   /** Rows inside the range window (all of them, dropped or not); 0 when no range. */
   rangeRows: number;
   /** Of those, manually excluded / dropped only by the Data Filter. Both 0 on
@@ -224,13 +235,18 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   const rowRange = policy.rowRange === "narrow" ? setRange : null;
   const rangeWhy = rowRange ? rowRangeRefusal(rowRange, n) : null;
   if (rowRange && rangeWhy) return refuse("no-rows", rangeWhy, dataset);
+  const curve = analysisCurveRowsGate(request.curveRows, dataset.id, yKeys, n);
+  if (curve.refusal && policy.rowRange === "narrow") return refuse("no-rows", curve.refusal, dataset);
   const view = policy.exclusions === "drop" ? analysisView(dataset) : { data: dataset.data, rowIds: null };
   const viewData = view.data ?? dataset.data;
   const viewRows = view.rowIds ?? allRows(n);
   // The range narrows first, to the view's rows inside the window (section 2
   // of ROW_RANGE_CONTRACT); `viewRowIds` stays the whole view, whose positions
   // are what fits record as `analysisRows`.
-  const windowAt = rowRange ? viewRows.flatMap((row, index) => row >= rowRange.from && row <= rowRange.to ? [index] : []) : null;
+  const curveSpan = policy.rowRange === "narrow" ? curve.span : null;
+  const windowAt = rowRange || curveSpan
+    ? viewRows.flatMap((row, index) => (!rowRange || (row >= rowRange.from && row <= rowRange.to)) && (!curveSpan || curveSpan.has(row)) ? [index] : [])
+    : null;
   const baseData = windowAt ? sliceDataStruct(viewData, windowAt) : viewData;
   const baseRows = windowAt ? windowAt.map((index) => viewRows[index]) : viewRows;
   const pickedRows = policy.selectedRows === "narrow" ? selection?.rowIds ?? request.rowIds ?? null : null;
@@ -260,6 +276,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
     ok: true, policy, datasetSource, dataset, data, xKey, hasX: !request.noX, yKeys, columnSource, rowIds, range,
     rowCount: rowIds.length, totalRows: n, viewRowIds: viewRows, countsKnown, excludedCount, filteredCount, rowsNarrowed: pickedRows !== null,
     rowRange, rowRangeIgnored: policy.rowRange === "ignore" && setRange && setRange.was === undefined ? setRange : null,
+    curveRows: curveSpan, curveRowsIgnored: policy.rowRange === "ignore" ? curve.span : null,
     rangeRows: rowRange ? rowRange.to - rowRange.from + 1 : 0,
     excludedInRange: inRange.excludedCount, filteredInRange: inRange.filteredCount,
   };
@@ -304,6 +321,7 @@ export function analysisInputSummary(inputs: AnalysisInputs, heading = "Input"):
   const parts = [`${heading}: ${dataset.name}`];
   if (inputs.hasX) parts.push(`X: ${analysisColumnName(dataset, inputs.xKey)}`);
   parts.push(`Y: ${inputs.yKeys.map((key) => analysisColumnName(dataset, key)).join(", ")}`);
+  if (inputs.curveRows) parts.push(`curve ${inputs.curveRows.label}`); // the rows the plot draws for the response curve (lib/curveRows.ts)
   if (inputs.rowRange) {
     // "rows 21-44 · 21 of 24 rows (3 excluded)": the window is the denominator.
     const dropped = [inputs.excludedInRange && `${inputs.excludedInRange} excluded`, inputs.filteredInRange && `${inputs.filteredInRange} filtered out`].filter(Boolean);
@@ -330,7 +348,7 @@ export interface InputRule {
  *  place. `counts` null = not known (omitted, never "none"). */
 export function inputRuleSentence(
   rule: InputRule,
-  facts: { counts: { excludedCount: number; filteredCount: number } | null; rowsNarrowed?: boolean; rangeSet?: boolean; rowRange?: RowRange | null; rowRangeIgnored?: RowRange | null },
+  facts: { counts: { excludedCount: number; filteredCount: number } | null; rowsNarrowed?: boolean; rangeSet?: boolean; rowRange?: RowRange | null; rowRangeIgnored?: RowRange | null; curveRows?: CurveSpan | null; curveRowsIgnored?: CurveSpan | null },
 ): string {
   const { counts } = facts;
   const rowsOf = (count: number, what: string) => `${count.toLocaleString()} ${what} row${count === 1 ? "" : "s"}`;
@@ -347,7 +365,8 @@ export function inputRuleSentence(
   // (A tool that does not apply a range set on the worksheet says so, never silently.)
   const limit = facts.rowRange ? ` Limited to ${rowRangeLabel(facts.rowRange)}.`
     : facts.rowRangeIgnored ? ` The row range (${rowRangeLabel(facts.rowRangeIgnored)}) is not applied.` : "";
-  return `${rows} ${selection} ${range}${limit}`;
+  const curve = facts.curveRows ? ` Limited to the curve's own rows (${facts.curveRows.label}).` : facts.curveRowsIgnored ? ` The curve's own rows (${facts.curveRowsIgnored.label}) are not applied.` : "";
+  return `${rows} ${selection} ${range}${limit}${curve}`;
 }
 
 /** The exclusion / filter / selection policy of resolved inputs, stated in full. */
@@ -361,5 +380,7 @@ export function analysisRowPolicyNote(inputs: AnalysisInputs): string {
     rangeSet: inputs.ok && inputs.range != null,
     rowRange: inputs.ok ? inputs.rowRange : null,
     rowRangeIgnored: inputs.ok ? inputs.rowRangeIgnored : null,
+    curveRows: inputs.ok ? inputs.curveRows : null,
+    curveRowsIgnored: inputs.ok ? inputs.curveRowsIgnored : null,
   });
 }

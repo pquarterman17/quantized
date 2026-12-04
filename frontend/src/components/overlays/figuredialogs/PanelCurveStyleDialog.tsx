@@ -17,7 +17,7 @@ import SymbolTab from "./curve/SymbolTab";
 import type { CurveContext } from "./curve/useCurveContext";
 import { usePanelScope } from "./usePanelScope";
 
-const OFF = ["Error bars", "Fill and bars", "Marks", "Labels"] as const;
+const OFF = ["Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 const WHY = "Belongs to the imported layer: not editable on a panel of an imported page.";
 
 export default function PanelCurveStyleDialog({ channel, panel, onClose }: { channel: number; panel: string; onClose: () => void }) {
@@ -29,7 +29,7 @@ export default function PanelCurveStyleDialog({ channel, panel, onClose }: { cha
   const inSession = useApplySession("edit panel curve");
   const [issue, setIssue] = useState("");
   const setSeriesStyle: DraftSetStyle = (_ch, patch) => setStyle((s) => ({ ...s, ...patch }));
-  const curve: CurveContext = useMemo(() => ({ datasetId: sheet?.id ?? null, labels: sheet?.data.labels ?? [], cycle: { on: false, channels: [] } }), [sheet]);
+  const curve: CurveContext = useMemo(() => ({ datasetId: sheet?.id ?? null, labels: sheet?.data.labels ?? [], rowCount: sheet?.data.time.length ?? 0, cycle: { on: false, channels: [] } }), [sheet]);
   if (!ctx) return <p className="qzk-analysis-input-issue warning" role="status">This panel is no longer on the page.</p>;
   const own = Object.keys(ctx.own?.seriesStyles?.[channel] ?? {}).concat(ctx.own?.seriesLabels?.[channel] !== undefined ? ["name"] : []);
   const label = sheet?.data.labels[channel] ?? `Series ${channel + 1}`;

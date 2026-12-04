@@ -29,7 +29,7 @@ export type PlotTypeId =
   | "line" | "scatter" | "lineSymbol" | "area"
   | "column" | "stackedColumn" | "columnX" | "barH" | "stackedColumnX" | "stackedBarH" | "stackedArea" | "floatColumn" | "box" | "histogram" | "cdf" | "marginal" | "ridgeline" | "sideViolin" | "paired" | "lollipop"
   | "contour"
-  | "violin" | "doubleY" | "polar" | "polarMap" | "radar" | "waterfall" | "stacked" | "ternary" | "ternaryMap" | "pie"
+  | "violin" | "doubleY" | "polar" | "polarMap" | "radar" | "smith" | "waterfall" | "stacked" | "ternary" | "ternaryMap" | "pie"
   | "parallel" | "hexbin" | "kde2d" | "pareto" | "blandAltman";
 
 export interface PlotTypeDef {
@@ -67,6 +67,7 @@ export const PLOT_TYPES: readonly PlotTypeDef[] = [
   { id: "polar", label: "Polar", glyph: GLYPHS.plotPolar, description: "Angle (X, degrees) against radius (Y)." },
   { id: "polarMap", label: "Polar map / pole figure", glyph: GLYPHS.plotPolarMap, description: "Heatmap or contour of intensity over tilt (radius) and azimuth (angle); equal-area or stereographic." },
   { id: "radar", label: "Radar chart", glyph: GLYPHS.plotRadar, description: "A spoke per row, a polygon per column." },
+  { id: "smith", label: "Smith chart", glyph: GLYPHS.plotSmith, description: "Reflection coefficient of R and X, or of S11." },
   { id: "waterfall", label: "Waterfall", glyph: GLYPHS.plotWaterfall, description: "Curves offset vertically so overlapping traces separate." },
   { id: "stacked", label: "Stacked panels", glyph: GLYPHS.stackedPanels, description: "Each curve in its own panel, sharing one X axis." },
   { id: "ternary", label: "Ternary", glyph: GLYPHS.plotTernary, description: "Three composition columns on a triangle." },
@@ -87,7 +88,7 @@ const GALLERY_GROUPS: readonly { label: string; ids: readonly PlotTypeId[] }[] =
   { label: "Column and bar", ids: ["column", "stackedColumn", "columnX", "barH", "stackedColumnX", "stackedBarH", "floatColumn", "pie"] },
   { label: "Statistical", ids: ["box", "histogram", "cdf", "marginal", "ridgeline", "violin", "sideViolin", "paired", "lollipop", "pareto", "blandAltman", "parallel"] },
   { label: "Density and contour", ids: ["contour", "hexbin", "kde2d"] },
-  { label: "Polar and ternary", ids: ["polar", "polarMap", "radar", "ternary", "ternaryMap"] },
+  { label: "Polar and ternary", ids: ["polar", "polarMap", "radar", "smith", "ternary", "ternaryMap"] },
 ];
 
 export function plotTypeGroups(): { label: string; types: PlotTypeDef[] }[] {
@@ -113,6 +114,7 @@ export function plotTypeUnavailable(id: PlotTypeId, dataset: Dataset | null): st
   if ((id === "parallel" || id === "hexbin" || id === "kde2d" || id === "pareto" || id === "blandAltman") && columns + 1 < 2) return "Needs at least two columns.";
   if (id === "parallel" && columns + 1 < 3) return "Needs at least three columns.";
   if (id === "radar" && dataset.data.time.length < 3) return "Needs at least three rows (one spoke each).";
+  if (id === "smith" && columns < 2) return "Needs two columns (R and X, or real and imaginary part).";
   if (id === "ternary" && columns + 1 < 3) return "Needs three composition columns.";
   if (id === "ternaryMap" && columns + 1 < 4) return "Needs three composition columns and a value column.";
   return null;
@@ -159,6 +161,7 @@ export function plotTypePatch(
   plotted: readonly number[],
 ): Partial<PlotView> {
   if (id === "polar" || id === "polarMap") return { statMode: false, polarMode: true };
+  if (id === "smith") return { statMode: false, polarMode: true, chart: { kind: "smith" } };
   if (id === "radar") return { statMode: false, polarMode: true, chart: { kind: "radar" } };
   // The SECOND plotted column moves to the right axis, the rest stay left
   // (Origin's DOUBLEY template; the same as "the last" only with two columns).

@@ -1,0 +1,19 @@
+{
+  "*": [
+    {
+      "kind": "axis_changed",
+      "contains": "x_from",
+      "reason": "A page whose X column the file formats as a Date (the .opju record byte 0x03 on every record of the column, F-781) now has its limit in epoch seconds: (day number - 2440587) * 86400, because the column itself opens as dates (io/origin_dates.py). The three projects are the whole corpus of date-plotting pages: heatbudget (1 layer), Bitcoin and Gold Forecast (4 layers each). Each moves with the same affine map as its data, and the step is multiplied by 86400 with no epoch; tests/test_origin_dates.py pins that every datum keeps its fraction of the axis."
+    },
+    {
+      "kind": "axis_changed",
+      "contains": "x_to",
+      "reason": "Same as x_from: the upper limit of a date X axis in epoch seconds, the same map as the column (F-781). 2457642 days is 2016-09-11 and 1473552000 s is the same instant (checked against datetime in tests/test_origin_dates.py::test_no_converted_cell_of_the_corpus_is_wrong)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "stays Origin day numbers",
+      "reason": "The import report now names a column that the file formats as Date or Time but whose numbers are not of that epoch (the writer probe books PH, PJ, PK, PR3 and PU5 hold a 'Date' column of +-0.001 and a 'Time' column of +-0.001 to 40): it stays raw, with the grid's day-number mark, and says why. Nothing about its numbers or any curve changed (curves 10,218 before and after)."
+    }
+  ]
+}

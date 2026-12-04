@@ -24,7 +24,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
-import { windowFigureInputs } from "./figureRowRange";
+import { figureRows, withSkipRows } from "./figureCurveRows";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
   exportErrorSpans,
@@ -204,7 +204,7 @@ function buildFigureSpecForView(
   } = {},
 ): FigureSpec {
   const textSrc = extras.liveDataset; // item 24: per-point texts number the SHEET's rows, before any window or per-series-X view
-  [data, extras] = windowFigureInputs(st, data, extras); // the plot's row window: the figure holds the rows the canvas draws, facet grid and axis break panels included (lib/figureRowRange.ts)
+  [data, extras] = figureRows(st, data, extras, channelRoles); // the rows the canvas draws: the plot's row window, or each curve's own rows (lib/figureCurveRows.ts)
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view
@@ -428,7 +428,8 @@ function buildFigureSpecForView(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
-  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : traced;
+  const joined = withSkipRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row": the line joins the kept points (lib/figureCurveRows.ts)
+  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(joined, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : joined;
 }
 
 /** Derive an export request directly from the canonical document. Frozen
