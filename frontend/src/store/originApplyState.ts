@@ -28,6 +28,7 @@ export const ORIGIN_FIGURE_MODE_RESET = {
   waterfall: 0,
   waterfallDx: 0,
   pie: undefined,
+  chart: undefined,
   polar: undefined, // nor the polar options of the page before it // a recovered page never inherits the options of a pie drawn before it
   rowRange: undefined, // a recovered graph is drawn in full
   seriesOrder: null,

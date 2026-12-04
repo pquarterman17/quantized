@@ -26,6 +26,8 @@ import RegionShadeDialog from "./RegionShadeDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
 import PieDialog from "./PieDialog";
 import PolarDialog from "./PolarDialog";
+import RadarCurveDialog from "./RadarCurveDialog";
+import RadarDialog from "./RadarDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
@@ -51,6 +53,8 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   colorMap: "Colour map",
   pie: "Pie chart",
   polar: "Polar plot",
+  radar: "Radar chart",
+  radarCurve: "Radar curve",
 };
 
 export default function FigureDialogs() {
@@ -96,6 +100,8 @@ export default function FigureDialogs() {
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
+          : open.kind === "radar" ? <RadarDialog onClose={close} />
+          : open.kind === "radarCurve" ? <RadarCurveDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
