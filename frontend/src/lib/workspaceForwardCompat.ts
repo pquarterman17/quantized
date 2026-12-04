@@ -199,6 +199,9 @@ export const POINT_LABELS: Classify<PointLabels> = { key: V, mode: V, topN: V, a
 export const AXIS_FORMAT: Classify<AxisFormat> = {
   mode: V, digits: V, divide: V, minor: V, ticks: V, size: V, base: V, breaks: V,
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
+  // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
+  // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
+  breakLook: S,
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
