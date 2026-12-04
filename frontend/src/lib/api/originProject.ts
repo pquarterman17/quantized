@@ -25,7 +25,7 @@ export interface OriginProjectResult {
    *  carry (empty when none). */
   droppedTextColumns: string;
   /** `X-Opj-Date-Columns`: "Book: col, col; …" written as Origin day numbers, without Origin's Date format. */
-  dateColumns: string;
+  dateColumns?: string;
 }
 
 /** Write the datasets into one .opj project and download it. */

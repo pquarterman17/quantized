@@ -110,3 +110,4 @@ Corpus deltas are "drawn curves" unless stated; "0/0" is lost/changed.
 | #643 | 2026-11-13 | Header-driven `.opj`/`.opju` decoding, independent graph windows (broke the harness, R-03) | n/a |
 | #641 | 2026-11-13 | Designations drive plots, Origin ASCII headers | n/a |
 | older | 2026-07 | #25 full-data apply, #26 fidelity manifest, #27 workbook fallback, #28 saved previews, #29 curve fidelity, #30-#32 byte-17 add and revert (R-01), #44-#61 geometry/export/legends/previews. History before #641 is squashed; see the plan's Completed log | n/a |
+| Lane origin-dates | 2026-12-04 | An Origin Date or Time column opens as dates where its record and its numbers prove the epoch, together with the pages that plot it; a saved workspace's previews keep day numbers (F-781 to F-783) | 0/0 curves; 18 axis limits move with their column (3 projects); 11 probe projects list a column left raw |
