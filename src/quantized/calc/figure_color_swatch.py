@@ -1,15 +1,16 @@
 """The legend swatch of a coloured curve (wave 53).
 
 One rule for the canvas (``components/Stage/LegendSample`` through ``lib/colorSwatch.ts``) and the
-export: no line, the curve's glyph (its shape and size, open when its inside is open) in the TOP
-colour of the curve's colour scale. Why: a coloured curve has no single colour; its row has to name
-the symbol, and the colour at the top of the key is the one end a reader can tie to the colour bar
-(Origin shows the symbol in the curve's colour-map look the same way). A curve with no size and no
-shape chosen gets a plain disc.
+export: no line, the curve's glyph (its shape and size, open when its inside is open) in the
+legend's own TEXT colour. Why: a coloured curve has no single colour, so its row names the glyph and
+the colour key or bar explains the colours; a colour taken from the scale (its top end is pale
+yellow for viridis) can vanish on the paper. The text colour follows a chosen legend text colour and
+a dark style on both sides. A curve with no size and no shape chosen gets a plain disc.
 
 ``own_swatch`` turns the scatter's collection into a ``ColourPoints``, whose legend handler draws
 the glyph; the class is registered once with matplotlib's default handler map, so every way the
-legend is built (one axes, a figure with twins, an explicit handle list) reaches it.
+legend is built (one axes, a figure with twins, an explicit handle list) reaches it. The glyph
+reads the text colour when it is drawn, after the legend look has coloured the texts.
 
 Pure layer: mutates the passed matplotlib artist.
 """
@@ -22,36 +23,23 @@ from typing import Any
 from quantized.calc.figure_colorscatter import MARKER_CODES
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["own_swatch", "top_colour"]
+__all__ = ["own_swatch"]
 
 _SWATCH_ATTR = "_qz_colour_swatch"
 _cls: type | None = None
-
-
-def top_colour(spec: Mapping[str, Any]) -> str:
-    """The colour at the top of the curve's scale (its last stop, or the named colormap's end)."""
-    stops = spec.get("color_stops")
-    if isinstance(stops, (list, tuple)) and stops:
-        return str(stops[-1])
-    with heavy_imports("matplotlib", "matplotlib.colors"):
-        import matplotlib
-        from matplotlib.colors import to_hex
-
-    try:
-        return str(to_hex(matplotlib.colormaps[str(spec.get("colormap") or "viridis")](1.0)))
-    except KeyError:
-        return str(to_hex(matplotlib.colormaps["viridis"](1.0)))
 
 
 def _class() -> type:
     global _cls
     if _cls is None:
         with heavy_imports(
+            "matplotlib",
             "matplotlib.collections",
             "matplotlib.legend",
             "matplotlib.legend_handler",
             "matplotlib.lines",
         ):
+            import matplotlib
             from matplotlib.collections import PathCollection
             from matplotlib.legend import Legend
             from matplotlib.legend_handler import HandlerBase
@@ -59,6 +47,22 @@ def _class() -> type:
 
         class ColourPoints(PathCollection):
             pass
+
+        class _Glyph(Line2D):
+            """A legend glyph that takes its row's text colour when it is drawn."""
+
+            qz_row: tuple[Any, str, bool]
+
+            def draw(self, renderer: Any) -> None:
+                legend, label, hollow = self.qz_row
+                colour = matplotlib.rcParams["text.color"]
+                for text in legend.get_texts():
+                    if text.get_text() == label:
+                        colour = text.get_color()
+                        break
+                self.set_markeredgecolor(colour)
+                self.set_markerfacecolor("none" if hollow else colour)
+                super().draw(renderer)
 
         class _Handler(HandlerBase):
             def create_artists(
@@ -72,17 +76,16 @@ def _class() -> type:
                 fontsize: float,
                 trans: Any,
             ) -> list[Any]:
-                code, colour, size, hollow = getattr(orig_handle, _SWATCH_ATTR)
-                glyph = Line2D(
+                code, size, hollow = getattr(orig_handle, _SWATCH_ATTR)
+                glyph = _Glyph(
                     [xdescent + width / 2],
                     [ydescent + height / 2],
                     linestyle="none",
                     marker=code,
                     markersize=size,
-                    markeredgecolor=colour,
                     markeredgewidth=1.5,
-                    markerfacecolor="none" if hollow else colour,
                 )
+                glyph.qz_row = (legend, orig_handle.get_label(), hollow)
                 glyph.set_transform(trans)
                 return [glyph]
 
@@ -92,7 +95,7 @@ def _class() -> type:
     return _cls
 
 
-def own_swatch(out: Any, spec: Mapping[str, Any], top: str | None = None) -> None:
+def own_swatch(out: Any, spec: Mapping[str, Any]) -> None:
     """Give the coloured curve's legend row the rule above."""
     if not hasattr(out, "get_offsets"):
         return
@@ -102,4 +105,4 @@ def own_swatch(out: Any, spec: Mapping[str, Any], top: str | None = None) -> Non
     size = min(9.0, max(4.0, float(spec.get("marker_size") or 5.0))) if on else 5.0
     out.__class__ = _class()
     hollow = spec.get("marker_fill") == "hollow"
-    setattr(out, _SWATCH_ATTR, (code, top or top_colour(spec), size, hollow))
+    setattr(out, _SWATCH_ATTR, (code, size, hollow))

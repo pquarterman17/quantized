@@ -72,7 +72,7 @@ def legend_proxy(
     spec: Mapping[str, Any] | None = None,
 ) -> None:
     """The legend entry of a colour-by series on the first panel: a scatter handle drawn as the
-    flat plot's own (the glyph in the top colour of the scale, ``figure_color_swatch``).
+    flat plot's own (the glyph in the legend's text colour, ``figure_color_swatch``).
     The series' (invisible) line is kept out of the legend. The proxy has six points coloured
     evenly over the scale's range; they are created on a real data point of the series (so the
     axes' limits do not move) and then blanked, since scatter drops NaN points together with
@@ -88,11 +88,9 @@ def legend_proxy(
         norm=marks.mappable.norm, label=label,
     )
     sc.set_offsets(np.full((6, 2), np.nan))
-    with heavy_imports("matplotlib.colors", "quantized.calc.figure_color_swatch"):
-        from matplotlib.colors import to_hex
-
+    with heavy_imports("quantized.calc.figure_color_swatch"):
         from quantized.calc.figure_color_swatch import own_swatch
-    own_swatch(sc, spec or {}, top=to_hex(marks.mappable.cmap(1.0)))
+    own_swatch(sc, spec or {})
 
 
 def draw_panel_marks(

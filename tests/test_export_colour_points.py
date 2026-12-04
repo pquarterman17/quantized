@@ -89,20 +89,43 @@ def test_export_draws_what_the_canvas_paints(
         assert max(b.get_position().x1 for b in bars) <= 1.0 + 1e-6
 
 
+def _glyph_colours(fig: Any) -> list[tuple[str, str]]:
+    """(glyph colour, its row's text colour) of every ColourPoints row of the figure's legend."""
+    axes, _ = _split(fig)
+    fig.canvas.draw()  # the glyph takes the text colour when it is drawn
+    out: list[tuple[str, str]] = []
+    for ax in axes:
+        legend = ax.get_legend()
+        if legend is None:
+            continue
+        texts = {t.get_text(): to_hex(t.get_color()) for t in legend.get_texts()}
+        for handle in legend.legend_handles:
+            row = getattr(handle, "qz_row", None)
+            if row is not None:
+                out.append((to_hex(handle.get_markeredgecolor()), texts[row[1]]))
+    return out
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_legend_swatch_is_the_glyph_in_the_top_colour(
+def test_legend_swatch_is_the_glyph_in_the_legend_text_colour(
     monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
 ) -> None:
     fig = _figure(monkeypatch, case["request"])
-    axes, _ = _split(fig)
     if any(w["rows"] for w in case["canvas"]["curves"]):
         return
-    colls = [c for ax in axes for c in ax.collections]
-    for coll, w in zip(colls, case["canvas"]["curves"], strict=True):
-        swatch = getattr(coll, "_qz_colour_swatch", None)
-        assert swatch is not None
-        r, g, b = (int(v) for v in w["swatch"][4:-1].split(","))
-        assert _hex_close(swatch[1], f"#{r:02x}{g:02x}{b:02x}")
+    pairs = _glyph_colours(fig)
+    assert len(pairs) == len(case["canvas"]["curves"])
+    assert all(
+        glyph == text for glyph, text in pairs
+    )  # the scale's own colours stay out of the row
+
+
+def test_a_chosen_legend_text_colour_reaches_the_glyph(monkeypatch: pytest.MonkeyPatch) -> None:
+    case = next(c for c in CASES if "square of size 9" in c["name"])
+    request = json.loads(json.dumps(case["request"]))
+    request["overrides"]["text_fonts"] = {"legend": {"color": "#cc2222"}}
+    pairs = _glyph_colours(_figure(monkeypatch, request))
+    assert pairs == [("#cc2222", "#cc2222")]
 
 
 def test_offset_moves_the_coloured_curve_on_the_second_axis(

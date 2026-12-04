@@ -179,7 +179,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(240, 249, 33)"
+            "swatch": "text"
           }
         ],
         "keys": 1
@@ -323,7 +323,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(253, 231, 37)"
+            "swatch": "text"
           }
         ],
         "keys": 1
@@ -548,7 +548,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(180, 4, 38)"
+            "swatch": "text"
           },
           {
             "channel": 1,
@@ -566,7 +566,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(240, 249, 33)"
+            "swatch": "text"
           }
         ],
         "keys": 2
@@ -703,7 +703,7 @@
             "shape": "square",
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(253, 231, 37)"
+            "swatch": "text"
           }
         ],
         "keys": 1
@@ -882,7 +882,7 @@
             "shape": "triangle",
             "rows": null,
             "hollow": true,
-            "swatch": "rgb(240, 249, 33)"
+            "swatch": "text"
           }
         ],
         "keys": 1
@@ -1074,7 +1074,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(240, 249, 33)"
+            "swatch": "text"
           }
         ],
         "keys": 1
@@ -1262,7 +1262,7 @@
               }
             ],
             "hollow": false,
-            "swatch": "rgb(253, 231, 37)"
+            "swatch": "text"
           }
         ],
         "keys": 0
@@ -1396,7 +1396,7 @@
             "shape": null,
             "rows": null,
             "hollow": false,
-            "swatch": "rgb(253, 231, 37)"
+            "swatch": "text"
           }
         ],
         "keys": 1

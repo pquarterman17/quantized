@@ -202,7 +202,7 @@ def test_a_colour_by_series_has_the_flat_plots_scatter_legend_handle(
     assert sorted(names) == sorted(t.get_text() for t in flat.get_texts())
     handle = brk.legend_handles[names.index(label)]
     flat_handle = flat.legend_handles[[t.get_text() for t in flat.get_texts()].index(label)]
-    top = to_hex(matplotlib.colormaps["viridis"](1.0))
-    for h in (handle, flat_handle):  # one rule (wave 53): the glyph in the top colour of the scale
+    for legend, h in ((brk, handle), (flat, flat_handle)):  # wave 53: the legend text colour
         assert h.get_marker() == "o" and h.get_linestyle() == "None"
-        assert to_hex(h.get_markerfacecolor()) == top
+        text = next(t for t in legend.get_texts() if t.get_text() == label)
+        assert to_hex(h.get_markerfacecolor()) == to_hex(text.get_color())
