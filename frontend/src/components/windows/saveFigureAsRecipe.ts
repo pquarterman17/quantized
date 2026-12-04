@@ -11,6 +11,7 @@
 // `store/plotRecipes.ts`'s own `recipeLibs()` follows for
 // `lib/plotRecipeMatch.ts`.
 
+import "../../store/moreActionsWarm";
 import type { PlotWindow } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
 import { plotWindowDatasetId } from "../../store/windowDocuments";
