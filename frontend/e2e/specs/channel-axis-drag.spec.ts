@@ -105,7 +105,7 @@ test.describe("Channel-chip drag onto an axis band @core", () => {
       .locator(".qz-card")
       .filter({ has: page.locator("summary", { hasText: "Channels" }) });
     await channelsBody.locator("summary").click();
-    await expect(channelsBody.locator("label.qz-check")).toHaveCount(3);
+    await expect(channelsBody.locator("label.qz-check", { hasNotText: "Fill under the curves" })).toHaveCount(3);
 
     // ── Setup: uncheck "Gamma" so it's a genuinely unplotted channel ──────
     // The data contract splits the x-source (ds.time, from the CSV's first
