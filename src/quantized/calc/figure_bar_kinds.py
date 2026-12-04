@@ -37,7 +37,6 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc.figure_autoscale import _real
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = [
@@ -204,9 +203,15 @@ def bar_slot(xv: NDArray[np.float64]) -> float | None:
     return float(gaps.min()) if gaps.size else None
 
 
+    """``(real axes, physical axis of the logical X, turned)``, as ``figure_autoscale._real``."""
+    """``(real axes, the physical axis of the logical X, turned)`` (as ``figure_autoscale._real``)."""
+    real = getattr(ax, "real", None)  # only a turned wrapper has one
+    return (real, "y", True) if real is not None else (ax, "x", False)
+
+
 def x_autoscaled(ax: Any) -> bool:
     """Is the (logical) X axis of ``ax`` still automatic?"""
-    real, axis, _ = _real(ax, "x")
+    real, axis, _ = _real(ax)
     return bool(real.get_autoscalex_on() if axis == "x" else real.get_autoscaley_on())
 
 
@@ -215,7 +220,7 @@ def bar_room(ax: Any) -> None:
     limit is set
     later and wins): without it the first and last bar are cut in half. A plot without bars is
     untouched."""
-    real, axis, turned = _real(ax, "x")
+    real, axis, turned = _real(ax)
     lo = hi = None
     for c in real.containers:
         slot = getattr(c, SLOT_ATTR, None)
@@ -236,7 +241,7 @@ def bar_room(ax: Any) -> None:
     a, b = get_lim()
     flip = a > b
     a, b = min(a, b), max(a, b)
-    # Bars alone: matplotlib's own 5 % margin would be more room than the canvas has (half a slot).
+    # Bars alone: matplotlib's own 5 % margin is more room than the canvas has (half a slot).
     alone = not (real.lines or real.collections)
     new = (lo, hi) if alone else (min(a, lo), max(b, hi))
     if new != (a, b):
