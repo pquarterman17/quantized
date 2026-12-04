@@ -128,7 +128,7 @@ export default function HeaderEditor({
         aria-label={`Comments, ${name}`}
         rows={2}
         value={note}
-        title="Enter applies. Shift+Enter, Ctrl+Enter or Alt+Enter adds a line."
+        title="Enter applies; Shift+Enter, Ctrl+Enter or Alt+Enter adds a line"
         placeholder="Enter applies; Shift+Enter adds a line"
         onChange={(e) => setNote(e.target.value)}
         onKeyDown={(e) => {

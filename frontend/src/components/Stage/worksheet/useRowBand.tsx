@@ -33,9 +33,14 @@ export function useRowBand(
   const k = Math.min(Math.max(0, frozenRows), order.length);
   const [headerH, setHeaderH] = useState(0);
   useLayoutEffect(() => {
-    const h = k > 0 ? ((scrollRef.current?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) : 0;
-    if (h !== headerH) setHeaderH(h);
-  });
+    const head = k > 0 ? (scrollRef.current?.firstElementChild as HTMLElement | null) : null;
+    if (!head) return setHeaderH(0);
+    setHeaderH(head.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => setHeaderH(head.offsetHeight)); // a longer comment makes the header taller
+    watch.observe(head);
+    return () => watch.disconnect();
+  }, [k, scrollRef]);
   // before[i] = how many hidden rows have a source index below i.
   const before = useMemo(() => {
     if (hiddenRows.size === 0) return null;
