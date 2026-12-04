@@ -92,8 +92,9 @@ def test_a_figure_with_an_offset_curve_says_origin_shifts_it() -> None:
 
     shifted = [{"y": "B", "style": "line", "yOffset": 5.0}]
     plain = [{"y": "B", "style": "line"}, {"y": "D", "style": "line"}]
-    # Drawn on a linear Y axis (F-450: no note); the note stays where the app cannot draw it (a log axis).
-    for curves, y_log, expect in ((shifted, True, True), (shifted, False, False), (plain, True, False)):
+    # A linear Y axis draws the offset (F-450: no note); a log axis keeps the note.
+    cases = ((shifted, True, True), (shifted, False, False), (plain, True, False))
+    for curves, y_log, expect in cases:
         figures, manifest = assess_origin_figures([fig(curves, y_log)], container="opju")
         codes = [o for f in figures for o in f["fidelity"]["omissions"]]
         assert ("curve_offset_not_drawn" in codes) is expect

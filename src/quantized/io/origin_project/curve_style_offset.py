@@ -21,8 +21,8 @@ Census (``curve_style_oracle.py`` read-back of every plot of every ``.opju``, th
 a non-zero X offset and none with a scaler other than 1.
 
 The offset changes where the curve is drawn and never its data: the app draws it as the curve's own
-Y offset (``SeriesStyle.yOffset``) on a linear Y axis. Where the figure's Y axis is logarithmic Origin's
-unit is not proven, so the figure carries ``yOffset`` and says so (``fidelity``,
+Y offset (``SeriesStyle.yOffset``) on a linear Y axis. Where the figure's Y axis is logarithmic
+Origin's unit is not proven, so the figure carries ``yOffset`` and says so (``fidelity``,
 ``curve_offset_not_drawn``). Pure library: bytes in, a dict out.
 """
 

@@ -241,7 +241,7 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
     if fig.get("y_log") and isinstance(curves, list) and any(
         isinstance(c, dict) and c.get("yOffset") for c in curves
     ):
-        # F-450: the app draws the offset on a linear Y axis; on a log axis Origin's unit is not proven
+        # F-450: drawn on a linear Y axis; on a log axis Origin's unit is not proven
         omissions.append("curve_offset_not_drawn")
     if isinstance(curves, list) and any(
         isinstance(c, dict) and (c.get("barFill") == "gradient" or c.get("barByPoint"))
