@@ -2,9 +2,9 @@
 // tick label, an axis title and the colour bar's numbers (which sit beside its rotated title) never overlap or leave
 // the canvas. One place: `plotRect`, every overlay that calls it, the axes and the colour bar agree.
 //
-// A narrow window must not lose its map to the text: the bands may take at most `MAX_BAND_SHARE` of the canvas width.
-// Over that, the colour bar's title goes first (the bar keeps its numbers); over it still, the old 10 px text and the
-// old margins come back, which is exactly the room the map had before item 52 (`LEGACY_MARGINS`).
+// A narrow window must not lose its map to the text: the map keeps at least half of the stage's width (the bands take
+// at most `MAX_BAND_SHARE`). Over that, the colour bar's title goes first (the bar keeps its numbers); over it still, the
+// old 10 px text and the old margins come back, which is the room the map had before item 52 (`LEGACY_MARGINS`).
 
 import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
 
@@ -26,7 +26,7 @@ export interface MapMargins {
 export const BAR_W = 14;
 const BAR_GAP = 16;
 /** The bands (left + right) may take at most this share of the canvas width before the text steps down. */
-export const MAX_BAND_SHARE = 0.3;
+export const MAX_BAND_SHARE = 0.5;
 /** What the map's margins were before item 52 (10 px ticks, 11 px titles). */
 const LEGACY_MARGINS: MapMargins = {
   left: 58, right: 78, top: 14, bottom: 42, t: { ...LEGACY_TEXT, legend: 10 }, barTitle: true, yTitleX: 12, xTitleY: 38, barTitleX: BAR_W + 30,

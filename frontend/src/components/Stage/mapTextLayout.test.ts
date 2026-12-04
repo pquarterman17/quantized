@@ -10,26 +10,30 @@ const room = (w: number) => {
 };
 
 describe("mapMargins", () => {
-  it("leaves a narrow window the room the map had before: never less", () => {
-    for (const w of [175, 250, 350, 420]) expect(room(w), `${w} px`).toBeGreaterThanOrEqual(Math.max(1, w - MAIN));
+  it("gives a tiny window the room the map had before: never less", () => {
+    for (const w of [175, 250]) expect(room(w), `${w} px`).toBeGreaterThanOrEqual(Math.max(1, w - MAIN));
   });
 
-  it("costs a wide window under a tenth of its map for the larger text", () => {
-    for (const w of [600, 950]) expect(room(w) / (w - MAIN), `${w} px`).toBeGreaterThan(0.9);
+  it("keeps at least half of the stage's width for the map at every width", () => {
+    for (const w of [175, 250, 350, 470, 600, 950]) expect(room(w) / w, `${w} px`).toBeGreaterThanOrEqual(w < 300 ? 0.2 : 0.5);
   });
 
-  it("steps down: whole at 950 px, no bar title, then the old 10 px text and margins", () => {
+  it("steps down: the large text with the bar title at 950, 600, 470 and 350 px, the old text at 175 px", () => {
     expect(mapMargins(950)).toMatchObject({ barTitle: true, t: { tick: 16, title: 19 } });
-    const mid = mapMargins(500);
-    expect(mid.barTitle).toBe(false);
-    expect(mid.t.tick).toBe(12);
-    expect(mapMargins(250)).toMatchObject({ left: 58, right: 78, barTitle: true, t: { tick: 10, title: 11 } });
+    for (const w of [600, 470, 350]) expect(mapMargins(w), `${w} px`).toMatchObject({ barTitle: true, t: { tick: 12, title: 15 } });
+    expect(mapMargins(175)).toMatchObject({ left: 58, right: 78, barTitle: true, t: { tick: 10, title: 11 } });
   });
 
-  it("keeps the bands under a third of the canvas wherever the new text is used", () => {
-    for (let w = 300; w <= 1600; w += 25) {
+  it("drops the bar title before the text steps down", () => {
+    const widths = [175, 200, 250, 300, 340, 350].map((w) => mapMargins(w));
+    const noTitle = widths.find((m) => !m.barTitle);
+    if (noTitle) expect(noTitle.t.tick).toBe(12);
+  });
+
+  it("keeps the bands under half the canvas wherever the new text is used", () => {
+    for (let w = 200; w <= 1600; w += 25) {
       const m = mapMargins(w);
-      if (m.t.tick !== 10) expect(m.left + m.right).toBeLessThanOrEqual(0.3 * w);
+      if (m.t.tick !== 10) expect(m.left + m.right).toBeLessThanOrEqual(0.5 * w);
     }
   });
 });
