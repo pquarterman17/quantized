@@ -262,7 +262,8 @@ def _turned(curves: list[dict[str, Any]], by_kind: dict[str, list[int]], layers:
 
 def _draw_marks(fig: dict[str, Any], plotted: int, books: Sequence[Any]) -> dict[str, Any]:
     """Floating-column plots that prove (``opju_float_vector``) become ``data_marks`` and leave
-    ``curves``; a vector plot that proves stays a curve with its end columns; the others are re-typed
+    ``curves``; a vector plot that proves stays a curve with its end columns; the others are
+    re-typed
     ``"not_drawn"`` so the pass below leaves them out. ``plotted`` = layers
     of the page that hold curves (an empty colour-field layer is not drawn)."""
     curves = [dict(c) for c in fig.get("curves") or []]
@@ -277,7 +278,7 @@ def _draw_marks(fig: dict[str, Any], plotted: int, books: Sequence[Any]) -> dict
         left = [i for i, c in enumerate(curves) if c.get("plotType") in ("floating", "vector")]
     for i in left:
         curves[i]["plotType"] = "not_drawn"
-    if not marks:  # (a vector plot that proved is a curve now: resolve_marks re-typed it in `curves`)
+    if not marks:  # (a proved vector plot is a curve now: re-typed in `curves`)
         return {**fig, "curves": curves}
     keep = [i for i in range(len(curves)) if i not in set(drawn)]
     return {

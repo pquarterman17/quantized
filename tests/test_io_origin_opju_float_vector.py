@@ -127,7 +127,8 @@ def test_a_vector_with_known_columns_is_a_curve_of_arrows_not_marks() -> None:
     marks, drawn, gone = resolve_marks([curve], 1, [_BOOK])
     assert (marks, drawn, gone) == ([], [], [])  # it stays in `curves`, re-typed (item 55)
     assert curve["vector"] == {"x2": "D", "y2": "E"} and "plotType" not in curve
-    bare = {k: v for k, v in curve.items() if k not in ("vectorY2", "vector")} | {"plotType": "vector"}
+    skip = ("vectorY2", "vector")
+    bare = {k: v for k, v in curve.items() if k not in skip} | {"plotType": "vector"}
     assert resolve_marks([bare], 1, [_BOOK]) == ([], [], [0])  # an end column is missing: left out
     again = {k: v for k, v in curve.items() if k not in ("vector",)} | {"plotType": "vector"}
     two = resolve_marks([again, dict(again)], 1, [_BOOK])
@@ -308,7 +309,8 @@ def test_an_open_head_rides_on_the_vector_curve() -> None:
     apply_mark_modifiers(c, [(13, "Bk_D"), (14, "Bk_E")], bytes(rec))
     c["plotType"] = "vector"
     resolve_marks([c], 1, [_BOOK])
-    assert c["vector"] == {"x2": "D", "y2": "E", "open": True}  # the length and angle units are not proven
+    # the length and angle units of the head are not proven: only "open" rides along
+    assert c["vector"] == {"x2": "D", "y2": "E", "open": True}
 
 
 def _specimen(family: str, variant: str) -> Path:
@@ -367,7 +369,8 @@ def test_realdata_vector_specimens_arrows_and_head() -> None:
     c, d = vals[:, names.index("C")], vals[:, names.index("D")]
     assert DATA_MARKS not in fig
     (curve,) = fig["curves"]
-    assert curve["vector"] == {"x2": "C", "y2": "D"} and "plotType" not in curve  # a closed head: no flag
+    # a closed head: no flag
+    assert curve["vector"] == {"x2": "C", "y2": "D"} and "plotType" not in curve
     assert len(c) == len(d) == vals.shape[0]
     # XYAM (plot 208) is a length in points at an auto scale: left out
     books2, figs2, _ = import_specimen(_specimen("vector", "xyam"))

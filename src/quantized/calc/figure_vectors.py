@@ -27,8 +27,15 @@ from quantized.calc.figure_shape_heads import head_outline, outline_path
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "AUTO_LONGEST_PT", "ANCHOR_SHIFT", "VectorArrows", "data_arrow", "draw_vectors",
-    "read_vectors", "resolve_vectors", "screen_arrow", "vector_factor",
+    "AUTO_LONGEST_PT",
+    "ANCHOR_SHIFT",
+    "VectorArrows",
+    "data_arrow",
+    "draw_vectors",
+    "read_vectors",
+    "resolve_vectors",
+    "screen_arrow",
+    "vector_factor",
 ]
 
 #: The longest arrow of an automatic factor, in points (``lib/vectorGeometry.AUTO_LONGEST_PT``).
@@ -93,7 +100,12 @@ def vector_factor(look: Mapping[str, Any], longest: float) -> float:
 
 
 def screen_arrow(
-    p: Pt, angle: float, length: float, unit: str, anchor: str, k: float,
+    p: Pt,
+    angle: float,
+    length: float,
+    unit: str,
+    anchor: str,
+    k: float,
     y_up: bool = False,
 ) -> tuple[Pt, Pt] | None:
     """One XYAM arrow in display space (``screenArrow``): from ``p`` at ``angle``, counter-clockwise
@@ -163,7 +175,10 @@ class VectorArrows(Collection):
     points at any dpi and on any axis scale."""
 
     def __init__(
-        self, rows: Sequence[tuple[Pt, Pt, Pt, Pt, Any]], transform: Any, look: Mapping[str, Any],
+        self,
+        rows: Sequence[tuple[Pt, Pt, Pt, Pt, Any]],
+        transform: Any,
+        look: Mapping[str, Any],
         part: str,
     ) -> None:
         super().__init__(transform=IdentityTransform(), zorder=3)
@@ -186,14 +201,18 @@ class VectorArrows(Collection):
             if look["form"] == "xyxy":
                 seg = (p0, _pt(self._tf.transform(a)))
             elif look["space"] == "screen":
-                seg = screen_arrow(p0, a[0], b[0], look["unit"], look["anchor"], k, True)
+                seg = screen_arrow(p0, a[0], b[1], look["unit"], look["anchor"], k, True)
             else:
                 seg = (p0, _pt(self._tf.transform(q)))
             if seg is None or not np.isfinite(np.asarray(seg)).all():
                 continue
             o = head_outline(
-                look["head"], seg[1], seg[0],
-                look["head_len"] * k, look["head_wid"] * k, look["open"],
+                look["head"],
+                seg[1],
+                seg[0],
+                look["head_len"] * k,
+                look["head_wid"] * k,
+                look["open"],
             )
             filled = o is not None and not look["open"] and o["type"] in ("polygon", "ellipse")
             if self._part == "fill":
@@ -228,8 +247,12 @@ class VectorArrows(Collection):
 
 
 def draw_vectors(
-    ax: Any, xv: NDArray[np.float64], yv: NDArray[np.float64], label: str,
-    spec: Mapping[str, Any], color: Any,
+    ax: Any,
+    xv: NDArray[np.float64],
+    yv: NDArray[np.float64],
+    label: str,
+    spec: Mapping[str, Any],
+    color: Any,
 ) -> Any:
     """Draw the series as arrows (``spec["vectors"]``, see :func:`resolve_vectors`); returns an
     empty line that stands for the curve in the legend. The ends in data units widen the automatic
@@ -263,6 +286,7 @@ def draw_vectors(
     for part in ("stroke", "fill"):
         ax.add_collection(VectorArrows(rows, ax.transData, look, part), autolim=False)
     if reach:
+        ax.update_datalim([pt for seg in reach for pt in seg])  # a log axis needs data to range
         lc = LineCollection(reach, transform=ax.transData)
         lc.set_visible(False)  # only for the automatic range (figure_autoscale counts these)
         ax.add_collection(lc, autolim=False)

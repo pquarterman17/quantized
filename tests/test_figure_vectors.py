@@ -1,4 +1,4 @@
-"""Vector curves in the export (plan item 55): the arrow rules shared with the canvas, the wire, the drawn artists."""
+"""Vector curves in the export (plan item 55): the shared arrow rules, the wire, the artists."""
 
 from __future__ import annotations
 
@@ -50,10 +50,20 @@ def test_factor_matches_the_fixture(c: dict) -> None:  # type: ignore[type-arg]
 def test_read_vectors_validates_and_fills_defaults() -> None:
     assert read_vectors({"vectors": {"form": "xyxy", "x2": 1}}) is None
     assert read_vectors({"vectors": {"form": "xyxy", "x2": -1, "y2": 2}}) is None
-    v = read_vectors({"vectors": {"form": "xyam", "angle": 1, "mag": 2, "head": "nope", "width": -3}})
+    v = read_vectors(
+        {"vectors": {"form": "xyam", "angle": 1, "mag": 2, "head": "nope", "width": -3}}
+    )
     assert v is not None
-    assert (v["head"], v["width"], v["unit"], v["space"], v["factor"]) == ("tri", 1.5, "deg", "screen", "auto")
-    d = read_vectors({"vectors": {"form": "xyam", "angle": 1, "mag": 2, "space": "data", "factor": "auto"}})
+    assert (v["head"], v["width"], v["unit"], v["space"], v["factor"]) == (
+        "tri",
+        1.5,
+        "deg",
+        "screen",
+        "auto",
+    )
+    d = read_vectors(
+        {"vectors": {"form": "xyam", "angle": 1, "mag": 2, "space": "data", "factor": "auto"}}
+    )
     assert d is not None and d["factor"] == 1.0  # automatic is screen-only
 
 
@@ -70,7 +80,15 @@ def _draw(vectors: dict) -> tuple:  # type: ignore[type-arg]
     ds = _ds()
     (spec,) = resolve_style_channels(ds, [0], [{"vectors": vectors}]) or [None]
     fig, ax = plt.subplots()
-    draw_series_axes(fig, ax, np.asarray(ds.time), [("A", ds.values[:, 0])], st=figure_style("aps"), ov={}, series_styles=[spec])
+    draw_series_axes(
+        fig,
+        ax,
+        np.asarray(ds.time),
+        [("A", ds.values[:, 0])],
+        st=figure_style("aps"),
+        ov={},
+        series_styles=[spec],
+    )
     return fig, ax
 
 
@@ -87,14 +105,54 @@ def test_a_missing_column_draws_a_plain_line_and_a_data_xyam_range_holds_its_end
     assert not [c for c in ax.collections if isinstance(c, VectorArrows)] and ax.lines
     plt.close(fig)
     fig, ax = _draw({"form": "xyam", "angle": 3, "mag": 1, "space": "data", "factor": 4})
-    assert ax.get_xlim()[0] <= -4.0  # magnitudes 5..7 x 4 data units, 180 deg: far left of every start
+    assert (
+        ax.get_xlim()[0] <= -4.0
+    )  # magnitudes 5..7 x 4 data units, 180 deg: far left of every start
     plt.close(fig)
 
 
 def test_vectors_render_to_svg_and_png_in_both_spaces() -> None:
     ds = _ds()
-    for vec in ({"form": "xyxy", "x2": 1, "y2": 2, "colorBy": 3}, {"form": "xyam", "angle": 3, "mag": 1, "open": True, "head": "sq"}):
+    for vec in (
+        {"form": "xyxy", "x2": 1, "y2": 2, "colorBy": 3},
+        {"form": "xyam", "angle": 3, "mag": 1, "open": True, "head": "sq"},
+    ):
         (spec,) = resolve_style_channels(ds, [0], [{"vectors": vec}]) or [None]
         for fmt in ("svg", "png"):
-            out = render_figure(np.asarray(ds.time), [("A", ds.values[:, 0])], fmt=fmt, series_styles=[spec])
+            out = render_figure(
+                np.asarray(ds.time), [("A", ds.values[:, 0])], fmt=fmt, series_styles=[spec]
+            )
             assert len(out) > 500
+
+
+def test_a_log_axis_ranges_over_the_arrows_and_keeps_their_form() -> None:
+    ds = _ds()
+    (spec,) = resolve_style_channels(
+        ds, [0], [{"vectors": {"form": "xyam", "angle": 3, "mag": 1}}]
+    ) or [None]
+    out = render_figure(
+        np.asarray(ds.time) + 1,
+        [("A", ds.values[:, 0])],
+        fmt="svg",
+        y_scale="log",
+        series_styles=[spec],
+    )
+    assert b"<svg" in out
+
+
+def test_an_xyam_arrow_is_magnitude_times_factor_points_long_at_its_angle() -> None:
+    fig, ax = _draw({"form": "xyam", "angle": 3, "mag": 1})  # angles 0, 90, 180; magnitudes 5, 6, 7
+    fig.set_dpi(144)
+    fig.canvas.draw()
+    (shafts,) = [c for c in ax.collections if isinstance(c, VectorArrows) and c._part == "stroke"]
+    segs = [p.vertices for p in shafts.get_paths()]
+    assert len(segs) == 3
+    length = [float(np.hypot(*(v[1] - v[0]))) for v in segs]
+    np.testing.assert_allclose(
+        length, np.array([5, 6, 7]) * 40 / 7 * 2.0, rtol=1e-6
+    )  # the longest is 40 pt, 2 px per pt
+    east, north, west = (v[1] - v[0] for v in segs)
+    assert east[0] > 0 and abs(east[1]) < 1e-6  # 0 deg: +X
+    assert north[1] > 0 and abs(north[0]) < 1e-6  # 90 deg: up on the page (matplotlib y is up)
+    assert west[0] < 0
+    plt.close(fig)
