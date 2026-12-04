@@ -9494,6 +9494,8 @@ export interface components {
              * @default false
              */
             stacked?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -18468,6 +18470,17 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** StatAxes */
+        StatAxes: {
+            /** Frame */
+            frame?: false | null;
+            /** Tickpx */
+            tickPx?: number | null;
+            /** Titlepx */
+            titlePx?: number | null;
+            x?: components["schemas"]["_Side"];
+            y?: components["schemas"]["_Side"];
+        };
         /** StatInset */
         StatInset: {
             /** At */
@@ -18666,6 +18679,8 @@ export interface components {
              * @default false
              */
             show_points?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -20100,6 +20115,47 @@ export interface components {
             /** Tpr */
             tpr: number[];
         };
+        /** _Fmt */
+        _Fmt: {
+            /**
+             * Digits
+             * @default 2
+             */
+            digits?: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "fixed" | "sci" | "eng" | "auto";
+            /**
+             * Prefix
+             * @default
+             */
+            prefix?: string;
+            /**
+             * Suffix
+             * @default
+             */
+            suffix?: string;
+        };
+        /** _Grid */
+        _Grid: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot") | null;
+            /**
+             * Major
+             * @default false
+             */
+            major?: boolean;
+            /**
+             * Minor
+             * @default false
+             */
+            minor?: boolean;
+        };
         /** _Segment */
         _Segment: {
             /** Cluster */
@@ -20108,6 +20164,38 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** _Side */
+        _Side: {
+            fmt?: components["schemas"]["_Fmt"] | null;
+            grid?: components["schemas"]["_Grid"] | null;
+            /** Lim */
+            lim?: [
+                number | null,
+                number | null
+            ] | null;
+            /**
+             * Minor
+             * @default 0
+             */
+            minor?: number;
+            /**
+             * Reversed
+             * @default false
+             */
+            reversed?: boolean;
+            /** Step */
+            step?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Titlestyle
+             * @default
+             */
+            titleStyle?: string;
         };
         /** DiffusionLengthRequest */
         quantized__routes__diffusion__DiffusionLengthRequest: {
