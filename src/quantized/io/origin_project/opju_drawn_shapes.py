@@ -11,7 +11,7 @@ reason (``drawn_shapes_refused``), never drawn as something else:
   draws a head at each end, plan item 56), no head is a
   line, and a curved arrow (four points) is refused as ``curve``. The head's TYPE 1 to 3 is not
   carried (one filled head: the pictures are too small to tell 2 and 3 from 1). Type 7 is a cross
-  BAR (F-740, F-741): a line whose ends are bars only is a ``line`` with ``look`` ``hd`` and
+  BAR (F-740, F-760): a line whose ends are bars only is a ``line`` with ``look`` ``hd`` and
   ``hk: "bar"`` (the popup's head shape); beside an arrowhead a bar is dropped, as one shape has
   one head shape.
 - **Attach.** Data units pass through; layer fractions (attach 0, y from the
@@ -60,7 +60,7 @@ _NO_FILL = 0xFFFFFFFC
 _CLEAR = "#00000000"
 _TOL = 1e-6
 _ARROWHEADS = frozenset({1, 2, 3})  # the head types Origin's pictures show as arrowheads (F-740)
-_BAR = 7  # the head type Origin's pictures show as a cross bar (F-740, F-741)
+_BAR = 7  # the head type Origin's pictures show as a cross bar (F-740, F-760)
 
 
 def ocolor(field: int) -> str | None:

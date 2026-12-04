@@ -243,7 +243,7 @@ def test_an_unknown_head_type_leaves_a_plain_line() -> None:
 def test_bar_ends_make_a_line_with_the_bar_head_shape(
     heads: tuple[int, int], hd: str, pts: tuple[float, ...]
 ) -> None:
-    # 7 is a cross bar in Origin's picture (the dimension lines of a bar chart): F-741
+    # 7 is a cross bar in Origin's picture (the dimension lines of a bar chart): F-760
     shapes, refused = _read(_line("Line", (10.0, 60.0), (2.0, 8.0), hs=heads[0], he=heads[1]))
     assert refused == {} and shapes[0]["kind"] == "line" and "head" not in shapes[0]
     assert shapes[0]["look"] == {"hd": hd, "hk": "bar"}
