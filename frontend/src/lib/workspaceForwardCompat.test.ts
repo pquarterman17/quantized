@@ -46,7 +46,7 @@ import {
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
-import { GATED_METADATA_KEYS } from "./workspaceMetadataGate";
+import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
@@ -106,6 +106,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
+  "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
   "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
@@ -265,6 +266,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
   "Dataset.metadata.__quantized_cell_notes": (ws) => { setMeta(ws, "__quantized_cell_notes", { 0: { 1: "check this" } }); },
+  "Dataset.metadata.__quantized_cell_looks": (ws) => { setMeta(ws, "__quantized_cell_looks", { 0: { "*": { fill: "red" } } }); },
   "Dataset.metadata.__quantized_input_row_range": (ws) => { setMeta(ws, "__quantized_input_row_range", [{ datasetId: "c", from: 20, to: 43, rows: 48 }]); },
   // OG20: a saved snapshot result's recorded window (envelope `parameters.rowRange`).
   "AnalysisResult.parameters.rowRange": (ws) => {
@@ -281,6 +283,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
     vi.stubGlobal("localStorage", { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v), removeItem: (k: string) => void memory.delete(k) });
     vi.stubGlobal("window", { dispatchEvent: () => true });
     saveTemplate(toFitTemplate("rows 20-85", { version: 2, model: "Linear", weight: "none", rows: [], rowRange: { from: 19, to: 84 } }));
+  },
+  // W23: a complex column: v0.46.0 would drop its type and its imaginary part without a word, so the file is v11.
+  "ColumnProps.type=complex": (ws) => {
+    const d = dataset(ws, "c");
+    Object.assign(d, { columnProps: { 0: { type: "complex" } }, data: { ...d.data, metadata: { ...d.data.metadata, __quantized_imaginary: { "0": d.data.values.map(() => 1) } } } });
   },
   // Item 7: nested recipe fields (workspaceRecipeCompat.ts).
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
@@ -618,14 +625,15 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   it("the metadata-key gate: every key is v9, empty or absent is not, a not-gated sidecar stays v4", () => {
-    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range"]); // pinned: a new key is a deliberate edit (and a case above)
+    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks"]); // pinned: a new key is a deliberate edit (and a case above)
     for (const k of GATED_METADATA_KEYS) {
       const has = (v: unknown, where: "data" | "raw" = "data"): string[] => {
         const ws = load();
         const d = dataset(ws, "c");
         if (where === "raw") d.raw = { ...d.data, metadata: { [k]: v } };
         else setMeta(ws, k, v);
-        return featuresV045WouldDrop(JSON.parse(serializeWorkspace(ws)));
+        const doc = JSON.parse(serializeWorkspace(ws));
+        return V11_METADATA_KEYS.includes(k) ? featuresV046Rc3WouldDrop(doc) : featuresV045WouldDrop(doc); // cell looks are the v11 rung
       };
       expect(has({ 0: { 1: "n" } })).toEqual([`Dataset.metadata.${k}`]);
       expect(has({ 0: { 1: "n" } }, "raw")).toEqual([`Dataset.metadata.${k}`]); // the pre-correction copy counts too
@@ -805,6 +813,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.thousands",
       "Dataset.filterHide",
       "Dataset.frozenRows",
+      "Dataset.labelRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
       "ExportSeriesStyle.bar_side",
@@ -935,6 +944,20 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
     saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
     expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
+  });
+
+  it("ColumnProps.short is a NESTED safe-drop: written, read back valid, no new rung, and a formula typed with the name is stored by letter", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { short: "Temp", comment: "c" } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested key adds no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    // a name that breaks the rules (a digit first, a space, too long) is dropped when read; its neighbours stay
+    saved.datasets[0].columnProps = { 0: { short: "1x", comment: "kept" } as never, 1: { short: "has space" } as never, 2: { short: "a".repeat(40) } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept" } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {

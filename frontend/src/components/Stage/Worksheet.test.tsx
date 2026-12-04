@@ -6,6 +6,7 @@ import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { pressEscape } from "../../test/pressEscape";
 import Worksheet from "./Worksheet";
+import { addCondition } from "./worksheet/filterBarTestkit";
 
 vi.mock("../../lib/api", () => ({
   applyCorrections: vi.fn(),
@@ -163,23 +164,22 @@ describe("Worksheet column statistics", () => {
 });
 
 describe("Worksheet row filter", () => {
-  const applyFilter = (col: string, value: string, op?: string) => {
-    fireEvent.change(screen.getByLabelText("filter column"), { target: { value: col } });
-    if (op) fireEvent.change(screen.getByLabelText("filter operator"), { target: { value: op } });
-    fireEvent.change(screen.getByLabelText("filter value"), { target: { value } });
-  };
+  const applyFilter = (col: string, value: string, op = ">", upper?: string) => addCondition(col, value, op, "view", upper);
 
   it("does not filter while the value is blank (Number('') is 0 trap)", () => {
     render(<Worksheet />);
+    fireEvent.click(screen.getByRole("button", { name: "+ condition" }));
     fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "0" } });
-    // operator ">" + empty value must NOT activate (would otherwise drop A<=0 rows).
+    // operator ">" + empty value is no condition (it would otherwise drop A<=0 rows): the editor says so and nothing is added.
+    fireEvent.click(screen.getByRole("button", { name: "Add (view only)" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("type a value");
     expect(screen.getByText("3 rows")).toBeInTheDocument();
   });
 
   it("hides rows that fail the predicate and reports the count", () => {
     render(<Worksheet />);
     applyFilter("0", "15"); // channel A > 15 keeps only the A=40 row
-    expect(screen.getByText("1 of 3 rows")).toBeInTheDocument();
+    expect(screen.getByText(/the grid shows 1 [(]view only/)).toBeInTheDocument();
     expect(screen.getByText("40.0000")).toBeInTheDocument(); // kept row's A
     expect(screen.queryByText("10.0000")).not.toBeInTheDocument(); // dropped row's A
     expect(screen.queryByText("11.0000")).not.toBeInTheDocument(); // dropped row's A
@@ -234,9 +234,8 @@ describe("Worksheet row filter", () => {
 
   it("supports a between range on the x column", () => {
     render(<Worksheet />);
-    applyFilter("-1", "1.5", "between"); // x between 1.5 and …
-    fireEvent.change(screen.getByLabelText("filter value upper"), { target: { value: "2.5" } });
-    expect(screen.getByText("1 of 3 rows")).toBeInTheDocument(); // only x=2
+    applyFilter("-1", "1.5", "between", "2.5"); // x between 1.5 and 2.5
+    expect(screen.getByText(/the grid shows 1 [(]view only/)).toBeInTheDocument(); // only x=2
   });
 });
 

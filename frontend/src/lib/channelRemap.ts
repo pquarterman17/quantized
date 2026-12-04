@@ -78,8 +78,7 @@ import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
 import type { ColumnFormulas } from "./columnFormulas";
-const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
-import { CELL_NOTES_KEY } from "./rowSidecars";
+import { CHANNEL_KEYED_SIDECARS } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 
@@ -262,9 +261,9 @@ export interface DatasetChannelState {
 
 /** `data` with its cell notes moved past `shift` (a removed column's notes are dropped), or undefined when it has none. */
 function remapNotesData(data: DataStruct | undefined, shift: ColumnShift): DataStruct | undefined {
-  if (!data || !(data.metadata?.[CELL_NOTES_KEY] || data.metadata?.[CELL_MASK_KEY])) return undefined;
+  if (!data || !CHANNEL_KEYED_SIDECARS.some((k) => data.metadata?.[k])) return undefined;
   const metadata = { ...data.metadata }; // the masked-cell sidecar is keyed by channel too
-  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY]) {
+  for (const key of CHANNEL_KEYED_SIDECARS) {
     if (!metadata[key]) continue;
     metadata[key] = remapKeyedRecord(metadata[key] as Record<number, unknown>, shift);
     if (!metadata[key]) delete metadata[key];

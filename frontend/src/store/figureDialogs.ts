@@ -29,6 +29,8 @@ export type FigureDialog =
   | { kind: "legend"; id?: string; scope?: { panel: string } } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
+  /** Arrange panels: the numbers of one panel's place on its page (left, top, width, height), by its key (lib/panelKey.ts). */
+  | { kind: "panelPlace"; key: string }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
   /** Wave 53: one point's colour, shape and size, by dataset, plotted channel and SOURCE row (`store/pointFormat.ts`). */
@@ -53,9 +55,13 @@ export type FigureDialog =
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
   | { kind: "statBox"; label: string }
+  /** The look of a violin or a strip group (by its name), and of the paired plot (one look for the whole plot). */
+  | { kind: "statViolin" | "statStrip"; label: string }
+  | { kind: "statPaired" }
   | null;
 
-export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));
+/** `arrange`: the imported page is in Arrange panels (UI state, never saved; it lives here because the command that flips it is eager and this store already is). */
+export const useFigureDialog = create<{ open: FigureDialog; arrange?: boolean }>(() => ({ open: null }));
 
 export function openFigureDialog(dialog: FigureDialog): void {
   useFigureDialog.setState({ open: dialog });

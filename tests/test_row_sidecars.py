@@ -503,6 +503,24 @@ class TestCellTextInTheMaskSidecar:
         assert out == {"0": ["007", 12.5, "n/a"]}
 
 
+class TestImaginarySidecar:
+    """A complex column's imaginary part (``lib/complexColumn.ts``) is row-indexed, blank
+    as ``None``, and private to the project file."""
+
+    def test_follows_its_rows_and_a_gap_is_none(self) -> None:
+        from quantized.row_sidecars import IMAG_KEY, slice_row_sidecars
+
+        meta = {IMAG_KEY: {"1": [0.5, None, 3.5]}}
+        out = slice_row_sidecars(meta, [2, 5, 0])[IMAG_KEY]
+        assert out == {"1": [3.5, None, 0.5]}
+
+    def test_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import IMAG_KEY
+
+        assert IMAG_KEY in PRIVATE_METADATA_KEYS
+
+
 class TestHiddenRowsInTheMaskSidecar:
     """The worksheet's hidden rows (``lib/cellMask.ts``) ride the mask sidecar as channel ``"-2"``,
     ``[1 or ""]`` per row. A channel number below zero never moves with a column change."""

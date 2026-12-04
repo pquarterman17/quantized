@@ -50,7 +50,17 @@ function rangesMatch(a: readonly [number, number], b: readonly [number, number],
 /** The subset of a `SpatialPanel` this module's geometry needs — kept
  *  narrow (`Pick`) so tests can build plain fixtures without the rest of the
  *  panel's plot-selection fields. */
-export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset">;
+export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset"> & Partial<Pick<SpatialPanel, "pageRect" | "placed">>;
+
+/** Two panels the user placed (or one of them) still touch as a flush stack: the lower one's top meets the upper one's bottom and
+ *  they stand one over the other with the same left and width. A frame that leaves the run is drawn with its own X axis. */
+const FLUSH_TOL = 0.004;
+function stillFlush(a: PanelPos, b: PanelPos): boolean {
+  if (!a.placed && !b.placed) return true; // the import's own stack: as before
+  const p = a.pageRect;
+  const q = b.pageRect;
+  return !!p && !!q && Math.abs(p.top + p.height - q.top) <= FLUSH_TOL && Math.abs(p.left - q.left) <= FLUSH_TOL && Math.abs(p.width - q.width) <= FLUSH_TOL;
+}
 
 export interface PixelRect {
   left: number;
@@ -179,7 +189,7 @@ export function sharesXWithPanelBelow(
 ): boolean {
   if (panel.inset) return false; // an inset has no neighbour below: it sits inside its parent
   const below = panels.find((q) => !q.inset && q.row === panel.row + 1 && q.col === panel.col);
-  return !!below && rangesMatch(panel.xLim, below.xLim, tolFraction);
+  return !!below && rangesMatch(panel.xLim, below.xLim, tolFraction) && stillFlush(panel, below);
 }
 
 /** Per-row-boundary vertical gap in px (length `rows - 1`, index i = the

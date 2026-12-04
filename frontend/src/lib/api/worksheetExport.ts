@@ -25,6 +25,10 @@ export interface WorksheetExportSheet {
   columns: TableColumnWire[];
   /** Cell notes, written as Excel comments (routes/export_table.py `TableNote`); CSV and TSV drop them. */
   notes?: { row: number; col: number; text: string }[];
+  /** Fill, font colour, bold, italic and alignment (io/table_looks.py), written to Excel only; absent without looks. */
+  /** Further header rows under the Comments row (routes/export_table.py `TableLabelRow`); absent = the usual header. */
+  label_rows?: { name: string; cells: string[] }[];
+  looks?: import("../../components/Stage/worksheet/worksheetLooksWire").TableLooksWire;
 }
 
 export function exportWorksheetTable(

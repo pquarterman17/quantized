@@ -4,9 +4,9 @@
 // (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
 // field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
 
-import { TOP_X_CURVES, CATEGORY_ORDINALS, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
+import { CATEGORY_ORDINALS, TOP_X_CURVES, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
-import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
+import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
 export const GATED_METADATA_FEATURES: readonly string[] = GATED_METADATA_KEYS.map(metadataFeature);
@@ -81,8 +81,8 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
-  ...GATED_METADATA_FEATURES,
-])
+  ...GATED_METADATA_FEATURES.filter((f) => !V11_METADATA_KEYS.some((k) => f === metadataFeature(k))), // the v11 keys are NEW_SINCE_V046RC3
+]);
 
 /** Gated fields added AFTER v0.46.0-rc2. rc2 (and every release below) accepts a version-9 file at most, so v9 alone does
  *  not protect these: a file holding one is written as v10 (`WORKSPACE_VERSION_POST_046`), which they all refuse.
@@ -103,7 +103,7 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // Pareto mode: v0.46.0-rc2's sanitizeStatPicks drops the unknown mode and both keys. The mode VALUE is gated (STAT_MODE_PARETO),
   // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
   STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
-])
+]);
 //
 // NESTED KEY `WorkbookNode.shortName` (a workbook's short name, lib/bookShortName.ts; inside `workbooks[]`): SAFE-DROP, classified by hand against
 // `git show v0.46.0:frontend/src/lib/workbooks.ts`. Its sanitizeWorkbooks builds each node from listed keys only (id, name, folderId, order, importedAt,
@@ -128,8 +128,13 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   "SeriesStyle.rows",
   CATEGORY_ORDINALS, // a Category axis with something placed by level (P6)
   TOP_X_CURVES, // a curve read on the second (top) X axis: v0.46.0 would draw it against the bottom axis
+  FILTER_CONDITIONS, // a saved filter with a condition, a switched-off entry or two groups: v0.46.0 would drop or widen it (see FILTER_CONDITIONS)
   // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
   "PlotView.chart",
+  // A complex column (W23): see COMPLEX_COLUMN.
+  COMPLEX_COLUMN,
+  // Cell looks (lib/cellLooks.ts): the sidecar is not sliced with the rows by v0.46.0 (see workspaceMetadataGate.ts).
+  ...V11_METADATA_KEYS.map(metadataFeature),
   // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
   "Dataset.colFormulas",
 ]);

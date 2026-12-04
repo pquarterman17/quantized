@@ -89,8 +89,8 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
  *  per-mode choice for — every mode a Stat Stage draw can be, MINUS qq/
  *  histogram, which take no marks at all (`statStageMarks.stamp`'s own
  *  narrowing). */
-export type StatMarksMode = "box" | "violin" | "strip" | "bar";
-const STAT_MARKS_MODES: readonly StatMarksMode[] = ["box", "violin", "strip", "bar"];
+export type StatMarksMode = "box" | "violin" | "strip" | "bar" | "paired";
+const STAT_MARKS_MODES: readonly StatMarksMode[] = ["box", "violin", "strip", "bar", "paired"];
 
 /** P2.6 box 1 (review finding 6): `PlotView.statMarks`'s ACTUAL persisted
  *  shape — one sparse `StatMarks` per mode, never one shared object. A
