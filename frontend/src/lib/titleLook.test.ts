@@ -46,6 +46,7 @@ describe("withLook", () => {
 describe("a copied Format", () => {
   it("carries the look but not Show title", () => {
     expect(portableTitleStyles({ x: { bold: true, look: { color: "#112233", hide: true } }, y: { look: { hide: true } } })).toEqual({ x: { bold: true, look: { color: "#112233" } } });
+    expect(portableTitleStyles({ x: { look: { rich: "<u>a</u>b", rot: 5 } } })).toEqual({ x: { look: { rot: 5 } } });
   });
 });
 

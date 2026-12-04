@@ -62,3 +62,26 @@ Inside `$...$`: `_x` `_{...}` `^x` `^{...}`, `{...}` grouping, `\frac{a}{b}`,
 space) and `\ ` (word space). Outside `$...$`, text is literal and `\$` is a
 dollar sign. Anything outside the subset renders literally on both sides
 (`calc/figure_labels.safe_mathtext_label` enforces the same set on export).
+
+## 3. Colour, size, font and underline for a part of an axis title
+
+The Axis popup's title field has a small toolbar (colour, size, font, underline): select a part of the title and press a button.
+The field then holds span tags, which nest:
+
+    <color=#cc0000>red</color>   <size=18>18 pt</size>   <font=DejaVu Serif>serif</font>   <u>underlined</u>
+
+The tags are **never stored in the title itself**. The title key keeps the plain text (math `$...$` stays, a run's text is kept),
+and the tagged source is kept beside it as `axisLabelStyles[axis].look.rich`. Release v0.46.0 parses a label it does not
+understand as one literal text node, so a tag in the title key would print as raw markup there; it keeps only size, bold and
+italic of a title's style and ignores the rest, so it draws the plain title. The source is used only while it is exactly the
+plain text (`stripSpans(rich) === title`): a title edited anywhere else makes it stale and a stale one is ignored, never drawn.
+Invalid values, tags that do not nest and tags around no text are plain text as typed.
+
+Screen: `lib/richSpans.ts` (tags -> runs -> the label AST, each run's `st`), drawn by `lib/richtextCanvas.ts`. Export:
+`calc/rich_spans.py` parses, `calc/figure_rich_runs.py` draws the runs about the middle of the title's box at its angle. Both
+parsers read `tests/fixtures/wire/rich_spans.json`. Offered for X, Y and Y2 titles on a plot that draws them; greyed out with
+the reason on a statistics plot, a polar plot, small multiples and stacked panels. Not offered for the plot title, notes, legend
+rows or tick texts (each draws its text through its own routine).
+
+Origin's own `\c<n>( )` colour, `\f:<font>( )` font and `\p<size>( )` size escapes are read and dropped to plain text by the
+importer (`origin_richtext.py`); their values are not proven by a picture, so they are not mapped to spans.

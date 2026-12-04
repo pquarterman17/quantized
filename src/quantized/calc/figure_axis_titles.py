@@ -36,6 +36,9 @@ from typing import Any
 
 from matplotlib.transforms import ScaledTranslation
 
+from quantized.calc.figure_rich_runs import attach_runs
+from quantized.calc.rich_spans import RICH_MAX, parse_spans
+
 __all__ = ["apply_axis_titles", "validate_axis_titles"]
 
 _AXES = ("x", "y", "y2")
@@ -63,6 +66,9 @@ def validate_axis_titles(spec: Any) -> None:
 
 
 def _validate_look(entry: Mapping[str, Any]) -> None:
+    rich = entry.get("rich")
+    if rich is not None and not (isinstance(rich, str) and 0 < len(rich) <= RICH_MAX):
+        raise ValueError("axis_titles rich must be a string of at most 600 characters")
     family, color, rotation = entry.get("family"), entry.get("color"), entry.get("rotation")
     if family is not None and not (isinstance(family, str) and 0 < len(family) <= 64):
         raise ValueError("axis_titles family must be a font name")
@@ -112,6 +118,10 @@ def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
             label.set_fontweight("bold")
         if entry.get("italic"):
             label.set_fontstyle("italic")
+        runs = parse_spans(entry["rich"]) if isinstance(entry.get("rich"), str) else None
+        if runs and label.get_text():
+            along = round(label.get_rotation()) % 180 == (90 if key != "x" else 0)
+            attach_runs(label, runs, along)  # colour / size / font / underline runs
         offset = entry.get("offset")
         if offset is not None:
             dx, dy = float(offset[0]), float(offset[1])
