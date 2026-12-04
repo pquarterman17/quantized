@@ -30883,6 +30883,18 @@
             ],
             "title": "Base"
           },
+          "breakLook": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breaklook"
+          },
           "breaks": {
             "anyOf": [
               {

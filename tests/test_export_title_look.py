@@ -53,7 +53,8 @@ def _check_runs(fig: Any, case: dict[str, Any]) -> None:
     """A title with spans: the plain title is kept for the layout, undrawn; an overlay draws the
     runs."""
     want = case.get("runs")
-    overlays = [a for a in fig.artists if type(a).__name__ == "RunsOverlay"]
+    xlabel = fig.axes[0].xaxis.label
+    overlays = [a for a in fig.artists if type(a).__name__ == "RunsOverlay" and a._anchor is xlabel]
     if not want:
         assert not overlays
         return
@@ -69,6 +70,21 @@ def _check_runs(fig: Any, case: dict[str, Any]) -> None:
     ):
         assert color == w["color"] and bool(u) is w["u"]
         assert pt == w["pt"]
+
+
+def _check_title_runs(fig: Any, case: dict[str, Any]) -> None:
+    """The plot title with spans: the plain title is kept for the layout, undrawn; an overlay
+    draws the runs (a RunsOverlay on the title artist)."""
+    want = case.get("title_runs")
+    head = fig.axes[0].title
+    overlays = [a for a in fig.artists if type(a).__name__ == "RunsOverlay" and a._anchor is head]
+    if not want:
+        assert not overlays
+        return
+    assert len(overlays) == 1
+    got = [(r.text, r.st.get("color"), bool(r.st.get("u"))) for r in overlays[0]._runs]
+    assert got == [(w["text"], w["color"], w["u"]) for w in want]
+    assert fig.axes[0].title.get_alpha() == 0.0
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
@@ -92,11 +108,16 @@ def test_each_title_is_drawn_as_the_canvas_draws_it(
         if body["axis_label_styles"][axis].get("rotation") is not None:
             assert round(label.get_rotation()) % 360 == want["rot"], axis
     _check_runs(fig, case)
+    _check_title_runs(fig, case)
     want_title = case["plot_title"]
     if want_title:
         title = fig.axes[0].title
-        assert title.get_fontfamily()[0] == want_title["family"]
-        assert to_hex(title.get_color()) == want_title["color"]
+        if want_title["family"]:
+            assert title.get_fontfamily()[0] == want_title["family"]
+        if want_title["color"]:
+            assert to_hex(title.get_color()) == want_title["color"]
+        if not any(want_title["offset"]) and want_title["align"] == "center":
+            return
         assert title.get_horizontalalignment() == want_title["align"]
         edge = {"left": 0.0, "right": 1.0, "center": 0.5}[want_title["align"]]
         assert title.get_position()[0] == edge

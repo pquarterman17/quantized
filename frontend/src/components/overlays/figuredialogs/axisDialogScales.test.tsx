@@ -58,7 +58,7 @@ describe("Axis dialog model: G17 scales, ticks and crossing", () => {
     // Review H4: a repeated position is refused.
     expect(errs({ tickAt: "1, 1", tickLabels: "a" })).toMatch(/only once/);
     expect(errs({ tickAt: "1", tickLabels: "a, b" })).toMatch(/more tick labels/);
-    expect(errs({ scale: "probit", breakFrom: "0.2", breakTo: "0.3" })).toMatch(/cannot have a break/);
+    expect(errs({ scale: "probit", breakRows: [{ from: "0.2", to: "0.3", gap: "", share: "", step: "" }] })).toMatch(/cannot have a break/);
     expect(errs({ cross: "0", offset: "4" })).toMatch(/cannot also be offset/);
     expect(errs({ cross: "0", rotate: "30" }, "x")).toMatch(/rotated labels/);
     // The crossing must be a value the OTHER axis can show.

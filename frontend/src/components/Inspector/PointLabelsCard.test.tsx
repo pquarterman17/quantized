@@ -8,6 +8,9 @@ import type { PlotPayload } from "../../lib/plotdata";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 
+/** The first curve's record: the card writes the curve, not the plot (wave 53). */
+const labels = () => useApp.getState().seriesStyles[0]?.labels;
+
 const DATASET = {
   id: "d1",
   name: "d1",
@@ -42,25 +45,26 @@ describe("PointLabelsCard", () => {
     render(<PointLabelsCard />);
     fireEvent.click(screen.getByText("Point labels"));
     fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "1" } });
-    expect(useApp.getState().pointLabels).toEqual({ key: 1, mode: "top", topN: 10 });
-    fireEvent.change(screen.getByLabelText("Which points"), { target: { value: "all" } });
-    expect(useApp.getState().pointLabels?.mode).toBe("all");
-    useApp.getState().undo();
-    expect(useApp.getState().pointLabels?.mode).toBe("top");
-    fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "" } });
+    expect(labels()).toEqual({ what: "column", key: 1, mode: "top", topN: 10 });
     expect(useApp.getState().pointLabels).toBeNull();
+    fireEvent.change(screen.getByLabelText("Which points"), { target: { value: "all" } });
+    expect(labels()?.mode).toBe("all");
+    useApp.getState().undo();
+    expect(labels()?.mode).toBe("top");
+    fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "" } });
+    expect(labels()).toBeUndefined();
   });
 
   it("Top N accepts 1..100 and ignores anything else", () => {
-    useApp.setState({ pointLabels: { key: 1, mode: "top", topN: 10 } });
+    useApp.setState({ seriesStyles: { 0: { labels: { what: "column", key: 1, mode: "top", topN: 10 } } } });
     render(<PointLabelsCard />);
     fireEvent.click(screen.getByText("Point labels"));
     const n = screen.getByLabelText("Top N");
     fireEvent.change(n, { target: { value: "3" } });
-    expect(useApp.getState().pointLabels?.topN).toBe(3);
+    expect(labels()?.topN).toBe(3);
     fireEvent.change(n, { target: { value: "0" } });
     fireEvent.change(n, { target: { value: "101" } });
-    expect(useApp.getState().pointLabels?.topN).toBe(3);
+    expect(labels()?.topN).toBe(3);
   });
 
   it("says why nothing is drawn: no selection, and a view that cannot carry labels", async () => {
@@ -76,22 +80,22 @@ describe("PointLabelsCard", () => {
 
 describe("Avoid overlaps (plan item 18)", () => {
   it("is off by default, turns on with default leader options, keeps through a column change, and each edit is one undo step", () => {
-    useApp.setState({ pointLabels: { key: 1, mode: "top", topN: 10 } });
+    useApp.setState({ seriesStyles: { 0: { labels: { what: "column", key: 1, mode: "top", topN: 10 } } } });
     render(<PointLabelsCard />);
     fireEvent.click(screen.getByText("Point labels"));
     expect(screen.getByLabelText("Avoid overlaps")).not.toBeChecked();
     expect(screen.queryByLabelText("Leader distance")).toBeNull();
     fireEvent.click(screen.getByLabelText("Avoid overlaps"));
-    expect(useApp.getState().pointLabels?.avoid).toEqual({ leaderDistance: 1.5, leaderWidth: 0.75, leaderDashed: false });
+    expect(labels()?.avoid).toEqual({ leaderDistance: 1.5, leaderWidth: 0.75, leaderDashed: false });
     fireEvent.change(screen.getByLabelText("Leader distance"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("Leader distance"), { target: { value: "99" } }); // out of range: ignored
     fireEvent.click(screen.getByLabelText("Dashed leader lines"));
-    expect(useApp.getState().pointLabels?.avoid).toEqual({ leaderDistance: 3, leaderWidth: 0.75, leaderDashed: true });
+    expect(labels()?.avoid).toEqual({ leaderDistance: 3, leaderWidth: 0.75, leaderDashed: true });
     fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "2" } });
-    expect(useApp.getState().pointLabels?.avoid?.leaderDistance).toBe(3);
+    expect(labels()?.avoid?.leaderDistance).toBe(3);
     fireEvent.click(screen.getByLabelText("Avoid overlaps"));
-    expect(useApp.getState().pointLabels?.avoid).toBeUndefined();
-    expect("avoid" in (useApp.getState().pointLabels ?? {})).toBe(false);
+    expect(labels()?.avoid).toBeUndefined();
+    expect("avoid" in (labels() ?? {})).toBe(false);
   });
 });
 

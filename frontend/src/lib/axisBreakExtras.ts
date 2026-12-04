@@ -12,6 +12,7 @@
 import type uPlot from "uplot";
 
 import { breakAutoRange, breakBackward, breakForward, breakGap, breakTicks, type AxisBreak } from "./axisBreaks";
+import { breakModel, modelAutoRange, modelBackward, modelForward, modelTicks, type RowLook } from "./axisBreakLook";
 import type { CutPart } from "./axisBreakNote";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
@@ -77,40 +78,78 @@ export function seriesExtent(payload: AxisExtrasContext["payload"], on: 0 | 1, h
   return hi >= lo ? [lo, hi] : null;
 }
 
-/** The breaks axis `idx` (1 = y, 2 = y2) actually draws, or null: none on x,
- *  none off a linear scale, none inherited by y2. */
+/** The x of every DRAWN row: a finite x where some visible, non-analysis series has a finite y (twin of
+ *  `calc/axis_x_breaks.drawn_x`, pinned by `tests/fixtures/wire/axis_break_look.json`). */
+export function drawnXs(ctx: Pick<AxisExtrasContext, "payload" | "hidden">): number[] {
+  const { data, series } = ctx.payload;
+  const xs = data[0];
+  const out: number[] = [];
+  for (let r = 0; r < xs.length; r++) {
+    const x = xs[r];
+    if (x == null || !Number.isFinite(x)) continue;
+    for (let s = 1; s < data.length; s++) {
+      const y = data[s][r];
+      if (!ctx.hidden?.[s - 1] && !series[s - 1]?.overlay && y != null && Number.isFinite(y)) {
+        out.push(x);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Min/max of the drawn rows' x, or null: the extent that sizes a broken X axis' gap and shares. */
+export function xExtent(ctx: Pick<AxisExtrasContext, "payload" | "hidden">): [number, number] | null {
+  const xs = drawnXs(ctx);
+  if (!xs.length) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const x of xs) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  return [lo, hi];
+}
+
+/** The breaks axis `idx` (0 = x, 1 = y, 2 = y2) actually draws, or null: x only when it is `one` axis (an ascending,
+ *  numeric, uncategorised x), none off a linear scale, none inherited by y2. */
 export function activeBreaks(
   idx: number,
   breaks: readonly AxisBreak[] | undefined,
   scale: string,
   ctx: AxisExtrasContext | undefined,
+  one = false,
 ): readonly AxisBreak[] | null {
-  if (!ctx || !breaks?.length || idx === 0 || scale !== "linear") return null;
+  if (!ctx || !breaks?.length || scale !== "linear") return null;
+  if (idx === 0) return one && !ctx.styles?.some((st) => st?.bars === "horizontal") && !ctx.scan && !ctx.scales.x?.time && !(ctx.payload as { xCategories?: unknown }).xCategories ? breaks : null;
   if (idx === 2 && !ctx.y2Own) return null;
   return breaks;
 }
 
 /** Make `axis` (and its scale in `ctx.scales`) a broken axis. */
-export function applyAxisBreaks(axis: uPlot.Axis, idx: number, breaks: readonly AxisBreak[], ctx: AxisExtrasContext): void {
-  const key = axis.scale ?? "y";
-  const extent = (idx === 1 ? ctx.extent : null) ?? seriesExtent(ctx.payload, idx === 2 ? 1 : 0, ctx.hidden);
+export function applyAxisBreaks(axis: uPlot.Axis, idx: number, breaks: readonly AxisBreak[], ctx: AxisExtrasContext, rows: readonly (RowLook | undefined)[] = []): void {
+  const key = axis.scale ?? (idx ? "y" : "x");
+  const extent = idx === 0 ? xExtent(ctx) : (idx === 1 ? ctx.extent : null) ?? seriesExtent(ctx.payload, idx === 2 ? 1 : 0, ctx.hidden);
+  // Typed gap / share / own step (`lib/axisBreakLook.ts`); none typed = today's look, byte for byte. A broken X axis always
+  // runs through the model (the export's hit-map reports it as knots).
+  const model = rows?.some(Boolean) || idx === 0 ? breakModel(breaks, rows, extent?.[0] ?? 0, extent?.[1] ?? 0) : null;
   const gap = extent ? breakGap(breaks, extent[0], extent[1]) : breakGap(breaks, 0, 0);
   const scale: uPlot.Scale = {
     ...ctx.scales[key],
     distr: 100,
-    fwd: (v: number) => breakForward(v, breaks, gap),
-    bwd: (p: number) => breakBackward(p, breaks, gap),
+    fwd: model ? (v: number) => modelForward(v, model) : (v: number) => breakForward(v, breaks, gap),
+    bwd: model ? (p: number) => modelBackward(p, model) : (p: number) => breakBackward(p, breaks, gap),
   };
-  if (!ctx.typed[idx]) {
+  if (!ctx.typed[idx] && idx > 0) {
     scale.range = (_u, dataMin, dataMax) => {
       const [lo, hi] = ctx.scan && extent ? extent : [dataMin, dataMax];
       if (lo == null || hi == null) return [null, null] as unknown as uPlot.Range.MinMax;
-      return breakAutoRange(lo, hi, breaks);
+      return model ? modelAutoRange(lo, hi, model) : breakAutoRange(lo, hi, breaks);
     };
   }
   ctx.scales[key] = scale;
   const step = ctx.steps[idx];
-  axis.splits = (_u, _i, min, max) => breakTicks(min, max, breaks, step);
+  axis.splits = (_u, _i, min, max) => (model ? modelTicks(min, max, model, step) : breakTicks(min, max, breaks, step));
   // Every split gets its label. uPlot's default label filter for any scale
   // with distr >= 3 is the LOG one (it keeps 1/2/5 x 10^n), and a custom
   // scale is distr 100: in the live check a 0..6 | 996..1008 axis labelled
@@ -134,7 +173,7 @@ export const insideBreak = (v: number, breaks: readonly AxisBreak[]): boolean =>
 
 /** The two diagonal break marks at each break, across the axis line at
  *  `edge` (canvas px): one at the lower edge of the gap, one at the upper. */
-export function drawBreakMarks(u: uPlot, key: string, edge: number, breaks: readonly AxisBreak[], pr: number): void {
+export function drawBreakMarks(u: uPlot, key: string, edge: number, breaks: readonly AxisBreak[], pr: number, horizontal = false): void {
   const { ctx } = u;
   const half = 5 * pr;
   const rise = 2.5 * pr;
@@ -145,8 +184,9 @@ export function drawBreakMarks(u: uPlot, key: string, edge: number, breaks: read
       const p = u.valToPos(v, key, true);
       if (!Number.isFinite(p)) continue;
       ctx.beginPath();
-      ctx.moveTo(edge - half, p + rise);
-      ctx.lineTo(edge + half, p - rise);
+      // A vertical axis' marks slope up to the right; a horizontal axis' marks lean the same way across the line.
+      ctx.moveTo(horizontal ? p - rise : edge - half, horizontal ? edge + half : p + rise);
+      ctx.lineTo(horizontal ? p + rise : edge + half, horizontal ? edge - half : p - rise);
       ctx.stroke();
     }
   }

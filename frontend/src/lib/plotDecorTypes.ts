@@ -147,6 +147,8 @@ export interface Annotation {
     i?: true;
     rot?: number;
     bw?: number;
+    /** The text with colour / size / font / underline span tags (`lib/richSpans.ts`), beside the plain `text`; used only while it is that text. */
+    rich?: string;
     /** On a statistics plot's category axis: the slot the note follows, `<place at pin time>|<slot key>` (`lib/statNotePin.ts`).
      *  A key that is not on the axis hides the note; it is never drawn over another slot. v0.46.0 keeps `look` whole, reads
      *  no `pin`, and draws the note at its x on a line plot (SAFE-DROP). */

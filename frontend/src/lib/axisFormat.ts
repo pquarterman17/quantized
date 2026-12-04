@@ -60,6 +60,10 @@ export interface AxisFormat {
    *  `calc/axis_breaks.py`). Sorted, non-overlapping, at most `MAX_AXIS_BREAKS`.
    *  The X axis breaks as side-by-side panels instead (`lib/facet.ts`). */
   breaks?: [number, number][];
+  /** How the breaks are drawn (`lib/axisBreakLook.ts`, validated where it is read): `rows` give a break (named by its own `at` = from)
+   *  its gap (% of the axis), the share of the axis the part after it takes (%) and that part's own step; `one` = an X axis
+   *  breaks as ONE axis with a gap (absent = the side-by-side panels command). */
+  breakLook?: BreakLook;
   /** Gap #5 (the Axis dialog, Lane 3) -- screen `lib/axisStyleExtras.ts`,
    *  export `calc/axis_style.py`: draw this Y / Y2 axis high-to-low (X uses
    *  `PlotView.xReversed`); */
@@ -134,6 +138,8 @@ export interface TopAxis {
 }
 
 export const MAX_AXIS_BREAKS = 4;
+export interface BreakRow { at: number; gap?: number; share?: number; step?: number }
+export interface BreakLook { one?: boolean; rows?: BreakRow[] }
 /** Longest tick-label prefix / suffix. */
 export const MAX_AFFIX = 12;
 /** An affix as drawn: backslashes dropped (export would read one before a "$" as mathtext), at most
@@ -196,6 +202,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(custom ? { custom } : {}),
     ...(fin(fmt.cross) ? { cross: fmt.cross } : {}),
     ...(breaks ? { breaks } : {}),
+    ...(fmt.breakLook && typeof fmt.breakLook === "object" ? { breakLook: fmt.breakLook } : {}),
     ...(fmt.reverse === true ? { reverse: true } : {}),
     ...(fmt.equal === true ? { equal: true } : {}),
     ...(fin(fmt.anchor) ? { anchor: fmt.anchor } : {}),
@@ -221,7 +228,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
 
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
-  return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length
+  return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
     || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines);
 }
 

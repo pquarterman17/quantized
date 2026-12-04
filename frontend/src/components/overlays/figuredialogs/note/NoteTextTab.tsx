@@ -7,6 +7,10 @@ import { Checkbox } from "../../../primitives/Checkbox";
 import RichLabelInput from "../../../primitives/RichLabelInput";
 import { fontNote, fontOptions } from "../../../workshops/figurebuilder/TypographyPanel";
 import ColorField from "../ColorField";
+import { noteSpansWhy } from "../../../../lib/noteSpansWhy";
+import { stripSpans } from "../../../../lib/richSpans";
+import { useApp } from "../../../../store/useApp";
+import RichSpanBar from "../RichSpanBar";
 import type { NoteDraft } from "./noteDraft";
 
 export type SetDraft = <K extends keyof NoteDraft>(key: K, value: NoteDraft[K]) => void;
@@ -19,12 +23,13 @@ export default function NoteTextTab({ draft, set }: { draft: NoteDraft; set: Set
     return () => { live = false; };
   }, []);
   const note = fontNote(fonts, draft.family || undefined);
+  const spansWhy = useApp((s) => noteSpansWhy(s));
   const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div>
         <span className="qzk-field-lbl" id="note-text-lbl">Text</span>
-        <RichLabelInput value={draft.text} placeholder="note text" labelledBy="note-text-lbl" onCommit={(v) => set("text", v)} live hint />
+        <RichLabelInput value={draft.text} placeholder="note text" labelledBy="note-text-lbl" onCommit={(v) => set("text", v)} live hint plainOf={stripSpans} extra={(wrap) => <RichSpanBar name="Note text" wrap={wrap} why={spansWhy} />} />
       </div>
       <div style={row}>
         <label className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }} htmlFor="note-size">Size (pt)</label>
