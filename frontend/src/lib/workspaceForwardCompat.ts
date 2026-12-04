@@ -155,6 +155,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
+  // `waterfallFill` (fill under each waterfall / stacked curve in the plot background, lib/waterfallFill.ts): SAFE-DROP, measured against
+  // `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws the
+  // same curves without the fill (the curves in front no longer hide those behind): only a look is lost, never data or a neighbour.
+  waterfallFill: S,
   // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
   // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,

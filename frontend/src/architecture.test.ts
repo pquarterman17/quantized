@@ -2116,6 +2116,7 @@ const PLOTVIEW_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   shapes: "Shape[] pinned at data/page coordinates, not a column index",
   waterfall: "numeric offset step, not a column index",
   waterfallDx: "numeric X offset step (a fraction of the x-span), not a column index",
+  waterfallFill: "a switch (fill under the curves), not a column index",
   polar: "the polar view's options are angles and radii, not channel indexes",
   pie: "the Pie window's options are keyed by slice label, not a column index",
   panelRowRanges: "per-panel worksheet row windows keyed by panel identity and sheet (store/panelRowRangeShift remaps them), not a column index",

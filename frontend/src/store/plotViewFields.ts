@@ -118,6 +118,7 @@ export interface PlotViewFieldsSlice {
   polar?: PlotView["polar"]; // the polar view's options (lib/polarOptions.ts); absent = the plain polar plot
   pie?: PlotView["pie"]; // the Pie window's options (lib/pieOptions.ts); absent = the plain pie
   waterfall: number; // waterfall offset as a fraction of the y-span (0 = off)
+  waterfallFill: boolean; // fill under each curve in the plot background (lib/waterfallFill.ts); the Channels card writes it, one undo step
 }
 
 /** `defaultGrid` is the persisted pref (store/prefs.ts) that seeds `showGrid`.
