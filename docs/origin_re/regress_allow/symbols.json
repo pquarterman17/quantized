@@ -34,6 +34,11 @@
       "kind": "plot_type_changed",
       "contains": "symbol None -> 'pentagon'",
       "reason": "Symbol kind 19 is a pentagon (F-713). SPEC: specimens_w52.md section 1, kind 19. COM: curve_style_compare.py, 0 different. The figure used to draw its default circle. 10 curves."
+    },
+    {
+      "kind": "book_changed",
+      "contains": "TextAndNumber: rows 2->2 cols 8->9",
+      "reason": "F-712: a designated X column that holds more text cells than numbers (the Altaxo `TextAndNumber` worksheet, a Text & Numeric column) is a text category X, so the book gains the row-index axis and the column's numbers stay as one more channel (cols 8 -> 9); no value is lost (the Altaxo and LabPlot worksheet tests read the numbers) and no graph binds it. PREV for the class: Figure_15 Graph2 (Origin's picture draws the curves at category positions 1 to 6). The two entries are the same file under two corpus folders."
     }
   ]
 }
