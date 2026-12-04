@@ -368,6 +368,21 @@ def test_log_x_top_axis_renders_with_colour_step_and_digits() -> None:
     assert data[1:4] == b"PNG"
 
 
+def test_the_drawn_top_line_has_the_top_axis_colour_and_no_bottom_ticks() -> None:
+    """The frame's own top line lies over the secondary axis' one: both take the colour."""
+    from quantized.calc.axis_top import apply_top_axis
+
+    fig, ax = plt.subplots()
+    ax.tick_params(axis="x", which="both", top=True, direction="in")
+    ax.plot([0, 1], [0, 1])
+    apply_top_axis(ax, {"kind": "linear", "factor": 10, "color": "#cc0000"})
+    fig.canvas.draw()
+    assert to_hex(ax.spines["top"].get_edgecolor()) == "#cc0000"
+    assert to_hex(ax.spines["bottom"].get_edgecolor()) != "#cc0000"
+    assert not any(t.tick2line.get_visible() for t in ax.xaxis.get_major_ticks())
+    plt.close(fig)
+
+
 def test_the_export_route_keeps_the_top_axis_step_digits_and_colour() -> None:
     """The route model must carry the new top-axis keys, or the app's own export drops them."""
     from fastapi.testclient import TestClient

@@ -442,6 +442,8 @@ def apply_top_axis(
             _vectorize(_clamped(ax, top, inverse, forward=False)),
         ),
     )
+    # The bottom axis' ticks repeated along the top edge would read as ticks of this axis.
+    ax.tick_params(axis="x", which="both", top=False)
     locator = _TopLocator(ax, top)
     locator.sec = sec
     sec.xaxis.set_major_locator(locator)
@@ -457,6 +459,7 @@ def apply_top_axis(
         sec.tick_params(colors=color)
         sec.xaxis.label.set_color(color)
         sec.spines["top"].set_color(color)
+        ax.spines["top"].set_color(color)  # the frame's line lies over it
     return sec
 
 
