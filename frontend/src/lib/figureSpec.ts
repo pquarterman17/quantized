@@ -42,7 +42,7 @@ import type { PlotView } from "./plotview";
 import { canvasGroupCol } from "./plotGroupSplit";
 import { encodingSplits, windowEncoding, type FigureEncoding } from "./plotEncodingBinding";
 import { facetEncoding, figureEncodingWire } from "./plotEncodingWire";
-import { droppedRows, pruneToLiveDataset } from "./rowstate";
+import { droppedRows, hiddenOnPlot, pruneToLiveDataset } from "./rowstate";
 import { breakCompositionFromData } from "./facet";
 import { facetSplitChannels } from "./facetDomains";
 import { pointLabelsOverride } from "./figurePointLabels";
@@ -98,7 +98,7 @@ export interface FigureRenderOpts {
 /** See `FigureRenderOpts.greyExcluded`. `facet` is the view's facet binding
  *  when the spec is faceted: the panels are re-sliced from the full rows. */
 export type ExcludedRowsGhoster = (
-  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding,
+  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding, hidden?: ReadonlySet<number>,
 ) => FigureSpec;
 /** The facet column and Y binding a faceted spec's panels were resolved with. */
 export interface ExcludedFacetBinding { col: number; yKeys: number[] | null }
@@ -422,7 +422,7 @@ function buildFigureSpecForView(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
-  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet) : traced;
+  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : traced;
 }
 
 /** Derive an export request directly from the canonical document. Frozen

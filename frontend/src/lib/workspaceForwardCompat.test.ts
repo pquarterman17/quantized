@@ -770,6 +770,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.corner",
       "Annotation.look",
       "AxisFormat.lines",
+      "Dataset.filterHide",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
@@ -856,6 +857,22 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     // An unprotected sheet writes no key at all.
     ws.datasets[0] = { ...ws.datasets[0], protectedSheet: undefined };
     expect(serializeWorkspace(ws)).not.toContain("protectedSheet");
+  });
+
+  it("Dataset.filterHide is safe-drop: written only with a filter, reread, not gating, and the tick stays off by default", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], filter: [{ col: -1, kind: "range", min: 1 }], filterHide: true };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { filterHide?: boolean }[] };
+    expect(saved.datasets[0].filterHide).toBe(true); // really written
+    expect(featuresV034WouldDrop(saved)).toEqual([]);
+    expect(version(text)).toBe(4);
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].filterHide).toBe(true);
+    // No filter, or a plain filter: no key at all, so an old file reads as it always did.
+    ws.datasets[0] = { ...ws.datasets[0], filterHide: undefined };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
+    ws.datasets[0] = { ...ws.datasets[0], filter: undefined, filterHide: true };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
   });
 
   it("a report figure block's analysis_overlays is kept by 0.34 (opaque spec): still v4", () => {

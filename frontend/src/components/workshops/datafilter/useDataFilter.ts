@@ -50,6 +50,10 @@ export interface DataFilterState {
   setRange: (col: number, min: number | undefined, max: number | undefined) => void;
   toggleLevel: (col: number, value: number) => void;
   clear: () => void;
+  /** "Hide filtered rows on the plot": the plot and the figure export do not draw the rows the filter drops (not even
+   *  greyed). Off = as before. Only meaningful while a predicate is active. */
+  hideOnPlot: boolean;
+  setHideOnPlot: (on: boolean) => void;
 }
 
 // R9 code-review F3: a single stable empty-array identity for the common
@@ -81,6 +85,7 @@ export function useDataFilter(): DataFilterState {
   const active = useActiveDataset();
   const setDatasetFilter = useApp((s) => s.setDatasetFilter);
   const clearDatasetFilter = useApp((s) => s.clearDatasetFilter);
+  const setFilterHide = useApp((s) => s.setFilterHide);
 
   const filter = active?.filter ?? NO_FILTER;
   const currentOf = (col: number) => filter.find((f) => f.col === col);
@@ -215,5 +220,9 @@ export function useDataFilter(): DataFilterState {
     setRange,
     toggleLevel,
     clear,
+    hideOnPlot: active?.filterHide === true,
+    setHideOnPlot: (on) => {
+      if (active) setFilterHide(active.id, on);
+    },
   };
 }

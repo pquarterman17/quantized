@@ -11,7 +11,7 @@ import { useMemo } from "react";
 
 import { facetComposition, facetPanelsOf, type Composition } from "../../lib/composition";
 import { greyFacetPanels } from "../../lib/facetExcluded";
-import { droppedRows } from "../../lib/rowstate";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import type { Dataset } from "../../lib/types";
 import type { ExcludedDisplay } from "../../store/useApp";
 
@@ -25,7 +25,7 @@ export function useGreyedFacets(
   return useMemo(() => {
     const panels = facetPanelsOf(composition);
     if (!panels || excludedDisplay !== "grey" || !dataset || facetKey == null) return composition;
-    const greyed = greyFacetPanels(panels, dataset.data, facetKey, xKey, droppedRows(dataset));
+    const greyed = greyFacetPanels(panels, dataset.data, facetKey, xKey, droppedRows(dataset), hiddenOnPlot(dataset));
     return greyed.every((p, i) => p === panels[i]) ? composition : facetComposition(greyed);
   }, [composition, dataset, facetKey, xKey, excludedDisplay]);
 }
