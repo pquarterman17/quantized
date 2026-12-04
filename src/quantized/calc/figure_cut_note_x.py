@@ -11,13 +11,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-import numpy as np
 from numpy.typing import ArrayLike
 
 from quantized.calc.axis_break_cut import cut_note
 from quantized.calc.axis_break_look import read_break_look
 from quantized.calc.axis_break_math import normalize_breaks
-from quantized.calc.figure_overlay_scale import OVERLAY_STYLE_KEY
+from quantized.calc.axis_x_breaks import drawn_x
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_x_cut_note", "x_cut_note"]
@@ -38,15 +37,7 @@ def x_cut_note(
     breaks = normalize_breaks(x_fmt.get("breaks"))
     if not breaks or not read_break_look(x_fmt.get("breakLook"), breaks)[0]:
         return None
-    xv = np.asarray(x, dtype=float)
-    drawn = np.zeros(xv.shape, dtype=bool)
-    for i, (_label, y) in enumerate(series):
-        spec = styles[i] if styles and i < len(styles) else None
-        if spec and spec.get(OVERLAY_STYLE_KEY):
-            continue
-        yv = np.asarray(y, dtype=float)[: len(xv)]
-        drawn[: len(yv)] |= np.isfinite(yv)
-    return cut_note(xv[drawn & np.isfinite(xv)].tolist(), breaks)
+    return cut_note(drawn_x(x, series, styles).tolist(), breaks)
 
 
 def apply_x_cut_note(

@@ -191,3 +191,166 @@ def test_a_finely_stepped_part_keeps_its_decimals(monkeypatch: pytest.MonkeyPatc
     fig.canvas.draw()
     labels = [t.get_text() for t in ax.get_xticklabels()]
     assert "999.5" in labels and "1000.0" in labels
+
+
+# -- the export reads as the canvas does: range, drawn rows, bars ----------------------------
+
+XCASES: list[dict[str, Any]] = json.loads(FIXTURE.read_text(encoding="utf-8"))["x_cases"]
+
+
+@pytest.mark.parametrize("case", XCASES, ids=[c["name"] for c in XCASES])
+def test_the_drawn_rows_size_the_model_as_the_canvas_does(case: dict[str, Any]) -> None:
+    """A hidden curve (the export holds none), an overlay and a row with no y never count."""
+    from quantized.calc.axis_x_breaks import drawn_x
+    from quantized.calc.figure_overlay_scale import OVERLAY_STYLE_KEY
+
+    keep = [i for i, h in enumerate(case["hidden"]) if not h]
+    series = [("s", [float("nan") if v is None else v for v in case["ys"][i]]) for i in keep]
+    styles = [{OVERLAY_STYLE_KEY: True} if case["overlay"][i] else None for i in keep]
+    xs = drawn_x(case["x"], series, styles)
+    assert [float(xs.min()), float(xs.max())] == case["extent"]
+    breaks = [(float(lo), float(hi)) for lo, hi in case["breaks"]]
+    m = break_model(breaks, case["rows"], float(xs.min()), float(xs.max()))
+    assert model_forward(case["samples"], m).tolist() == pytest.approx(case["forward"], rel=1e-10)
+
+
+X_ROWS = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 100.0, 101.0, 102.0, 103.0, 104.0]
+
+
+def _render_xy(
+    monkeypatch: pytest.MonkeyPatch,
+    look: dict[str, Any] | None,
+    styles: list[dict[str, Any] | None] | None = None,
+    extra: dict[str, Any] | None = None,
+    ys: int = 2,
+    tail: bool = False,
+) -> tuple[Any, Any]:
+    import matplotlib.figure
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    kept: list[Any] = []
+    real = matplotlib.figure.Figure.savefig
+
+    def capturing(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", capturing)
+    fmt: dict[str, Any] = {"mode": "auto", "digits": 2, "breaks": [[6, 99]]}
+    if look is not None:
+        fmt["breakLook"] = look
+    body = {
+        "dataset": {
+            "time": X_ROWS + ([120.0, 121.0] if tail else []),
+            "values": [[2.0 + i % 6, 1.0 + i % 3][:ys] for i in range(len(X_ROWS))]
+            + ([[None] * ys] * 2 if tail else []),
+            "labels": ["a", "b"][:ys],
+            "units": [""] * ys,
+            "metadata": {},
+        },
+        "y_keys": list(range(ys)),
+        "fmt": "svg",
+        "x_fmt": fmt,
+        **({"series_styles": styles} if styles else {}),
+        **(extra or {}),
+    }
+    r = TestClient(app, base_url="http://127.0.0.1").post("/api/export/figure", json=body)
+    monkeypatch.undo()
+    assert r.status_code == 200, r.text
+    fig = kept[-1]
+    return fig, fig.axes[0]
+
+
+ONE = {"one": True}
+TYPED = {"one": True, "rows": [{"at": 6, "gap": 15, "share": 50}]}
+
+
+def test_the_automatic_x_range_is_the_drawn_rows_with_no_margin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fig, ax = _render_xy(monkeypatch, ONE)
+    assert ax.get_xlim() == pytest.approx((0.0, 104.0))
+    _fig, ax = _render_xy(monkeypatch, ONE, extra={"overrides": {"x_reversed": True}})
+    assert ax.get_xlim() == pytest.approx((104.0, 0.0))
+    # rows with no y at the end draw nothing and range nothing, with a typed share or without
+    _fig, ax = _render_xy(monkeypatch, TYPED, tail=True, extra={"x_step_hint": 2})
+    assert ax.get_xlim() == pytest.approx((0.0, 104.0))
+    assert 0.44 < _xfrac(ax, 104.0) - _xfrac(ax, 99.0) < 0.52
+    # a typed limit stays as typed
+    _fig, ax = _render_xy(monkeypatch, ONE, extra={"overrides": {"x_lim": [-3.0, 110.0]}})
+    assert ax.get_xlim() == pytest.approx((-3.0, 110.0))
+
+
+def test_bars_get_half_a_slot_of_room_and_a_line_beside_them_adds_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    both = [{"bars": True}, None]
+    _fig, ax = _render_xy(monkeypatch, ONE, both)
+    assert ax.get_xlim() == pytest.approx((-0.5, 104.5))
+    _fig, ax = _render_xy(monkeypatch, ONE, [{"bars": True}, {"bars": True}])
+    assert ax.get_xlim() == pytest.approx((-0.5, 104.5))
+
+
+def _bar_edges(ax: Any) -> list[tuple[float, float]]:
+    out = []
+    for c in ax.containers:
+        for p in getattr(c, "patches", ()):
+            a = ax.transAxes.inverted().transform(ax.transData.transform((p.get_x(), 0.0)))[0]
+            b = ax.transAxes.inverted().transform(
+                ax.transData.transform((p.get_x() + p.get_width(), 0.0))
+            )[0]
+            out.append((float(a), float(b)))
+    return out
+
+
+def test_bars_only_read_the_typed_gap_and_share(monkeypatch: pytest.MonkeyPatch) -> None:
+    bars = [{"bars": True}, {"bars": True}]
+    _fig, ax = _render_xy(monkeypatch, TYPED, bars)
+    assert 0.12 < _xfrac(ax, 99.0) - _xfrac(ax, 6.0) < 0.18  # the typed 15 percent gap
+    # the part after the break takes half of the axis the data span (bars add half a slot each side)
+    assert 0.44 < (_xfrac(ax, 104.0) - _xfrac(ax, 99.0)) < 0.52
+
+
+def test_every_bar_is_one_width_on_paper(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The canvas draws every bar one pixel width (a share of the smallest gap on the axis);
+    matplotlib's width is in data units, which would widen the bars in a stretched part."""
+    for styles in ([{"bars": True}, {"bars": True}], [{"bars": True, "bar_side": True}] * 2):
+        _fig, ax = _render_xy(monkeypatch, TYPED, styles)
+        widths = [b - a for a, b in _bar_edges(ax)]
+        assert max(widths) - min(widths) < 1e-9
+        assert widths[0] > 0.01
+
+
+def test_a_horizontal_bar_plot_keeps_its_plain_x(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fig, ax = _render_xy(monkeypatch, ONE, [{"bars": "horizontal"}, None])
+    assert not [ln for ln in ax.lines if ln.get_label() == "_axis_break"]
+
+
+def test_value_labels_and_error_bars_sit_on_the_redrawn_bars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both are placed from the bars, so the one paper width must carry them: a label stands over
+    its bar's centre and a plain bar's error bar is drawn at that centre."""
+    spans = [{"y": {"plus": [0.5] * len(X_ROWS), "minus": [0.3] * len(X_ROWS)}}, None]
+    styles: list[dict[str, Any] | None] = [{"bars": True, "bar_value": "outside"}, None]
+    _fig, ax = _render_xy(monkeypatch, TYPED, styles, extra={"error_spans": spans})
+    centres = sorted((a + b) / 2 for a, b in _bar_edges(ax))
+    labels = sorted(
+        float(
+            ax.transAxes.inverted().transform(ax.transData.transform((t.get_position()[0], 0)))[0]
+        )
+        for t in ax.texts
+        if t.get_text()
+    )
+    assert len(labels) == len(centres) == len(X_ROWS)
+    assert labels == pytest.approx(centres, abs=2e-3)
+    caps = [
+        float(ax.transAxes.inverted().transform(ax.transData.transform((float(seg[0][0]), 0)))[0])
+        for col in ax.collections
+        for seg in col.get_segments()
+        if len(seg) == 2 and seg[0][0] == seg[1][0]
+    ]
+    assert caps
+    assert all(min(abs(c - m) for m in centres) < 2e-3 for c in caps)

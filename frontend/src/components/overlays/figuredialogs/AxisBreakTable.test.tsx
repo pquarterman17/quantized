@@ -14,7 +14,7 @@ const sweep: Dataset = { id: "d", name: "d.csv", data: { time: [0, 1, 2, 3], val
 
 beforeEach(() => {
   useFigureDialog.setState({ open: null });
-  useApp.setState({ ...defaultPlotView(), datasets: [sweep], activeId: "d", history: [], future: [], status: "", stageTab: "plot" });
+  useApp.setState({ ...defaultPlotView(), composition: null, datasets: [sweep], activeId: "d", history: [], future: [], status: "", stageTab: "plot" });
 });
 
 const type = (name: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
@@ -79,5 +79,14 @@ describe("axis popup break table", () => {
     expect(screen.getByRole("textbox", { name: "Y axis Break from" })).not.toBeDisabled();
     fireEvent.click(screen.getByRole("tab", { name: "X" }));
     expect(screen.getByRole("checkbox", { name: "X Break as one axis" })).toBeDisabled();
+  });
+
+  it("X cannot break as one axis on horizontal bars: disabled with the reason", () => {
+    useApp.setState({ seriesStyles: { 0: { bars: "horizontal" } } });
+    openFigureDialog({ kind: "axis", axis: "x" });
+    render(<FigureDialogs />);
+    const one = screen.getByRole("checkbox", { name: "X Break as one axis" });
+    expect(one).toBeDisabled();
+    expect(one.closest("label")?.getAttribute("title")).toMatch(/horizontal bars/);
   });
 });

@@ -147,6 +147,7 @@ describe("axis breaks on the canvas", () => {
     expect(activeBreaks(0, BREAKS, "linear", context({ scan: true }), true)).toBeNull(); // not ascending
     expect(activeBreaks(0, BREAKS, "linear", context({ scales: { x: { time: true }, y: {} } }), true)).toBeNull(); // dates
     expect(activeBreaks(0, BREAKS, "log", ctx, true)).toBeNull();
+    expect(activeBreaks(0, BREAKS, "linear", context({ styles: [{ bars: "horizontal" }] }), true)).toBeNull(); // a turned plot
     expect(activeBreaks(1, BREAKS, "log", ctx)).toBeNull();
     expect(activeBreaks(1, BREAKS, "reciprocal", ctx)).toBeNull();
     expect(activeBreaks(2, BREAKS, "linear", ctx)).toBeNull(); // inherited from Y

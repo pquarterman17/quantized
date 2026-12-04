@@ -167,7 +167,12 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
     broken = which == "y" and scale == "linear" and bool(fmt.get("breaks"))
     if broken:
         apply_y_breaks(ax, fmt.get("breaks"), minor, look=fmt.get("breakLook"))
-    elif which == "x" and scale == "linear" and fmt.get("mode") not in _DATE_MODES:
+    elif (
+        which == "x"
+        and scale == "linear"
+        and fmt.get("mode") not in _DATE_MODES
+        and getattr(ax, "real", None) is None  # not a turned (horizontal bars) plot
+    ):
         # One broken X axis only when asked (``breakLook.one``); else the panels of Plot > Layout.
         one = read_break_look(fmt.get("breakLook"), normalize_breaks(fmt.get("breaks")))[0]
         broken = one and apply_x_breaks(ax, fmt.get("breaks"), minor, fmt.get("breakLook"))

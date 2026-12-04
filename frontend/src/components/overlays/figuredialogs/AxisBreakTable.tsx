@@ -30,6 +30,9 @@ interface Props {
 export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
   // A break drawn as side-by-side panels keeps today's look: the gap, share and step fields do nothing there.
   const panels = useApp((s) => s.stackMode || s.facetKey !== null || !!s.composition || !!focusedXBreaks(s)?.length);
+  // Horizontal bars turn the plot: its X is the vertical category axis, which a break does not cut.
+  const turned = useApp((s) => Object.values(s.seriesStyles).some((v) => v?.bars === "horizontal"));
+  const oneWhy = why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : turned ? "Not with horizontal bars (the plot is turned)." : null);
   const lookWhy = why ?? (panels ? "not on a multi-panel layout (Plot ▸ Layout) yet." : null);
   const rows = draft.breakRows;
   const edit = (i: number, key: keyof BreakRowDraft, v: string) => set("breakRows", rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
@@ -38,8 +41,8 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
     <>
       <h3 style={{ margin: "4px 0" }}>Break</h3>
       {x && (
-        <label className="qzk-field-lbl" style={{ display: "flex", gap: 8, alignItems: "center" }} title={why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : "One axis with a gap and the break mark, instead of side-by-side panels.")}>
-          <input type="checkbox" aria-label="X Break as one axis" checked={draft.breakOne} disabled={!!why || panels} onChange={(e) => set("breakOne", e.target.checked)} />
+        <label className="qzk-field-lbl" style={{ display: "flex", gap: 8, alignItems: "center" }} title={oneWhy ?? "One axis with a gap and the break mark, instead of side-by-side panels."}>
+          <input type="checkbox" aria-label="X Break as one axis" checked={draft.breakOne} disabled={!!oneWhy} onChange={(e) => set("breakOne", e.target.checked)} />
           <span>Break as one axis</span>
         </label>
       )}

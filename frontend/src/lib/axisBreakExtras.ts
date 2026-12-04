@@ -78,19 +78,37 @@ export function seriesExtent(payload: AxisExtrasContext["payload"], on: 0 | 1, h
   return hi >= lo ? [lo, hi] : null;
 }
 
-/** Finite min/max of the plot's x column, or null. */
-export function xExtent(payload: AxisExtrasContext["payload"]): [number, number] | null {
-  let lo = Infinity;
-  let hi = -Infinity;
-  const col = payload.data[0];
-  for (let r = 0; r < col.length; r++) {
-    const v = col[r];
-    if (v != null && Number.isFinite(v)) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
+/** The x of every DRAWN row: a finite x where some visible, non-analysis series has a finite y (twin of
+ *  `calc/axis_x_breaks.drawn_x`, pinned by `tests/fixtures/wire/axis_break_look.json`). */
+export function drawnXs(ctx: Pick<AxisExtrasContext, "payload" | "hidden">): number[] {
+  const { data, series } = ctx.payload;
+  const xs = data[0];
+  const out: number[] = [];
+  for (let r = 0; r < xs.length; r++) {
+    const x = xs[r];
+    if (x == null || !Number.isFinite(x)) continue;
+    for (let s = 1; s < data.length; s++) {
+      const y = data[s][r];
+      if (!ctx.hidden?.[s - 1] && !series[s - 1]?.overlay && y != null && Number.isFinite(y)) {
+        out.push(x);
+        break;
+      }
     }
   }
-  return hi >= lo ? [lo, hi] : null;
+  return out;
+}
+
+/** Min/max of the drawn rows' x, or null: the extent that sizes a broken X axis' gap and shares. */
+export function xExtent(ctx: Pick<AxisExtrasContext, "payload" | "hidden">): [number, number] | null {
+  const xs = drawnXs(ctx);
+  if (!xs.length) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const x of xs) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  return [lo, hi];
 }
 
 /** The breaks axis `idx` (0 = x, 1 = y, 2 = y2) actually draws, or null: x only when it is `one` axis (an ascending,
@@ -103,7 +121,7 @@ export function activeBreaks(
   one = false,
 ): readonly AxisBreak[] | null {
   if (!ctx || !breaks?.length || scale !== "linear") return null;
-  if (idx === 0) return one && !ctx.scan && !ctx.scales.x?.time && !(ctx.payload as { xCategories?: unknown }).xCategories ? breaks : null;
+  if (idx === 0) return one && !ctx.styles?.some((st) => st?.bars === "horizontal") && !ctx.scan && !ctx.scales.x?.time && !(ctx.payload as { xCategories?: unknown }).xCategories ? breaks : null;
   if (idx === 2 && !ctx.y2Own) return null;
   return breaks;
 }
@@ -111,7 +129,7 @@ export function activeBreaks(
 /** Make `axis` (and its scale in `ctx.scales`) a broken axis. */
 export function applyAxisBreaks(axis: uPlot.Axis, idx: number, breaks: readonly AxisBreak[], ctx: AxisExtrasContext, rows: readonly (RowLook | undefined)[] = []): void {
   const key = axis.scale ?? (idx ? "y" : "x");
-  const extent = idx === 0 ? xExtent(ctx.payload) : (idx === 1 ? ctx.extent : null) ?? seriesExtent(ctx.payload, idx === 2 ? 1 : 0, ctx.hidden);
+  const extent = idx === 0 ? xExtent(ctx) : (idx === 1 ? ctx.extent : null) ?? seriesExtent(ctx.payload, idx === 2 ? 1 : 0, ctx.hidden);
   // Typed gap / share / own step (`lib/axisBreakLook.ts`); none typed = today's look, byte for byte. A broken X axis always
   // runs through the model (the export's hit-map reports it as knots).
   const model = rows?.some(Boolean) || idx === 0 ? breakModel(breaks, rows, extent?.[0] ?? 0, extent?.[1] ?? 0) : null;

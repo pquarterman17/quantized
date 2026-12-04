@@ -397,5 +397,246 @@
         991.106748466
       ]
     }
+  ],
+  "x_cases": [
+    {
+      "name": "plain rows",
+      "breaks": [
+        [
+          6,
+          99
+        ]
+      ],
+      "rows": [
+        {
+          "gap": 15,
+          "share": 50
+        }
+      ],
+      "x": [
+        0,
+        1,
+        5,
+        100,
+        104
+      ],
+      "ys": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ],
+      "hidden": [
+        false
+      ],
+      "overlay": [
+        false
+      ],
+      "samples": [
+        0,
+        5,
+        6,
+        99,
+        104
+      ],
+      "extent": [
+        0,
+        104
+      ],
+      "forward": [
+        0,
+        5,
+        6,
+        8.57142857143,
+        17.1428571429
+      ]
+    },
+    {
+      "name": "a curve whose y is empty at the end",
+      "breaks": [
+        [
+          6,
+          99
+        ]
+      ],
+      "rows": [
+        {
+          "share": 50
+        }
+      ],
+      "x": [
+        0,
+        1,
+        5,
+        100,
+        104,
+        120,
+        122
+      ],
+      "ys": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          null,
+          null
+        ]
+      ],
+      "hidden": [
+        false
+      ],
+      "overlay": [
+        false
+      ],
+      "samples": [
+        0,
+        5,
+        99,
+        104
+      ],
+      "extent": [
+        0,
+        104
+      ],
+      "forward": [
+        0,
+        5,
+        6.44,
+        12.88
+      ]
+    },
+    {
+      "name": "a hidden curve reaching further",
+      "breaks": [
+        [
+          6,
+          99
+        ]
+      ],
+      "rows": [
+        {
+          "share": 50
+        }
+      ],
+      "x": [
+        0,
+        1,
+        5,
+        100,
+        104,
+        300
+      ],
+      "ys": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          null
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          9
+        ]
+      ],
+      "hidden": [
+        false,
+        true
+      ],
+      "overlay": [
+        false,
+        false
+      ],
+      "samples": [
+        0,
+        5,
+        99,
+        104
+      ],
+      "extent": [
+        0,
+        104
+      ],
+      "forward": [
+        0,
+        5,
+        6.44,
+        12.88
+      ]
+    },
+    {
+      "name": "an analysis overlay never counts",
+      "breaks": [
+        [
+          6,
+          99
+        ]
+      ],
+      "rows": [
+        {
+          "gap": 10
+        }
+      ],
+      "x": [
+        0,
+        1,
+        5,
+        100,
+        104,
+        150
+      ],
+      "ys": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          1,
+          1
+        ]
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "overlay": [
+        false,
+        true
+      ],
+      "samples": [
+        0,
+        5,
+        99,
+        104
+      ],
+      "extent": [
+        0,
+        104
+      ],
+      "forward": [
+        0,
+        5,
+        7.22222222222,
+        12.2222222222
+      ]
+    }
   ]
 }
