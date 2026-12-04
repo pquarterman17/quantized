@@ -44,10 +44,16 @@ import { wrapToWidth } from "../../lib/statLabelFit";
 import {
   cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
-import { CHAR_W, LABEL_FONT, labelWidth } from "./statLabelMetrics";
+import { CHAR_W, labelWidth as labelWidth10 } from "./statLabelMetrics";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 import type { Rect } from "./statRender";
 
 export { labelWidth } from "./statLabelMetrics";
+
+/** A label's width at `tick` px: the 10 px measure, scaled (the face is monospace). */
+const widthAt = (tick: number) => (tick === 10 ? labelWidth10 : (text: string) => (labelWidth10(text) * tick) / 10);
+/** Everything below was drawn for 10 px labels; at `tick` px each distance grows by this share. */
+const grow = (tick: number): number => tick / 10;
 
 /** Label options, as the draw carries them (absent = none). */
 export interface CategoryAxisStyle {
@@ -65,7 +71,7 @@ export interface CategoryAxisStyle {
   fit?: "auto";
 }
 
-const LINE = 11; // px per 10px label line
+const LINE = 11; // px per 10px label line (at `tick` px: LINE * grow(tick))
 const TOP = 6; // tick-label offset below the plot rect
 const TIER = 14; // the outer tier's row
 const CAPTION = 13; // gap from the labels to the axis caption
@@ -122,9 +128,11 @@ function buildLayout(
   maxLines: number,
   rot: 0 | 45 | 90,
   tiered: boolean,
-  fit?: number,
-  slot?: SlotWrap,
+  fit: number | undefined,
+  slot: SlotWrap | undefined,
+  tick: number,
 ): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells"> {
+  const labelWidth = widthAt(tick), g = grow(tick), lineBase = Math.round(LINE * g);
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
   const scale = wrap && slot ? slot.scale : 1;
   const wrapped = (t: string) => (slot ? wrapToWidth(t, labelWidth, slot.width, maxLines) : null) ?? wrapLabel(t, LABEL_WRAP_WIDTH, maxLines);
@@ -133,51 +141,54 @@ function buildLayout(
   // Measured, not counted: the widest line's own text width.
   const longest = rot === 0 ? 0 : Math.max(0, ...lines.flat().map(labelWidth)) * scale;
   const theta = (rot * Math.PI) / 180;
-  const line = LINE * scale;
+  const line = lineBase * scale;
   const depth =
     rot === 0 ? nLines * line : Math.ceil(longest * Math.sin(theta) + nLines * line * Math.cos(theta));
-  const captionY = TOP + depth + (tiered ? TIER : 0) + CAPTION;
-  return { lines, depth, captionY, bottom: Math.max(48, captionY + 18), rotation: rot, wrap, scale };
+  const captionY = TOP + depth + (tiered ? Math.round(TIER * g) : 0) + Math.round(CAPTION * g);
+  const title = tick === 10 ? LEGACY_TEXT.title : tick + 3;
+  return { lines, depth, captionY, bottom: Math.max(48, captionY + title + 7), rotation: rot, wrap, scale };
 }
 
 /** The longest single line (in characters) a label rotated by `rot` can
  *  keep and still fit under `maxBottom` — null when upright (depth does not
  *  grow with length) or when fewer than `MIN_FIT_CHARS` would fit. */
-function fitChars(maxBottom: number, rot: 0 | 45 | 90, tiered: boolean): number | null {
+function fitChars(maxBottom: number, rot: 0 | 45 | 90, tiered: boolean, tick: number): number | null {
   if (rot === 0) return null;
   const theta = (rot * Math.PI) / 180;
   // `buildLayout`'s bottom, solved for `longest` (less 1 px for its ceil).
-  const room = maxBottom - 18 - CAPTION - (tiered ? TIER : 0) - TOP - 1 - LINE * Math.cos(theta);
-  const chars = Math.floor(room / (CHAR_W * Math.sin(theta)));
+  const g = grow(tick);
+  const room = maxBottom - (tick === 10 ? 11 : tick + 3) - 7 - Math.round(CAPTION * g) - (tiered ? Math.round(TIER * g) : 0) - TOP - 1 - Math.round(LINE * g) * Math.cos(theta);
+  const chars = Math.floor(room / (CHAR_W * g * Math.sin(theta)));
   return chars >= MIN_FIT_CHARS ? chars : null;
 }
 
 function computeCategoryAxisLayout(
-  labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined,
+  labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined, tick: number,
 ): CategoryAxisLayout {
+  const labelWidth = widthAt(tick), LINE_PX = Math.round(LINE * grow(tick));
   const tiered = style.cells?.length === labels.length ? cellTiers(style.cells) : nestedTiers(labels, style.nestLabel);
   const texts = tiered ? tiered.inner : labels;
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
-    ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch, LINE)
+    ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch, LINE_PX)
     : { rotation: style.rotation ?? 0, wrap: style.wrap ?? false, scale: 1 };
   const wrap = fit.wrap;
   const rot = fit.rotation;
   const scale = "scale" in fit ? fit.scale : 1;
   // broken to the slot's own width only where `fit: "auto"` chose to wrap (an explicit `wrap` keeps its 12 characters)
   const slot: SlotWrap | undefined = wrap && !style.wrap && pitch !== undefined ? { width: pitch / scale, scale } : undefined;
-  let built = buildLayout(texts, wrap, MAX_WRAP_LINES, rot, tiered != null, undefined, slot);
+  let built = buildLayout(texts, wrap, MAX_WRAP_LINES, rot, tiered != null, undefined, slot, tick);
   if (maxBottom != null && built.bottom > maxBottom) {
     // Shorter wraps first, then ONE line cut to the characters the cap
     // leaves room for at this rotation, then no rotation (an unwrapped
     // upright label is one line deep however long it is).
     type Attempt = [boolean, number, 0 | 45 | 90, number | undefined];
-    const fit = fitChars(maxBottom, rot, tiered != null);
+    const fit = fitChars(maxBottom, rot, tiered != null, tick);
     const attempts: Attempt[] = wrap ? [[true, 2, rot, undefined], [true, 1, rot, undefined]] : [];
     if (fit !== null) attempts.push([false, 1, rot, fit]);
     attempts.push([false, 1, 0, undefined]);
     for (const [w2, ml, r2, f2] of attempts) {
-      built = buildLayout(texts, w2, ml, r2, tiered != null, f2, slot);
+      built = buildLayout(texts, w2, ml, r2, tiered != null, f2, slot, tick);
       if (built.bottom <= maxBottom) break;
     }
     // Still over (an extreme canvas): clamp outright so the painter and the
@@ -194,7 +205,7 @@ function computeCategoryAxisLayout(
   // Slots narrower than a turned (or wrapped) label needs: thin them rather than overlap (see `step`).
   const turned = built.rotation !== 0 || built.wrap;
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
-  const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE) : 1;
+  const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE_PX) : 1;
   return { ...built, tiers: tiered?.runs ?? null, fitCells: style.cells?.length === labels.length, step };
 }
 
@@ -228,15 +239,15 @@ let lastLayoutResult: CategoryAxisLayout | null = null;
  *  consistent (if tight) number rather than an uncapped one nothing else
  *  agrees with. */
 export function categoryAxisLayout(
-  labels: readonly string[], style: CategoryAxisStyle = {}, maxBottom?: number, pitch?: number,
+  labels: readonly string[], style: CategoryAxisStyle = {}, maxBottom?: number, pitch?: number, tick = 10,
 ): CategoryAxisLayout {
   // The measured widths are inputs too: a font that finishes loading
   // between two paints changes the depth, and must change the key.
   const key = JSON.stringify([
-    labels, style.rotation, style.wrap, style.nestLabel, style.cells, style.fit, maxBottom, pitch, labels.map(labelWidth),
+    labels, style.rotation, style.wrap, style.nestLabel, style.cells, style.fit, maxBottom, pitch, tick, labels.map(labelWidth10),
   ]);
   if (key === lastLayoutKey && lastLayoutResult) return lastLayoutResult;
-  const result = computeCategoryAxisLayout(labels, style, maxBottom, pitch);
+  const result = computeCategoryAxisLayout(labels, style, maxBottom, pitch, tick);
   lastLayoutKey = key;
   lastLayoutResult = result;
   return result;
@@ -261,11 +272,12 @@ export function drawCategoryAxis(
   // Review finding 7: `rect.maxBottom` (set by `plotRect`) — the SAME cap,
   // so a degraded layout here is the IDENTICAL one the rect's own margin
   // was sized from, never an uncapped one that overruns the canvas.
-  const layout = categoryAxisLayout(labels, style, rect.maxBottom, slotPitch(rect, labels.length));
+  const t = rect.t ?? LEGACY_TEXT;
+  const layout = categoryAxisLayout(labels, style, rect.maxBottom, slotPitch(rect, labels.length), t.tick);
   const base = rect.y + rect.h + TOP;
   const rot = layout.rotation; // NOT style.rotation -- capping may have dropped it, or auto-fit chose it
-  const lineH = LINE * layout.scale;
-  ctx.font = layout.scale === 1 ? LABEL_FONT : LABEL_FONT.replace("10px", `${10 * layout.scale}px`);
+  const lineH = Math.round(LINE * grow(t.tick)) * layout.scale;
+  ctx.font = monoFont(t.tick * layout.scale);
   ctx.fillStyle = muted;
   slots.forEach((s, i) => {
     if (!showsLabel(i, layout.step)) return;
@@ -286,16 +298,17 @@ export function drawCategoryAxis(
     lines.forEach((line, li) => ctx.fillText(line, 0, (li - (lines.length - 1) / 2) * lineH));
     ctx.restore();
   });
-  if (layout.tiers) drawOuterTier(ctx, rect, slots, layout, muted);
+  if (layout.tiers) drawOuterTier(ctx, rect, slots, layout, muted, t.tick);
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */
-export function fitCell(text: string, max: number): string {
+export function fitCell(text: string, max: number, tick = 10): string {
+  const labelWidth = widthAt(tick);
   const cps = Array.from(text);
   if (labelWidth(text) <= max || cps.length <= 1) return text;
   let n = cps.length;
@@ -316,6 +329,7 @@ function drawOuterTier(
   slots: { cx: number }[],
   layout: CategoryAxisLayout,
   muted: string,
+  tick: number,
 ) {
   const runs = layout.tiers ?? [];
   const x = (i: number) => rect.x + (slots[i]?.cx ?? 0) * rect.w;
@@ -327,16 +341,16 @@ function drawOuterTier(
   runs.slice(0, -1).forEach((r) => {
     const sep = (x(r.last) + x(r.last + 1)) / 2;
     ctx.moveTo(sep, bottom);
-    ctx.lineTo(sep, tierY + LINE);
+    ctx.lineTo(sep, tierY + Math.round(LINE * grow(tick)));
   });
   ctx.stroke();
   ctx.fillStyle = muted;
-  ctx.font = LABEL_FONT; // the labels above may be drawn smaller
+  ctx.font = monoFont(tick); // the labels above may be drawn smaller
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const pitch = slots.length > 1 ? Math.abs(x(1) - x(0)) : rect.w;
   for (const r of runs) {
-    const label = layout.fitCells ? fitCell(r.label, (r.last - r.first + 1) * pitch) : r.label;
+    const label = layout.fitCells ? fitCell(r.label, (r.last - r.first + 1) * pitch, tick) : r.label;
     ctx.fillText(label, (x(r.first) + x(r.last)) / 2, tierY);
   }
 }

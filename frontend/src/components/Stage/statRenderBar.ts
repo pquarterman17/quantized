@@ -138,7 +138,7 @@ export function drawBar(
         const barCx = cx + sub.offset * catFullW;
         const hw = sub.halfWidth * catFullW;
         const half = barErrorHalf(d, s, m);
-        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted);
+        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted, rect.t?.note);
         if (!Number.isFinite(s.mean)) return;
         const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
         const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level

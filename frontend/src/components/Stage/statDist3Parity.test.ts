@@ -40,7 +40,7 @@ import { serializeWorkspace } from "../../lib/workspaceSerialize";
 import { setStatPicks } from "../../store/statLevelOptions";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { computeGroupedDraw, dist3ExportSpec, splitLayout } from "./statDist3Draw";
-import { draw } from "./statRender";
+import { draw, plotRect } from "./statRender";
 import { useStatStage } from "./useStatStage";
 
 vi.mock("../../lib/api/statsDist2", () => ({ statsMarginal: vi.fn(), statsRidgeline: vi.fn() }));
@@ -142,7 +142,7 @@ function recorder() {
 }
 const canvas = (ctx: CanvasRenderingContext2D) => ({ getContext: () => ctx, width: 0, height: 0 }) as unknown as HTMLCanvasElement;
 const host = { clientWidth: 600, clientHeight: 400 } as HTMLElement;
-const RECT = { x: 60, y: 20, w: 520, h: 332 }; // the plot rect of a 600 x 400 canvas
+const RECT = plotRect(600, 400); // the plot rect of a 600 x 400 canvas
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const mapper = (xd: [number, number], yd: [number, number]) => ({
   sx: (v: number) => RECT.x + ((v - xd[0]) / (xd[1] - xd[0])) * RECT.w,

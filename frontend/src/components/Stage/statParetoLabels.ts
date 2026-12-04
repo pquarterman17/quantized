@@ -7,6 +7,10 @@
 import { categoryLabelPlan, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
 import { labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+
+/** Everything below was drawn for 10 px names; at `tick` px each distance grows by this share. */
+const grow = (tick: number): number => tick / 10;
 
 const LINE = 11; // px per 10px label line (the shared category axis' line height)
 const TOP = 6; // names start this far under the plot
@@ -20,18 +24,19 @@ export interface ParetoLabelLayout {
 }
 
 /** The layout of `labels` in a plot `plotW` px wide. */
-export function paretoLabelLayout(labels: readonly string[], plotW: number): ParetoLabelLayout {
+export function paretoLabelLayout(labels: readonly string[], plotW: number, tick = 10): ParetoLabelLayout {
   const pitch = plotW / Math.max(1, labels.length);
-  const widest = Math.max(0, ...labels.map(labelWidth));
-  const { rotation, step } = categoryLabelPlan(widest, pitch, LINE);
-  if (rotation === 0) return { rotation, step, depth: LINE };
+  const widest = Math.max(0, ...labels.map(labelWidth)) * grow(tick);
+  const line = Math.round(LINE * grow(tick));
+  const { rotation, step } = categoryLabelPlan(widest, pitch, line);
+  if (rotation === 0) return { rotation, step, depth: line };
   const theta = (rotation * Math.PI) / 180;
-  return { rotation, step, depth: Math.ceil(widest * Math.sin(theta) + LINE * Math.cos(theta)) };
+  return { rotation, step, depth: Math.ceil(widest * Math.sin(theta) + line * Math.cos(theta)) };
 }
 
 /** The bottom margin the layout needs: the plain margin for upright names, more for turned ones. */
-export function paretoLabelBottom(plain: number, layout: ParetoLabelLayout): number {
-  return layout.rotation === 0 ? plain : Math.max(plain, TOP + layout.depth + CAPTION + 18);
+export function paretoLabelBottom(plain: number, layout: ParetoLabelLayout, tick = 10): number {
+  return layout.rotation === 0 ? plain : Math.max(plain, TOP + layout.depth + Math.round(CAPTION * grow(tick)) + (tick === 10 ? 18 : tick + 10));
 }
 
 /** Draw the names (turned ones end on their tick, as the shared axis and matplotlib's `ha="right"` do) and the
@@ -40,8 +45,9 @@ export function drawParetoLabels(
   ctx: CanvasRenderingContext2D, rect: Rect, labels: readonly string[], layout: ParetoLabelLayout,
   caption: string, sx: (k: number) => number, ink: string, muted: string,
 ) {
+  const t = rect.t ?? LEGACY_TEXT;
   const base = rect.y + rect.h + TOP;
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;
   labels.forEach((s, k) => {
     if (!showsLabel(k, layout.step)) return;
@@ -62,7 +68,7 @@ export function drawParetoLabels(
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  const y = layout.rotation === 0 ? base + 16 : base + layout.depth + CAPTION - 4;
+  ctx.font = monoFont(t.title);
+  const y = layout.rotation === 0 ? base + layout.depth + 5 : base + layout.depth + Math.round(CAPTION * grow(t.tick)) - 4;
   ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, y);
 }

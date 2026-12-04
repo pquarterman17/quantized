@@ -20,6 +20,7 @@ import type { RowRange } from "../../lib/rowRange";
 import { niceTicks } from "../../lib/niceTicks";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
+import { monoFont, textSizes } from "../../lib/niceTicks";
 import type { Accent, Theme } from "../../store/useApp";
 
 export interface PolarStageCoreProps {
@@ -80,6 +81,9 @@ export default function PolarStageCore({
   );
 }
 
+/** The floating polar toolbar's height over the stage's top edge: the circle (and its 90° label) starts below it. */
+const POLAR_TOOLBAR = 44;
+
 function draw(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
@@ -101,9 +105,13 @@ function draw(
 
   const ink = cssVar("--text", "#e6e6e6");
   const muted = cssVar("--text-dim", "#9aa");
+  const t = textSizes(W);
+  // Room round the circle for the degree labels (a label's own width at the sides, its height above and below) and, under
+  // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
+  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
   const cx = W / 2;
-  const cy = H / 2;
-  const radius = Math.max(10, Math.min(W, H) / 2 - 44);
+  const radius = Math.max(10, Math.min(W / 2 - padX, (H - padTop - padBottom) / 2));
+  const cy = padTop + (H - padTop - padBottom) / 2;
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 
@@ -113,7 +121,7 @@ function draw(
   // Radial grid rings + value labels.
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.tick);
   ctx.lineWidth = 1;
   const ticks = niceTicks(vmin, vmax);
   for (const t of ticks) {
@@ -124,8 +132,10 @@ function draw(
       ctx.stroke();
     }
     ctx.textAlign = "left";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(fmt(t), cx + 4, cy - rr - 1);
+    // The outermost ring's value goes under its line: above it, it would stand on the 90° label at the same spot.
+    const outer = rr >= radius - 1;
+    ctx.textBaseline = outer ? "top" : "bottom";
+    ctx.fillText(fmt(t), cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
   }
   // Outer circle (always).
   ctx.beginPath();
@@ -142,7 +152,8 @@ function draw(
       ctx.lineTo(ex, ey);
       ctx.stroke();
     }
-    const [lx, ly] = polarToXY(deg, 1.08, cx, cy, radius);
+    const off = t.tick * (0.5 + 0.7 * Math.abs(Math.cos((deg * Math.PI) / 180))) + 8; // from the circle to the label's centre
+    const [lx, ly] = polarToXY(deg, 1 + off / radius, cx, cy, radius);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(`${deg}°`, lx, ly);
@@ -172,8 +183,8 @@ function draw(
 
   // Axis caption (angle = x column, radius = shared value scale).
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText("angle (°)  ·  radius = value", cx, cy + radius + 24);
+  ctx.fillText("angle (°)  ·  radius = value", cx, cy + radius + t.tick + 22);
 }
