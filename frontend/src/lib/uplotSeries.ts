@@ -286,7 +286,7 @@ export function buildSeriesDefs(
   // "vs must be currently plotted" fallback.
   const bands = resolveFillBands(args.plotted ?? [], seriesStyles ?? [], (i) => strokes[i] ?? accentColor);
   marks()?.applyLooks(seriesArr, bands, args, strokes, colors); // wave 50: fill, pattern, border, bar width
-  marks()?.applyKinds(seriesArr, payload.series, seriesStyles); // wave 52: baseline, 100 % stack, side by side
+  marks()?.applyKinds(seriesArr, payload.series, seriesStyles, colors); // wave 52: baseline, 100 % stack, side by side
   // Analysis overlays stay out of the Y autoscale (lib/overlayAutoscale.ts).
   offAutoscale(payload.series, args.hidden).forEach((off, i) => {
     if (off) seriesArr[i + 1]!.auto = false;

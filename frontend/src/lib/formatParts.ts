@@ -129,6 +129,8 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fillColor: "curveOptions", fillAlpha: "curveOptions", fillPattern: "curveOptions", patternColor: "curveOptions", patternWidth: "curveOptions",
   patternGap: "curveOptions", edgeColor: "curveOptions", edgeWidth: "curveOptions", barWidth: "curveOptions",
   fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
+  barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
+  barValueTurn: "curveOptions", barValueShare: "curveOptions",
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 
