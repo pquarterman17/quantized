@@ -28,6 +28,7 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
+from quantized.calc.figure_fonts import resolve_font
 from quantized.calc.figure_footer import footer_y, take_footer_line
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.label_placement import Placed, PlaceItem, PlaceOpts, Rect, place_labels
@@ -101,15 +102,25 @@ class PlacedLabels(Artist):
         note: str | None,
         avoid: Mapping[str, Any],
         foot: Any = None,
+        looks: Sequence[Mapping[str, Any] | None] | None = None,
     ) -> None:
         super().__init__()
         self._ax, self._points, self._colors = ax, list(points), list(colors)
         self._note, self._avoid, self._foot = note, dict(avoid), foot
         self._prop = FontProperties(size="x-small")
+        # Each label's own size and family (wave 53); none = the figure's small label.
+        self._props = [self._prop_of(look) for look in (looks or [None] * len(self._points))]
         self.placements: list[Placed] = []
         self.items: list[PlaceItem] = []  # the measured boxes of the last draw, for tests
         self.set_zorder(10)
         self.set_in_layout(False)  # never part of tight_layout's extents
+
+    @staticmethod
+    def _prop_of(look: Mapping[str, Any] | None) -> FontProperties:
+        kw: dict[str, Any] = {"size": (look or {}).get("size", "x-small")}
+        if look and "font" in look:
+            kw["family"] = resolve_font(look["font"], "sans-serif").family
+        return FontProperties(**kw)
 
     def draw(self, renderer: Any) -> None:
         if not self.get_visible():
@@ -121,9 +132,10 @@ class PlacedLabels(Artist):
         n = len(self._points)
         pts = ax.transData.transform([(p["x"], p["y"]) for p in self._points]) if n else []
         items: list[PlaceItem] = []
-        for p, (px, py) in zip(self._points, pts, strict=True):
-            w = float(renderer.get_text_width_height_descent(p["text"], self._prop, False)[0])
-            items.append(PlaceItem(float(px), -float(py), w, size * 1.2 * ppp, abs(float(p["y"]))))
+        for p, prop, (px, py) in zip(self._points, self._props, pts, strict=True):
+            w = float(renderer.get_text_width_height_descent(p["text"], prop, False)[0])
+            hi = float(prop.get_size_in_points()) * 1.2 * ppp
+            items.append(PlaceItem(float(px), -float(py), w, hi, abs(float(p["y"]))))
         h = size * 1.2 * ppp
         self.items = items
         self.placements = (
@@ -143,8 +155,8 @@ class PlacedLabels(Artist):
             else []
         )
         clip = ax.patch
-        for p, it, pl, color in zip(
-            self._points, items, self.placements, self._colors, strict=True
+        for p, it, pl, color, prop in zip(
+            self._points, items, self.placements, self._colors, self._props, strict=True
         ):
             if pl.leader:
                 x0, y0, x1, y1 = pl.leader
@@ -163,7 +175,7 @@ class PlacedLabels(Artist):
                 pl.left,
                 -(pl.top + it.h),
                 p["text"],
-                fontproperties=self._prop,
+                fontproperties=prop,
                 color=color,
                 ha="left",
                 va="bottom",
