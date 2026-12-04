@@ -32,7 +32,7 @@ export interface ParetoDraw {
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title (at the legacy text size)
 const TABLE_ROW = 14;
-const rightMargin = (t: TextSizes): number => (t.tick === LEGACY_TEXT.tick ? MARGIN_RIGHT : Math.round(2.4 * t.tick + 7 + t.title + 12));
+const rightMargin = (t: TextSizes): number => Math.max(MARGIN_RIGHT, Math.round(2.4 * t.tick + 7 + t.title + 12)); // never under the legacy room
 const tableRow = (t: TextSizes): number => Math.round((TABLE_ROW * t.tick) / 10);
 
 /** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
