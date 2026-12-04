@@ -78,11 +78,12 @@ export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: stri
 
 /** A box page's own marks as the Stat Stage's existing options (F-604), only what the importer proved: Origin's outliers shown or hidden
  *  (`points` "outliers" / "none") and its mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none). A setting the
- *  stage has no option for (whisker rule, quantile rule, dots beside the box) is NOT seeded: the page then lists it (`box_whisker_rule_differs`). */
+ *  stage has no option for (whisker rule, quantile rule, dots beside the box) is NOT seeded, and hidden outliers are seeded only under 1.5 x IQR whiskers: the page then lists it (`box_whisker_rule_differs`). */
 export function boxMarksSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
   if (!box) return undefined;
   const marks = {
-    points: box.outliers ? ("outliers" as const) : ("none" as const),
+    // none only where the app's 1.5 x IQR whiskers are Origin's: with another rule the extremes are not drawn, so keep the outliers
+    points: !box.outliers && box.whisker === 6 && box.whisker_coeff === 1.5 ? ("none" as const) : ("outliers" as const),
     ...(box.mean ? { summary: "mean" as const, errorBars: "none" as const } : {}),
   };
   return { box: marks };
@@ -92,5 +93,5 @@ export function boxMarksSeed(box: OriginFigure["stat_box"]): StatMarksByMode | u
  *  lines, none is `none`; the mean marker is `violinMean`. The stage draws no inner whiskers, so none are seeded. */
 export function violinInnerSeed(box: OriginFigure["stat_box"]): Pick<StatPicks, "violinMarks" | "violinMean"> {
   if (!box) return {};
-  return { violinMarks: box.box_style === 1 ? "both" : box.box_style === 0 ? "none" : "both", violinMean: box.mean };
+  return { violinMarks: box.box_style === 0 ? "none" : "both", violinMean: box.mean };
 }

@@ -28,6 +28,12 @@ describe("boxMarksSeed", () => {
     expect(boxMarksSeed(box({ outliers: false }))).toEqual({ box: { points: "none" } });
     expect(boxMarksSeed(box({ outliers: true }))).toEqual({ box: { points: "outliers" } });
   });
+  it("hidden outliers are seeded only under Origin's own 1.5 x IQR whiskers: another rule keeps the extremes drawn", () => {
+    for (const w of [{ whisker: 7 }, { whisker: 4 }, { whisker: 5 }, { whisker: 1 }, { whisker: 6, whisker_coeff: 3 }]) {
+      expect(boxMarksSeed(box({ outliers: false, ...w }))).toEqual({ box: { points: "outliers" } });
+    }
+    expect(boxMarksSeed(box({ outliers: false, whisker: 6, whisker_coeff: 1.5 }))).toEqual({ box: { points: "none" } });
+  });
   it("the mean marker is the mean summary with no bars", () => {
     expect(boxMarksSeed(box({ mean: true }))).toEqual({ box: { points: "outliers", summary: "mean", errorBars: "none" } });
   });
