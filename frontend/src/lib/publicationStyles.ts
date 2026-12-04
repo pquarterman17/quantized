@@ -25,6 +25,7 @@
  * unrecoverable from the stored data, so this file does not guess: an
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
+import type { ConnectKind } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
@@ -87,7 +88,7 @@ export interface ExportSeriesStyle {
   /** Gap audit 3 N6: drop lines to the X axis / Y axis (`calc.figure_marks.
    *  apply_drop_lines`) and the spline connect (`calc.figure_marks.spline_dense`). */
   drop_lines?: "x" | "y" | "both";
-  connect?: "spline";
+  connect?: ConnectKind;
   /** Item 20: rug ticks on an axis (`calc.figure_series_rug`); length and opacity optional. */
   rug?: "x" | "y" | "both";
   rug_length?: number;

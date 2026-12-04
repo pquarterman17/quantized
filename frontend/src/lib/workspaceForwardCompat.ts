@@ -82,6 +82,7 @@
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
+// New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).

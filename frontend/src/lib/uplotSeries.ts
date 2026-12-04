@@ -17,6 +17,7 @@ import { offAutoscale } from "./overlayAutoscale";
 import { DASH, resolveSeriesStyle, seriesColor } from "./seriesStyleCycle";
 import { BAR_PATHS, FLOAT_LOW_PATHS, barPaths } from "./uplotBars";
 import { floatIsLow, floatLowColumn, stackedAreaPaths, stackedBelow } from "./uplotStack";
+import { CONNECT_KINDS } from "./connectKinds";
 import { ensureMarks, marks, marksPending, usesMarks } from "./marksLoader";
 import { regionDecor } from "./regionDecorLoader";
 import { resolveFillBands, seriesFillProps, translucent } from "./uplotFill";
@@ -247,11 +248,11 @@ export function buildSeriesDefs(
         // Stacked area: the line at the running total, the fill between the two totals.
         def.paths = rows(stackedAreaPaths(stackedBelow(seriesStyles, axes, i)));
         def.fill = translucent(stroke);
-      } else if (style?.connect === "spline" && marks() && !(style.fill && typeof style.fill === "object")) {
-        // N6 Spline connect (wins over a step shape; a fill-under follows it; a fill-BETWEEN keeps
-        // the straight line, as in the export): SPLINE_PATHS strokes the natural cubic spline, or the
-        // row-order polyline where X is not ascending (a loop) / the series is too long.
-        def.paths = marks()!.SPLINE_PATHS;
+      } else if (style?.connect && CONNECT_KINDS.includes(style.connect) && marks() && !(style.fill && typeof style.fill === "object")) {
+        // N6 connect (spline, monotone, B-spline, segments; wins over a step shape; a fill-under follows it; a
+        // fill-BETWEEN keeps the straight line, as in the export): the kind's curve (lib/connectCurve.ts), or the
+        // row-order polyline where it is refused (X not monotonic for a spline, too many rows).
+        def.paths = marks()!.connectPathsOf(style.connect);
       } else if (style?.step) {
         const builder =
           style.step === "pre" ? args.steppedPathsPre

@@ -27,6 +27,8 @@ export type DefaultTrace = "Line" | "Line + markers" | "Scatter" | "Step";
  *  `steps-mid`; uPlot has no built-in "mid" align, so the interactive Stage
  *  uses a small hand-rolled path builder — see `lib/uplotPaths.ts`). */
 export type StepMode = "pre" | "post" | "mid";
+/** The values of `SeriesStyle.connect` (`lib/connectKinds.ts` lists them with their names). */
+export type ConnectKind = "spline" | "monotone" | "bspline" | "segments2" | "segments3";
 export type MarkerShape =
   | "circle"
   | "square"
@@ -164,10 +166,13 @@ export interface SeriesStyle {
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */
   dropLines?: DropLines;
-  /** Spline line connect (gap audit 3 N6, Origin's "Spline"): a natural cubic
-   *  spline through the points. Only where X is strictly ascending — a loop is
-   *  drawn straight in row order (`lib/cubicSpline.ts`). Absent = straight. */
-  connect?: "spline";
+  /** How the points are joined (gap audit 3 N6, plan item 55's Line tab; absent = straight, a step is `step`):
+   *  `"spline"` a natural cubic spline through the points and `"monotone"` a PCHIP curve through them (no
+   *  overshoot): both only where X is strictly monotonic, else straight in row order; `"bspline"` a clamped
+   *  cubic B-spline over the points as control points (it does not pass through them; any X order);
+   *  `"segments2"` / `"segments3"` join the rows only within their group of 2 or 3 (rows 0-1, 2-3 ...). Every
+   *  kind breaks at a gap. One rule for the canvas and the export: `lib/connectCurve.ts`, `calc/figure_connect.py`. */
+  connect?: ConnectKind;
   /** Rug marks (plan item 20): a short tick per point on the X axis, the Y
    *  axis or both; `rugLength` is a fraction of the plot (0.01-0.25, default
    *  0.04), `rugOpacity` 0.05-1 (default 0.5). Canvas: `uplotRug`; export:

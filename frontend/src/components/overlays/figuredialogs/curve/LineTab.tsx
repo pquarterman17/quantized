@@ -5,6 +5,7 @@
 import { drawnSeriesStyle } from "../../../../lib/drawnSeriesStyle";
 import { PT_EXPORT_HINT } from "../../../../lib/exportPoints";
 import type { LineStyle } from "../../../../lib/types";
+import SeriesConnectControl from "../../../Inspector/SeriesConnectControl";
 import SeriesLineStyleControls from "../../../Inspector/SeriesLineStyleControls";
 import { NumberField } from "../../../primitives/NumberField";
 import { SegmentedControl } from "../../../primitives/SegmentedControl";
@@ -98,6 +99,7 @@ export default function LineTab({ channel, style, setSeriesStyle, ctx }: CurveTa
           </span>
         )}
       </div>
+      <SeriesConnectControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
       <SeriesLineStyleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={style.marker ?? false} />
     </div>
   );

@@ -6,6 +6,7 @@
 // ride the lazy marks chunk. The export (`calc/figure_line_style.py`) accepts
 // exactly what these accept.
 
+import { CONNECT_KINDS } from "./connectKinds";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** Largest gap / separation a style may carry, in points. */
@@ -45,6 +46,7 @@ export function cleanLineStyle<S extends SeriesStyle | null | undefined>(style: 
   if (!validLength(out.symbolGap)) delete out.symbolGap;
   if (!validLength(out.doubleLine)) delete out.doubleLine;
   if (out.lineFront !== true) delete out.lineFront;
+  if (out.connect !== undefined && !CONNECT_KINDS.includes(out.connect)) delete out.connect; // a kind this build cannot draw
   return out;
 }
 

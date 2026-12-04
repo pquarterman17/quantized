@@ -291,12 +291,13 @@ describe("Plot details: the Fill and bars tab", () => {
 });
 
 describe("Plot details: the Marks tab", () => {
-  it("edits size-by, drop lines, rug and connect", async () => {
+  it("edits size-by, drop lines and rug on Marks, and the connect on Line", async () => {
     await openByDoubleClick(0);
     tab("Marks");
     fireEvent.click(screen.getByText("Size by"));
     select("Drop lines", "x");
     select("Rug marks", "y");
+    tab("Line");
     select("Line connect", "spline");
     apply();
     expect(styles()[0]).toMatchObject({ sizeBy: 1, dropLines: "x", rug: "y", connect: "spline" });
