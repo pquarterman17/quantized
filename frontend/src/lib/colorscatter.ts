@@ -34,6 +34,9 @@ export interface ColorScatterSpec {
   /** Wave 53 (set by the lazy `marksImpl.withSizes`): the resolved colour scale of `style.colorScale`; it replaces the named-colormap
    *  rule of `colorScatterFill`, and its `lo` / `hi` are what the key shows. Absent = the older rule. */
   scale?: ResolvedColorScale;
+  /** The diameter the user chose for a coloured curve (`SeriesStyle.markerSize`, px read as export points), set by `withSizes`; absent = the
+   *  small default disc, as ever. */
+  px?: number;
   /** A size-only series: the points take the series' stroke; no colour scale. */
   flat?: boolean;
   /** G24 row states: explicit per-row fill (`#rrggbb`) and glyph, aligned like

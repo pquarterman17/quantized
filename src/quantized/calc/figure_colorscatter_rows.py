@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
+from quantized.calc.figure_scale_bars import add_bar
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["draw_row_state_scatter"]
@@ -105,5 +106,5 @@ def draw_row_state_scatter(
                 from quantized.calc.figure_color_scale import scale_mappable
             lim = [float(v) for v in spec["color_lim"]]
             extend = scale_mappable(spec, lim[0], lim[1], [str(s) for s in spec["color_stops"]])[1]
-        fig.colorbar(mappable, ax=ax, label=text, extend=extend)
+        add_bar(fig, ax, mappable, label=text, extend=extend)
     return first

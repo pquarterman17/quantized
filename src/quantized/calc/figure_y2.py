@@ -39,6 +39,7 @@ from quantized.calc.figure_bar_kinds import (
 )
 from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_bars import stacked_series
+from quantized.calc.figure_colorscatter import draw_color_scatter
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
@@ -58,10 +59,11 @@ from quantized.calc.figure_marks import (
     fill_xy,
     warn_marks_not_drawn,
 )
-from quantized.calc.figure_orient import oriented
+from quantized.calc.figure_orient import TransposedAxes, oriented
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
+from quantized.calc.figure_scale_bars import defer_bars
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
@@ -189,6 +191,12 @@ def draw_secondary_axes(
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
+        if spec and spec.get("color_by") is not None:  # wave 53: colour by column on this axis too
+            turned = isinstance(ax2, TransposedAxes)
+            cx, cy = (yv, xv) if turned else (xv, yv)
+            real = ax2.real if turned else ax2
+            artists.append(draw_color_scatter(fig, real, cx, cy, label, spec, st))
+            continue
         if "color" not in kw:
             kw["color"] = f"C{(color_offset + i) % 10}"
         line, color = draw_marked_series(ax2, xv, yv, label, kw, spec)  # bars here too
@@ -293,6 +301,7 @@ def render_with_secondary_axis(
     extra axes but no Y2 series the twin above is kept (the inset and the
     shades expect it) but drawn as nothing.
     """
+    defer_bars(fig)  # colour bars beside the twins wait for the final layout (figure_scale_bars)
     axis_of = _axis_of(y2_mask, extra_y, len(series))
     primary, primary_styles, _, _ = _split_by_mask(series, series_styles, [a != 0 for a in axis_of])
     y2_mask = [a == 1 for a in axis_of]
