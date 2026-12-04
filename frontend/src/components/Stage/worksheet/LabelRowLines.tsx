@@ -33,6 +33,7 @@ function Line({ row, col, text, onEdit }: { row: LabelRow; col: number; text: st
       <input
         className="qz-input"
         autoFocus
+        onFocus={(e) => e.currentTarget.select()}
         aria-label={`${row.name}, column ${col}`}
         defaultValue={text}
         style={{ width: "100%", fontSize: "var(--type-nano)", padding: "0 2px", height: "1.6em" }}

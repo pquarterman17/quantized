@@ -100,6 +100,7 @@ describe("label rows", () => {
     fireEvent.doubleClick(line);
     expect(document.querySelector(".qzk-header-editor")).toBeNull(); // the header editor does not open
     const input = head().querySelector<HTMLInputElement>('input[aria-label^="Temperature"]')!;
+    expect(document.activeElement).toBe(input);
     fireEvent.change(input, { target: { value: "350" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(lines(0)).toContain("Temperature: 350");
