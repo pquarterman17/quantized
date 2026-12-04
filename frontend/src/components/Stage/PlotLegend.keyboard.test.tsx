@@ -49,7 +49,7 @@ describe("PlotLegend entries by keyboard", () => {
     // Shift+F10 / the Menu key fire `contextmenu` at the focused element.
     fireEvent.contextMenu(a);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Rename/ })); // the menu is a lazy chunk
-    expect(screen.getByPlaceholderText("A")).toHaveFocus();
+    expect(await screen.findByPlaceholderText("A")).toHaveFocus(); // the rename field is a lazy chunk too
   });
 
   it("a static (Origin) legend has no toggles", () => {

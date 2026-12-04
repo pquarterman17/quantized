@@ -793,6 +793,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.legendLook",
+      "PlotView.moreLegends",
       "PlotView.pie",
       "PlotWindow.pageId",
       "RefLine.look",

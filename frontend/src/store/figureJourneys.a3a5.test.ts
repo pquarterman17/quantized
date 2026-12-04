@@ -21,7 +21,7 @@ function everyFieldChanged(): PlotView {
     yScale: "log", xScale: "reciprocal", showGrid: false, showLegend: false, legendPos: "sw",
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
     axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true }, y: { bold: true } },
-    legendFont: { size: 13, bold: true }, legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true },
+    legendFont: { size: 13, bold: true }, moreLegends: [{ id: "legend2", at: [0.1, 0.2], title: "Second", look: { frameColor: "#336699", frameWidth: 1, bg: "#ffffee", bgOpacity: 0.8, columns: 2, family: "Georgia", color: "#112233", swatch: 2, gap: 0.5 }, rows: [2, 0] }], legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true, axesParked: { yLim: [5, 6] },
     inset: { x: [1, 2], y: [3, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.4], lines: false },
     // Origin gap audit 3 #15: one of each layer kind, every field non-default.

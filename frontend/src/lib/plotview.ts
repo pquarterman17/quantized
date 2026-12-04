@@ -24,6 +24,7 @@ import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
 import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
 import type { GraphLayer } from "./graphLayers";
 import type { LegendLook } from "./legendLookRead";
+import type { MoreLegend } from "./moreLegends";
 import { sanitizeRowRange } from "./rowRangeSanitize";
 import type { RowRange } from "./rowRange";
 import type { ParkedAxes } from "./statAxisFields";
@@ -103,6 +104,8 @@ export interface PlotView {
   legendFont?: AxisLabelStyle;
   /** The legend box's own look (frame, background, text family and colour, columns, swatch, row gap) and the user's rows (which are left out, their order): `lib/legendLookRead.ts`. Absent = the legend as before; read key by key when used. */
   legendLook?: LegendLook;
+  /** The legends after the first: one box each with its own place, title, look and rows (`lib/moreLegends.ts`). Absent = one legend; read entry by entry when used. */
+  moreLegends?: MoreLegend[];
   /** The plot title's font; null = the template's. Same shape and rules as `legendFont`. */
   titleFont?: AxisLabelStyle;
   plotTemplate: string;
@@ -200,7 +203,7 @@ export function defaultPlotView(): PlotView {
     legendTitle: null,
     axisLabelOffsets: {},
     axisLabelStyles: {},
-    legendFont: undefined, legendLook: undefined, titleFont: undefined,
+    legendFont: undefined, legendLook: undefined, moreLegends: undefined, titleFont: undefined,
     plotTemplate: "screen",
     showAxisBox: true, xReversed: false, exchangeXY: false,
     stackMode: false,
@@ -428,7 +431,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],
     axisLabelOffsets: axisLabelOffsetsOrDefault(o.axisLabelOffsets),
     axisLabelStyles: axisLabelStylesOrDefault(o.axisLabelStyles),
-    legendFont: fontStyleOrNull(o.legendFont), legendLook: legendLookOrUndefined(o.legendLook), titleFont: fontStyleOrNull(o.titleFont),
+    legendFont: fontStyleOrNull(o.legendFont), legendLook: legendLookOrUndefined(o.legendLook), moreLegends: Array.isArray(o.moreLegends) ? (o.moreLegends as MoreLegend[]) : undefined, titleFont: fontStyleOrNull(o.titleFont),
     plotTemplate: strOrDefault(o.plotTemplate, fb.plotTemplate),
     xLim: sanitizeHalfLim(o.xLim), yLim: sanitizeHalfLim(o.yLim), // half-open survives reopen
     xStep: numOrNull(o.xStep),

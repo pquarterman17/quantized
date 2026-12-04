@@ -61,7 +61,7 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   if (!active) return null;
   const legend = (g: Group) => (
     <BackgroundLegend
-      dataset={active} view={view} series={g.series} plotted={g.channels} staggeredRows={0}
+      dataset={active} view={view} series={g.series} plotted={g.channels} staggeredRows={0} noMore
       styleList={g.channels.map((ch) => view.seriesStyles[ch])} hidden={g.channels.map((ch) => view.hiddenChannels.includes(ch))}
       isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace}
     />

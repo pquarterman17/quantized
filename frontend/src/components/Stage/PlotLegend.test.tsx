@@ -227,9 +227,10 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     expect(useApp.getState().legendXY).toBeNull();
   });
 
-  it("the inline label editor is named for the series it relabels", () => {
+  it("the inline label editor is named for the series it relabels", async () => {
     const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
     fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[1]);
+    await waitFor(() => expect(container.querySelector(".qzk-legend input")).not.toBeNull()); // the field is a lazy chunk
     const input = container.querySelector(".qzk-legend input");
     expect(input).toHaveAttribute("placeholder", "B");
     expect(input).toHaveAccessibleName("Legend label for B");
@@ -254,10 +255,10 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     useFigureDialog.setState({ open: null });
   });
 
-  it("double-click on a row's label renames inline and opens no popup", () => {
+  it("double-click on a row's label renames inline and opens no popup", async () => {
     const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
     fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[0]);
-    expect(container.querySelector(".qzk-legend input")).not.toBeNull();
+    await waitFor(() => expect(container.querySelector(".qzk-legend input")).not.toBeNull()); // the field is a lazy chunk
     expect(useFigureDialog.getState().open).toBeNull();
   });
 
