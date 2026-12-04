@@ -30,7 +30,7 @@ export const PLOT_TEMPLATES: PlotTemplate[] = [
 
 /** The tick-label px of the Screen text on a plot `w` px wide: `base` from 900 px up, in proportion below, never
  *  under 12 px (or `base`, when the user chose less). The one rule every plot kind shares. */
-export const fitTickPx = (base: number, w: number): number => Math.min(base, Math.max(12, Math.round((base * w) / 900)));
+export const fitTickPx = (base: number, w: number): number => Math.min(base, Math.max(12, ((base * w + 450) / 900) | 0));
 
 export function resolveTemplate(value: string): PlotTemplate {
   return PLOT_TEMPLATES.find((t) => t.value === value) ?? PLOT_TEMPLATES[0];

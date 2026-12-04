@@ -81,6 +81,9 @@ export default function PolarStageCore({
   );
 }
 
+/** The floating polar toolbar's height over the stage's top edge: the circle (and its 90° label) starts below it. */
+const POLAR_TOOLBAR = 44;
+
 function draw(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
@@ -105,7 +108,7 @@ function draw(
   const t = textSizes(W);
   // Room round the circle for the degree labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
-  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12, padBottom = t.tick + 12 + t.title + 12;
+  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
   const cx = W / 2;
   const radius = Math.max(10, Math.min(W / 2 - padX, (H - padTop - padBottom) / 2));
   const cy = padTop + (H - padTop - padBottom) / 2;
