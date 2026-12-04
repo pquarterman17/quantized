@@ -122,6 +122,8 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
 export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
+  "PlotView.chart",
   // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
   "Dataset.colFormulas",
 ]);

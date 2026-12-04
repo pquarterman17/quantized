@@ -41,6 +41,16 @@ export function resetPanelView(key: string, sharing: readonly string[] = []): bo
   return Object.keys(entries).length > 0 && setPanelViews(entries, "reset panel").ok;
 }
 
+/** "Reset all panels": every panel of every page of this plot back to its import, one undo step. Returns how many panels had settings. */
+export function resetAllPanelViews(): number {
+  const s = useApp.getState();
+  const n = Object.keys(s.panelViews ?? {}).length;
+  if (!n) return 0;
+  s.recordHistory("reset all panels");
+  useApp.setState({ panelViews: undefined });
+  return n;
+}
+
 /** Drop the views whose panel is gone for good (its figure entry or sheet left the project, or the panel is bound to another
  *  sheet), and say so. A page that is merely not shown keeps its views: they apply again when it returns. */
 export function dropStalePanelViews(panels: readonly SpatialPanel[]): void {

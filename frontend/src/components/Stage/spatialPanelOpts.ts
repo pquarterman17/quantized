@@ -105,6 +105,8 @@ export function spatialPanelOpts(
     ...PATH_BUILDER_OPTS,
   }, !!p.inset);
   opts.cursor = boxCursor(opts, ctx.tool, { key: ctx.syncKey }); // a Select rows box belongs to its own panel
+  // the cell finds its plot again for a double-click on a curve (`spatialPanelHit`)
+  opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), (u) => void ((u.root as { qzPlot?: uPlot }).qzPlot = u)] };
   // Only a panel that actually owns decoded legend content needs the
   // frame-variable bridge. Keeping it conditional leaves every other
   // spatial uPlot's plugin set byte-for-byte unchanged.
