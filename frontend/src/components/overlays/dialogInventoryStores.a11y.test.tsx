@@ -16,6 +16,7 @@ import ReimportAllDialog from "./ReimportAllDialog";
 import SeparateWorksheetsDialog from "./SeparateWorksheetsDialog";
 import SplitDatasetDialog from "./SplitDatasetDialog";
 import WorkbookPropertiesDialog from "../Library/WorkbookPropertiesDialog";
+import ProjectPropertiesDialog from "../workshops/notes/ProjectPropertiesDialog";
 import FigureDialogs from "./figuredialogs/FigureDialogs";
 import { openFigureDialog, useFigureDialog } from "../../store/figureDialogs";
 import { auditDialog } from "../../test/dialogA11y";
@@ -26,6 +27,7 @@ import type { Dataset } from "../../lib/types";
 import { openCombineDialog, useCombineDialog } from "../../store/combineDialog";
 import { openQuickPlotWith, useQuickPlotWithDialog } from "../../store/quickPlotWithDialog";
 import { useApp } from "../../store/useApp";
+import { useProjectProperties } from "../../store/projectPropertiesDialog";
 import { useWorkbookPropertiesDialog } from "../../store/workbookPropertiesDialog";
 
 vi.mock("../../store/toasts", () => ({ toast: vi.fn() }));
@@ -94,6 +96,7 @@ beforeEach(() => {
   useCombineDialog.setState({ seed: null });
   useQuickPlotWithDialog.setState({ datasetId: null, workbookId: null });
   useWorkbookPropertiesDialog.setState({ properties: null });
+  useProjectProperties.setState({ open: false });
 });
 
 describe("dialog basics — store-driven dialogs", () => {
@@ -186,6 +189,12 @@ describe("dialog basics — store-driven dialogs", () => {
         tags: ["sample"], importedAt: "2026-09-20T12:00:00.000Z",
       }),
     );
+    expect(await auditDialog(dialog, { opener, user })).toEqual([]);
+  });
+
+  it("Project properties (the project comment)", async () => {
+    const user = userEvent.setup();
+    const opener = await openWith(<ProjectPropertiesDialog />, () => useProjectProperties.getState().show());
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);
   });
 

@@ -45,6 +45,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "demo example first-run VSM hysteresis try this",
   },
   "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized workspace." },
+  "new-note": { description: "Add a free-text note to the project: a Notes row in the Library that opens in a window of its own.", keywords: "notes text memo jotter comment write" },
+  "project-properties": { description: "The project's facts and its one free comment.", keywords: "project comment description notes info" },
   "pack-project": {
     description: "Create a portable, self-contained copy of the open project and its source files.",
     keywords: "pack project portable bundle copy sources",

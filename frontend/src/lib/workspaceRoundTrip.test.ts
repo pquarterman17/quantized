@@ -71,6 +71,7 @@ function everyFieldChanged(): PlotView {
     seriesStyles: { 1: { color: "#123456", width: 3 } }, seriesRamp: { map: "plasma", reverse: true, order: "value" }, overlays: { line: { band: "prediction", level: 0.9 }, smoother: { span: 0.4 }, ellipse: { level: 0.68 } }, pointLabels: { key: 2, mode: "selected", topN: 7, avoid: { leaderDistance: 2.5, leaderWidth: 1.25, leaderDashed: true } }, seriesLabels: { 1: "lab" }, errKeys: { 1: 2 },
     seriesOrder: [1], hiddenChannels: [2],
     waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelFit: "window",
+    pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
     pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
   };
 }

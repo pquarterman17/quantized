@@ -240,7 +240,8 @@ export interface StatPicks {
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto"], dist: DISTRIBUTIONS, bins: BIN_RULES,
-  fit: [null, ...DISTRIBUTIONS], barStack: [true, false], barPercent: [true, false],
+  // `fit` also lists the positive families a histogram / CDF fits (`lib/statHistOpts.FIT_CURVES`)
+  fit: [null, ...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"], barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],

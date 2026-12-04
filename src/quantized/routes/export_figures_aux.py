@@ -1,4 +1,4 @@
-"""Specialized figure export routes: map/corner/ternary/field/pie.
+"""Specialized figure export routes: map/corner/ternary/field (pie: ``export_figures_pie``).
 
 Split into its own router file (rather than joining
 ``routes/export_figures.py``) purely to keep that file under the 500-line
@@ -37,6 +37,7 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_map_look import MapLookStyle
 from quantized.routes.export_map_page import MapPageStyle
 
 router = APIRouter(prefix="/api/export", tags=["export"])
@@ -167,6 +168,7 @@ class MapFigureRequest(BaseModel):
     # The polygon ROI's outline: [x, y] vertices in data coordinates (calc.map_polygon).
     polygon: list[list[float]] | None = Field(default=None, max_length=_MAX_POLYGON)
     page: MapPageStyle | None = None  # an imported Origin page's own look (calc.figure_map_page)
+    look: MapLookStyle | None = None  # the map's own colours and colour bar (calc.figure_map_look)
     label_contours: bool = True
     colorbar: bool = True
     title: str = ""
@@ -282,6 +284,7 @@ def export_map_figure(req: MapFigureRequest) -> Response:
         cell_labels=req.cell_labels.model_dump() if req.cell_labels else None,
         scale_bar=req.scale_bar.model_dump() if req.scale_bar else None,
         polygon=req.polygon, page=req.page.model_dump() if req.page else None,
+        look=req.look.model_dump() if req.look else None,
         ext=req.model_dump(include=_EXT_FIELDS) if req.kind in _EXT_KINDS else None,
     )
     return Response(
@@ -444,50 +447,6 @@ def export_field_figure(req: FieldFigureRequest) -> Response:
         req.x_axis, req.y_axis, req.u_grid, req.v_grid,
         kind=req.kind, fmt=req.fmt, style=req.style, dpi=dpi,
         title=req.title, x_label=req.x_label, y_label=req.y_label,
-    )
-    return Response(
-        content=img,
-        media_type=_FIGURE_MIME[req.fmt],
-        headers=_attachment(_safe_name(req.filename, f".{req.fmt}")),
-    )
-
-
-_PIE_MAX_RINGS = 64
-_PIE_MAX_WEDGES = 2000  # = calc.figure_pie.MAX_PIE_WEDGES (calc checks the product)
-
-
-class PieFigureRequest(BaseModel):
-    # (n_rings, n_categories) wedge values, first ring innermost
-    rings: list[Annotated[list[float], Field(max_length=_PIE_MAX_WEDGES)]] = Field(
-        max_length=_PIE_MAX_RINGS
-    )
-    labels: list[str] = Field(max_length=_PIE_MAX_WEDGES)  # one per category (legend)
-    hole: float = Field(0.0, ge=0.0, lt=1.0)  # hole radius / outer radius
-    # per-category colours (the client's theme series tokens)
-    colors: list[str] | None = Field(default=None, max_length=_PIE_MAX_WEDGES)
-    fmt: str = "pdf"
-    style: str = "default"
-    dpi: int | None = None
-    title: str = ""
-    filename: str = "pie"
-
-
-@router.post("/pie-figure")
-def export_pie_figure(req: PieFigureRequest) -> Response:
-    """Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie
-    workshop's preview and export, and an Origin pie / doughnut layer's
-    publication path (``calc.figure_pie``)."""
-    if req.fmt not in _FIGURE_MIME:
-        raise HTTPException(
-            status_code=422, detail=f"fmt must be one of {sorted(_FIGURE_MIME)}"
-        )
-    dpi = max(_DPI_MIN, min(_DPI_MAX, req.dpi)) if req.dpi is not None else None
-    with heavy_imports("quantized.calc.figure_pie"):
-        from quantized.calc.figure_pie import render_pie_figure  # lazy: matplotlib
-
-    img = call_calc(render_pie_figure,
-        req.rings, req.labels, hole=req.hole, colors=req.colors,
-        fmt=req.fmt, style=req.style, dpi=dpi, title=req.title,
     )
     return Response(
         content=img,

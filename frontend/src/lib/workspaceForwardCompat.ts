@@ -139,6 +139,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
   // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
   legendFont: G, titleFont: G,
+  // `pie` (the Pie window's options, lib/pieOptions.ts): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
+  // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
+  pie: S,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 
@@ -258,6 +262,12 @@ export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text
 export const MAP_VIEW: Classify<MapViewState> = {
   colormap: V, logZ: V, colorLimits: V, slices: V, annotations: V,
   view3d: G, cellLabels: G, scaleBar: G,
+  // `look` (palette extras and the colour bar: lib/mapLook.ts): SAFE-DROP, classified by hand against
+  // `git show v0.46.0:frontend/src/lib/mapView.ts`. Its sanitizeMapView builds the entry field by field and reads no
+  // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
+  // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
+  // slices and the labels beside it are kept. Not gated.
+  look: S,
 };
 
 // A plot recipe's captured map view (`plotRecipes[].map`): 0.34's sanitizeMapView
@@ -317,6 +327,7 @@ export const WORKSPACE_TOP: Classify<Record<NewTopKey, unknown>> = {
   // only the page (rebuilt from the saved figure entries and datasets) is lost, exactly as before the key existed; nothing is replayed more
   // widely. Not gated, so no v10 rung entry.
   windowPages: S,
+  projectNotes: S, projectComment: S, resultsLog: S, // SAFE-DROP, measured against v0.46.0: the reasoning is in lib/projectNotes.ts's header
 };
 
 /** Every classification map by type name (the test's ratchet reads this). */

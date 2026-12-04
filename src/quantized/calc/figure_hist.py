@@ -19,13 +19,18 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_look import apply_look, read_look
+from quantized.calc.figure_labels import shared_axis_title
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.hist_bins import HistRefusal, HistSpec, hist_counts, hist_note, hist_spec
 
-__all__ = ["HIST_ALPHA", "draw_hist", "hist_reasons", "resolve_hist"]
+__all__ = [
+    "HIST_ALPHA", "HIST_Y_TITLES", "draw_hist", "hist_axis_titles", "hist_reasons", "resolve_hist",
+]
 
 HIST_ALPHA = 0.7  # the screen fills a histogram bar at 70 % of the stroke colour
 
+HIST_Y_TITLES = {"count": "Count", "probability": "Probability", "density": "Density"}  # by norm
 Style = Mapping[str, Any] | None
 Bins = tuple[NDArray[np.float64], NDArray[np.float64]]
 
@@ -97,6 +102,32 @@ def resolve_hist(
     return out
 
 
+def hist_axis_titles(
+    x_label: str | None,
+    y_label: str | None,
+    styles: Sequence[Style] | None,
+    series: Sequence[Any],
+    overlays: Sequence[bool] | None = None,
+) -> tuple[str | None, str | None]:
+    """The axis titles of a plot whose every drawn curve is a histogram series, where the caller
+    typed none: Y names the bar height ("Count", "Probability", "Density"; "Count / Density" for a
+    mix), X the histogrammed column(s) as the shared auto title does ("v (unit)", "v, w"). A title
+    the caller gave (``None`` means none; an Origin histogram carries its own) is returned
+    unchanged, and so is every plot with a curve that is not a histogram. Twin:
+    ``lib/histSeries.histTitles``."""
+    if not styles or (x_label is not None and y_label is not None):
+        return x_label, y_label
+    flags = list(overlays or [])
+    idx = [i for i, s in enumerate(series) if s.axis == 0 and not (i < len(flags) and flags[i])]
+    raws = [(styles[i] or {}).get("hist") if i < len(styles) else None for i in idx]
+    if not idx or any(r is None for r in raws):
+        return x_label, y_label
+    norms = [str(r.get("norm", "count")) for r in raws if r is not None]
+    heights = list(dict.fromkeys(HIST_Y_TITLES.get(n, "Count") for n in norms))
+    x = x_label if x_label is not None else shared_axis_title([series[i] for i in idx])
+    return x, y_label if y_label is not None else " / ".join(heights)
+
+
 def draw_hist(
     ax: Any, label: str, kw: Mapping[str, Any], spec: Mapping[str, Any]
 ) -> tuple[Any, Any]:
@@ -107,6 +138,7 @@ def draw_hist(
         (line,) = ax.plot([], [], label="_nolegend_")
         return line, line.get_color()
     edges, heights = bins
+    ax.set_xlim(float(edges[0]), float(edges[-1]))  # the bins' own range, as the canvas has it
     bars = ax.bar(
         edges[:-1], heights, width=np.diff(edges), align="edge", label=label,
         color=kw.get("color"), alpha=HIST_ALPHA,
@@ -118,4 +150,9 @@ def draw_hist(
     for patch in bars.patches:
         patch.set_edgecolor(edge)
         patch.set_linewidth(float(kw.get("linewidth", 1.0)))
+    look = read_look(spec)  # fill, opacity, pattern, border (figure_bar_look), as the canvas
+    if look:  # the legend entry is the first patch, so it follows
+        line_pt = float(kw.get("linewidth", 1.0))
+        apply_look(bars.patches, kw.get("color"), look, alpha=HIST_ALPHA, line_pt=line_pt)
+        face = bars.patches[0].get_facecolor()
     return bars, face

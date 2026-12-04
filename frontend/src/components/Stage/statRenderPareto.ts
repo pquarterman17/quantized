@@ -32,7 +32,7 @@ export interface ParetoDraw {
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title (at the legacy text size)
 const TABLE_ROW = 14;
-const rightMargin = (t: TextSizes): number => Math.max(MARGIN_RIGHT, Math.round(2.4 * t.tick + 7 + t.title + 12)); // never under the legacy room
+export const rightMargin = (t: TextSizes): number => Math.max(MARGIN_RIGHT, Math.round(2.4 * t.tick + 7 + t.title + 12)); // never under the legacy room
 const tableRow = (t: TextSizes): number => Math.round((TABLE_ROW * t.tick) / 10);
 
 /** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
@@ -43,7 +43,7 @@ export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: 
   return { right, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - right, t.tick), t.tick) };
 }
 
-function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
+export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
   const t = rect.t ?? LEGACY_TEXT;
   ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;

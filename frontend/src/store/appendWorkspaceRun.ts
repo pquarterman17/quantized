@@ -6,10 +6,12 @@
 // history, so a chunk that will not load leaves the project and its undo
 // stack untouched, as before.
 
+import { dropClashingShortNames } from "../lib/bookShortName";
+import { mergeProjectNotes } from "../lib/projectNotesMerge";
 import { mergeWorkspace } from "../lib/workspaceMerge";
 import type { LoadedWorkspace } from "../lib/workspace";
 import { recomputeFormulaData } from "./computedColumns";
-import { nextDatasetId } from "./idSeq";
+import { nextDatasetId, nextPlotObjectId } from "./idSeq";
 import { grownCarry } from "./recipeFidelity";
 import { notifyMigrationWarnings, toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -48,17 +50,20 @@ export function appendWorkspaceRun(set: SliceSet, get: SliceGet, ws: LoadedWorks
     droppedNamedRanges ? `${droppedNamedRanges} named range${droppedNamedRanges === 1 ? "" : "s"} dropped (its worksheet was not appended)` : "",
     renamedNamedRanges ? `${renamedNamedRanges} named range${renamedNamedRanges === 1 ? "" : "s"} renamed (name already taken)` : "",
   ].filter(Boolean).map((t) => ` — ${t}`).join("");
-  const msg = `appended ${n} dataset${n === 1 ? "" : "s"} (${renamed} renamed)${wbNote}${cutNote}${rangeNote}`;
+  const text = mergeProjectNotes(get().projectNotes, get().projectComment, ws.projectNotes ?? [], ws.projectComment ?? "", () => nextPlotObjectId("note"));
+  const noteNote = text.note ? ` — ${text.note}` : "";
+  const msg = `appended ${n} dataset${n === 1 ? "" : "s"} (${renamed} renamed)${wbNote}${cutNote}${rangeNote}${noteNote}`;
   // P2.7: the appended file's unaccepted fit models JOIN the carry (which
   // un-certifies the Recipe Library, store/recipeFidelity.ts's
   // `recipeSourcesWhole`) in the same set() as its datasets.
   const carry = ws.fitModelCarry ?? [];
   set({
     datasets,
-    workbooks: [...get().workbooks, ...workbooks],
+    workbooks: [...get().workbooks, ...dropClashingShortNames(get().workbooks, workbooks)],
     analysisResults: [...get().analysisResults, ...analysisResults],
     ...(namedRanges.length ? { namedRanges: [...get().namedRanges, ...namedRanges] } : {}),
     ...(Object.keys(ternaryFigures).length ? { ternaryFigures: { ...get().ternaryFigures, ...ternaryFigures } } : {}),
+    ...(text.notes.length !== get().projectNotes.length || text.comment !== get().projectComment ? { projectNotes: text.notes, projectComment: text.comment } : {}),
     status: msg,
     ...(carry.length ? { fitModelCarry: grownCarry(get().fitModelCarry, carry) } : {}),
   });

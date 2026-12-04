@@ -1,0 +1,10 @@
+{
+  "note": "The automatic axis titles of a plot whose every plotted curve is a histogram series. Asserted by tests/test_hist_titles.py (figure_hist.hist_axis_titles) and frontend/src/lib/histTitles.test.ts (histSeries.histTitles). A null expectation means the plot keeps its old automatic titles.",
+  "cases": [
+    {"name": "one column", "series": [{"label": "v", "unit": "", "hist": "count"}], "x": "v", "y": "Count"},
+    {"name": "one column with a unit", "series": [{"label": "Moment", "unit": "emu", "hist": "density"}], "x": "Moment (emu)", "y": "Density"},
+    {"name": "two columns sharing a unit", "series": [{"label": "a", "unit": "m", "hist": "probability"}, {"label": "b", "unit": "m", "hist": "probability"}], "x": "a, b (m)", "y": "Probability"},
+    {"name": "mixed heights", "series": [{"label": "a", "unit": "", "hist": "count"}, {"label": "b", "unit": "", "hist": "density"}], "x": "a, b", "y": "Count / Density"},
+    {"name": "a curve that is not a histogram", "series": [{"label": "a", "unit": "", "hist": "count"}, {"label": "b", "unit": "", "hist": null}], "x": null, "y": null}
+  ]
+}

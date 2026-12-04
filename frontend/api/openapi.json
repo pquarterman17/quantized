@@ -1218,6 +1218,16 @@
       "AxisLinesSpec": {
         "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
         "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLabelsSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "line": {
             "anyOf": [
               {
@@ -1257,6 +1267,21 @@
                 "type": "null"
               }
             ]
+          },
+          "special": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SpecialTickSpec"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Special"
           }
         },
         "title": "AxisLinesSpec",
@@ -12623,6 +12648,69 @@
         "title": "HierarchicalRequest",
         "type": "object"
       },
+      "HistFixed": {
+        "description": "Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``\n(absent: the smallest and largest value of all the columns) and the ``closed`` side.",
+        "properties": {
+          "begin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Begin"
+          },
+          "closed": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Closed",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "HistFixed",
+        "type": "object"
+      },
       "HistogramMultiRequest": {
         "properties": {
           "bins": {
@@ -12650,6 +12738,38 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -12674,6 +12794,11 @@
             "default": "fd",
             "title": "Bins"
           },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -12696,6 +12821,33 @@
               }
             ],
             "title": "Fit"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -14400,6 +14552,118 @@
         "title": "MannKendallRequest",
         "type": "object"
       },
+      "MapBarStyle": {
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "fixed",
+                  "scientific"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
+          "length": {
+            "default": 100.0,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "show": {
+            "default": true,
+            "title": "Show",
+            "type": "boolean"
+          },
+          "side": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left",
+              "top",
+              "bottom"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 150.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Pt"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "width": {
+            "default": 5.0,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "title": "MapBarStyle",
+        "type": "object"
+      },
       "MapCellLabels": {
         "description": "Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).",
         "properties": {
@@ -14781,6 +15045,16 @@
               }
             ],
             "title": "Lines"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_lines": {
             "default": 0,
@@ -15330,6 +15604,106 @@
           "text"
         ],
         "title": "MapLabel",
+        "type": "object"
+      },
+      "MapLookStop": {
+        "properties": {
+          "at": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "color"
+        ],
+        "title": "MapLookStop",
+        "type": "object"
+      },
+      "MapLookStyle": {
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapBarStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "centre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centre"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLookStop"
+                },
+                "maxItems": 128,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          }
+        },
+        "title": "MapLookStyle",
         "type": "object"
       },
       "MapNativeCells": {
@@ -17165,6 +17539,11 @@
           "book": {
             "default": "",
             "title": "Book",
+            "type": "string"
+          },
+          "book_long": {
+            "default": "",
+            "title": "Book Long",
             "type": "string"
           },
           "dataset": {
@@ -19754,6 +20133,11 @@
       },
       "PieFigureRequest": {
         "properties": {
+          "clockwise": {
+            "default": true,
+            "title": "Clockwise",
+            "type": "boolean"
+          },
           "colors": {
             "anyOf": [
               {
@@ -19780,6 +20164,50 @@
             ],
             "title": "Dpi"
           },
+          "edge_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Colors"
+          },
+          "edge_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Widths"
+          },
           "filename": {
             "default": "pie",
             "title": "Filename",
@@ -19797,6 +20225,34 @@
             "title": "Hole",
             "type": "number"
           },
+          "label_parts": {
+            "default": [
+              "percent"
+            ],
+            "items": {
+              "enum": [
+                "name",
+                "value",
+                "percent"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Label Parts",
+            "type": "array"
+          },
+          "label_place": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off",
+              "slice",
+              "beside"
+            ],
+            "title": "Label Place",
+            "type": "string"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -19804,6 +20260,40 @@
             "maxItems": 2000,
             "title": "Labels",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "min_percent": {
+            "default": 3.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Percent",
+            "type": "number"
+          },
+          "percent_decimals": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Percent Decimals",
+            "type": "integer"
+          },
+          "pull": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull"
           },
           "rings": {
             "items": {
@@ -19817,6 +20307,20 @@
             "title": "Rings",
             "type": "array"
           },
+          "size": {
+            "default": 1.0,
+            "maximum": 1.0,
+            "minimum": 0.2,
+            "title": "Size",
+            "type": "number"
+          },
+          "start_angle": {
+            "default": 90.0,
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Start Angle",
+            "type": "number"
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -19826,6 +20330,19 @@
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "value_decimals": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Decimals"
           }
         },
         "required": [
@@ -25777,6 +26294,107 @@
         "title": "SourceStatResponse",
         "type": "object"
       },
+      "SpecialGridSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "SpecialGridSpec",
+        "type": "object"
+      },
+      "SpecialTickSpec": {
+        "description": "One typed tick with a look of its own (``calc.axis_lines``), found by its position.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecialGridSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SpecialTickSpec",
+        "type": "object"
+      },
       "SpectraPcaRequest": {
         "properties": {
           "center": {
@@ -26625,7 +27243,7 @@
         "type": "object"
       },
       "StackOptions": {
-        "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
+        "description": "``kind=\"histogram\"``: stack the series of several columns on the shared bins, and carry the\nopt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).",
         "properties": {
           "breaks": {
             "items": {
@@ -26644,6 +27262,50 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "cum_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cum Color"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "legend": {
             "default": true,
@@ -29729,6 +30391,58 @@
           }
         },
         "title": "TickFormatSpec",
+        "type": "object"
+      },
+      "TickLabelsSpec": {
+        "properties": {
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          }
+        },
+        "title": "TickLabelsSpec",
         "type": "object"
       },
       "TickLookSpec": {
@@ -35034,7 +35748,7 @@
     },
     "/api/export/pie-figure": {
       "post": {
-        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's preview and export, and an Origin pie / doughnut layer's\npublication path (``calc.figure_pie``).",
+        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's export, and an Origin pie / doughnut layer's publication path\n(``calc.figure_pie``).",
         "operationId": "export_pie_figure_api_export_pie_figure_post",
         "requestBody": {
           "content": {
@@ -35067,6 +35781,50 @@
           }
         },
         "summary": "Export Pie Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/pie-figure-map": {
+      "post": {
+        "description": "The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each\nwedge's place in it (``ring``, ``index``, centre, radii in pixels, angles\nin degrees), from the same draw. ``fmt`` is ignored (always PNG).",
+        "operationId": "export_pie_figure_map_api_export_pie_figure_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Pie Figure Map Api Export Pie Figure Map Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Pie Figure Map",
         "tags": [
           "export"
         ]

@@ -175,6 +175,8 @@ const FILE_SECTIONS: Record<string, string> = {
   "open-workspace-safe": "Project",
   "append-workspace": "Project",
   "pack-project": "Project",
+  "new-note": "Project",
+  "project-properties": "Project",
   "clear-autosave": "Project",
   "figure-save": "Export",
   "figure-save-as": "Export",

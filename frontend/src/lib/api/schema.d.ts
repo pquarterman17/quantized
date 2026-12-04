@@ -1715,10 +1715,32 @@ export interface paths {
         /**
          * Export Pie Figure
          * @description Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie
-         *     workshop's preview and export, and an Origin pie / doughnut layer's
-         *     publication path (``calc.figure_pie``).
+         *     workshop's export, and an Origin pie / doughnut layer's publication path
+         *     (``calc.figure_pie``).
          */
         post: operations["export_pie_figure_api_export_pie_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/pie-figure-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pie Figure Map
+         * @description The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each
+         *     wedge's place in it (``ring``, ``index``, centre, radii in pixels, angles
+         *     in degrees), from the same draw. ``fmt`` is ignored (always PNG).
+         */
+        post: operations["export_pie_figure_map_api_export_pie_figure_map_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8876,10 +8898,13 @@ export interface components {
          * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
          */
         AxisLinesSpec: {
+            labels?: components["schemas"]["TickLabelsSpec"] | null;
             line?: components["schemas"]["AxisLineSpec"] | null;
             major?: components["schemas"]["TickLookSpec"] | null;
             minor?: components["schemas"]["TickLookSpec"] | null;
             opposite?: components["schemas"]["OppositeSpec"] | null;
+            /** Special */
+            special?: components["schemas"]["SpecialTickSpec"][] | null;
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -12946,6 +12971,27 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * HistFixed
+         * @description Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``
+         *     (absent: the smallest and largest value of all the columns) and the ``closed`` side.
+         */
+        HistFixed: {
+            /** Begin */
+            begin?: number | null;
+            /**
+             * Closed
+             * @default left
+             * @enum {string}
+             */
+            closed?: "left" | "right";
+            /** Count */
+            count?: number | null;
+            /** End */
+            end?: number | null;
+            /** Width */
+            width?: number | null;
+        };
         /** HistogramMultiRequest */
         HistogramMultiRequest: {
             /**
@@ -12955,6 +13001,14 @@ export interface components {
             bins?: string | number;
             /** Columns */
             columns: number[][];
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -12963,6 +13017,11 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
             /** Data */
             data: number[];
             /**
@@ -12972,6 +13031,9 @@ export interface components {
             density?: boolean;
             /** Fit */
             fit?: string | null;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HitOut */
         HitOut: {
@@ -13697,6 +13759,50 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** MapBarStyle */
+        MapBarStyle: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Digits */
+            digits?: number | null;
+            /** Format */
+            format?: ("general" | "fixed" | "scientific") | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+            /**
+             * Length
+             * @default 100
+             */
+            length?: number;
+            /**
+             * Show
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Side
+             * @default right
+             * @enum {string}
+             */
+            side?: "right" | "left" | "top" | "bottom";
+            /** Size Pt */
+            size_pt?: number | null;
+            /** Step */
+            step?: number | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Width
+             * @default 5
+             */
+            width?: number;
+        };
         /**
          * MapCellLabels
          * @description Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).
@@ -13855,6 +13961,7 @@ export interface components {
             levels?: number | number[];
             /** Lines */
             lines?: number[][] | null;
+            look?: components["schemas"]["MapLookStyle"] | null;
             /**
              * Max Lines
              * @default 0
@@ -14034,6 +14141,27 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** MapLookStop */
+        MapLookStop: {
+            /** At */
+            at: number;
+            /** Color */
+            color: string;
+        };
+        /** MapLookStyle */
+        MapLookStyle: {
+            /** Bad */
+            bad?: string | null;
+            bar?: components["schemas"]["MapBarStyle"] | null;
+            /** Centre */
+            centre?: number | null;
+            /** Over */
+            over?: string | null;
+            /** Stops */
+            stops?: components["schemas"]["MapLookStop"][] | null;
+            /** Under */
+            under?: string | null;
         };
         /**
          * MapNativeCells
@@ -14761,6 +14889,11 @@ export interface components {
              * @default
              */
             book?: string;
+            /**
+             * Book Long
+             * @default
+             */
+            book_long?: string;
             /** Dataset */
             dataset: {
                 [key: string]: unknown;
@@ -15716,10 +15849,19 @@ export interface components {
         };
         /** PieFigureRequest */
         PieFigureRequest: {
+            /**
+             * Clockwise
+             * @default true
+             */
+            clockwise?: boolean;
             /** Colors */
             colors?: string[] | null;
             /** Dpi */
             dpi?: number | null;
+            /** Edge Colors */
+            edge_colors?: (string | null)[] | null;
+            /** Edge Widths */
+            edge_widths?: (number | null)[] | null;
             /**
              * Filename
              * @default pie
@@ -15735,10 +15877,50 @@ export interface components {
              * @default 0
              */
             hole?: number;
+            /**
+             * Label Parts
+             * @default [
+             *       "percent"
+             *     ]
+             */
+            label_parts?: ("name" | "value" | "percent")[];
+            /**
+             * Label Place
+             * @default auto
+             * @enum {string}
+             */
+            label_place?: "auto" | "off" | "slice" | "beside";
             /** Labels */
             labels: string[];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
+            /**
+             * Min Percent
+             * @default 3
+             */
+            min_percent?: number;
+            /**
+             * Percent Decimals
+             * @default 1
+             */
+            percent_decimals?: number;
+            /** Pull */
+            pull?: number[] | null;
             /** Rings */
             rings: number[][];
+            /**
+             * Size
+             * @default 1
+             */
+            size?: number;
+            /**
+             * Start Angle
+             * @default 90
+             */
+            start_angle?: number;
             /**
              * Style
              * @default default
@@ -15749,6 +15931,8 @@ export interface components {
              * @default
              */
             title?: string;
+            /** Value Decimals */
+            value_decimals?: number | null;
         };
         /** PiecewiseFitRequest */
         PiecewiseFitRequest: {
@@ -18095,6 +18279,28 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["SourceStat"][];
         };
+        /** SpecialGridSpec */
+        SpecialGridSpec: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * SpecialTickSpec
+         * @description One typed tick with a look of its own (``calc.axis_lines``), found by its position.
+         */
+        SpecialTickSpec: {
+            /** At */
+            at: number;
+            /** Color */
+            color?: string | null;
+            grid?: components["schemas"]["SpecialGridSpec"] | null;
+            /** Length */
+            length?: number | null;
+        };
         /** SpectraPcaRequest */
         SpectraPcaRequest: {
             /**
@@ -18423,7 +18629,8 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -18431,6 +18638,16 @@ export interface components {
                 number,
                 number
             ][];
+            /** Cum Color */
+            cum_color?: string | null;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
             /**
              * Legend
              * @default true
@@ -19523,6 +19740,17 @@ export interface components {
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
+        };
+        /** TickLabelsSpec */
+        TickLabelsSpec: {
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Show */
+            show?: boolean | null;
         };
         /**
          * TickLookSpec
@@ -23001,6 +23229,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pie_figure_map_api_export_pie_figure_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PieFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

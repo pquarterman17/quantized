@@ -14,7 +14,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
-from matplotlib.colors import to_rgba
 from numpy.typing import ArrayLike
 
 from quantized.calc.figure_box_draw import draw_boxes
@@ -29,7 +28,8 @@ from quantized.calc.figure_group_notes import (
     annotate_top_counts,
     mark_empty_slots,
 )
-from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
+from quantized.calc.figure_hist_multi import draw_histogram_multi, draw_histogram_one, is_multi
+from quantized.calc.figure_hist_opts import legend_row_pad, lift_title, uses_options
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
@@ -56,7 +56,6 @@ from quantized.calc.figure_statplots_means import draw_connect_means_line
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots import box_stats as _box_stats
-from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots_inset import inset_refusal
 
 __all__ = ["STATPLOT_KINDS", "draw_statplot_axes", "render_statplot_figure"]
@@ -257,6 +256,7 @@ def render_statplot_figure(
             x_positions=x_positions,
         )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
+        lift_title(ax)
         fig.tight_layout(rect=rect[0])  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
@@ -305,7 +305,7 @@ def draw_statplot_axes(
     if between is not None:
         between()
     if title:
-        pad = outside_legend_pad(draw.get("page_marks"))  # an outside legend takes the title row
+        pad = outside_legend_pad(draw.get("page_marks")) or legend_row_pad(ax)  # a legend up there
         if pad is None:
             ax.set_title(title)
         else:
@@ -465,13 +465,19 @@ def _draw_statplot(
         draw_cdf(ax, cols, labels, cdf, fit, colors, rug, st.line_width)
         return None
     if kind == "histogram" and is_multi(data):  # several columns, shared bins (figure_hist_multi)
-        draw_histogram_multi(ax, data, labels, bins, colors, opts=hist_opts)  # type: ignore[arg-type]
+        draw_histogram_multi(
+            ax, data, labels, bins, colors, opts=hist_opts, line_width=st.line_width  # type: ignore[arg-type]
+        )
         draw_rug(ax, data, colors, rug)  # type: ignore[arg-type]
         return None
-    if kind == "histogram" and fit is None and (hist_opts or {}).get("breaks"):
-        # a lone histogram with a count-axis break: the several-column drawing of one column
+    broken = fit is None and (hist_opts or {}).get("breaks")
+    if kind == "histogram" and (uses_options(hist_opts) or broken):
+        # a lone histogram with a count-axis break or the opt-in bins / height / cumulative line:
+        # the several-column drawing of one column (it draws the fit curve too)
         one_col = [np.asarray(data, dtype=float).ravel()]
-        draw_histogram_multi(ax, one_col, labels, bins, colors, opts=hist_opts)
+        draw_histogram_multi(
+            ax, one_col, labels, bins, colors, opts=hist_opts, fit=fit, line_width=st.line_width
+        )
         draw_rug(ax, one_col, colors, rug)
         return None
     sample = np.asarray(data, dtype=float).ravel()
@@ -485,16 +491,6 @@ def _draw_statplot(
         ax.set_ylabel(ax.get_ylabel() or "Sample quantiles")
         return None
 
-    # histogram
-    h = _histogram(sample, bins=bins, density=fit is not None, fit=fit)
-    edges = np.asarray(h["edges"])
-    # The canvas: each bin filled at alpha 0.45, edged opaque, in that colour.
-    hist_colors: dict[str, Any] = (
-        {"color": to_rgba(one, 0.45), "edgecolor": one} if one
-        else {"color": "0.6", "edgecolor": "white"}
-    )
-    ax.hist(sample, bins=edges, density=fit is not None, linewidth=0.5, **hist_colors)
-    if fit is not None and "fit" in h:
-        ax.plot(h["fit"]["x"], h["fit"]["pdf"], color="0.1", linewidth=st.line_width)
+    draw_histogram_one(ax, sample, bins, fit, one, st.line_width)  # the plain one-column histogram
     draw_rug(ax, [sample], [one], rug)
     return None
