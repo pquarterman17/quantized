@@ -199,6 +199,8 @@ class _ParseResult:
     sheet_ids: dict[str, str] = field(default_factory=dict)
     # Book key -> {column letter: why it was not decoded} (`opj_lost`).
     lost_columns: dict[str, dict[str, str]] = field(default_factory=dict)
+    # Numeric channels in the file's record order (every release up to v0.46.0), not the sheet's.
+    file_order: bool = False
 
 
 _LEGACY_NOTICE = (
@@ -358,14 +360,15 @@ def _primary_key(books: OrderedDict[str, Columns]) -> str:
     return max(primary_pool, key=lambda k: sum(len(v) for _, v in books[k]))
 
 
-def parse_opj(path: Path, *, raw: bytes | None = None) -> _ParseResult:
+def parse_opj(path: Path, *, raw: bytes | None = None, file_order: bool = False) -> _ParseResult:
     """Public single-parse entry point: the same intermediate :func:`_parse`
     produces, exposed so a caller that needs BOTH the primary book
     (:func:`build_opj_primary`) and every book (:func:`build_opj_books`) —
     the routes import path — can parse the project once and build each
     independently, instead of each of :func:`read_opj`/:func:`read_opj_books`
-    parsing it on their own."""
-    return _parse(path, raw=raw)
+    parsing it on their own. ``file_order`` keeps the channels in the file's order (F-590)."""
+    parsed = _parse(path, raw=raw)
+    return dataclasses.replace(parsed, file_order=True) if file_order else parsed
 
 
 def _has_numbers(columns: Columns) -> bool:
@@ -385,6 +388,7 @@ def _book(parsed: _ParseResult, key: str) -> DataStruct:
         imag_cols=parsed.imag_books.get(key),
         sheet_columns=parsed.sheet_columns.get(key, {}) if parsed.header_driven else None,
         lost_columns=parsed.unowned_loss or key in parsed.lost_books,
+        file_order=parsed.file_order,
     )
     if parsed.header_driven:
         if key in parsed.lost_columns:  # fail closed: say the book is incomplete

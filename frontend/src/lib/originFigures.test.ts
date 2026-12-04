@@ -1666,6 +1666,7 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
       });
       expect(figureStatState(fig, book)).toEqual({
         statMode: true,
+        statShowGroupN: false,
         statPicks: {
           mode,
           cols: { group: null, group2: null, value: [0, "Height"], facet: null, color: null },
@@ -1691,6 +1692,7 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     const cols = (x: string) => [curve("column"), { ...curve("column"), y: "C" }].map((c) => ({ ...c, x }));
     const picks = (barStack: boolean, group: [number, string], barPercent = false, valueRange?: [number, number]) => ({
       statMode: true,
+      statShowGroupN: false,
       statPicks: { mode: "bar", barStack, barPercent, valueRange, cols: { group, group2: null, value: [0, "Height"], facet: null, color: null } },
     });
     expect(figureStatState(figure({ bar_layout: "grouped", curves: cols("A") }), two)).toEqual(picks(false, [-1, ""]));

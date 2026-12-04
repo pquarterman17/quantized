@@ -124,7 +124,21 @@ def _hist_small(ny: int) -> list[list[Any]]:
     return [[float(i) for i in range(1, n + 1)]] + [list(c) for c in HIST_SMALL_SAMPLES[:ny]]
 
 
+# Box settings (wave 49): column 1 doubles at every row, so its quartiles differ under every
+# percentile rule (n = 12: 4/8 at the first quartile, 256/512 at the third); column 2 has one value
+# far past its fences (40 against 3..9) so an outlier exists. Column X is 1..12.
+BOX_SKEW: tuple[tuple[float, ...], ...] = (
+    (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048),
+    (3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 40),
+)
+
+
+def _box_skew(ny: int) -> list[list[Any]]:
+    return [_x()] + [[float(v) for v in col] for col in BOX_SKEW[:ny]]
+
+
 DATA_KINDS: dict[str, Any] = {
+    "box_skew": _box_skew,
     "hist": _hist,
     "hist_small": _hist_small,
     "uniform": _uniform,
@@ -164,6 +178,6 @@ def build_sheet(session: Any, spec: DataSpec) -> str:
             session.lt(f"wks.col{ci}.format = 2;")
         session.lt(f"wks.col{ci}.type = {d};")
         session.app.PutWorksheet(f"[{short}]1", [[v] for v in col], 0, ci - 1)
-    first = 2 if spec.kind in ("ridge", "dist") else 1
+    first = 2 if spec.kind in ("ridge", "dist", "box_skew") else 1
     session.lt(f"win -a {short}; worksheet -s {first} 0 {len(cols)} 0;")
     return short

@@ -26,6 +26,7 @@ export default function StatPanelCell({ panel, dataset }: { panel: SpatialPanel;
   const st = useStatStage({
     active: ds, yKeys: null, xKey: null, seriesOrder: null, seed: null, onSeedConsumed: noSeedConsumed,
     picks: panel.stat?.picks ?? null,
+    showGroupN: false, // Origin's statistics pages carry no n= over their boxes and violins
   });
   // the page export asks this panel's own exporter for the request the full-page view would send (lib/statPanelExport)
   const key = statPanelKey(panel);

@@ -109,6 +109,8 @@ class _ParseResult:
     placeholders: dict[str, dict[str, str]] = dataclasses.field(default_factory=dict)
     # virtual matrices as matrix books (``opju_vm_import``)
     vm_books: list[DataStruct] = dataclasses.field(default_factory=list)
+    # Numeric channels in the file's record order (every release up to v0.46.0), not the sheet's.
+    file_order: bool = False
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -313,11 +315,15 @@ def _primary_key(books: OrderedDict[str, Columns]) -> str:
     return max(pool, key=lambda k: sum(len(v) for _, v in books[k]))
 
 
-def parse_opju(path: Path, *, raw: bytes | None = None) -> _ParseResult:
+def parse_opju(
+    path: Path, *, raw: bytes | None = None, file_order: bool = False
+) -> _ParseResult:
     """Public single-parse entry point — see ``opj.parse_opj``. Lets a caller
     that needs both the primary book (:func:`build_opju_primary`) and every
-    book (:func:`build_opju_books`) parse the project once."""
-    return _parse(path, raw=raw)
+    book (:func:`build_opju_books`) parse the project once. ``file_order`` keeps the channels in
+    the file's record order (F-590)."""
+    parsed = _parse(path, raw=raw)
+    return dataclasses.replace(parsed, file_order=True) if file_order else parsed
 
 
 def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruct:
@@ -342,6 +348,7 @@ def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruc
         x_unconfirmed=x_unconfirmed(
             key, cols, parsed.books_meta, parsed.column_status.get(key, [])
         ),
+        file_order=parsed.file_order,
     )
     extra: dict[str, object] = {"origin_worksheet_losses": book_losses(parsed.losses.get(key))}
     meta = ds.metadata

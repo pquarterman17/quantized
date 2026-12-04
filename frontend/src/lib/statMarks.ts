@@ -191,43 +191,7 @@ export function wrapLabel(text: string, width = LABEL_WRAP_WIDTH, maxLines = MAX
   return lines;
 }
 
-/** How a category axis's labels are drawn once the long-label rule below
- *  has had its say: the rotation and whether they wrap. */
-export interface LabelFit {
-  rotation: 0 | 45 | 90;
-  wrap: boolean;
-}
-
-/** P2.6 box 1 leftover — the WRAP-OR-ROTATE rule for long upright labels,
- *  shared with `calc.figure_category_axis.fit_category_labels` and pinned by
- *  `tests/fixtures/wire/stat_label_fit.json`. An explicit rotation or wrap
- *  is the user's and wins untouched. Otherwise, in ONE unit (`measure`,
- *  `pitch` and `lineHeight` — px on the canvas, pt in the figure):
- *    1. every label no wider than its slot (`pitch`) stays upright, whole;
- *    2. else, if every label wraps (`wrapLabel`, `LABEL_WRAP_WIDTH`) within
- *       `MAX_WRAP_LINES` uncut AND every wrapped line fits the slot, wrap;
- *    3. else rotate — 45 when the slot pitch keeps 45-degree lines a line
- *       height apart (`pitch >= lineHeight * sqrt 2`), 90 otherwise.
- *  Each side measures its own text (canvas `measureText`, matplotlib's
- *  renderer) and its own slot pitch, so a label that would overlap its
- *  neighbour in THAT medium is the one that wraps or turns there. */
-export function fitCategoryLabels(
-  labels: readonly string[],
-  rotation: 0 | 45 | 90,
-  wrap: boolean,
-  measure: (text: string) => number,
-  pitch: number,
-  lineHeight: number,
-): LabelFit {
-  if (rotation !== 0 || wrap) return { rotation, wrap };
-  if (!labels.length || Math.max(0, ...labels.map(measure)) <= pitch) return { rotation: 0, wrap: false };
-  const wraps = labels.every((l) => {
-    const lines = wrapLabel(l, LABEL_WRAP_WIDTH, MAX_WRAP_LINES + 1);
-    return lines.length <= MAX_WRAP_LINES && lines.every((line) => measure(line) <= pitch);
-  });
-  if (wraps) return { rotation: 0, wrap: true };
-  return { rotation: pitch >= lineHeight * Math.SQRT2 ? 45 : 90, wrap: false };
-}
+export { fitCategoryLabels, type LabelFit } from "./statLabelFit"; // the wrap, smaller, turn rule: `lib/statLabelFit`
 
 /** One maximal run of equal outer levels on a nested axis. */
 export interface TierRun {

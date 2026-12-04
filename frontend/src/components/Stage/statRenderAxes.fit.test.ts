@@ -44,7 +44,8 @@ const BOX: BoxStat = {
   label: "", q1: 3.5, median: 6, q3: 8.5, iqr: 5, whislo: 1, whishi: 10, mean: 6.2, sem: 0.9, ciLo: 4.3, ciHi: 8.1,
   n: 11, fliers: [],
 };
-const LONG = ["Anneal temperature under vacuum 450 C", "Anneal temperature under vacuum 500 C"];
+const LONG = ["AnnealTemperatureUnderVacuum450C", "AnnealTemperatureUnderVacuum500C"]; // one word each: cannot wrap, so they turn
+const SPACED = ["Hyperspectral optical sensors", "Multispectral imaging sensors"];
 const WRAPPABLE = ["Anneal temperature 450 C", "Anneal temperature 500 C"];
 function boxDraw(labels: string[], marks = resolveStatMarks("box", {})): StatDrawData {
   return { mode: "box", boxes: labels.map((label) => ({ ...BOX, label })), valueLabel: "v", groupLabel: "g", marks };
@@ -95,6 +96,29 @@ describe("fit: auto on the canvas — the draw's marks opt in, the rect's pitch 
     const layout = categoryAxisLayout(WRAPPABLE, axisStyleOf(d), rect.maxBottom, slotPitch(rect, 2));
     expect(layout).toMatchObject({ rotation: 0, wrap: true });
     expect(layout.lines[0]).toEqual(["Anneal", "temperature", "450 C"]);
+  });
+
+  it("names with spaces break at their word breaks to the slot's width, whole, upright and full size", () => {
+    const layout = categoryAxisLayout(SPACED, { fit: "auto" }, undefined, 100);
+    expect(layout).toMatchObject({ rotation: 0, wrap: true, scale: 1 });
+    expect(layout.lines).toEqual([["Hyperspectral", "optical sensors"], ["Multispectral", "imaging sensors"]]);
+  });
+
+  it("a word wider than the slot makes the names smaller before anything turns, and the painter draws them smaller", () => {
+    const layout = categoryAxisLayout(SPACED, { fit: "auto" }, undefined, 70);
+    expect(layout).toMatchObject({ rotation: 0, wrap: true, scale: 0.8 });
+    expect(layout.lines[0]).toEqual(["Hyperspectral", "optical", "sensors"]);
+    const fonts: string[] = [];
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+      get: () => () => undefined,
+      set: (_t, k, v) => { if (k === "font") fonts.push(String(v)); return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    drawCategoryAxis(ctx, { x: 0, y: 0, w: 140, h: 100, maxBottom: 400 } as Parameters<typeof drawCategoryAxis>[1], [{ cx: 0.25 }, { cx: 0.75 }], SPACED, "g", "#000", "#888", { fit: "auto" });
+    expect(fonts[0]).toContain("8px");
+  });
+
+  it("not even at the smallest size: turned, as before", () => {
+    expect(categoryAxisLayout(SPACED, { fit: "auto" }, undefined, 50).rotation).toBe(45);
   });
 
   it("an explicit rotation is the user's: never changed by the rule", () => {

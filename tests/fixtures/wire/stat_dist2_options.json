@@ -5166,9 +5166,9 @@
     ]
    ],
    "labels": [
-    "lot = A",
-    "lot = B",
-    "lot = C"
+    "A",
+    "B",
+    "C"
    ],
    "fmt": "svg",
    "ridgeline": {
@@ -7416,9 +7416,9 @@
     ]
    ],
    "labels": [
-    "lot = A",
-    "lot = B",
-    "lot = C"
+    "A",
+    "B",
+    "C"
    ],
    "fmt": "svg",
    "x_label": "value",
@@ -7448,9 +7448,9 @@
       ]
      ],
      "labels": [
-      "lot = A",
-      "lot = B",
-      "lot = C"
+      "A",
+      "B",
+      "C"
      ],
      "dist3": {
       "type": "ridgeline",
@@ -7488,9 +7488,9 @@
       ]
      ],
      "labels": [
-      "lot = A",
-      "lot = B",
-      "lot = C"
+      "A",
+      "B",
+      "C"
      ],
      "dist3": {
       "type": "ridgeline",

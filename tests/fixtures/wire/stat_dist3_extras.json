@@ -354,8 +354,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "y_label": "value",
@@ -372,8 +372,8 @@
       "right"
      ],
      "slot_labels": [
-      "grp = A",
-      "grp = B"
+      "A",
+      "B"
      ],
      "levels": [],
      "bw": "scott",
@@ -2290,8 +2290,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "x_label": "mean of value",
@@ -2444,14 +2444,14 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "bins": "sturges",
     "x_label": "value",
     "y_label": "percent",
-    "filename": "histogram_grp = A_grp = B",
+    "filename": "histogram_A_B",
     "dist3": {
      "type": "stack",
      "stack": true,
@@ -2633,8 +2633,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -2668,8 +2668,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -2683,8 +2683,8 @@
         "right"
        ],
        "slot_labels": [
-        "grp = A",
-        "grp = B"
+        "A",
+        "B"
        ],
        "levels": [],
        "bw": "scott",
@@ -2725,8 +2725,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -2740,8 +2740,8 @@
         "right"
        ],
        "slot_labels": [
-        "grp = A",
-        "grp = B"
+        "A",
+        "B"
        ],
        "levels": [],
        "bw": "scott",
@@ -5521,8 +5521,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -5556,8 +5556,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "lollipop",
@@ -5596,8 +5596,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "lollipop",
@@ -5830,8 +5830,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -5865,8 +5865,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "stack",
@@ -5907,8 +5907,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "stack",
@@ -5924,7 +5924,7 @@
     "bins": "sturges",
     "x_label": "value",
     "y_label": "percent",
-    "filename": "histogram_grp = A_grp = B_faceted"
+    "filename": "histogram_A_B_faceted"
    },
    "panels": [
     {

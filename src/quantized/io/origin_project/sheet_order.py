@@ -1,13 +1,14 @@
 """Where Origin puts each of a worksheet's columns (F-570).
 
-The importer keeps a book's columns in two groups, numeric channels (``.values``) and text columns
-(``metadata["origin_text_columns"]``), and a group's order is the order the dataset records stand
-in the file, not the sheet's. This module says the SHEET's order, as a view-only record
-``metadata["origin_column_order"]``: every held column's short name, in Origin's left-to-right
-order.
-Nothing about a channel's number changes (a saved workspace, a figure's column keys, a fit and a
-formula all hold channel numbers, and a book still waiting to be loaded is read again from the
-file by the current reader).
+The importer used to keep a book's columns in two groups, numeric channels (``.values``) and text
+columns (``metadata["origin_text_columns"]``), each in the order the dataset records stand in the
+file, which is not the sheet's. This module says the SHEET's order: every held column's short
+name, in Origin's left-to-right order. ``metadata["origin_column_order"]`` records it for a sheet
+with text columns (F-570), and the numeric channels themselves are put in it (F-590,
+:func:`in_sheet_order`). A channel's NUMBER is therefore a function of the reader's version: a
+saved workspace holds channel numbers (``yKeys``, fit records, formulas), and a book still waiting
+to be loaded is read again from the file by the current reader, so that re-read asks for the old
+file-record order (``file_order``, ``routes/books.py``) when the saved stub was made before.
 
 Where the order is proven:
 
@@ -28,10 +29,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from typing import TypeVar
 
-__all__ = ["sheet_column_order"]
+__all__ = ["in_sheet_order", "sheet_column_order"]
 
 _LETTERS = re.compile(r"[A-Z]{1,3}")
+_T = TypeVar("_T")
 
 
 def sheet_column_order(
@@ -40,10 +43,9 @@ def sheet_column_order(
     text: Sequence[str],
     col_meta: Mapping[str, object],
 ) -> list[str] | None:
-    """The held columns' short names in Origin's sheet order, or ``None`` (no proven order, or no
-    text column: with numbers only the channel order already is the shown order)."""
+    """The held columns' short names in Origin's sheet order, or ``None`` (no proven order)."""
     held = [*numeric, *text]
-    if not text or len(set(held)) != len(held) or len(held) < 2:
+    if len(set(held)) != len(held) or len(held) < 2:
         return None
     if source_format == "origin_opj":
         order = [c for c in col_meta if c in set(held)]
@@ -51,3 +53,16 @@ def sheet_column_order(
     if source_format == "origin_opju" and all(_LETTERS.fullmatch(c) for c in held):
         return sorted(held, key=lambda c: (len(c), c))
     return None
+
+
+def in_sheet_order(
+    cols: Sequence[tuple[str, _T]], order: Sequence[str] | None
+) -> list[tuple[str, _T]]:
+    """``cols`` (``(short name, values)`` pairs) in ``order`` (stable; a name the order does not
+    list goes last). The importer's channel order for a sheet whose order is proven (F-590): the
+    channels stand where the author put them, and a worksheet, a picker and a figure's column keys
+    all count the same columns. ``order`` ``None`` keeps ``cols`` as they are."""
+    if not order:
+        return list(cols)
+    at = {c: i for i, c in enumerate(order)}
+    return sorted(cols, key=lambda cv: at.get(cv[0], len(at)))

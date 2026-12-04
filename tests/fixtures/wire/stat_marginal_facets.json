@@ -8820,9 +8820,9 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B",
-     "grp = C"
+     "A",
+     "B",
+     "C"
     ],
     "fmt": "svg",
     "ridgeline": {

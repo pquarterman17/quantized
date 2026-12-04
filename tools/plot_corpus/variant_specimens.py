@@ -34,13 +34,14 @@ sys.path.insert(0, str(HERE))
 from origin_session import OriginSession  # noqa: E402
 from variant_build import build_variant  # noqa: E402
 from variant_recipes import FAMILIES_A  # noqa: E402
+from variant_recipes_box import FAMILIES_D  # noqa: E402
 from variant_recipes_hist import FAMILIES_C  # noqa: E402
 from variant_recipes_stat import FAMILIES_B  # noqa: E402
 from variant_types import Family  # noqa: E402
 
-ALL_FAMILIES: tuple[Family, ...] = FAMILIES_A + FAMILIES_B + FAMILIES_C
+ALL_FAMILIES: tuple[Family, ...] = FAMILIES_A + FAMILIES_B + FAMILIES_C + FAMILIES_D
 DEFAULT_TIMEOUT = 90.0
-TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c")
+TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c", "qz_box.c")
 
 
 def refuse_out(out: Path) -> None:

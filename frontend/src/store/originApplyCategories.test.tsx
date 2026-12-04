@@ -91,6 +91,7 @@ describe("applyOriginFigure opens a text-category chart on the joined dataset", 
     expect(s.statMode).toBe(true);
     expect(s.statPicks).toMatchObject({ mode: "bar", barStack: false, valueRange: [0, 40], dist2Extra: { xTitle: "Sample", yTitle: "Value" } });
     expect(s.statPicks.cols?.group?.[0]).toBe(0);
+    expect(s.statShowGroupN).toBe(false); // one row per bar: "n=1" over every bar says nothing
     expect(active.data.cat_levels?.[0]).toEqual(["x", "y", "z"]);
     expect(active.data.labels).toEqual(["category", "Ctrl", "Ctrl (error)", "Treated"]);
     expect(active.errorRoles).toEqual([{ channel: 2, target: 1, axis: "y", side: "both" }]);

@@ -128,7 +128,7 @@ def build_fixture() -> dict[str, Any]:
         groups = [[float(v) for v in sub[sub["grp"] == g]["moment"]] for g in present]
         ridge.append({
             "label": site, "groups": groups, "response": ridgeline_series(groups),
-            "labels": [f"grp = {g}" for g in present],
+            "labels": list(present),
             "color_levels": [GRPS.index(g) for g in present],
         })
     ridge_facets = [
@@ -351,7 +351,7 @@ def test_ridgeline_panels_match_the_pandas_groupby() -> None:
 @pytest.mark.parametrize(
     "labels",
     [
-        ["grp = ctl", "grp = low", "grp = high"],
+        ["ctl", "low", "high"],
         ["a very long group name indeed", "short", "x" * 40],
     ],
 )

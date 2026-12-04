@@ -369,9 +369,9 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B",
-     "grp = C"
+     "A",
+     "B",
+     "C"
     ],
     "fmt": "svg",
     "facets": [
@@ -417,9 +417,9 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B",
-       "grp = C"
+       "A",
+       "B",
+       "C"
       ],
       "dist3": null,
       "color_levels": [
@@ -458,8 +458,8 @@
        ]
       ],
       "labels": [
-       "grp = B",
-       "grp = C"
+       "B",
+       "C"
       ],
       "dist3": null,
       "color_levels": [
@@ -471,7 +471,7 @@
     "bins": "sturges",
     "x_label": "value",
     "y_label": "count",
-    "filename": "histogram_grp = A_grp = B_grp = C_faceted"
+    "filename": "histogram_A_B_C_faceted"
    },
    "panels": [
     {
@@ -611,9 +611,9 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B",
-     "grp = C"
+     "A",
+     "B",
+     "C"
     ],
     "fmt": "svg",
     "facets": [
@@ -659,9 +659,9 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B",
-       "grp = C"
+       "A",
+       "B",
+       "C"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -677,9 +677,9 @@
         "left"
        ],
        "slot_labels": [
-        "grp = A",
-        "grp = B",
-        "grp = C"
+        "A",
+        "B",
+        "C"
        ],
        "levels": [],
        "bw": "scott"
@@ -720,8 +720,8 @@
        ]
       ],
       "labels": [
-       "grp = B",
-       "grp = C"
+       "B",
+       "C"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -735,8 +735,8 @@
         "left"
        ],
        "slot_labels": [
-        "grp = B",
-        "grp = C"
+        "B",
+        "C"
        ],
        "levels": [],
        "bw": "scott"

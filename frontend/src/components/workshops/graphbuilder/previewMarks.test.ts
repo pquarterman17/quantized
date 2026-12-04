@@ -169,7 +169,7 @@ describe("previewStatDraws — empty levels keep their slots (screen == preview 
     const out = previewStatDraws(specToRender(s, [LDS]), s, [LDS], {}, { hideEmpty: true, showN: false });
     const d = out.flat;
     if (d?.mode !== "box" || !d.slots) throw new Error("expected a slotted box draw");
-    expect(d.slots.map((x) => x.label)).toEqual(["grp = A", "grp = B"]);
+    expect(d.slots.map((x) => x.label)).toEqual(["A", "B"]);
     expect(d.showN).toBe(false);
   });
 
@@ -202,7 +202,7 @@ describe("previewStatDraws — empty levels keep their slots (screen == preview 
     const out = previewStatDraws(specToRender(s, [ds]), s, [ds], {}, SHOW_ALL);
     expect(out.facets?.map((f) => f.label)).toEqual(["W1", "W2"]);
     const slots = out.facets!.map((f) => (f.draw.mode === "box" ? f.draw.slots : null));
-    expect(slots.map((p) => p?.map((x) => x.label))).toEqual([["lot = L1", "lot = L2"], ["lot = L1", "lot = L2"]]);
+    expect(slots.map((p) => p?.map((x) => x.label))).toEqual([["L1", "L2"], ["L1", "L2"]]);
     expect(slots.map((p) => p?.map((x) => x.group))).toEqual([[0, 1], [0, null]]);
   });
 

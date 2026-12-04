@@ -49,6 +49,10 @@ class BookDataRequest(BaseModel):
     # an /upload's staged-file token (_uploadcache).
     path: str | None = None
     token: str | None = None
+    # The channels in the order the dataset records stand in the file (every release up to v0.46.0),
+    # not the sheet's (F-590): what a book a saved workspace holds as an older preview asks for,
+    # so its channel numbers keep meaning the same columns.
+    file_order: bool = False
 
 
 def _resolve_book_path(raw_path: str) -> Path:
@@ -105,7 +109,7 @@ def book_data(req: BookDataRequest) -> Response:
         assert req.path is not None
         resolved = _resolve_book_path(req.path)
 
-    cached = get_cached_book(resolved, req.book_id)
+    cached = get_cached_book(resolved, req.book_id, req.file_order)
     if cached is not None:
         return DataStructResponse(_book_payload(cached))
 
@@ -113,11 +117,11 @@ def book_data(req: BookDataRequest) -> Response:
     # activated next.
     try:
         raw = resolved.read_bytes()
-        _primary, all_books = read_origin_project_all(resolved, raw=raw)
+        _primary, all_books = read_origin_project_all(resolved, raw=raw, file_order=req.file_order)
     except _CALC_ERRORS_ORIGIN as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     books = drop_empty_library_books(all_books)
-    cache_project_books(resolved, books)
+    cache_project_books(resolved, books, req.file_order)
     match = next(
         (b for b in books if str(b.metadata.get("origin_book", "")) == req.book_id),
         None,
