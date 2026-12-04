@@ -17,6 +17,7 @@ import { AppliedContext } from "../../../lib/useApplySession";
 import ColorGradientDialog from "./ColorGradientDialog";
 import GraphLayerDialog from "./GraphLayerDialog";
 import LegendDialog from "./LegendDialog";
+import MapColourDialog from "./MapColourDialog";
 import LayerContentsDialog from "./LayerContentsDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
@@ -38,7 +39,7 @@ export default function FigureDialogs() {
   // UX10-D: a layer dialog is named for what the Insert command made ("Table",
   // like Insert ▸ Table…), not the generic "Layer properties".
   const layerKind = open.kind === "graphLayer" ? (open.draft ?? sanitizeLayers(layers).find((l) => l.id === open.id))?.kind : undefined;
-  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : "Plot type";
+  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : open.kind === "colorMap" ? "Colour map" : "Plot type";
   return (
     <div className="qz-overlay-backdrop" onMouseDown={guard.onBackdrop}>
       <div
@@ -61,6 +62,7 @@ export default function FigureDialogs() {
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
           : open.kind === "legend" ? <LegendDialog onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
+          : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}
