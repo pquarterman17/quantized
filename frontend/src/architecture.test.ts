@@ -3963,6 +3963,8 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // through the figure lifecycle gate, which holds back for both sets of bodies.
     "/store/figureLifecycleReady.ts",
     "/components/workshops/quickfigurebuilder/QuickFigureBuilderWorkspace.tsx",
+    // Duplicate, Copy to project and Import of a recipe read the new id at once.
+    "/components/workshops/recipemanager/recipeManagerActions.ts",
     // The Quick Plot template apply (a seam body) reads the Quick Figure create result.
     "/store/miscActionsRun.ts",
   ];
