@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from quantized.calc.axis_categories import XAxisKind, x_axis_kind
 from quantized.datastruct import DataStruct
 
-__all__ = ["XTime", "XTimeFields", "resolve_x_axis"]
+__all__ = ["XTime", "XTimeFields", "resolve_x_axis", "x_title_unit"]
 
 
 class XTime(BaseModel):
@@ -44,3 +44,9 @@ def resolve_x_axis(ds: DataStruct, x_key: int | str | None, x_time: XTime | None
         x_time=x_time.model_dump() if x_time else None,
         x_values=col,
     )
+
+
+def x_title_unit(kind: XAxisKind, unit: str) -> str:
+    """The unit of an automatic X title. A date or clock X is read as one: the importer's raw
+    "s" is no unit of its ticks (the screen's ``uplotOpts`` draws the same title)."""
+    return "" if (kind.is_datetime or kind.is_clock) and unit.strip() == "s" else unit
