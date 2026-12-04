@@ -44,6 +44,12 @@ export type MarkerShape =
   | "plus"
   | "cross"
   | "star";
+/** The shapes Origin has beyond `MarkerShape` (`lib/symbolGeometry.ts`): stored in `SeriesStyle.markerKind`, beside a
+ *  `markerShape` that holds the nearest older glyph for a release that does not know them. */
+/** What a closed symbol shows inside (item 55, Origin's Symbol > Interior): a dot, a plus, an X, a line across it or half of it in the
+ *  FILL colour (the other half in the edge colour). Plain (unset) is `markerFill`'s solid or open. */
+export type MarkerInterior = "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
+export type MarkerKind = "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
 
 /** A per-channel styling override for the plot. Keyed in the store by the
  *  dataset *channel index* (stable across show/hide). Any field left unset
@@ -62,6 +68,16 @@ export interface SeriesStyle {
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
+  /** The width of the symbol's edge, points (Origin's Symbol > Edge Thickness); unset = auto, today's 1 pt line. */
+  markerEdgeWidth?: number;
+  /** The inside of a closed symbol (`MarkerInterior`); `lib/symbolPainter.ts` draws it (and the jitter), `markerFill` stays its older fallback. */
+  markerInterior?: MarkerInterior;
+  /** Jitter (item 55, Origin's Symbol > Jitter): each symbol moves by a seeded random share of the plot's width / height, up to this
+   *  fraction (0 to 0.25); the line and the data stay. The same row always moves the same way (`symbolPainter.jitterUnit`). */
+  jitterX?: number;
+  jitterY?: number;
+  /** One of Origin's other shapes (`MarkerKind`); wins over `markerShape`, which then holds its fallback glyph. */
+  markerKind?: MarkerKind;
   /** Fill under/between curves (MAIN #13). `"none"`/undefined = no fill
    *  (default). `"under"` fills from the line down to a ZERO y baseline —
    *  uPlot's native `series.fill`/`fillTo` on screen, matplotlib
@@ -187,6 +203,11 @@ export interface SeriesStyle {
    *  (marks chunk), export `calc/figure_text_symbols.py` (wire `marker_text`, `marker_text_size`). */
   markerText?: string;
   markerTextSize?: number;
+  /** The look of a text symbol (item 55): its colour (#rrggbb; unset = the series colour), bold, and a generic font
+   *  family (`sans-serif` default). Canvas `lib/uplotTextSymbols.ts`, export `calc/figure_text_symbols.py`. */
+  markerTextColor?: string;
+  markerTextBold?: boolean;
+  markerTextFont?: "sans-serif" | "serif" | "monospace";
   /** Per-point text source (plan item 24): "letters" marks the points A, B, C... (AA after Z) and "rows" with
    *  the 1-based SOURCE worksheet row, whatever the filter hides; a number is a channel and `{ name }` a text
    *  column, whose text on that row is the symbol (blank = none). It wins over `markerText`; the size and

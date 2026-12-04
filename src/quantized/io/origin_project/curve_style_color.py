@@ -168,7 +168,20 @@ _SYMBOL_SHAPES = {
     6: "plus",
     7: "cross",
     8: "star",
+    # Origin's other shapes, named by its own contact sheet (F-713, specimens_w52.md section 1).
+    9: "hbar",
+    10: "vbar",
+    15: "lefttriangle",
+    16: "righttriangle",
+    17: "hexagon",
+    18: "fivestar",
+    19: "pentagon",
+    44: "square",  # a filled square like 1; no corpus plot holds it (specimens_w52 section 1)
+    100: "square",
 }
+# Kinds Origin draws NO symbol for (21 to 110 but 44 and 100; 23, 30, 67, 101 and 524543 are in the
+# corpus, whose low byte is read here): the plot is a plain line, as for size 0 (F-714).
+_NO_SYMBOL_KINDS_FROM = 21
 
 # Same byte table opju_codec._STYLE_BYTES validated (fig_pairs oracle).
 # 0xca = Origin plot:=202, officially documented as line + symbol:
@@ -265,7 +278,10 @@ def symbols_hidden(record: bytes) -> bool:
         return False
     if struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0] == 0:
         return True
-    return record[_SYMBOL_KIND_OFF] == 0 and record[_GROUP_ROLE_OFF] not in MEMBER_ROLES
+    kind = record[_SYMBOL_KIND_OFF]
+    if kind >= _NO_SYMBOL_KINDS_FROM and kind not in _SYMBOL_SHAPES:
+        return True  # a kind Origin draws nothing for (F-714)
+    return kind == 0 and record[_GROUP_ROLE_OFF] not in MEMBER_ROLES
 
 
 def symbols_drawn(record: bytes) -> bool:

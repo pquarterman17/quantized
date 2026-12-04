@@ -39,7 +39,7 @@ export function drawValueAxis(
   const side = axisSide("y");
   const ticks: TickSet | null = side ? axisTicks(domain, side, fmt) : null;
   const major = ticks ? ticks.major : niceTicks(domain[0], domain[1]);
-  if (ticks) recordAxis("y", domain, major);
+  recordAxis("y", domain, major);
   const frac = axisFrac("y", domain);
   const at = (v: number) => rect.y + rect.h - frac(v) * rect.h;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, true);
@@ -86,7 +86,7 @@ export function drawNumericXAxis(
   const side = axisSide("x");
   const ticks: TickSet | null = side ? axisTicks(domain, side, fmt) : null;
   const major = ticks ? ticks.major : niceTicks(domain[0], domain[1]);
-  if (ticks) recordAxis("x", domain, major);
+  recordAxis("x", domain, major);
   const frac = axisFrac("x", domain);
   const at = (v: number) => rect.x + frac(v) * rect.w;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, false);

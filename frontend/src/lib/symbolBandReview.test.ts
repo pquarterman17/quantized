@@ -59,7 +59,7 @@ describe("L5: symbol values from a file are validated", () => {
   it("the canvas and the wire ignore them alike", () => {
     const pts = symbolPoints(seriesPoints(bad, "Line", "#f00"), bad, "#f00", (c) => c);
     expect(pts.filter).toBeUndefined();
-    expect(pts.fill).toBeUndefined();
+    expect(pts.fill).toBe("#f00"); // the default circle, filled in the series colour
     expect(buildExportStyles([0], { 0: bad })[0]).not.toHaveProperty("marker_every");
     expect(buildExportStyles([0], { 0: bad })[0]).not.toHaveProperty("marker_alpha");
   });

@@ -52,6 +52,8 @@ export interface OriginCurve {
   /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
   connect?: "spline";
   markerFill?: "solid" | "hollow";
+  /** What a closed symbol shows inside (record byte 24 = 4 to 11, F-715): a plus, an X, a line or half in the other colour. */
+  markerInterior?: "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
   markerAlpha?: number;
   markerEdge?: string;
   markerFillColor?: string;

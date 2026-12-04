@@ -1,0 +1,14 @@
+{
+  "*": [
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerInterior None -> 'halfleft'",
+      "reason": "Interior 9 of a closed shape is the left half in the fill colour and the right half in the edge colour (F-715). SPEC: Origin's own contact sheet of the interiors (specimens_w52.md section 2, kf9 beside our square, drawn the same). COM: curve_style_compare.py over the whole oracle, marker_inside 2 equal and 0 different (the other 26 interiors of 4 and up are the shaded sphere, which has none). 3 curves, all of .opj projects (2graphs.opj and 2folder-with-graphs.opj, twice)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerInterior None -> 'halfright'",
+      "reason": "Interior 11 of a closed shape is the left half in the edge colour and the right half in the fill colour (F-715). SPEC: specimens_w52.md section 2, kf11, drawn the same beside it. COM: curve_style_compare.py, 0 different. 2 curves (RunTime_TEP Graph4)."
+    }
+  ]
+}

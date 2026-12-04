@@ -9,6 +9,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
+import { copyLook } from "./symbolLook";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
@@ -137,6 +138,7 @@ export function buildExportStyles(
     if (validAlpha(st?.markerAlpha)) spec.marker_alpha = st.markerAlpha;
     if (validEvery(st?.markerEvery)) spec.marker_every = st.markerEvery;
     if (validText(st?.markerText)) Object.assign(spec, { marker_text: st.markerText, ...(validTextSize(st.markerTextSize) ? { marker_text_size: st.markerTextSize } : {}) }); // item 24
+    if (st) copyLook(st, spec, "out"); // item 55: a shape, an edge width, a text look
     if (st?.markerTextFrom != null && typeof st.markerTextFrom !== "number") spec.marker_text_from = st.markerTextFrom; // item 24: a template keeps the source (a column INDEX is one sheet's layout)
     // Plan item 17 line polish, only where the canvas draws it (`lineStyleApplies`).
     const polish = lineStyleSpec(st);

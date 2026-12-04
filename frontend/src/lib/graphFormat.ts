@@ -21,6 +21,7 @@ import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
 import { cleanSymbols, dropFromWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { copyLook } from "./symbolLook";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -211,6 +212,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
+  copyLook(style, out, "in"); // item 55
   if (style.step) out.step = style.step;
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
