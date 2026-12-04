@@ -15,6 +15,9 @@ export { fadeLine } from "./uplotLineAlpha"; // item 55
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
+export { applyKinds, percentArgs } from "./uplotBarKinds";
+export { barReach } from "./uplotBarReach"; // ... and what a bar brings into an automatic range // wave 52: fill baseline, 100 % stack, side-by-side bars
+import { barValuePlugins } from "./uplotBarValues";
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)
@@ -108,7 +111,7 @@ export function marksPlugins(
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...stackTotalPlugins(styles), // item 24
+  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...front, ...textSymbolPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 

@@ -9550,6 +9550,8 @@ export interface components {
              * @default false
              */
             stacked?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -12038,7 +12040,7 @@ export interface components {
             polar?: components["schemas"]["PolarFigureSpec"] | null;
             /**
              * Series Styles
-             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
+             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
              */
             series_styles?: ({
                 [key: string]: unknown;
@@ -14142,6 +14144,53 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
+            /** Colour */
+            colour?: string | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
         /** MapLookStop */
         MapLookStop: {
             /** At */
@@ -14156,6 +14205,7 @@ export interface components {
             bar?: components["schemas"]["MapBarStyle"] | null;
             /** Centre */
             centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
             /** Over */
             over?: string | null;
             /** Stops */
@@ -16275,6 +16325,11 @@ export interface components {
             /** @description Draw a polar heatmap/contour (pole figure) instead of polar lines. */
             polar_map?: components["schemas"]["PolarMapSpec"] | null;
             /**
+             * R Label Deg
+             * @description Screen angle of the radius labels (90, up, when absent), or 'off'.
+             */
+            r_label_deg?: number | "off" | null;
+            /**
              * R Lim
              * @description Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).
              */
@@ -16282,6 +16337,13 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * R Scale
+             * @description Radius scale; log needs a positive centre.
+             * @default linear
+             * @enum {string}
+             */
+            r_scale?: "linear" | "log";
             /**
              * R Ticks
              * @description Radial grid rings; None = matplotlib's own.
@@ -16294,6 +16356,11 @@ export interface components {
              * @enum {string}
              */
             theta_direction?: "ccw" | "cw";
+            /**
+             * Theta Step Deg
+             * @description Degrees between two spokes (45 when absent).
+             */
+            theta_step_deg?: number | null;
             /**
              * Theta Unit
              * @description Unit of the angle column (the x channel, or `time`).
@@ -16308,6 +16375,11 @@ export interface components {
              * @enum {string}
              */
             theta_zero?: "E" | "N" | "W" | "S";
+            /**
+             * Theta Zero Deg
+             * @description Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.
+             */
+            theta_zero_deg?: number | null;
         };
         /**
          * PolarMapSpec
@@ -18725,6 +18797,17 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** StatAxes */
+        StatAxes: {
+            /** Frame */
+            frame?: false | null;
+            /** Tickpx */
+            tickPx?: number | null;
+            /** Titlepx */
+            titlePx?: number | null;
+            x?: components["schemas"]["_Side"];
+            y?: components["schemas"]["_Side"];
+        };
         /** StatInset */
         StatInset: {
             /** At */
@@ -18923,6 +19006,8 @@ export interface components {
              * @default false
              */
             show_points?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -20386,6 +20471,47 @@ export interface components {
             /** Tpr */
             tpr: number[];
         };
+        /** _Fmt */
+        _Fmt: {
+            /**
+             * Digits
+             * @default 2
+             */
+            digits?: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "fixed" | "sci" | "eng" | "auto";
+            /**
+             * Prefix
+             * @default
+             */
+            prefix?: string;
+            /**
+             * Suffix
+             * @default
+             */
+            suffix?: string;
+        };
+        /** _Grid */
+        _Grid: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /**
+             * Major
+             * @default false
+             */
+            major?: boolean;
+            /**
+             * Minor
+             * @default false
+             */
+            minor?: boolean;
+        };
         /** _Segment */
         _Segment: {
             /** Cluster */
@@ -20394,6 +20520,51 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** _Side */
+        _Side: {
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
+            fmt?: components["schemas"]["_Fmt"] | null;
+            grid?: components["schemas"]["_Grid"] | null;
+            /** Lim */
+            lim?: [
+                number | null,
+                number | null
+            ] | null;
+            /**
+             * Minor
+             * @default 0
+             */
+            minor?: number;
+            /**
+             * Reversed
+             * @default false
+             */
+            reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
+            /** Step */
+            step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Titlestyle
+             * @default
+             */
+            titleStyle?: string;
         };
         /** DiffusionLengthRequest */
         quantized__routes__diffusion__DiffusionLengthRequest: {

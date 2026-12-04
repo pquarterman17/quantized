@@ -8,6 +8,7 @@ import { cdfGeometry, rugTicks, type CdfWire, type Pt, type ResolvedRug } from "
 import { seriesColor } from "../../lib/uplotOpts";
 import { LEGACY_TEXT, sansFont } from "../../lib/niceTicks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 
 /** A rug to paint: its resolved look and one finite-value list per column. */
 export interface RugDraw {
@@ -56,11 +57,12 @@ function path(ctx: CanvasRenderingContext2D, pts: readonly Pt[], sx: (v: number)
 
 export function drawCdf(ctx: CanvasRenderingContext2D, rect: Rect, d: CdfDraw, ink: string, muted: string) {
   const geo = cdfGeometry(d.wire);
-  const [xLo, xHi] = geo.domain;
-  drawNumericXAxis(ctx, rect, geo.domain, d.valueLabel, ink, muted);
-  drawValueAxis(ctx, rect, [0, geo.y_max], d.wire.y === "count" ? "cumulative count" : "cumulative proportion", ink, muted);
+  const [xLo, xHi] = axisDomain("x", geo.domain);
+  const yDom = axisDomain("y", [0, geo.y_max]);
+  drawNumericXAxis(ctx, rect, [xLo, xHi], d.valueLabel, ink, muted);
+  drawValueAxis(ctx, rect, yDom, d.wire.y === "count" ? "cumulative count" : "cumulative proportion", ink, muted);
   const sx = (v: number) => rect.x + ((v - xLo) / (xHi - xLo)) * rect.w;
-  const sy = (v: number) => fromBottom(rect, v / geo.y_max);
+  const sy = (v: number) => fromBottom(rect, (v - yDom[0]) / (yDom[1] - yDom[0]));
 
   ctx.save();
   ctx.beginPath();

@@ -67,6 +67,7 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
       yKeys={view.yKeys}
       seriesStyles={view.seriesStyles}
       showGrid={view.showGrid}
+      options={view.polar}
       rowRange={view.rowRange}
       theme={theme}
       accent={accent}
@@ -102,6 +103,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     picks,
     yBreaks: view.yFmt.breaks,
     rowRange: view.rowRange,
+    axes: view,
   });
   return (
     <>

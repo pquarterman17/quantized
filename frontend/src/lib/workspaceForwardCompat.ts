@@ -67,6 +67,11 @@
 //
 // NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` (worksheet display formats): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
+// NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
+// writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
+// NEW VALUE `RefLine.axis = "y2"` (a line on the second Y axis): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`: its
+// sanitizeRefLines `continue`s past an entry whose axis is neither "x" nor "y", so the line is dropped on open + save, never drawn on the first axis, no neighbour lost.
+// NESTED KEYS `color` / `family` / `bold` / `italic` / `rotate` and `frame.width` of an override annotation: SAFE-DROP, see workspaceForwardCompatOverrides.ts.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).
@@ -130,6 +135,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   facetKey: V, y2Keys: V, y2Lim: V, y2Scale: V, y2Step: V, y2AxisLabel: V, refLines: V, annotations: V,
   regionShades: V, shapes: V, seriesStyles: V, seriesLabels: V, errKeys: V, seriesOrder: V, hiddenChannels: V,
   waterfall: V, waterfallDx: V, panelFit: V, pageSetup: V,
+  // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
+  // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
+  // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
+  axesParked: S,
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
@@ -143,6 +152,12 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
+  // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
+  // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
+  // the plain polar plot. Every value it holds is an angle or radius the plot's own labels still state truthfully (a different orientation or
+  // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
+  // safe-drop can excuse (it needs the next file-version step).
+  polar: S,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 
@@ -167,7 +182,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
-  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, // wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
+  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, fillBase: K, stackPercent: K, barSide: K, barGap: K, barValue: K, barValueFmt: K, barValueDigits: K, barValueSize: K, barValueColor: K, barValueTurn: K, barValueShare: K, // wave 52 (fillBase ... barGap): v0.46.0 spreads the style too and draws the fill to zero, a plain stack of true values, bars overlapping as before: nothing wrong, nothing lost. Wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
 };
 
 // The point-label setting (`PlotView.pointLabels`). v0.41.0 reads a `{ key, mode, topN }` label and its
@@ -187,7 +202,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
   marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, // wave 50 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, fill_base: S, stack_percent: S, bar_side: S, bar_gap: S, bar_value: S, bar_value_fmt: S, bar_value_digits: S, bar_value_size: S, bar_value_color: S, bar_value_turn: S, bar_value_share: S, // wave 50 and 52 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.
@@ -267,6 +282,7 @@ export const MAP_VIEW: Classify<MapViewState> = {
   // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
   // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
   // slices and the labels beside it are kept. Not gated.
+  // The look also holds the map's kind, levels and lines (a map kept the Contour toggle before): the same key, so the same drop.
   look: S,
 };
 
@@ -467,3 +483,8 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
   }
   return [...found].sort();
 }
+
+// NESTED KEY `TernaryField.look` (the ternary field's palette name and reversal; lib/ternaryProject.ts): SAFE-DROP, classified by hand
+// against `git show v0.46.0:frontend/src/lib/ternaryProject.ts`. Its sanitizeTernaryField builds the field key by key and reads no
+// `look`, so v0.46.0 drops it on open + save and draws the figure with `cmap` (viridis unless the file names another of the four),
+// the neighbours (kind, levels, lines, Z range, path style) kept. Never a wrong value. Not gated; `ternaryFigures` is gated already.

@@ -9,6 +9,7 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import { pageTicks } from "../../lib/mapPageView";
 import { withUnit } from "../../lib/unitDisplay";
 import { barGeometry } from "./mapBarLayout";
+import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
 import { colorbarTicks, fmt } from "./mapColorbar";
 import { monoFont, type MapMargins } from "./mapTextLayout";
 
@@ -43,6 +44,7 @@ export function drawColorbarLook(
   muted: string,
   m: MapMargins,
   bar: ResolvedBar,
+  bands?: BarBands,
 ) {
   if (!bar.show) return;
   const g = barGeometry(rect, m, bar, W, H, m.t);
@@ -50,14 +52,17 @@ export function drawColorbarLook(
   const len = g.vertical ? h : w;
   if (lo !== null && hi !== null) {
     const grad = g.vertical ? ctx.createLinearGradient(0, y + h, 0, y) : ctx.createLinearGradient(x, 0, x + w, 0);
-    for (let s = 0; s <= 32; s++) {
+    if (bands) paintBands(ctx, bands, lo, hi, logZ, (f0, f1) => (g.vertical ? [x, y + h - f1 * h, w, (f1 - f0) * h] : [x + f0 * w, y, (f1 - f0) * w, h]));
+    else for (let s = 0; s <= 32; s++) {
       const f = s / 32;
       const v = logZ ? Math.exp(Math.log(lo) + f * (Math.log(hi) - Math.log(lo))) : lo + f * (hi - lo);
       const t = Math.min(1, Math.max(0, rampPosition(v, lo, hi, logZ, centre) ?? f));
       grad.addColorStop(f, `rgb(${rampColour(cmap, t).join(", ")})`);
     }
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, y, w, h);
+    if (!bands) {
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+    }
   }
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
@@ -73,7 +78,8 @@ export function drawColorbarLook(
   if (lo !== null && hi !== null) {
     const base = withUnit(p.zLabel, p.zUnit);
     const half = g.vertical ? ((bar.title ?? base).length * px.title * 0.6) / 2 + 4 : 0;
-    for (const { f, label } of barTicks(lo, hi, logZ, len, bar)) {
+    const ticks = bands && bar.step === null ? bandTicks(bands, lo, hi, logZ, len, px.tick * 1.8, (v) => barLabel(v, bar, false)) : barTicks(lo, hi, logZ, len, bar);
+    for (const { f, label } of ticks) {
       const along = g.vertical ? y + h - f * h : x + f * w;
       const [x0, y0, x1, y1] =
         side === "right" ? [x + w, along, x + w + 3, along] : side === "left" ? [x, along, x - 3, along] : side === "top" ? [along, y, along, y - 3] : [along, y + h, along, y + h + 3];

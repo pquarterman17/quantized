@@ -695,7 +695,7 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, // wave 50
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", // wave 50, 52
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -772,22 +772,35 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.lines",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
+      "ExportSeriesStyle.bar_gap",
+      "ExportSeriesStyle.bar_side",
+      "ExportSeriesStyle.bar_value",
+      "ExportSeriesStyle.bar_value_color",
+      "ExportSeriesStyle.bar_value_digits",
+      "ExportSeriesStyle.bar_value_fmt",
+      "ExportSeriesStyle.bar_value_share",
+      "ExportSeriesStyle.bar_value_size",
+      "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
       "ExportSeriesStyle.edge_color",
       "ExportSeriesStyle.edge_width",
       "ExportSeriesStyle.fill_alpha",
+      "ExportSeriesStyle.fill_base",
       "ExportSeriesStyle.fill_color",
       "ExportSeriesStyle.fill_pattern",
       "ExportSeriesStyle.line_alpha",
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",
+      "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "MapViewState.look",
+      "PlotView.axesParked",
       "PlotView.pie",
+      "PlotView.polar",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -959,7 +972,7 @@ function populate(ws: LoadedWorkspace): void {
     intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, show_label: true,
   };
   const box: Required<NonNullable<FigureOverrides["margins"]>> = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
-  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true };
+  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true, look: { b: true } };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,

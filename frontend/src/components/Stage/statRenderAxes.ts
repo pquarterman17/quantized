@@ -46,6 +46,7 @@ import {
 } from "../../lib/statMarks";
 import { CHAR_W, labelWidth as labelWidth10 } from "./statLabelMetrics";
 import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { axisSide } from "./statAxisPaint";
 import type { Rect } from "./statRender";
 
 export { labelWidth } from "./statLabelMetrics";
@@ -300,10 +301,11 @@ export function drawCategoryAxis(
   });
   if (layout.tiers) drawOuterTier(ctx, rect, slots, layout, muted, t.tick);
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
+  const typed = axisSide("x"); // the page's own title for this axis, if it typed one
+  ctx.font = monoFont(t.title, typed?.titleStyle);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
+  ctx.fillText(withLabelHint(typed?.title || caption, layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */

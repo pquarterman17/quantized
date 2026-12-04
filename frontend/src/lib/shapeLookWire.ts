@@ -4,5 +4,5 @@
 import { lookWire, readShapeLook } from "./objectLookRead";
 import type { Shape } from "./types";
 
-export const shapeLookWire = (raw: Shape["look"]): { heads?: string; head_len?: number; head_wid?: number; head_open?: true; dash_style?: string } =>
-  lookWire(readShapeLook(raw), { hd: "heads", hl: "head_len", hw: "head_wid", ho: "head_open", ds: "dash_style" });
+export const shapeLookWire = (raw: Shape["look"]): { heads?: string; head_len?: number; head_wid?: number; head_open?: true; head_kind?: string; dash_style?: string } =>
+  lookWire(readShapeLook(raw), { hd: "heads", hl: "head_len", hw: "head_wid", ho: "head_open", hk: "head_kind", ds: "dash_style" });

@@ -24,6 +24,27 @@ beforeEach(() => {
   });
 });
 
+describe("A reference line on the second Y axis", () => {
+  it("is added from the card once a series is on the second axis, formatted in the popup, and goes on the wire as y2; one undo step", () => {
+    useApp.setState({ y2Keys: null });
+    const { unmount } = render(<RefLinesCard />);
+    expect(screen.queryByRole("radio", { name: "Second Y axis" })).toBeNull(); // no second axis: no such line to add
+    unmount();
+    useApp.setState({ y2Keys: [1] });
+    render(<><RefLinesCard /><FigureDialogs /></>);
+    fireEvent.click(screen.getByRole("radio", { name: "Second Y axis" }));
+    fireEvent.change(screen.getByLabelText("New reference line value"), { target: { value: "250" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const added = st().refLines.find((r) => r.axis === "y2")!;
+    expect(added).toMatchObject({ axis: "y2", value: 250 });
+    expect(viewOverrides(st())!.ref_lines!.find((r) => r.value === 250)).toMatchObject({ axis: "y2" });
+    fireEvent.click(screen.getByRole("button", { name: /Format line Y2 = 250/ }));
+    expect(screen.getByRole("dialog", { name: "Reference line" })).toBeInTheDocument();
+    st().undo();
+    expect(st().refLines.some((r) => r.axis === "y2")).toBe(false);
+  });
+});
+
 describe("Reference line popup", () => {
   it("opens from the card's Format… button, and an untouched popup writes nothing", () => {
     render(<><RefLinesCard /><FigureDialogs /></>);

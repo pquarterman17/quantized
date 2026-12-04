@@ -1,6 +1,7 @@
 // The canvas's y-domain and the comparison marks as the export request carries
 // them. Split out of `statStageExport.ts` (on the 500-line ceiling).
 
+import { mergeLim } from "../../lib/statAxisView";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
@@ -20,6 +21,12 @@ import type { StatDrawData } from "./statRender";
  *  such divergence (its domain is the KDE curve's own extent, never the
  *  points') so this is box/strip only. */
 export function canvasYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | null): [number, number] | null {
+  const auto = autoYDomain(draw, m);
+  // The page's typed range (`StatDrawData.axes`) laid over the painter's own domain, as the canvas draws it.
+  return auto && draw?.axes?.y.lim ? mergeLim(auto, draw.axes.y.lim) : auto;
+}
+
+function autoYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | null): [number, number] | null {
   if (!draw) return null;
   // An Origin page's fixed Y range (`withValueRange`) is the window the canvas draws, so the export takes it too (violin included).
   if ((draw.mode === "box" || draw.mode === "violin") && draw.view?.y) return draw.view.y;

@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.axis_scales import in_prob_domain, prob_unit_of
 from quantized.calc.figure_autoscale import mask_nonpositive, shared_autoscale
+from quantized.calc.figure_bar_kinds import bar_room, x_autoscaled
 from quantized.calc.figure_log_ticks import LogMajorLocator, LogMinorLocator, LogTickLabels
 
 __all__ = ["apply_axis_scale", "drawable_lim", "reciprocal_tick_values", "resolve_axis_scale"]
@@ -158,7 +159,10 @@ def apply_axis_scale(ax: Any, axis: str, scale: str) -> None:
         target.set_minor_formatter(LogTickLabels(minor=True))
         mask_nonpositive(ax, axis)
     if scale in ("linear", "log"):
+        room = scale == "linear" and axis == "x" and x_autoscaled(ax)
         shared_autoscale(ax, axis, scale)
+        if room:
+            bar_room(ax)  # half a slot before the first bar and after the last
         return
     if scale == "reciprocal":
         set_scale("function", functions=(_reciprocal, _reciprocal))

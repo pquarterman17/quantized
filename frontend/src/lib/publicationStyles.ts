@@ -116,6 +116,19 @@ export interface ExportSeriesStyle {
   edge_color?: string;
   edge_width?: number;
   bar_width?: number;
+  /** Wave 52 (`calc.figure_bar_kinds`): the baseline of a fill-under, a 100 % stack, and bars side by side. */
+  fill_base?: "axis" | number;
+  stack_percent?: boolean;
+  bar_side?: boolean;
+  bar_gap?: number;
+  /** Wave 52, the value written on each bar (`calc.figure_bar_values`). */
+  bar_value?: "outside" | "inside" | "centre" | "foot";
+  bar_value_fmt?: "fixed" | "sci";
+  bar_value_digits?: number;
+  bar_value_size?: number;
+  bar_value_color?: string;
+  bar_value_turn?: boolean;
+  bar_value_share?: "percent";
   /** `SeriesStyle.bars`: drawn by `calc.figure_bars` as bars from zero. */
   bars?: boolean | "horizontal";
   /** `SeriesStyle.stack`: stacked on the series before it (`calc.figure_bars.stacked_series`). */
@@ -256,6 +269,11 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
     if (raw.line_front === true) style.line_front = true;
     if (raw.stack === true) style.stack = true;
+    if (raw.fill_base === "axis" || (typeof raw.fill_base === "number" && Number.isFinite(raw.fill_base))) style.fill_base = raw.fill_base;
+    if (raw.stack_percent === true) style.stack_percent = true;
+    if (raw.bar_side === true) style.bar_side = true;
+    for (const k in raw) if (/^bar_value/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 52: validated where drawn (`calc.figure_bar_values`)
+    if (typeof raw.bar_gap === "number" && raw.bar_gap >= 0 && raw.bar_gap <= 1) style.bar_gap = raw.bar_gap;
     if (raw.float === "low" || raw.float === "high") style.float = raw.float;
     if (raw.step === "pre" || raw.step === "post" || raw.step === "mid") style.step = raw.step;
     // `legend` is NOT restored -- see its own doc on ExportSeriesStyle above:

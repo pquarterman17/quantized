@@ -70,7 +70,7 @@ export default function RefLineDialog({ id, onClose }: { id: string; onClose: ()
               </div>
               <div style={row}>
                 <label className="qzk-field-lbl" style={lbl} htmlFor="refline-side">Side</label>
-                <Select id="refline-side" aria-label="Label side" options={line.axis === "y" ? [{ value: "a", label: "Above the line" }, { value: "b", label: "Below the line" }] : [{ value: "a", label: "Right of the line" }, { value: "b", label: "Left of the line" }]} value={draft.labelSide} onChange={(e) => set("labelSide", e.target.value as "a" | "b")} />
+                <Select id="refline-side" aria-label="Label side" options={line.axis !== "x" ? [{ value: "a", label: "Above the line" }, { value: "b", label: "Below the line" }] : [{ value: "a", label: "Right of the line" }, { value: "b", label: "Left of the line" }]} value={draft.labelSide} onChange={(e) => set("labelSide", e.target.value as "a" | "b")} />
               </div>
             </fieldset>
             {noLabel && <div className="qzk-helptext">Type a text, or show the value, to place the label.</div>}

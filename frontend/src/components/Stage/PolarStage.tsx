@@ -12,6 +12,7 @@
 import { useSyncExternalStore } from "react";
 
 import { getPolarMapMode, setPolarMapMode, subscribePolarMapMode } from "../../lib/polarMapMode";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import PolarMapStage from "../workshops/polarmap/PolarMapStage";
 import PlotRowRangeChip from "./PlotRowRangeChip";
@@ -22,6 +23,7 @@ export default function PolarStage() {
   const yKeys = useApp((s) => s.yKeys);
   const seriesStyles = useApp((s) => s.seriesStyles);
   const showGrid = useApp((s) => s.showGrid);
+  const polar = useApp((s) => s.polar);
   const rowRange = useApp((s) => s.rowRange);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
@@ -38,6 +40,8 @@ export default function PolarStage() {
           yKeys={yKeys}
           seriesStyles={seriesStyles}
           showGrid={showGrid}
+          options={polar}
+          onOpenOptions={(part) => openFigureDialog({ kind: "polar", part })}
           rowRange={rowRange}
           theme={theme}
           accent={accent}
@@ -46,6 +50,9 @@ export default function PolarStage() {
       <div className="qzk-glass qzk-float-tools">
         <button aria-label="Polar map" className={`qzk-tool-btn${mapMode ? " active" : ""}`} title="Polar map / pole figure (heatmap of tilt x azimuth)" onClick={() => setPolarMapMode(!mapMode)}>
           ◍
+        </button>
+        <button aria-label="Polar options" className="qzk-tool-btn" disabled={mapMode} title={mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the plot)"} onClick={() => openFigureDialog({ kind: "polar", part: "angle" })}>
+          ⚙
         </button>
         <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => { setPolarMapMode(false); setPolarMode(false); }}>
           ✺

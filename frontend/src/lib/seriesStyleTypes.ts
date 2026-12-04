@@ -117,6 +117,33 @@ export interface SeriesStyle {
    *  set it on the top series to total the stack. Canvas `lib/uplotStackTotals.ts`, export
    *  `calc/figure_stack_totals.py` (wire `stack_total`). */
   stackTotal?: boolean;
+  /** Where a `fill: "under"` area ends (wave 52, `lib/barKinds.ts`): `"axis"` = the bottom of the axis, a number = that Y value;
+   *  absent = zero, as ever. A stacked area keeps its two totals. A log axis cannot draw a baseline at or below zero: the fill then
+   *  runs to the bottom of the axis. Canvas `lib/uplotBarKinds.ts`, export `calc/figure_bar_kinds.py` (wire `fill_base`). */
+  fillBase?: "axis" | number;
+  /** On a `stack` series: draw the whole stack on its Y axis as shares of the stack's sum at each row, 0 to 100 (the data stay the
+   *  true values: the cursor reads them). One flagged series makes its axis a share. A row with a negative value or a sum of zero
+   *  draws nothing; a log axis draws the stack plain. Wire `stack_percent`. */
+  stackPercent?: boolean;
+  /** A bar series stands side by side with the other flagged bar series on its axis inside one slot (wave 52, Origin's grouped
+   *  columns); the group fills the FIRST member's `barWidth` of the slot and its bars are `barGap` (0..1 of a bar's width) apart.
+   *  Absent = bars overlap at one X, as before. Wire `bar_side`, `bar_gap`. */
+  barSide?: boolean;
+  barGap?: number;
+  /** The value written on each bar of a bar curve (wave 52, Origin's data labels of a column), off when absent: beyond the end of the bar
+   *  (`"outside"`), inside the end, in the centre or at the foot. A stacked bar shows its OWN value (the total is `stackTotal`), a floating bar
+   *  its length, a 100 % stack the true value or, with `barValueShare`, the percent. A label that does not fit inside moves outside, one that
+   *  has no room there is left out (`lib/barValues.placeLabel`). Canvas `lib/uplotBarValues.ts`, export `calc/figure_bar_values.py`
+   *  (wire `bar_value` ... `bar_value_share`). */
+  barValue?: "outside" | "inside" | "centre" | "foot";
+  /** The number format of the label (absent = auto: 6 significant figures), its decimals 0 to 8, size in points (4 to 72, default 9),
+   *  colour (token or hex, absent = the ink), whether it is turned to run along a vertical bar, and `"percent"` for the share of a 100 % stack. */
+  barValueFmt?: "auto" | "fixed" | "sci";
+  barValueDigits?: number;
+  barValueSize?: number;
+  barValueColor?: string;
+  barValueTurn?: boolean;
+  barValueShare?: "percent";
   /** Floating column (Origin's FloatCol): `"high"` on a bar series that directly
    *  follows a `"low"` one on the same Y axis draws each bar from the low
    *  series' value to its own (instead of from zero); the low series draws

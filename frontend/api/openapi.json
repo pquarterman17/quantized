@@ -3203,6 +3203,17 @@
             "title": "Stacked",
             "type": "boolean"
           },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -9864,7 +9875,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
+            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
             "title": "Series Styles"
           },
           "style": {
@@ -15606,6 +15617,185 @@
         "title": "MapLabel",
         "type": "object"
       },
+      "MapLookContour": {
+        "description": "The resolved contours of the map (kind, every level with its tier, the line style, the label\ntexts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).",
+        "properties": {
+          "alpha": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bar_tick_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Tick Text"
+          },
+          "bar_ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Ticks"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "dashes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashes"
+          },
+          "fill_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 402,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Levels"
+          },
+          "kind": {
+            "enum": [
+              "heatLines",
+              "filled",
+              "filledLines",
+              "lines"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Colour"
+          },
+          "label_size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 60.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Size Pt"
+          },
+          "label_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Text"
+          },
+          "levels": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 400,
+            "title": "Levels",
+            "type": "array"
+          },
+          "palette": {
+            "default": false,
+            "title": "Palette",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 400,
+            "title": "Tiers",
+            "type": "array"
+          },
+          "width": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "levels",
+          "tiers"
+        ],
+        "title": "MapLookContour",
+        "type": "object"
+      },
       "MapLookStop": {
         "properties": {
           "at": {
@@ -15661,6 +15851,16 @@
               }
             ],
             "title": "Centre"
+          },
+          "contour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookContour"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "over": {
             "anyOf": [
@@ -21033,6 +21233,22 @@
             ],
             "description": "Draw a polar heatmap/contour (pole figure) instead of polar lines."
           },
+          "r_label_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "const": "off",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Screen angle of the radius labels (90, up, when absent), or 'off'.",
+            "title": "R Label Deg"
+          },
           "r_lim": {
             "anyOf": [
               {
@@ -21054,6 +21270,16 @@
             ],
             "description": "Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).",
             "title": "R Lim"
+          },
+          "r_scale": {
+            "default": "linear",
+            "description": "Radius scale; log needs a positive centre.",
+            "enum": [
+              "linear",
+              "log"
+            ],
+            "title": "R Scale",
+            "type": "string"
           },
           "r_ticks": {
             "anyOf": [
@@ -21080,6 +21306,20 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_step_deg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees between two spokes (45 when absent).",
+            "title": "Theta Step Deg"
+          },
           "theta_unit": {
             "default": "deg",
             "description": "Unit of the angle column (the x channel, or `time`).",
@@ -21101,6 +21341,20 @@
             ],
             "title": "Theta Zero",
             "type": "string"
+          },
+          "theta_zero_deg": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.",
+            "title": "Theta Zero Deg"
           }
         },
         "title": "PolarFigureSpec",
@@ -27449,6 +27703,56 @@
         "title": "StandardCurveRequest",
         "type": "object"
       },
+      "StatAxes": {
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "const": false,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "tickPx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickpx"
+          },
+          "titlePx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titlepx"
+          },
+          "x": {
+            "$ref": "#/components/schemas/_Side"
+          },
+          "y": {
+            "$ref": "#/components/schemas/_Side"
+          }
+        },
+        "title": "StatAxes",
+        "type": "object"
+      },
       "StatInset": {
         "properties": {
           "at": {
@@ -28278,6 +28582,17 @@
             "default": false,
             "title": "Show Points",
             "type": "boolean"
+          },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
           },
           "style": {
             "default": "default",
@@ -32031,6 +32346,91 @@
         "title": "YoudenRequest",
         "type": "object"
       },
+      "_Fmt": {
+        "properties": {
+          "digits": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Digits",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "fixed",
+              "sci",
+              "eng",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Prefix",
+            "type": "string"
+          },
+          "suffix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "title": "_Fmt",
+        "type": "object"
+      },
+      "_Grid": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "major": {
+            "default": false,
+            "title": "Major",
+            "type": "boolean"
+          },
+          "minor": {
+            "default": false,
+            "title": "Minor",
+            "type": "boolean"
+          }
+        },
+        "title": "_Grid",
+        "type": "object"
+      },
       "_Segment": {
         "additionalProperties": false,
         "properties": {
@@ -32064,6 +32464,150 @@
           "cluster"
         ],
         "title": "_Segment",
+        "type": "object"
+      },
+      "_Side": {
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "fmt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Fmt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Grid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lim": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lim"
+          },
+          "minor": {
+            "default": 0,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Minor",
+            "type": "integer"
+          },
+          "reversed": {
+            "default": false,
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "scale": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "log",
+              "ln",
+              "log2"
+            ],
+            "title": "Scale",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "titleStyle": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Titlestyle",
+            "type": "string"
+          }
+        },
+        "title": "_Side",
         "type": "object"
       },
       "quantized__routes__diffusion__DiffusionLengthRequest": {

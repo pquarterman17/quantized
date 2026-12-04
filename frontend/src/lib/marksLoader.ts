@@ -37,7 +37,10 @@ export const marksPending = (): boolean => !mod && !failed;
 export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.sizeBy != null
   || s.markerEdge || s.markerFillColor || s.markerAlpha != null || (s.markerEvery ?? 1) > 1
   || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.dash === "origin" || s.doubleLine != null || s.lineFront || s.hist
-  || Object.keys(s).some((k) => /^(fill[CAP]|pattern|edge|barW)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
+  || Object.keys(s).some((k) => /^(fill[CAPB]|pattern|edge|bar[WSGV]|stackP)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
+
+/** Loads the chunk without hiding the series: a bar series asks for it (its automatic range, `uplotBarReach`) and is drawn meanwhile. */
+export const wantsMarks = (s?: SeriesStyle): boolean => usesMarks(s) || !!s?.bars;
 
 /** Do these styles (over `rows` data rows) need the FULL-resolution rows? A size-by column is indexed
  *  by row, and a spline is fitted through the rows, so neither tolerates decimation (a spline only up to
@@ -71,7 +74,7 @@ export function loadMarks(): Promise<void> {
 
 /** Start the load if any of `styles` needs it (idempotent). */
 export function ensureMarks(styles: Iterable<SeriesStyle | undefined> | undefined): void {
-  if (!load && styles && [...styles].some(usesMarks)) void loadMarks();
+  if (!load && styles && [...styles].some(wantsMarks)) void loadMarks();
 }
 
 /** Re-renders a component when the load settles (success or failure). */
