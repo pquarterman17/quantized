@@ -17,7 +17,9 @@
 import { useRef, useState } from "react";
 
 import { parseCell } from "../../../lib/clipboardGrid";
-import { fmtDateCell } from "./cellFormat";
+import { type ColumnTime, formatTimeCell } from "../../../lib/columnTime";
+import { parseTimeCell } from "../../../lib/columnTimeParse";
+import { fmtClockCell, fmtDateCell } from "./cellFormat";
 
 export interface CellEditTarget {
   row: number;
@@ -45,28 +47,24 @@ export interface CellEditApi {
   onKey?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
-/** A typed date/time (`2026-03-01 12:00`, ISO `T`/`Z` forms) as UTC epoch
- *  seconds, the timestamp column's storage; NaN when it is not a date. A bare
- *  number is taken as epoch seconds as before. */
-export function parseDateCell(text: string): number {
-  const s = text.trim();
-  if (s === "") return Number.NaN;
-  if (Number.isFinite(Number(s))) return Number(s);
-  const iso = s.replace(" ", "T");
-  const ms = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) || !iso.includes("T") ? iso : `${iso}Z`);
-  return Number.isFinite(ms) ? ms / 1000 : Number.NaN;
+/** A cell of a date, time, month or weekday column as the editor first shows it: the pattern, except that a date
+ *  keeps its full time of day (`YYYY-MM-DD HH:MM:SS`) so editing a day never silently drops the hours. */
+export function editText(v: number | undefined, ct: ColumnTime): string {
+  if (ct.kind === "date") return fmtDateCell(v);
+  if (ct.kind === "time") return v != null && v >= 0 && v < 86400 ? fmtClockCell(v) : String(v); // a value past midnight keeps its number: the clock would wrap it
+  return formatTimeCell(v, ct);
 }
 
-/** `xIsDate`: the x column (-1) holds timestamps, edited as dates (audit #7). */
+/** `kindOf`: which columns hold dates, times, months or weekdays (lib/columnKind.ts); their cells are edited as such,
+ *  and a text that cannot be read is refused with the reason (`onReject(text, reason)`). */
 export function useCellEdit(
   onCommit: (row: number, col: number, value: number) => void,
-  onReject?: (text: string) => void,
-  xIsDate = false,
+  onReject?: (text: string, reason?: string) => void,
+  kindOf?: (col: number) => ColumnTime | null,
 ): CellEditApi {
   const [target, setTarget] = useState<CellEditTarget | null>(null);
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<CellEditMode>("edit");
-  const isDate = (col: number) => xIsDate && col < 0;
   // The edit as of RIGHT NOW, not as of the last render: a key that commits
   // and then moves focus back to the grid blurs the editor synchronously,
   // and that blur must see the edit already closed — or it commits twice.
@@ -86,7 +84,8 @@ export function useCellEdit(
       live.current = { row, col };
       setTarget({ row, col });
       setMode(typed === undefined ? "edit" : "enter");
-      const shown = isDate(col) ? fmtDateCell(current) : String(current);
+      const ct = kindOf?.(col);
+      const shown = ct ? editText(current, ct) : String(current);
       setDraft(typed ?? (current != null && Number.isFinite(current) ? shown : ""));
     },
     commit: () => {
@@ -94,9 +93,11 @@ export function useCellEdit(
       if (!at) return true;
       // Blank -> NaN (a deliberate "missing" marker); otherwise the number,
       // read the way a paste reads it ("1,500" yes, "1,5" or "abc" no).
-      const v = isDate(at.col) ? parseDateCell(draft) : parseCell(draft);
-      if (v === null || (isDate(at.col) && Number.isNaN(v) && draft.trim() !== "")) {
-        onReject?.(draft);
+      const ct = kindOf?.(at.col);
+      const read = ct ? parseTimeCell(draft, ct) : null;
+      const v = read ? ("value" in read ? read.value : null) : parseCell(draft);
+      if (v === null) {
+        onReject?.(draft, read && "error" in read ? read.error : undefined);
         return false;
       }
       close();

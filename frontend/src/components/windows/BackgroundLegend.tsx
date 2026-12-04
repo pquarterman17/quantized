@@ -8,7 +8,7 @@
 // the window is a live preview, and the first press on it focuses it
 // (`PlotWindowFrame`), swapping in the interactive legend.
 
-import { useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties } from "react";
 
 import { colorScaleLegendEntries, type ColorScatterSpec } from "../../lib/colorscatter";
 import { legendNonCurves } from "../../lib/legendCurves";
@@ -20,7 +20,9 @@ import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 import { RichText } from "../primitives";
 import ColorScaleChip from "../Stage/ColorScaleChip";
+import LegendRows from "../Stage/LegendRows";
 import LegendSample from "../Stage/LegendSample";
+import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marksLoader";
 import { legendRowStyle } from "../Stage/legendRowStyle";
 import { legendBoxStyle } from "../Stage/useLegendBox";
 
@@ -45,8 +47,13 @@ export default function BackgroundLegend({
   isDarkBg, inkColor, defaultTrace, staggeredRows,
 }: BackgroundLegendProps) {
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
+  // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
+  useMarksVersion();
+  const lm = marks();
+  const look = lm?.readLegendLook(view.legendLook);
+  useEffect(() => { if (view.legendLook && !marks()) void loadMarks(); }, [view.legendLook]);
   const omitted = (i: number): boolean =>
-    (hidden?.[i] ?? false) && (view.legendStatic || (i < plotted.length && nonCurves.has(plotted[i])));
+    (!!lm && lm.legendRowLeftOut(look, plotted, i)) || ((hidden?.[i] ?? false) && (view.legendStatic || (i < plotted.length && nonCurves.has(plotted[i]))));
   const legendTitle = view.legendTitle?.trim() || null;
   const colorScales =
     colorByColumns && colorByColumns.size > 0 ? colorScaleLegendEntries(dataset.data, colorByColumns) : [];
@@ -55,13 +62,14 @@ export default function BackgroundLegend({
     i < plotted.length ? (labels?.[i] ?? view.seriesLabels[plotted[i]] ?? defaultLabel(s)) : defaultLabel(s);
   const anyRow = series.some((s, i) => rowText(s, i) !== "" && !omitted(i));
   if (!anyRow && !legendTitle && colorScales.length === 0) return null;
+  if (view.legendLook && marksPending()) return null;
   const visibleCount = plotted.filter((c) => !view.hiddenChannels.includes(c)).length;
   const pos = view.legendPos === "auto" && visibleCount > SERIES_VARS.length ? "out" : view.legendPos;
   const isFree = !!view.legendFrameXY || !!view.legendXY;
   return (
     <div
       className={`qzk-glass qzk-legend ${isFree ? "" : pos}${view.legendFont?.bold ? " fb" : ""}${view.legendFont?.italic ? " fi" : ""}`}
-      style={{ ...legendBoxStyle(view.legendFrameXY, view.legendXY, view.legendSize), "--lg-fs": view.legendFont?.size && `${view.legendFont.size}px` } as CSSProperties}
+      style={{ ...legendBoxStyle(view.legendFrameXY, view.legendXY, view.legendSize), ...lm?.legendLookCss(look), "--lg-fs": view.legendFont?.size && `${view.legendFont.size}px` } as CSSProperties}
       role="group"
       aria-label="Plot legend"
     >
@@ -71,7 +79,7 @@ export default function BackgroundLegend({
             <RichText text={legendTitle} />
           </div>
         ) : null}
-        {waterfallLegendOrder(series.length, staggeredRows).map((i) => {
+        <LegendRows split={(n) => lm?.legendColumnSizes(look, n) ?? null} rows={(lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
           const s = series[i];
           if (omitted(i)) return null;
           const text = rowText(s, i);
@@ -85,12 +93,12 @@ export default function BackgroundLegend({
               style={{ opacity: isHidden ? 0.4 : 1, textDecoration: isHidden ? "line-through" : "none" }}
             >
               <span className="qzk-legend-toggle">
-                <LegendSample color={swatch} style={sample} defaultTrace={defaultTrace} filled={s.selected} />
+                <LegendSample color={swatch} style={sample} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
                 <span className="qzk-legend-label" title={text}><RichText text={text} /></span>
               </span>
             </div>
           );
-        })}
+        })} />
         {colorScales.map((cs, i) => (
           <ColorScaleChip key={`cbar-${i}`} scale={cs} />
         ))}

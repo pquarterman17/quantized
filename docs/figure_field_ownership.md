@@ -79,6 +79,7 @@ to all 57 fields and is not repeated per row.
 | `axisLabelOffsets` | `axes.labelOffsets` | `plot.view.axisLabelOffsets` | Setter `setAxisLabelOffset` (`store/pointerTool.ts`, drag-commit) | no |
 | `axisLabelStyles` | `axes.labelStyles` | `plot.view.axisLabelStyles` | Setter `setAxisLabelStyle` (`store/pointerTool.ts`) | no |
 | `legendFont` | `legend.font` | `plot.view.legendFont` | Setter `setTextFont('legend', ...)` (`store/textFonts.ts`; the Legend popup) | no |
+| `legendLook` | `legend.look` | `plot.view.legendLook` | Setter: the Legend popup (`figuredialogs/LegendDialog.tsx`, one undo step); Bulk (Copy format carries the look without its rows, `lib/graphFormatExtras.ts`); column removal remaps its row lists (`lib/channelRemap.ts`) | no |
 | `titleFont` | `plot.titleFont` | `plot.view.titleFont` | Setter `setTextFont('title', ...)` (`store/textFonts.ts`; the Titles card) | no |
 | `plotTemplate` | `style.templateId` | `plot.view.plotTemplate` | Setter `setPlotTemplate`; Bulk (Recipe) | no |
 | `showAxisBox` | `axes.box.visible` | `plot.view.showAxisBox` | Setter `setShowAxisBox`; Bulk (Origin's `ORIGIN_FIGURE_AXIS`) | no |
