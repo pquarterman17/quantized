@@ -366,3 +366,39 @@ def test_log_x_top_axis_renders_with_colour_step_and_digits() -> None:
         x_fmt={"mode": "auto", "digits": 2, "top": top},
     )
     assert data[1:4] == b"PNG"
+
+
+def test_the_export_route_keeps_the_top_axis_step_digits_and_colour() -> None:
+    """The route model must carry the new top-axis keys, or the app's own export drops them."""
+    from fastapi.testclient import TestClient
+
+    from quantized.app import create_app
+
+    data = {
+        "time": [1.0, 2.0, 3.0, 4.0],
+        "values": [[1.0], [4.0], [9.0], [16.0]],
+        "labels": ["S"],
+        "units": [""],
+        "metadata": {},
+    }
+    top = {
+        "kind": "linear",
+        "factor": 10,
+        "step": 20,
+        "digits": 1,
+        "color": "#cc0000",
+        "title": "T",
+    }
+    body = {"dataset": data, "fmt": "svg", "x_fmt": {"mode": "auto", "digits": 2, "top": top}}
+    plain = {
+        "dataset": data,
+        "fmt": "svg",
+        "x_fmt": {"mode": "auto", "digits": 2, "top": {**top, "color": None}},
+    }
+    client = TestClient(create_app())
+    svg = client.post("/api/export/figure", json=body)
+    assert svg.status_code == 200
+    assert b"#cc0000" in svg.content
+    assert b"#cc0000" not in client.post("/api/export/figure", json=plain).content
+    bad = {**body, "x_fmt": {"mode": "auto", "digits": 2, "top": {**top, "color": "red"}}}
+    assert client.post("/api/export/figure", json=bad).status_code == 422
