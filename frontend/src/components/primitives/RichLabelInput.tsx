@@ -13,7 +13,7 @@
 // the empty token with the cursor placed inside the braces (unchanged
 // palette-click behaviour, reused as-is).
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { hasMarkup } from "../../lib/richtext";
 import { validateRichText } from "../../lib/richtextValidate";
@@ -44,11 +44,15 @@ interface RichLabelInputProps {
    *  one-line hint says how to type a sub/superscript. Off by default -- the
    *  Title/axis fields would carry it on every row. */
   hint?: boolean;
+  /** The text the markup checks and the preview read when the draft carries more than math (span tags, `lib/richSpans.ts`). */
+  plainOf?: (draft: string) => string;
+  /** A toolbar after the Ω button; `wrap` rewrites the selection (colour, size, font, underline spans). */
+  extra?: (wrap: (build: (v: string, start: number, end: number) => { value: string; cursor: number }) => void) => ReactNode;
 }
 
 const RICH_LABEL_HINT = "Use $…$ for sub/superscripts, e.g. $T_{B}$";
 
-export default function RichLabelInput({ value, onCommit, placeholder, labelledBy, name, live = false, hint = false }: RichLabelInputProps) {
+export default function RichLabelInput({ value, onCommit, placeholder, labelledBy, name, live = false, hint = false, plainOf, extra }: RichLabelInputProps) {
   const previewId = useId();
   const [draft, setDraft] = useState(value);
   const [palette, setPalette] = useState<{ x: number; y: number } | null>(null);
@@ -106,8 +110,9 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
     setPalette({ x: r.left, y: r.bottom + 4 });
   };
 
-  const check: { ok: boolean; error?: string } = hasMarkup(draft)
-    ? validateRichText(draft)
+  const plain = plainOf ? plainOf(draft) : draft;
+  const check: { ok: boolean; error?: string } = hasMarkup(plain)
+    ? validateRichText(plain)
     : { ok: true };
 
   return (
@@ -124,7 +129,7 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
           // The preview line doubles as the validation message: linked so a
           // screen reader hears why the markup is rejected.
           aria-invalid={check.ok ? undefined : true}
-          aria-describedby={hasMarkup(draft) ? previewId : undefined}
+          aria-describedby={hasMarkup(plain) ? previewId : undefined}
           onChange={(e) => update(e.target.value)}
           onBlur={() => {
             if (!live) commit(draft);
@@ -175,9 +180,10 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
         >
           Ω
         </button>
+        {extra?.((build) => apply(ITALIC_ENTRY, (v, s, e) => build(v, s, e)))}
       </div>
       {hint && !hasMarkup(draft) && <div className="qzk-helptext" style={{ marginTop: 2 }}>{RICH_LABEL_HINT}</div>}
-      {hasMarkup(draft) && (
+      {hasMarkup(plain) && (
         <div
           id={previewId}
           style={{
@@ -189,7 +195,7 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
             whiteSpace: "nowrap",
           }}
         >
-          {check.ok ? <RichText text={draft} /> : `Invalid markup: ${check.error}`}
+          {check.ok ? <RichText text={plain} /> : `Invalid markup: ${check.error}`}
         </div>
       )}
       {palette && (

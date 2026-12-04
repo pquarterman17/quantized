@@ -13,6 +13,7 @@ import type { FigureSpec, TextFontWire, TitleWire } from "./api/figures";
 import { annotationSizePt } from "./figureOverrides";
 import { legendLookWire } from "./legendLookWire";
 import type { PlotView } from "./plotview";
+import { richFor } from "./richSpans";
 import { lookOf, titleHidden } from "./titleLook";
 import type { AxisKey, AxisLabelStyle } from "./types";
 
@@ -27,6 +28,7 @@ function lookWire(s: AxisLabelStyle | undefined, axis: AxisKey | "title", label?
     ...(l.color ? { color: l.color } : {}),
     ...(axis !== "title" && l.rot !== undefined ? { rotation: l.rot } : {}),
     ...(axis !== "title" && titleHidden(label) ? { hidden: true } : {}),
+    ...(axis !== "title" && !titleHidden(label) && richFor(l.rich, label ?? "") ? { rich: l.rich } : {}), // span tags, only while the same text as the plain label
     ...(axis === "title" && l.al ? { align: l.al === "l" ? ("left" as const) : ("right" as const) } : {}),
     ...(axis === "title" && (l.dx || l.dy) ? { offset: [l.dx ?? 0, l.dy ?? 0] as [number, number] } : {}),
   };

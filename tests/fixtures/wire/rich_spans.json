@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "source": "a<color=#CC0000>b</color>c",
+      "runs": [
+        {
+          "text": "a",
+          "st": {}
+        },
+        {
+          "text": "b",
+          "st": {
+            "color": "#cc0000"
+          }
+        },
+        {
+          "text": "c",
+          "st": {}
+        }
+      ],
+      "strip": "abc"
+    },
+    {
+      "source": "<u>all</u>",
+      "runs": [
+        {
+          "text": "all",
+          "st": {
+            "u": true
+          }
+        }
+      ],
+      "strip": "all"
+    },
+    {
+      "source": "<size=18>big <color=#00f000>green</color> big</size> plain",
+      "runs": [
+        {
+          "text": "big ",
+          "st": {
+            "pt": 18
+          }
+        },
+        {
+          "text": "green",
+          "st": {
+            "pt": 18,
+            "color": "#00f000"
+          }
+        },
+        {
+          "text": " big",
+          "st": {
+            "pt": 18
+          }
+        },
+        {
+          "text": " plain",
+          "st": {}
+        }
+      ],
+      "strip": "big green big plain"
+    },
+    {
+      "source": "<font=DejaVu Serif>serif</font> and <u>under</u>",
+      "runs": [
+        {
+          "text": "serif",
+          "st": {
+            "family": "DejaVu Serif"
+          }
+        },
+        {
+          "text": " and ",
+          "st": {}
+        },
+        {
+          "text": "under",
+          "st": {
+            "u": true
+          }
+        }
+      ],
+      "strip": "serif and under"
+    },
+    {
+      "source": "$T_{c}$ in <color=#112233>blue</color>",
+      "runs": [
+        {
+          "text": "$T_{c}$ in ",
+          "st": {}
+        },
+        {
+          "text": "blue",
+          "st": {
+            "color": "#112233"
+          }
+        }
+      ],
+      "strip": "$T_{c}$ in blue"
+    },
+    {
+      "source": "<color=#112233>a</color><color=#112233>b</color>",
+      "runs": [
+        {
+          "text": "ab",
+          "st": {
+            "color": "#112233"
+          }
+        }
+      ],
+      "strip": "ab"
+    },
+    {
+      "source": "no tags at all",
+      "runs": null,
+      "strip": "no tags at all"
+    },
+    {
+      "source": "H<sub>2</sub>O",
+      "runs": null,
+      "strip": "H<sub>2</sub>O"
+    },
+    {
+      "source": "<color=red>x</color>",
+      "runs": null,
+      "strip": "<color=red>x</color>"
+    },
+    {
+      "source": "<color=#12345>x</color>",
+      "runs": null,
+      "strip": "<color=#12345>x</color>"
+    },
+    {
+      "source": "<u>unclosed",
+      "runs": null,
+      "strip": "<u>unclosed"
+    },
+    {
+      "source": "<u><color=#112233>crossed</u></color>",
+      "runs": null,
+      "strip": "<u><color=#112233>crossed</u></color>"
+    },
+    {
+      "source": "</u>stray close",
+      "runs": null,
+      "strip": "</u>stray close"
+    },
+    {
+      "source": "<size=2>tiny</size>",
+      "runs": null,
+      "strip": "<size=2>tiny</size>"
+    },
+    {
+      "source": "<size=0x10>hex</size>",
+      "runs": null,
+      "strip": "<size=0x10>hex</size>"
+    },
+    {
+      "source": "<size=12.5>half</size>",
+      "runs": [
+        {
+          "text": "half",
+          "st": {
+            "pt": 12.5
+          }
+        }
+      ],
+      "strip": "half"
+    },
+    {
+      "source": "<font=a;b>bad family</font>",
+      "runs": null,
+      "strip": "<font=a;b>bad family</font>"
+    },
+    {
+      "source": "<u=1>value on u</u>",
+      "runs": null,
+      "strip": "<u=1>value on u</u>"
+    },
+    {
+      "source": "x < y and y > z",
+      "runs": null,
+      "strip": "x < y and y > z"
+    },
+    {
+      "source": "<u></u>",
+      "runs": null,
+      "strip": "<u></u>"
+    }
+  ]
+}

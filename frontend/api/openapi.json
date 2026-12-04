@@ -1231,6 +1231,20 @@
             "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
             "title": "Offset"
           },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
+          },
           "rotation": {
             "anyOf": [
               {
@@ -30836,6 +30850,20 @@
               }
             ],
             "title": "One Row"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
           },
           "rotation": {
             "anyOf": [
