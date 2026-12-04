@@ -763,6 +763,8 @@ body {
 .qzk-fig-row-tree.unresolved > .qzk-fig-item { opacity: 0.45; }
 .qzk-fig-row-tree.unresolved > .qzk-fig-item:hover { border-color: var(--border-soft); }
 .qzk-fig-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The node glyph in an artifact or note row sits in an inline span, where `.qzk-ds-icon`'s width does not apply: give it its box and the dataset rows' gap. */
+.qzk-fig-name > .qzk-ds-icon { display: inline-block; margin-right: 6px; }
 .qzk-fig-meta { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-mono); }
 .qzk-origin-figure-row { min-width: 0; }
 .qzk-origin-preview-window { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: var(--pad); margin: 0; }

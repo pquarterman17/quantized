@@ -6,7 +6,9 @@
 // at most `MAX_BAND_SHARE`). Over that, the colour bar's title goes first (the bar keeps its numbers); over it still, the
 // old 10 px text and the old margins come back, which is the room the map had before item 52 (`LEGACY_MARGINS`).
 
+import type { ResolvedBar } from "../../lib/mapLook";
 import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
+import { barMargins } from "./mapBarLayout";
 
 export interface MapMargins {
   left: number;
@@ -34,9 +36,10 @@ const LEGACY_MARGINS: MapMargins = {
 /** The room kept for the colour bar's numbers: five characters of the tick font. */
 const barLabels = (t: TextSizes): number => Math.round(3 * t.tick);
 
-export function mapMargins(w: number): MapMargins {
+/** The margins before the colour bar's room is added: what an axis needs on its own (the right one is the bar's, below). */
+export function marginBase(w: number) {
   const t = textSizes(w);
-  const base = {
+  return {
     left: Math.round(6 + t.title + 8 + 3 * t.tick + 7),
     top: 14,
     bottom: Math.round(6 + t.tick + 8 + t.title + 6),
@@ -45,6 +48,14 @@ export function mapMargins(w: number): MapMargins {
     xTitleY: 6 + t.tick + 8 + t.title,
     barTitleX: BAR_W + 4 + barLabels(t) + 8,
   };
+}
+
+/** `bar` (the colour bar's saved look, `lib/mapLook.ts`) sets where the bar goes and how much room it takes; absent, the bar is the
+ *  one on the right the map always had. `h` is the canvas height (a bar's thickness is a share of its length). */
+export function mapMargins(w: number, bar?: ResolvedBar, h = 0): MapMargins {
+  const base = marginBase(w);
+  const t = base.t;
+  if (bar) return barMargins(w, h, bar, base);
   const withTitle: MapMargins = { ...base, right: BAR_GAP + BAR_W + 4 + barLabels(t) + 8 + t.title + 4, barTitle: true };
   if (withTitle.left + withTitle.right <= MAX_BAND_SHARE * w) return withTitle;
   const noTitle: MapMargins = { ...base, right: BAR_GAP + BAR_W + 4 + barLabels(t) + 4, barTitle: false };

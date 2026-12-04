@@ -50,6 +50,7 @@ import type { ColormapName } from "./colormap";
 import type { CutSpace } from "./mapcuts";
 import { cellLabelsField, type CellLabelOptions } from "./cellLabelOptions";
 import type { MapScaleBar } from "./mapScaleBarOptions";
+import type { MapLook } from "./mapLook";
 import { sanitizeMap3d, type Map3dView } from "./mapView3d";
 import { uniqueIds } from "./uniqueIds";
 
@@ -123,6 +124,8 @@ export interface MapViewState {
   cellLabels?: CellLabelOptions;
   /** A scale bar in the map's X data units (`lib/mapScaleBar.ts`); absent = none. */
   scaleBar?: MapScaleBar;
+  /** Palette extras and the colour bar's look (`lib/mapLook.ts`); absent = the map as it was drawn before. */
+  look?: MapLook;
 }
 
 /** Every dataset's map view, keyed by dataset id. An ABSENT key is not a
@@ -158,7 +161,8 @@ export function isDefaultMapView(v: MapViewState | undefined | null): boolean {
     v.annotations.length === 0 &&
     !v.view3d &&
     !v.cellLabels &&
-    !v.scaleBar
+    !v.scaleBar &&
+    !v.look
   );
 }
 
@@ -319,6 +323,8 @@ export function sanitizeMapView(raw: unknown): MapViewState {
     // Kept as stored: `lib/workspace.ts` (the one place a file is read) cleans it (`cleanScaleBars`), apart from
     // this eager reader so the option's own rules stay with the map's lazy half.
     ...(typeof o.scaleBar === "object" && o.scaleBar ? { scaleBar: o.scaleBar as MapScaleBar } : {}),
+    // Kept as stored, cleaned at the file boundary (`lib/mapViewClean.ts`) and again where the map reads it.
+    ...(typeof o.look === "object" && o.look ? { look: o.look as MapLook } : {}),
   };
 }
 

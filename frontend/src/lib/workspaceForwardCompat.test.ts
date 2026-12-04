@@ -786,6 +786,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.pattern_width",
       "FigureDataState.frozenAt",
       "InsetView.stat",
+      "MapViewState.look",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -793,6 +794,9 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Shape.originWidth",
       "StatMarks.boxRule",
       "StatMarks.seriesLooks",
+      "Workspace.projectComment",
+      "Workspace.projectNotes",
+      "Workspace.resultsLog",
       "Workspace.windowPages",
     ]);
   });

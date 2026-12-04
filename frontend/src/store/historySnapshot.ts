@@ -103,6 +103,8 @@ export interface HistorySnapshot {
   // rename/re-query/delete is an undoable project edit, same class as
   // `quickPlotTemplates`/`smartFolders` right above.
   collections: AppState["collections"];
+  projectNotes: AppState["projectNotes"]; // the project's notes and comment: undo steps (the results log is an append-only record and is not)
+  projectComment: AppState["projectComment"];
   savedRecodeMappings: AppState["savedRecodeMappings"]; // gap audit 5 lane J, same class as the profiles below
   savedSampleProfiles: AppState["savedSampleProfiles"]; // MAIN_PLAN #42 named sample profiles, same class as `collections`
   // P2.7 follow-up — the opened project's fit-model records this build could
@@ -156,6 +158,8 @@ export function snapshotOf(s: AppState): HistorySnapshot {
     plotRecipes: s.plotRecipes,
     collections: s.collections,
     savedSampleProfiles: s.savedSampleProfiles,
+    projectNotes: s.projectNotes,
+    projectComment: s.projectComment,
     savedRecodeMappings: s.savedRecodeMappings,
     fitModelCarry: s.fitModelCarry,
     macroSteps: s.macroSteps,
