@@ -14,6 +14,8 @@ same cases in ``tests/fixtures/wire/line_style.json``. Wire keys (series style):
   matplotlib's own order.
 * ``double_line`` -- points, 0 < sep <= 50: every piece of the line is two
   parallel strokes ``sep`` apart (mitred at the vertices, limit 4).
+* ``double_kind`` -- ``thick-thin`` / ``thin-thick`` (absent = ``thin-thin``): the left or the
+  right stroke is thick, two strokes of the line width :data:`THICK_SPREAD` widths apart.
 
 They apply to a plain line only: not bars, stacks, steps, a spline or a size /
 colour map (``lib/lineStyleSanitize.lineStyleApplies``); a series with no
@@ -40,7 +42,11 @@ from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "MAX_LINE_STYLE_PT",
+    "DOUBLE_KINDS",
     "MITRE_LIMIT",
+    "THICK_SPREAD",
+    "compound_offsets",
+    "double_kind",
     "applies",
     "apply_line_style",
     "gapped_pieces",
@@ -164,14 +170,46 @@ def offset_piece(piece: Sequence[Pt], h: float) -> list[Pt]:
     return out
 
 
+#: A thick stroke of a compound line is two strokes of the line width this many widths apart
+#: (``lib/lineStyleGeometry.THICK_SPREAD``).
+THICK_SPREAD = 0.9
+DOUBLE_KINDS = ("thin-thin", "thick-thin", "thin-thick")
+
+
+def compound_offsets(sep: float, kind: str, w: float) -> list[float]:
+    """Offsets of the strokes of a double line (left of travel positive), ``w`` the line width."""
+    half = THICK_SPREAD * w / 2
+    if not w > 0 or kind not in ("thick-thin", "thin-thick"):
+        return [sep / 2, -sep / 2]
+    if kind == "thick-thin":
+        return [sep / 2 + half, sep / 2 - half, -sep / 2]
+    return [sep / 2, -sep / 2 + half, -sep / 2 - half]
+
+
+def double_kind(spec: Mapping[str, Any] | None) -> str:
+    """The compound kind of a style's double line (``thin-thin`` unless a valid one is set)."""
+    kind = spec.get("double_kind") if isinstance(spec, Mapping) else None
+    doubled = _length((spec or {}).get("double_line")) > 0
+    return kind if kind in DOUBLE_KINDS and doubled else "thin-thin"
+
+
 def line_strokes(
-    xs: Coords, ys: Coords, marked: Callable[[int], bool], radius: float, gap: float, sep: float
+    xs: Coords,
+    ys: Coords,
+    marked: Callable[[int], bool],
+    radius: float,
+    gap: float,
+    sep: float,
+    kind: str = "thin-thin",
+    w: float = 0.0,
 ) -> list[list[Pt]]:
-    """The strokes: the gapped pieces, each doubled when ``sep`` > 0 (left, then right copy)."""
+    """The strokes: the gapped pieces, each doubled when ``sep`` > 0 (left, then right copy; a
+    compound ``kind`` thickens one of them, ``w`` the line width in the same unit)."""
     pieces = gapped_pieces(xs, ys, marked, radius, gap)
     if not sep > 0:
         return pieces
-    return [c for p in pieces for c in (offset_piece(p, sep / 2), offset_piece(p, -sep / 2))]
+    offsets = compound_offsets(sep, kind, w)
+    return [offset_piece(p, h) for p in pieces for h in offsets]
 
 
 def _marked(line: Any) -> Callable[[int], bool]:
@@ -185,9 +223,11 @@ def _marked(line: Any) -> Callable[[int], bool]:
     return lambda _i: True
 
 
-def stroke_polylines(line: Any, px_per_pt: float, gap: float, sep: float) -> list[list[Pt]]:
+def stroke_polylines(
+    line: Any, px_per_pt: float, gap: float, sep: float, kind: str = "thin-thin"
+) -> list[list[Pt]]:
     """The strokes of a ``Line2D`` in display pixels (its data through its current
-    transform); ``gap`` and ``sep`` in points."""
+    transform); ``gap`` and ``sep`` in points, ``kind`` the compound kind of a double line."""
     xy = np.asarray(line.get_xydata(), dtype=float)
     if xy.size == 0:
         return []
@@ -196,7 +236,8 @@ def stroke_polylines(line: Any, px_per_pt: float, gap: float, sep: float) -> lis
         0.0 if line.get_marker() in _NO_MARKER else float(line.get_markersize()) / 2 * px_per_pt
     )
     return line_strokes(
-        disp[:, 0], disp[:, 1], _marked(line), radius, gap * px_per_pt, sep * px_per_pt
+        disp[:, 0], disp[:, 1], _marked(line), radius, gap * px_per_pt, sep * px_per_pt,
+        kind, float(line.get_linewidth()) * px_per_pt,
     )
 
 
@@ -233,8 +274,10 @@ def _draw_symbols(line: Any, original: Callable[[Any], None], renderer: Any) -> 
         line.set_linestyle(saved)
 
 
-def _draw_strokes(line: Any, gap: float, sep: float, renderer: Any) -> None:
-    strokes = stroke_polylines(line, float(renderer.points_to_pixels(1.0)), gap, sep)
+def _draw_strokes(
+    line: Any, gap: float, sep: float, renderer: Any, kind: str = "thin-thin"
+) -> None:
+    strokes = stroke_polylines(line, float(renderer.points_to_pixels(1.0)), gap, sep, kind)
     if strokes:
         _stroke_artist(line, strokes).draw(renderer)
 
@@ -262,6 +305,7 @@ def apply_line_style(line: Any, spec: Mapping[str, Any] | None) -> None:
     if line.get_linestyle() in ("None", "none", "", " ") or not line.get_linewidth() > 0:
         return
     gap, sep, front = opts
+    kind = double_kind(spec)
     if front:
         _whiten_default_face(line, spec or {})
     original = line.draw
@@ -271,9 +315,9 @@ def apply_line_style(line: Any, spec: Mapping[str, Any] | None) -> None:
             return
         if front:
             _draw_symbols(line, original, renderer)
-            _draw_strokes(line, gap, sep, renderer)
+            _draw_strokes(line, gap, sep, renderer, kind)
         else:
-            _draw_strokes(line, gap, sep, renderer)
+            _draw_strokes(line, gap, sep, renderer, kind)
             _draw_symbols(line, original, renderer)
 
     line.draw = draw

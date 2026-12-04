@@ -290,13 +290,75 @@ describe("Plot details: the Fill and bars tab", () => {
   });
 });
 
+describe("Plot details: the Line tab's transparency and connect (plan item 55)", () => {
+  it("transparency and a monotone connect are one undo step and reach the export request", async () => {
+    await openByDoubleClick(0);
+    fireEvent.change(screen.getByLabelText("Line transparency"), { target: { value: "30" } });
+    select("Line connect", "monotone");
+    expect(styles()[0]).toBeUndefined(); // draft only
+    apply();
+    expect(styles()[0]).toMatchObject({ lineAlpha: 0.7, connect: "monotone" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ line_alpha: 0.7, connect: "monotone" });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("clearing the field makes the line opaque again, and a bar series says why it has no transparency", async () => {
+    useApp.setState({ seriesStyles: { 0: { lineAlpha: 0.4 } } });
+    await openByDoubleClick(0);
+    expect(screen.getByLabelText("Line transparency")).toHaveValue("60");
+    fireEvent.change(screen.getByLabelText("Line transparency"), { target: { value: "" } });
+    apply();
+    expect(styles()[0]?.lineAlpha).toBeUndefined();
+  });
+
+  it("a bar series cannot fade a line it does not have", async () => {
+    useApp.setState({ seriesStyles: { 0: { bars: true } } });
+    await openByDoubleClick(0);
+    expect(screen.getByLabelText("Line transparency")).toBeDisabled();
+    expect(screen.getByText(/Bars have no line to fade/)).toBeInTheDocument();
+  });
+});
+
+describe("Plot details: the dash list (plan item 55)", () => {
+  it("picks one of Origin's kinds and a custom list, in one undo step, and the request carries the lengths", async () => {
+    await openByDoubleClick(0);
+    select("Dash pattern", "dashdot");
+    expect(screen.queryByLabelText("Dash lengths")).toBeNull();
+    select("Dash pattern", "custom");
+    expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 3"); // a visible start
+    fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 2 1 2" } });
+    fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 x" } }); // refused: keeps the last good list
+    expect(screen.getByLabelText("Dash lengths")).toHaveAttribute("aria-invalid", "true");
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("the quick buttons and the list are one key: Dashed shows in the list", async () => {
+    await openByDoubleClick(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
+    expect(screen.getByLabelText("Dash pattern")).toHaveValue("dashed");
+    select("Dash pattern", "shortdot");
+    expect(screen.getByRole("radio", { name: "Dashed" })).not.toBeChecked();
+    apply();
+    expect(styles()[0]).toMatchObject({ line: "shortdot" });
+    expect(styles()[0]).not.toHaveProperty("dash");
+  });
+});
+
 describe("Plot details: the Marks tab", () => {
-  it("edits size-by, drop lines, rug and connect", async () => {
+  it("edits size-by, drop lines and rug on Marks, and the connect on Line", async () => {
     await openByDoubleClick(0);
     tab("Marks");
     fireEvent.click(screen.getByText("Size by"));
     select("Drop lines", "x");
     select("Rug marks", "y");
+    tab("Line");
     select("Line connect", "spline");
     apply();
     expect(styles()[0]).toMatchObject({ sizeBy: 1, dropLines: "x", rug: "y", connect: "spline" });
@@ -326,5 +388,26 @@ describe("Plot details: keyboard", () => {
     expect(screen.getByRole("tab", { name: "Symbol" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Symbol" })).toHaveFocus();
     expect(screen.getByRole("tab", { name: "Line" })).toHaveAttribute("tabindex", "-1");
+  });
+});
+
+describe("Plot details: the double line's kind (plan item 55)", () => {
+  it("thick-thin needs a separation, is one undo step and reaches the request", async () => {
+    await openByDoubleClick(0);
+    expect(screen.queryByRole("radio", { name: "Thick and thin" })).toBeNull(); // no double line yet
+    fireEvent.change(screen.getByLabelText("Double line separation"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Thick and thin" }));
+    apply();
+    expect(styles()[0]).toMatchObject({ doubleLine: 4, doubleKind: "thick-thin" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ double_line: 4, double_kind: "thick-thin" });
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+  });
+
+  it("with a connect the double line is kept but not drawn, and the popup says so", async () => {
+    useApp.setState({ seriesStyles: { 0: { doubleLine: 3, connect: "monotone" } } });
+    await openByDoubleClick(0);
+    expect(screen.getByText(/drawn on a plain line only/)).toBeInTheDocument();
+    expect(buildExportStyles([0], useApp.getState().seriesStyles)[0]).not.toHaveProperty("double_line");
   });
 });
