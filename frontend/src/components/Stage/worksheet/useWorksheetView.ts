@@ -68,7 +68,7 @@ import {
   visibleWorksheetRows,
 } from "./worksheetRows";
 import { worksheetTsvTable } from "./worksheetTable";
-import { useXUnit } from "./useXUnit";
+import { useXHead } from "./useXHead";
 
 export interface WorksheetView {
   data: DataStruct;
@@ -374,10 +374,9 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   // re-requested (./useWorksheetStats).
   const { colStats, statsErr } = useWorksheetStats(ds.data, analysisRows, showStats);
 
-  const { time, values, labels, units, metadata } = ds.data;
+  const { time, values, labels, units } = ds.data;
   const baseCount = labels.length - (ds.formulas?.length ?? 0);
-  const xName = String(metadata?.["x_column_long"] || metadata?.["x_column_name"] || "x"); // long name, not Origin's "A"
-  const xUnit = useXUnit(ds); // the stored unit, and the sampling interval's step when the X was written from one
+  const { xName, xUnit } = useXHead(ds); // the long name; the stored unit, and the sampling interval's step when the X was written from one
   const filterActive = filtered.length !== Math.max(time.length, textRowCount);
   const canExtract = analysisRows.length > 0 && analysisRows.length !== Math.max(time.length, textRowCount);
 
