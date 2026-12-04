@@ -144,7 +144,7 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // Number format: display only.
   await header(page, 0).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Format…" }).click();
+  await page.getByRole("menuitem", { name: "Format…", exact: true }).click();
   const fmt = page.getByRole("dialog", { name: "Format" });
   await fmt.getByRole("combobox", { name: "Display" }).selectOption({ label: "Decimal places" });
   await fmt.getByLabel("Digits").fill("1");

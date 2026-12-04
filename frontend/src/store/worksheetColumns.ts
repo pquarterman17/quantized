@@ -61,7 +61,7 @@ const columnName = (d: Dataset, col: number): string => d.data.labels[col] ?? `c
 
 /** One structure edit applied to dataset `d`: the rebuilt base, the formulas
  *  re-lettered and re-evaluated, and the index-keyed fields remapped. */
-function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Dataset {
+export function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Dataset {
   const base = applyColumnEdit(baseColumns(d.data, formulaCount(d)), edit, label);
   const { formulas, forcedErrors } = remapSurvivingFormulas(d.formulas ?? [], edit.shift);
   const { data, formulaErrors } = withRecomputedFormulas(base, formulas);
@@ -86,7 +86,7 @@ function withoutFormula(d: Dataset, col: number): Dataset {
  *  replaces dataset `id` and runs the column-shift guard against the state
  *  the previous step produced, so N deletes remap outside references N times
  *  in order, exactly as N separate commands would — under one undo entry. */
-function commitSteps(id: string, label: string, steps: ((d: Dataset) => [Dataset, ColumnShift])[]): void {
+export function commitSteps(id: string, label: string, steps: ((d: Dataset) => [Dataset, ColumnShift])[]): void {
   get().recordHistory(label);
   useApp.setState((s) => {
     let cur: AppState = s;

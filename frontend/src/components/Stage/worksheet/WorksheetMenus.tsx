@@ -25,6 +25,7 @@ import { CORNER_COL } from "./GridHeader";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
 import { columnFormatDialog } from "./columnFormatDialog";
+import { textColumnFormatItems } from "./textColumnFormatDialog";
 import { fillColumnsDialog, setRowCountDialog, sortWorksheetDialog } from "./worksheetDialogs";
 import { legendFromParamsDialog, orderByParamDialog } from "./worksheetParamDialogs";
 import { sortColumnsDialog } from "./sortColumnsDialog";
@@ -80,6 +81,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
         items={[
           { label: "Sort ascending (by text)", run: () => sortWorksheetRows(ds.id, menu.name, 1) },
           { label: "Sort descending (by text)", run: () => sortWorksheetRows(ds.id, menu.name, -1) },
+          ...textColumnFormatItems(ds, menu.name),
           ...(onTextToColumns ? [{ label: "Text to columns…", title: "Split this column by a delimiter into a new worksheet (the source is unchanged)", run: () => onTextToColumns(menu.name) }] : []),
           ...(isRederived(ds) ? [] : rowStyleItems(ds, menu.name)),
         ]}
