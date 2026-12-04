@@ -1,0 +1,318 @@
+{
+  "public:GuoBaolin0724_DyResEL_Ratio-i/DyResEL/2_origin_example_draw.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    },
+    {
+      "kind": "book_gained",
+      "contains": "Book1",
+      "reason": "Virtual-matrix pages open (F-677..F-681; SPEC: tail records keyed by object id; NEG: unfit ranges stay unopened; DIST: 265 files). The project's one worksheet book was not listed on its own before (a single-book import has no books list); with the derived matrix books beside it the import lists every book, so Book1 appears. Its data is unchanged."
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    }
+  ],
+  "public:ZhaoYuan-Group_DyResEL_Ratio-i/DyResEL/2_origin_example_draw.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    },
+    {
+      "kind": "book_gained",
+      "contains": "Book1",
+      "reason": "Virtual-matrix pages open (F-677..F-681; SPEC: tail records keyed by object id; NEG: unfit ranges stay unopened; DIST: 265 files). The project's one worksheet book was not listed on its own before (a single-book import has no books list); with the derived matrix books beside it the import lists every book, so Book1 appears. Its data is unchanged."
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/2020_cupcts.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/pedotpss_IV_2019-08-01.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    }
+  ],
+  "public:joyrajbanshi91_India-Land-Use/figure_code/supplementary/Supplemetary_Fig_10.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig3/plot/Fig3_b_模式示意图.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    },
+    {
+      "kind": "book_gained",
+      "contains": "Book1",
+      "reason": "Virtual-matrix pages open (F-677..F-681; SPEC: tail records keyed by object id; NEG: unfit ranges stay unopened; DIST: 265 files). The project's one worksheet book was not listed on its own before (a single-book import has no books list); with the derived matrix books beside it the import lists every book, so Book1 appears. Its data is unchanged."
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig3/plot/Fig3_fd_修改采样点_不分块数据.opju": [
+    {
+      "kind": "book_gained",
+      "contains": "VM",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. The derived matrix book of a virtual matrix, with origin_virtual_matrix provenance. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. A map page whose token id names a virtual matrix now binds to its derived book (it was filtered as having no bound curve). "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the map pages gained. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Only the map pages that now bind leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. filtered_internal_graph_records and graphs_not_recovered clear because those pages open; map_scale_not_decoded is the honest note that the colours stay the default there. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "unresolved -> best_effort",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Every page of the project now opens, colours stay default. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "A virtual matrix VM<n> reads its worksheet range from the packed tail record keyed by its object id (F-677..F-681; SPEC: the 0x27/0x34 records, id proven as the sheet object id in F-679; NEG: ranges that do not fit stay unopened; DIST: 265 files, 6,847 records). Judged against Origin's axis read-back oracle: 34 equal, 5 equal in span with a reversed axis, 3 author-set ranges, 1 unopened; 0 wrong. Follows from the pages that now open. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "layer_geometry",
+      "reason": "Virtual-matrix pages open (F-677..F-681; SPEC: tail records keyed by object id; NEG: unfit ranges stay unopened; DIST: 265 files). Graphs now open (filtered_internal_graph_records and graphs_not_recovered clear); layer_geometry is the honest note that a newly opened page's layer box is not decoded."
+    }
+  ]
+}
