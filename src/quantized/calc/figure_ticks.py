@@ -329,9 +329,12 @@ def apply_tick_formats(
     chokepoint shared by ``figure.draw_series_axes`` (single-figure export +
     figure-page panels) and ``figure_break.render_breaks_impl`` (broken-axis
     panels) -- MAIN #24."""
-    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # Origin text X: labels at 1..N
+    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # a text X: labels at their positions
         apply_category_axis(ax, x_fmt)
         x_fmt = None
+    if y_fmt and y_fmt.get("mode") == CATEGORY_MODE:  # a picked or text Y: its levels
+        apply_category_axis(ax, y_fmt, "y")
+        y_fmt = None
     pairs = ((ax.xaxis, ax.get_xscale(), x_fmt), (ax.yaxis, ax.get_yscale(), y_fmt))
     for axis, scale, fmt in pairs:
         formatter = axis_tick_formatter(fmt)
@@ -409,6 +412,8 @@ def apply_tick_steps(
 
     if isinstance(ax.xaxis.get_major_formatter(), CategoryFormatter):
         x_step = None  # the category locator already thinned to integer positions
+    if isinstance(ax.yaxis.get_major_formatter(), CategoryFormatter):
+        y_step = None
     if x_scale in ("linear", "log"):
         apply_one(ax.xaxis, ax.get_xlim(), x_step, x_scale, labels[0])
     if y_scale in ("linear", "log"):

@@ -190,6 +190,8 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   dataset: derived(null, "Resolve or snapshot bound data when building the render request."),
   x_key: derived("bindings.x.channel"),
   x_time: derived(null, "From the X column format, at request time."),
+  x_cat: derived(null, "From the X column's levels, at request time."),
+  y_cat: derived(null, "From the left Y columns' levels, at request time."),
   y_time: derived(null, "From the Y columns' format, at request time."),
   y_keys: derived("bindings.y.channels"),
   x_log: unsupported("Legacy wire fallback; derive x_scale instead of storing a duplicate boolean."),
