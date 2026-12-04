@@ -55,6 +55,7 @@ import { nextPanelFit, type PanelFit } from "../lib/panelFit";
 import { overlaysOn, type PlotOverlays } from "../lib/plotOverlays";
 import { sanitizePointLabels, type PointLabels } from "../lib/pointLabels";
 import type { RowRange } from "../lib/rowRange";
+import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { SeriesRamp } from "../lib/seriesRamp";
 import { effectiveChannels } from "../lib/plotdata";
 import type { AxisFormat, AxisScale, SeriesStyle } from "../lib/types";
@@ -212,10 +213,11 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
     setStatMode: (statMode) => {
       get().recordHistory("toggle statistics plot");
-      const before = get();
+      const { statMode: was, focusedWindowId: win } = get();
       set({ statMode });
       // Each plot keeps its own range, step and titles (`lib/statAxisFields`: lazy, the start-up bundle does not carry it).
-      void import("../lib/statAxisFields").then((m) => set(m.swapAxes(before, statMode)));
+      // Read when the module is there: a second toggle made meanwhile swaps after this one, and another window is left alone.
+      void runLazy("Loading statistics axes…", () => import("../lib/statAxisFields")).then((m) => set((s) => (s.focusedWindowId === win ? m.swapAxes({ ...s, statMode: was }, statMode) : {})), onLoadFailure);
     },
     // On: `setStackMode(false)` turns the whole layout off (facet, break and
     // stack in ONE undo entry). Off: the plain per-channel stack, as before.

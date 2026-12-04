@@ -31843,7 +31843,12 @@
                 "enum": [
                   "solid",
                   "dash",
-                  "dot"
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
                 ],
                 "type": "string"
               },
