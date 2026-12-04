@@ -2,6 +2,7 @@
 // line and (opt-in) the confidence band, either way round. Split out of `statRender.ts` (its ceiling).
 // The vertices come from `qqGeometry` (`lib/statQQOpts`), the twin of the export's `calc/figure_qq.py`.
 
+import { MARK_PT, QQ_LINE_DASH, markScale } from "../../lib/statMarkRule";
 import { finiteDomain } from "../../lib/statstage";
 import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
@@ -39,7 +40,7 @@ export function drawQQ(
     ctx.setLineDash([]);
   };
 
-  stroke(g.line, [5, 4]);
+  stroke(g.line, QQ_LINE_DASH); // solid, as the export's (`lib/statMarkRule`)
   if (g.lower && g.upper) {
     stroke(g.lower, [2, 3]);
     stroke(g.upper, [2, 3]);
@@ -49,7 +50,7 @@ export function drawQQ(
   ctx.fillStyle = color;
   for (const [x, y] of g.points) {
     ctx.beginPath();
-    ctx.arc(sx(x), sy(y), 2.5, 0, 2 * Math.PI);
+    ctx.arc(sx(x), sy(y), (MARK_PT.qqPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
     ctx.fill();
   }
 }

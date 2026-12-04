@@ -9353,6 +9353,8 @@ export interface components {
          *     number of slots).
          */
         BoxLayoutFields: {
+            /** Bandwidth */
+            bandwidth?: ("scott" | "silverman") | number | null;
             connect?: components["schemas"]["ConnectFields"] | null;
             /**
              * Curves
@@ -9366,6 +9368,16 @@ export interface components {
             looks?: (components["schemas"]["BoxLookFields"] | null)[];
             /** Span */
             span?: number | null;
+            /**
+             * Strips
+             * @default []
+             */
+            strips?: (components["schemas"]["PointsFields"] | null)[];
+            /**
+             * Violins
+             * @default []
+             */
+            violins?: (components["schemas"]["ViolinLookFields"] | null)[];
         };
         /** BoxLookFields */
         BoxLookFields: {
@@ -15589,6 +15601,13 @@ export interface components {
              * @default true
              */
             legend?: boolean;
+            /** Line Width */
+            line_width?: number | null;
+            /**
+             * Lines
+             * @default true
+             */
+            lines?: boolean;
             /**
              * Tol
              * @default 0
@@ -20846,6 +20865,33 @@ export interface components {
              * @enum {string}
              */
             method?: "bartlett" | "levene" | "brown-forsythe" | "f-test";
+        };
+        /**
+         * ViolinLookFields
+         * @description One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot
+         *     units, what stands inside it (``inner``) and the mean marker.
+         */
+        ViolinLookFields: {
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /**
+             * Inner
+             * @enum {string}
+             */
+            inner: "box" | "none" | "median" | "quartiles" | "both";
+            /** Inner Color */
+            inner_color?: string | null;
+            /** Inner Width */
+            inner_width?: number | null;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Width */
+            width: number;
         };
         /** ViolinRequest */
         ViolinRequest: {
