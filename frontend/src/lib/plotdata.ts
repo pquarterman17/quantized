@@ -44,9 +44,7 @@ export interface PlotPayload {
   data: uPlot.AlignedData;
   series: PlotSeriesSpec[];
   xLabel: string;
-  xUnit: string;
-  /** The Y title of an all-histogram plot ("Count", ...; `histSeries.histTitles`): used while the user typed none. */
-  yTitle?: string;
+  xUnit: string; yTitle?: string; // yTitle: an all-histogram plot's Y title (`histSeries.histTitles`), used while none is typed
   /** Categorical x-axis (gap #20): when present, `data[0]` holds ORDINAL
    *  positions (0, 1, 2, …) rather than raw channel values, and
    *  `xCategories[i]` is the tick label for position `i`. Optional and
