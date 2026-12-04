@@ -391,7 +391,10 @@ def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> N
                     py = fr["top"] + fy * (fr["bottom"] - fr["top"])
                     ex = o["left"] + (0 if kind == "tl" else o["width"] / 2)
                     ey = o["top"] + (o["height"] if kind == "bc" else 0)
-                    if r.anchor == 0:  # the field is the text's corner, inside the object's margin
+                    if kind == "cc":  # F-665: the field is the CENTRE of the box (an axis title)
+                        ey = o["top"] + o["height"] / 2
+                        judged[("centred", r.attach, r.anchor)] += 1
+                    elif r.anchor == 0:  # the text's corner, inside the object's margin
                         ex, ey = r.box[0], r.box[1]
                     wrong = (
                         abs(px - ex) / page["width"] > 0.003

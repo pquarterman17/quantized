@@ -55,3 +55,18 @@ export const shiftShape = (s: Shape, by: number): Shape => ({
   ...s, x1: s.x1 + by, x2: s.x2 + by, ...(s.x3 !== undefined ? { x3: s.x3 + by } : {}),
   ...(s.pts ? { pts: s.pts.map(([x, y]): [number, number] => [x + by, y]) } : {}), // a path's points move with it
 });
+
+/** A note's data<->page conversion with the data side in STORED units: the drawn place less how far the note's slot has moved. */
+export const noteConvRaw = <C extends { toData: { x: number; y: number } }>(c: C, by: number): C => (by ? { ...c, toData: { ...c.toData, x: c.toData.x - by } } : c);
+
+/** A shape's conversion, likewise (its points too). */
+export const shapeConvRaw = <C extends { toData: { x1: number; x2: number; pts?: [number, number][] } }>(c: C, by: number): C =>
+  by ? { ...c, toData: { ...c.toData, x1: c.toData.x1 - by, x2: c.toData.x2 - by, ...(c.toData.pts ? { pts: c.toData.pts.map(([x, y]): [number, number] => [x - by, y]) } : {}) } } : c;
+
+/** The raw (stored) x of an object that is drawn `by` slots away from where it was pinned. */
+export const unshiftAll = <T extends Partial<Record<"x1" | "x2" | "x3", number>> & { pts?: [number, number][] }>(patch: T, by: number): T => {
+  const out: Record<string, unknown> = { ...patch };
+  for (const k of ["x1", "x2", "x3"]) if (typeof out[k] === "number") out[k] = (out[k] as number) - by;
+  if (patch.pts) out.pts = patch.pts.map(([x, y]) => [x - by, y]);
+  return out as T;
+};

@@ -35,6 +35,7 @@ import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
 import { runSeriesFill } from "./seriesFillRun";
 import { maskOps, type MaskOps } from "./cellMaskOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export interface BlockOpsSource {
   datasetId: string;
@@ -79,6 +80,9 @@ export interface BlockOpsApi {
   deleteRows: () => void;
   /** Mask Cells over the selected block (W25; ./cellMaskOps.ts). */
   mask?: MaskOps;
+  /** Matrix from the selected block (its SOURCE rows, ascending) and from three XYZ columns (plan item 58). */
+  mapRange?: () => void;
+  xyzToMatrix?: () => void;
   /** True when a rectangular selection exists to act on. */
   hasBlock: boolean;
   /** True when rows are selected — the row operations need rows, not a block. */
@@ -94,6 +98,9 @@ export const LARGE_PASTE_CELLS = 5_000;
 function ordered(xs: readonly number[]): number[] {
   return [...new Set(xs)].sort((a, b) => a - b);
 }
+
+// The matrix questions load on first use (store/matrixDialogs.ts).
+const asking = () => runLazy("Loading matrix tools…", () => import("../../../store/matrixDialogs"));
 
 export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   const setCellBlock = useApp((s) => s.setCellBlock);
@@ -350,6 +357,8 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     insertRows,
     deleteRows,
     mask: maskOps(ds, viewRows(), cols),
+    mapRange: () => void asking().then((m) => m.mapFromRangeAsking(src.datasetId, rows, cols), onLoadFailure),
+    xyzToMatrix: () => void asking().then((m) => m.xyzToMatrixAsking(src.datasetId), onLoadFailure),
     hasBlock,
     hasRows: rows.length > 0,
   };

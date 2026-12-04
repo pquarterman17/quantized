@@ -112,9 +112,12 @@ def _draw_gradient(
     """The P1.4 gradient branch: explicit per-point fills, the series' glyph,
     and (for the first series only, ``colorbar``) one colourbar over the sent
     range from the sent stops."""
+    with heavy_imports("quantized.calc.figure_color_scale"):
+        from quantized.calc.figure_color_scale import scale_colors, scale_mappable
     stops = [str(s) for s in spec["color_stops"]]
     lo, hi = (float(v) for v in spec["color_lim"])
-    fills = gradient_colors(z, lo, hi, stops)
+    # Equal to gradient_colors unless the series has its own colour scale (wave 53).
+    fills = scale_colors(z, lo, hi, stops, spec)
     keep = np.isfinite(xv) & np.isfinite(yv) & np.array([f is not None for f in fills], dtype=bool)
     shape = spec.get("marker_shape") if spec.get("marker") else None
     marker = MARKER_CODES.get(shape, "o") if isinstance(shape, str) else "o"
@@ -122,14 +125,8 @@ def _draw_gradient(
     s_arr = size[keep] if isinstance(size, np.ndarray) else size
     sc = ax.scatter(xv[keep], yv[keep], c=colors, marker=marker, s=s_arr, label=label)
     if spec.get("colorbar", True):
-        with heavy_imports("matplotlib.cm", "matplotlib.colors"):
-            from matplotlib.cm import ScalarMappable
-            from matplotlib.colors import LinearSegmentedColormap, Normalize
-        mappable = ScalarMappable(
-            norm=Normalize(vmin=lo, vmax=hi if hi > lo else lo + 1.0),
-            cmap=LinearSegmentedColormap.from_list("qz_gradient", stops),
-        )
-        fig.colorbar(mappable, ax=ax, label=str(spec.get("colorbar_label") or ""))
+        mappable, extend = scale_mappable(spec, lo, hi, stops)
+        fig.colorbar(mappable, ax=ax, label=str(spec.get("colorbar_label") or ""), extend=extend)
     return _hollow(sc, spec)
 
 
@@ -162,6 +159,11 @@ def draw_color_scatter(
     to grey would delete information rather than make the figure print-safe.
     """
     z = np.asarray(spec["color_by"], dtype=float)
+    # Wave 53: the series' own colour scale, turned into the gradient keys it draws through.
+    if isinstance(spec.get("color_scale"), Mapping):
+        with heavy_imports("quantized.calc.figure_color_scale"):
+            from quantized.calc.figure_color_scale import with_scale
+        spec = with_scale(spec, z)
     n = min(len(xv), len(yv), len(z))
     size: float | NDArray[np.float64] = float(spec.get("marker_size") or st.marker_size) ** 2
     diam = size_diameters(spec, n)  # N5: marker size from a column

@@ -19,6 +19,9 @@ import type { AxisFormat, CustomTicks } from "./axisFormat";
 
 export type ProbUnit = NonNullable<AxisFormat["prob"]>;
 
+/** Origin's Logit majors, in percent (the picture of its Logit axis). */
+export const LOGIT_TICKS_PCT: readonly number[] = [0.01, 0.1, 1, 5, 10, 25, 50, 75, 90, 95, 99, 99.9, 99.99];
+
 /** Origin's probability-axis majors, in percent. */
 export const PROB_TICKS_PCT: readonly number[] = [0.01, 0.1, 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 99.9, 99.99];
 
@@ -156,17 +159,33 @@ export function niceStep(raw: number): number {
 /** The least gap (CSS px; the export counts 96 px to the inch) between two probability labels. */
 export const PROB_MIN_GAP_PX = 20;
 
-/** `ticks` thinned so no two sit closer than `PROB_MIN_GAP_PX` on an axis `room` px long over
- *  `[min, max]`: the outermost keep their place first (the tails are the sparse ones), the
- *  crowded middle (0.4 / 0.5 / 0.6) gives way. Same rule, in the export's `thin_prob_ticks`. */
+/** The order a probability major earns its place, by its distance from the nearer end in percent (so 1 and 99 are
+ *  one rank): 50, then 1 / 99, 10 / 90, 5 / 95, 25 / 75, 20 / 80, 30 / 70, 40 / 60, then the far tails, the nearer
+ *  to the middle first. */
+const PROB_PRIORITY = [50, 1, 10, 5, 25, 20, 30, 40];
+const probShare = (t: number, unit: ProbUnit): number => {
+  const f = t / scaleOf(unit);
+  return Number((Math.min(f, 1 - f) * 100).toPrecision(9));
+};
+const probRank = (s: number): number => { const i = PROB_PRIORITY.indexOf(s); return i >= 0 ? i : PROB_PRIORITY.length + 1000 - s; };
+
+/** `ticks` thinned so no two sit closer than `PROB_MIN_GAP_PX` on an axis `room` px long over `[min, max]`. The
+ *  majors are chosen by importance (`PROB_PRIORITY`) and in pairs: 1 and 99 are both labelled or neither, so the
+ *  axis reads symmetrically; a group that does not fit whole gives way. Same rule, in the export's `thin_prob_ticks`. */
 export function thinProbTicks(ticks: number[], min: number, max: number, unit: ProbUnit, room: number): number[] {
   const span = Math.abs(probForward(max, unit) - probForward(min, unit));
   if (ticks.length < 3 || !(room > 0) || !(span > 0)) return ticks;
   const ppz = room / span;
   const zs = ticks.map((t) => probForward(t, unit));
-  const order = ticks.map((_, i) => i).sort((a, b) => Math.round(Math.abs(zs[b]) * 1e9) - Math.round(Math.abs(zs[a]) * 1e9) || a - b);
+  const groups = new Map<number, number[]>();
+  ticks.forEach((t, i) => { const s = probShare(t, unit); groups.set(s, [...(groups.get(s) ?? []), i]); });
   const kept: number[] = [];
-  for (const i of order) if (kept.every((j) => Math.abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9)) kept.push(i);
+  const fits = (i: number, among: number[]) => among.every((j) => Math.abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9);
+  for (const s of [...groups.keys()].sort((a, b) => probRank(a) - probRank(b))) {
+    const add: number[] = [];
+    for (const i of groups.get(s)!) if (fits(i, kept) && fits(i, add)) add.push(i);
+    if (add.length === groups.get(s)!.length) kept.push(...add);
+  }
   return kept.sort((a, b) => a - b).map((i) => ticks[i]);
 }
 
@@ -183,7 +202,7 @@ function probTicksAll(min: number, max: number, unit: ProbUnit): number[] {
   if (unit === "probit") return probitTicks(lo, hi);
   const k = scaleOf(unit);
   const inside = (v: number) => v >= lo - EPS * k && v <= hi + EPS * k && inProbDomain(v, unit);
-  const std = [...decades(lo - EPS * k, hi + EPS * k, unit), ...PROB_TICKS_PCT.map((t) => p12((t / 100) * k)).filter(inside)].sort((a, b) => a - b);
+  const std = [...decades(lo - EPS * k, hi + EPS * k, unit), ...(unit === "logit" ? LOGIT_TICKS_PCT : PROB_TICKS_PCT).map((t) => p12((t / 100) * k)).filter(inside)].sort((a, b) => a - b);
   if (std.length >= 2 || !(hi > lo)) return std;
   const step = niceStep((hi - lo) / 4);
   const out: number[] = [];

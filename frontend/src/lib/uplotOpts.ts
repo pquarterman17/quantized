@@ -702,6 +702,7 @@ export const fontStepped = (px: number | undefined, a: number, b: number): boole
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
   const base = orientArgs(given), args = marks()?.percentArgs(base, payload.series) ?? base, { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
+  const yDate = dateAwareXFmt(yFmt, payload.yIsDate); // a date or time-of-day column on the left Y reads as one, as on X
   const xAscending = xSortedFast(payload.data[0] as (number | null)[]); // false: a loop, or an x blank at either end
   // This window's EFFECTIVE background (item 18) drives both the axis/grid/
   // ink colours below AND the contrast check on literal per-series colours
@@ -990,6 +991,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(xLim ? fixedXScale(xLim, !!args.xReversed) : loopX ? { range: scannedXRange(loopX) } : errorRange(reach, "x", isPositiveOnlyScale(xScale))),
     },
     y: {
+      time: isDateMode(yDate?.mode),
       ...scaleDistrProps(yScale),
       ...(yLim ? fixedYScale(yLim) : loopY ? { range: () => loopY } : errorRange(reach, 0, isPositiveOnlyScale(yScale))),
     },
@@ -999,7 +1001,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // number format would show "1.0"/"2.0" instead of the real category names.
   const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
-  const yValues = tickFormatter(yFmt, yScale);
+  const yValues = tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
   // y2Fmt null/undefined inherits yFmt (compatibility default — see the
   // BuildOptsArgs doc), but formatting still resolves against y2's OWN
   // scale. In particular, an auto-format linear primary axis plus a log y2
@@ -1071,7 +1073,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
       ...(yScale === "log" ? { filter: logMajorTickFilter } : {}),
-      ...ySpace(yScale, yFmt),
+      ...ySpace(yScale, yDate),
     },
   ];
   if (hasY2) {
@@ -1096,7 +1098,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     });
   }
   // The extras' per-axis lists follow `axes`; Y3+ (lib/uplotMultiY.ts) drops Y2's slot when it has none and appends its own.
-  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yFmt, y2Fmt ?? yFmt], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
+  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yDate, y2Fmt ?? yFmt], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
   const fitSlots = args.yAxes?.length ? extraYAxesPusher()?.(scales, axes, args.yAxes, { axis, payload, hidden: args.hidden, reach, scan: !xAscending, values: (f, s) => tickFormatter(f, s, false), splits: splitsFor, space: yTickSpace(tickPx), distr: scaleDistrProps, label: soloLabel, look }) : undefined;
 
   // Figures-audit #6: the Axis dialog's extras (minor/inward ticks, divide-by,
@@ -1152,7 +1154,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // the instant's own offset makes the local accessors read UTC fields —
     // exact (it follows DST per timestamp) and far cheaper than uPlot.tzDate,
     // which builds an Intl formatter per call.
-    ...(scales.x?.time ? { tzDate: utcTzDate } : {}),
+    ...(scales.x?.time || scales.y?.time ? { tzDate: utcTzDate } : {}),
     ...orientAxes(scales, axes, args.seriesStyles, args.exchangeXY), // horizontal bars: uplotOrient
     padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,

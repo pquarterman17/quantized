@@ -2,6 +2,7 @@
 // plot that uses none of them must not pay for.
 
 import type { ColorScatterSpec } from "./colorscatter";
+import { cleanColorScale, resolveColorScale } from "./colorScale";
 import { fmtNum } from "./format";
 import { padBubbleScales } from "./bubblePad"; // bubble axis padding
 import { buildSizeKey, sizeDiameter, sizeLegendEntries } from "./sizescatter";
@@ -140,12 +141,21 @@ export function withSizes(
 ): Map<number, ColorScatterSpec> {
   let out = base;
   plotted.forEach((ch, p) => {
+    // Wave 53: the series' own colour scale (`lib/colorScale.ts`) over the column's range, one object for the points and the key.
+    const look = cleanColorScale(styles[ch]?.colorScale);
+    const spec = styles[ch]?.colorBy == null ? undefined : out.get(p + 1);
+    if (!look || !spec || spec.flat) return;
+    if (out === base) out = new Map(base);
+    const scale = resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
+    out.set(p + 1, { ...spec, scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) }); // the key reads the scale's own range and title
+  });
+  plotted.forEach((ch, p) => {
     const style = styles[ch];
     const sizeCh = style?.sizeBy;
     if (sizeCh == null) return;
-    const key = buildSizeKey(ds, sizeCh, style?.sizeRange);
+    const key = buildSizeKey(ds, sizeCh, style?.sizeRange, style);
     if (!key) return;
-    const have = base.get(p + 1);
+    const have = out.get(p + 1);
     if (!have && style?.colorBy != null) return; // its colour column is empty: nothing drawn here
     const spec: ColorScatterSpec = have
       ? { ...have }

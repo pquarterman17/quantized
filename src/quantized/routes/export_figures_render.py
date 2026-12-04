@@ -11,7 +11,12 @@ from typing import Any
 from quantized.calc.tick_hint import step_or_hint
 from quantized.routes import export_figures_multi_y as multi_y
 from quantized.routes.export_figures_axis_titles import request_overrides
-from quantized.routes.export_figures_schema import _ResolvedFigure, _tick_fmt, _x_tick_fmt
+from quantized.routes.export_figures_schema import (
+    _ResolvedFigure,
+    _tick_fmt,
+    _x_tick_fmt,
+    _y_tick_fmt,
+)
 
 __all__ = ["flat_render_kwargs"]
 
@@ -26,7 +31,7 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
     size with no error bars beside an export at the page size with them."""
     overrides = request_overrides(req)
     x_fmt = _x_tick_fmt(req.x_fmt, resolved)
-    y_fmt, y2_fmt = _tick_fmt(req.y_fmt), _tick_fmt(req.y2_fmt)
+    y_fmt, y2_fmt = _y_tick_fmt(req.y_fmt, resolved), _tick_fmt(req.y2_fmt)
     return dict(
         title=req.title,
         x_label=resolved.x_label,

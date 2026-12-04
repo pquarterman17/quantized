@@ -8,6 +8,7 @@
 // width) is one more key on `StatAxisSide`, one line in `side()` below, and one in the painters' shared axis drawers.
 
 import type { AxisGrid } from "./axisFormat";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { PlotView } from "./plotview";
 import { RANGE_MODES, sizeOwner, statAxisKind, statAxisWhy, type StatAxisId } from "./statAxisFields";
 import type { StatMode } from "./statstage";
@@ -43,6 +44,8 @@ export interface StatAxisSide {
   fmt: StatTickFormat | null;
   /** The typed axis title ("" = the plot's own name for it). */
   title: string;
+  /** The page proves this axis title hidden (`BLANK_TITLE`): no caption at all, not the plot's own name for the axis. */
+  blank?: boolean;
   /** Bold / italic of the axis title, as a canvas font prefix ("" = upright). */
   titleStyle: string;
   grid: AxisGrid | null;
@@ -87,6 +90,7 @@ function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide 
     out.title = typed;
     out.titleStyle = `${style?.italic ? "italic " : ""}${style?.bold ? "bold " : ""}`;
   }
+  if (typed === BLANK_TITLE) out.blank = true;
   if (ok("from")) out.lim = limOf(axis === "x" ? f.xLim : f.yLim);
   if (ok("reverse")) out.reversed = axis === "x" ? !!f.xReversed : !!fmt?.reverse;
   if (ok("scale")) out.scale = scaleOf(axis === "x" ? f.xScale : f.yScale, fmt?.base);

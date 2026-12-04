@@ -56,6 +56,9 @@ def _title(axis: Any, side: Mapping[str, Any], pt: float | None, alone: bool) ->
     (a lone axes takes the title even where the plot drew none: a half violin's group axis)."""
     text = side.get("title")
     label = axis.label
+    if side.get("blank") is True:  # the page proves the title hidden: blank stays blank
+        label.set_text("")
+        return
     if isinstance(text, str) and text and (label.get_text() or alone):
         label.set_text(text)
     style = str(side.get("titleStyle") or "")

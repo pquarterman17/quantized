@@ -12,8 +12,11 @@
 
 import type { ColorScatterSpec } from "./colorscatter";
 import { rowHex } from "./rowStyleExport";
-import { usableRowStyle, type RowStyle } from "./rowStyle";
+import { rowSizeOk, usableRowStyle, type RowStyle } from "./rowStyle";
 import type { Dataset, MarkerShape, SeriesStyle } from "./types";
+
+/** The diameter (points) of a row with no size of its own once another row has one: the export draws 4 pt by default (`calc/figure_row_states.py`). */
+export const ROW_SIZE_DEFAULT = 4;
 
 export function withRowStates(
   base: Map<number, ColorScatterSpec>,
@@ -38,23 +41,28 @@ export function rowStateSpecs(
 ): Map<number, ColorScatterSpec> {
   let fills: (string | null)[] | undefined;
   let shapes: (MarkerShape | null)[] | undefined;
+  let sizes: (number | null)[] | undefined; // wave 53, "Format this point": a row's own symbol diameter (points)
   let out = base;
   plotted.forEach((ch, p) => {
     const style = styles[ch];
     if (!style?.rowStates) return;
     fills ??= rows.map((r) => rowHex(rs.color?.[r]));
     shapes ??= rows.map((r) => (rs.marker?.[r] || null) as MarkerShape | null);
+    sizes ??= rows.map((r) => { const t = rs.size?.[r]; return t && rowSizeOk(t) ? Number(t) : null; });
+    const sized = sizes.some((s) => s !== null);
+    const own = sizes; // an unsized row keeps the series' size (or its size-by diameter); the export reads the same cells (`row_sizes`)
     const have = style.colorBy != null || style.sizeBy != null ? base.get(p + 1) : undefined;
     if (!have && (style.colorBy != null || style.sizeBy != null)) return; // its colour / size column is empty (or this view draws none): plain
     if (out === base) out = new Map(base);
     if (have) {
-      out.set(p + 1, { ...have, fills, shapes });
+      out.set(p + 1, { ...have, fills, shapes, ...(sized ? { diam: have.diam ? have.diam.map((d, i) => own[i] ?? d) : own.map((s) => s ?? (style.markerSize ?? ROW_SIZE_DEFAULT)) } : {}) });
       return;
     }
     out.set(p + 1, {
       channel: ch, z: [], colormap: "viridis", lo: 0, hi: 1, flat: true, fills, shapes,
       ...(style.markerShape ? { shape: style.markerShape } : {}),
       ...(style.markerFill === "hollow" ? { hollow: true } : {}),
+      ...(sized ? { diam: own.map((s) => s ?? (style.markerSize ?? ROW_SIZE_DEFAULT)) } : {}),
     });
   });
   return out;
