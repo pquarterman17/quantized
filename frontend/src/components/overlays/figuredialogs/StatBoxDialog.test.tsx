@@ -93,6 +93,18 @@ describe("Box look popup", () => {
     expect(looks()).toBeUndefined();
   });
 
+  it("a percentile row keeps its own slot: the third row can be switched on first", () => {
+    useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
+    render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Marks" }));
+    fireEvent.click(screen.getByLabelText("Percentile 3 on"));
+    expect(screen.getByLabelText("Percentile 3 on")).toBeChecked();
+    expect(screen.getByLabelText("Percentile 1 on")).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText("Percentile 1 on"));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(looks()).toEqual({ B: { percentiles: [{ p: 1, on: true }, { p: 99 }, { p: "min", on: true }] } });
+  });
+
   it("all groups is the key * and a level called * has a key of its own", () => {
     useFigureDialog.setState({ open: { kind: "statBox", label: "*" } });
     render(<FigureDialogs />);

@@ -45,7 +45,7 @@ export function parsePercentile(text: string): PercentileKey | null {
   return t !== "" && Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
 }
 
-function PercentileRow({ slot, item, base, onChange }: { slot: number; item: PercentileLook | undefined; base: string; onChange: (p: PercentileLook | undefined) => void }): ReactNode {
+function PercentileRow({ slot, item, base, onChange }: { slot: number; item: PercentileLook | undefined; base: string; onChange: (p: PercentileLook) => void }): ReactNode {
   const [text, setText] = useState(String(item?.p ?? SLOT_DEFAULT[slot]));
   const p = parsePercentile(text);
   const key = p ?? item?.p ?? SLOT_DEFAULT[slot];
@@ -63,17 +63,19 @@ function PercentileRow({ slot, item, base, onChange }: { slot: number; item: Per
   return (
     <MarkRow
       name={`Percentile ${slot + 1}`} mark={item} def={def} on={!!item?.on} base={base} head={field}
-      onChange={(m) => onChange(m.on === false && Object.keys(m).length === 1 ? undefined : { ...m, p: key })}
+      onChange={(m) => onChange({ ...m, p: key })}
     />
   );
 }
 
 export function MarksTab({ look, set, base, outliersDefault }: TabProps & { outliersDefault: boolean }): ReactNode {
   const pct = look.percentiles ?? [];
-  const setPct = (slot: number, v: PercentileLook | undefined): void => {
-    const next = Array.from({ length: MAX_PERCENTILES }, (_, k) => (k === slot ? v : pct[k]));
-    const kept = next.filter((e): e is PercentileLook => !!e);
-    set({ percentiles: kept.length ? kept : undefined });
+  const setPct = (slot: number, v: PercentileLook): void => {
+    // the slot of a percentile is its place in the list: a slot further down pads the ones above it with off entries
+    const next: PercentileLook[] = Array.from({ length: Math.max(pct.length, slot + 1) }, (_, k) => pct[k] ?? { p: SLOT_DEFAULT[k] ?? 1 });
+    next[slot] = v;
+    while (next.length && !next[next.length - 1].on && Object.keys(next[next.length - 1]).length === 1) next.pop();
+    set({ percentiles: next.length ? next : undefined });
   };
   // the slot of a percentile is its place in the list, so the rows fill from the top
   const rows = Array.from({ length: MAX_PERCENTILES }, (_, k) => pct[k]);
