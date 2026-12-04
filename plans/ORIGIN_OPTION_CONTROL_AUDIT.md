@@ -16,13 +16,15 @@ their own data with a control in quantized.
 
 | Verdict | Meaning | Rows |
 |---|---|---|
-| Have | A control with the same reach | 106 |
+| Have | A control with the same reach | 109 |
 | Partial | A control with a smaller range, or in only some places | 101 |
 | Import only | An imported page draws it; no control sets it | 20 |
-| Missing | No control and, in most cases, no drawing | 77 |
+| Missing | No control and, in most cases, no drawing | 74 |
 | Unsure | Origin has to be asked first | 2 |
 | Not applicable | Nothing a user would set | 5 |
 | **All** | | **311** |
+
+Rows closed since are marked Have with their PR and the counts follow them; the text above each table is that of 2026-12-03.
 
 How it was checked: the code was read for every row (the search words stand in the notes of the missing ones). In the
 running app, on a plain CSV, the curve, axis and legend popups, the worksheet menus, the statistics view, the polar view,
@@ -321,15 +323,15 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 ## Statistics plots, maps, pie, polar and the rest
 
-26 have, 24 partial, 6 import only, 36 missing, 1 not applicable.
+29 have, 24 partial, 6 import only, 33 missing, 1 not applicable.
 
 ### Box plot (Origin plot 206, template Box)
 
 | ID | Option | Verdict | Item | Read from a file | Control today | What differs |
 |---|---|---|---|---|---|---|
-| S1 | Whisker rule (none, percentile pairs, SD, SE, coefficient x IQR, min to max) | Missing | 53 | yes `stat_box.whisker` (F-600, F-602) | none | app draws Tukey 1.5 x IQR only (`lib/statstage.ts:3-5`); Searched `whisker`, `WhiskerRange`, `whiskerRule` over components/store/lib: only lollipop whiskers (`StatDist3Controls.tsx:102`, SD / SEM / CI of a lollipop, a different thing). Corpus: 645 of 670 plots use rule 6, 25 use SD / SE / none / min-max (F-604) |
-| S2 | Whisker coefficient | Missing | 53 | yes `stat_box.whisker_coeff` | none | fixed 1.5; 13 corpus plots use another value. Import hides outliers only under 1.5 (`originStatMarks.ts:79-86`) |
-| S3 | Quartile (percentile) rule | Missing | 53 | yes, "default" only (`stat_box.quantile`, F-603) | none | linear only; F-603: Origin default is not the app's linear rule, so every imported box has different quartiles. Explicit rules are not read |
+| S1 | Whisker rule (none, percentile pairs, SD, SE, coefficient x IQR, min to max) | Have | 53 | yes `stat_box.whisker` (F-600, F-602) | Statistics toolbar of a box plot > "Whiskers" (2026-12-04, #1464): factor x IQR, minimum to maximum, a percentile pair, mean ± SD, mean ± SE, none; on screen and in every export; the import seeds it | closed |
+| S2 | Whisker coefficient | Have | 53 | yes `stat_box.whisker_coeff` | The factor beside "Whiskers" (2026-12-04, #1464) | closed |
+| S3 | Quartile (percentile) rule | Have | 53 | yes, "default" only (`stat_box.quantile`, F-603) | Statistics toolbar of a box plot > "Quartiles" (2026-12-04, #1464): linear, averaged ranks (Origin's default), nearest rank, empirical, Weibull, (n - 1); the import seeds it | closed |
 | S4 | Box range (25-75 or other percentile pair) | Missing | 53 | yes `stat_box.box_range` | none | 25-75 only; 2 (25-75) on 670 of 670 corpus plots, so low use |
 | S5 | Box style: box, I-shaped, diamond, notched | Missing | 53 | yes `stat_box.box_style` | none for box | plain box only; Read, but not drawn for a box layer (F-604 "box style other than a plain box, 22 plots"); used only to turn a violin's inner box on or off (`violinInnerSeed`). Searched `notch`, `boxStyle`, `diamondBox` |
 | S6 | Box width (percent) | Missing | 53 | located (F-605 byte 5 of the 147-byte plot header; oracle `BoxChart/BoxWidth` 30, 50, 80) | none | fixed; Searched `boxWidth`, `box width`, `halfWidth` (only the draw routines `statRenderBox.ts:242`, `statRender.ts:420`) |
@@ -527,7 +529,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | W37 | Matrix book: dimensions, X and Y coordinates | Partial | 58 | yes (`origin_matrix`: rows, cols, `x_range`, `y_range`, `coordinates_recovered`) | the matrix arrives as a flat X, Y, Z worksheet (`src/quantized/io/origin_project/opj_matrix.py:138-158`); no matrix object, no "Set X/Y values". User route: type X, Y, Z columns, then "Map gridding..." (`commands/analysisCommands.ts:93`) or the scatter-to-map button (`components/Stage/ScatterMapButton.tsx:11`); a grid map opens through "Open map" (`lib/datasetContextActions.ts:44`) | no matrix window with image view and editable coordinates; Search: `matrix`, `virtual`, `Matrix from` over commands, components, store, lib. |
 | W38 | Several matrix objects (matrix sheets) | Partial | 58 | yes | same as row 33 (each sheet is a dataset) | - |
 | W39 | Convert worksheet <-> matrix | Partial | 58 | n/a (action) | XYZ to grid: "Map gridding..." (`commands/analysisCommands.ts:93`); matrix to worksheet: nothing to do, the map already is X, Y, Z columns | Origin has direct convert commands and a "Convert to XYZ" |
-| W40 | Virtual matrix (map over a worksheet range) | Import only | 58 | located (`VM...` records, 195 to 206, reported undecoded, docs line 1078) | none. `being built` (lane note: import only, no new controls) | As of this tree they are not read, so "import only" means "will be, no control". Nearest control: row 37 route. |
+| W40 | Virtual matrix (map over a worksheet range) | Import only | 58 | located (`VM...` records, 195 to 206, reported undecoded, docs line 1078) | none. import only, no new controls (2026-12-04, #1465: 54 of 59 map plots of virtual matrices open) | As of this tree they are not read, so "import only" means "will be, no control". Nearest control: row 37 route. |
 | W41 | Embedded graph in a sheet or cell | Missing | 61 | located (`opju_embedded_pages.py`; `FitLine*` and `Residual*` graphs and 39 stored sparklines have headers, 528 sparklines have none) | none: a graph is its own page; no way to embed one in a sheet | Search: `embedded graph`, `in-cell`, `incell`, `graph in cell`. |
 | W42 | Report sheets (fit report with `cell://` links) | Partial | 61 | yes (`origin_report_sheets`) | read only in Inspector (`components/Inspector/OriginProvenanceCard.tsx:135`). A user's own fit report: Curve fit > "Fit report" (`components/workshops/curvefit/FitReportSection.tsx`) and result books (`components/workshops/resultbook/`) | no live-linked report sheet |
 | W44 | Notes windows | Partial | 61 | yes (`origin_notes`, `src/quantized/io/origin_project/notes.py`) | imported text is read only (`OriginProvenanceCard.tsx:127`). The user's own: one free-text box per dataset (Inspector card, `components/Inspector/NotesCard.tsx`); File "New note" does not exist (Search: `new note`, `createNote`, `notes window`). | no separate note windows, no rich text |
