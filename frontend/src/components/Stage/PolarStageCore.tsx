@@ -23,6 +23,7 @@ import type { RowRange } from "../../lib/rowRange";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { monoFont, textSizes } from "../../lib/niceTicks";
+import { legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 
 /** What a polar curve takes from its Series style: colour, width, dash and symbols. */
@@ -90,7 +91,10 @@ export default function PolarStageCore({
     if (!host || !canvas) return;
     const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid, options);
     paint();
-    return observeResizePaint(host, paint);
+    const stopResize = observeResizePaint(host, paint);
+    // The legend beside the circle (an auto legend) takes room on the right: repaint when it comes, goes or changes size.
+    const stopLegend = watchLegend(host, () => host.clientWidth || 600, paint);
+    return () => { stopResize(); stopLegend(); };
   }, [data, yKeys, seriesStyles, showGrid, options, theme, accent]);
 
   // Where the double-click landed: on the ring and its angle labels (the angle's popup) or inside the circle (the radius's).
@@ -99,7 +103,7 @@ export default function PolarStageCore({
     if (!host || !onOpenOptions) return;
     const box = host.getBoundingClientRect();
     const W = host.clientWidth || box.width, H = host.clientHeight || box.height;
-    const { cx, cy, radius } = polarLayout(W, H);
+    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W));
     const d = Math.hypot(e.clientX - box.left - cx, e.clientY - box.top - cy);
     if (d <= radius - 6) onOpenOptions("radius");
     else if (d <= radius + textSizes(W).tick * 3 + 16) onOpenOptions("angle");
@@ -116,10 +120,11 @@ export default function PolarStageCore({
 const POLAR_TOOLBAR = 44;
 
 /** Where the circle stands in a `W` x `H` canvas, with room round it for the angle labels and, under the bottom one, the caption. */
-export function polarLayout(W: number, H: number): { cx: number; cy: number; radius: number } {
+export function polarLayout(W: number, H: number, room = 0): { cx: number; cy: number; radius: number } {
   const t = textSizes(W);
   const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
-  return { cx: W / 2, cy: padTop + (H - padTop - padBottom) / 2, radius: Math.max(10, Math.min(W / 2 - padX, (H - padTop - padBottom) / 2)) };
+  const w = W - room; // `room`: the width an auto legend beside the circle takes (`polarLegendRoom`)
+  return { cx: w / 2, cy: padTop + (H - padTop - padBottom) / 2, radius: Math.max(10, Math.min(w / 2 - padX, (H - padTop - padBottom) / 2)) };
 }
 
 function draw(
@@ -147,7 +152,8 @@ function draw(
   const t = textSizes(W);
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
-  const { cx, cy, radius } = polarLayout(W, H);
+  const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W));
+  publishFrame(host, cx, cy, radius); // the circle's square is the legend's frame
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 

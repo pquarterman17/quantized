@@ -70,7 +70,11 @@
             8
           ],
           "grid": true,
-          "theta_zero_deg": 90
+          "theta_zero_deg": 90,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -225,7 +229,11 @@
           ],
           "grid": true,
           "theta_zero_deg": 30,
-          "theta_step_deg": 30
+          "theta_step_deg": 30,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -393,7 +401,11 @@
             10
           ],
           "grid": true,
-          "r_label_deg": 0
+          "r_label_deg": 0,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -542,7 +554,11 @@
             4,
             7
           ],
-          "grid": true
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -691,7 +707,11 @@
             10
           ],
           "grid": true,
-          "r_scale": "log"
+          "r_scale": "log",
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -841,7 +861,11 @@
             7,
             8
           ],
-          "grid": true
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -997,7 +1021,11 @@
           "grid": true,
           "theta_zero_deg": 90,
           "theta_step_deg": 30,
-          "theta_label_unit": "rad"
+          "theta_label_unit": "rad",
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -1168,7 +1196,11 @@
           ],
           "grid": true,
           "theta_step_deg": 22.5,
-          "theta_label_unit": "rad"
+          "theta_label_unit": "rad",
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -1355,7 +1387,11 @@
           ],
           "grid": true,
           "theta_step_deg": 10,
-          "theta_label_unit": "rad"
+          "theta_label_unit": "rad",
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -1623,7 +1659,11 @@
           "grid": false,
           "theta_zero_deg": 180,
           "theta_step_deg": 90,
-          "r_label_deg": "off"
+          "r_label_deg": "off",
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",

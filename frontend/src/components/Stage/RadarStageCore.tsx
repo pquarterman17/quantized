@@ -18,6 +18,8 @@ export interface RadarStageCoreProps {
   seriesStyles: Record<number, RadarCurveStyle>;
   seriesLabels: Record<number, string>;
   showGrid: boolean;
+  /** The plot's legend switch (`PlotView.showLegend`); absent = on. */
+  showLegend?: boolean;
   /** `PlotView.chart`, as saved: validated where it is read (`lib/radarOptions`). */
   chart?: unknown;
   title: string;
@@ -39,7 +41,7 @@ const distToSegment = (px: number, py: number, a: [number, number], b: [number, 
   return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
 };
 
-export default function RadarStageCore({ dataset, yKeys, seriesStyles, seriesLabels, showGrid, chart, title, rowRange, onOpenOptions, onOpenCurve, theme, accent }: RadarStageCoreProps) {
+export default function RadarStageCore({ dataset, yKeys, seriesStyles, seriesLabels, showGrid, showLegend, chart, title, rowRange, onOpenOptions, onOpenCurve, theme, accent }: RadarStageCoreProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layout = useRef<RadarLayout | null>(null);
@@ -52,10 +54,10 @@ export default function RadarStageCore({ dataset, yKeys, seriesStyles, seriesLab
   useEffect(() => {
     const host = hostRef.current, canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => { layout.current = drawRadar(canvas, host, model, seriesStyles, { showGrid, title }); };
+    const paint = () => { layout.current = drawRadar(canvas, host, model, seriesStyles, { showGrid, title, showLegend }); };
     paint();
     return observeResizePaint(host, paint);
-  }, [model, seriesStyles, showGrid, title, theme, accent]);
+  }, [model, seriesStyles, showGrid, showLegend, title, theme, accent]);
 
   const onDoubleClick = (e: React.MouseEvent) => {
     const host = hostRef.current, lay = layout.current;

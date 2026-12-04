@@ -79,7 +79,7 @@ describe("polar options on the wire", () => {
 
   it("an untouched plot posts none of the option fields", () => {
     const polar = request({ ...CASES[0], options: {} }).polar!;
-    expect(Object.keys(polar).sort()).toEqual(["grid", "r_lim", "r_ticks", "theta_direction", "theta_unit", "theta_zero"]);
+    expect(Object.keys(polar).sort()).toEqual(["grid", "legend", "r_lim", "r_ticks", "theta_direction", "theta_unit", "theta_zero"]);
   });
 
   it("matches the committed fixture the backend half reads", () => {

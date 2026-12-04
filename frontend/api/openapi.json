@@ -22515,6 +22515,17 @@
             "title": "Grid",
             "type": "boolean"
           },
+          "legend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolarLegendSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legend as the screen draws it; absent = one outside right when there are two curves or more."
+          },
           "polar_map": {
             "anyOf": [
               {
@@ -22683,6 +22694,67 @@
           }
         },
         "title": "PolarFigureSpec",
+        "type": "object"
+      },
+      "PolarLegendSpec": {
+        "description": "Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).\nThe font and look ride ``text_fonts.legend``, as for every layout.",
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "loc": {
+            "default": "auto",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "enum": [
+              "auto",
+              "upper right",
+              "upper left",
+              "lower right",
+              "lower left",
+              "axes",
+              "custom"
+            ],
+            "title": "Loc",
+            "type": "string"
+          },
+          "show": {
+            "default": true,
+            "description": "The plot's legend switch.",
+            "title": "Show",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bold heading above the rows.",
+            "title": "Title"
+          }
+        },
+        "title": "PolarLegendSpec",
         "type": "object"
       },
       "PolarMapSpec": {

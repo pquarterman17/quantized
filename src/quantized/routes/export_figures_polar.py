@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 
 from quantized.calc.plotting import PlotState, build_series
 from quantized.heavy_import import heavy_imports
+from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_facets import _request_dataset
 from quantized.routes.export_figures_labels import series_legends, series_names
 from quantized.routes.export_figures_radar import RadarSpec, render_radar_request
@@ -54,6 +55,25 @@ class PolarMapSpec(BaseModel):
     levels: int = Field(default=10, ge=2, le=200)
     n_r: int = Field(default=100, ge=8, le=400)
     n_phi: int = Field(default=360, ge=24, le=720)
+
+
+class PolarLegendSpec(BaseModel):
+    """Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).
+    The font and look ride ``text_fonts.legend``, as for every layout."""
+
+    show: bool = Field(default=True, description="The plot's legend switch.")
+    loc: Literal[
+        "auto", "upper right", "upper left", "lower right", "lower left", "axes", "custom"
+    ] = Field(
+        default="auto",
+        description=(
+            "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its "
+            "top left), "
+            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle."
+        ),
+    )
+    anchor: tuple[float, float] | None = Field(default=None)
+    title: str | None = Field(default=None, description="A bold heading above the rows.")
 
 
 class PolarFigureSpec(BaseModel):
@@ -100,6 +120,13 @@ class PolarFigureSpec(BaseModel):
         default=None, description="Radial grid rings; None = matplotlib's own."
     )
     grid: bool = Field(default=True, description="Draw the rings and spokes (the grid toggle).")
+    legend: PolarLegendSpec | None = Field(
+        default=None,
+        description=(
+            "The legend as the screen draws it; absent = one outside right "
+            "when there are two curves or more."
+        ),
+    )
     polar_map: PolarMapSpec | None = Field(
         default=None,
         description="Draw a polar heatmap/contour (pole figure) instead of polar lines.",
@@ -202,6 +229,8 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         fmt=fmt,
         style=req.style,
         series_styles=styles,
+        legend=p.legend.model_dump() if p.legend is not None else None,
+        text_fonts=text_fonts_of(req),
         width_in=req.width_in,
         height_in=req.height_in,
         dpi=dpi,

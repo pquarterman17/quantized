@@ -49,9 +49,12 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import warn_marks_not_drawn
+from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import apply_text_fonts
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 THETA_UNITS = ("deg", "rad")
@@ -155,6 +158,30 @@ def _validate(
         raise ValueError(f"zero must be one of {tuple(_ZERO_SCREEN_DEG)}")
 
 
+def _draw_legend(
+    fig: Any, ax: PolarAxes, st: Any, legend: Mapping[str, Any] | None,
+    text_fonts: Mapping[str, Any] | None, lines: Sequence[Any],
+) -> None:
+    """The legend as the screen draws it (``legend``: the switch, a corner of the circle's frame, a
+    frame or figure fraction, a title; ``text_fonts["legend"]``: font and look). ``legend`` ``None``
+    is the plain polar figure: one outside right when there are two curves or more. ``auto``
+    stands outside to the right of the circle, where that legend has always stood."""
+    tag_series_slots(lines)
+    if legend is None:
+        if len(lines) > 1:
+            ax.legend(frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
+                      bbox_to_anchor=(1.05, 1.0))
+        return
+    spec = {**legend, "loc": "best" if legend.get("loc", "auto") == "auto" else legend["loc"]}
+    kw = legend_kwargs(fig, ax, st, spec, n_series=len(lines))
+    if kw is None:
+        return
+    if legend.get("loc", "auto") == "auto":
+        kw.update(loc="upper left", bbox_to_anchor=(1.05, 1.0))
+    draw_legend(ax, {"text_fonts": text_fonts}, kw)
+    apply_text_fonts(ax, text_fonts)
+
+
 def render_polar_figure(
     theta: ArrayLike,
     series: Sequence[tuple[str, ArrayLike]],
@@ -176,6 +203,8 @@ def render_polar_figure(
     fmt: str = "pdf",
     style: str = "default",
     series_styles: Sequence[Mapping[str, Any] | None] | None = None,
+    legend: Mapping[str, Any] | None = None,
+    text_fonts: Mapping[str, Any] | None = None,
     width_in: float | None = None,
     height_in: float | None = None,
     dpi: int | None = None,
@@ -218,6 +247,7 @@ def render_polar_figure(
         else:
             ax.set_theta_offset(np.radians(zero_deg))
         ax.set_theta_direction(1 if direction == "ccw" else -1)
+        drawn: list[Any] = []
         for i, (label, y) in enumerate(series):
             spec = series_styles[i] if series_styles and i < len(series_styles) else None
             # Clamped like the canvas' radiusNorm; NaN stays NaN (a line break).
@@ -225,7 +255,8 @@ def render_polar_figure(
             if r_scale == "log":  # no place for a value that is not positive: a line break
                 r = np.where(np.asarray(y, dtype=float) > 0, r, np.nan)
             kw = _plot_kwargs(st.line_width, st.marker_size, spec)
-            ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+            (line,) = ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+            drawn.append(line)
         if r_scale == "log":
             ax.set_rscale("log")
         ax.set_rlim(lo, hi)
@@ -262,9 +293,7 @@ def render_polar_figure(
             ax.set_xlabel(safe_mathtext_label(text))
         if r_label:
             ax.set_ylabel(safe_mathtext_label(r_label))
-        if len(series) > 1:
-            ax.legend(frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
-                      bbox_to_anchor=(1.05, 1.0))
+        _draw_legend(fig, ax, st, legend, text_fonts, drawn)
         fig.tight_layout()
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths

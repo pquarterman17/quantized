@@ -39,7 +39,7 @@ export function drawRadar(
   host: HTMLElement,
   model: RadarModel,
   styles: Record<number, RadarCurveStyle>,
-  opts: { showGrid: boolean; title: string },
+  opts: { showGrid: boolean; title: string; showLegend?: boolean },
 ): RadarLayout | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -66,7 +66,8 @@ export function drawRadar(
   const g = model.g;
 
   const lines = model.names.map((nm) => wrapName(nm));
-  const legendW = Math.min(Math.max(...model.curves.map((c) => ctx.measureText(c.name).width), 0) + 34, Math.max(70, W * 0.3));
+  const legendOn = opts.showLegend !== false; // the plot's legend switch: off, the chart takes the room
+  const legendW = legendOn ? Math.min(Math.max(...model.curves.map((c) => ctx.measureText(c.name).width), 0) + 34, Math.max(70, W * 0.3)) : 0;
   const top = 52 + (opts.title ? t.title + 12 : 0), bottom = model.note ? t.note + 14 : 8;
   const rightRoom = legendW + 8;
   const areaW = W - rightRoom, areaH = H - top - bottom, cy = top + areaH / 2;
@@ -182,7 +183,7 @@ export function drawRadar(
   ctx.font = monoFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  model.curves.forEach((c, i) => {
+  if (legendOn) model.curves.forEach((c, i) => {
     const color = seriesColor(i, styles[c.channel]);
     const y = top + i * (t.legend + 6) + t.legend / 2;
     const x = W - rightRoom + 6;
