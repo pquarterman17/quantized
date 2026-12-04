@@ -43,6 +43,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.box_rule import check_rule
+from quantized.calc.figure_box_look import scatter_looked
 from quantized.calc.figure_stat_dots import point_area
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import deterministic_jitter as _jitter
@@ -227,8 +228,6 @@ def scatter_points(
         if not keep.any():
             continue
         if look is not None and look.get("points"):
-            from quantized.calc.figure_box_look import scatter_looked
-
             kept = [i for i, kp in zip(idx, keep, strict=True) if kp]
             half = float(look["width"]) / 2.0
             scatter_looked(ax, g[keep], kept, lab, tick, half, look["points"])

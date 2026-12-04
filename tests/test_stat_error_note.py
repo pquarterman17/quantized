@@ -23,6 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 from matplotlib.figure import Figure
 from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 from quantized.app import app
 from quantized.calc.figure_group_notes import CAVEAT_BAND, add_caveat, footnote_text
@@ -103,7 +104,10 @@ def test_the_error_note_is_drawn_verbatim_with_and_without_a_caveat(
     texts = _texts(path, {**body, "error_note": NOTE})
     assert NOTE in texts
     both = _texts(path, {**body, "error_note": NOTE, "caveat": CAVEAT})
-    assert NOTE in both and CAVEAT in both
+    assert NOTE in both
+    # Word for word; on a narrow figure the caveat goes on in a second line (drawn bottom-up).
+    parts = [t for t in both if t and len(t) > 12 and t in CAVEAT]
+    assert " ".join(sorted(parts, key=CAVEAT.index)) == CAVEAT
 
 
 @pytest.mark.parametrize(("path", "body"), ROUTES, ids=IDS)
@@ -143,10 +147,15 @@ def _assert_stacked(fig: Any, *top_to_bottom: str) -> None:
     with the title dropped onto the note's line (measured: it did)."""
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
-    boxes = {
-        t.get_text(): t.get_window_extent(renderer)
-        for t in fig.findobj(Text) if t.get_text() in top_to_bottom and t.get_visible()
-    }
+    boxes = {}
+    for want in top_to_bottom:  # a footnote wider than the figure is several lines: their union
+        lines = [
+            t for t in fig.findobj(Text)
+            if len(t.get_text()) > 10 and t.get_text() in want and t.get_visible()
+        ]
+        lines.sort(key=lambda t, w=want: w.index(t.get_text()))
+        if " ".join(t.get_text() for t in lines) == want:
+            boxes[want] = Bbox.union([t.get_window_extent(renderer) for t in lines])
     assert set(boxes) == set(top_to_bottom), boxes
     for upper, lower in zip(top_to_bottom, top_to_bottom[1:], strict=False):
         assert boxes[upper].y0 >= boxes[lower].y1, (upper, lower, boxes[upper], boxes[lower])
