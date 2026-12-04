@@ -3,6 +3,7 @@
 // — so typing doesn't mutate the dataset on every keystroke (which would refetch
 // the plot). Notes live on the Dataset object, so they round-trip through .dwk.
 
+import "../../store/moreActionsWarm";
 import { useState } from "react";
 
 import type { Dataset } from "../../lib/types";

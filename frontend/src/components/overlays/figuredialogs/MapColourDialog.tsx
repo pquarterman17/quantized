@@ -3,6 +3,7 @@
 // title, ticks, text). Apply writes the map's colormap and look (`lib/mapLook.ts`) as ONE undo step and keeps the popup
 // open; OK applies and closes; Cancel closes and keeps what was applied (useApplySession). Mounted in the lazy FigureDialogs host.
 
+import "../../../store/moreActionsWarm";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { mapPageView } from "../../../lib/mapPageView";

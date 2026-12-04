@@ -4,6 +4,7 @@
 // up-scale instead of nx·ny rects. NaN cells (outside the data hull) are
 // transparent (gaps), matching uPlot's null = gap for 1-D.
 
+import "../../store/moreActionsWarm";
 import { useRef, useState } from "react";
 
 import { COLORMAPS } from "../../lib/colormap";

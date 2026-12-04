@@ -48,6 +48,7 @@
 // dragging the otherwise-lazy global store into the main bundle) only when
 // the project list alone didn't already prove there's a candidate.
 
+import "./moreActionsWarm";
 import { plotSelectedTogether } from "../lib/plotSelectedTogether";
 import { plural } from "../lib/plural";
 import { techniqueOf } from "../lib/techniqueDefaults";

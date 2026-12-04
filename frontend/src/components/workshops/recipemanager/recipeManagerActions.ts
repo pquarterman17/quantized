@@ -13,6 +13,7 @@
 // not move" rationale); every other action here operates on whichever single
 // list `scope` names.
 
+import "../../../store/moreActionsWarm";
 import { exportRecipeFile, importRecipeFile } from "../../../lib/plotRecipeStorage";
 import type { PlotRecipe } from "../../../lib/plotRecipe";
 import { saveBlob } from "../../../lib/download";
