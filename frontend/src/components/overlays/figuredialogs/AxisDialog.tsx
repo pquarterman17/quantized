@@ -23,7 +23,7 @@ import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../.
 import ApplyButtons from "./ApplyButtons";
 import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
-import ColorField from "./ColorField";
+import AxisColorField from "./AxisColorField";
 import AxisTitleField from "./AxisTitleField";
 import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
@@ -256,7 +256,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       {draft.gridLines !== "plot" && draft.gridLines !== "none" && (
         <>
           <Row label="Grid color">
-            <ColorField label={`${AXIS_NAMES[current]} Grid color`} value={draft.gridColor} onChange={(v) => set("gridColor", v)} />
+            <AxisColorField label={`${AXIS_NAMES[current]} Grid color`} value={draft.gridColor} onChange={(v) => set("gridColor", v)} />
           </Row>
           {select("gridDash", "Grid dash", DASHES)}
         </>

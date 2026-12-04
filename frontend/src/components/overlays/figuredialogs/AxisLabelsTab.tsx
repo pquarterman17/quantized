@@ -9,7 +9,7 @@ import { emptySpecial, type SpecialDraft } from "../../../lib/axisLinesModel";
 import { fetchFigureFonts, type FigureFonts } from "../../../lib/api/figureRenderInfo";
 import type { AxisId } from "../../../store/figureDialogs";
 import { fontNote, fontOptions } from "../../workshops/figurebuilder/TypographyPanel";
-import ColorField from "./ColorField";
+import AxisColorField from "./AxisColorField";
 
 const NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const FAMILY = /^[\w .,()+-]{1,64}$/;
@@ -62,7 +62,7 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
         <input type="checkbox" aria-label={`${n} Show tick labels`} checked={draft.labelShow} onChange={(e) => set("labelShow", e.target.checked)} />
       </Row>
       <Row label="Label color">
-        <ColorField label={`${n} Tick label color`} value={draft.labelColor} onChange={(v) => set("labelColor", v)} />
+        <AxisColorField label={`${n} Tick label color`} value={draft.labelColor} onChange={(v) => set("labelColor", v)} />
       </Row>
       <Row label="Font">
         <select className="qz-select" aria-label={`${n} Tick label font`} value={draft.labelFamily} onChange={(e) => set("labelFamily", e.target.value)}>
@@ -85,7 +85,7 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
           return (
             <div key={at} role="group" aria-label={`${n} tick ${at}`} style={{ display: "grid", gridTemplateColumns: "56px 1fr 70px auto", gap: 6, alignItems: "center" }}>
               <span className="qz-num">{at}</span>
-              <ColorField label={`${n} tick ${at} color`} value={sp.color} onChange={(v) => setSpecial(at, { color: v })} />
+              <AxisColorField label={`${n} tick ${at} color`} value={sp.color} onChange={(v) => setSpecial(at, { color: v })} />
               <input className="qz-input qz-num" aria-label={`${n} tick ${at} length (pt)`} value={sp.length} placeholder="length" onChange={(e) => setSpecial(at, { length: e.target.value })} />
               <label className="qzk-field-lbl" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
                 <input type="checkbox" aria-label={`${n} tick ${at} grid line`} checked={sp.grid} onChange={(e) => setSpecial(at, { grid: e.target.checked })} />
@@ -94,7 +94,7 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
               {sp.grid && (
                 <>
                   <span />
-                  <ColorField label={`${n} tick ${at} grid color`} value={sp.gridColor} onChange={(v) => setSpecial(at, { gridColor: v })} />
+                  <AxisColorField label={`${n} tick ${at} grid color`} value={sp.gridColor} onChange={(v) => setSpecial(at, { gridColor: v })} />
                   <input className="qz-input qz-num" aria-label={`${n} tick ${at} grid width (pt)`} value={sp.gridWidth} placeholder="width" onChange={(e) => setSpecial(at, { gridWidth: e.target.value })} />
                   <span />
                 </>

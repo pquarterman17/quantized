@@ -155,7 +155,7 @@ describe("tick labels drawn by the extras plugin", () => {
   });
 
   it("builds a canvas font from uPlot's", () => {
-    expect(labelFont("24px JetBrains Mono", "Times New Roman", true)).toBe('bold 24px "Times New Roman", sans-serif');
+    expect(labelFont("24px JetBrains Mono", "Times New Roman", true)).toBe('bold 24px "Times New Roman", serif, sans-serif');
     expect(labelFont("24px JetBrains Mono", null, false)).toBe("24px JetBrains Mono");
   });
 });

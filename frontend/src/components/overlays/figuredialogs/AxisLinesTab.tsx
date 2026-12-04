@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import type { AxisId } from "../../../store/figureDialogs";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
-import ColorField from "./ColorField";
+import AxisColorField from "./AxisColorField";
 import { DASH_NAMES } from "../../../lib/dashListUi";
 
 const NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
@@ -44,7 +44,7 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
   );
   const color = (k: "lineColor" | "gridMinorColor", label: string) => (
     <Row label={label}>
-      <ColorField label={`${n} ${label}`} value={draft[k]} onChange={(v) => set(k, v)} />
+      <AxisColorField label={`${n} ${label}`} value={draft[k]} onChange={(v) => set(k, v)} />
     </Row>
   );
   const dirSelect = <K extends "ticks" | "minorDir">(k: K, label: string, extra?: ReactNode) => (

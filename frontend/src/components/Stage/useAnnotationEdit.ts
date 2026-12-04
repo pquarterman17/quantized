@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
 import type { BuildOptsArgs } from "../../lib/uplotOpts";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import type { AnnotationConv } from "./annotationShapeActions";
@@ -79,7 +80,8 @@ export function useAnnotationEdit(tool: string): AnnotationEditResult {
       onSelect: setSelectedAnnotationId,
       onMove: (id, x, y) => updateAnnotation(id, { x, y }),
       onResize: (id, size) => updateAnnotation(id, { size }),
-      onEditText: (id) => withObjectMenus((m) => m.editAnnotationText(id), stillPointer),
+      // A double-click formats the note: its popup (text included). "Edit text…" stays a quick entry of its menu.
+      onEditText: (id, conv) => openFigureDialog({ kind: "note", id, ...(conv ? { conv } : {}) }),
       onContextMenu: openMenu,
       // Empty-canvas double-click → reset zoom (owner ask 2026-07-11). The
       // store half: clear committed limits so an applied Origin figure's

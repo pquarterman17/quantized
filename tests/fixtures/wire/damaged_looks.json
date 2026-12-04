@@ -1,0 +1,152 @@
+{
+ "_doc": "Damaged looks (plan item 56). Every key of each object's nested look (and a shade's opacity) with three kinds of damage: the wrong type, out of range, and an unknown name / non-value (a non-finite number is added in code, JSON has none). The screen must read each as an absent key and still draw, open the popup and send a clean export; the real export model must refuse a raw damaged value with a 422, never a 500 (tests/test_figure_damaged_looks.py and frontend/src/lib/objectLookDamaged.test.ts). 'whole' are looks that are not objects at all. 'clean_wire' is what the screen sends for a damaged object: only its placement, no look keys.",
+ "note": {
+  "pt": [
+   "12",
+   -3,
+   1000000000.0
+  ],
+  "fw": [
+   "x",
+   0,
+   1000000000000.0
+  ],
+  "color": [
+   "red",
+   "#12",
+   5
+  ],
+  "family": [
+   5,
+   "",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  "b": [
+   "yes",
+   1,
+   [
+    true
+   ]
+  ],
+  "i": [
+   "yes",
+   1,
+   [
+    true
+   ]
+  ],
+  "rot": [
+   "90",
+   1000000000.0,
+   {}
+  ],
+  "bw": [
+   "2",
+   -1,
+   1000000000.0
+  ]
+ },
+ "shape": {
+  "hd": [
+   "x",
+   1,
+   "es"
+  ],
+  "hl": [
+   "8",
+   -1,
+   1000000.0
+  ],
+  "hw": [
+   "8",
+   -1,
+   1000000.0
+  ],
+  "ho": [
+   "yes",
+   1,
+   0
+  ],
+  "ds": [
+   "wavy",
+   "dot",
+   5
+  ]
+ },
+ "refline": {
+  "c": [
+   "red",
+   "#12345",
+   5
+  ],
+  "w": [
+   "2",
+   -3,
+   1000000000.0
+  ],
+  "ds": [
+   "wavy",
+   "dash",
+   5
+  ],
+  "o": [
+   "1",
+   -0.5,
+   7
+  ],
+  "lp": [
+   "x",
+   "start",
+   1
+  ],
+  "la": [
+   "c",
+   "above",
+   1
+  ],
+  "sv": [
+   "yes",
+   1,
+   0
+  ]
+ },
+ "shade_opacity": [
+  "0.5",
+  -1,
+  7
+ ],
+ "whole": [
+  "str",
+  7,
+  [
+   1,
+   2
+  ],
+  null,
+  true
+ ],
+ "wire_keys": {
+  "note": {
+   "color": "color",
+   "family": "family",
+   "b": "bold",
+   "i": "italic",
+   "rot": "rotate"
+  },
+  "shape": {
+   "hd": "heads",
+   "hl": "head_len",
+   "hw": "head_wid",
+   "ho": "head_open",
+   "ds": "dash_style"
+  },
+  "refline": {
+   "c": "color",
+   "w": "width",
+   "ds": "dash_style",
+   "o": "opacity",
+   "lp": "label_pos",
+   "la": "label_side"
+  }
+ }
+}

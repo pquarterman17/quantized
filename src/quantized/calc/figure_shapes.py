@@ -12,7 +12,7 @@ mutates the passed matplotlib Figure/Axes, no return value.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import Any
 
 from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse, FancyArrowPatch, Rectangle
@@ -23,6 +23,13 @@ from quantized.calc.figure_measure_shapes import (
     apply_measure_shape,
     default_measure_width,
     validate_measure,
+)
+from quantized.calc.figure_shape_look import (
+    has_head_look,
+    head_style,
+    headed_artists,
+    shape_linestyle,
+    validate_shape_look,
 )
 from quantized.calc.figure_shape_paint import parse_css_color, shape_paint
 
@@ -58,6 +65,7 @@ def _validate_shapes(shapes: Sequence[Mapping[str, Any]] | None) -> None:
             if not isinstance(v, (int, float)) or isinstance(v, bool):
                 raise ValueError(f"shape {key} must be a number")
         validate_measure(sh)
+        validate_shape_look(sh)
         for ckey in ("stroke", "fill"):
             cv = sh.get(ckey)
             if cv is not None:
@@ -128,13 +136,21 @@ def _apply_shapes(
         # and `... or _DEFAULT_WIDTH` was silently replacing it with the
         # default (1.5) -- unlike the correct `opacity` idiom two lines below.
         width = float(sh["width"]) if sh.get("width") is not None else _DEFAULT_WIDTH
-        dash: Literal["-", "--"] = "--" if sh.get("dash") else "-"
+        dash = shape_linestyle(sh, width)
         opacity = sh.get("opacity")
         opacity = float(opacity) if opacity is not None else _DEFAULT_OPACITY[kind]
         edge_rgba, face_rgba = shape_paint(stroke, sh.get("fill"), opacity)
         patch: Any
 
-        if kind == "arrow":
+        looked = has_head_look(sh) and kind in ("arrow", "line")
+        heads = head_style(sh, width) if looked else None
+        if kind in ("arrow", "line") and heads is not None:
+            for art in headed_artists(
+                p1, p2, transform=transform, style=heads, stroke=stroke, width=width,
+                linestyle=dash, opacity=opacity, gid=gid, open_heads=bool(sh.get("head_open")),
+            ):
+                ax.add_artist(art)
+        elif kind == "arrow" and not has_head_look(sh):
             patch = FancyArrowPatch(
                 p1,
                 p2,
@@ -155,7 +171,7 @@ def _apply_shapes(
             )
             patch.set_gid(gid)
             ax.add_patch(patch)
-        elif kind == "line":
+        elif kind in ("line", "arrow"):  # a plain line, or an arrow whose heads were all taken off
             line = Line2D(
                 [p1[0], p2[0]],
                 [p1[1], p2[1]],

@@ -12,6 +12,7 @@ import type { PagePanelSpec } from "./api/figurePage";
 import type { FigureSpec } from "./api/figures";
 import type { ExportSeriesStyle } from "./exportStyles";
 import type { SpatialPanel } from "./multipanel";
+import { readNoteLook } from "./objectLookRead";
 import { pageValidRects } from "./panelLayout";
 import { defaultPageSetup, fromInches, toInches } from "./pageGeometry";
 import type { PageSetup, PageUnit } from "./pagesetup";
@@ -89,7 +90,7 @@ export function smallestTextPt(panels: readonly SpatialPanel[], ref: OriginPageR
   const sizes: number[] = [];
   for (const p of panels) {
     sizes.push(...Object.values(p.originText ?? {}));
-    for (const a of p.annotations ?? []) if (a.look?.pt && !a.size) sizes.push(a.look.pt);
+    for (const a of p.annotations ?? []) if (readNoteLook(a.look)?.pt && !a.size) sizes.push(readNoteLook(a.look)!.pt!);
   }
   const valid = sizes.filter((s) => s > 0);
   return valid.length ? Math.min(...valid) * f : null;
@@ -166,7 +167,8 @@ function sizedNotes(
 ): NonNullable<NonNullable<FigureSpec["overrides"]>["annotations"]> {
   return wire.map((w) => {
     const a = notes.find((n) => n.x === w.x && n.y === w.y && n.text === w.text);
-    return !w.size && a?.look?.pt && !a.size ? ({ ...w, size: a.look.pt, origin_pt: true } as typeof w) : w;
+    const pt = readNoteLook(a?.look)?.pt;
+    return !w.size && pt && !a?.size ? ({ ...w, size: pt, origin_pt: true } as typeof w) : w;
   });
 }
 

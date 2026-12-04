@@ -148,6 +148,7 @@ def channel_designations(
     labels: list[str] | tuple[str, ...],
     *,
     keyword_fallback: bool = False,
+    factors: bool = False,
 ) -> list[str]:
     """One Origin designation per value channel (``ORIGIN_DESIGNATIONS``).
 
@@ -155,11 +156,15 @@ def channel_designations(
     the worksheet's "Set As" (``user_column_designations``); then
     ``column_designations``; then -- only with ``keyword_fallback`` and only
     when the dataset declares none of those fields -- the whole-token label
-    guess (``is_error_label`` -> ``Y-error``); otherwise ``Y``."""
+    guess (``is_error_label`` -> ``Y-error``); otherwise ``Y``.
+
+    ``factors=True`` lets a worksheet Set As of Group or Subject through (the
+    ``.opj`` writer, which has file codes 7 and 8 for them); every other
+    caller still gets the seven designations it can express."""
     n = len(labels)
     shorts = channel_short_names(metadata, n)
     declared = _str_map(metadata, "column_designations")
-    user = user_designations(metadata, n)
+    user = user_designations(metadata, n, factors=factors)
     err = error_axes(metadata, n)
     may_guess = keyword_fallback and not declared and not user
     out: list[str] = []

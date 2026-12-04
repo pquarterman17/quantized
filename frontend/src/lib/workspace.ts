@@ -23,7 +23,7 @@ import type { RoiDef } from "./roi";
 import type { LibrarySelection } from "../store/libraryPanel";
 import { deserializeRois } from "../store/roisCodec";
 import { sanitizeMapViews, type MapViewMap } from "./mapView";
-import { cleanScaleBars } from "./mapScaleBarOptions";
+import { cleanMapViews } from "./mapViewClean";
 import { noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
 import type { WindowPageRefs, WindowPagesSource } from "./workspaceWindowPages";
 import { librarySelectionLiveIds, parseLibrarySelection, parseWorkbookLastChild } from "./workspaceLibraryPanel";
@@ -51,6 +51,7 @@ import type { CustomFitModel } from "./fitmodels";
 import type { AnalysisTemplate } from "./template";
 import { splitProjectTemplates } from "./templatesProject";
 import { sanitizeTernaryFigures, type TernaryFiguresMap } from "./ternaryProject";
+import { parseProjectNotes, type ProjectNotesFields } from "./projectNotes";
 import type { Dataset, FolderNode } from "./types";
 import type { AnalysisResult } from "./analysisResult";
 import { workspaceAnalysisResults } from "./analysisResultWorkspace";
@@ -104,7 +105,7 @@ export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and ea
  *  live view frozen into its record (the store's `windowsForSave()` getter does
  *  this — never pass `state.plotWindows` raw, or the focused window's on-screen
  *  changes are lost). */
-export interface WorkspaceState extends WindowPagesSource {
+export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields {
   datasets: Dataset[];
   folders?: FolderNode[];
   /** LIBRARY_WORKBOOK_UX_PLAN L0.1's middle hierarchy layer (folder ->
@@ -195,7 +196,7 @@ export interface WorkspaceState extends WindowPagesSource {
 
 /** A parsed workspace — every field populated (folder tree defaults to empty,
  *  active/selection defaulted from the datasets). Assignable to WorkspaceState. */
-export interface LoadedWorkspace {
+export interface LoadedWorkspace extends ProjectNotesFields {
   /** Browser Open only: the picked file's name, so a later download is named after it. */
   fileName?: string;
   datasets: Dataset[];
@@ -376,6 +377,7 @@ export function parseWorkspace(
   );
   const nullWarning = legacyNullWarning(legacyNulls);
   if (nullWarning) migrationWarnings.unshift(nullWarning); // first: the status line shows only [0]
+  migrationWarnings.push(...(legacyNulls.notes ?? [])); // masks dropped by an older release's row edit (lib/maskCheck.ts)
   if (mapXWarning) migrationWarnings.push(mapXWarning);
   const macroSteps = dropStaleFitSteps(sanitizeSteps(o.pipeline), datasets);
   const recalcMode: RecalcMode =
@@ -411,7 +413,7 @@ export function parseWorkspace(
   // discarded rather than rebound onto whatever map opens next — its colour
   // limits and slice positions are in the missing map's own units. `o.mapView`
   // is the FIRST P2.8 commit's single-object shape, migrated by the sanitizer.
-  const mapViews = cleanScaleBars(sanitizeMapViews(o.mapViews ?? o.mapView, dsIds));
+  const mapViews = cleanMapViews(sanitizeMapViews(o.mapViews ?? o.mapView, dsIds));
   const librarySelection = parseLibrarySelection(
     o.librarySelection,
     selectedIds,
@@ -471,6 +473,7 @@ export function parseWorkspace(
     ternaryFigures: sanitizeTernaryFigures(o.ternaryFigures, dsIds),
     namedRanges: sanitizeNamedRanges(o.namedRanges, datasets, workbooks, (m) => migrationWarnings.push(m)),
     windowLayout: parseSavedWindowLayout(o.windowLayout, plotWindows, dsIds, migrationWarnings, viewport),
+    ...parseProjectNotes(o, new Set(migration.folders.map((f) => f.id))),
   };
 }
 

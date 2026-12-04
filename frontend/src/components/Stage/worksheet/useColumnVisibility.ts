@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import type { Dataset } from "../../../lib/types";
 import { hideColumns, setFrozenColumns, showColumns } from "../../../store/worksheetColumnView";
 import type { ColumnViewControls } from "./columnViewMenu";
+import { columnWidthDialog } from "./worksheetDialogs";
 
 const NONE: readonly number[] = [];
 
@@ -37,6 +38,7 @@ export function useColumnVisibility(ds: Dataset, selectedCols: ReadonlySet<numbe
     show: (cols) => showColumns(id, cols),
     freezeThrough: (col) => setFrozenColumns(id, col + 1),
     unfreeze: () => setFrozenColumns(id, 0),
+    widthDialog: (cols) => void columnWidthDialog(ds, cols),
   };
   return { hiddenSet, frozen, controls };
 }

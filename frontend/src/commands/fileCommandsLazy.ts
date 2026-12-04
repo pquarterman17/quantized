@@ -40,7 +40,7 @@ import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { exportActive, type StoreGet } from "../lib/exportActive";
 import { splitPick, type ImportPick } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
-import { withLiveErrorRoles } from "../lib/liveErrorRoles";
+import { unmaskedForExport, withLiveErrorRoles } from "../lib/liveErrorRoles";
 import { clearAutosave } from "../lib/autosave";
 import type { LoadedWorkspace } from "../lib/workspace";
 import { loadSampleDataset } from "../lib/sampleDataset";
@@ -72,13 +72,13 @@ import type {
 } from "../lib/api";
 
 export async function runExportXrdCsv(s: StoreGet, exportXrdCsvFn: typeof exportXrdCsv): Promise<void> {
-  await exportActive(s, (stem, ds, signal) => exportXrdCsvFn({ dataset: ds.data, filename: stem }, signal));
+  await exportActive(s, (stem, ds, signal) => exportXrdCsvFn({ dataset: unmaskedForExport(ds.data), filename: stem }, signal));
 }
 
 export async function runExportHdf5(s: StoreGet, exportHdf5Fn: typeof exportHdf5): Promise<void> {
   await exportActive(s, (stem, ds, signal) =>
     exportHdf5Fn(
-      ds.raw ? { dataset: ds.raw, corrected: ds.data, filename: stem } : { dataset: ds.data, filename: stem },
+      ds.raw ? { dataset: ds.raw, corrected: unmaskedForExport(ds.data), filename: stem } : { dataset: unmaskedForExport(ds.data), filename: stem },
       signal,
     ),
   );

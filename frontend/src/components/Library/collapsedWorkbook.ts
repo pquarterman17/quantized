@@ -53,6 +53,8 @@ export interface CollapsedWorkbookGroups {
   /** "Focus on this workbook" (absent outside a focusable view). */
   focus: ContextMenuItem[];
   rename: ContextMenuItem[];
+  /** "Add sheet" (not offered inside a multi-selection). */
+  addSheet: ContextMenuItem[];
   /** Copy, Duplicate. */
   copyDuplicate: ContextMenuItem[];
   /** Re-import all / available sources, Reveal source. */
@@ -74,6 +76,7 @@ export function collapsedWorkbookGroups(
     focus: onFocus ? [{ label: "Focus on this workbook", run: onFocus }] : [],
     // "Browse" is a Tiles-view command (no onBrowse here): never offered on a collapsed row.
     rename: pick(["workbook.rename"]),
+    addSheet: pick(["workbook.addSheet"]),
     copyDuplicate: pick(["workbook.copy", "workbook.duplicate"]),
     source: [
       ...pick(["workbook.reimportAll", "workbook.reimportAvailable"]),
