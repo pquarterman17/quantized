@@ -335,7 +335,7 @@ def render_map_figure(
         if equal_aspect and kind not in _3D_KINDS:
             ax.set_aspect("equal", adjustable="box")
         if kind not in _3D_KINDS:
-            draw_marks(ax, lines or [], labels or [], st.font_size)
+            _draw_marks(ax, lines or [], labels or [], st.font_size)
             draw_polygon(ax, polygon)
         if kind in _3D_KINDS and colorbar and mappable is not None:
             cax = colorbar_axes(fig)  # a waterfall has no bar
