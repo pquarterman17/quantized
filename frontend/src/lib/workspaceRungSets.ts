@@ -127,4 +127,6 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   "PlotView.chart",
   // Cell looks (lib/cellLooks.ts): the sidecar is not sliced with the rows by v0.46.0 (see workspaceMetadataGate.ts).
   ...V11_METADATA_KEYS.map(metadataFeature),
+  // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
+  "Dataset.colFormulas",
 ]);

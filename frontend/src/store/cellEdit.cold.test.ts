@@ -119,7 +119,7 @@ describe("after a failed load the slice fails closed", () => {
   it("setColumnValuesRun cannot double-apply: a refused write is an error result and nothing runs later", async () => {
     await failWarm();
     const { applySetColumnValues } = await import("./setColumnValuesRun");
-    const res = await applySetColumnValues("d1", { target: { kind: "column", col: 0 }, name: "", range: { from: 1, to: 3 }, expr: "7" });
+    const res = await applySetColumnValues("d1", { target: { kind: "column", col: 0 }, name: "", range: { from: 1, to: 3 }, expr: "7", keep: "values" });
     expect(res).toEqual({ ok: false, error: REFUSED }); // the history-mark check sees no entry: no second apply
     vi.doUnmock("./cellEditRun");
     await warmCellEdit();

@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { truncateReason } from "../../../lib/bookData";
 import { hasOriginReportSheets } from "../../../lib/originTextColumns";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
+import { withKeptFormulas } from "./keptFormulaView";
 import { rangeCols, rangeRows } from "../../../lib/gridCursor";
 import { publishSheetBlockOps } from "../../../lib/editTargets";
 import { lazyRegion } from "../../../lib/lazyRegion";
@@ -72,7 +73,6 @@ const FindReplaceBar = lazyRegion(() => import("./FindReplaceBar"), "Worksheet")
 const SetColumnValuesDialog = lazyRegion(() => import("./SetColumnValuesDialog"), "Set column values");
 const TextToColumnsDialog = lazyRegion(() => import("./TextToColumnsDialog"), "Text to columns");
 const NameBox = lazyRegion(() => import("../../workshops/namedranges/NameBox"), "Name box"); // named ranges (R4c)
-
 /** "⇩ Export…": this sheet, or its selected rows in view order (lazy body). */
 function exportSheet(ds: Dataset, rows: number[]): void {
   void runLazy("Loading export…", () => import("../../../commands/worksheetExport"))
@@ -107,6 +107,7 @@ export default function WorksheetPane({ datasetId, windowId, sheetTabs = true }:
 function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?: string; sheetTabs: boolean }) {
   const view = useWorksheetView(ds, windowId);
   const hasRanges = useApp((s) => s.namedRanges.length > 0);
+  const shownProps = useMemo(() => withKeptFormulas(ds.columnProps, ds.colFormulas), [ds.columnProps, ds.colFormulas]); // + kept formulas, for the header
   const rowRangeBlock = useMemo(() => (view.selected.size ? contiguousRowRange(view.selected) : null), [view.selected]);
   const reveal = useRowReveal(ds, view, windowId);
   const mirrorBadges = useMirrorBadges(ds);
@@ -359,7 +360,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         readOnly={isRederived(ds) && editRefusalNotice(ds)}
         reveal={(rowRevealFirst ? reveal.target : cursor.reveal) ?? reveal.target}
         cursor={cursor.grid}
-        columnProps={ds.columnProps}
+        columnProps={shownProps}
         onHeaderDoubleClick={isRederived(ds) ? undefined : (col) => editHeader(col)}
         hiddenCols={colVis.hiddenSet}
         frozenCols={colVis.frozen}

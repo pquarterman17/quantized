@@ -25,6 +25,7 @@ import { parseDatasetSource } from "./datasetSource";
 import { sanitizeFilter } from "./datafilter";
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
 import { sanitizeColumnProps } from "./columnProps";
+import { sanitizeColumnFormulas } from "./columnFormulas";
 import { sanitizeCellRules } from "./worksheetRulesModel";
 import { sanitizeFrozenCols, sanitizeFrozenRows, sanitizeHiddenCols } from "./worksheetColumnViewSanitize";
 import { sanitizeBindings } from "./errorRoles";
@@ -269,6 +270,8 @@ export function parseWorkspaceDataset(
   if (frozenCols) ds.frozenCols = frozenCols;
   const frozenRows = sanitizeFrozenRows(dd.frozenRows);
   if (frozenRows) ds.frozenRows = frozenRows;
+  const colFormulas = sanitizeColumnFormulas(dd.colFormulas, ds.data.labels.length - (ds.formulas?.length ?? 0));
+  if (colFormulas) ds.colFormulas = colFormulas;
   const cellRules = sanitizeCellRules(dd.cellRules, ds.data.labels.length);
   if (cellRules) ds.cellRules = cellRules;
   if (dd.protectedSheet === true) ds.protectedSheet = true; // sheet protection (lib/sheetProtection.ts)

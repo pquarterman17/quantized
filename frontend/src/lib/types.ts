@@ -349,6 +349,7 @@ export interface Dataset {
    *  stay pinned while scrolling sideways. Sorted unique indices / a count;
    *  absent = none. Round-trips .dwk (lib/worksheetColumnView.ts). */
   hiddenCols?: number[];
+  colFormulas?: import("./columnFormulas").ColumnFormulas; // a data column that keeps its formula (lib/columnFormulas.ts, .dwk v11)
   frozenCols?: number; cellRules?: import("./worksheetRulesModel").CellRules; // cellRules: conditional format (view only, .dwk v7)
   /** Excluded original-row indices (JMP-style row state, #50). Excluded rows
    *  stay visible in the worksheet (greyed) but drop from analysis everywhere.

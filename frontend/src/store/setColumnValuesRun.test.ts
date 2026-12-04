@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe("Set Column Values into an existing data column", () => {
   it("overwrites it in place (Oe → T), recalculates its dependents, one undo step", async () => {
-    const r = await applySetColumnValues("b", { target: { kind: "column", col: 0 }, name: "", expr: "A * 1e-4", range: all });
+    const r = await applySetColumnValues("b", { target: { kind: "column", col: 0 }, name: "", expr: "A * 1e-4", range: all, keep: "values" });
     expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/values only/) });
     expect(col(0)).toEqual([0.001, 0.002, 0.003, 0.004]);
     expect(col(2)).toEqual([1.001, 2.002, 3.003, 4.004]); // C = A + B followed
@@ -60,7 +60,7 @@ describe("Set Column Values into an existing data column", () => {
   });
 
   it("writes only the rows of the range", async () => {
-    await applySetColumnValues("b", { target: { kind: "column", col: 1 }, name: "", expr: "row() * 100", range: { from: 2, to: 3 } });
+    await applySetColumnValues("b", { target: { kind: "column", col: 1 }, name: "", expr: "row() * 100", range: { from: 2, to: 3 }, keep: "values" });
     expect(col(1)).toEqual([1, 200, 300, 4]);
   });
 

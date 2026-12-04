@@ -34,6 +34,7 @@ import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { looksAfter, notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
+import { askThenEdit } from "./keptFormulaView";
 import { runSeriesFill } from "./seriesFillRun";
 import { maskOps, type MaskOps } from "./cellMaskOps";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
@@ -115,6 +116,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   });
   // The dataset the copy options format from (a selector: a stable reference).
   const ds = useApp((s) => s.datasets.find((x) => x.id === src.datasetId));
+  const ask = (editCols: readonly number[], go: () => void): void => askThenEdit(ds, editCols, go); // columns that keep a formula: ask once
   function refused(): boolean {
     if (refusal) src.setStatus(refusal);
     return refusal != null;
@@ -243,6 +245,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
         if (edits.length >= LARGE_PASTE_CELLS) {
           src.setStatus(`pasting ${edits.length.toLocaleString()} cells…`);
         }
+        ask([...new Set(edits.map((e) => e.col))], () => {
         // D16: an in-app paste replaces the pasted cells' notes (after the paste, which owns the undo entry).
         notesAfterPaste(setCellBlock(src.datasetId, edits, "paste cells", newLevels), src.datasetId, text, edits, targets, cols[0], grid);
         // Say what was DROPPED. Silently ignoring overflow is how a user ends up
@@ -258,6 +261,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
             extra.map((e) => `, ${e}`).join("") +
             (notes.length ? ` — dropped ${notes.join(", ")}` : ""),
         );
+        });
       })
       .catch(() => src.setStatus("clipboard read unavailable"));
   }
@@ -274,8 +278,10 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("nothing to clear (read-only columns)");
       return;
     }
-    setCellBlock(src.datasetId, edits, "clear cells");
-    src.setStatus(`cleared ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    ask(cols, () => {
+      setCellBlock(src.datasetId, edits, "clear cells");
+      src.setStatus(`cleared ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
   }
 
   function fillDown() {
@@ -285,14 +291,16 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("select at least two rows to fill down");
       return;
     }
-    setCellBlock(src.datasetId, edits, "fill down");
-    src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    ask(cols, () => {
+      setCellBlock(src.datasetId, edits, "fill down");
+      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
   }
 
   function fillSeries(direction: SeriesDirection, unit?: SeriesUnit) {
     if (refused() || mirrorRefused(cols)) return;
     // Across walks the columns of each row in DISPLAY order; down walks the rows.
-    runSeriesFill(ds, src, viewRows(), cols, bounds, setCellBlock, direction, unit);
+    ask(cols, () => runSeriesFill(ds, src, viewRows(), cols, bounds, setCellBlock, direction, unit));
   }
 
   function cutBlock() {
@@ -318,13 +326,15 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       }
       // A cut MOVES the notes: the cleared cells give them up here, and the paste record (taken at copy time) attaches them.
       // Say so when it did: a cut with no paste after it has taken the notes off the sheet (Undo puts them back).
-      const cut = setCellBlock(src.datasetId, edits, "cut cells");
-      looksAfter(cut, (m) => m.clearLooks(src.datasetId, edits)); // the cut cells give up their own looks too (the copy record carries them)
-      notesAfter(cut, (m) => {
-        const moved = m.clearNotes(src.datasetId, edits);
-        if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
+      ask(cols, () => {
+        const cut = setCellBlock(src.datasetId, edits, "cut cells");
+        looksAfter(cut, (m) => m.clearLooks(src.datasetId, edits)); // the cut cells give up their own looks too (the copy record carries them)
+        notesAfter(cut, (m) => {
+          const moved = m.clearNotes(src.datasetId, edits);
+          if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
+        });
+        src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
       });
-      src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
     });
   }
 
