@@ -201,7 +201,7 @@ export const AXIS_FORMAT: Classify<AxisFormat> = {
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
   // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
   // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
-  breakLook: S, thousands: S, percent: S, pattern: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
+  breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 

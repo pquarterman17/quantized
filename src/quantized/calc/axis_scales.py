@@ -38,9 +38,11 @@ import numpy as np
 from matplotlib.ticker import Formatter, FuncFormatter, Locator, NullFormatter, NullLocator
 from numpy.typing import NDArray
 
+from quantized.calc.axis_prob_thin import PROB_MIN_GAP_PX, thin_by_importance
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
+    "PROB_MIN_GAP_PX",
     "PROB_TICKS_PCT",
     "apply_custom_ticks",
     "apply_scale_extras",
@@ -206,55 +208,20 @@ def _p12(v: float) -> float:
     return float(f"{v:.12g}")
 
 
-PROB_MIN_GAP_PX = 20.0
-"""The least gap (px at 96 to the inch) between two probability labels."""
-
-
-#: The order a probability major earns its place, by its distance from the nearer end in
-#: percent (1 and 99 are one rank): 50, 1 / 99, 10 / 90, 5 / 95, 25 / 75, 20 / 80, 30 / 70,
-#: 40 / 60, then the far tails, the nearer to the middle first.
-_PROB_PRIORITY = (50.0, 1.0, 10.0, 5.0, 25.0, 20.0, 30.0, 40.0)
-
-
-def _prob_share(t: float, unit: str) -> float:
-    f = t / _scale(unit)
-    return float(f"{min(f, 1 - f) * 100:.9g}")
-
-
-def _prob_rank(s: float) -> float:
-    return _PROB_PRIORITY.index(s) if s in _PROB_PRIORITY else len(_PROB_PRIORITY) + 1000 - s
-
-
 def thin_prob_ticks(
     ticks: list[float], vmin: float, vmax: float, unit: str, room: float | None
 ) -> list[float]:
-    """``ticks`` thinned so no two sit closer than ``PROB_MIN_GAP_PX`` on an
-    axis ``room`` px long over ``[vmin, vmax]`` (the screen's
-    ``thinProbTicks``): chosen by importance and in pairs (``_PROB_PRIORITY``): 50 first,
-    1 and 99 both or neither, a group that does not fit whole gives way."""
+    """``ticks`` thinned to what an axis ``room`` px long holds (the screen's ``thinProbTicks``):
+    by importance and in pairs, 50 first (``calc.axis_prob_thin``)."""
     if room is None or len(ticks) < 3 or not room > 0:
         return ticks
     span = abs(prob_forward(vmax, unit) - prob_forward(vmin, unit))
     if not span > 0:
         return ticks
-    ppz = room / span
-    zs = [prob_forward(t, unit) for t in ticks]
-    groups: dict[float, list[int]] = {}
-    for i, t in enumerate(ticks):
-        groups.setdefault(_prob_share(t, unit), []).append(i)
-
-    def fits(i: int, among: list[int]) -> bool:
-        return all(abs(zs[i] - zs[j]) * ppz >= PROB_MIN_GAP_PX - 1e-9 for j in among)
-
-    kept: list[int] = []
-    for s in sorted(groups, key=_prob_rank):
-        add: list[int] = []
-        for i in groups[s]:
-            if fits(i, kept) and fits(i, add):
-                add.append(i)
-        if len(add) == len(groups[s]):
-            kept.extend(add)
-    return [ticks[i] for i in sorted(kept)]
+    k = _scale(unit)
+    shares = [float(f"{min(t / k, 1 - t / k) * 100:.9g}") for t in ticks]
+    keep = thin_by_importance(shares, [prob_forward(t, unit) for t in ticks], room / span)
+    return [ticks[i] for i in keep]
 
 
 def prob_ticks(vmin: float, vmax: float, unit: str, room: float | None = None) -> list[float]:
@@ -461,6 +428,14 @@ def apply_scale_extras(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[
     returns the drawn scale ("probit" for a probability axis). A probability
     type wins over a log scale (the screen's rule: the first-plot auto-log)."""
     prob = fmt.get("prob")
+    c = fmt.get("recipOffset")  # a typed number, validated on the wire
+    if scale == "linear" and not prob and isinstance(c, int | float) and math.isfinite(c):
+        # Origin's Offset reciprocal (function-level import: that module imports this one)
+        with heavy_imports("quantized.calc.axis_offset_recip"):
+            from quantized.calc.axis_offset_recip import apply_offset_recip
+
+        apply_offset_recip(ax, which, axis, float(c))
+        return "probit"  # drawn through a custom position function, as a probability axis is
     if scale in ("linear", "log") and prob in _PROB_UNITS:
         _apply_prob(ax, which, axis, str(prob))
         return "probit"

@@ -773,6 +773,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.lines",
       "AxisFormat.pattern",
       "AxisFormat.percent",
+      "AxisFormat.recipOffset",
       "AxisFormat.thousands",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",

@@ -157,7 +157,7 @@ describe("axis_scales.json: the canvas draws what the export drew", () => {
     const plugin = applyAxisExtras(axes, [xFmt, yFmt], [(c.x_scale ?? "linear") as "linear", (c.y_scale ?? "linear") as "linear"], "#000", ctx);
     expect(plugin).not.toBeNull();
     // A probability axis thins its labels to the length the export drew it at.
-    const u = (c.room === undefined ? {} : { over: { clientWidth: c.room, clientHeight: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
+    const u = (c.room === undefined ? {} : { bbox: { width: c.room, height: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
     // The range the screen draws: the probability axis' own auto range, or the typed view.
     const range = ctx.scales[key].range;
     const lim = typeof range === "function" ? (range as Range)(u, null, null, key) : (range as [number, number]);
