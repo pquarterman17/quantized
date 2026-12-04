@@ -16,8 +16,10 @@ canvas. The box is a ``Legend`` of its own added to the axes, so the first legen
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from functools import cache
 from typing import Any
 
+from quantized.calc.figure_legend_clear import clear_offsets
 from quantized.calc.figure_legend_look import look_kwargs, style_look, validate_legend_look
 from quantized.heavy_import import heavy_imports
 
@@ -51,6 +53,48 @@ def validate_more_legends(more: Any) -> None:
         validate_legend_look(entry)
 
 
+_GAP_PT = 4.5  # the canvas's 6 px gap between legends, in points
+
+
+@cache
+def _clearing_legend() -> Any:
+    """``Legend`` that, when drawn, steps clear of the legends before it (``figure_legend_clear``).
+
+    The measuring happens at DRAW time with the renderer, so a later layout (``tight_layout``, a
+    font the request resized) is already in place. The stored place (``_qz_at``, axes fractions
+    x right, y down) never changes; only where the box is drawn."""
+    with heavy_imports("matplotlib.legend"):
+        from matplotlib.legend import Legend
+
+    class ClearingLegend(Legend):
+        _qz_at: tuple[float, float]
+        _qz_before: list[Any]
+
+        def draw(self, renderer: Any) -> None:
+            ax: Any = self.parent
+            fx, fy = self._qz_at
+            self.set_bbox_to_anchor((fx, 1.0 - fy), ax.transAxes)
+            earlier = [lg for lg in self._qz_before if lg.get_visible() and lg.axes is not None]
+            if earlier:
+                height = self.figure.bbox.height
+
+                def down(e: Any) -> tuple[float, float, float, float]:
+                    return (e.x0, height - e.y1, e.width, e.height)
+
+                frame = ax.get_window_extent(renderer)
+                boxes = [down(lg.get_window_extent(renderer)) for lg in earlier]
+                boxes.append(down(self.get_window_extent(renderer)))
+                gap = _GAP_PT / 72.0 * self.figure.dpi
+                dx, dy = clear_offsets(boxes, down(frame), gap)[-1]
+                if dx or dy:
+                    self.set_bbox_to_anchor(
+                        (fx + dx / frame.width, 1.0 - fy - dy / frame.height), ax.transAxes
+                    )
+            super().draw(renderer)
+
+    return ClearingLegend
+
+
 def draw_more_legends(
     ax: Any,
     handles: Sequence[Any],
@@ -60,10 +104,10 @@ def draw_more_legends(
     kw: Mapping[str, Any],
 ) -> list[Any]:
     """Add one legend to ``ax`` for each entry of ``more``; the drawn legends, in order."""
-    with heavy_imports("matplotlib.legend"):
-        from matplotlib.legend import Legend
+    clearing = _clearing_legend()
     host = getattr(ax, "real", ax)
     drawn: list[Any] = []
+    before: list[Any] = [lg for lg in [host.get_legend()] if lg is not None]
     for entry in more:
         wanted = [int(s) for s in entry.get("rows", ())]
         listed = [handles[k] for s in wanted for k in range(len(handles)) if slots[k] == s]
@@ -81,7 +125,9 @@ def draw_more_legends(
         if entry.get("title"):
             opts["title"] = str(entry["title"])
             opts["alignment"] = "left"
-        legend = Legend(host, listed, [h.get_label() for h in listed], **opts)
+        legend = clearing(host, listed, [h.get_label() for h in listed], **opts)
+        legend._qz_at = (fx, fy)
+        legend._qz_before = list(before)  # the legends drawn before this one
         setattr(legend, MORE_ATTR, True)
         for text in [*legend.get_texts(), legend.get_title()]:
             if font.get("bold"):
@@ -91,4 +137,5 @@ def draw_more_legends(
         style_look(legend, entry)
         host.add_artist(legend)
         drawn.append(legend)
+        before.append(legend)
     return drawn

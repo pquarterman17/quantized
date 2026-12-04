@@ -27,17 +27,35 @@ export function addMoreLegend(channels: number[], takeFromFirst = true): string 
   return id;
 }
 
+/** The first legend's left-out rows once the curves in `released` have left a box: each that no box in `others` lists goes back to the first
+ *  legend (a curve a deleted or edited box held alone must not end up in no legend). `undefined` when nothing changes. */
+function firstWithBack(released: readonly number[], others: readonly MoreLegend[]): { legendLook: ReturnType<typeof readLegendLook> } | undefined {
+  const first = readLegendLook(useApp.getState().legendLook);
+  const back = released.filter((c) => first?.hide?.includes(c) && !others.some((o) => o.rows.includes(c)));
+  if (!first || back.length === 0) return undefined;
+  return { legendLook: readLegendLook({ ...first, hide: first.hide?.filter((c) => !back.includes(c)) }) };
+}
+
 /** Change one box (`recordHistory: false` for the middle of a drag, which took its step at the first move). */
 export function patchMoreLegend(id: string, patch: Partial<Omit<MoreLegend, "id">>, step: string | false = "format legend"): void {
   const was = list();
   if (!was.some((m) => m.id === id)) return;
   if (step) useApp.getState().recordHistory(step);
-  put(readMoreLegends(was.map((m) => (m.id === id ? { ...m, ...patch } : m))));
+  const next = readMoreLegends(was.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  put(next);
+  // a curve this box listed alone and no longer lists goes back to the first legend, in the same step
+  const old = was.find((m) => m.id === id)!;
+  const back = patch.rows ? firstWithBack(old.rows.filter((c) => !patch.rows!.includes(c)), next.filter((m) => m.id !== id)) : undefined;
+  if (back) useApp.setState(back);
 }
 
 export function removeMoreLegend(id: string): void {
   const was = list();
   if (!was.some((m) => m.id === id)) return;
   useApp.getState().recordHistory("delete legend");
-  put(was.filter((m) => m.id !== id));
+  const rest = was.filter((m) => m.id !== id);
+  put(rest);
+  // every row no other box lists goes back to the first legend: deleting a box loses no curve from the legends, in the same step
+  const back = firstWithBack(was.find((m) => m.id === id)!.rows, rest);
+  if (back) useApp.setState(back);
 }

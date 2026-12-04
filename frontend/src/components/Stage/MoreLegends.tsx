@@ -3,11 +3,12 @@
 // The live plot's boxes can be dragged, double-clicked (their popup) and deleted (Delete, or the box's menu); a background window's are
 // read-only (`interactive` false). The rows are read exactly as the first legend's (`legendRowStyle`, the curve's own rename), and a
 // hidden curve is left out as the export leaves it out.
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { inColumns } from "../../lib/legendColumns";
 import { legendLookCss } from "../../lib/legendLookCss";
+import { clearOffsets, type ClearBox } from "../../lib/legendClear";
 import { readMoreLegends, type MoreLegend } from "../../lib/moreLegends";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import type { SeriesCycle } from "../../lib/seriesStyleCycle";
@@ -38,20 +39,72 @@ export interface MoreLegendsProps {
   interactive: boolean;
 }
 
-/** Fractions of the plot frame at a pointer position, for a box grabbed `grip` px from its top-left. */
-function frameFraction(box: HTMLElement, x: number, y: number, grip: [number, number]): [number, number] | null {
-  const stage = box.offsetParent as HTMLElement | null;
+/** The plot frame in client px (the stage's own box plus the frame vars the plot publishes), or null before the plot has laid out. */
+function frameRectOf(stage: HTMLElement | null): ClearBox | null {
   if (!stage) return null;
   const vars = getComputedStyle(stage);
   const px = (name: string): number => parseFloat(vars.getPropertyValue(name));
   const [left, top, w, h] = [px(FRAME_VARS.left), px(FRAME_VARS.top), px(FRAME_VARS.width), px(FRAME_VARS.height)];
   if (![left, top, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
   const r = stage.getBoundingClientRect();
-  const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
-  return [clamp((x - grip[0] - r.left - left) / w), clamp((y - grip[1] - r.top - top) / h)];
+  return { x: r.left + left, y: r.top + top, w, h };
 }
 
-function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
+/** Fractions of the plot frame at a pointer position, for a box grabbed `grip` px from its top-left. */
+function frameFraction(box: HTMLElement, x: number, y: number, grip: [number, number]): [number, number] | null {
+  const f = frameRectOf(box.parentElement);
+  const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
+  return f ? [clamp((x - grip[0] - f.x) / f.w), clamp((y - grip[1] - f.y) / f.h)] : null;
+}
+
+const CLEAR_GAP_PX = 6;
+
+/** Where each legend after the first is DRAWN: clear of the legends before it (`lib/legendClear.ts`; the export measures the same way). Measured
+ *  after layout, and again when the stage or any legend changes size; a box being dragged is left alone until it is dropped. The stored
+ *  place never changes: only a transform on the box. */
+function useClearOfEarlier(els: Map<string, HTMLElement>, ids: readonly string[], watch: string): () => void {
+  const run = useRef<() => void>(() => undefined);
+  run.current = () => {
+    const boxes = ids.map((id) => els.get(id)).filter((e): e is HTMLElement => !!e);
+    const stage = boxes[0]?.parentElement ?? null;
+    const frame = frameRectOf(stage);
+    if (!stage || !frame || boxes.some((b) => b.dataset.dragging)) return;
+    for (const b of boxes) b.style.transform = ""; // measure where they would stand
+    const firsts = [...stage.querySelectorAll<HTMLElement>(":scope > .qzk-legend:not(.qzk-more-legend)")];
+    const rect = (e: HTMLElement): ClearBox => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    };
+    const all = [...firsts, ...boxes];
+    const offsets = clearOffsets(all.map(rect), frame, CLEAR_GAP_PX);
+    all.forEach((e, k) => {
+      if (k < firsts.length) return;
+      const [dx, dy] = offsets[k]!;
+      e.style.transform = dx || dy ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` : "";
+    });
+  };
+  useLayoutEffect(() => {
+    const stage = [...els.values()][0]?.parentElement;
+    if (!stage) return;
+    const go = () => run.current();
+    go();
+    // The legends stand at fractions of the plot frame, which the plot publishes as custom properties on the stage after it lays out (a resize
+    // moves the frame without changing any legend's size), so a change of the stage's style measures again too.
+    const frameMoved = new MutationObserver(go);
+    frameMoved.observe(stage, { attributes: true, attributeFilter: ["style"] });
+    if (typeof ResizeObserver === "undefined") return () => frameMoved.disconnect(); // (no layout engine to watch)
+    const watcher = new ResizeObserver(go);
+    watcher.observe(stage);
+    stage.querySelectorAll(":scope > .qzk-legend").forEach((e) => watcher.observe(e)); // the first legend and every box: text or rows changing change their size
+    return () => {
+      watcher.disconnect();
+      frameMoved.disconnect();
+    };
+  }, [els, watch]);
+  return () => run.current();
+}
+
+function LegendBox({ m, p, reg, relayout }: { m: MoreLegend; p: MoreLegendsProps; reg: (id: string, el: HTMLElement | null) => void; relayout: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const tool = useApp((s) => s.plotTool);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -76,6 +129,8 @@ function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
     if (!p.interactive || tool !== "pointer" || e.button !== 0 || !box || (e.target as HTMLElement).closest("input, button")) return;
     e.preventDefault();
     box.focus(); // the box takes the keyboard: Delete removes it
+    box.dataset.dragging = "1"; // a drag in progress is not corrected: the box follows the pointer where it is drawn
+    box.style.transform = "";
     const r = box.getBoundingClientRect();
     const grip: [number, number] = [e.clientX - r.left, e.clientY - r.top];
     const [sx, sy] = [e.clientX, e.clientY];
@@ -88,6 +143,8 @@ function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
       stepped = true;
     };
     const up = () => {
+      delete box.dataset.dragging;
+      relayout(); // only its result is corrected
       document.removeEventListener("mousemove", move);
       document.removeEventListener("mouseup", up);
     };
@@ -101,7 +158,7 @@ function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
   };
   return (
     <div
-      ref={ref}
+      ref={(el) => { ref.current = el; reg(m.id, el); }}
       className={`qzk-glass qzk-legend qzk-more-legend${p.font?.bold ? " fb" : ""}${p.font?.italic ? " fi" : ""}`}
       style={{ ...frameAnchorStyle(m.at), ...legendLookCss(m.look), "--lg-fs": p.font?.size && `${p.font.size}px` } as CSSProperties}
       role="group"
@@ -135,5 +192,12 @@ function LegendBox({ m, p }: { m: MoreLegend; p: MoreLegendsProps }) {
 }
 
 export default function MoreLegends(p: MoreLegendsProps) {
-  return <>{readMoreLegends(p.legends).map((m) => <LegendBox key={m.id} m={m} p={p} />)}</>;
+  const els = useRef(new Map<string, HTMLElement>()).current;
+  const list = readMoreLegends(p.legends);
+  const ids = list.map((m) => m.id);
+  // anything that changes what a box shows (its rows, texts, look, place, the first legend's font) re-measures
+  const watch = JSON.stringify([list, p.font, p.seriesLabels, p.plotted, p.hidden, p.labels]);
+  const relayout = useClearOfEarlier(els, ids, watch);
+  const reg = (id: string, el: HTMLElement | null) => (el ? els.set(id, el) : els.delete(id));
+  return <>{list.map((m) => <LegendBox key={m.id} m={m} p={p} reg={reg} relayout={relayout} />)}</>;
 }

@@ -91,6 +91,73 @@ describe("a second legend", () => {
     expect(st().moreLegends).toHaveLength(1);
   });
 
+  it("deleting a box gives its rows back to the first legend, in one step; undo brings the box and the hidden row back", async () => {
+    const { container } = legend();
+    await moveRowToNewLegend(container, 1);
+    await waitFor(() => expect(boxes(container)).toHaveLength(1));
+    expect(rows(first(container))).toEqual(["a", "c"]);
+    useFigureDialog.setState({ open: null });
+    fireEvent.keyDown(boxes(container)[0]!, { key: "Delete" });
+    expect(st().moreLegends).toBeUndefined();
+    expect(st().legendLook).toBeUndefined(); // nothing left out: the first legend lists every row again
+    expect(st().history).toHaveLength(2); // the move, the delete
+    await waitFor(() => expect(rows(first(container))).toEqual(["a", "b", "c"]));
+    st().undo();
+    expect(st().moreLegends).toHaveLength(1);
+    expect(st().legendLook).toEqual({ hide: [1] });
+  });
+
+  it("a row another box lists stays where it is when a box goes; a row the first legend never left out is not touched", async () => {
+    useApp.setState({ legendLook: { hide: [1, 2], frameWidth: 2 }, moreLegends: [{ id: "legend1", at: [0.1, 0.1], rows: [1, 0] }, { id: "legend2", at: [0.5, 0.5], rows: [1] }] });
+    const { container } = legend();
+    await waitFor(() => expect(boxes(container)).toHaveLength(2));
+    fireEvent.keyDown(boxes(container)[0]!, { key: "Delete" });
+    expect(st().legendLook).toEqual({ hide: [1, 2], frameWidth: 2 }); // b is still in the second box; a was never left out; c is in no box and stays as the user left it
+  });
+
+  it("unticking a curve in a box's popup gives it back to the first legend unless another box lists it", async () => {
+    useApp.setState({ legendLook: { hide: [1] }, moreLegends: [{ id: "legend1", at: [0.1, 0.2], rows: [1] }] });
+    openFigureDialog({ kind: "legend", id: "legend1" });
+    render(<FigureDialogs />);
+    expect(screen.getByText(/goes back to the first legend/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show row for b" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(st().moreLegends?.[0]?.rows).toEqual([]);
+    expect(st().legendLook).toBeUndefined();
+    expect(st().history).toHaveLength(1);
+  });
+
+  it("a further legend that would cover the first is drawn clear of it, its stored place unchanged; one that does not meet it is not touched", async () => {
+    useApp.setState({ moreLegends: [{ id: "legend1", at: [0.1, 0.1], rows: [1] }] });
+    const { container } = legend();
+    await waitFor(() => expect(boxes(container)).toHaveLength(1));
+    const stage = container as HTMLElement;
+    for (const [k, v] of [["left", "0px"], ["top", "0px"], ["width", "400px"], ["height", "300px"]]) stage.style.setProperty(`--qz-frame-${k}`, v);
+    const at = (el: Element, x: number, y: number, w: number, h: number) =>
+      (el as HTMLElement).getBoundingClientRect = () => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y, toJSON: () => ({}) }) as DOMRect;
+    at(stage, 0, 0, 400, 300);
+    at(first(container), 10, 10, 100, 60);
+    at(boxes(container)[0]!, 60, 20, 100, 60); // over the first legend
+    useApp.setState({ seriesLabels: { 0: "re-measure" } }); // a text changed: the boxes are measured again
+    await waitFor(() => expect(boxes(container)[0]!.style.transform).toBe("translate(56px)")); // (jsdom writes a zero y out)
+    expect(st().moreLegends?.[0]?.at).toEqual([0.1, 0.1]); // the stored place did not move
+    at(boxes(container)[0]!, 200, 20, 100, 60); // clear of it
+    useApp.setState({ seriesLabels: { 0: "again" } });
+    await waitFor(() => expect(boxes(container)[0]!.style.transform).toBe(""));
+  });
+
+  it("a box being dragged is not corrected, and its result is", async () => {
+    useApp.setState({ moreLegends: [{ id: "legend1", at: [0.1, 0.1], rows: [1] }] });
+    const { container } = legend();
+    await waitFor(() => expect(boxes(container)).toHaveLength(1));
+    const box = boxes(container)[0]!;
+    box.dataset.dragging = "1";
+    box.style.transform = "translate(5px)";
+    useApp.setState({ seriesLabels: { 0: "during the drag" } });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(box.style.transform).toBe("translate(5px)"); // left alone while the pointer holds it
+  });
+
   it("the box's menu deletes it too", async () => {
     useApp.setState({ moreLegends: [{ id: "legend1", at: [0.1, 0.2], rows: [1] }] });
     const { container } = legend();

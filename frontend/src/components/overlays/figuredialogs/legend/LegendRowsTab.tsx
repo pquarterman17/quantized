@@ -47,7 +47,7 @@ export default function LegendRowsTab({ draft, set, own, natural, off, extra = f
           </li>
         ))}
       </ul>
-      <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : extra ? "Tick the curves this legend lists and order them with the arrows; a curve can be in this legend, in the first, in both or in none." : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
+      <div className="qzk-helptext">{off ? `${off} Entry texts still name its series.` : extra ? "Tick the curves this legend lists and order them with the arrows. A curve you untick that no other legend lists goes back to the first legend." : "Untick a row to leave it out of the legend; its curve stays drawn. Overlay, linked-curve and fit rows are renamed in the legend itself (double-click the row)."}</div>
       {!extra && <div><button type="button" className="qz-btn qz-ghost" disabled={!!off} onClick={reset}>Reset to curves</button></div>}
     </div>
   );
