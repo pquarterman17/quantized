@@ -15,7 +15,8 @@ import { effectiveChannels } from "../../../lib/plotdata";
 import { loadMyLists, saveMyLists } from "../../../lib/myCurveLists";
 import { RAMP_MAPS, sanitizeSeriesRamp, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
 import { cleanLists, rampApplies, rampColor, rampSeriesStyles, valueRanks } from "../../../lib/seriesRampImpl";
-import { documentPinsSeriesStyles, SERIES_VARS } from "../../../lib/seriesStyleCycle";
+import { resolveToHex } from "../../../lib/color";
+import { documentPinsSeriesStyles, SERIES_VARS, seriesColor } from "../../../lib/seriesStyleCycle";
 import { NumberField } from "../../primitives/NumberField";
 import CurveListsEditor from "./CurveListsEditor";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -38,10 +39,7 @@ const MODE_OPTS: { value: ColourMode; label: string; ariaLabel: string }[] = [
 const VARY_OPTS = [{ value: "pref", label: "As the preference" }, { value: "on", label: "On for this graph" }, { value: "off", label: "Off for this graph" }];
 const EMPTY = { colors: "Empty: the curves take the palette's colours.", dashes: "Empty: the curves take their dash from the vary switch below.", symbols: "Empty: the curves take their symbol from the vary switch below." };
 /** The palette's colours as `#rrggbb`, for a list that starts from them. */
-const paletteHex = (): string[] => SERIES_VARS.map((v) => {
-  const c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : "#808080";
-});
+const paletteHex = (): string[] => SERIES_VARS.map((_, i) => resolveToHex(seriesColor(i)) ?? "#808080");
 const ORDER_OPTS: { value: Order; label: string; ariaLabel: string }[] = [
   { value: "index", label: "Plotted order", ariaLabel: "Order by plotted order" },
   { value: "value", label: "Number in legend", ariaLabel: "Order by the number in each legend label" },
