@@ -8,7 +8,7 @@
 
 import type uPlot from "uplot";
 
-import { curveFillRefusal, fillHasStack } from "./waterfallFill";
+import { curveFillRefusal, fillHasStack, offsetsRise } from "./waterfallFill";
 import type { PlotPayload } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
@@ -32,7 +32,12 @@ export function waterfallFillPlugin(payload: Pick<PlotPayload, "series" | "yShif
   const shifted = (payload.yShift ?? []).some((v) => v !== 0) || payload.series.some((s) => s.aff);
   const stack = shifted || fillHasStack({ waterfall: 0, waterfallDx: 0, seriesStyles: { ...styles } });
   if (!stack || (styles ?? []).some((s, i) => !payload.series[i]?.overlay && curveFillRefusal(s))) return null;
-  const last = (u: uPlot): number => u.series.reduce((m, s, i) => (i > 0 && s.show ? i : m), 0);
+  // The curves of the stack are the first series; what follows (excluded-row ghosts, a fit or baseline, a selection mark) is not part of it and
+  // is painted ABOVE every fill, normally, so a fit stays visible on its own curve and a selected curve keeps its fill.
+  const companion = payload.series.findIndex((s) => s.overlay || s.muted || s.selected || s.band !== undefined);
+  const base = companion < 0 ? payload.series.length : companion;
+  if (!offsetsRise((styles ?? []).slice(0, base).map((s) => s?.yOffset))) return null; // the first curve is the front one: it must be the lowest
+  const last = (u: uPlot): number => u.series.reduce((m, s, i) => (i > 0 && i <= base && s.show ? i : m), 0);
   return {
     hooks: {
       drawAxes: (u: uPlot) => {
@@ -42,9 +47,11 @@ export function waterfallFillPlugin(payload: Pick<PlotPayload, "series" | "yShif
         const { ctx } = u;
         const s = u.series[si];
         const xs = u.data[0] as ArrayLike<number | null>;
-        const ys = u.data[si] as ArrayLike<number | null | undefined>;
-        const meta = payload.series[si - 1];
-        if (s?.show && ys && !meta?.overlay && !meta?.muted && !meta?.selected) {
+        const own = u.data[si] as ArrayLike<number | null | undefined>;
+        // A greyed excluded row is a hole in the curve, not in the stack: its value (the ghost column) fills like the rest.
+        const ghost = payload.series[base + si - 1]?.muted ? (u.data[base + si] as ArrayLike<number | null | undefined> | undefined) : undefined;
+        const ys = ghost ? Array.from(own, (v, i) => v ?? ghost[i] ?? v) : own;
+        if (s?.show && ys && si <= base) {
           const bottom = u.bbox.top + u.bbox.height;
           const sx = u.series[0].scale ?? "x", sy = s.scale ?? "y";
           ctx.save();

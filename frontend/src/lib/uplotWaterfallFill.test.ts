@@ -55,7 +55,35 @@ describe("waterfallFillPlugin", () => {
     expect(waterfallFillPlugin(payload([0, 0, 5]), [plain, plain])).not.toBeNull();
     expect(waterfallFillPlugin(payload([0, 0, 5]), [{}, { bars: true }])).toBeNull();
     expect(waterfallFillPlugin(payload([0, 0, 5]), [{ step: "post" }, {}])).toBeNull();
+    expect(waterfallFillPlugin(payload(), [{ yOffset: 5 }, { yOffset: 1 }])).toBeNull(); // a later curve below an earlier one: Origin puts the lower in front
+    expect(waterfallFillPlugin(payload(), [{ yOffset: 1 }, { yOffset: 5 }])).not.toBeNull();
     expect(waterfallFillPlugin({ series: payload().series.map((s) => ({ ...s, aff: [1, 5] as [number, number] })) }, [{}, {}])).not.toBeNull(); // a stack by offsets
+  });
+});
+
+describe("what follows the curves (fit, selection mark, excluded ghosts)", () => {
+  const withFit = { series: [{ label: "a", unit: "" }, { label: "b", unit: "" }, { label: "fit", unit: "", overlay: true }, { label: "a (selected)", unit: "", selected: true }], yShift: [0, 0, 5] };
+
+  it("returns to normal painting after the last CURVE, so a fit and a selection mark land above every fill", () => {
+    const plugin = waterfallFillPlugin(withFit, [{}, {}])!;
+    const { u, ctx } = fakePlot();
+    (u as unknown as { series: unknown[] }).series = [{ scale: "x" }, { show: true, scale: "y" }, { show: true, scale: "y" }, { show: true, scale: "y" }, { show: true, scale: "y" }];
+    (u as unknown as { data: unknown[] }).data = [[0, 1, 2], [1, 2, 3], [2, 3, 4], [1, 2, 3], [1, null, null]];
+    (plugin.hooks.drawAxes as (u: uPlot) => void)(u);
+    (plugin.hooks.drawSeries as (u: uPlot, si: number) => void)(u, 1);
+    expect(ctx.globalCompositeOperation).toBe("destination-over");
+    (plugin.hooks.drawSeries as (u: uPlot, si: number) => void)(u, 2);
+    expect(ctx.globalCompositeOperation).toBe("source-over"); // series 3 (the fit) and 4 (the mark) paint on top
+  });
+
+  it("a selected curve keeps its fill: only the curves are filled, once each", () => {
+    const plugin = waterfallFillPlugin(withFit, [{}, {}])!;
+    const { u, log } = fakePlot();
+    (u as unknown as { series: unknown[] }).series = [{ scale: "x" }, { show: true, scale: "y" }, { show: true, scale: "y" }, { show: true, scale: "y" }, { show: true, scale: "y" }];
+    (u as unknown as { data: unknown[] }).data = [[0, 1, 2], [1, 2, 3], [2, 3, 4], [1, 2, 3], [1, 2, 3]];
+    (plugin.hooks.drawAxes as (u: uPlot) => void)(u);
+    for (const si of [1, 2, 3, 4]) (plugin.hooks.drawSeries as (u: uPlot, si: number) => void)(u, si);
+    expect(log.filter((l) => l.startsWith("fill")).length).toBe(2);
   });
 });
 
@@ -71,6 +99,9 @@ describe("withFillOverride", () => {
     expect(withFillOverride(undefined, { ...view, y2Keys: [1] }, [0, 1], false)).toBeUndefined();
     expect(withFillOverride(undefined, { ...view, seriesStyles: { 0: { bars: true } } }, [0], false)).toBeUndefined();
     expect(withFillOverride(undefined, view, [0], true)).toBeUndefined();
+  });
+  it("offsets that fall from curve to curve are refused with the reason", () => {
+    expect(withFillOverride(undefined, { ...view, waterfall: 0, seriesStyles: { 0: { yOffset: 5 }, 1: { yOffset: 1 } } }, [0, 1], false)).toBeUndefined();
   });
   it("a curve offset alone is a stack", () => {
     expect(withFillOverride(undefined, { ...view, waterfall: 0, seriesStyles: { 1: { yOffset: 3 } } }, [0, 1], false)).toEqual({ waterfall_fill: true });

@@ -41,6 +41,10 @@ export interface FillView {
   seriesStyles: Readonly<Record<number, SeriesStyle | undefined>>;
 }
 
+/** Do the curves' own offsets rise (or stay) from curve to curve? Origin draws the LOWER curve of a stack in front (its waterfall specimen has
+ *  the last curve lowest and nearest); this draws the FIRST curve in front, which is the lower one only when the offsets rise. */
+export const offsetsRise = (offsets: readonly (number | undefined)[]): boolean => offsets.every((o, i) => i === 0 || (o ?? 0) >= (offsets[i - 1] ?? 0));
+
 /** Is there anything to hide behind: a waterfall, or a curve with its own Y offset? */
 export const fillHasStack = (v: Pick<FillView, "waterfall" | "waterfallDx" | "seriesStyles">): boolean =>
   v.waterfall !== 0 || v.waterfallDx !== 0 || Object.values(v.seriesStyles).some((s) => !!s?.yOffset);
@@ -64,5 +68,6 @@ export function fillRefusal(v: FillView, plotted: readonly number[]): string | n
     const why = curveFillRefusal(v.seriesStyles[ch]);
     if (why) return why;
   }
+  if (!offsetsRise(plotted.map((ch) => v.seriesStyles[ch]?.yOffset))) return "a later curve lies below an earlier one, and the first curve is the one in front";
   return null;
 }
