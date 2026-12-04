@@ -10,12 +10,13 @@
 // mapped to the drawn category slot under it (`statRenderSelection.
 // slotIndexAt`, in the same CSS-pixel frame `draw` lays out in).
 
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
-import type { AxisLabelStyle } from "../../lib/types";
+import type { Annotation, AxisLabelStyle, Shape } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
-import { draw, plotRect, type StatDrawData } from "./statRender";
+import { draw, plotRect, type StatDrawData, type StatPainted } from "./statRender";
+import StatNoteLayer from "./StatNoteLayer";
 import { axisAtPoint } from "./statAxisHit";
 import { paintWithLegendFont } from "./statLegendFont";
 import { textSizes } from "../../lib/niceTicks";
@@ -38,25 +39,32 @@ export interface StatStageCanvasProps {
   onBarDoubleClick?: (series: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
+  /** The plot's notes and drawn shapes are drawn and editable over it (the focused stage's flat plot). */
+  notes?: boolean | { annotations: readonly Annotation[]; shapes: readonly Shape[] };
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, onAxis }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, onAxis, notes }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [painted, setPainted] = useState<StatPainted | null>(null);
+  const touchedAt = useRef(0); // a click that ended on a note or shape is not a slot pick
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend);
+    const paint = () => {
+      const p = paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend);
+      if (notes) setPainted(p ?? null);
+    };
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
-  }, [data, theme, accent, legendFont]);
+  }, [data, theme, accent, legendFont, notes]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;
-    if (!host || !onSlotClick || slotCount <= 0 || !data) return;
+    if (!host || !onSlotClick || slotCount <= 0 || !data || performance.now() - touchedAt.current < 400) return;
     const box = host.getBoundingClientRect();
     // P2.6 review finding 10: only a click on the slot's own drawn content
     // (its box/violin/bar body, whisker span, or tick label) selects — a
@@ -74,7 +82,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
 
   function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;
-    if (!host || !data || (!onAxis && !onBarDoubleClick)) return;
+    if (!host || !data || (!onAxis && !onBarDoubleClick) || performance.now() - touchedAt.current < 700) return;
     const [w, h] = [host.clientWidth || 600, host.clientHeight || 400];
     const box = host.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
@@ -94,6 +102,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
       onDoubleClick={onAxis || onBarDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
+      {notes && <StatNoteLayer fixed={typeof notes === "object" ? notes : undefined} hostRef={hostRef} data={data} painted={painted} theme={theme} onObjectTouched={() => { touchedAt.current = performance.now(); }} />}
     </div>
   );
 }

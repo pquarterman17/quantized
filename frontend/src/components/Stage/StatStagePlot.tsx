@@ -13,7 +13,7 @@ import { useMemo, useState, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss } from "../../lib/textFontCss";
-import type { AxisLabelStyle } from "../../lib/types";
+import type { Annotation, AxisLabelStyle, Shape } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
@@ -49,6 +49,8 @@ interface Props {
   /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
   onAxis?: (axis: "x" | "y") => void;
   onTitleEdit?: (title: string) => void;
+  /** A page panel's own text and lines, drawn over its plot as the page has them (not editable). */
+  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
 }
 
 /** Height of the footnote strip under the figure, px. */
@@ -96,7 +98,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, notes }: Props) {
   const [editing, setEditing] = useState(false);
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
@@ -160,7 +162,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
     </div>
   ) : (
     <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
-      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} {...clickFor(shown)} />
+      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} onAxis={onAxis} notes={notes ?? !!onAxis} {...clickFor(shown)} />
       {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
     </div>
   );

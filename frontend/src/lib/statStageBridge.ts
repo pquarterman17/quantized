@@ -36,6 +36,11 @@ export interface StatExportOut {
   title?: string;
   /** The page's axis settings the painters drew with (`StatDrawData.axes`), set by the export from the settled draw; sent as `stat_axes`. */
   statAxes?: import("./statAxisView").StatAxisView;
+  /** The plot's notes and shapes in the axes' units (`statNoteWire`), sent as `stat_notes`. */
+  statNotes?: { annotations: object[]; shapes: object[] };
+  /** A page panel's own notes and shapes (its layer's, stood where the page put them): drawn as they are, never moved to another slot.
+   *  Absent = the focused window's, kept on their category slots. */
+  panelNotes?: { annotations: readonly import("./types").Annotation[]; shapes: readonly import("./types").Shape[] };
   textFonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
 }
 

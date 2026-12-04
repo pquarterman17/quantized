@@ -38,6 +38,7 @@ export async function collectStatPanelSpecs(
     let spec: StatSpec | null = null;
     const done = await exporter("svg", {
       signal,
+      panelNotes: { annotations: p.annotations ?? [], shapes: p.shapes ?? [] }, // this panel's layer's own text and lines
       deliver: async (req) => {
         if (req.route === "statplot") spec = req.spec;
       },

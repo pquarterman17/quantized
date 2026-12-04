@@ -140,6 +140,10 @@ export interface Annotation {
     i?: true;
     rot?: number;
     bw?: number;
+    /** On a statistics plot's category axis: the slot the note follows, `<place at pin time>|<slot key>` (`lib/statNotePin.ts`).
+     *  A key that is not on the axis hides the note; it is never drawn over another slot. v0.46.0 keeps `look` whole, reads
+     *  no `pin`, and draws the note at its x on a line plot (SAFE-DROP). */
+    pin?: string;
   };
 }
 
@@ -193,5 +197,5 @@ export interface Shape {
    *  points, `ho` an open head (two strokes, not a filled triangle), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
    *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
    *  draws a head at the wrong end (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
-  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./objectLookRead").DashKind };
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./objectLookRead").DashKind; /** As `Annotation.look.pin`: the slot the shape follows (its first point). */ pin?: string };
 }

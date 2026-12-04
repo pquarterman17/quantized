@@ -1,0 +1,50 @@
+// The notes and drawn shapes of a statistics plot on the export request (`stat_notes`, `calc/figure_stat_notes.py`). The plot is laid
+// out once more on a detached canvas to get the map the screen uses (`statNoteFrame`): the figure therefore reads the same axes, the
+// same slot keys and the same pins as the layer over the stage (`StatNoteLayer`), and a note whose category is not on the axis is left
+// out of both. The axes the canvas drew are sent too (`stat_axes.domain`), so that the figure spans exactly the screen's axis.
+import { annotationsWire, shapesWire } from "../../lib/figureNoteWire";
+import { readNoteLook } from "../../lib/objectLookRead";
+import { NEUTRAL, type StatAxisView } from "../../lib/statAxisView";
+import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
+import type { Annotation, Shape } from "../../lib/types";
+import { hasFrame, noteFrame } from "./statNoteFrame";
+import { draw, type StatDrawData } from "./statRender";
+
+export interface StatNoteExport {
+  notes: { annotations: object[]; shapes: object[] };
+  /** The view with the drawn domains of the axes the notes stand in, whether or not the page set any axis settings. */
+  axes: StatAxisView;
+}
+
+/** The note's size as a fraction of the plot's width, when the screen draws it at a size of its own (an imported note's point size over Origin's
+ *  frame width, or a size the user dragged); the figure draws it at the same fraction of ITS plot (`calc.figure_stat_notes`). A plain note sends none. */
+function sizeFrac(a: Annotation, plotW: number, tick: number): { size_frac?: number } {
+  if (plotW <= 0) return {};
+  if (a.size) return { size_frac: a.size / plotW };
+  const look = readNoteLook(a.look);
+  return look?.pt && look.fw ? { size_frac: Math.max(tick, (look.pt * plotW) / look.fw) / plotW } : {};
+}
+
+/** Null when there is nothing to draw, or the plot has no map (`noteFrame`). */
+export function statNoteExport(
+  data: StatDrawData | null, annotations: readonly Annotation[], shapes: readonly Shape[], axes: StatAxisView | undefined, raw = false,
+): StatNoteExport | null {
+  if (!data || (!annotations.length && !shapes.length) || typeof document === "undefined") return null;
+  const host = document.createElement("div");
+  const painted = draw(document.createElement("canvas"), host, data);
+  const frame = noteFrame(data, painted);
+  if (!painted || !hasFrame(frame)) return null;
+  // the categorical bar figure counts its slots from 0, every other figure from 1 (`calc.figure_categorical`)
+  const zero = data.mode === "bar" ? -1 : 0;
+  // a page panel's objects stand where the page put them (`raw`); the focused window's follow their category slots
+  const place = <T extends Annotation | Shape>(list: readonly T[], shift: (o: T, by: number) => T) => (raw ? [...list] : placeOnAxis(list, frame.keys, shift).drawn);
+  const notes = place(annotations, shiftNote).map((a) => (zero && a.anchor !== "page" ? shiftNote(a, zero) : a));
+  const marks = place(shapes, shiftShape).map((s) => (zero && s.anchor !== "page" ? shiftShape(s, zero) : s));
+  if (!notes.length && !marks.length) return null;
+  const base = axes ?? { x: NEUTRAL, y: NEUTRAL, frame: null, tickPx: null, titlePx: null };
+  const side = (which: "x" | "y") => {
+    const a = painted.axes[which];
+    return a && !base[which].domain ? { ...base[which], domain: a.domain } : base[which];
+  };
+  return { notes: { annotations: annotationsWire(notes).map((w, i) => ({ ...w, ...sizeFrac(notes[i]!, painted.rect.w, frame.tick) })), shapes: shapesWire(marks) }, axes: { ...base, x: side("x"), y: side("y") } };
+}

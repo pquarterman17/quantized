@@ -29,11 +29,12 @@ export default function StatPanelCell({ panel, dataset }: { panel: SpatialPanel;
     showGroupN: false, // Origin's statistics pages carry no n= over their boxes and violins
   });
   // the page export asks this panel's own exporter for the request the full-page view would send (lib/statPanelExport)
+  const notes = useMemo(() => ({ annotations: panel.annotations ?? [], shapes: panel.shapes ?? [] }), [panel.annotations, panel.shapes]);
   const key = statPanelKey(panel);
   useEffect(() => registerStatPanelExporter(key, st.exportFigure), [key, st.exportFigure]);
   return (
     <div data-testid="stat-panel-cell" title={STAT_PANEL_TIP} style={{ position: "absolute", inset: 0 }}>
-      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={showLegend} />
+      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={showLegend} notes={notes} />
       {st.error && (
         <div className="qzk-ds-meta" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 12 }}>
           {st.error}
