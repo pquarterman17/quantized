@@ -19,6 +19,7 @@ from typing import Any
 from matplotlib.transforms import ScaledTranslation
 
 from quantized.calc.figure_legend_look import style_look, validate_legend_look
+from quantized.calc.figure_legend_more import MORE_ATTR, validate_more_legends
 from quantized.calc.figure_rich_runs import attach_runs
 from quantized.calc.rich_spans import parse_spans
 from quantized.heavy_import import heavy_imports
@@ -51,6 +52,7 @@ def validate_text_fonts(spec: Any) -> None:
             raise ValueError("text_fonts size must be in (0, 200]")
         if key == "legend":
             validate_legend_look(entry)
+            validate_more_legends(entry.get("more"))
 
 
 def _style(artist: Any, entry: Mapping[str, Any]) -> None:
@@ -77,7 +79,8 @@ def apply_text_fonts(ax: Any, spec: Any) -> None:
         place_title(ax.title, spec, ax.figure)
     style_legend(ax.get_legend(), spec)
     for artist in ax.artists:  # a key built with ``add_artist`` (the marginal's corner key)
-        if hasattr(artist, "get_texts") and artist is not ax.get_legend():
+        own = artist is ax.get_legend() or getattr(artist, MORE_ATTR, False)
+        if hasattr(artist, "get_texts") and not own:
             style_legend(artist, spec)
     for child in ax.child_axes:  # the marginal key's colour bar: its labels and title
         if child.get_gid() == "marginal-key-colorbar":
@@ -155,6 +158,10 @@ def style_figure(fig: Any, spec: Any) -> None:
         with heavy_imports("quantized.calc.figure_stat_axes"):
             from quantized.calc.figure_stat_axes import apply_stat_axes
         apply_stat_axes(fig, spec["axes"])
+    if spec.get("notes"):  # the plot's notes and shapes (calc.figure_stat_notes)
+        with heavy_imports("quantized.calc.figure_stat_notes"):
+            from quantized.calc.figure_stat_notes import apply_stat_notes
+        apply_stat_notes(fig, spec["notes"])
 
 
 def reserve_title_room(fig: Any, title: Any, spec: Any) -> None:

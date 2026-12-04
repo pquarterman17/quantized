@@ -47,6 +47,7 @@ from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
 from quantized.calc.figure_symbol_kinds import asterisk_path
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
+from quantized.calc.figure_vectors import vector_artist
 from quantized.heavy_import import heavy_imports
 
 from .figure_bars import stacked_series
@@ -183,6 +184,9 @@ def draw_series_axes(
             real = ax.real if turned else ax
             artists.append(_draw_color_scatter(fig, real, cx, cy, label, spec, st))
             collect_drop(drops, xv, yv, spec, spec.get("color") or "0.4")
+            continue
+        if (arrows := vector_artist(ax, xv, yv, label, spec, i)) is not None:
+            artists.append(arrows)
             continue
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         line, color = draw_marked_series(ax, xv, yv, label, kw, spec)

@@ -1,0 +1,130 @@
+{
+ "_doc": "The ends of an XYAM arrow (plan item 55; Origin: counter-clockwise from +X, length in points on the page, F-232). `screen`: [start, end] in canvas px (y DOWN) for a start point `p`; `data`: the data-space ends of the same arrow. Asserted by tests/test_figure_vectors.py (calc/figure_vectors.py) and frontend/src/lib/vectorGeometry.test.ts.",
+ "cases": [
+  {
+   "name": "deg 0 start",
+   "p": [
+    100,
+    100
+   ],
+   "angle": 0,
+   "len": 30,
+   "unit": "deg",
+   "anchor": "start",
+   "k": 1,
+   "screen": [
+    [
+     100,
+     100
+    ],
+    [
+     130,
+     100
+    ]
+   ]
+  },
+  {
+   "name": "deg 90 is UP on the canvas",
+   "p": [
+    100,
+    100
+   ],
+   "angle": 90,
+   "len": 30,
+   "unit": "deg",
+   "anchor": "start",
+   "k": 1,
+   "screen": [
+    [
+     100,
+     100
+    ],
+    [
+     100,
+     70
+    ]
+   ]
+  },
+  {
+   "name": "rad pi centre, k 2",
+   "p": [
+    100,
+    100
+   ],
+   "angle": 3.141592653589793,
+   "len": 10,
+   "unit": "rad",
+   "anchor": "centre",
+   "k": 2,
+   "screen": [
+    [
+     110,
+     100
+    ],
+    [
+     90,
+     100
+    ]
+   ]
+  }
+ ],
+ "data": [
+  {
+   "p": [
+    1,
+    2
+   ],
+   "angle": 90,
+   "len": 2,
+   "unit": "deg",
+   "anchor": "centre",
+   "ends": [
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "p": [
+    1,
+    2
+   ],
+   "angle": 0,
+   "len": 2,
+   "unit": "deg",
+   "anchor": "end",
+   "ends": [
+    [
+     -1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  }
+ ],
+ "factor": [
+  {
+   "factor": "auto",
+   "longest": 8,
+   "result": 5
+  },
+  {
+   "factor": "auto",
+   "longest": 0,
+   "result": 1
+  },
+  {
+   "factor": 2.5,
+   "longest": 8,
+   "result": 2.5
+  }
+ ]
+}

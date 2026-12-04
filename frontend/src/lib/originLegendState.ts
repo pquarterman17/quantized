@@ -1,0 +1,92 @@
+// Origin's legend placement and the legend state an apply pins (decode #52, F-750): the nearest corner, the frame-anchored place, the title,
+// and the separate legend boxes. Split out of `originFigureSelection.ts` (its module ceiling), which re-exports every name.
+import type { LegendLook } from "./legendLookRead";
+import type { MoreLegend } from "./moreLegends";
+import { originLegendBoxes } from "./originLegendBoxes";
+import type { OriginFigure } from "./originFigureTypes";
+
+/** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
+ *  model the backend used to decode the position — see annotation_marks.py).
+ *  NaN when the range is degenerate/invalid, so callers can bail. */
+function axisFraction(v: number, lo: number, hi: number, log: boolean): number {
+  if (log && lo > 0 && hi > 0 && v > 0) {
+    const [a, b] = [Math.log10(lo), Math.log10(hi)];
+    return b === a ? NaN : (Math.log10(v) - a) / (b - a);
+  }
+  return hi === lo ? NaN : (v - lo) / (hi - lo);
+}
+
+/** Map a figure's decoded Origin legend-box corner (data coords, box
+ *  top-left) to the nearest legend corner preset, or null when no position
+ *  decoded / the figure's range is degenerate. The store's `legendPos`
+ *  presets are the four corners, so nearest-quadrant is the faithful apply. */
+export function originLegendPos(
+  fig: Pick<OriginFigure, "legend_pos" | "x_from" | "x_to" | "x_log" | "y_from" | "y_to" | "y_log">,
+): "ne" | "nw" | "se" | "sw" | null {
+  const p = fig.legend_pos;
+  if (!p) return null;
+  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
+  const fy = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
+  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
+  return `${fy >= 0.5 ? "n" : "s"}${fx >= 0.5 ? "e" : "w"}` as "ne" | "nw" | "se" | "sw";
+}
+
+/** Origin's decoded legend-box TOP-LEFT as a fraction of the plot FRAME
+ *  (decode #52) — the faithful FRAME-anchored placement Origin actually draws,
+ *  which corner-snap (`originLegendPos`) loses. Returns `[fx, fy]` with fx
+ *  rightward from the left edge and fy DOWNWARD from the TOP edge (see
+ *  `PlotView.legendFrameXY`). This is the exact inverse of the backend decode:
+ *  `legend_pos` came from `frac_to_data(fracs, axes)` (annotation_marks.py), so
+ *  `axisFraction` recovers the original stored frame fraction — `fx` directly,
+ *  and `fy = 1 - axisFraction_y` because `axisFraction` measures UP from the
+ *  bottom while the stored fraction (and our convention) measures DOWN from the
+ *  top. Returns null when no position decoded, the range is degenerate, OR the
+ *  box top-left lands OUTSIDE the frame ([0, 1]²): an out-of-frame decode is
+ *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. */
+export function originLegendFrameXY(
+  fig: Parameters<typeof originLegendPos>[0],
+): [number, number] | null {
+  const p = fig.legend_pos;
+  if (!p) return null;
+  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
+  const fyUp = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
+  if (!Number.isFinite(fx) || !Number.isFinite(fyUp)) return null;
+  const fy = 1 - fyUp; // 0 = top (box top-left, matches the stored fraction)
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null; // out of frame → corner-snap
+  return [fx, fy];
+}
+
+/** The legend state `applyOriginFigure` pins for a figure (decode #52): the
+ *  decoded legend-box corner preset (only when the position decoded — never
+ *  guessed), the decoded legend title header, AND the faithful FRAME-anchored
+ *  box position. `legendTitle` and `legendFrameXY` are ALWAYS present (null
+ *  when absent/untrustworthy) so re-applying / switching figures clears a
+ *  previous figure's stale title and stale anchor. Spread into the apply
+ *  `set({...})` in place of the bare `legendPos` conditional — one call site
+ *  per apply branch, so the coupled legend fields never drift apart. */
+export function originLegendState(
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes">,
+  curveChannels?: Record<number, number>,
+): {
+  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
+  plotTitle?: string;
+  showLegend: boolean;
+  legendPos?: "ne" | "nw" | "se" | "sw";
+  legendTitle: string | null;
+  legendFrameXY: [number, number] | null;
+  legendSize: null;
+  /** Separate legend boxes (`originLegendBoxes`); always present, so a re-apply clears a previous figure's. */
+  legendLook: LegendLook | undefined;
+  moreLegends: MoreLegend[] | undefined;
+} {
+  const pos = originLegendPos(fig);
+  return {
+    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
+    showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
+    ...(pos ? { legendPos: pos } : {}),
+    legendTitle: fig.legend_title ? fig.legend_title : null,
+    legendFrameXY: originLegendFrameXY(fig),
+    legendSize: null,
+    ...originLegendBoxes(fig, curveChannels, originLegendFrameXY),
+  };
+}

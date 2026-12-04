@@ -36,13 +36,14 @@ import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib
 import { applyLogOffsets } from "../../lib/logOffset";
 import { legendUnitOnAxis } from "../../lib/legendUnitOnAxis";
 import { useRowWindow } from "../../lib/rowWindowLoader";
-import { droppedRows } from "../../lib/rowstate";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import { useStableByValue } from "../../lib/useStableValue";
 import { useLogOffsetScaling, useOffsetErrorBars, useOffsetErrorSpans, useOffsetLabelList } from "./usePlotPayloadLogOffsets";
 import { useEncodedLists, useStageEncoding } from "./usePlotEncoding";
 import { useRowStateColumns } from "./useRowStateColumns";
 import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset";
 import { useWaterfallX } from "./useWaterfallX";
+import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -114,6 +115,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     useMemo(() => droppedRows(active), [active]),
     (set) => [...set].join(","),
   );
+  // The Data filter's "hide filtered rows on the plot": those rows are drawn nowhere, not even greyed.
+  const filterHidden = useMemo(() => hiddenOnPlot(active), [active]);
 
   const groupCol = canvasGroupCol(p.groupKey, p.y2Keys); // P1.5: degrades to ungrouped + y2 (lib/plotGroupSplit)
 
@@ -151,6 +154,11 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       ...overlays, // lib/overlayPlacement: each in its bound block on a per-series-X view, untouched otherwise
     });
 
+  // A curve's own offset / factor (lib/curveStage.ts, lazy): off with a waterfall, a split or a per-series-X sheet, which are in charge.
+  const curveOn = offsetsApply && !blockRows && !p.waterfallDx && anyCurveOffset(p.seriesStyles);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
+  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys]);
+
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
   const composedPayload = useMemo(
     () =>
@@ -159,6 +167,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
             id: activeId ?? null,
             waterfall,
             dropped,
+            hidden: filterHidden,
             excludedDisplay: p.excludedDisplay,
             fitOverlay: scaledFitOverlay,
             baselineOverlay: scaledBaselineOverlay,
@@ -178,7 +187,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       scaledDerivOverlay,
       waterfall,
       activeId,
-      dropped,
+      dropped, filterHidden,
       p.excludedDisplay,
       selection,
       rowRange, rowWindow,
@@ -196,7 +205,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     const list = encodedLists?.styleList ?? displayPayload.series.map((_, i) => (i < plotted.length ? p.seriesStyles[plotted[i]] : undefined));
     // Plan item 24: per-point text symbols read their row's text (lazy). A group split or an encoding keeps every
     // row; a per-series-X view repeats the SHEET's rows per block, so its texts come from the sheet (`p.active`).
-    return marks()?.withMarkerTexts(list, plotted, blockRows ? p.active : active, displayPayload.data) ?? list;
+    const texted = marks()?.withMarkerTexts(list, plotted, blockRows ? p.active : active, displayPayload.data) ?? list;
+    return marks()?.withVectors(texted, plotted, active, displayPayload) ?? texted; // item 55: the arrows' columns
   }, [displayPayload, plotted, p.seriesStyles, loaded, blockRows, active, encodedLists]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling
 
   // Legend-rename overrides (finding 6 offset disclosure) and error-bar
@@ -260,7 +270,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       // M1: same bindings rule `errorSpans` below uses; this path draws X-error whiskers.
       hasErrorSpans: errorBindingsApplyToPlotted(useDocumentErrors ? documentErrors : active.errorRoles, plotted, { xErrorRenders: true }),
       hasColorByColumns: colorByColumns.size > 0 || blocksDecimation(Object.values(p.seriesStyles), active.data.time.length), // size-by: row-indexed
-      hasGroupSplit: groupCol !== null || encoded !== null,
+      hasGroupSplit: groupCol !== null || encoded !== null || curveOn, // X blocks: a windowed refetch could not map the zoom back to the rows
     });
   // xCategories producer (gap #20 residual): a categorical-typed x channel
   // (nominal/ordinal — user override or inferred, see lib/modeling.ts) gets
@@ -411,7 +421,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     active, plotted, grouped, useDocumentErrors ? documentErrors! : active?.errorRoles, p.seriesStyles, offsetsApply,
   );
   // Waterfall X step: LAST, over the composed payload + its row-aligned companions; refused with a split, as on the wire.
-  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns });
+  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns }, curve);
 
   return {
     payload,

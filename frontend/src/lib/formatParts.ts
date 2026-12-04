@@ -83,7 +83,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   xLim: "limitsX", xStep: "limitsX", yLim: "limitsY", yStep: "limitsY", y2Lim: "limitsY2", y2Step: "limitsY2",
   yAxes: "extraAxes", yAxisOf: "extraAxes",
   y2Keys: "extraAxes", // only ever changes to take a curve OFF Y2 onto a Y3+ axis (lib/graphFormatMultiY.ts)
-  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend",
+  axisLabelStyles: "fontTitles", titleFont: "fontTitles", legendFont: "legend", legendLook: "legend", moreLegends: "never",
   seriesStyles: "series", seriesRamp: "colorCurves",
   showGrid: "colorGrid",
   showLegend: "legend", legendPos: "legend", legendStatic: "legend", legendXY: "legend", legendFrameXY: "legend", legendSize: "legend",
@@ -133,7 +133,8 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
+  xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
+  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */

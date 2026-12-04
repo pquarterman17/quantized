@@ -5,7 +5,10 @@ import { copyImage } from "../../lib/clipboard";
 import { useAnalysisExtras } from "../../store/analysisExtras";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
+import { MATRIX_SOURCE_KEY } from "../../lib/matrixSource";
+import { matrixStanding } from "../../lib/matrixStanding";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
+import { matrixMenuItems } from "./matrixMenu";
 
 export interface MapMenuProps {
   x: number;
@@ -39,6 +42,11 @@ export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap
   const setMapColorLimits = useApp((s) => s.setMapColorLimits);
   const setRoiCutsOpen = useApp((s) => s.setRoiCutsOpen);
   const setStatus = useApp((s) => s.setStatus);
+  const datasets = useApp((s) => s.datasets);
+  const ds = datasets.find((d) => d.id === datasetId);
+  const isMatrix = ds?.data.metadata["map_grid"] === "native" && Array.isArray(ds.data.metadata["map_shape"]);
+  const sourceId = (ds?.data.metadata[MATRIX_SOURCE_KEY] as { source?: unknown } | undefined)?.source;
+  const standing = ds && isMatrix ? matrixStanding(ds, typeof sourceId === "string" ? datasets.find((d) => d.id === sourceId) : undefined) : null;
   const items: ContextMenuItem[] = [
     { label: "Map operations…", run: () => useAnalysisExtras.getState().show("map-ops") },
     { label: "Fit a map stack…", run: () => useAnalysisExtras.getState().show("map-stack-fit") },
@@ -59,6 +67,7 @@ export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap
       disabled: !hasColorLimits,
       title: hasColorLimits ? undefined : "The color range is already automatic.",
     },
+    ...(ds && isMatrix ? [{ label: "Matrix", submenu: matrixMenuItems(ds.id, standing?.standing ?? null) }] : []),
     { separator: true },
     { label: "Copy figure", run: () => void copyCanvas(canvas, setStatus) },
     { label: "Export figure…", run: onExport },

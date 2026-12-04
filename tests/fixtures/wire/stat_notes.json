@@ -1,0 +1,24 @@
+{
+  "_doc": "The notes and shapes of a statistics plot on the export request (`stat_notes`). `store` is what the window holds (notes pinned to category slots, `look.pin` = <place>|<slot key>); `wire` is what the request carries for a two-box plot (a note whose slot is not on the axis is left out; slots stand at 1 and 2, a bar figure's at 0 and 1). Both sides load this: components/Stage/statNotes.test.ts and tests/test_stat_notes_export.py.",
+  "labels": ["a", "b"],
+  "store": {
+    "annotations": [
+      {"id": "n1", "x": 1.9, "y": 6.5, "text": "AB", "corner": true, "look": {"pin": "2|label:b"}},
+      {"id": "n2", "x": 1.0, "y": 8.0, "text": "gone", "corner": true, "look": {"pin": "1|label:removed"}},
+      {"id": "n3", "x": 0.6, "y": 9.5, "text": "(c)", "corner": true, "look": {"pin": "0|-"}},
+      {"id": "n4", "x": 1.0, "y": 3.0, "text": "unpinned", "corner": true}
+    ],
+    "shapes": [
+      {"id": "s1", "kind": "line", "x1": 1.0, "y1": 8.5, "x2": 2.0, "y2": 8.5, "look": {"pin": "1|label:a"}}
+    ]
+  },
+  "wire": {
+    "annotations": [
+      {"x": 1.9, "y": 6.5, "text": "AB", "corner": true},
+      {"x": 0.6, "y": 9.5, "text": "(c)", "corner": true}
+    ],
+    "shapes": [
+      {"kind": "line", "x1": 1.0, "y1": 8.5, "x2": 2.0, "y2": 8.5}
+    ]
+  }
+}

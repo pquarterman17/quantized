@@ -43,7 +43,7 @@ const NEEDS_ACTIVE: readonly string[] = [
   // Plot: axes, display, layout, build and export
   "autoscale", "axis-dialog", "xLog", "yLog", "xTickFormat", "yTickFormat", "y-axis-settings", "grid", "legend",
   "stacked", "panel-fit", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
-  "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "legend-format", "link-x-axis",
+  "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "stack-curves", "legend-format", "link-x-axis",
   "link-y-axis", "plot-type", "graph-template-save", "graph-template-apply", "graph-template-default",
   "graph-template-apply-many", "copy-format", "paste-format", "paste-format-parts", "paste-format-many", "send-figure-to-report",
   "waterfall", "waterfall-export", "export-figure", "export-figure-quick", "figure-builder", "figure-page",
@@ -98,7 +98,7 @@ const AUX_OWN_EXPORT: readonly string[] = [
 const AUX_XY_ONLY: readonly string[] = [
   "autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
-  "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "layer-contents", "add-curve-from", "copy-format",
+  "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",
   "paste-format", "paste-format-parts", "paste-format-many", "graph-template-save", "graph-template-apply", "graph-template-default",
   "graph-template-apply-many", "stacked", "panel-fit", "facet-by-column", "break-x-axis", "break-y-axis", "waterfall",
   "waterfall-export", "error-bars", "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox",

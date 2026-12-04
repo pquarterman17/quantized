@@ -279,6 +279,7 @@ export function parseWorkspaceDataset(
   // Local data filter (#53): validate predicate columns against the channels.
   const filter = sanitizeFilter(dd.filter, ds.data.labels.length);
   if (filter.length) ds.filter = filter;
+  if (filter.length && dd.filterHide === true) ds.filterHide = true; // "hide filtered rows on the plot" (lib/datafilter.ts): inert without a filter
   const rowStyle = sanitizeRowStyle(dd.rowStyle, ds.data.time.length); // G24
   if (rowStyle) ds.rowStyle = rowStyle;
   // Every recorded field, each validated on its own (lib/fitSpecParse.ts).

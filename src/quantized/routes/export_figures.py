@@ -29,6 +29,7 @@ from quantized.calc.figure_group_styles import expand_grouped_series_styles
 from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
 from quantized.calc.figure_warnings import collect_figure_warnings
+from quantized.calc.plot_curve_offsets import apply_curve_offsets
 from quantized.calc.plot_log_offsets import apply_log_offsets, scale_error_spans
 from quantized.calc.plot_waterfall_x import apply_waterfall_x_offsets
 from quantized.calc.plotting import (
@@ -75,17 +76,15 @@ from quantized.routes.export_figures_labels import (
     series_names,
     solo_axis_label,
 )
+from quantized.routes.export_figures_offsets import CurveOffsetFields
 from quantized.routes.export_figures_origin import OriginFigureFields
 from quantized.routes.export_figures_plots2 import Plots2Fields, render_plots2_request
 from quantized.routes.export_figures_polar import PolarFields, refuse_polar, render_polar_request
 from quantized.routes.export_figures_render import flat_render_kwargs as _flat_render_kwargs
 from quantized.routes.export_figures_schema import (
     ANALYSIS_OVERLAYS_DOC,
-    LOG_OFFSETS_DOC,
     SERIES_STYLES_DOC,
     SVG_TEXT_AS_PATHS_DOC,
-    WATERFALL_OFFSETS_DOC,
-    WATERFALL_X_OFFSETS_DOC,
     FigureFacet,
     TickFormatSpec,
     _ResolvedFigure,
@@ -102,7 +101,7 @@ FIGURE_WARNINGS_HEADER = "X-Figure-Warnings"
 
 class FigureRequest(
     CachedDatasetRequest, ExcludedRowsFields, AxisTitleFields, PolarFields, Plots2Fields,
-    multi_y.MultiYFields, OriginFigureFields, XTimeFields,
+    multi_y.MultiYFields, OriginFigureFields, XTimeFields, CurveOffsetFields,
 ):
     # `dataset`/`dataset_handle` come from CachedDatasetRequest; only
     # /figure-hitmap caches a posted dataset (see _request_dataset).
@@ -245,13 +244,6 @@ class FigureRequest(
     series_styles: list[dict[str, Any] | None] | None = Field(
         default=None, description=SERIES_STYLES_DOC
     )
-    waterfall_offsets: list[float] | None = Field(
-        default=None, description=WATERFALL_OFFSETS_DOC
-    )
-    waterfall_x_offsets: list[float] | None = Field(
-        default=None, description=WATERFALL_X_OFFSETS_DOC
-    )
-    log_offsets: list[float] | None = Field(default=None, description=LOG_OFFSETS_DOC)
     analysis_overlays: list[StrictBool] | None = Field(
         default=None, description=ANALYSIS_OVERLAYS_DOC
     )
@@ -387,6 +379,10 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     spans = scale_error_spans(req.error_spans, req.log_offsets)  # finding 3
     x, series, styles, spans = apply_waterfall_x_offsets(  # Origin's X step: one x block per series
         plot.x, series, styles, spans, req.waterfall_x_offsets
+    )
+    curve = [c.model_dump() if c else None for c in req.curve_offsets or ()]  # per curve
+    x, series, styles, spans = apply_curve_offsets(
+        x, series, styles, spans, curve, x_blocks=not req.waterfall_x_offsets
     )
     return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt, yd)
 

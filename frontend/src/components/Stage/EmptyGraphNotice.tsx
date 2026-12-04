@@ -1,3 +1,6 @@
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { useApp } from "../../store/useApp";
+
 // The stage's centred reason for a live graph that draws nothing (every curve
 // unresolved). Lazy: it renders only in that rare state.
 
@@ -8,7 +11,27 @@ const NO_POINTS = "Nothing to draw: no row has both an X value and a Y value";
 // The saved view's Y keys are all past the last channel (a deleted column, a stale `.dwk`): nothing is invented in their place.
 const STALE_Y = "The saved view's Y column no longer exists: pick a Y column to plot";
 
-export default function EmptyGraphNotice({ reason, staleY = false }: { reason?: string; staleY?: boolean }) {
+/** A picture or a matrix has no curves to plot: it is drawn on the Map tab. Say so, and offer to go there (never an empty frame). */
+function MapOnly({ datasetId }: { datasetId: string }) {
+  const kind = useApp((s) => s.datasets.find((d) => d.id === datasetId)?.data.metadata["map_only"]);
+  const windows = useApp((s) => s.layoutMode === "windows");
+  const show = (): void => {
+    if (windows) void runLazy("Opening the map…", () => import("../../store/windowLayoutMap")).then((m) => m.openMapWindowFor(datasetId), onLoadFailure);
+    else useApp.setState({ stageTab: "map", activeId: datasetId });
+  };
+  return (
+    <div className="qzk-ds-meta" role="status" data-map-only="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", background: "var(--bg, #111)" }}>
+      <div>
+        <div>{kind === "picture" ? "This is a true-colour picture." : "This is a matrix."} It has no curves to plot: it is drawn on the Map tab.</div>
+        <button type="button" className="qz-btn" style={{ marginTop: 8 }} onClick={show}>Show the map</button>
+      </div>
+    </div>
+  );
+}
+
+export default function EmptyGraphNotice({ reason, staleY = false, datasetId }: { reason?: string; staleY?: boolean; datasetId?: string }) {
+  const mapOnly = useApp((s) => (datasetId ? s.datasets.find((d) => d.id === datasetId)?.data.metadata["map_only"] !== undefined : false));
+  if (datasetId && mapOnly) return <MapOnly datasetId={datasetId} />;
   return (
     <div className="qzk-ds-meta" role="status" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
       {reason ?? (staleY ? STALE_Y : NO_POINTS)}

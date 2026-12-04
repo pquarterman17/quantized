@@ -692,10 +692,12 @@ describe("forward compatibility with v0.34.0", () => {
       markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
       rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
+      vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, // wave 50, 52, 53
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -775,6 +777,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.percent",
       "AxisFormat.recipOffset",
       "AxisFormat.thousands",
+      "Dataset.filterHide",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
@@ -817,6 +820,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "MapViewState.look",
       "PlotView.axesParked",
       "PlotView.legendLook",
+      "PlotView.moreLegends",
       "PlotView.pie",
       "PlotView.polar",
       "PlotWindow.pageId",
@@ -873,6 +877,22 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     // An unprotected sheet writes no key at all.
     ws.datasets[0] = { ...ws.datasets[0], protectedSheet: undefined };
     expect(serializeWorkspace(ws)).not.toContain("protectedSheet");
+  });
+
+  it("Dataset.filterHide is safe-drop: written only with a filter, reread, not gating, and the tick stays off by default", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], filter: [{ col: -1, kind: "range", min: 1 }], filterHide: true };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { filterHide?: boolean }[] };
+    expect(saved.datasets[0].filterHide).toBe(true); // really written
+    expect(featuresV034WouldDrop(saved)).toEqual([]);
+    expect(version(text)).toBe(4);
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].filterHide).toBe(true);
+    // No filter, or a plain filter: no key at all, so an old file reads as it always did.
+    ws.datasets[0] = { ...ws.datasets[0], filterHide: undefined };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
+    ws.datasets[0] = { ...ws.datasets[0], filter: undefined, filterHide: true };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
   });
 
   it("a report figure block's analysis_overlays is kept by 0.34 (opaque spec): still v4", () => {

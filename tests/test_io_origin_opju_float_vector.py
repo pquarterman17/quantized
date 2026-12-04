@@ -113,7 +113,7 @@ def test_floating_fails_closed(case: str) -> None:
     assert marks == [] and drawn == [] and gone == list(range(len(curves)))
 
 
-def test_a_vector_is_one_arrow_per_row_from_the_start_to_the_end_columns() -> None:
+def test_a_vector_with_known_columns_is_a_curve_of_arrows_not_marks() -> None:
     curve = {
         "book": "Bk",
         "x": "A",
@@ -125,20 +125,13 @@ def test_a_vector_is_one_arrow_per_row_from_the_start_to_the_end_columns() -> No
         "lineWidth": 0.2,
     }
     marks, drawn, gone = resolve_marks([curve], 1, [_BOOK])
-    assert drawn == [0] and gone == []
-    assert marks[0] == {
-        "kind": "arrow",
-        "x1": 1.0,
-        "y1": 1.0,
-        "x2": 1.1,
-        "y2": 0.4,
-        "stroke": "#112233",
-        "width": 0.5,
-    }
-    assert len(marks) == 3
-    bare = {k: v for k, v in curve.items() if k != "vectorY2"}
-    assert resolve_marks([bare], 1, [_BOOK]) == ([], [], [0])
-    two = resolve_marks([curve, dict(curve)], 1, [_BOOK])
+    assert (marks, drawn, gone) == ([], [], [])  # it stays in `curves`, re-typed (item 55)
+    assert curve["vector"] == {"x2": "D", "y2": "E"} and "plotType" not in curve
+    skip = ("vectorY2", "vector")
+    bare = {k: v for k, v in curve.items() if k not in skip} | {"plotType": "vector"}
+    assert resolve_marks([bare], 1, [_BOOK]) == ([], [], [0])  # an end column is missing: left out
+    again = {k: v for k, v in curve.items() if k not in ("vector",)} | {"plotType": "vector"}
+    two = resolve_marks([again, dict(again)], 1, [_BOOK])
     assert two[0] == [] and two[2] == [0, 1]
 
 
@@ -178,7 +171,7 @@ def test_a_colour_field_layer_without_curves_does_not_count_as_a_panel() -> None
     field = {"name": "Graph1", "layer": 1, "curves": [], "legend_labels": []}
     layer2 = {**_fig([vec]), "layer": 2}
     out = apply_bar_kinds([field, layer2], b"", [_BOOK])
-    assert DATA_MARKS in out[1]
+    assert out[1]["curves"][0]["vector"] == {"x2": "D", "y2": "E"} and DATA_MARKS not in out[1]
     other = {**_fig([{"book": "Bk", "x": "A", "y": "C"}]), "layer": 1}
     out2 = apply_bar_kinds([other, layer2], b"", [_BOOK])  # a drawn sibling layer: a panel page
     assert DATA_MARKS not in out2[1] and out2[1]["curves"] == []
@@ -214,10 +207,11 @@ def test_realdata_error_blocks_and_vector_fields(corpus_dir: Path) -> None:
         names = list(bk.metadata["origin_column_names"])
         cols = [np.asarray(bk.values, dtype=float)[:, names.index(n)] for n in ("B", "C", "D")]
         finite = np.isfinite(bk.time) & np.logical_and.reduce([np.isfinite(c) for c in cols])
-        assert len(fig[DATA_MARKS]) == int(finite.sum()) > 1 and fig["curves"]
-        assert all(m["kind"] == "arrow" for m in fig[DATA_MARKS])
+        assert DATA_MARKS not in fig and int(finite.sum()) > 1  # item 55: a vector CURVE, no marks
+        (vec,) = [c for c in fig["curves"] if "vector" in c]
+        assert (vec["y"], vec["vector"]["x2"], vec["vector"]["y2"]) == ("B", "C", "D")
         # every arrow of this project is horizontal (end Y = start Y): the profile's shape
-        assert all(m["y1"] == m["y2"] for m in fig[DATA_MARKS])
+        assert np.array_equal(cols[0][finite], cols[2][finite])
 
 
 # -- F-230: n floating plots, default width, painter order -------------------
@@ -308,14 +302,15 @@ def test_the_arrowhead_is_read_from_bytes_102_104_and_105() -> None:
     assert vector_head(bytes(50)) is None and vector_head(None) is None
 
 
-def test_the_head_rides_on_each_arrow() -> None:
+def test_an_open_head_rides_on_the_vector_curve() -> None:
     rec = bytearray(_record(218))
-    rec[102], rec[104], rec[105] = 45, 30, 62
+    rec[102], rec[104], rec[105] = 45, 30, 63
     c: dict[str, Any] = {"book": "Bk", "x": "A", "y": "B"}
     apply_mark_modifiers(c, [(13, "Bk_D"), (14, "Bk_E")], bytes(rec))
     c["plotType"] = "vector"
-    marks, _, _ = resolve_marks([c], 1, [_BOOK])
-    assert marks and all(m["head"] == {"length": 45.0, "angle": 30.0, "open": False} for m in marks)
+    resolve_marks([c], 1, [_BOOK])
+    # the length and angle units of the head are not proven: only "open" rides along
+    assert c["vector"] == {"x2": "D", "y2": "E", "open": True}
 
 
 def _specimen(family: str, variant: str) -> Path:
@@ -372,11 +367,11 @@ def test_realdata_vector_specimens_arrows_and_head() -> None:
     names = list(bk.metadata["origin_column_names"])
     vals = np.asarray(bk.values, dtype=float)
     c, d = vals[:, names.index("C")], vals[:, names.index("D")]
-    marks = fig[DATA_MARKS]
-    assert len(marks) == vals.shape[0]
-    np.testing.assert_allclose([m["x2"] for m in marks], c)
-    np.testing.assert_allclose([m["y2"] for m in marks], d)
-    assert all(m["head"] == {"length": 65.0, "angle": 30.0, "open": False} for m in marks)
+    assert DATA_MARKS not in fig
+    (curve,) = fig["curves"]
+    # a closed head: no flag
+    assert curve["vector"] == {"x2": "C", "y2": "D"} and "plotType" not in curve
+    assert len(c) == len(d) == vals.shape[0]
     # XYAM (plot 208) is a length in points at an auto scale: left out
     books2, figs2, _ = import_specimen(_specimen("vector", "xyam"))
     assert DATA_MARKS not in figs2[0] and figs2[0]["curves"] == []

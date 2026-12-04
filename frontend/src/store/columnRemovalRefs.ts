@@ -28,6 +28,7 @@ import { layerSourcesPatch } from "../lib/graphLayerRemap";
 import { remapNamedRangeColumns } from "../lib/namedRanges";
 import type { Dataset } from "../lib/types";
 import { recomputeFormulaData } from "./computedColumns";
+import { remapExportStyle } from "../lib/styleChannelRemap";
 import type { AppState } from "./useApp";
 import { plotWindowView, syncDatasetWindowDocuments, syncPlotWindow } from "./windowDocuments";
 
@@ -75,6 +76,9 @@ export function columnRemovalRefsPatch(
             ...doc,
             bindings: remapFigureBindings(doc.bindings, removedCol),
             plot: { ...doc.plot, view: remapFigureViewChannels(doc.plot.view, removedCol) },
+            ...(doc.publication?.seriesStyles
+              ? { publication: { ...doc.publication, seriesStyles: doc.publication.seriesStyles.map((x) => remapExportStyle(x, (c) => remapChannel(c, removedCol))) } }
+              : {}),
           }
         : doc,
     ),

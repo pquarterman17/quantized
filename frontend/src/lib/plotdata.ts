@@ -11,6 +11,8 @@ import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
 import { isChannelIndex, mapColumn } from "./plotColumnOps";
+import { maskExcludedPayload } from "./plotMask";
+export { maskExcludedPayload } from "./plotMask"; // its home moved to ./plotMask (module-size pin)
 export { rowsInXRange } from "./plotColumnOps"; // its home moved to ./plotColumnOps (module-size pin)
 import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
 import { waterfallApplies, waterfallStep } from "./waterfallOffset";
@@ -284,37 +286,6 @@ function fromResponse(r: PlotSeriesResponse): PlotPayload {
   };
 }
 
-/** Honor row exclusion (#50) + the local filter (#53) on the plot without
- *  changing the x length (so overlays/error-bars/waterfall stay aligned): null
- *  the `dropped` rows out of every data series so they aren't drawn. In "grey"
- *  mode also append a muted points-companion per series so the dropped points
- *  stay visible but de-emphasized. Identity when nothing is dropped. Applied to
- *  the raw fetched payload, BEFORE overlays are spliced on. */
-export function maskExcludedPayload(
-  payload: PlotPayload,
-  dropped: Set<number>,
-  mode: "hide" | "grey",
-): PlotPayload {
-  if (dropped.size === 0) return payload;
-  const [x, ...ys] = payload.data as (number | null)[][];
-  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? null : v)));
-  if (mode === "hide") return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };
-  const ghosts = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? v : null)));
-  return {
-    ...payload,
-    data: [x, ...keptOnly, ...ghosts] as uPlot.AlignedData,
-    series: [
-      ...payload.series,
-      ...payload.series.map((s) => ({
-        ...s,
-        label: `${s.label} (excluded)`,
-        kind: "points" as const,
-        muted: true,
-      })),
-    ],
-  };
-}
-
 /** Append an accent-highlighted points-companion per series for the selected
  *  rows (value where selected, null elsewhere) so the plot echoes the worksheet
  *  selection. Runs last (on the already-masked/overlaid payload), so a selected
@@ -364,6 +335,8 @@ export interface DisplayCompose {
   id: string | null;
   waterfall: number;
   dropped: Set<number>;
+  /** Filter-dropped rows drawn nowhere (a subset of `dropped`, `rowstate.hiddenOnPlot`); absent = none. */
+  hidden?: Set<number>;
   excludedDisplay: "hide" | "grey";
   fitOverlay: FitOverlay | null;
   baselineOverlay: BaselineOverlay | null;
@@ -381,7 +354,7 @@ export interface DisplayCompose {
  *  overlay stays index-aligned with the base series. */
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
   const base = applyWaterfall(payload, o.waterfall);
-  const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay);
+  const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
   const withFit = withFitOverlay(masked, o.fitOverlay, o.id);
   const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id);
   const withPeaks = withPeakOverlay(withBase, o.peakOverlay, o.id);

@@ -1,0 +1,219 @@
+[
+  {
+    "name": "linear",
+    "request": {
+      "dataset": {
+        "time": [
+          1,
+          2,
+          3
+        ],
+        "values": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ]
+        ],
+        "labels": [
+          "A",
+          "B"
+        ],
+        "units": [
+          "",
+          ""
+        ],
+        "metadata": {}
+      },
+      "y_keys": [
+        0,
+        1
+      ],
+      "x_scale": "linear",
+      "y_scale": "linear",
+      "x_step": null,
+      "y_step": null,
+      "fmt": "svg",
+      "style": "default",
+      "dpi": 300,
+      "title": "",
+      "series_styles": [
+        {
+          "color": "#8b5cf6",
+          "width": 1.5
+        },
+        {
+          "color": "#8b5cf6",
+          "width": 1.5
+        }
+      ],
+      "overrides": {
+        "legend": {
+          "show": true,
+          "loc": "auto"
+        },
+        "grid": true,
+        "spines": {
+          "top": true,
+          "right": true
+        }
+      },
+      "transparent": false,
+      "curve_offsets": [
+        {
+          "y_factor": 2,
+          "y_offset": 5
+        },
+        {
+          "x_factor": 2,
+          "x_offset": 0.5
+        }
+      ],
+      "filename": "offsets"
+    },
+    "screen": [
+      {
+        "label": "A",
+        "x": [
+          1,
+          2,
+          3
+        ],
+        "y": [
+          7,
+          9,
+          11
+        ]
+      },
+      {
+        "label": "B",
+        "x": [
+          2.5,
+          4.5,
+          6.5
+        ],
+        "y": [
+          10,
+          20,
+          30
+        ]
+      }
+    ]
+  },
+  {
+    "name": "log y, decades",
+    "request": {
+      "dataset": {
+        "time": [
+          1,
+          2,
+          3
+        ],
+        "values": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ]
+        ],
+        "labels": [
+          "A",
+          "B"
+        ],
+        "units": [
+          "",
+          ""
+        ],
+        "metadata": {}
+      },
+      "y_keys": [
+        0,
+        1
+      ],
+      "x_scale": "linear",
+      "y_scale": "log",
+      "x_step": null,
+      "y_step": null,
+      "fmt": "svg",
+      "style": "default",
+      "dpi": 300,
+      "title": "",
+      "series_styles": [
+        {
+          "color": "#8b5cf6",
+          "width": 1.5
+        },
+        {
+          "color": "#8b5cf6",
+          "width": 1.5
+        }
+      ],
+      "overrides": {
+        "legend": {
+          "show": true,
+          "loc": "auto"
+        },
+        "grid": true,
+        "spines": {
+          "top": true,
+          "right": true
+        },
+        "ticks": {
+          "minor": true
+        }
+      },
+      "transparent": false,
+      "curve_offsets": [
+        {
+          "y_factor": 300
+        },
+        {
+          "y_factor": 0.5
+        }
+      ],
+      "filename": "offsets"
+    },
+    "screen": [
+      {
+        "label": "A",
+        "x": [
+          1,
+          2,
+          3
+        ],
+        "y": [
+          300,
+          600,
+          900
+        ]
+      },
+      {
+        "label": "B",
+        "x": [
+          1,
+          2,
+          3
+        ],
+        "y": [
+          5,
+          10,
+          15
+        ]
+      }
+    ]
+  }
+]
