@@ -62,7 +62,8 @@ class PieFigureRequest(BaseModel):
 
 
 def _options(req: PieFigureRequest) -> Any:
-    from quantized.calc.figure_pie_options import PieOptions
+    with heavy_imports("quantized.calc.figure_pie_options"):
+        from quantized.calc.figure_pie_options import PieOptions
 
     def tup(v: list[Any] | None) -> tuple[Any, ...] | None:
         return None if v is None else tuple(v)

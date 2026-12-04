@@ -93,13 +93,15 @@ def pie_hole(record: bytes | None) -> float | None:
     (module docstring)."""
     if record is None or len(record) < _RECORD_LEN or record[PLOT_TYPE_OFF] != PIE_PLOT:
         return None
-    if record[_START_OFF + 1] or any(record[o] for o in _BAR_OF_PIE_OFFS):
+    hole = record[_HOLE_OFF]
+    # A real record holds a hole size (50 on a pie, Origin's default; 40 on a ring): an all-zero
+    # record is not a pie now that every start angle reads, so it is left out as before (F-730).
+    if record[_START_OFF + 1] or any(record[o] for o in _BAR_OF_PIE_OFFS) or not 0 < hole < 100:
         return None
     flag = record[_DOUGHNUT_OFF]
     if flag == 0:
         return 0.0
-    hole = record[_HOLE_OFF]
-    return hole / 100.0 if flag == 1 and 0 < hole < 100 else None
+    return hole / 100.0 if flag == 1 else None
 
 
 def pie_start(record: bytes) -> int:
