@@ -151,7 +151,7 @@ describe("a column added through Set Column Values, exported as a script", () =>
     const text = JSON.stringify(fixture, null, 1) + "\n";
     if (process.env.QZ_WRITE_FIXTURES === "1") writeFileSync(FIXTURE, text);
     expect(text).toBe(readFileSync(FIXTURE, "utf8"));
-  });
+  }, 60_000); // about thirty columns through the real dialog: slower than the general limit on a busy machine
 
   it("an old propagated step (no σ formula kept), and an app-only σ formula, are refused with their reasons", async () => {
     await addThroughDialog("twice", "2 * A", { propagate: true });

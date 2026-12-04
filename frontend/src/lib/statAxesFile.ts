@@ -10,6 +10,7 @@
 //     switch back to X-Y gives the zoom and titles back.
 
 import { figureDocumentToPlotView, updateFigureDocumentFromPlotView } from "./figureDocument";
+import type { FigureDocument } from "./figureDocument";
 import type { PlotView, PlotWindow } from "./plotview";
 
 const BLANK = { xLim: null, yLim: null, xStep: null, yStep: null, xAxisLabel: "", yAxisLabel: "" };
@@ -25,17 +26,23 @@ function editView(window: PlotWindow, edit: (view: PlotView) => PlotView): PlotW
   return { ...window, view: figureDocumentToPlotView(document), document };
 }
 
-/** The writer's rule: a window in statistics mode always carries `axesParked`. */
-export function markStatWindows(windows: PlotWindow[]): PlotWindow[] {
-  return windows.map((w) => editView(w, (v) => ({ ...v, axesParked: {} })));
+/** The same for a figure saved in the Library: the view of a window, without the window. */
+function editFigure(document: FigureDocument, edit: (view: PlotView) => PlotView): FigureDocument {
+  const view = figureDocumentToPlotView(document);
+  if (!view.statMode || view.axesParked !== undefined) return document;
+  return updateFigureDocumentFromPlotView(document, { view: edit(view), name: document.name, datasetId: document.bindings.datasetId });
 }
 
-/** The loader's rule: an older file's statistics window parks the six fields it had. */
-export function parkOldStatWindows(windows: PlotWindow[]): PlotWindow[] {
-  return windows.map((w) =>
-    editView(w, (v) => {
-      const { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } = v;
-      return { ...v, ...BLANK, axesParked: { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } };
-    }),
-  );
-}
+const mark = (v: PlotView): PlotView => ({ ...v, axesParked: {} });
+const park = (v: PlotView): PlotView => {
+  const { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } = v;
+  return { ...v, ...BLANK, axesParked: { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } };
+};
+
+/** The writer's rule: a window (or saved figure) in statistics mode always carries `axesParked`. */
+export const markStatWindows = (windows: PlotWindow[]): PlotWindow[] => windows.map((w) => editView(w, mark));
+export const markStatFigures = (figures: FigureDocument[]): FigureDocument[] => figures.map((f) => editFigure(f, mark));
+
+/** The loader's rule: an older file's statistics window (or saved figure) parks the six fields it had. */
+export const parkOldStatWindows = (windows: PlotWindow[]): PlotWindow[] => windows.map((w) => editView(w, park));
+export const parkOldStatFigures = (figures: FigureDocument[]): FigureDocument[] => figures.map((f) => editFigure(f, park));
