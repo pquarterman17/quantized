@@ -9,6 +9,7 @@
 // draw are left out HERE (a category any ring cannot draw is dropped from
 // every ring, so the rings stay aligned), counted and named in one sentence.
 
+import { pieWire } from "../../../lib/pieOptions";
 import type { DataStruct } from "../../../lib/types";
 import { cellValue, columnLabel } from "../ternary/auxColumns";
 
@@ -28,6 +29,8 @@ export interface PieSpec {
   colors: string[] | null;
   title: string;
   filename: string;
+  /** The saved options as request fields (`lib/pieOptions.pieWire`): only what differs from the default. */
+  [option: string]: unknown;
 }
 
 export interface PieBuild {
@@ -52,7 +55,7 @@ function labelAt(data: DataStruct, picks: PiePicks, cats: string[] | null, row: 
 export function buildPieRequest(
   data: DataStruct,
   picks: PiePicks,
-  opts: { title: string; filename: string; colors: string[] | null },
+  opts: { title: string; filename: string; colors: string[] | null; options?: unknown },
 ): PieBuild {
   const total = data.time.length;
   const n = picks.values.length;
@@ -69,7 +72,10 @@ export function buildPieRequest(
   const drawable = n > 0 && labels.length > 0 && rings.every((ring) => ring.some((v) => v > 0));
   if (!drawable) return { spec: null, dropped: total, total };
   return {
-    spec: { rings, labels, hole, colors: opts.colors, title: opts.title, filename: opts.filename },
+    spec: {
+      rings, labels, hole, colors: opts.colors, title: opts.title, filename: opts.filename,
+      ...pieWire(opts.options, labels, opts.colors),
+    },
     dropped: total - labels.length,
     total,
   };

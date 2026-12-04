@@ -19540,6 +19540,11 @@
       },
       "PieFigureRequest": {
         "properties": {
+          "clockwise": {
+            "default": true,
+            "title": "Clockwise",
+            "type": "boolean"
+          },
           "colors": {
             "anyOf": [
               {
@@ -19566,6 +19571,50 @@
             ],
             "title": "Dpi"
           },
+          "edge_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Colors"
+          },
+          "edge_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Widths"
+          },
           "filename": {
             "default": "pie",
             "title": "Filename",
@@ -19583,6 +19632,34 @@
             "title": "Hole",
             "type": "number"
           },
+          "label_parts": {
+            "default": [
+              "percent"
+            ],
+            "items": {
+              "enum": [
+                "name",
+                "value",
+                "percent"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Label Parts",
+            "type": "array"
+          },
+          "label_place": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off",
+              "slice",
+              "beside"
+            ],
+            "title": "Label Place",
+            "type": "string"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -19590,6 +19667,40 @@
             "maxItems": 2000,
             "title": "Labels",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "min_percent": {
+            "default": 3.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Percent",
+            "type": "number"
+          },
+          "percent_decimals": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Percent Decimals",
+            "type": "integer"
+          },
+          "pull": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull"
           },
           "rings": {
             "items": {
@@ -19603,6 +19714,20 @@
             "title": "Rings",
             "type": "array"
           },
+          "size": {
+            "default": 1.0,
+            "maximum": 1.0,
+            "minimum": 0.2,
+            "title": "Size",
+            "type": "number"
+          },
+          "start_angle": {
+            "default": 90.0,
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Start Angle",
+            "type": "number"
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -19612,6 +19737,19 @@
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "value_decimals": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Decimals"
           }
         },
         "required": [
@@ -34749,7 +34887,7 @@
     },
     "/api/export/pie-figure": {
       "post": {
-        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's preview and export, and an Origin pie / doughnut layer's\npublication path (``calc.figure_pie``).",
+        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's export, and an Origin pie / doughnut layer's publication path\n(``calc.figure_pie``).",
         "operationId": "export_pie_figure_api_export_pie_figure_post",
         "requestBody": {
           "content": {
@@ -34782,6 +34920,50 @@
           }
         },
         "summary": "Export Pie Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/pie-figure-map": {
+      "post": {
+        "description": "The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each\nwedge's place in it (``ring``, ``index``, centre, radii in pixels, angles\nin degrees), from the same draw. ``fmt`` is ignored (always PNG).",
+        "operationId": "export_pie_figure_map_api_export_pie_figure_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Pie Figure Map Api Export Pie Figure Map Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Pie Figure Map",
         "tags": [
           "export"
         ]

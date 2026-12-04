@@ -1715,10 +1715,32 @@ export interface paths {
         /**
          * Export Pie Figure
          * @description Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie
-         *     workshop's preview and export, and an Origin pie / doughnut layer's
-         *     publication path (``calc.figure_pie``).
+         *     workshop's export, and an Origin pie / doughnut layer's publication path
+         *     (``calc.figure_pie``).
          */
         post: operations["export_pie_figure_api_export_pie_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/pie-figure-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pie Figure Map
+         * @description The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each
+         *     wedge's place in it (``ring``, ``index``, centre, radii in pixels, angles
+         *     in degrees), from the same draw. ``fmt`` is ignored (always PNG).
+         */
+        post: operations["export_pie_figure_map_api_export_pie_figure_map_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15676,10 +15698,19 @@ export interface components {
         };
         /** PieFigureRequest */
         PieFigureRequest: {
+            /**
+             * Clockwise
+             * @default true
+             */
+            clockwise?: boolean;
             /** Colors */
             colors?: string[] | null;
             /** Dpi */
             dpi?: number | null;
+            /** Edge Colors */
+            edge_colors?: (string | null)[] | null;
+            /** Edge Widths */
+            edge_widths?: (number | null)[] | null;
             /**
              * Filename
              * @default pie
@@ -15695,10 +15726,50 @@ export interface components {
              * @default 0
              */
             hole?: number;
+            /**
+             * Label Parts
+             * @default [
+             *       "percent"
+             *     ]
+             */
+            label_parts?: ("name" | "value" | "percent")[];
+            /**
+             * Label Place
+             * @default auto
+             * @enum {string}
+             */
+            label_place?: "auto" | "off" | "slice" | "beside";
             /** Labels */
             labels: string[];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
+            /**
+             * Min Percent
+             * @default 3
+             */
+            min_percent?: number;
+            /**
+             * Percent Decimals
+             * @default 1
+             */
+            percent_decimals?: number;
+            /** Pull */
+            pull?: number[] | null;
             /** Rings */
             rings: number[][];
+            /**
+             * Size
+             * @default 1
+             */
+            size?: number;
+            /**
+             * Start Angle
+             * @default 90
+             */
+            start_angle?: number;
             /**
              * Style
              * @default default
@@ -15709,6 +15780,8 @@ export interface components {
              * @default
              */
             title?: string;
+            /** Value Decimals */
+            value_decimals?: number | null;
         };
         /** PiecewiseFitRequest */
         PiecewiseFitRequest: {
@@ -22938,6 +23011,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pie_figure_map_api_export_pie_figure_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PieFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
