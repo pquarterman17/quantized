@@ -449,7 +449,7 @@ export async function exportStatStage(
   // needsPoints`) are exactly the ones the export needs.
   const m = o.marks ?? null;
   let pointRowIndices: number[][] | null = null;
-  if (o.indexedGroups.length && m && m.points !== "none") {
+  if (o.indexedGroups.length && m && (m.points !== "none" || m.boxLooks?.["*"]?.connect?.what === "points")) {
     const finiteIndexed = o.indexedGroups.filter((g) => g.points.length > 0);
     pointRowIndices = finiteIndexed.map((g) => g.points.map((p) => p.rowIndex));
   }

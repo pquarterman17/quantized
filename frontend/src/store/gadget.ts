@@ -334,6 +334,8 @@ export function createGadgetSlice(set: SliceSet, get: SliceGet): GadgetSlice {
         set({ gadgetCursorResult: null });
         return;
       }
+      // A curve with rows of its own (lib/curveRows.ts): the readout would read rows the plot does not draw, so it reads none.
+      if (Object.values(s.seriesStyles).some((st) => st?.rows)) return void set({ gadgetCursorResult: null });
       const curve = gadgetCurve(active, s);
       const sel = selectRoiRows(active, [-Infinity, Infinity], curve?.yKey ?? null, curve?.xKey ?? null);
       set({ gadgetCursorResult: computeCursorReadout(sel.x, sel.y, gadgetCursors) });

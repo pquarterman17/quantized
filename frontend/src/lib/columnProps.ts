@@ -45,6 +45,9 @@ export interface ColumnProps {
   missing?: (number | string)[];
   /** A part column of a complex column (lib/complexColumn.ts): `of` is the complex column's name Z (its channel is Re(Z)), `part` what this column shows. Kept current by the sweep. */
   part?: { of: string; part: "im" | "abs" | "deg" | "rad" };
+  /** DISPLAY ONLY (never saved, never read back): the kept formula of a data column, put here for the header
+   *  (components/Stage/worksheet/keptFormulaView.ts); the formula itself is `Dataset.colFormulas`. */
+  formula?: string;
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own

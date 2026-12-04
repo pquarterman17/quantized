@@ -11,6 +11,7 @@ import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { finiteColumns } from "../analysisextras/columnPicks";
 import type { MeasureMode } from "./curveMeasureRun";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export type MeasureSubset = Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">;
 
@@ -46,7 +47,7 @@ export function measureColumns(
   const inputs = resolveAnalysisInputs({
     datasets: [ds], activeId: ds.id, yKeys: [picks[1]], xKey: picks[0], noX: true,
     selection: ranged ? { datasetId: ds.id, xKey: null, yKeys: [], errorBindings: [], errorKeys: {}, factorKeys: [], roi: null, ...ranged } : undefined,
-    policy: ranged ? ROW_POLICY.selection : ROW_POLICY.analysisView,
+    policy: ranged ? ROW_POLICY.selection : ROW_POLICY.analysisView, curveRows: liveCurveRows(),
   });
   if (!inputs.ok) throw new Error(inputs.reason);
   const columns = finiteColumns(inputs.data, picks);

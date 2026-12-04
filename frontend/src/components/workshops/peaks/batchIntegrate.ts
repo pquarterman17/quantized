@@ -27,6 +27,7 @@ import type { InputX } from "../../../lib/resultInputsRecord";
 import { analysisData } from "../../../lib/rowstate";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { csvTextCell } from "../../../lib/csvCell";
+import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
 
 export interface IntegrateWindow {
   lo: number;
@@ -69,6 +70,8 @@ export function seriesFor(ds: Dataset, ch: IntegrateChannels): { x: number[]; y:
   if (!data) throw new Error("no data");
   const yi = columnOf(data.labels, ch.yLabel, ch.yIndex);
   if (yi < 0) throw new Error(`no column named "${ch.yLabel}"`);
+  const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
+  if (limited) throw new Error(limited);
   let x = data.time;
   if (ch.xLabel !== null) {
     const xi = columnOf(data.labels, ch.xLabel, ch.xIndex);
