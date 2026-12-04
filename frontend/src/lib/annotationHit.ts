@@ -7,6 +7,7 @@
 // math is unit-testable without a canvas stub — the same draw/hit-test split
 // pointGesture.ts uses, and for the same reason its header warns about: one
 // implementation, so draw and hit-test can never silently drift apart.
+import { unturnPoint } from "./noteRotate";
 
 /** CSS pointer coords (relative to `u.over`, i.e. `clientX - rect.left`) →
  *  the CANVAS-pixel frame `annotationLayout` lives in (DPR-scaled +
@@ -68,6 +69,9 @@ export interface AnnotationHitGeometry {
   box: { left: number; top: number; width: number; height: number };
   /** A text box with no dot: only its box is a target (the corner is a point of the box, not a second target). */
   noDot?: boolean;
+  /** A rotated note (lib/noteRotate.ts): degrees counter-clockwise about `pivot`; `box` is the UNROTATED box. */
+  rot?: number;
+  pivot?: { x: number; y: number };
 }
 
 /** Nearest annotation under the pointer: the dot (point tolerance) wins over
@@ -93,7 +97,8 @@ export function hitTestAnnotationBody(
   for (const g of geoms) {
     const { left, top, width, height } = g.box;
     if (width <= 0 || height <= 0) continue;
-    if (pointer.x >= left && pointer.x <= left + width && pointer.y >= top && pointer.y <= top + height) {
+    const pt = g.rot && g.pivot ? unturnPoint(pointer, g.pivot, g.rot) : pointer;
+    if (pt.x >= left && pt.x <= left + width && pt.y >= top && pt.y <= top + height) {
       return g.id;
     }
   }

@@ -116,7 +116,21 @@ export interface Annotation {
    *  (`#RRGGBB`, absent = the plot's text colour); `fw` the width of Origin's frame in points of its page, which `pt` is scaled by on screen. Absent = a note of the plot's own size and colour, as before.
    *  rc3 reads no `look` and drops it on open + save: it draws the note at the plot's size in the plot's colour, a
    *  plainer figure, never a wrong value or a wider range (SAFE-DROP, `workspaceForwardCompat.ts`). */
-  look?: { pt?: number; color?: string; fw?: number };
+  look?: {
+    pt?: number;
+    color?: string;
+    fw?: number;
+    /** The note popup's own look (plan item 56, P62 to P65): font family, bold, italic, rotation in degrees (counter-clockwise,
+     *  as matplotlib's `rotation`, about the point the note is placed by) and the frame's line width in points. Every key
+     *  absent = today's pixels. Kept as they are by the eager sanitizer (`look` is passed through whole). v0.46.0 keeps `look`
+     *  whole too and reads `pt`, `color` and `fw` only, so it draws such a note horizontal, upright, in the plot's font and
+     *  with a one-pixel frame: a plainer figure, never a wrong value (SAFE-DROP, `workspaceForwardCompat.ts`). */
+    family?: string;
+    b?: true;
+    i?: true;
+    rot?: number;
+    bw?: number;
+  };
 }
 
 /** A drawn shape pinned on the plot (MAIN #27): mark Hc2 with an arrow, box a
@@ -164,4 +178,10 @@ export interface Shape {
   /** An imported Origin line's `width` as imported, in points of its page (F-472): the page export draws `width` times the
    *  page scale while it still equals this, and as typed once the user changed it. */
   originWidth?: number;
+  /** The shape's own arrow heads and dash (plan item 56, P69 and P72), in ONE nested key as `Annotation.look` is: `hd` the ends
+   *  that carry a head ("s", "e" or "se"; absent = an arrow's end head, a line none), `hl` / `hw` the head's length and full width in
+   *  points, `ho` an open head (two strokes, not a filled triangle), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
+   *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
+   *  draws a head at the wrong end (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./shapeStyle").ShapeDash };
 }

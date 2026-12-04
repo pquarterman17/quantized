@@ -1,0 +1,89 @@
+"""A note's own look in the export: font family, bold, italic, rotation and the frame's line.
+
+The popup of a note (plan item 56) writes ``Annotation.look`` on the screen; the request carries
+it as ``family``, ``bold``, ``italic``, ``rotate`` (degrees, counter-clockwise) and
+``frame.width`` (points) on the annotation, the same keys the Figure Builder's annotation editor
+uses. Every key absent draws the note as it always was. The rotation turns the text about the
+point the note is placed by: ``rotation_mode="anchor"`` aligns the text on its anchor first,
+then turns it, which is what ``frontend/src/lib/noteRotate.ts`` does on the canvas;
+``tests/fixtures/wire/note_look.json`` pins both to the same numbers. A frame ``fill`` of
+``"none"`` draws no background and a width of 0 no line. Pure layer: mapping in, matplotlib
+keywords out.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from typing import Any
+
+from quantized.calc.figure_fonts import resolve_font
+from quantized.calc.figure_warnings import note_figure_warning
+
+__all__ = ["frame_bbox", "note_look_kwargs", "rotation_degrees", "validate_note_looks"]
+
+_PX_TO_PT = 0.75  # one CSS px in points
+_MAX_FAMILY = 120
+
+
+def _finite(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def validate_note_looks(annotations: Any) -> None:
+    """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
+    for ann in annotations or ():
+        fam = ann.get("family")
+        if fam is not None and (not isinstance(fam, str) or len(fam) > _MAX_FAMILY):
+            raise ValueError("annotation family must be a font name")
+        for key in ("bold", "italic"):
+            if ann.get(key) is not None and not isinstance(ann[key], bool):
+                raise ValueError(f"annotation {key} must be true or false")
+        if ann.get("rotate") is not None and not _finite(ann["rotate"]):
+            raise ValueError("annotation rotate must be a finite number of degrees")
+        width = (ann.get("frame") or {}).get("width")
+        if width is not None and (not _finite(width) or width < 0):
+            raise ValueError("annotation frame width must be a number of points, 0 or more")
+
+
+def rotation_degrees(ann: Mapping[str, Any]) -> float:
+    """The rotation in degrees (0 when absent)."""
+    r = ann.get("rotate")
+    return float(r) if isinstance(r, (int, float)) and _finite(r) else 0.0
+
+
+def note_look_kwargs(ann: Mapping[str, Any]) -> dict[str, Any]:
+    """The ``ax.annotate`` keywords for the note's family, weight, style and rotation."""
+    kw: dict[str, Any] = {}
+    family = ann.get("family")
+    if isinstance(family, str) and family.strip():
+        res = resolve_font(family, "sans-serif")
+        if res.status != "installed":
+            note_figure_warning(f"Note font {family} is not installed; the note uses {res.family}.")
+        kw["fontfamily"] = res.family
+    if ann.get("bold"):
+        kw["fontweight"] = "bold"
+    if ann.get("italic"):
+        kw["fontstyle"] = "italic"
+    rot = rotation_degrees(ann)
+    if rot:
+        kw["rotation"] = rot
+        kw["rotation_mode"] = "anchor"
+    return kw
+
+
+def frame_bbox(frame: Mapping[str, Any], fontsize: float) -> dict[str, Any]:
+    """The ``bbox`` of a text box: ``pad`` is screen px around the text (``boxstyle`` pad is in
+    font sizes), the fill and line default to a white card with a black border, one opacity
+    scales both (the canvas' ``globalAlpha``)."""
+    width = frame.get("width")
+    fill = frame.get("fill") or "white"
+    box: dict[str, Any] = {
+        "boxstyle": f"square,pad={float(frame.get('pad', 4)) * _PX_TO_PT / fontsize}",
+        "fc": fill,
+        "ec": "none" if width is not None and float(width) == 0 else frame.get("stroke") or "black",
+        "alpha": frame.get("opacity", 1.0),
+    }
+    if width is not None:
+        box["lw"] = float(width)
+    return box

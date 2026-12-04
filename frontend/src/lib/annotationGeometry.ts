@@ -10,47 +10,13 @@ import type uPlot from "uplot";
 import { canvasToOverCss } from "./annotationHit";
 import { canvasToView } from "./uplotTurnView";
 import { richLabelAst, type RichNode } from "./richtext";
-import { measureRich, type RichFont } from "./richtextCanvas";
+import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
+import { notePivot, noteRotation } from "./noteRotate";
+import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import type { Annotation, Shape } from "./types";
 
-/** The leading `<n>px` in a CSS font shorthand (uplotOpts always builds one,
- *  e.g. `"11px monospace"`), or 11 when it can't be parsed — used to estimate
- *  a label's line height for the vertical clamp below (no canvas access
- *  needed, so it stays plain math). Exported for the pointer-mode edit
- *  plugin's own line-height math (annotationLayout below). */
-export function fontPx(font: string): number {
-  const m = /(\d+(?:\.\d+)?)px/.exec(font);
-  return m ? parseFloat(m[1]) : 11;
-}
-
-/** The family list after the leading `<n>px` in a CSS font shorthand — the
- *  counterpart to `fontPx` above. Used to build a `RichFont` (px + family)
- *  for the shared rich-text canvas renderer (richtextCanvas.ts) without
- *  widening `annotationPlugin`'s plain-CSS-string `font` parameter — MAIN
- *  #25 reuses the GOTO #5 renderer for annotation text exactly as-is. */
-export function fontFamily(font: string): string {
-  const m = /\d+(?:\.\d+)?px\s+(.+)$/.exec(font);
-  return m ? m[1] : font;
-}
-
-/** Per-annotation font override: `a.size` (px) replaces the base font's
- *  leading `<n>px`, keeping the family — absent/zero returns `baseFont`
- *  unchanged (today's behaviour for every annotation with no `size`). */
-export function annotationFont(baseFont: string, size?: number): string {
-  if (!size) return baseFont;
-  return baseFont.replace(/\d+(?:\.\d+)?px/, `${size}px`);
-}
-
-/** The RichFont (px + family) for one annotation's font override — the SAME
- *  px `annotationFont` resolves (baseFont's leading `<n>px`, or `a.size`
- *  when set) paired with the plain-text family from `baseFont`. Both the
- *  hit-test width measurement (`annotationLayout`) and the rich draw pass
- *  build their font from this ONE function, so a resized rich annotation's
- *  hit box always matches what's actually drawn (MAIN #25). */
-export function annotationRichFont(baseFont: string, size?: number): RichFont {
-  return { px: fontPx(annotationFont(baseFont, size)), family: fontFamily(baseFont) };
-}
+export { annotationFont, annotationRichFont, fontFamily, fontPx };
 
 /** Clamp a fraction to [0, 1] — the shared clamp every page-anchor helper
  *  below uses (same convention as `plotview.ts`'s `legendXYOrNull`). */
@@ -206,6 +172,9 @@ export interface AnnotationLayout {
   rows?: CornerRow[];
   /** The font px this note is drawn at when it is not `a.size` (an imported note's own size, `noteLookPx`). */
   size?: number;
+  /** The note's rotation in degrees (`Annotation.look.rot`, lib/noteRotate.ts); absent = upright. */
+  rot?: number;
+  pivot?: { x: number; y: number };
 }
 
 /** An imported Origin note's font px (`Annotation.look`, F-471): its point size over the width of Origin's frame times the
@@ -216,6 +185,12 @@ export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string)
   if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
   return Math.max(fontPx(baseFont), (pt * plotWidthPx) / fw);
 }
+
+/** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
+const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "scales">>): AnnotationLayout => {
+  const rot = noteRotation(a, u.scales?.x?.ori === 1);
+  return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
+};
 
 export function annotationLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
@@ -245,17 +220,17 @@ export function annotationLayout(
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
   const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont);
-  const font = annotationFont(baseFont, size);
+  const font = annotationFont(baseFont, size, a.look);
   u.ctx.font = font;
   if (a.corner && a.text) {
     // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
-    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size));
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, a.look));
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
     // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
     const left = a.corner === "tc" || a.corner === "bc" ? px - textWidth / 2 : px;
     const top = a.corner === "bc" ? py - lineHeight * rows.length : py;
-    return { px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows, size };
+    return withRot({ px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows, size }, a, u);
   }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis
   // labels (GOTO #5) — richLabelAst is the one gate (hasMarkup fast-path +
@@ -266,12 +241,12 @@ export function annotationLayout(
   const textWidth = !a.text
     ? 0
     : rich
-      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size))
+      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, a.look))
       : u.ctx.measureText(a.text).width;
   const { x: tx, align } = clampAnnotationLabelX(px, textWidth, 6, 0, canvasW);
   const lineHeight = fontPx(font) * 1.3;
   const ty = Math.max(py - 2, lineHeight);
-  return { px, py, tx, ty, textWidth, align, lineHeight, rich, size };
+  return withRot({ px, py, tx, ty, textWidth, align, lineHeight, rich, size }, a, u);
 }
 
 /** The label's bounding box (canvas pixels), derived from its layout — used
@@ -377,7 +352,8 @@ export interface AnnotationEditOpts {
   onSelect?: (id: string | null) => void;
   onMove?: (id: string, x: number, y: number) => void;
   onResize?: (id: string, size: number) => void;
-  onEditText?: (id: string) => void;
+  /** A double-click on a note: opens its popup. `conv` is the data<->page conversion of its current place (see onContextMenu). */
+  onEditText?: (id: string, conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } }) => void;
   /** `conv` (MAIN #21) is the hit annotation's data<->page anchor conversion,
    *  precomputed at menu-open time from its CURRENT on-canvas position (see
    *  `annotationAnchorConversions`) — the menu builder (React side) has no

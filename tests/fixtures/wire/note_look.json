@@ -1,0 +1,26 @@
+{
+  "_doc": "A note's popup look (plan item 56). Screen: Annotation.look { family, b, i, rot, bw } -> frontend/src/lib/noteLookWire.ts gives the wire keys and lib/noteRotate.ts turns a point; export: calc/figure_note_look.py reads the wire keys. Asserted by tests/test_figure_note_look.py and frontend/src/lib/noteLook.test.ts. 'turn' is a point of the unrotated note and where a rotation of deg degrees counter-clockwise about the pivot draws it (canvas y runs down). 'frames' gives the matplotlib bbox the export builds from a wire frame; line width and padding are in points, one canvas px is 0.75 pt.",
+  "wire": [
+    { "name": "empty look", "look": {}, "wire": {} },
+    { "name": "imported size only", "look": { "pt": 12, "fw": 600 }, "wire": {} },
+    { "name": "family and bold", "look": { "family": "Arial", "b": true }, "wire": { "family": "Arial", "bold": true } },
+    { "name": "all", "look": { "family": "Times New Roman", "b": true, "i": true, "rot": 30, "color": "#ff0000", "bw": 2 }, "wire": { "family": "Times New Roman", "bold": true, "italic": true, "rotate": 30 } },
+    { "name": "rotation zero is no rotation", "look": { "rot": 0 }, "wire": {} }
+  ],
+  "kwargs": [
+    { "name": "none", "wire": {}, "kwargs": {} },
+    { "name": "rotated", "wire": { "rotate": 30 }, "kwargs": { "rotation": 30.0, "rotation_mode": "anchor" } },
+    { "name": "bold italic", "wire": { "bold": true, "italic": true }, "kwargs": { "fontweight": "bold", "fontstyle": "italic" } }
+  ],
+  "turn": [
+    { "name": "quarter turn", "deg": 90, "pivot": [10, 10], "point": [20, 10], "expect": [10, 0] },
+    { "name": "half turn", "deg": 180, "pivot": [10, 10], "point": [20, 10], "expect": [0, 10] },
+    { "name": "thirty degrees", "deg": 30, "pivot": [0, 0], "point": [10, 0], "expect": [8.660254037844387, -5] },
+    { "name": "below the pivot", "deg": 90, "pivot": [0, 0], "point": [0, 10], "expect": [10, 0] }
+  ],
+  "frames": [
+    { "name": "old frame", "frame": { "pad": 4 }, "font_pt": 9, "expect": { "fc": "white", "ec": "black", "alpha": 1.0, "pad_font": 0.3333333333333333 } },
+    { "name": "line only", "frame": { "fill": "none", "stroke": "#ff0000", "width": 2, "pad": 8 }, "font_pt": 12, "expect": { "fc": "none", "ec": "#ff0000", "alpha": 1.0, "lw": 2.0, "pad_font": 0.5 } },
+    { "name": "no line", "frame": { "fill": "#ffee00", "width": 0, "opacity": 0.5 }, "font_pt": 9, "expect": { "fc": "#ffee00", "ec": "none", "alpha": 0.5, "lw": 0.0, "pad_font": 0.3333333333333333 } }
+  ]
+}

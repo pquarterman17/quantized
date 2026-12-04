@@ -889,7 +889,7 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2, look: { hd: "se", ds: "dot" },
   };
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",

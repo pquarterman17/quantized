@@ -137,7 +137,7 @@ test.describe("Annotation lifecycle @core", () => {
     // ── Edit text: double-click the dot (the plugin's own hand-rolled
     //    double-mousedown detector — Playwright's dblclick() sends the same
     //    two-mousedown-same-target sequence it listens for) opens the
-    //    RichLabelInput text dialog.
+    //    note popup.
     //
     //    A PRIMING single click first is required: the very first click on
     //    an annotation calls the bridge's onSelect, which changes
@@ -153,11 +153,12 @@ test.describe("Annotation lifecycle @core", () => {
     //    following real double-click lands on a stable plugin instance. ──
     await page.mouse.click(center.x, center.y);
     await page.mouse.dblclick(center.x, center.y);
-    const dialog = page.locator(".qz-dialog", { hasText: "Edit annotation text" });
+    // A double-click opens the note's popup (plan item 56); its Text tab holds the same RichLabelInput.
+    const dialog = page.getByRole("dialog", { name: "Note" });
     await expect(dialog).toBeVisible();
-    const textField = dialog.getByPlaceholder("label text");
+    const textField = dialog.getByPlaceholder("note text");
     await textField.fill("Peak A (renamed)");
-    await dialog.getByRole("button", { name: "Done" }).click();
+    await dialog.getByRole("button", { name: "OK" }).click();
     await expect(dialog).toHaveCount(0);
     await expect
       .poll(async () => (await readAnnotations(page)).find((a) => a.id === id)?.text)

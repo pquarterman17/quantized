@@ -193,6 +193,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
+      ...(o.look ? { look: o.look as Shape["look"] } : {}), // the shape's heads and dash (plan item 56): kept as it is, read by the lazy drawing and export
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),
       ...(typeof o.fill === "string" ? { fill: o.fill } : {}),

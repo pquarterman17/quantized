@@ -1092,7 +1092,7 @@ describe("annotationPlugin — pointer-mode interactive (MAIN #18)", () => {
     document.dispatchEvent(annMouse("mouseup", 50, 70));
     over.dispatchEvent(annMouse("mousedown", 50, 70)); // immediately after — a double-click
     document.dispatchEvent(annMouse("mouseup", 50, 70));
-    expect(onEditText).toHaveBeenCalledWith("a1");
+    expect(onEditText).toHaveBeenCalledWith("a1", expect.anything());
     expect(onMove).not.toHaveBeenCalled();
   });
 

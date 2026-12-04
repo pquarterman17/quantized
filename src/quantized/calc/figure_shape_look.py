@@ -1,0 +1,109 @@
+"""A drawn shape's own arrow heads and dash in the export (plan item 56, P69 and P72).
+
+The shape popup writes ``Shape.look`` on the screen (``frontend/src/lib/shapeStyle.ts``); the
+request
+carries it as flat keys on the shape: ``heads`` (``"s"``, ``"e"`` or ``"se"``), ``head_len`` and
+``head_wid`` (points), ``head_open`` and ``dash_style``. Every key absent draws the shape as it
+always
+was: an arrow has the one head at its end, ``dash: true`` is matplotlib's ``--``.
+``tests/fixtures/wire/shape_look.json`` pins this module and the canvas to the same numbers: the
+dash
+table (canvas px, drawn here in points, 1 px = 0.75 pt, divided by the line width because matplotlib
+multiplies a dash by it), the default head, and which ends carry a head. Pure layer.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from typing import Any
+
+__all__ = [
+    "DASHES_PX",
+    "default_head_pt",
+    "has_head_look",
+    "head_ends",
+    "head_style",
+    "shape_linestyle",
+    "validate_shape_look",
+]
+
+#: The dash list, canvas px (``frontend/src/lib/shapeStyle.ts`` ``SHAPE_DASHES``).
+DASHES_PX: dict[str, tuple[float, ...]] = {
+    "dash": (9, 5),
+    "dot": (2, 4),
+    "dashdot": (9, 4, 2, 4),
+    "dashdotdot": (9, 4, 2, 4, 2, 4),
+    "shortdash": (4, 3),
+    "shortdot": (1.5, 3),
+}
+_PX_TO_PT = 0.75
+_HEAD_KEYS = ("heads", "head_len", "head_wid", "head_open")
+
+
+def _num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def validate_shape_look(sh: Mapping[str, Any]) -> None:
+    """Raise ``ValueError`` on a malformed look key; keys this module does not read are ignored."""
+    heads = sh.get("heads")
+    if heads is not None and heads not in ("s", "e", "se"):
+        raise ValueError("shape heads must be 's', 'e' or 'se'")
+    for key in ("head_len", "head_wid"):
+        v = sh.get(key)
+        if v is not None and (not _num(v) or not 0 < v <= 200):
+            raise ValueError(f"shape {key} must be a number of points in (0, 200]")
+    if sh.get("head_open") is not None and not isinstance(sh["head_open"], bool):
+        raise ValueError("shape head_open must be true or false")
+    ds = sh.get("dash_style")
+    if ds is not None and ds not in DASHES_PX:
+        raise ValueError(f"shape dash_style must be one of {sorted(DASHES_PX)}")
+
+
+def has_head_look(sh: Mapping[str, Any]) -> bool:
+    """Whether the shape sets anything about its heads (else the legacy head is drawn)."""
+    return any(sh.get(k) is not None for k in _HEAD_KEYS)
+
+
+def head_ends(sh: Mapping[str, Any]) -> tuple[bool, bool]:
+    """``(start, end)``: which ends carry a head. An arrow without a choice has its end head, a
+    line none."""
+    heads = sh.get("heads")
+    if heads is None:
+        heads = "e" if sh.get("kind") == "arrow" else ""
+    return "s" in heads, "e" in heads
+
+
+def default_head_pt(width: float) -> tuple[float, float]:
+    """The usual head's ``(length, full width)`` in points for a line of ``width``: ``8 + 2 x
+    width`` px
+    along the barb at a half angle of pi/7, as length and width (``drawArrowhead``)."""
+    size = 8 + width * 2
+    return (
+        round(size * math.cos(math.pi / 7) * _PX_TO_PT, 2),
+        round(2 * size * math.sin(math.pi / 7) * _PX_TO_PT, 2),
+    )
+
+
+def head_style(sh: Mapping[str, Any], width: float) -> str | None:
+    """The matplotlib ``arrowstyle`` for the shape's heads at ``mutation_scale=1`` (so its sizes are
+    points), or ``None`` when no end carries one."""
+    start, end = head_ends(sh)
+    if not (start or end):
+        return None
+    d_len, d_wid = default_head_pt(width)
+    length = float(sh["head_len"]) if sh.get("head_len") is not None else d_len
+    wid = float(sh["head_wid"]) if sh.get("head_wid") is not None else d_wid
+    left, right = ("<", ">") if sh.get("head_open") else ("<|", "|>")
+    name = (left if start else "") + "-" + (right if end else "")
+    return f"{name},head_length={length},head_width={wid / 2}"
+
+
+def shape_linestyle(sh: Mapping[str, Any], width: float) -> Any:
+    """The matplotlib linestyle of the shape: its own dash style as an on-off pattern in points that
+    is the canvas' px pattern, else the one dash a ``dash: true`` shape always had, else solid."""
+    style = sh.get("dash_style")
+    if style in DASHES_PX and width > 0:
+        return (0, tuple(p * _PX_TO_PT / width for p in DASHES_PX[style]))
+    return "--" if sh.get("dash") else "-"
