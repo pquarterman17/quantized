@@ -121,7 +121,8 @@ export function useStageEncoding(
       split: encodingSplits(enc),
       plotted: series.map((s) => s.channel),
       apply: (payload) => mod.applyEncodedSplit(payload, split, specs),
-      styles: (seriesStyles) => series.map((s, i) => mod.encodedStyle(seriesStyles[s.channel], s, i)),
+      // A gradient colours every point: each series row of the legend is a coloured curve (the glyph in the text colour, `colorSwatch`).
+      styles: (seriesStyles) => series.map((s, i) => ({ ...mod.encodedStyle(seriesStyles[s.channel], s, i), ...(gradient ? { colorBy: s.channel } : {}) })),
       labels: (seriesLabels) => {
         const named = mod.encodedNames(data, split, channels.map((c) => seriesLabels[c]));
         return named.specs.map((sp, i) => seriesDisplayLabel(sp.label, sp.unit, named.series[i].legend));
