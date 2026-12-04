@@ -34,6 +34,7 @@
 // (`claimForPlotIntent`) so they can never silently retarget a plot showing
 // an unrelated dataset.
 
+import { askThenEdit } from "./keptFormulaView";
 import { useEffect, useMemo, useState } from "react";
 
 import { copyText, tableToTSV } from "../../../lib/clipboard";
@@ -527,7 +528,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     addColumn,
     addColumnPending,
     err,
-    onEditCell: (row, col, value, text) => setCellValue(ds.id, row, col, value, text),
+    onEditCell: (row, col, value, text) => askThenEdit(ds, [col], () => setCellValue(ds.id, row, col, value, text)),
     onRemoveFormula: (index) => removeFormula(ds.id, index),
     xKey: menuXKey,
     yKeys: menuYKeys,

@@ -79,6 +79,7 @@ export async function runSplit(
     if (src.hiddenCols) child.hiddenCols = [...src.hiddenCols];
     if (src.frozenCols) child.frozenCols = src.frozenCols;
     if (src.frozenRows) child.frozenRows = src.frozenRows;
+    if (src.colFormulas) child.colFormulas = structuredClone(src.colFormulas);
     if (src.cellRules) child.cellRules = structuredClone(src.cellRules);
     // F5: preserve `[]` (O1 marker) vs `undefined` exactly -- `[]` is
     // truthy, so this carries an explicit empty array too, unlike a

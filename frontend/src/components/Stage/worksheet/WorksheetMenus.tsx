@@ -41,6 +41,7 @@ import { rowSelectionItems } from "./rowSelectionMenu";
 import { rowViewItems } from "./rowViewMenu";
 import { cellNoteItems } from "./cellNoteMenu";
 import { cellMaskItems } from "./cellMaskMenu";
+import { keptFormulaItems } from "./keptFormulaView";
 import { mirrorCellItems, mirrorHeaderItems } from "./mirrorMenu";
 import { useApp } from "../../../store/useApp";
 import { subsetItems, subsetSourceName } from "./subsetMenu";
@@ -197,7 +198,7 @@ function columnItems(
           sortWorksheet: () => void sortWorksheetDialog(ds, view.xName, view.textCols),
           sortColumns: () => void sortColumnsDialog(ds, targets),
         })),
-    ...(readOnly || ds.linkedCurves ? [] : mirrorHeaderItems(ds, col)),
+    ...(readOnly || ds.linkedCurves ? [] : [...keptFormulaItems(ds, col), ...mirrorHeaderItems(ds, col)]),
     // J2: only a real, categorical value column can be recoded (never the x
     // column or a column with no level table). JMP_GAP J1 (Group O-2b): the
     // same guard covers Reorder levels, which sets the TINY panel-flag store

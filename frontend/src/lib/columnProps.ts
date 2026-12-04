@@ -46,6 +46,9 @@ export interface ColumnProps {
   missing?: (number | string)[];
   /** The sampling interval of the X column (-1 only; lib/samplingInterval.ts): the X values were written from it. */
   interval?: SamplingInterval;
+  /** DISPLAY ONLY (never saved, never read back): the kept formula of a data column, put here for the header
+   *  (components/Stage/worksheet/keptFormulaView.ts); the formula itself is `Dataset.colFormulas`. */
+  formula?: string;
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own

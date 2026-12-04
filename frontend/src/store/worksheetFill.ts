@@ -5,6 +5,7 @@
 // its formula's, and a categorical column holds level codes, so both are
 // refused and say so. Loaded with the worksheet pane (a lazy chunk).
 
+import { keptRefusal } from "../lib/columnFormulas";
 import { isCategoricalChannel } from "../lib/categorical";
 import type { CellEdit } from "../lib/clipboardGrid";
 import { describeFill, fillProblem, fillValues, type FillSpec } from "../lib/fillSeries";
@@ -27,6 +28,8 @@ export function fillColumns(id: string, cols: readonly number[], spec: FillSpec)
     return;
   }
   if (resolvePendingEdit(get, ds, "filling a column", () => fillColumns(id, [...cols], spec))) return;
+  const keptWhy = keptRefusal(ds, cols, "filling it");
+  if (keptWhy) return void get().setStatus(`can't fill: ${keptWhy}`, "danger");
   const why = fillProblem(spec);
   if (why) {
     get().setStatus(`can't fill: ${why}`, "danger");
