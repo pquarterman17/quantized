@@ -1,7 +1,7 @@
 """The notes and shapes of a statistics figure (``stat_notes``, ``calc.figure_stat_notes``).
 
 The request half is ``fixtures/wire/stat_notes.json`` (``components/Stage/statNotes.test.ts`` builds
-``wire`` from ``store``); here the same ``wire`` goes through the real routes and the figure draws it.
+``wire`` from ``store``); here the same ``wire`` goes through the real routes and is drawn.
 A request with none is byte-identical to what it always was.
 """
 
@@ -54,17 +54,17 @@ def test_no_notes_is_byte_identical(kind: str) -> None:
     route, body = REQUESTS[kind]
     plain = client.post(route, json={**body, "fmt": "png", "dpi": 60})
     explicit = client.post(route, json={**body, "fmt": "png", "dpi": 60, "stat_notes": None})
-    empty = client.post(
-        route, json={**body, "fmt": "png", "dpi": 60, "stat_notes": {"annotations": [], "shapes": []}}
-    )
+    nothing = {"annotations": [], "shapes": []}
+    empty = client.post(route, json={**body, "fmt": "png", "dpi": 60, "stat_notes": nothing})
     assert plain.status_code == explicit.status_code == empty.status_code == 200
     assert plain.content == explicit.content == empty.content
 
 
 def test_a_size_share_keeps_its_share_of_the_plot() -> None:
     route, body = REQUESTS["box"]
-    big = {"annotations": [{"x": 1, "y": 5, "text": "BIGNOTE", "corner": True, "size_frac": 0.2}]}
-    small = {"annotations": [{"x": 1, "y": 5, "text": "BIGNOTE", "corner": True, "size_frac": 0.02}]}
+    note = {"x": 1, "y": 5, "text": "BIGNOTE", "corner": True}
+    big = {"annotations": [{**note, "size_frac": 0.2}]}
+    small = {"annotations": [{**note, "size_frac": 0.02}]}
     a = client.post(route, json={**body, "fmt": "svg", "stat_notes": big})
     b = client.post(route, json={**body, "fmt": "svg", "stat_notes": small})
     assert a.status_code == b.status_code == 200

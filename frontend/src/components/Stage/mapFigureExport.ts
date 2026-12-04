@@ -41,9 +41,9 @@ import { canvasWithOutline } from "./mapPngOutline";
 import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
-import { contourLevels } from "../../lib/contour";
 import { mapMarks } from "./mapSliceGeometry";
 import { type MapLook, pagePaletteInUse } from "../../lib/mapLook";
+import { legacyContours, resolveContours } from "../../lib/mapLookContour";
 import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
@@ -52,13 +52,10 @@ import { withUnit } from "../../lib/unitDisplay";
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
 /** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
 function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
-  if (!view.contour.on || !p.page?.frame || p.zMin == null || p.zMax == null) return undefined;
-  try {
-    const levels = contourLevels(p.zMin, p.zMax, view.contour.levelCount, view.contour.scale);
-    return view.logZ ? levels.filter((v) => v > 0).map(Math.log10) : levels; // a log colour scale exports log10(z)
-  } catch {
-    return undefined; // a degenerate z range: no lines, as the canvas draws none
-  }
+  if (view.look?.kind || !view.contour.on || !p.page?.frame) return undefined;
+  // the toggle's own levels, none at the data's extremes (a line there is no contour; matplotlib would trace the plateau)
+  const levels = legacyContours(view.contour.levelCount, view.contour.scale, view.logZ ? minPositive(p.zGrid) : p.zMin, p.zMax, view.logZ)?.levels;
+  return levels && (view.logZ ? levels.map(Math.log10) : levels); // a log colour scale exports log10(z)
 }
 
 function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined, contour?: number[]): NonNullable<MapFigureSpec["page"]> {
@@ -177,6 +174,14 @@ function pointsBody(raw: { x: number[]; y: number[]; z: number[] }, view: MapExp
   };
 }
 
+/** The contours the figure draws: the look's kind with its levels, else (a map that names no kind) what the canvas draws for the
+ *  Contour toggle, the heat map with its lines. A page's frame keeps its own lines (`pageContour`). */
+export function contoursOf(p: MapPayload, view: MapExportView) {
+  const zMin = view.logZ ? minPositive(p.zGrid) : p.zMin;
+  const legacy = { count: view.contour.levelCount, scale: view.contour.scale };
+  return resolveContours(view.look, legacy, zMin, p.zMax, view.logZ) ?? (view.contour.on && !view.look?.kind && !p.page?.frame ? legacyContours(legacy.count, legacy.scale, zMin, p.zMax, view.logZ) : null);
+}
+
 /** The /api/export/map-figure body for what this map is showing. Pure. */
 export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportOptions): MapFigureSpec {
   const v3 = view0.view3d;
@@ -197,7 +202,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
         ...(v3.kind === "waterfall" ? { max_lines: WATERFALL_MAX_LINES } : {}),
         ...(v3.kind === "scatter3d" && v3.dropLines ? { drop_lines: true } : {}),
       }
-    : view.contour.on && !p.page?.frame // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
+    : view.contour.on && !p.page?.frame && !view.look?.kind && raw // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
     ? {
         kind: "contourf",
         levels: view.contour.levelCount,
@@ -241,7 +246,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(p.interpolated && !raw && !ext.contour_source ? { note: interpolatedNote(p.interpolated.nPoints) } : {}),
     fmt: o.fmt,
     style: o.style,
-    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look),
+    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look, v3 || raw ? null : contoursOf(p, view)),
     title: o.title,
     x_label: withUnit(p.xLabel, p.xUnit),
     y_label: withUnit(p.yLabel, p.yUnit),

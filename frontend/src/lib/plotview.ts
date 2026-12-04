@@ -23,6 +23,7 @@ import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatM
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
 import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
 import type { GraphLayer } from "./graphLayers";
+import type { LegendLook } from "./legendLookRead";
 import { sanitizeRowRange } from "./rowRangeSanitize";
 import type { RowRange } from "./rowRange";
 import type { ParkedAxes } from "./statAxisFields";
@@ -100,6 +101,8 @@ export interface PlotView {
   axisLabelStyles: AxisLabelStyles;
   /** The legend's text font (size px / italic / bold); absent = the template's (and absent from the file). Drawn on screen and in the export. */
   legendFont?: AxisLabelStyle;
+  /** The legend box's own look (frame, background, text family and colour, columns, swatch, row gap) and the user's rows (which are left out, their order): `lib/legendLookRead.ts`. Absent = the legend as before; read key by key when used. */
+  legendLook?: LegendLook;
   /** The plot title's font; null = the template's. Same shape and rules as `legendFont`. */
   titleFont?: AxisLabelStyle;
   plotTemplate: string;
@@ -198,7 +201,7 @@ export function defaultPlotView(): PlotView {
     legendTitle: null,
     axisLabelOffsets: {},
     axisLabelStyles: {},
-    legendFont: undefined, titleFont: undefined,
+    legendFont: undefined, legendLook: undefined, titleFont: undefined,
     plotTemplate: "screen",
     showAxisBox: true, xReversed: false, exchangeXY: false,
     stackMode: false,
@@ -248,6 +251,10 @@ export function snapshotView(source: PlotView): PlotView {
   for (const k of VIEW_KEYS) out[k] = source[k];
   return out as unknown as PlotView;
 }
+
+/** A saved legend look, kept as an object and read key by key WHEN USED (`readLegendLook`, in the marks chunk: every legend that draws a
+ *  look, and the export wire, start that load; this module is also the .dwk worker's, which must not import the loader). */
+const legendLookOrUndefined = (v: unknown): LegendLook | undefined => (v && typeof v === "object" && !Array.isArray(v) ? (v as LegendLook) : undefined);
 
 /** The NAVIGATION subset of PlotView: the x/y zoom-pan window and the tick
  *  steps that travel with it (`setXLim`/`setYLim` clear their step). These sit
@@ -422,7 +429,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],
     axisLabelOffsets: axisLabelOffsetsOrDefault(o.axisLabelOffsets),
     axisLabelStyles: axisLabelStylesOrDefault(o.axisLabelStyles),
-    legendFont: fontStyleOrNull(o.legendFont), titleFont: fontStyleOrNull(o.titleFont),
+    legendFont: fontStyleOrNull(o.legendFont), legendLook: legendLookOrUndefined(o.legendLook), titleFont: fontStyleOrNull(o.titleFont),
     plotTemplate: strOrDefault(o.plotTemplate, fb.plotTemplate),
     xLim: sanitizeHalfLim(o.xLim), yLim: sanitizeHalfLim(o.yLim), // half-open survives reopen
     xStep: numOrNull(o.xStep),

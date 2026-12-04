@@ -224,13 +224,35 @@ def test_an_arrow_has_its_head_at_the_end_the_file_says() -> None:
     assert none[0]["kind"] == "line"
 
 
-@pytest.mark.parametrize("heads", [(7, 7), (0, 7), (7, 0), (4, 4)])
-def test_an_end_that_is_no_arrowhead_leaves_a_plain_line(heads: tuple[int, int]) -> None:
-    # 7 is a cross bar in Origin's picture (a dimension line): an arrow there would be wrong
-    o = _line("Line", (10.0, 60.0), (2.0, 8.0), hs=heads[0], he=heads[1])
+def test_an_unknown_head_type_leaves_a_plain_line() -> None:
+    o = _line("Line", (10.0, 60.0), (2.0, 8.0), hs=4, he=4)
     shapes, refused = _read(o)
     assert refused == {} and shapes[0]["kind"] == "line" and "head" not in shapes[0]
+    assert "look" not in shapes[0]
     assert _pts(shapes[0]) == pytest.approx((10.0, 2.0, 60.0, 8.0), abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("heads", "hd", "pts"),
+    [
+        ((7, 7), "se", (10.0, 2.0, 60.0, 8.0)),
+        ((0, 7), "e", (10.0, 2.0, 60.0, 8.0)),
+        ((7, 0), "e", (60.0, 8.0, 10.0, 2.0)),  # the bar at the start: the points swap
+    ],
+)
+def test_bar_ends_make_a_line_with_the_bar_head_shape(
+    heads: tuple[int, int], hd: str, pts: tuple[float, ...]
+) -> None:
+    # 7 is a cross bar in Origin's picture (the dimension lines of a bar chart): F-760
+    shapes, refused = _read(_line("Line", (10.0, 60.0), (2.0, 8.0), hs=heads[0], he=heads[1]))
+    assert refused == {} and shapes[0]["kind"] == "line" and "head" not in shapes[0]
+    assert shapes[0]["look"] == {"hd": hd, "hk": "bar"}
+    assert _pts(shapes[0]) == pytest.approx(pts, abs=1e-3)
+
+
+def test_a_bar_whose_end_is_cut_off_by_the_frame_is_refused() -> None:
+    shapes, refused = _read(_line("Line", (10.0, 600.0), (2.0, 8.0), hs=0, he=7))
+    assert shapes == [] and refused == {"head_outside": 1}
 
 
 def test_a_bar_end_beside_an_arrowhead_keeps_the_one_arrowhead() -> None:
@@ -461,3 +483,32 @@ def test_realdata_every_drawn_object_lies_inside_origins_box() -> None:
     # the layers of SOP_meas whose decoded frame disagrees with Origin's are the known exception
     assert all("SOP_meas" in w for w in wrong), wrong
     assert judged[("line", "equal")] >= 250 and judged[("arrow", "equal")] >= 50, judged
+
+
+@pytest.mark.realdata
+def test_realdata_the_dimension_lines_of_a_bar_chart_have_cross_bars() -> None:
+    """F-760: gubing's dimension lines: bars at both ends of one, at the right end of the other."""
+    from origin_corpus import has_project
+    from quantized.io.origin_project import read_origin_project_all
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+
+    path = (
+        origin_corpus_dir()
+        / "public"
+        / "shawxgf_APFD-in-RAS-affect-tilapia-s-growth"
+        / "生化指标非线性.opju"
+    )
+    if not has_project(path):
+        pytest.skip("tilapia project not in the local corpus")
+    raw = path.read_bytes()
+    primary, books = read_origin_project_all(path, raw=raw)
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    page = next(f for f in figs if f["name"] == "gubing")
+    looks = sorted(json.dumps(s.get("look"), sort_keys=True) for s in page["drawn_shapes"])
+    assert looks == sorted(
+        [
+            json.dumps({"hd": "se", "hk": "bar"}, sort_keys=True),
+            json.dumps({"hd": "e", "hk": "bar"}, sort_keys=True),
+        ]
+    )
+    assert all(s["kind"] == "line" for s in page["drawn_shapes"])

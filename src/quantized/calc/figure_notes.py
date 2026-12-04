@@ -16,8 +16,9 @@ from matplotlib.lines import Line2D
 
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_logguard import off_log
-from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs
+from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_look
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
+from quantized.calc.figure_page_note import keep_on_page
 
 __all__ = ["apply_annotations"]
 
@@ -28,7 +29,8 @@ def apply_annotations(
     fig: Any, ax: Any, annotations: Sequence[Mapping[str, Any]], font_size: float
 ) -> None:
     """Draw every note of ``annotations`` on ``ax``; ``font_size`` (points) is a note's own size."""
-    for i, ann in enumerate(annotations):
+    for i, raw_ann in enumerate(annotations):
+        ann = with_look(raw_ann)  # the editor's nested look, as the flat keys
         # MAIN #18: a per-annotation `size` (points on the wire: the view->
         # override mapper converts the canvas px, the pointer tool's corner-handle
         # font-size resize) wins over the property panel's global
@@ -80,7 +82,7 @@ def apply_annotations(
         colour = ann.get("color")
         if isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour):  # an imported note's own
             ann_kw["color"] = colour
-        ax.annotate(
+        note = ax.annotate(
             safe_mathtext_label(note_text),
             xy=(x, y),
             fontsize=fontsize,
@@ -88,7 +90,8 @@ def apply_annotations(
             **note_look_kwargs(ann),
             **ann_kw,
         )
-
+        if ann.get("anchor") == "page":
+            keep_on_page(fig, note, x, y)
 
 
 def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> None:

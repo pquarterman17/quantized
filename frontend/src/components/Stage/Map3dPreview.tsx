@@ -11,6 +11,7 @@
 import { useMemo } from "react";
 
 import type { ColormapName } from "../../lib/colormap";
+import type { MapLook } from "../../lib/mapLook";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { DataStruct } from "../../lib/types";
 import type { Map3dView } from "../../lib/mapView3d";
@@ -25,6 +26,7 @@ export interface Map3dPreviewProps {
   fresh: boolean;
   view3d: Map3dView;
   cmap: ColormapName;
+  look?: MapLook;
   logZ: boolean;
   colorLimits: readonly [number | null, number | null] | null;
   /** Top inset (px): clears the toolbar dock, as the 2-D canvas host does. */
@@ -34,10 +36,10 @@ export interface Map3dPreviewProps {
   keys: readonly [number, number, number];
 }
 
-export default function Map3dPreview({ payload, fresh, view3d, cmap, logZ, colorLimits, top, data, keys }: Map3dPreviewProps) {
+export default function Map3dPreview({ payload, fresh, view3d, cmap, look, logZ, colorLimits, top, data, keys }: Map3dPreviewProps) {
   const view = useMemo(
-    () => ({ cmap, logZ, colorLimits, contour: { on: false, levelCount: 0, scale: "linear" as const }, view3d, ...(data ? { source: { data, keys } } : {}) }),
-    [cmap, logZ, colorLimits, view3d, data, keys],
+    () => ({ cmap, look, logZ, colorLimits, contour: { on: false, levelCount: 0, scale: "linear" as const }, view3d, ...(data ? { source: { data, keys } } : {}) }),
+    [cmap, look, logZ, colorLimits, view3d, data, keys],
   );
   const body = useMemo(
     () => (payload && fresh ? mapFigureBody(payload, view, view3dOptions(view3d, "png", "preview")) : null),

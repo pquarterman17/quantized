@@ -10,6 +10,7 @@
 // mapped to the drawn category slot under it (`statRenderSelection.
 // slotIndexAt`, in the same CSS-pixel frame `draw` lays out in).
 
+import { readLegendLook, type LegendLook } from "../../lib/legendLookRead";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { observeResizePaint } from "../../lib/frameCoalesce";
@@ -41,26 +42,31 @@ export interface StatStageCanvasProps {
   legendFont?: AxisLabelStyle;
   /** The plot's notes and drawn shapes are drawn and editable over it (the focused stage's flat plot). */
   notes?: boolean | { annotations: readonly Annotation[]; shapes: readonly Shape[] };
+  /** The legend box look (`PlotView.legendLook`), read when used. */
+  legendLook?: LegendLook;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, onAxis, notes }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, legendLook, onAxis, notes }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState<StatPainted | null>(null);
   const touchedAt = useRef(0); // a click that ended on a note or shape is not a slot pick
+  const look = readLegendLook(legendLook); // the legend box look: text family and colour, the key's frame and background
+  const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
     const paint = () => {
-      const p = paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend);
+      const p = paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend, look);
       if (notes) setPainted(p ?? null);
     };
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
-  }, [data, theme, accent, legendFont, notes]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `look` is read through lookKey
+  }, [data, theme, accent, legendFont, lookKey, notes]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;

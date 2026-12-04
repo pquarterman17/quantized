@@ -30,13 +30,15 @@ export interface WorksheetFilterBarProps {
   maskedCount: number;
   canExtract: boolean;
   onExtract: () => void;
+  /** A date, time, month or weekday column: what to type, and why the typed value filters nothing (worksheetRows.ts `filterTimeHint`). */
+  time?: { example: string; note: string | null };
 }
 
 export default function WorksheetFilterBar(props: WorksheetFilterBarProps) {
   const {
     xName, labels, filterCol, filterOp, filterV1, filterV2,
     setFilterCol, setFilterOp, setFilterV1, setFilterV2,
-    filterActive, keptCount, totalCount, maskedCount, canExtract, onExtract,
+    filterActive, keptCount, totalCount, maskedCount, canExtract, onExtract, time,
   } = props;
 
   return (
@@ -84,23 +86,26 @@ export default function WorksheetFilterBar(props: WorksheetFilterBarProps) {
           <input
             className="qz-input qz-num"
             aria-label="filter value"
-            placeholder="value"
+            placeholder={time?.example ?? "value"}
+            title={time?.note ?? undefined}
+            aria-invalid={time?.note ? true : undefined}
             value={filterV1}
             onChange={(e) => setFilterV1(e.target.value)}
-            style={{ width: 80 }}
+            style={{ width: time ? 140 : 80 }}
           />
           {filterOp === "between" && (
             <input
               className="qz-input qz-num"
               aria-label="filter value upper"
-              placeholder="and"
+              placeholder={time ? `and ${time.example}` : "and"}
               value={filterV2}
               onChange={(e) => setFilterV2(e.target.value)}
-              style={{ width: 80 }}
+              style={{ width: time ? 140 : 80 }}
             />
           )}
         </>
       )}
+      {time?.note && <span className="qzk-ds-meta" role="alert" style={{ color: "var(--danger, #e5484d)" }}>{time.note} — the filter is off</span>}
       {/* Extract the analysis set — shown whenever a filter or a mask narrows it. */}
       {canExtract && (
         <button className="qz-btn" onClick={onExtract}>

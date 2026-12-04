@@ -20,12 +20,15 @@ from pydantic import BaseModel, Field
 from quantized.calc.figure_legend_order import with_waterfall_legend
 
 __all__ = [
-    "AxisLabelStyle", "AxisTitleFields", "TextFontFields", "request_overrides", "text_fonts_of",
+    "AxisLabelStyle", "AxisTitleFields", "TextFontFields", "TextFontStyle",
+    "request_overrides", "text_fonts_of",
 ]
 
 TextPart = Literal["legend", "title"]
 
 AxisKey = Literal["x", "y", "y2"]
+
+_HEX = r"^#[0-9a-fA-F]{6}$"
 
 
 class AxisLabelStyle(BaseModel):
@@ -39,11 +42,33 @@ class AxisLabelStyle(BaseModel):
     italic: bool | None = None
 
 
+class TextFontStyle(AxisLabelStyle):
+    """A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
+    (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
+    length and row gap in ems, and the rows listed (display slots, in order). Absent = the
+    preset's."""
+
+    family: str | None = Field(default=None, min_length=1, max_length=120)
+    color: str | None = Field(default=None, pattern=_HEX)
+    frame_color: str | None = Field(default=None, pattern=_HEX)
+    frame_width: float | None = Field(default=None, ge=0, le=20, description="Points.")
+    bg: str | None = Field(default=None, pattern=_HEX)
+    bg_alpha: float | None = Field(default=None, ge=0, le=1)
+    columns: int | None = Field(default=None, ge=1, le=6)
+    one_row: bool | None = None
+    swatch_len: float | None = Field(
+        default=None, ge=0.5, le=10, description="Ems of the legend font."
+    )
+    row_gap: float | None = Field(default=None, ge=0, le=3, description="Ems of the legend font.")
+    rows: list[int] | None = Field(default=None, max_length=500)
+    hide: list[int] | None = Field(default=None, max_length=500)
+
+
 class TextFontFields(BaseModel):
     """The legend / plot-title font field alone, mixed into the statistics figure requests (their
     facet grids draw a title per panel and a legend, and no axis-title Format)."""
 
-    text_fonts: dict[TextPart, AxisLabelStyle] | None = Field(
+    text_fonts: dict[TextPart, TextFontStyle] | None = Field(
         default=None,
         description=(
             "The legend and plot title font (size in points / bold / italic), as the canvas "
@@ -93,7 +118,7 @@ def _staggering_offsets(req: Any) -> list[float] | None:
 def text_fonts_of(req: Any) -> dict[str, Any] | None:
     """``req.text_fonts`` as the plain ``{"legend": {...}, "title": {...}}`` map
     ``calc.figure_text_fonts`` reads, or ``None`` when the request names none."""
-    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
+    fonts: dict[str, TextFontStyle] = req.text_fonts or {}
     out: dict[str, Any] = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
     axes = getattr(req, "stat_axes", None)  # the statistics requests only
     if axes is not None:
@@ -107,7 +132,7 @@ def text_fonts_of(req: Any) -> dict[str, Any] | None:
 def facet_overrides(req: Any) -> dict[str, Any] | None:
     """``req.overrides`` with only the legend / plot-title fonts folded in as ``text_fonts``:
     the facet grid draws plain axis titles (as the canvas does), so it takes no ``axis_titles``."""
-    fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
+    fonts: dict[str, TextFontStyle] = req.text_fonts or {}
     base: dict[str, Any] | None = req.overrides
     if not fonts:
         return base

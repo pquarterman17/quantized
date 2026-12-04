@@ -4,6 +4,7 @@
 // data filter" turns the painted rectangle into an editable Data Filter. The bodies
 // load on demand.
 
+import "../../store/moreActionsWarm";
 import type uPlot from "uplot";
 
 import { planSliceFilter, sliceBoxOf } from "../../lib/plotSlice";

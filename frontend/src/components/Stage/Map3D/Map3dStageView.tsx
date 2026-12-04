@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { ColormapName } from "../../../lib/colormap";
+import type { MapLook } from "../../../lib/mapLook";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import type { MapPayload } from "../../../lib/mapdataFetch";
 import { DEFAULT_MAP3D, type Map3dView } from "../../../lib/mapView3d";
@@ -37,6 +38,8 @@ export interface Map3dStageViewProps {
   fresh: boolean;
   view3d: Map3dView;
   cmap: ColormapName;
+  /** The map's validated look: its palette (name, reversed, own stops) colours the 3-D view and its export; the rest of it is 2-D only. */
+  look?: MapLook;
   logZ: boolean;
   colorLimits: readonly [number | null, number | null] | null;
   top: number;
@@ -55,13 +58,13 @@ export function withCamera(v3: Map3dView, cam: View3d): Map3dView {
 }
 
 export default function Map3dStageView(props: Map3dStageViewProps) {
-  const { datasetId, payload, fresh, view3d, cmap, logZ, colorLimits, top, data, keys, docked } = props;
+  const { datasetId, payload, fresh, view3d, cmap, look, logZ, colorLimits, top, data, keys, docked } = props;
   const setView3d = useApp((s) => s.setMapView3d);
   const [panelOpen, setPanelOpen] = useMap3dPanelOpen();
   const [mode, setMode] = useState<"interactive" | "static">("interactive");
   const view = useMemo(
-    () => ({ cmap, logZ, colorLimits, contour: { on: false, levelCount: 0, scale: "linear" as const }, view3d, ...(data ? { source: { data, keys } } : {}) }),
-    [cmap, logZ, colorLimits, view3d, data, keys],
+    () => ({ cmap, look, logZ, colorLimits, contour: { on: false, levelCount: 0, scale: "linear" as const }, view3d, ...(data ? { source: { data, keys } } : {}) }),
+    [cmap, look, logZ, colorLimits, view3d, data, keys],
   );
   // The scene does not depend on the camera: a rotation re-projects, it does
   // not rebuild (or re-sample) the data.
@@ -70,7 +73,7 @@ export default function Map3dStageView(props: Map3dStageViewProps) {
   const scene = useMemo(
     () => (payload && fresh ? sceneFromBody(mapFigureBody(payload, view, view3dOptions(view3d, "png", "preview"))) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera is deliberately not an input
-    [payload, fresh, cmap, logZ, colorLimits, data, keys, shapeKey],
+    [payload, fresh, cmap, look, logZ, colorLimits, data, keys, shapeKey],
   );
   // A refusal the panel can fix opens it (once per refusal: closing it keeps it closed); a drawn scene re-arms that.
   useEffect(() => {
@@ -116,7 +119,7 @@ export default function Map3dStageView(props: Map3dStageViewProps) {
         <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateRows: "auto 1fr" }}>
           <div style={{ ...ROW, padding: "4px 8px", gap: 8 }}>{modeSelect}{dropLines}</div>
           <div style={{ position: "relative" }}>
-            <Map3dPreview payload={payload} fresh={fresh} view3d={view3d} cmap={cmap} logZ={logZ} colorLimits={colorLimits} top={0} data={data} keys={keys} />
+            <Map3dPreview payload={payload} fresh={fresh} view3d={view3d} cmap={cmap} look={look} logZ={logZ} colorLimits={colorLimits} top={0} data={data} keys={keys} />
           </div>
         </div>
       ) : !scene || "error" in scene ? (

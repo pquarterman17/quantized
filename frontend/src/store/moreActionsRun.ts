@@ -1,0 +1,44 @@
+// The bodies of the slice actions that only lazy chunks call, gathered into one
+// on-demand chunk (bundle diet slice 39, `plans/BUNDLE_HEADROOM.md`). Each part
+// is a plain module of its own so none grows past the size ceiling; this file
+// only composes them. store/moreActionsLazy.ts is the eager proxy.
+import { createDatasetMetaRun, type DatasetMetaRun } from "./datasetMetaRun";
+import { createGraphBuilderRun, type GraphBuilderRun } from "./graphBuilderRun";
+import { createMapViewRun, type MapViewRun } from "./mapViewRun";
+import { createPageDocumentsRun, type PageDocumentsRun } from "./pageDocumentsRun";
+import { createPlotRecipesRun, type PlotRecipesRun } from "./plotRecipesRun";
+import { createQuickFigureCreateRun, type QuickFigureCreateRun } from "./quickFigureCreateRun";
+import { createQuickPlotActionRun, type QuickPlotActionRun } from "./quickPlotActionRun";
+import { createRowStateRun, type RowStateRun } from "./rowStateRun";
+import { createViewAppliersRun, type ViewAppliersRun } from "./viewAppliersRun";
+import { createWorkbookTransferMoreRun, type WorkbookTransferMoreRun } from "./workbookTransferMoreRun";
+import type { AppState } from "./useApp";
+
+type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
+type SliceGet = () => AppState;
+
+export type MoreActionsRun = DatasetMetaRun &
+  GraphBuilderRun &
+  MapViewRun &
+  PageDocumentsRun &
+  PlotRecipesRun &
+  QuickFigureCreateRun &
+  QuickPlotActionRun &
+  RowStateRun &
+  ViewAppliersRun &
+  WorkbookTransferMoreRun;
+
+export function createMoreActionsRun(set: SliceSet, get: SliceGet): MoreActionsRun {
+  return {
+    ...createDatasetMetaRun(set, get),
+    ...createGraphBuilderRun(set, get),
+    ...createMapViewRun(set, get),
+    ...createPageDocumentsRun(set, get),
+    ...createPlotRecipesRun(set, get),
+    ...createQuickFigureCreateRun(set, get),
+    ...createQuickPlotActionRun(set, get),
+    ...createRowStateRun(set, get),
+    ...createViewAppliersRun(set, get),
+    ...createWorkbookTransferMoreRun(set, get),
+  };
+}

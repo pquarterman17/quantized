@@ -34,6 +34,7 @@
 //
 // Modal-backdrop convention borrowed from QuickPlotWithDialog/SplitDatasetDialog.
 
+import "../../store/moreActionsWarm";
 import { useId, useRef } from "react";
 
 import type { RecipePanelIssue } from "../../lib/plotRecipeMatch";

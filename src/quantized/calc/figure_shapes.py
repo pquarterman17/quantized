@@ -24,10 +24,12 @@ from quantized.calc.figure_measure_shapes import (
     default_measure_width,
     validate_measure,
 )
+from quantized.calc.figure_shape_heads import EndMarker
 from quantized.calc.figure_shape_look import (
     has_head_look,
     head_style,
     headed_artists,
+    marker_heads,
     shape_linestyle,
     validate_shape_look,
 )
@@ -91,6 +93,34 @@ def _shape_endpoints(
     return (x1, y1), (x2, y2), ax.transData
 
 
+def _marked_shaft(
+    sh: Mapping[str, Any], p1: Any, p2: Any, transform: Any, stroke: str, width: float,
+    dash: Any, opacity: float, gid: str,
+) -> Line2D:
+    """The line of a shape whose heads are a bar, square, circle or diamond (the hit target)."""
+    line = Line2D(
+        [p1[0], p2[0]], [p1[1], p2[1]], transform=transform, color=stroke,
+        linewidth=width, linestyle=dash, alpha=opacity,
+    )
+    line.set_gid(gid)
+    return line
+
+
+def _marker_artists(
+    marked: tuple[str, bool, bool, float, float], sh: Mapping[str, Any], p1: Any, p2: Any,
+    transform: Any, stroke: str, width: float, opacity: float,
+) -> list[EndMarker]:
+    kind, start, end, length, wid = marked
+    ends = ((p2, p1) if end else None, (p1, p2) if start else None)
+    return [
+        EndMarker(
+            tip, frm, transform, kind, length, wid, color=stroke, line_width=width,
+            alpha=opacity, filled=not sh.get("head_open"),
+        )
+        for tip, frm in (e for e in ends if e)
+    ]
+
+
 def _apply_shapes(
     fig: Any, ax: Any, shapes: Sequence[Mapping[str, Any]] | None, font_size: float = 10.0
 ) -> None:
@@ -143,8 +173,13 @@ def _apply_shapes(
         patch: Any
 
         looked = has_head_look(sh) and kind in ("arrow", "line")
-        heads = head_style(sh, width) if looked else None
-        if kind in ("arrow", "line") and heads is not None:
+        marked = marker_heads(sh, width) if looked else None
+        heads = head_style(sh, width) if looked and marked is None else None
+        if marked is not None:
+            ax.add_line(_marked_shaft(sh, p1, p2, transform, stroke, width, dash, opacity, gid))
+            for art in _marker_artists(marked, sh, p1, p2, transform, stroke, width, opacity):
+                ax.add_artist(art)
+        elif kind in ("arrow", "line") and heads is not None:
             for art in headed_artists(
                 p1, p2, transform=transform, style=heads, stroke=stroke, width=width,
                 linestyle=dash, opacity=opacity, gid=gid, open_heads=bool(sh.get("head_open")),

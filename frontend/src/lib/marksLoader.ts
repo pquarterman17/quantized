@@ -37,7 +37,7 @@ export const marksPending = (): boolean => !mod && !failed;
 export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.sizeBy != null
   || s.markerEdge || s.markerFillColor || s.markerAlpha != null || (s.markerEvery ?? 1) > 1
   || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.dash === "origin" || s.doubleLine != null || s.lineFront || s.hist
-  || Object.keys(s).some((k) => /^(fill[CAPB]|pattern|edge|bar[WSG]|stackP)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
+  || Object.keys(s).some((k) => /^(fill[CAPB]|pattern|edge|bar[WSGV]|stackP)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
 
 /** Loads the chunk without hiding the series: a bar series asks for it (its automatic range, `uplotBarReach`) and is drawn meanwhile. */
 export const wantsMarks = (s?: SeriesStyle): boolean => usesMarks(s) || !!s?.bars;

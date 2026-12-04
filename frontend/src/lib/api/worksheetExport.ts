@@ -5,14 +5,16 @@
 import { postDownload } from "./http";
 
 export type WorksheetExportFormat = "csv" | "tsv" | "xlsx" | "pdf";
-export type TableColumnKind = "number" | "text" | "datetime";
+export type TableColumnKind = "number" | "text" | "datetime" | "time";
 
 /** One exported column (routes/export_table.py `TableColumn`): numbers, text,
- *  or a date column's epoch seconds; null for a blank cell. */
+ *  a date column's epoch seconds, or a time of day's seconds since midnight; null for a blank cell. */
 export interface TableColumnWire {
   name: string;
   unit: string;
   kind: TableColumnKind;
+  /** A date or time column's pattern (lib/columnTime.ts, a closed list): the Excel cell's number format. Absent: the default look. */
+  pattern?: string;
   cells: (number | string | null)[];
   /** The Comments cell, line breaks kept; sent only when the user asks for the row. */
   comment?: string;

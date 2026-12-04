@@ -1,3 +1,6 @@
+import { columnTimeKind } from "../../../lib/columnKind";
+import { AUTO, DEFAULT_PATTERN, SAMPLE_INSTANT, type ColumnTime, formatTimeCell } from "../../../lib/columnTime";
+import { parseTimeCell } from "../../../lib/columnTimeParse";
 import { excludedSet } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
 import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
@@ -30,16 +33,42 @@ export function visibleWorksheetRows(
   data: Dataset["data"],
   pending: Dataset["pending"],
   rules: Omit<WorksheetRowRules, "sort">,
+  columnProps?: Dataset["columnProps"],
 ): number[] {
   const textRows = textColumnRowCount(worksheetTextColumns(data, pending));
   const all = Array.from({ length: Math.max(data.time.length, textRows) }, (_, i) => i);
   if (rules.filterCol === "") return all;
   const col = Number(rules.filterCol);
-  const number = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
+  const ct = filterTime(columnTimeKind({ data, columnProps }, col));
+  // In a date, time, month or weekday column the value is read as one (a text that cannot be read keeps the filter off: the bar says why).
+  const number = (value: string) => {
+    if (value.trim() === "") return Number.NaN;
+    if (!ct) return Number(value);
+    const r = parseTimeCell(value, ct);
+    return "value" in r ? r.value : Number.NaN;
+  };
   const a = number(rules.filterV1);
   const b = number(rules.filterV2);
   if (Number.isNaN(a) || (rules.filterOp === "between" && Number.isNaN(b))) return all;
   return all.filter((row) => passes(col < 0 ? data.time[row] : data.values[row]?.[col], rules.filterOp, a, b));
+}
+
+/** The pattern a filter value is read in: a flagged column (`auto`) reads ISO, like typing does. */
+function filterTime(ct: ColumnTime | null): ColumnTime | null {
+  return ct && ct.pattern === AUTO ? { kind: ct.kind, pattern: ct.kind === "date" ? "YYYY-MM-DD" : DEFAULT_PATTERN[ct.kind] } : ct;
+}
+
+/** For the filter bar: what to type in a date, time, month or weekday column, and why the typed value filters nothing. */
+export function filterTimeHint(ds: Dataset, rules: Omit<WorksheetRowRules, "sort">): { example: string; note: string | null } | undefined {
+  if (rules.filterCol === "") return undefined;
+  const ct = filterTime(columnTimeKind(ds, Number(rules.filterCol)));
+  if (!ct) return undefined;
+  const example = ct.kind === "date" ? formatTimeCell(SAMPLE_INSTANT, ct) : ct.kind === "time" ? "15:04" : ct.kind === "month" ? "Mar" : "Tue";
+  const bad = (text: string): string | null => {
+    const r = text.trim() === "" ? null : parseTimeCell(text, ct);
+    return r && "error" in r ? `"${text}": ${r.error}` : null;
+  };
+  return { example, note: bad(rules.filterV1) ?? (rules.filterOp === "between" ? bad(rules.filterV2) : null) };
 }
 
 /** A total order over extracted sort keys (NaN = blank): blanks last in either
@@ -83,7 +112,7 @@ export function analysisWorksheetRows(visible: number[], excluded: ReadonlySet<n
  * full Origin book. This must not reuse indices calculated from a sampled
  * preview: those indices describe preview positions, not source rows. */
 export function resolveWorksheetRows(source: Dataset, rules: WorksheetRowRules) {
-  const visible = visibleWorksheetRows(source.data, source.pending, rules);
+  const visible = visibleWorksheetRows(source.data, source.pending, rules, source.columnProps);
   // Built ONCE: rebuilding it per row was O(rows × excluded).
   const analysis = analysisWorksheetRows(visible, excludedSet(source));
   return { visible, analysis, ordered: sortWorksheetRows(visible, source.data, rules.sort) };

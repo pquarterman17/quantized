@@ -201,4 +201,50 @@ describe("a page label on the stage", () => {
     await waitFor(() => expect(created.length).toBe(2));
     expect(container.querySelector("[data-page-label]")).toBeNull();
   });
+
+  describe("Add label here", () => {
+    const hostOf = (container: HTMLElement) => container.querySelector(".qzk-page-text-layer")!.parentElement!;
+    const rightClick = (container: HTMLElement, x: number, y: number) => fireEvent.contextMenu(hostOf(container), { clientX: x, clientY: y });
+
+    it("pins a new label to the panel under the click at the click's place in its frame; one undo step; then the text is typed", async () => {
+      const { container } = await mount();
+      const frame = plotRects(container)[1];
+      rightClick(container, frame.left + frame.width * 0.25, frame.top + frame.height * 0.5);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Add label here" }));
+      const notesNow = () => useApp.getState().originFigures[1].figure.page_notes!;
+      expect(notesNow()).toHaveLength(3);
+      expect(notesNow()[2].u).toBeCloseTo(0.25, 6);
+      expect(notesNow()[2].v).toBeCloseTo(0.5, 6);
+      const input = (await screen.findByLabelText("Page label text")) as HTMLInputElement; // in edit at once
+      fireEvent.change(input, { target: { value: "(c)" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(await screen.findByLabelText("Page label (c)")).toBeTruthy();
+      expect(useApp.getState().history).toHaveLength(2); // the add and the retyping: one step each
+      act(() => { useApp.getState().undo(); useApp.getState().undo(); });
+      expect(notesNow()).toHaveLength(2);
+    });
+
+    it("on the other panel, a click beside the pages goes to the nearest one, and a page without labels offers it as well", async () => {
+      const panels = resolveSpatialPanels(family, [ds])!.panels;
+      const comp = spatialComposition(panels);
+      useApp.setState({ datasets: [ds], activeId: "d1", originFigures: family as never, composition: comp });
+      const { container } = render(<MultiPanelStage composition={comp} />);
+      await waitFor(() => expect(created.length).toBe(2));
+      await waitFor(() => expect(container.querySelector(".qzk-page-text-layer")).not.toBeNull());
+      const frame = plotRects(container)[0];
+      rightClick(container, frame.left - 20, frame.top - 20); // beside the first panel, outside every frame
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Add label here" }));
+      const added = useApp.getState().originFigures[0].figure.page_notes!;
+      expect(added).toHaveLength(1);
+      expect(added[0].u).toBeLessThan(0);
+      expect(added[0].v).toBeLessThan(0);
+    });
+
+    it("a right-click on a label keeps the label's own handling", async () => {
+      const { container } = await mount();
+      fireEvent.contextMenu(await screen.findByLabelText("Page label (a)"));
+      expect(screen.queryByRole("menuitem", { name: "Add label here" })).toBeNull();
+      expect(container).toBeTruthy();
+    });
+  });
 });

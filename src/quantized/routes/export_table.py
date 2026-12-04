@@ -33,12 +33,14 @@ _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class TableColumn(BaseModel):
-    """One column: Long Name, unit, kind (``number``/``text``/``datetime``)
+    """One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)
     and one cell per row (numbers, strings, or null for a blank)."""
 
     name: str
     unit: str = ""
-    kind: Literal["number", "text", "datetime"] = "number"
+    kind: Literal["number", "text", "datetime", "time"] = "number"
+    #: A ``datetime`` / ``time`` column's pattern (closed lists: ``io/table_export_time.py``).
+    pattern: str = ""
     cells: list[float | str | None]
     #: The Comments cell; a Comments header row is written when any column has one.
     comment: str = ""
@@ -73,7 +75,7 @@ class WorksheetExportRequest(BaseModel):
 def _sheet(s: TableSheet) -> ExportSheet:
     return ExportSheet(
         s.name,
-        [ExportColumn(c.name, c.unit, c.kind, c.cells, c.comment) for c in s.columns],
+        [ExportColumn(c.name, c.unit, c.kind, c.cells, c.comment, c.pattern) for c in s.columns],
         notes=[ExportNote(n.row, n.col, n.text) for n in s.notes],
     )
 

@@ -43,6 +43,7 @@
 // used) would show a stale "effective" hint — a pair from a canvas that no
 // longer exists — for as long as the fresh mount's first repaint takes.
 
+import "../../store/moreActionsWarm";
 import { useEffect, useRef, useState } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";
@@ -52,7 +53,7 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import type { CellLabelOptions } from "../../lib/cellLabels";
-import type { PaintLook } from "../../lib/mapLook";
+import type { MapLook, PaintLook } from "../../lib/mapLook";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import type { NativeCellGrid } from "../../lib/cellLabelsNative";
 import { draw, type ContourOptions } from "./mapRender";
@@ -79,6 +80,8 @@ export interface MapPaintArgs {
   scaleBar?: MapScaleBar;
   /** Palette extras of the map's look (`useMapPage`); null = none. */
   extras?: PaintLook | null;
+  /** The map's validated look: its kind, levels and lines draw the contours (`lib/mapLookContour.ts`). */
+  look?: MapLook;
   /** The measured cells those labels describe (`nativeCellGrid`); null = label the displayed grid. */
   cellNative?: NativeCellGrid | null;
   /** In the deps only: the frame/axis ink recolors from fresh tokens. */
@@ -107,6 +110,7 @@ export function useMapPaint({
   cellLabels,
   scaleBar,
   extras,
+  look,
   cellNative,
   theme,
   accent,
@@ -138,7 +142,7 @@ export function useMapPaint({
     const markers = rsmPeaks && rsmPeaks.datasetId === dsId ? rsmPeaks.peaks : null;
     const opts = { on: contourOn, levelCount: contourLevelCount, scale: contourScale };
     const paint = () => {
-      const paintedNow = draw(canvas, host, payload, cmap, logZ, markers, antialias, opts, colorLimits, labelFormat ? { format: labelFormat, precision: labelPrecision, native: cellNative } : null, scaleBar ?? null, extras ?? null);
+      const paintedNow = draw(canvas, host, payload, cmap, logZ, markers, antialias, opts, colorLimits, labelFormat ? { format: labelFormat, precision: labelPrecision, native: cellNative } : null, scaleBar ?? null, extras ?? null, look ?? null);
       // P2.8 round 4, finding 1: `draw` returns null both when there is
       // nothing to paint YET (no payload — a map still loading, or a
       // <3-channel dataset that never gets one) and when the limits genuinely
@@ -176,6 +180,7 @@ export function useMapPaint({
     cellNative,
     scaleBar,
     extras,
+    look,
     reportToStore,
     reportMapPaintedLimits,
   ]);
