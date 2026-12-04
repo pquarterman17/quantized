@@ -15,6 +15,8 @@ import { hasQSpace, rsmAxisKeys } from "../../lib/mapdataFetch";
 import type { Dataset } from "../../lib/types";
 import { askAnnotationText } from "../../store/annotationTextDialog";
 import { useActiveDataset, useApp } from "../../store/useApp";
+import { openFigureDialog } from "../../store/figureDialogs";
+import { onColourBar } from "./mapBarHit";
 import MapDragLine from "./MapDragLine";
 import MapRoiOverlay from "./MapRoiOverlay";
 import MapSliceOverlay from "./MapSliceOverlay";
@@ -80,7 +82,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   const dsId = raw?.id ?? null;
   const mapView = useApp((s) => mapViewFor(s.mapViews, dsId));
   // An imported Origin heat-map page: cells, the page's axes, notes and colour scale (useMapPage.ts).
-  const page = useMapPage(raw, mapView.colormap, mapView.colorLimits, windowId);
+  const page = useMapPage(raw, mapView.colormap, mapView.colorLimits, windowId, mapView.look);
   const active = page.active;
   const setMapColormap = useApp((s) => s.setMapColormap);
   const setMapLogZ = useApp((s) => s.setMapLogZ), setMapView3d = useApp((s) => s.setMapView3d);
@@ -107,7 +109,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   const enoughChannels = labels.length >= 3;
   // Fetch + regrid on dataset/channel changes; `fresh` gates the export.
   const { payload: fetched, fresh: payloadFresh, error: mapError } = useMapPayload(mapActive, enoughChannels, keys, method, res, setStatus, gridOpts);
-  const payload = usePagePayload(fetched, page.view);
+  const payload = usePagePayload(fetched, page.view, page.look);
 
   // RSM (XRDML 2D) datasets carry Qx/Qz columns -> offer an angular⇄Q toggle.
   const axis1Name = String(active?.data.metadata?.axis1_name ?? "Omega");
@@ -153,6 +155,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
     cellLabels: mapView.cellLabels,
     scaleBar: mapView.scaleBar,
+    extras: page.paint,
     cellNative,
     theme,
     accent,
@@ -200,7 +203,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       payload,
       loading: !payloadFresh,
       view: {
-        cmap, palette: typeof page.cmap === "string" ? undefined : page.cmap, logZ, colorLimits: page.colorLimits, contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
+        cmap, palette: page.pageStops ?? undefined, look: page.look, logZ, colorLimits: page.colorLimits, contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
         cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points,
         marks: { slices: mapView.slices, annotations: mapView.annotations, space: cutSpace }, view3d: mapView.view3d, source: mapActive ? { data: mapActive.data, keys } : undefined,
       },
@@ -210,7 +213,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   useRegisterMapExporter(windowId, exportMap);
   // Arming one tool disarms the rest (useMapTools.ts).
   const { setCutMode, toggleRoi, toggleRuler, toggleWedge, togglePick, togglePolygon } = tools;
-  const ctx = useMapContextMenu({ datasetId: dsId, canvas: canvasRef.current, cmap, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap });
+  const ctx = useMapContextMenu({ datasetId: dsId, windowId, canvas: canvasRef.current, cmap, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap });
 
   return (
     <div className="qzk-stage" onContextMenu={ctx.onContextMenu}>
@@ -239,7 +242,12 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
             polygon.onLeave();
           }}
           onClick={pointer.onClick}
-          onDoubleClick={pointer.onDoubleClick}
+          onDoubleClick={(ev) => {
+            // the colour bar opens its popup; anywhere else a double-click is the map's own (a label, or the armed tool's)
+            const r = ev.currentTarget.getBoundingClientRect();
+            if (dsId && payload && !routed && onColourBar(payload, hostSize.w, hostSize.h, ev.clientX - r.left, ev.clientY - r.top)) openFigureDialog({ kind: "colorMap", datasetId: dsId, windowId });
+            else pointer.onDoubleClick(ev);
+          }}
           onPointerDown={(ev) => {
             if (ev.button !== 0) return;
             ev.currentTarget.setPointerCapture?.(ev.pointerId);
@@ -356,6 +364,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
           polygonMode={polygon.mode}
           onTogglePolygon={togglePolygon}
           onExport={exportMap}
+          onColours={() => dsId && openFigureDialog({ kind: "colorMap", datasetId: dsId, windowId })}
           dockRef={setDock}
         />
       )}

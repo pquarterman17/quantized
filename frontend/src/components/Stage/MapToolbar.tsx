@@ -125,6 +125,8 @@ export interface MapToolbarProps {
 
   /** ⤓ — opens the export dialog (vector PDF/SVG by default, or PNG). */
   onExport: () => void;
+  /** Open the "Colour map" popup (palette, colour bar). */
+  onColours?: () => void;
   /** Receives the dock element, so the stage can keep its map below it. */
   dockRef?: Ref<HTMLDivElement>;
 }
@@ -168,6 +170,7 @@ export default function MapToolbar(props: MapToolbarProps) {
     polygonMode,
     onTogglePolygon,
     onExport,
+    onColours,
     dockRef,
   } = props;
   // Starts closed (it covers half the scene); remembers the last choice (lib/map3dPanelPrefs.ts).
@@ -252,6 +255,7 @@ export default function MapToolbar(props: MapToolbarProps) {
         options={cmapOptions.map((n) => ({ v: n, text: n }))}
         onChange={(v) => onCmapChange(v as ColormapName)}
       />
+      {onColours && <button aria-label="Colours and colour bar" className="qzk-tool-btn" title="Colours and colour bar: palette, own colours, colours beyond the range, colour bar side, size and ticks (double-click the colour bar)" onClick={onColours}>pal</button>}
       <button
         aria-label="Log intensity scale"
         aria-pressed={logZ}
