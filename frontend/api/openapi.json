@@ -15617,6 +15617,185 @@
         "title": "MapLabel",
         "type": "object"
       },
+      "MapLookContour": {
+        "description": "The resolved contours of the map (kind, every level with its tier, the line style, the label\ntexts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).",
+        "properties": {
+          "alpha": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bar_tick_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Tick Text"
+          },
+          "bar_ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Ticks"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "dashes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashes"
+          },
+          "fill_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 402,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Levels"
+          },
+          "kind": {
+            "enum": [
+              "heatLines",
+              "filled",
+              "filledLines",
+              "lines"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Colour"
+          },
+          "label_size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 60.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Size Pt"
+          },
+          "label_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Text"
+          },
+          "levels": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 400,
+            "title": "Levels",
+            "type": "array"
+          },
+          "palette": {
+            "default": false,
+            "title": "Palette",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 400,
+            "title": "Tiers",
+            "type": "array"
+          },
+          "width": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "levels",
+          "tiers"
+        ],
+        "title": "MapLookContour",
+        "type": "object"
+      },
       "MapLookStop": {
         "properties": {
           "at": {
@@ -15672,6 +15851,16 @@
               }
             ],
             "title": "Centre"
+          },
+          "contour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookContour"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "over": {
             "anyOf": [

@@ -4,11 +4,12 @@
 
 import { useEffect, useState } from "react";
 
-import { COLORMAPS, type ColormapName } from "../../../lib/colormap";
+import { PALETTE_CHOICES } from "../../../lib/mapLook";
 import { clampLevels, isMapKind, LEVELS_RANGE, validZLimits, type TernaryField, type TernaryKind } from "../../../lib/ternaryProject";
 import { Select } from "../../primitives";
 import { NumberField } from "../../primitives/NumberField";
 import TernaryPathControls from "./TernaryPathControls";
+import { ternaryChoice, ternaryPalette, withTernaryChoice, withTernaryReverse } from "./ternaryPaletteLook";
 
 const KINDS = [
   { value: "scatter", label: "Scatter" },
@@ -17,7 +18,7 @@ const KINDS = [
   { value: "line", label: "Line" },
   { value: "vector", label: "Vector" },
 ];
-const CMAPS = (Object.keys(COLORMAPS) as ColormapName[]).map((c) => ({ value: c, label: c }));
+const CMAPS = PALETTE_CHOICES.map((c) => ({ value: c.key, label: c.label }));
 
 const limText = (v: number | undefined): string => (v === undefined ? "" : String(v));
 
@@ -85,7 +86,8 @@ export default function TernaryFieldControls({
       {(map || (field.kind === "vector" && colored)) && (
         <div>
           <label className="qzk-field-lbl">Colormap</label>
-          <Select aria-label="Colormap" options={CMAPS} value={field.cmap} onChange={(e) => setField({ cmap: e.target.value as ColormapName })} />
+          <Select aria-label="Colormap" options={CMAPS} value={ternaryChoice(field)} onChange={(e) => setField(withTernaryChoice(field, e.target.value))} />
+          <label className="qz-check" style={{ marginLeft: 8 }}><input type="checkbox" aria-label="Reversed colormap" checked={ternaryPalette(field).reverse === true} onChange={(e) => setField(withTernaryReverse(field, e.target.checked))} />Reversed</label>
         </div>
       )}
       {map && <ZLimitsField field={field} setField={setField} />}
