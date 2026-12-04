@@ -39,7 +39,8 @@ describe("per-fit recalculation mode", () => {
     expect(st().fitOverlay?.y).toEqual([2, 4, 6]); // old curve: the pair is never split
     vi.useRealTimers();
     await st().recalcNow(); // "Recalculate now" is asking
-    await vi.waitFor(() => expect(fitModel).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(useApp.getState().datasets[0].fitSpec?.params).toEqual([9, 9]));
+    expect(fitModel).toHaveBeenCalledTimes(1);
     expect(st().datasets[0].fitSpec?.params).toEqual([9, 9]);
     expect(st().datasets[0].fitSpec?.recalc).toBe("manual"); // the refit keeps the fit's own mode
     expect(st().staleFits).toEqual([]);
