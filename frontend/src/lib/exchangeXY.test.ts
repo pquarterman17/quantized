@@ -227,14 +227,15 @@ describe("the command and the store", () => {
 });
 
 describe("exchangeAxisClash", () => {
-  const d = { breakFrom: "", breakTo: "", topKind: "none" as const };
+  const row = (from: string, to: string) => ({ from, to, gap: "", share: "", step: "" });
+  const d = { breakRows: [row("", "")], breakOne: false, topKind: "none" as const };
   it("flags a Y break or a top X axis only while exchanged", () => {
-    expect(exchangeAxisClash(true, "y", { ...d, breakFrom: "1" })).toMatch(/exchanged/);
-    expect(exchangeAxisClash(true, "y2", { ...d, breakTo: "2" })).toMatch(/exchanged/);
+    expect(exchangeAxisClash(true, "y", { ...d, breakRows: [row("1", "")] })).toMatch(/exchanged/);
+    expect(exchangeAxisClash(true, "y2", { ...d, breakRows: [row("", "2")] })).toMatch(/exchanged/);
     expect(exchangeAxisClash(true, "x", { ...d, topKind: "reciprocal" })).toMatch(/exchanged/);
-    expect(exchangeAxisClash(false, "y", { ...d, breakFrom: "1" })).toBe("");
+    expect(exchangeAxisClash(false, "y", { ...d, breakRows: [row("1", "")] })).toBe("");
     expect(exchangeAxisClash(true, "y", d)).toBe("");
-    expect(exchangeAxisClash(true, "x", { ...d, breakFrom: "1" })).toBe(""); // an X draft has no break
+    expect(exchangeAxisClash(true, "x", { ...d, breakRows: [row("1", "")] })).toBe(""); // an X draft has no break
   });
 });
 
