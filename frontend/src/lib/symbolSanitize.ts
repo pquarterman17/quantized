@@ -19,6 +19,17 @@ export const validKind = (v: unknown): v is MarkerKind => typeof v === "string" 
 /** A symbol edge width: a number 0..20 points (0 draws no edge); anything else reads as unset. */
 export const validEdgeWidth = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 20;
 
+/** The look of a text symbol (item 55): a #rrggbb colour, bold, one of three generic font families. */
+export const validTextColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+export const validTextFont = (v: unknown): v is "serif" | "sans-serif" | "monospace" => v === "serif" || v === "sans-serif" || v === "monospace";
+
+/** The wire keys of a text symbol's look, valid ones only. */
+export const textLookWire = (st: SeriesStyle): Record<string, string | boolean> => ({
+  ...(validTextColor(st.markerTextColor) ? { marker_text_color: st.markerTextColor.toLowerCase() } : {}),
+  ...(st.markerTextBold === true ? { marker_text_bold: true } : {}),
+  ...(validTextFont(st.markerTextFont) ? { marker_text_font: st.markerTextFont } : {}),
+});
+
 /** A text symbol: 1-3 characters (plan item 24); anything else draws no text, as the export. */
 export const validText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && [...v].length <= 3;
 
@@ -35,6 +46,9 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validText(out.markerText)) delete out.markerText;
   if (out.markerKind != null && !validKind(out.markerKind)) delete out.markerKind;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
+  if (out.markerTextColor != null && !validTextColor(out.markerTextColor)) delete out.markerTextColor;
+  if (out.markerTextBold !== true) delete out.markerTextBold;
+  if (out.markerTextFont != null && !validTextFont(out.markerTextFont)) delete out.markerTextFont;
   return out;
 }
 

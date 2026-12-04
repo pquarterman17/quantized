@@ -11,6 +11,7 @@ import json
 from pathlib import Path as FsPath
 from typing import Any
 
+import matplotlib.colors
 import matplotlib.figure
 import numpy as np
 import pytest
@@ -99,3 +100,62 @@ def test_the_symbol_edge_width_is_the_marker_edge_in_points(
     assert _line(monkeypatch, {**base, "marker_edge_width": 0}).get_markeredgewidth() == 0
     for bad in (-1, 21, "2", True, None):
         assert _line(monkeypatch, {**base, "marker_edge_width": bad}).get_markeredgewidth() == 1.0
+
+
+def _texts(monkeypatch: pytest.MonkeyPatch, style: dict[str, Any]) -> list[Any]:
+    kept: list[Any] = []
+    real_save = matplotlib.figure.Figure.savefig
+
+    def save(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real_save(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", save)
+    body = {
+        "dataset": {
+            "time": [0, 1, 2],
+            "values": [[1], [2], [3]],
+            "labels": ["S"],
+            "units": [""],
+            "metadata": {},
+        },
+        "y_keys": [0],
+        "fmt": "svg",
+        "series_styles": [style],
+    }
+    assert client.post("/api/export/figure", json=body).status_code == 200
+    monkeypatch.undo()
+    return [t for t in kept[-1].axes[0].texts if t.get_gid() == "text-symbol"]
+
+
+def test_a_text_symbols_colour_bold_and_font_reach_the_export(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = {"marker": True, "marker_text": "A", "color": "#112233"}
+    plain = _texts(monkeypatch, base)
+    assert len(plain) == 3 and plain[0].get_fontweight() == "normal"
+    assert (
+        matplotlib.colors.to_hex(plain[0].get_color()) == "#112233"
+    )  # the series colour, as before
+    look = _texts(
+        monkeypatch,
+        {
+            **base,
+            "marker_text_color": "#AA3311",
+            "marker_text_bold": True,
+            "marker_text_font": "serif",
+        },
+    )
+    assert matplotlib.colors.to_hex(look[0].get_color()) == "#aa3311"
+    assert look[0].get_fontweight() == "bold" and look[0].get_fontfamily() == ["serif"]
+    bad = _texts(
+        monkeypatch,
+        {
+            **base,
+            "marker_text_color": "red",
+            "marker_text_bold": False,
+            "marker_text_font": "Comic",
+        },
+    )
+    assert matplotlib.colors.to_hex(bad[0].get_color()) == "#112233"
+    assert bad[0].get_fontweight() == "normal" and bad[0].get_fontfamily() != ["Comic"]

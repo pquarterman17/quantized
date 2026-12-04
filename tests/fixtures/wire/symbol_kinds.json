@@ -153,6 +153,15 @@
     "hbar",
     "vbar"
   ],
+  "textLook": {
+    "color": "#8b5cf6",
+    "marker": true,
+    "marker_text": "A",
+    "marker_text_color": "#aa3311",
+    "marker_text_bold": true,
+    "marker_text_font": "serif",
+    "marker_size": 5
+  },
   "requests": {
     "hbar": {
       "color": "#8b5cf6",

@@ -120,7 +120,7 @@ export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } a
 export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   color: "colorCurves",
   marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerKind: "symbols", markerEdgeWidth: "symbols", markerFill: "symbols", markerEdge: "symbols",
-  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
+  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols", markerTextColor: "symbols", markerTextBold: "symbols", markerTextFont: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
   width: "lines", lineAlpha: "lines", line: "lines", dash: "lines", step: "lines", connect: "lines", doubleLine: "lines", doubleKind: "lines", lineFront: "lines",
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",

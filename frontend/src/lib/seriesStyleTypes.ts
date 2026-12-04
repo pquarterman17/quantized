@@ -158,6 +158,11 @@ export interface SeriesStyle {
    *  (marks chunk), export `calc/figure_text_symbols.py` (wire `marker_text`, `marker_text_size`). */
   markerText?: string;
   markerTextSize?: number;
+  /** The look of a text symbol (item 55): its colour (#rrggbb; unset = the series colour), bold, and a generic font
+   *  family (`sans-serif` default). Canvas `lib/uplotTextSymbols.ts`, export `calc/figure_text_symbols.py`. */
+  markerTextColor?: string;
+  markerTextBold?: boolean;
+  markerTextFont?: "sans-serif" | "serif" | "monospace";
   /** Per-point text source (plan item 24): "letters" marks the points A, B, C... (AA after Z) and "rows" with
    *  the 1-based SOURCE worksheet row, whatever the filter hides; a number is a channel and `{ name }` a text
    *  column, whose text on that row is the symbol (blank = none). It wins over `markerText`; the size and

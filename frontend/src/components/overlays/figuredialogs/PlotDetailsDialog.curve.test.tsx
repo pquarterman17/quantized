@@ -213,6 +213,26 @@ describe("Plot details: the Symbol tab", () => {
     expect(styles()[0]?.markerEdgeWidth).toBeUndefined();
   });
 
+  it("styles a text symbol: font, bold and colour are stored, sent to the export, and the series colour returns when unset", async () => {
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerText: "A" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Text symbol font", "serif");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bold" }));
+    fireEvent.change(screen.getByLabelText("Symbol text color"), { target: { value: "#aa3311" } });
+    apply();
+    expect(styles()[0]).toMatchObject({ markerText: "A", markerTextFont: "serif", markerTextBold: true, markerTextColor: "#aa3311" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_text_font: "serif", marker_text_bold: true, marker_text_color: "#aa3311" });
+    cleanup();
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Text symbol font", "sans-serif");
+    fireEvent.click(screen.getByRole("button", { name: "Symbol text: series color" }));
+    apply();
+    expect(styles()[0]?.markerTextFont).toBeUndefined();
+    expect(styles()[0]?.markerTextColor).toBeUndefined();
+  });
+
   it("shows the cycled glyph marked auto, and picking it stores it", async () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);

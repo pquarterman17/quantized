@@ -14,7 +14,7 @@
 import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { validEvery, validText, validTextSize } from "./symbolSanitize";
+import { validEvery, validText, validTextColor, validTextFont, validTextSize } from "./symbolSanitize";
 import { seriesStrokeColor } from "./uplotDropLines";
 
 export const TEXT_SYMBOL_PT = 10;
@@ -43,13 +43,18 @@ interface TextSpec {
   every?: number;
   /** Per-row texts (`lib/markerTextRows.ts`, derived `markerTexts`): they replace `text`; a blank row draws none. */
   texts?: readonly (string | null)[];
+  /** The look (item 55): colour (unset = the series colour), bold, generic font family. */
+  color?: string;
+  bold?: boolean;
+  font: string;
 }
 
 /** A series' text symbol, or null (none, or a value the export would refuse). */
 export function textSymbolSpec(style: (SeriesStyle & { markerTexts?: readonly (string | null)[] }) | undefined): TextSpec | null {
   const texts = style?.markerTexts;
   if (!style || (!texts && !validText(style.markerText)) || style.bars) return null;
-  return { text: style.markerText ?? "", texts, pt: validTextSize(style.markerTextSize) ? style.markerTextSize : TEXT_SYMBOL_PT, every: style.markerEvery };
+  return { text: style.markerText ?? "", texts, pt: validTextSize(style.markerTextSize) ? style.markerTextSize : TEXT_SYMBOL_PT, every: style.markerEvery,
+    color: validTextColor(style.markerTextColor) ? style.markerTextColor : undefined, bold: style.markerTextBold === true, font: validTextFont(style.markerTextFont) ? style.markerTextFont : "sans-serif" };
 }
 
 /** One plugin drawing every series' text (`styles[i]` is uPlot column i + 1). */
@@ -73,8 +78,8 @@ export function textSymbolPlugins(styles: readonly (SeriesStyle | undefined)[] |
           const ys = u.data[col];
           if (!ys || u.series[col]?.show === false) continue;
           const scaleKey = u.series[col]?.scale ?? "y";
-          ctx.fillStyle = seriesStrokeColor(u, col);
-          ctx.font = `${((spec.pt * 96) / 72) * k}px sans-serif`; // pt -> css px, as the tick labels
+          ctx.fillStyle = spec.color ?? seriesStrokeColor(u, col);
+          ctx.font = `${spec.bold ? "bold " : ""}${((spec.pt * 96) / 72) * k}px ${spec.font}`; // pt -> css px, as the tick labels
           for (const i of textSymbolRows(u.data[0] as readonly (number | null | undefined)[], ys as readonly (number | null | undefined)[], spec.every)) {
             const t = spec.texts ? spec.texts[i] : spec.text;
             if (!t) continue;

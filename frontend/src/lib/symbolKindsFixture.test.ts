@@ -17,6 +17,7 @@ import { symbolPoints } from "./symbolDetails";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import { KIND_FALLBACK, KIND_OUTLINE, isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
 import { cleanSymbols } from "./symbolSanitize";
+import { textSymbolSpec } from "./uplotTextSymbols";
 import type { MarkerKind, SeriesStyle } from "./types";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "symbol_kinds.json");
@@ -29,6 +30,7 @@ const fresh = () => ({
   outline: KIND_OUTLINE,
   fallback: KIND_FALLBACK,
   open: KINDS.filter(isOpenKind),
+  textLook: request({ marker: true, markerText: "A", markerTextColor: "#AA3311", markerTextBold: true, markerTextFont: "serif" }),
   requests: Object.fromEntries(KINDS.map((k) => [k, request({ marker: true, markerSize: 8, markerShape: KIND_FALLBACK[k], markerKind: k })])),
 });
 
@@ -98,6 +100,17 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
     expect(request({ marker: true, markerEdgeWidth: 2.5 })).toMatchObject({ marker_edge_width: 2.5 });
     expect(request({ marker: true, markerEdgeWidth: 0 })).toMatchObject({ marker_edge_width: 0 });
     for (const bad of [-1, 21, NaN]) expect(request({ marker: true, markerEdgeWidth: bad })).not.toHaveProperty("marker_edge_width");
+  });
+
+  it("a text symbol's colour, bold and font family reach the canvas spec and the wire; bad values read as unset", () => {
+    const st: SeriesStyle = { marker: true, markerText: "A", markerTextColor: "#AA3311", markerTextBold: true, markerTextFont: "serif" };
+    expect(textSymbolSpec(st)).toMatchObject({ color: "#AA3311", bold: true, font: "serif" });
+    expect(textSymbolSpec({ marker: true, markerText: "A" })).toMatchObject({ bold: false, font: "sans-serif" });
+    expect(textSymbolSpec({ marker: true, markerText: "A", markerTextColor: "red", markerTextFont: "Comic" as never })?.color).toBeUndefined();
+    expect(request(st)).toMatchObject({ marker_text: "A", marker_text_color: "#aa3311", marker_text_bold: true, marker_text_font: "serif" });
+    const bad = request({ marker: true, markerText: "A", markerTextColor: "red", markerTextBold: false, markerTextFont: "Comic" as never });
+    for (const k of ["marker_text_color", "marker_text_bold", "marker_text_font"]) expect(bad).not.toHaveProperty(k);
+    expect(cleanSymbols({ markerTextColor: "red", markerTextFont: "x" as never, markerTextBold: false } as SeriesStyle)).toEqual({});
   });
 
   it("matches the committed wire fixture", () => {

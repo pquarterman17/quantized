@@ -110,7 +110,7 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
       )}
-      {glyph ? <text className="qzk-lg" x="12" y="6" fill={color}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style)}
+      {glyph ? <text className="qzk-lg" x="12" y="6" fill={style?.markerTextColor ?? color} style={{ fontFamily: style?.markerTextFont }}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style)}
     </svg>
   );
 }

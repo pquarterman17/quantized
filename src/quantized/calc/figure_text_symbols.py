@@ -21,6 +21,7 @@ points (4-72, default :data:`TEXT_SYMBOL_PT`). Rules shared with the canvas:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -45,6 +46,7 @@ TEXT_SYMBOL_PT = 10.0
 TEXT_SYMBOL_MAX = 5000
 #: A line drawn with text symbols carries its legend swatch (first character, size).
 TEXT_SWATCH_ATTR = "_qz_text_swatch"
+TEXT_LOOK_ATTR = "_qz_text_color"
 
 
 TEXT_ROW_MAX_CHARS = 32
@@ -95,6 +97,27 @@ def text_symbol(spec: Mapping[str, Any] | None) -> tuple[str, float, int] | None
     return text, float(size) if ok else TEXT_SYMBOL_PT, int(every) if good else 1  # type: ignore[arg-type]
 
 
+_FONTS = ("sans-serif", "serif", "monospace")
+
+
+def text_look(spec: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The look of a text symbol (item 55): ``color`` (``#rrggbb``), ``fontweight`` and
+    ``fontfamily`` from ``marker_text_color`` / ``marker_text_bold`` / ``marker_text_font``;
+    invalid values are absent (``symbolSanitize.validTextColor``, ``validTextFont``)."""
+    out: dict[str, Any] = {}
+    if not isinstance(spec, Mapping):
+        return out
+    color = spec.get("marker_text_color")
+    if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        out["color"] = color
+    if spec.get("marker_text_bold") is True:
+        out["fontweight"] = "bold"
+    font = spec.get("marker_text_font")
+    if font in _FONTS:
+        out["fontfamily"] = font
+    return out
+
+
 def _place_texts(
     ax: Any, xs: Any, ys: Any, idx: Any, spec: Mapping[str, Any] | None, colour: Any, zorder: float
 ) -> tuple[str, float] | None:
@@ -120,6 +143,7 @@ def _place_texts(
         )
     if per_row is None and not text.strip():
         return None  # per-row texts that do not fit the rows, and no literal text: the glyphs stay
+    look = text_look(spec)
     pool = (text if per_row is None else "", *(per_row or []))
     first = next((t for t in pool if t and t.strip()), "")
     for i in rows:
@@ -127,7 +151,7 @@ def _place_texts(
         if not own:
             continue
         ax.text(
-            xs[i], ys[i], own, ha="center", va="center", fontsize=size, color=colour,
+            xs[i], ys[i], own, ha="center", va="center", fontsize=size, **{"color": colour, **look},
             clip_on=False, zorder=zorder + 0.1, gid="text-symbol",
         )
     return (first.strip()[0], size) if first else ("", size)
@@ -147,6 +171,8 @@ def apply_text_symbols(line: Any, spec: Mapping[str, Any] | None) -> None:
     if swatch is None:
         return
     line.set_marker("")
+    if "color" in text_look(spec):
+        setattr(line, TEXT_LOOK_ATTR, text_look(spec)["color"])  # the legend swatch is in it too
     if swatch[0]:
         setattr(line, TEXT_SWATCH_ATTR, swatch)
 
@@ -182,7 +208,8 @@ def text_swatch(handle: Any) -> Any:
     except ValueError:
         return handle
     proxy = Line2D(
-        [], [], color=handle.get_color(), linestyle=handle.get_linestyle(),
+        [], [], color=getattr(handle, TEXT_LOOK_ATTR, None) or handle.get_color(),
+        linestyle=handle.get_linestyle(),
         linewidth=handle.get_linewidth(), marker=glyph, markersize=size, label=handle.get_label(),
     )
     for name, value in vars(handle).items():

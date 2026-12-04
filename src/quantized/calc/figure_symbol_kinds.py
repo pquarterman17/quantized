@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeGuard
 
 from quantized.heavy_import import heavy_imports
 
@@ -71,7 +71,7 @@ KIND_FALLBACK = {
 _OPEN = ("hbar", "vbar")
 
 
-def valid_kind(v: Any) -> bool:
+def valid_kind(v: Any) -> TypeGuard[str]:
     return isinstance(v, str) and v in KIND_OUTLINE
 
 
