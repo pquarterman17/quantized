@@ -63,6 +63,7 @@ import { rampView } from "./seriesRampImpl";
 import { axisFmtParam } from "./types";
 import { exportExtraYAxes } from "./multiYWire";
 import { withDocumentOverlays } from "./figureDocumentOverlaySpec";
+import { radarDocumentSpec } from "./radarDocumentSpec";
 
 /** The render-time choices a caller supplies. Everything else about the spec
  *  is derived from live view state, so the two callers cannot diverge on it. */
@@ -442,6 +443,8 @@ export function buildFigureSpecFromDocument(
   view: PlotView = figureDocumentToPlotView(document), // as `buildFigureSpec`'s
 ): FigureSpec {
   const resolved = resolveFigureDocumentData(document, dataset);
+  const radar = radarDocumentSpec(document, dataset, resolved.data, view, stem, overrides); // a saved radar chart is not an XY plot
+  if (radar) return radar;
   // `null` is an explicit "use this export's stem" override; only omitted
   // (`undefined`) inherits the saved document filename.
   const filename = overrides.filename === undefined ? document.output.filename : overrides.filename;
