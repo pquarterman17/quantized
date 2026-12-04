@@ -32,7 +32,7 @@ export const PALETTES: Palette[] = [
     // indistinguishable even under normal vision (0 series-vs-series ΔE),
     // not just a CVD failure. Tol's companion "muted" scheme was borrowed for
     // a distinct 8th hue, but its indigo (#332288) fails this app's own
-    // dark-canvas legibility floor (`lib/contrastColor.ts`'s MIN_CONTRAST —
+    // dark-canvas legibility floor (`lib/contrastColor.ts`'s dark minimum —
     // 1.54 vs 2.2, so `resolveDrawColor` would silently substitute the ink
     // token on our default dark plot canvas, and the legend would disagree
     // with the canvas). Slot 8 is `#999933` (Tol-muted olive) instead:
