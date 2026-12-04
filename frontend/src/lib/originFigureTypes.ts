@@ -41,6 +41,9 @@ export interface OriginCurve {
    *  fields (92/92 exact across both containers). */
   lineWidth?: number;
   symbolSize?: number;
+  /** Where Origin DRAWS this curve above (or below) its data, in data units (curve_style_offset.py, F-450; never its data): the curve's own
+   *  `SeriesStyle.yOffset`, set only on a linear Y axis (on a log axis Origin's unit is not proven). */
+  yOffset?: number;
   /** How the curve looks beyond colour, width and shape (io/origin_project/curve_style_look.py,
    *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
    *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
@@ -75,6 +78,8 @@ export interface OriginCurve {
   /** F-255: a histogram layer of a multi-layer page whose bins are PROVEN (opju_layer_hist_bins.py): drawn as a histogram series (`SeriesStyle.hist`) on its panel. */
   histBins?: import("./seriesStyleTypes").HistBins;
   /** F-483: Origin draws this curve against the row number 1..n (record X id 0); `x` is empty. Only the overlay draws it (`lib/originRowNumbers`). */
+  /** Item 55: a proven XYXY vector plot (`opju_float_vector._as_vector_curve`): the end columns of its own sheet and whether its head is open. The apply draws it as `SeriesStyle.vectors`. */
+  vector?: { x2: string; y2: string; open?: true };
   xRows?: true;
   /** F-484: the column carries a sampling interval; the X is `xStart + i * xStep` (row i, 0-based) instead of the row number (absent = 1, 1). */
   xStart?: number;
@@ -107,7 +112,7 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc"; font?: number; color?: string }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc"; font?: number; color?: string }[];
   /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";

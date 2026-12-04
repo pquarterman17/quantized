@@ -8,6 +8,16 @@
 import { channelModelingType } from "./modeling";
 import type { ColumnFilter, DataFilter, DataStruct, Dataset } from "./types";
 
+// `Dataset.filterHide` is declared HERE (module augmentation) rather than in lib/types.ts, which sits at its size pin.
+declare module "./types" {
+  interface Dataset {
+    /** "Hide filtered rows on the plot" (Data filter panel, item 55 C62): the plot and the figure export do not draw the
+     *  rows the filter drops, not even greyed (`lib/rowstate.hiddenOnPlot`). Absent = today: they are greyed or hidden
+     *  as the "excluded rows" preference says. Only the plot changes: analysis drops filtered rows either way. */
+    filterHide?: boolean;
+  }
+}
+
 /** Only predicates whose shape still matches the live column meaning are
  * eligible to affect analysis.  A type override or re-import can invalidate a
  * saved predicate; keeping it in the document makes the change reversible,

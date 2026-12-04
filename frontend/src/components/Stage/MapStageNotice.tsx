@@ -25,3 +25,16 @@ export default function MapStageNotice({ lines, passThrough = false }: Props) {
     </div>
   );
 }
+
+/** The Map tab's notices: no dataset, too few channels, or the backend refused the chosen columns. */
+export function MapStageNotices({ active, channels, enough, error }: { active: boolean; channels: number; enough: boolean; error: string | null }) {
+  if (!active) {
+    return (
+      <div className="qzk-ds-meta" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+        Select a dataset to map
+      </div>
+    );
+  }
+  if (!enough) return <MapStageNotice lines={["A 2-D map needs at least 3 channels (x, y, z).", `This dataset has ${channels}.`]} />;
+  return error ? <MapStageNotice passThrough lines={["These columns can't be mapped:", error, "Choose other x, y and z columns in the toolbar."]} /> : null;
+}

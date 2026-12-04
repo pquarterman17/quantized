@@ -131,6 +131,12 @@ function withMarkerColumns(
   curve: OriginCurve,
   letters: string[],
 ): SeriesStyle | null {
+  const v = curve.vector;
+  const ends = v ? [letters.indexOf(v.x2), letters.indexOf(v.y2)] : [-1, -1];
+  if (v && ends[0] >= 0 && ends[1] >= 0) { // item 55: an XYXY vector plot is a curve of arrows over its end columns
+    const w = curve.lineWidth;
+    return { ...(style ?? {}), vectors: { form: "xyxy", x2: ends[0], y2: ends[1], ...(v.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
+  }
   const size = curve.sizeBy ? letters.indexOf(curve.sizeBy) : -1;
   const color = curve.colorBy ? letters.indexOf(curve.colorBy) : -1;
   if (size < 0 && color < 0) return style;
@@ -281,7 +287,7 @@ export function figureChannelSelection(
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
     if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
-    const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve), curve, letters), figure);
+    const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve, figure), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
     if (!defaultX && requestedX >= 0) xKey = requestedX; // plot against a non-default x channel
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);
@@ -336,6 +342,11 @@ const cornerBottomInset = (from?: number, to?: number): { lo: number; hi: number
   from != null && to != null && from > to ? { lo: 0.02, hi: 0.08 } : { lo: 0.08, hi: 0.02 };
 
 /** `{ fw }`: the width of the layer's frame in points of Origin's page (`frame` and `page` share the page unit, at `resx` per inch). */
+const titlePt = (f: OriginFigure): { tp?: number } => {
+  const tp = f.text_pt?.y_title ?? f.text_pt?.x_title;
+  return tp ? { tp } : {};
+};
+
 const frameWidthPt = (f: OriginFigure): { fw?: number } =>
   f.frame && f.page?.resx ? { fw: ((f.frame.right - f.frame.left) / f.page.resx) * 72 } : {};
 
@@ -367,11 +378,12 @@ export function originFigureAnnotations(
         // margin is wide at the SCREEN bottom (a line or two) and narrow at the top (F-348). x stays put unless it
         // left the frame. The decoded corner is the screen corner on a reversed axis too (the wire pair is in the
         // drawn direction), so the insets follow the screen edges, not the data order.
-        x: clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
-        y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
+        // a centred note ("cc": a typed axis title, F-665) stands where Origin put it, below the frame: never pulled inside
+        x: m.anchor === "cc" ? m.x : clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
+        y: m.anchor === "cc" ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
         corner: m.anchor ?? (true as const),
         text: m.text,
-        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
+        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });

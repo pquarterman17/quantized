@@ -70,4 +70,16 @@ describe("StatNoteLayer over the stat canvas", () => {
     // a histogram has a map (numeric x); the note stands where its data units say
     await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
   });
+
+  it("draws the formatted parts of a note (a coloured run) as the X-Y plot does", async () => {
+    const rich = note("r", 1.9, "2|label:b", "AB", { look: { pin: "2|label:b", rich: "<color=#ff0000>A</color>B" } });
+    act(() => useApp.setState({ annotations: [rich] }));
+    render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    const canvas = (await screen.findByTestId("stat-note-canvas")) as HTMLCanvasElement;
+    await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
+    const px = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+    let red = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 60 && px[i] > 150 && px[i + 1] < 90 && px[i + 2] < 90) red++;
+    expect(red).toBeGreaterThan(2);
+  });
 });

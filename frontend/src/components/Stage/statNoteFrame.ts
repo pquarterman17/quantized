@@ -17,6 +17,8 @@ export interface NoteFrame {
   rect: { x: number; y: number; w: number; h: number };
   /** The plot's tick-label size, px: the notes' base font. */
   tick: number;
+  /** The plot's axis-title size, px: what an imported note is sized against (`noteSizePx`). */
+  title: number;
   /** The category axis' slot keys in order (null: x is numeric). */
   keys: string[] | null;
   xPx: (v: number) => number;
@@ -68,7 +70,7 @@ export function noteFrame(data: StatDrawData | null, painted: StatPainted | null
   const tick = rect.t?.tick ?? 12;
   const y = yAxis ? axisMap(yAxis, yScale, rect.y + rect.h, rect.y) : null;
   if (!y) return { why: "" };
-  const base = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h }, tick, yPx: y.to, yVal: y.from, yLog: yScale !== "linear" };
+  const base = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h }, tick, title: rect.t?.title ?? tick + 3, yPx: y.to, yVal: y.from, yLog: yScale !== "linear" };
   if (CATEGORICAL.has(data.mode)) {
     const { keys } = slotKeys(data as Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>);
     const n = keys.length;
@@ -80,6 +82,14 @@ export function noteFrame(data: StatDrawData | null, painted: StatPainted | null
   const xScale = view?.x.scale ?? "linear";
   const x = axisMap(xAxis, xScale, rect.x, rect.x + rect.w);
   return { ...base, keys: null, xLog: xScale !== "linear", xPx: x.to, xVal: x.from };
+}
+
+/** An imported note's size in CSS px on a statistics plot: its point size over the page's own axis-title size (`look.tp`) times THIS plot's
+ *  axis-title size, so Origin's letters stay a little smaller than its titles at the app's sizes. `undefined` for any other note (a size the
+ *  user set wins; a note with no `tp` keeps the X-Y plot's rule). */
+export function noteSizePx(a: { size?: number; look?: { pt?: number; tp?: number } }, title: number): number | undefined {
+  const { pt, tp } = a.look ?? {};
+  return !a.size && pt && tp ? (pt / tp) * title : undefined;
 }
 
 export const hasFrame = (f: NoteFrame | { why: string }): f is NoteFrame => "rect" in f;

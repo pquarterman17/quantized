@@ -57,7 +57,8 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
  *  index from one dataset means nothing on another. */
 export function portableStyle(style: SeriesStyle | undefined): SeriesStyle | null {
   if (!style) return null;
-  const { colorBy: _colorBy, colorScale: _scale, colormap: _colormap, sizeBy: _sizeBy, sizeMin: _smin, sizeMax: _smax, sizeScale: _sscale, labels: _labels, fill, ...rest } = style;
+  const { colorBy: _colorBy, colorScale: _scale, colormap: _colormap, sizeBy: _sizeBy, sizeMin: _smin, sizeMax: _smax, sizeScale: _sscale, labels: _labels, vectors: _vectors, fill, ...rest } = style;
+  void _vectors; // item 55: it names columns
   void _labels; // a label column is one sheet's layout (wave 53), like the plot-wide `pointLabels`, which a format never carried
   void [_colorBy, _scale, _smin, _smax, _sscale]; // wave 53: the colour scale and the fixed size range belong to the column
   void _colormap;

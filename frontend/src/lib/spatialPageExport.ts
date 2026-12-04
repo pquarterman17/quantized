@@ -58,7 +58,7 @@ import { originTextWire, withOriginSized, type OriginPageRef } from "./originPag
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
 import type { PageSetup } from "./pagesetup";
-import { droppedRows } from "./rowstate";
+import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { cyclesPastPalette } from "./seriesStyleCycle";
 import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace, type SeriesStyle } from "./types";
 import type { ExcludedRowsGhoster } from "./figureSpec";
@@ -133,7 +133,7 @@ function panelOverrides(
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
-      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" ? ann.corner : (true as const) } : {}),
+      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" || ann.corner === "cc" ? ann.corner : (true as const) } : {}),
     }));
   // The lines drawn on this panel's layer (always finite data units): the window export's wire shape.
   const shapes = panel.shapes?.map(({ originWidth, ...s }) => ({
@@ -385,7 +385,7 @@ export function buildSpatialPageRequest(
  *  grid's legend is the decoded one and never lists a companion, so a
  *  companion is kept out of the exported legend too. */
 export function withSpatialGhosts(figure: FigureSpec, ds: Dataset, ghoster: ExcludedRowsGhoster): FigureSpec {
-  const grey = ghoster(figure, ds.data, droppedRows(ds));
+  const grey = ghoster(figure, ds.data, droppedRows(ds), undefined, hiddenOnPlot(ds));
   const n = figure.y_keys?.length ?? 0;
   if (grey === figure || !grey.series_styles) return grey;
   return {

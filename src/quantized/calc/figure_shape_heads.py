@@ -17,7 +17,7 @@ from matplotlib.patches import Patch
 from matplotlib.path import Path
 from matplotlib.transforms import IdentityTransform
 
-__all__ = ["HEAD_KINDS", "EndMarker", "head_outline"]
+__all__ = ["HEAD_KINDS", "EndMarker", "head_outline", "outline_path"]
 
 #: The wire's ``head_kind`` values (the screen's ``look.hk``).
 HEAD_KINDS = ("bar", "sq", "ci", "di")
@@ -62,6 +62,11 @@ def head_outline(
         "ry": hw,
         "angle": math.atan2(uy, ux),
     }
+
+
+def outline_path(o: dict[str, Any]) -> Path:
+    """The matplotlib path of a head outline (display space)."""
+    return _path(o)
 
 
 def _path(o: dict[str, Any]) -> Path:

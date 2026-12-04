@@ -37,7 +37,9 @@ import { useMapContextMenu } from "./useMapContextMenu";
 import { useMapPointer } from "./useMapPointer";
 import { useMapTools } from "./useMapTools";
 import MapInterpolatedBadge from "./MapInterpolatedBadge";
-import MapStageNotice from "./MapStageNotice";
+import MapMatrixBar, { isMatrix, MATRIX_BAR_PX } from "./MapMatrixBar";
+import PictureStage from "./PictureStage";
+import { MapStageNotices } from "./MapStageNotice";
 import { useRegisterMapExporter } from "./useRegisterMapExporter";
 const Map3dStageView = lazyRegion(() => import("./Map3D/Map3dStageView"), "3-D view");
 const Map3dDock = lazyRegion(() => import("./Map3dDock"), "3-D view");
@@ -128,6 +130,8 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   // Fixed-axis cuts + projections need the regular (frames x pixels) grid;
   // segment cuts interpolate the scattered cloud and work regardless.
   const gridable = Array.isArray(active?.data.metadata?.map_shape);
+  // A picture has the stage of its own over this one: the grid map beneath is a placeholder, inert and without its toolbar.
+  const isPicture = active?.data.metadata["picture"] !== undefined;
   const cuts = useMapCuts(active, cutSpace);
   // The drawing tools (Box, cut ruler, sector wedge, Pick) and their routing;
   // see useMapTools.ts. Only the Box also works off an RSM pair.
@@ -220,7 +224,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     <div className="qzk-stage" onContextMenu={ctx.onContextMenu}>
       {ctx.node}
       {/* aria-busy: the grid on screen is not yet the one for the current inputs (a gesture now acts on the old one). */}
-      <div ref={hostRef} aria-busy={!payloadFresh} data-map-host="" style={{ position: "absolute", inset: 8, top: hostTop }}>
+      <div ref={hostRef} aria-busy={!payloadFresh} data-map-host="" inert={isPicture || undefined} style={{ position: "absolute", inset: 8, top: hostTop, bottom: isMatrix(active ?? undefined) ? 8 + MATRIX_BAR_PX : 8 }}>
         <canvas
           ref={canvasRef}
           tabIndex={roi.rect || ruler.ruler || polygon.focusable ? 0 : -1}
@@ -313,7 +317,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
         )}
       </div>
 
-      {active && enoughChannels && (
+      {active && enoughChannels && !isPicture && (
         <MapToolbar
           datasetId={dsId}
           painted={painted}
@@ -370,23 +374,15 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
         />
       )}
 
-      {!active && (
-        <div className="qzk-ds-meta" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-          Select a dataset to map
-        </div>
-      )}
-      {active && !enoughChannels && (
-        <MapStageNotice lines={["A 2-D map needs at least 3 channels (x, y, z).", `This dataset has ${labels.length}.`]} />
-      )}
-      {active && enoughChannels && mapError && (
-        <MapStageNotice passThrough lines={["These columns can't be mapped:", mapError, "Choose other x, y and z columns in the toolbar."]} />
-      )}
+      <MapStageNotices active={active != null} channels={labels.length} enough={enoughChannels} error={mapError} />
 
       {mapView.view3d && payload && (
         <Map3dStageView datasetId={dsId} payload={payload} fresh={payloadFresh} view3d={mapView.view3d} cmap={cmap} look={page.look} logZ={logZ} colorLimits={mapView.colorLimits} top={hostTop} data={mapActive?.data} keys={keys} docked={docked} />
       )}
       {docked && active && enoughChannels && <Map3dDock datasetId={dsId} top={hostTop} host={hostRef} />}
       {payload?.interpolated && <MapInterpolatedBadge nPoints={payload.interpolated.nPoints} />}
+      {active && enoughChannels && <MapMatrixBar datasetId={dsId} tabs={windowId === undefined} />}
+      {dsId && isPicture && <PictureStage datasetId={dsId} />}
 
       {readout && (
         <div className="qzk-glass qzk-readout">

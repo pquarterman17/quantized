@@ -57,6 +57,7 @@ export const PLACEMENT: Readonly<Record<string, Placement>> = {
   "panel-overlay": { section: "Create" },
   "legend-format": { section: "Curves & legend" },
   "color-gradient": { section: "Curves & legend" },
+  "stack-curves": { section: "Curves & legend" },
   // The old Plot > Display flyout held three items (grid and legend sit at the root): its
   // plot type, statistics view and magnifier inset describe how the curves are drawn, so they join
   // them. That keeps the Plot root short enough for the compact-menu e2e (e2e-fix, wave 6).

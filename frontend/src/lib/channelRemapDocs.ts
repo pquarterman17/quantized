@@ -32,7 +32,7 @@ export function remapLegacyFigureConfig(c: FigureConfig, removedCol: ColumnShift
     const pos = c.yKeys ? c.yKeys.indexOf(removedCol) : removedCol;
     if (pos >= 0) seriesStyles = styles.filter((_, i) => i !== pos);
   }
-  // The columns a style names (size, colour, labels ...) follow too (`lib/styleChannelRemap.ts`).
+  // The columns a style names (size, colour, labels, arrows ...) follow too (`lib/styleChannelRemap.ts`).
   const named = seriesStyles && seriesStyles.map((s) => (s ? remapExportStyle(s, (ch) => remapChannel(ch, removedCol)) : s));
   return {
     ...c,

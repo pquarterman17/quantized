@@ -2,7 +2,8 @@
 // one list to join (the guard in `styleChannelRemap.test.ts` fails on a numeric key that is in neither list below).
 //   - a moved or shifted column keeps its reference;
 //   - a removed column drops only what cannot be drawn without it: `sizeBy`, `colorBy`, `markerTextFrom`, a `fill` band against it, the whole
-//     `labels` record of a label column, so the curve draws plainly and never over another column. (`claude/vectors` adds the arrow columns.)
+//     `labels` record of a label column, the whole `vectors` when an arrow column is gone (its `colorBy` alone when only the colour column is),
+//     so the curve draws plainly and never over another column.
 // A text column is picked by name (no index; a legacy label `key` of -1 maps to itself). Edits `styles` in place: the caller passes the fresh
 // copy its own channel remap just made. `remapOneStyle` is the same rule for one style (a legacy figure's positional list).
 
@@ -10,7 +11,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** Numeric keys of a `SeriesStyle` that name a column, by path ("vectors.x2"), and the plain numbers. The guard test reads both. */
-export const STYLE_COLUMN_KEYS = ["sizeBy", "colorBy", "markerTextFrom", "fill.vs", "labels.key"] as const;
+export const STYLE_COLUMN_KEYS = ["sizeBy", "colorBy", "markerTextFrom", "fill.vs", "labels.key", "vectors.x2", "vectors.y2", "vectors.angle", "vectors.mag", "vectors.colorBy"] as const;
 
 type Remap = (channel: number) => number | null;
 const same = <T>(a: T, b: T): boolean => a === b;
@@ -49,6 +50,28 @@ export function remapOneStyle(style: SeriesStyle, remap: Remap): SeriesStyle {
     const n = remap(labels.key);
     if (n === null) drop("labels");
     else if (n !== labels.key) set({ labels: { ...labels, key: n } });
+  }
+  const v = out.vectors;
+  if (v) {
+    const cols = ["x2", "y2", "angle", "mag"] as const;
+    const moved: Partial<Record<(typeof cols)[number] | "colorBy", number>> = {};
+    let gone = false;
+    for (const k of cols) {
+      if (typeof v[k] !== "number") continue;
+      const n = remap(v[k]);
+      if (n === null) gone = true;
+      else moved[k] = n;
+    }
+    if (gone) drop("vectors");
+    else {
+      let next = { ...v, ...moved };
+      if (typeof v.colorBy === "number") {
+        const n = remap(v.colorBy);
+        if (n === null) delete next.colorBy;
+        else next = { ...next, colorBy: n };
+      }
+      if (cols.some((k) => next[k] !== v[k]) || next.colorBy !== v.colorBy) set({ vectors: next });
+    }
   }
   return out;
 }
