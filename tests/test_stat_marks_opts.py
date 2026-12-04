@@ -38,7 +38,7 @@ client = TestClient(app)
 FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "stat_marks_opts.json"
 LABELS = ["site", "grp", "value"]
 LEVELS = {"site": ["S1", "S2"], "grp": ["A", "B"]}
-GRP = ["grp = A", "grp = B"]
+GRP = ["A", "B"]
 
 
 def make_table() -> dict[str, Any]:

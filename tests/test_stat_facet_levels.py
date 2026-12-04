@@ -71,12 +71,12 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
     def hist(t: dict[str, Any], s: int) -> dict[str, Any]:
         gs = PRESENT[s][0]
-        return {"data": [cell(t, s, grp=g) for g in gs], "labels": [f"grp = {GRPS[g]}" for g in gs],
+        return {"data": [cell(t, s, grp=g) for g in gs], "labels": [GRPS[g] for g in gs],
                 "dist3": None, "color_levels": list(gs)}
 
     def half(t: dict[str, Any], s: int) -> dict[str, Any]:
         gs = PRESENT[s][0]
-        names = [f"grp = {GRPS[g]}" for g in gs]
+        names = [GRPS[g] for g in gs]
         return {"data": [cell(t, s, grp=g) for g in gs], "labels": names, "dist3": {
             "type": "sideviolin", "style": "half", "slots": list(range(len(gs))),
             "sides": ["left"] * len(gs), "slot_labels": names, "levels": [], "bw": "scott"},
@@ -103,7 +103,7 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
     return {
         "facetHistLevels": req("histogram", hist, bins="sturges", x_label="value", y_label="count",
-                               filename="histogram_grp = A_grp = B_grp = C_faceted"),
+                               filename="histogram_A_B_C_faceted"),
         "facetHalfLevels": req("sideviolin", half, y_label="value",
                                filename="half_violin_value_faceted"),
         "facetSplitLevels": req("sideviolin", split, y_label="value",
@@ -190,7 +190,7 @@ def test_levels_are_the_whole_plots_not_the_panels() -> None:
         assert [SUBS.index(s.split(" = ")[1]) for s in f["dist3"]["levels"]] == f["color_levels"]
     for k in ("facetHistLevels", "facetHalfLevels"):
         for f in c[k]["request"]["facets"]:
-            assert [GRPS.index(s.split(" = ")[1]) for s in f["labels"]] == f["color_levels"]
+            assert [GRPS.index(s) for s in f["labels"]] == f["color_levels"]
 
 
 def test_histogram_bars_are_drawn_in_the_palette_entry_of_their_level() -> None:

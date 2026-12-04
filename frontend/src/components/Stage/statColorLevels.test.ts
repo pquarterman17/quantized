@@ -186,12 +186,12 @@ describe("a level keeps one colour in every panel of a facet grid", () => {
 });
 
 describe("the ridgeline's row names fit the plot's left margin", () => {
-  const labels = ["grp = ctl", "grp = low", "grp = high"];
+  const labels = ["ctl", "low", "high"];
 
   it("the margin grows to hold the longest name whole, so the last label is not clipped", () => {
     const left = ridgelineLeft({ labels }, 800, 60);
     const wide = ridgelineLeft({ labels: ["x".repeat(20)] }, 800, 60);
-    expect(left).toBeGreaterThanOrEqual(6 * "grp = high".length + 7);
+    expect(left).toBeGreaterThanOrEqual(6 * "high".length + 7);
     expect(wide).toBeGreaterThan(left);
     // the painter's own rect: plotRect hands the same left to the name drawing
     const rect = plotRect(800, 400, { mode: "ridgeline", labels } as never);

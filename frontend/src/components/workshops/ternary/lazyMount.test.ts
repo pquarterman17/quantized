@@ -63,6 +63,6 @@ describe("the pie hand-off stays out of the eager bundle", () => {
       .filter(([, src]) => /from\s+["'][^"']*\/piePending["']/.test(src))
       .map(([p]) => p.replace(/^.*\/src\//, ""))
       .sort();
-    expect(importers).toEqual(["components/workshops/pie/usePie.ts", "lib/originFigureMap.ts"]);
+    expect(importers).toEqual(["components/workshops/pie/PiePanel.tsx", "components/workshops/pie/usePie.ts", "lib/originFigureMap.ts"]);
   });
 });

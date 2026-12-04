@@ -144,9 +144,9 @@
         ]
       ],
       "labels": [
-        "lot = L3",
-        "lot = L1",
-        "lot = L2"
+        "L3",
+        "L1",
+        "L2"
       ],
       "fmt": "svg",
       "x_label": "lot",

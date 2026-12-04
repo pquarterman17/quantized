@@ -93,6 +93,7 @@ export default function StatStage() {
   // P2.6 box 2: persisted with the plot (PlotView), so they ride the .dwk.
   const hideEmptyLevels = useApp((s) => s.statHideEmptyLevels);
   const showGroupN = useApp((s) => s.statShowGroupN);
+  const seriesLabels = useApp((s) => s.seriesLabels); // an Origin legend's captions name the bars' series
   const showSummary = useApp((s) => s.statShowSummary); // box 4's table, persisted likewise
   const rowRange = useApp((s) => s.rowRange); // the plot's row window
   const marks = useApp((s) => s.statMarks); // P2.6 box 1, persisted likewise
@@ -112,6 +113,7 @@ export default function StatStage() {
     onSeedConsumed: clearStatStageSeed,
     hideEmptyLevels,
     showGroupN,
+    seriesLabels,
     marks,
     onMarksChange: setStatMarks,
     picks,

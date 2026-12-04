@@ -24,11 +24,11 @@
     []
   ],
   "labels": [
-    "grp = A",
-    "grp = B",
-    "grp = C",
-    "grp = D",
-    "grp = E"
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
   ],
   "fmt": "svg",
   "x_label": "grp",

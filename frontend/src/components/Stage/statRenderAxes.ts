@@ -40,6 +40,7 @@
 // estimated from its character count.
 
 import { categoryLabelStep, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
+import { wrapToWidth } from "../../lib/statLabelFit";
 import {
   cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
@@ -98,9 +99,18 @@ export interface CategoryAxisLayout {
   rotation: 0 | 45 | 90;
   /** Whether the labels are wrapped — `style.wrap`, or `fit: "auto"`'s choice. */
   wrap: boolean;
+  /** The share of the tick font the labels are drawn at (`fit: "auto"` made them smaller rather than turn or cut them); 1 = full size. */
+  scale: number;
   /** Draw every `step`-th label only (1 = all): turned or wrapped labels in slots too narrow for them
    *  (`lib/categoryLabelStep`); the caption then says so. Upright unwrapped labels are never thinned. */
   step: number;
+}
+
+/** The slot width `fit: "auto"` broke the names to (`wrapToWidth`, at the pitch over the scale): lines come from it, not from the
+ *  12-character rule of the explicit wrap switch. */
+interface SlotWrap {
+  width: number;
+  scale: number;
 }
 
 /** One geometry attempt at (`wrap`, `maxLines`, `rotation`) — the pure inner
@@ -113,17 +123,21 @@ function buildLayout(
   rot: 0 | 45 | 90,
   tiered: boolean,
   fit?: number,
+  slot?: SlotWrap,
 ): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells"> {
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
-  const lines = texts.map((t) => (wrap ? wrapLabel(t, LABEL_WRAP_WIDTH, maxLines) : one(t)));
+  const scale = wrap && slot ? slot.scale : 1;
+  const wrapped = (t: string) => (slot ? wrapToWidth(t, labelWidth, slot.width, maxLines) : null) ?? wrapLabel(t, LABEL_WRAP_WIDTH, maxLines);
+  const lines = texts.map((t) => (wrap ? wrapped(t) : one(t)));
   const nLines = Math.max(1, ...lines.map((l) => l.length));
   // Measured, not counted: the widest line's own text width.
-  const longest = rot === 0 ? 0 : Math.max(0, ...lines.flat().map(labelWidth));
+  const longest = rot === 0 ? 0 : Math.max(0, ...lines.flat().map(labelWidth)) * scale;
   const theta = (rot * Math.PI) / 180;
+  const line = LINE * scale;
   const depth =
-    rot === 0 ? nLines * LINE : Math.ceil(longest * Math.sin(theta) + nLines * LINE * Math.cos(theta));
+    rot === 0 ? nLines * line : Math.ceil(longest * Math.sin(theta) + nLines * line * Math.cos(theta));
   const captionY = TOP + depth + (tiered ? TIER : 0) + CAPTION;
-  return { lines, depth, captionY, bottom: Math.max(48, captionY + 18), rotation: rot, wrap };
+  return { lines, depth, captionY, bottom: Math.max(48, captionY + 18), rotation: rot, wrap, scale };
 }
 
 /** The longest single line (in characters) a label rotated by `rot` can
@@ -146,10 +160,13 @@ function computeCategoryAxisLayout(
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
     ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch, LINE)
-    : { rotation: style.rotation ?? 0, wrap: style.wrap ?? false };
+    : { rotation: style.rotation ?? 0, wrap: style.wrap ?? false, scale: 1 };
   const wrap = fit.wrap;
   const rot = fit.rotation;
-  let built = buildLayout(texts, wrap, MAX_WRAP_LINES, rot, tiered != null);
+  const scale = "scale" in fit ? fit.scale : 1;
+  // broken to the slot's own width only where `fit: "auto"` chose to wrap (an explicit `wrap` keeps its 12 characters)
+  const slot: SlotWrap | undefined = wrap && !style.wrap && pitch !== undefined ? { width: pitch / scale, scale } : undefined;
+  let built = buildLayout(texts, wrap, MAX_WRAP_LINES, rot, tiered != null, undefined, slot);
   if (maxBottom != null && built.bottom > maxBottom) {
     // Shorter wraps first, then ONE line cut to the characters the cap
     // leaves room for at this rotation, then no rotation (an unwrapped
@@ -160,7 +177,7 @@ function computeCategoryAxisLayout(
     if (fit !== null) attempts.push([false, 1, rot, fit]);
     attempts.push([false, 1, 0, undefined]);
     for (const [w2, ml, r2, f2] of attempts) {
-      built = buildLayout(texts, w2, ml, r2, tiered != null, f2);
+      built = buildLayout(texts, w2, ml, r2, tiered != null, f2, slot);
       if (built.bottom <= maxBottom) break;
     }
     // Still over (an extreme canvas): clamp outright so the painter and the
@@ -176,7 +193,7 @@ function computeCategoryAxisLayout(
   }
   // Slots narrower than a turned (or wrapped) label needs: thin them rather than overlap (see `step`).
   const turned = built.rotation !== 0 || built.wrap;
-  const widest = Math.max(0, ...built.lines.flat().map(labelWidth));
+  const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE) : 1;
   return { ...built, tiers: tiered?.runs ?? null, fitCells: style.cells?.length === labels.length, step };
 }
@@ -247,7 +264,8 @@ export function drawCategoryAxis(
   const layout = categoryAxisLayout(labels, style, rect.maxBottom, slotPitch(rect, labels.length));
   const base = rect.y + rect.h + TOP;
   const rot = layout.rotation; // NOT style.rotation -- capping may have dropped it, or auto-fit chose it
-  ctx.font = LABEL_FONT;
+  const lineH = LINE * layout.scale;
+  ctx.font = layout.scale === 1 ? LABEL_FONT : LABEL_FONT.replace("10px", `${10 * layout.scale}px`);
   ctx.fillStyle = muted;
   slots.forEach((s, i) => {
     if (!showsLabel(i, layout.step)) return;
@@ -256,7 +274,7 @@ export function drawCategoryAxis(
     if (rot === 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      lines.forEach((line, li) => ctx.fillText(line, sx, base + li * LINE));
+      lines.forEach((line, li) => ctx.fillText(line, sx, base + li * lineH));
       return;
     }
     // Rotated: the label's END sits on the tick (matplotlib ha="right").
@@ -265,7 +283,7 @@ export function drawCategoryAxis(
     ctx.rotate((-rot * Math.PI) / 180);
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    lines.forEach((line, li) => ctx.fillText(line, 0, (li - (lines.length - 1) / 2) * LINE));
+    lines.forEach((line, li) => ctx.fillText(line, 0, (li - (lines.length - 1) / 2) * lineH));
     ctx.restore();
   });
   if (layout.tiers) drawOuterTier(ctx, rect, slots, layout, muted);
@@ -313,6 +331,7 @@ function drawOuterTier(
   });
   ctx.stroke();
   ctx.fillStyle = muted;
+  ctx.font = LABEL_FONT; // the labels above may be drawn smaller
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const pitch = slots.length > 1 ? Math.abs(x(1) - x(0)) : rect.w;

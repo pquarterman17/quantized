@@ -5113,9 +5113,9 @@
       ]
      },
      "labels": [
-      "grp = A",
-      "grp = B",
-      "grp = C"
+      "A",
+      "B",
+      "C"
      ],
      "color_levels": [
       0,
@@ -6194,8 +6194,8 @@
       ]
      },
      "labels": [
-      "grp = A",
-      "grp = C"
+      "A",
+      "C"
      ],
      "color_levels": [
       0,
@@ -6226,9 +6226,9 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B",
-     "grp = C"
+     "A",
+     "B",
+     "C"
     ],
     "fmt": "svg",
     "x_label": "moment",
@@ -6258,9 +6258,9 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B",
-       "grp = C"
+       "A",
+       "B",
+       "C"
       ],
       "dist3": {
        "type": "ridgeline",
@@ -6295,8 +6295,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = C"
+       "A",
+       "C"
       ],
       "dist3": {
        "type": "ridgeline",

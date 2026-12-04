@@ -205,7 +205,7 @@ export async function computeViolinDraw(
   groupLabel: string,
 ): Promise<StatDrawData> {
   try {
-    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values)));
+    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values, "scott", 128, 0)));
     return {
       mode: "violin",
       violins: rs.map((r, i) => ({

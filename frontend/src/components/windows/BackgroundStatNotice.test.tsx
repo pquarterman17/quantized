@@ -51,7 +51,7 @@ describe("BackgroundStatWindow — the group notice", () => {
     await waitFor(() => expect(notice).toHaveTextContent("n < 3 in 1 group"));
     expect(notice).toHaveTextContent("unbalanced groups (n 2-12)");
     expect(notice).toHaveTextContent("1 empty level (n=0)");
-    expect(notice).toHaveAttribute("title", expect.stringContaining("grp = C: n=0 (never occurs)"));
+    expect(notice).toHaveAttribute("title", expect.stringContaining("C: n=0 (never occurs)"));
   });
 
   it("follows the window's own persisted 'hide empty levels'", async () => {
