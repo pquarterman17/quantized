@@ -22,6 +22,7 @@
 //   tickAt/Labels    the same AxisFormat's `custom` ticks
 //   cross            the same AxisFormat's `cross` (axis position at)
 
+import { numLookDraft, numLookErrors, numLookFmt, type NumLookDraft } from "./axisNumberLook";
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
 import { breakFmtOf, breakRowsErrors, breakRowsOf, emptyBreakRow, hasBreakRows, type BreakRowDraft } from "./axisBreakDraft";
@@ -39,9 +40,9 @@ import type { AxisFormat, AxisScale, TickMode } from "./types";
 export type GridLines = "plot" | "none" | "major" | "minor" | "both";
 export type TopKind = "none" | TopAxis["kind"];
 
-export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct";
+export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit";
 
-export interface AxisDraft extends LinesDraft {
+export interface AxisDraft extends LinesDraft, NumLookDraft {
   scale: AxisScaleChoice;
   from: string;
   to: string;
@@ -133,7 +134,7 @@ function parts(view: AxisView, axis: AxisId): { scale: AxisScale; lim: readonly 
 
 function scaleChoice(scale: AxisScale, fmt: AxisFormat): AxisScaleChoice {
   if (scale === "log") return fmt.base === "e" ? "ln" : fmt.base === "2" ? "log2" : "log";
-  if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : "probit";
+  if (scale === "linear" && fmt.prob) return fmt.prob === "percent" ? "probitPct" : fmt.prob === "probit" ? "probitZ" : fmt.prob === "logit" ? "logit" : "probit";
   return scale;
 }
 
@@ -153,6 +154,7 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     increment: str(step),
     mode: fmt.mode,
     digits: str(fmt.digits),
+    ...numLookDraft(fmt),
     minor: str(fmt.minor),
     ticks: directionOf(fmt),
     ...linesDraft(fmt),
@@ -226,14 +228,14 @@ const num = (s: string): number | null => {
 };
 
 /** The probability unit a scale choice stands for, if any. */
-const probOf = (c: AxisScaleChoice): "fraction" | "percent" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : undefined);
+const probOf = (c: AxisScaleChoice): "fraction" | "percent" | "probit" | "logit" | undefined => (c === "probit" ? "fraction" : c === "probitPct" ? "percent" : c === "probitZ" ? "probit" : c === "logit" ? "logit" : undefined);
 
 /** G17's checks: the probability domain, custom ticks, the crossing.
  *  `other` is `otherAxisKind` of the axis being crossed. */
 function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined, lo: number | null, hi: number | null): string[] {
   const out: string[] = [];
   const prob = probOf(d.scale);
-  const span = prob === "percent" ? "0 and 100 %" : "0 and 1";
+  const span = prob && prob !== "fraction" ? "0 and 100 %" : "0 and 1";
   if (prob && ((lo !== null && !inProbDomain(lo, prob)) || (hi !== null && !inProbDomain(hi, prob)))) out.push(`A probability axis needs limits strictly between ${span}.`);
   if (prob && hasBreakRows(d.breakRows)) out.push("A probability axis cannot have a break.");
   const at = listOf(d.tickAt);
@@ -248,7 +250,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
   if (d.cross.trim() !== "") {
     const c = num(d.cross);
     const [scale, unit] = (other ?? "linear").split(":");
-    const otherFmt: AxisFormat = { mode: "auto", digits: 2, ...(unit === "fraction" || unit === "percent" ? { prob: unit } : {}) };
+    const otherFmt: AxisFormat = { mode: "auto", digits: 2, ...(unit === "fraction" || unit === "percent" || unit === "probit" || unit === "logit" ? { prob: unit } : {}) };
     if (c === null) out.push("Cross at must be a number.");
     else if (!drawableOn(c, scale === "prob" ? "linear" : scale, otherFmt)) out.push(`The ${axis === "x" ? "Y" : "X"} axis cannot show ${c} (its scale), so this axis cannot cross there.`);
     if (num(d.offset)) out.push("An axis that crosses the other cannot also be offset.");
@@ -272,7 +274,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if ((d.scale === "log" || d.scale === "ln" || d.scale === "log2" || d.scale === "reciprocal") && ((lo !== null && lo <= 0) || (hi !== null && hi <= 0))) {
     out.push("A log, ln, log2 or reciprocal axis needs positive limits.");
   }
-  out.push(...scaleExtraErrors(d, axis, other, lo, hi));
+  out.push(...scaleExtraErrors(d, axis, other, lo, hi), ...numLookErrors(d));
   const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", hasBreakRows(d.breakRows)) : null;
   if (why0) out.push(why0);
   if (axis === "y2" && (lo === null) !== (hi === null)) out.push("The Y2 axis takes both limits or neither.");
@@ -350,6 +352,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   const fmt: AxisFormat = {
     mode: d.mode,
     digits: num(d.digits) ?? base.digits,
+    ...numLookFmt(d),
     // An Origin "Divide by" draws no "×factor" mark (divideMark: false); it
     // stays Origin's while the factor is untouched, a new factor is the user's.
     ...(div !== null && div !== 1 ? { divide: div, ...(base.divideMark === false && base.divide === div ? { divideMark: false } : {}) } : {}),

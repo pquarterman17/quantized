@@ -32,6 +32,7 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
+import { NUM_LOOKS } from "../../../lib/axisNumberLook";
 import { statAxisWhy } from "../../../lib/statAxisFields";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
@@ -44,6 +45,8 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "reciprocal", label: "Reciprocal (1/x)" },
   { value: "probit", label: "Probability (0–1)" },
   { value: "probitPct", label: "Probability (%)" },
+  { value: "probitZ", label: "Probit (z + 5)" },
+  { value: "logit", label: "Logit" },
 ];
 /** The scales a statistics plot draws (the others are not offered there). */
 const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
@@ -129,7 +132,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       />
     </Row>
   );
-  const select = <K extends "scale" | "mode" | "ticks" | "gridLines" | "gridDash" | "topKind">(k: K, label: string, options: { value: AxisDraft[K]; label: string }[]) => (
+  const select = <K extends "scale" | "mode" | "numLook" | "ticks" | "gridLines" | "gridDash" | "topKind">(k: K, label: string, options: { value: AxisDraft[K]; label: string }[]) => (
     <Row label={label}>
       <select
         className="qz-select"
@@ -250,6 +253,8 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         </Row>
       )}
       {select("mode", "Number format", tickModeOptions(MODES, current, metadata, draft.mode))}
+      {draft.mode === "fixed" && select("numLook", "Decimal style", NUM_LOOKS)}
+      {draft.mode === "fixed" && draft.numLook === "pattern" && text("pattern", "Pattern", "e.g. #,##0.00 or 0.0E+00")}
       {text("digits", "Digits", "2")}
       {text("divide", "Divide by", "1")}
       {text("prefix", "Label prefix", "none, e.g. $")}

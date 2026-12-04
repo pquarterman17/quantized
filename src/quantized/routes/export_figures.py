@@ -91,7 +91,7 @@ from quantized.routes.export_figures_schema import (
     check_overlay_flags,
     reject_document_only_style_keys,
 )
-from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis
+from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis, x_title_unit
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -365,7 +365,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     x_over, y_over = hist_axis_titles(
         req.x_label, req.y_label, req.series_styles, plot_series, overlays
     )
-    x_label = derived_axis_label(x_over, plot.x_label, plot.x_unit)
+    x_label = derived_axis_label(x_over, plot.x_label, x_title_unit(x_dt, plot.x_unit))
     y_label = solo_axis_label(y_over, titled, plot_series, 0, overlays)
     y2_label = solo_axis_label(req.y2_label, titled, plot_series, 1, overlays)
     series: list[tuple[str, Any]] = apply_waterfall_offsets(

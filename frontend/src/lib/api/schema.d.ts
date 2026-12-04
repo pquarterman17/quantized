@@ -19966,10 +19966,14 @@ export interface components {
             mode?: "auto" | "fixed" | "sci" | "eng" | "date" | "time" | "datetime" | "clock";
             /** Offset */
             offset?: number | null;
+            /** Pattern */
+            pattern?: string | null;
+            /** Percent */
+            percent?: boolean | null;
             /** Prefix */
             prefix?: string | null;
             /** Prob */
-            prob?: ("fraction" | "percent") | null;
+            prob?: ("fraction" | "percent" | "probit" | "logit") | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */
@@ -19978,6 +19982,8 @@ export interface components {
             size?: number | null;
             /** Suffix */
             suffix?: string | null;
+            /** Thousands */
+            thousands?: boolean | null;
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
