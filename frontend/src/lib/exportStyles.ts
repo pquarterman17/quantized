@@ -14,7 +14,7 @@ import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
 import { kindsWire } from "./barKindsWire";
-import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { dropWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";
 
@@ -152,7 +152,7 @@ export function buildExportStyles(
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph
     // rides with it: a size-by series draws its points whether or not `marker` is on.
     if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape });
-    if (st?.dropLines) spec.drop_lines = st.dropLines;
+    if (st?.dropLines) Object.assign(spec, { drop_lines: st.dropLines }, dropWire(st)); // wave 53: + colour, width, dash, every n-th
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
     if (st?.bars) spec.bars = st.bars;

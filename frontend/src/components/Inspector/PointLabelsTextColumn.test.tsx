@@ -50,6 +50,9 @@ beforeEach(() => {
   });
 });
 
+/** The first curve's record: the card writes the curve (wave 53). */
+const lab = () => st().seriesStyles[0]?.labels;
+
 describe("the Point labels picker", () => {
   it("lists the text column by name, marked, beside the channels, and picks it", () => {
     render(<PointLabelsCard />);
@@ -57,18 +60,18 @@ describe("the Point labels picker", () => {
     expect(screen.getByRole("option", { name: "Moment" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Name (text column)" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "text:Name" } });
-    expect(st().pointLabels).toEqual({ key: -1, text: "Name", mode: "top", topN: 10 });
+    expect(lab()).toEqual({ what: "column", text: "Name", mode: "top", topN: 10 });
     expect(screen.getByLabelText("Label column")).toHaveValue("text:Name");
     // the Avoid option rides along with the text source ...
     fireEvent.click(screen.getByLabelText("Avoid overlaps"));
-    expect(st().pointLabels?.text).toBe("Name");
-    expect(st().pointLabels?.avoid).toBeDefined();
+    expect(lab()?.text).toBe("Name");
+    expect(lab()?.avoid).toBeDefined();
     // ... and switching back to a channel drops the text name
     fireEvent.change(screen.getByLabelText("Label column"), { target: { value: "0" } });
-    expect(st().pointLabels).toMatchObject({ key: 0, avoid: expect.anything() });
-    expect("text" in (st().pointLabels ?? {})).toBe(false);
+    expect(lab()).toMatchObject({ key: 0, avoid: expect.anything() });
+    expect("text" in (lab() ?? {})).toBe(false);
     st().undo();
-    expect(st().pointLabels?.text).toBe("Name");
+    expect(lab()?.text).toBe("Name");
   });
 
   it("offers no text entry for a dataset without text columns", () => {
