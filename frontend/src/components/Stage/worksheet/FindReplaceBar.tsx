@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import type { Dataset } from "../../../lib/types";
+import { columnTally } from "../../../lib/cellText";
 import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
@@ -63,6 +64,7 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
     () => findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, { ...scoped, skip: hidden }),
     [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden],
   );
+  const textCells = useMemo(() => columnTally(ds.data, ds.columnProps).text, [ds.data, ds.columnProps]); // the search reads numbers: text cells (lib/cellText.ts) are not searched, and the bar says so
   const inHidden = useMemo(
     () => (hidden?.size ? findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, scoped ?? {}).length - hits.length : 0),
     [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden, hits.length],
@@ -170,7 +172,7 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
       <label className="qzk-field-lbl" style={{ margin: 0 }}>
         <input type="checkbox" aria-label="Replace inside numbers (edits digits)" checked={insideNumbers} onChange={(e) => setInsideNumbers(e.target.checked)} /> Replace inside numbers (edits digits)
       </label>
-      <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}</span>
+      <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}{textCells > 0 ? ` — ${textCells} text cell${textCells === 1 ? "" : "s"} not searched` : ""}</span>
       <button className="qz-btn qz-sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}>↑</button>
       <button className="qz-btn qz-sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}>↓</button>
       {replace && (

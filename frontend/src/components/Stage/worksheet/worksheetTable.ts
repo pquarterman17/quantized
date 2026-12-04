@@ -13,7 +13,9 @@
 
 import type { TableColumnKind, TableColumnWire } from "../../../lib/api/worksheetExport";
 import { categoricalLevels } from "../../../lib/categorical";
+import { cellTextAt, columnTypeOf } from "../../../lib/cellText";
 import { maskedValue } from "../../../lib/cellMask";
+import { isCodeCell } from "../../../lib/missingCodes";
 import { columnMetaAt } from "../../../lib/columnmeta";
 import { originTextAnchors } from "../../../lib/originColumnOrder";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
@@ -83,7 +85,7 @@ export function worksheetTableColumns(ds: Dataset, skipDisregard = false): Table
     ...labels.flatMap((label, c): TableColumnPlan[] =>
       skipDisregard && ds.columnDesignations?.[c] === "disregard"
         ? []
-        : [{ name: label, unit: units[c] ?? "", ...commentOf(ds, c), ...(categoricalLevels(ds.data, c) ? { kind: "text" as const } : timeColumn(columnTimeKind(ds, c))), channel: c }],
+        : [{ name: label, unit: units[c] ?? "", ...commentOf(ds, c), ...(categoricalLevels(ds.data, c) || columnTypeOf(ds, c) !== "number" ? { kind: "text" as const } : timeColumn(columnTimeKind(ds, c))), channel: c }],
     ),
     ...texts.map((t, i): TableColumnPlan => ({
       name: t.longName ?? t.shortName,
@@ -186,7 +188,10 @@ function fileCell(ds: Dataset, col: TableColumnPlan, r: number, leaveOutMasked =
   const ch = col.channel ?? -1;
   // A masked cell is blank in the data (lib/cellMask.ts); Copy and Export write the number it hides unless the
   // export was asked to leave masked rows out, which leaves the masked cells of the other rows out with them.
-  const v = ch < 0 ? ds.data.time[r] : (leaveOutMasked ? undefined : maskedValue(ds.data, r, ch)) ?? ds.data.values[r]?.[ch];
+  const text = ch >= 0 ? cellTextAt(ds.data, r, ch) : undefined;
+  if (text !== undefined) return text; // a cell of a Text or Text and numbers column
+  const hidden = ch < 0 || leaveOutMasked || isCodeCell(ds, r, ch) ? undefined : maskedValue(ds.data, r, ch); // a code cell is missing in a file: blank
+  const v = ch < 0 ? ds.data.time[r] : hidden ?? ds.data.values[r]?.[ch];
   const levels = ch >= 0 ? categoricalLevels(ds.data, ch) : null;
   if (levels) return clipboardCellText(v, levels);
   if (col.kind === "text" && col.time) return v != null && Number.isFinite(v) ? formatTimeCell(v, col.time) : null; // a month or weekday by name

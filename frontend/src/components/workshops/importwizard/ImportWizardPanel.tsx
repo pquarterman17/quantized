@@ -172,6 +172,10 @@ export default function ImportWizardPanel() {
                 onChange={(e) => w.patchSettings({ decimal: e.target.value as ImportDecimal })}
               />
             </label>
+            <label className="qzk-field" title="Numbers that mean no value, such as -9999; those cells are left out of every plot, fit and statistic">
+              <span>Missing-value code</span>
+              <input className="qz-input" aria-label="Missing-value code" placeholder="-9999" value={w.missingText} onChange={(e) => w.setMissingText(e.target.value)} />
+            </label>
             <label className="qzk-field">
               <span>Data start line</span>
               {/* Every line field is 1-based, like the raw-lines gutter (LineField). */}

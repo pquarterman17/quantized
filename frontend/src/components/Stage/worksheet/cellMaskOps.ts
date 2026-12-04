@@ -1,8 +1,9 @@
 // The worksheet's cell-mask operations (W25) over the selected cell block, kept out of useWorksheetBlockOps.ts.
 // Pure counting + calls into store/cellMask.ts; the whole worksheet is a lazy chunk, so none of it is startup code.
 
-import { maskedCount, maskedValue } from "../../../lib/cellMask";
-import { setCellsMasked, unmaskAllCells } from "../../../store/cellMask"; // a named import: a namespace import grows the eager runtime chunk
+import { allMasked, maskedValue } from "../../../lib/cellMask";
+import { isCodeCell } from "../../../lib/missingCodes";
+import { setCellsMasked } from "../../../store/cellMask"; // a named import: a namespace import grows the eager runtime chunk
 import type { Dataset } from "../../../lib/types";
 
 export interface MaskOps {
@@ -27,6 +28,7 @@ export function maskOps(ds: Dataset | undefined, rows: readonly number[], cols: 
       if (ds) {
         for (const r of rows) {
           for (const c of usable) {
+            if (isCodeCell(ds, r, c)) continue; // missing by the column's code: the Missing-value code dialog owns it
             if (maskedValue(ds.data, r, c) !== undefined) masked += 1;
             else if (Number.isFinite(ds.data.values[r]?.[c])) maskable += 1;
           }
@@ -39,9 +41,9 @@ export function maskOps(ds: Dataset | undefined, rows: readonly number[], cols: 
       const cells = rows.flatMap((row) => usable.map((col) => ({ row, col })));
       setCellsMasked(ds.id, cells, mask);
     },
-    sheetMasked: ds ? maskedCount(ds.data) : 0,
+    sheetMasked: ds ? allMasked(ds.data).filter((m) => !isCodeCell(ds, m.row, m.col)).length : 0,
     unmaskAll: () => {
-      if (ds) unmaskAllCells(ds.id);
+      if (ds) setCellsMasked(ds.id, allMasked(ds.data).filter((m) => !isCodeCell(ds, m.row, m.col)), false);
     },
   };
 }

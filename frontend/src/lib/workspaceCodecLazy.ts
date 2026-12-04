@@ -35,7 +35,8 @@ let inflight: Promise<WorkspaceCodec> | null = null;
 
 /** The `.dwk` parse/serialize module, fetched once per session. */
 export function workspaceCodec(): Promise<WorkspaceCodec> {
-  inflight ??= import("./workspace").catch((e: unknown) => {
+  // The missing-value sweep (store/missingSweep.ts) loads WITH the codec: a project with codes is never in the store before it.
+  inflight ??= Promise.all([import("./workspace"), import("../store/missingSweep")]).then(([w]) => w).catch((e: unknown) => {
     // Not cached on failure: the next gesture retries rather than replaying
     // one transient fetch failure for the rest of the session.
     inflight = null;

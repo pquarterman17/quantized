@@ -197,6 +197,20 @@ describe("ImportWizardPanel", () => {
     );
   });
 
+  it("a Missing-value code leaves its cells out of the imported sheet and is saved with it", async () => {
+    importParseMock.mockResolvedValue({ ...DS, time: [1, 2, 3], values: [[0.5], [-9999], [0.7]] });
+    render(<ImportWizardPanel />);
+    pickFile();
+    await waitFor(() => expect(screen.getByDisplayValue("Temp")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Missing-value code"), { target: { value: "-9999.0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    await waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
+    const d = useApp.getState().datasets[0];
+    expect(d.data.values.map((r) => r[0]).map((v) => (Number.isNaN(v) ? null : v))).toEqual([0.5, null, 0.7]);
+    expect(d.columnProps?.[0]?.missing).toEqual([-9999]);
+    expect(useApp.getState().status).toMatch(/1 cell missing by the code/);
+  });
+
   it("surfaces a 422 parse error inline", async () => {
     importParseMock.mockRejectedValue(new Error("no y/error columns selected to import"));
     render(<ImportWizardPanel />);
