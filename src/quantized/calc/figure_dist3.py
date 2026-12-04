@@ -22,6 +22,7 @@ from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_stat_rule import PAIRED_POINT_AREA
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.statplots_breaks import breaks_apply, geometry_cut_note
@@ -121,32 +122,38 @@ def draw_paired(
     direction_colors: Sequence[str] | None = None,
     tol: float = 0.0,
     legend: bool = True,
+    lines: bool = True,
+    line_width: float | None = None,
 ) -> dict[str, Any]:
     """Draw a line per subject from the first column to the second; ``ci`` adds the
     mean and its 95 % CI on each side; ``direction`` colours each line by up / down /
     same (``direction_colors``, one per direction) with a legend row for each; ``tol`` is the
     absolute "no change" tolerance (0 = exact equality). ``legend=False`` keeps the lines'
-    colours and draws no legend (the plot's own legend setting)."""
+    colours and draws no legend (the plot's own legend setting). ``lines=False`` draws no subject
+    line (and so no direction legend); ``line_width`` (points) replaces the plot's own."""
     if len(data) != 2:
         raise ValueError("a paired plot needs two columns: before and after")
     geo = paired_geometry(paired_series(data[0], data[1]), ci, direction, tol)
     with heavy_imports("matplotlib.collections"):
         from matplotlib.collections import LineCollection
-    if direction:
+    if not lines:
+        pass
+    elif direction:
         given = list(direction_colors or [])
         dc = given + list(DIRECTION_FALLBACK[len(given):])
         for key, color, row in zip(DIRECTIONS, dc, geo["legend"], strict=True):
             segs = [ln for ln, d in zip(geo["lines"], geo["directions"], strict=True) if d == key]
             ax.add_collection(LineCollection(segs, colors=[color], alpha=DIRECTION_ALPHA,
-                                             linewidths=1.2, label=row["label"],
+                                             linewidths=line_width or 1.2, label=row["label"],
                                              gid=f"paired-lines-{key}"), autolim=False)
     else:
         ax.add_collection(LineCollection(geo["lines"], colors=[LINE_GREY], alpha=LINE_ALPHA,
-                                         linewidths=1.0, gid="paired-lines"), autolim=False)
+                                         linewidths=line_width or 1.0,
+                                         gid="paired-lines"), autolim=False)
     for name, k in (("before", 0), ("after", 1)):
         pts = geo[name]
-        ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=18, color=_color(colors, k),
-                   linewidths=0, zorder=3, gid=f"paired-{name}")
+        ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=PAIRED_POINT_AREA,
+                   color=_color(colors, k), linewidths=0, zorder=3, gid=f"paired-{name}")
     for k, m in enumerate(geo["means"]):
         ax.errorbar([m["x"]], [m["mean"]], yerr=[[m["mean"] - m["lo"]], [m["hi"] - m["mean"]]],
                     fmt="D", color="black", markersize=6, capsize=4, zorder=4,
@@ -154,7 +161,7 @@ def draw_paired(
     ax.set_xlim(*geo["x_domain"])
     ax.set_ylim(*geo["y_domain"])
     _labels(ax, list(labels or ["before", "after"]))
-    if direction and legend:
+    if direction and legend and lines:
         keys = [f"paired-lines-{k}" for k in DIRECTIONS]
         ax.legend(handles=[h for h in ax.collections if h.get_gid() in keys])
     return geo
@@ -240,7 +247,8 @@ def draw_dist3_panel(
         geo = draw_paired(ax, data, labels, ci=bool(opts.get("ci", False)), colors=colors,
                     direction=bool(opts.get("direction", False)),
                     direction_colors=opts.get("direction_colors"),
-                    tol=float(opts.get("tol", 0.0)), legend=bool(opts.get("legend", True)))
+                    tol=float(opts.get("tol", 0.0)), legend=bool(opts.get("legend", True)),
+                    lines=bool(opts.get("lines", True)), line_width=opts.get("line_width"))
     else:
         geo = draw_lollipop(ax, data, labels, stat=str(opts.get("stat", "mean")),
                       sort=str(opts.get("sort", "none")), colors=colors,

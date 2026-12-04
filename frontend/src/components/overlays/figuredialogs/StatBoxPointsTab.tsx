@@ -37,6 +37,8 @@ export function PointsTab({ look, set, base, pointsShown, jitter }: TabProps & {
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Colour</span>
         <Well label="Points colour" value={p.fill} fallback={base} onChange={(c) => patch({ fill: c })} />
+        <span className="qzk-ds-meta">edge</span>
+        <Well label="Points edge" value={p.edge} fallback={p.fill ?? base} onChange={(c) => patch({ edge: c })} />
         <span className="qzk-ds-meta">opacity</span>
         <Num label="Points opacity" value={p.opacity} lo={0} hi={100} scale={100} unit="%" placeholder="55" off={!pointsShown} onSet={(v) => patch({ opacity: v })} />
       </div>

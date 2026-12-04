@@ -16,6 +16,8 @@ import {
   type SideViolinStyle,
   type ViolinMarks,
 } from "../../lib/statDist3";
+import { MARK_PT, markScale } from "../../lib/statMarkRule";
+import type { PairedLookWire } from "../../lib/statModeLookWire";
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
 import { legendCtxFont } from "./statLegendFont";
@@ -67,6 +69,8 @@ export interface PairedDraw {
   showLegend?: boolean;
   /** The absolute "no change" tolerance of the direction (stamped on; 0 = exact equality). */
   tol?: number;
+  /** The paired plot's look (lines on or off, width, the three direction colours; `lib/statModeLookWire`), stamped on (`statStageMarks`). */
+  looks?: PairedLookWire | null;
   labels: [string, string];
   valueLabel: string;
   yBreaks?: [number, number][];
@@ -222,10 +226,12 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
   drawPositions(ctx, rect, sx, d.labels, ink, muted);
   ctx.save();
   clipTo(ctx, rect);
-  const dirs = geo.directions ? (directionColors() ?? [muted, muted, muted]) : null;
+  const base = geo.directions ? (directionColors() ?? [muted, muted, muted]) : null;
+  const dirs = base && base.map((c, k) => d.looks?.colors[k] ?? c); // a colour the user set wins over the theme's
+  const drawLines = d.looks?.lines !== false;
   ctx.globalAlpha = dirs ? DIRECTION_ALPHA : LINE_ALPHA;
-  ctx.lineWidth = dirs ? 1.2 : 1;
-  geo.lines.forEach(([a, b], i) => {
+  ctx.lineWidth = d.looks?.width ?? (dirs ? 1.2 : 1);
+  if (drawLines) geo.lines.forEach(([a, b], i) => {
     // the theme ink: the dim text colour is near-invisible against the dark plot
     ctx.strokeStyle = dirs ? dirs[["up", "down", "same"].indexOf(geo.directions![i])] : ink;
     trace(ctx, [a, b], sx, sy);
@@ -236,7 +242,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fillStyle = seriesColor(k);
     for (const [x, y] of geo[side]) {
       ctx.beginPath();
-      ctx.arc(sx(x), sy(y), 3, 0, 2 * Math.PI);
+      ctx.arc(sx(x), sy(y), (MARK_PT.pairedPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
       ctx.fill();
     }
   });
@@ -258,7 +264,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fill();
   }
   ctx.restore();
-  if (dirs && geo.legend && d.showLegend !== false) {
+  if (dirs && drawLines && geo.legend && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";

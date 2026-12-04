@@ -43,6 +43,8 @@ import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { boxLooksOf, paintLookedBox, paintLookedPoints } from "./statBoxLookPaint";
+import { stripDotDiameter } from "../../lib/statMarkRule";
+import { stripLooksOf, stripShown } from "./statStripLook";
 import { boxConnectOf, boxCurvesOf, paintConnect, paintCurve } from "./statBoxConnectPaint";
 import { curveProfileOf } from "./statCurveExtent";
 import { clipToView } from "./statViewClip";
@@ -72,6 +74,8 @@ export function drawJitteredPoints(
   selected?: ReadonlySet<number> | null,
   which: StatPointsMode = "all",
   fences?: Pick<BoxStat, "whislo" | "whishi">,
+  /** The dot's radius in px (the strip's follows the plot's width, `lib/statMarkRule`). */
+  radius = POINT_RADIUS,
 ) {
   if (which === "none" || !group.points.length) return;
   const f = which === "outliers" ? (fences ?? boxStatsClient(group.points.map((p) => p.value))) : null;
@@ -81,7 +85,7 @@ export function drawJitteredPoints(
   const at = (p: { rowIndex: number }) => cx + deterministicJitter(p.rowIndex, group.label) * halfWidth * jitterFrac;
   for (const p of shown) {
     ctx.beginPath();
-    ctx.arc(at(p), vy(p.value), POINT_RADIUS, 0, 2 * Math.PI);
+    ctx.arc(at(p), vy(p.value), radius, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -336,6 +340,7 @@ export function drawStrip(
   const slots = plan.groupSlot.map((i) => plan.slots[i]);
 
   const vy = valueY(rect, domain);
+  const looks = stripLooksOf(d, m); // S35: the points the user gave a look are painted with their own symbol
 
   d.points.forEach((g, i) => {
     const slot = slots[i];
@@ -344,7 +349,9 @@ export function drawStrip(
     const color = glyphColor(d.colorLevels, i);
 
     const b = d.boxes[i];
-    drawJitteredPoints(ctx, g, cx, hw, vy, color, m.jitterWidth, d.selectedRows, m.points, b);
+    const wire = looks?.[i];
+    if (wire && m.points !== "none") paintLookedPoints(ctx, stripShown(g, b, m.points), cx, hw, vy, wire, d.selectedRows);
+    else drawJitteredPoints(ctx, g, cx, hw, vy, color, m.jitterWidth, d.selectedRows, m.points, b, stripDotDiameter(rect.w) / 2);
     if (b) drawSummaryMarker(ctx, cx, b, vy, ink, m);
   });
 

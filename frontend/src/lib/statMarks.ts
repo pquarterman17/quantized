@@ -52,6 +52,8 @@ export interface ResolvedStatMarks {
   seriesLooks?: SeriesLooks;
   /** The look of each box of a box plot, by the level's name (`lib/boxLook`); absent = the box as drawn before. */
   boxLooks?: BoxLooks;
+  /** The look of each violin, strip group, or (key `*`) the paired plot, by the level's name (`lib/statModeLook`); absent = as drawn before. */
+  modeLooks?: BoxLooks;
   /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
   boxRule?: BoxRule;
 }
@@ -91,6 +93,11 @@ const boxLookField = (raw: unknown): { boxLooks?: BoxLooks } => {
   return boxLooks ? { boxLooks } : {};
 };
 
+const modeLookField = (raw: unknown): { modeLooks?: BoxLooks } => {
+  const modeLooks = normalizeBoxLooks(raw);
+  return modeLooks ? { modeLooks } : {};
+};
+
 const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
   const boxRule = cleanBoxRule(raw);
   return boxRule ? { boxRule } : {};
@@ -114,7 +121,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     compareControl: marks.compareControl ?? null,
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
-    ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : {}),
+    ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : mode === "violin" || mode === "strip" || mode === "paired" ? modeLookField(marks.seriesLooks) : {}),
     ...boxRuleField(marks.boxRule),
   };
 }

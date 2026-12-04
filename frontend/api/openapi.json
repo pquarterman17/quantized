@@ -2308,6 +2308,26 @@
       "BoxLayoutFields": {
         "description": "``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or\ncurve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the\nnumber of slots).",
         "properties": {
+          "bandwidth": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scott",
+                  "silverman"
+                ],
+                "type": "string"
+              },
+              {
+                "maximum": 100.0,
+                "minimum": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
           "connect": {
             "anyOf": [
               {
@@ -2362,6 +2382,38 @@
               }
             ],
             "title": "Span"
+          },
+          "strips": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointsFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Strips",
+            "type": "array"
+          },
+          "violins": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViolinLookFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Violins",
+            "type": "array"
           }
         },
         "title": "BoxLayoutFields",
@@ -19417,6 +19469,24 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "line_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "lines": {
+            "default": true,
+            "title": "Lines",
+            "type": "boolean"
+          },
           "tol": {
             "default": 0.0,
             "minimum": 0.0,
@@ -33641,6 +33711,95 @@
           "groups"
         ],
         "title": "VarianceTestRequest",
+        "type": "object"
+      },
+      "ViolinLookFields": {
+        "description": "One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot\nunits, what stands inside it (``inner``) and the mean marker.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "edge_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Edge Width",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "inner": {
+            "enum": [
+              "box",
+              "none",
+              "median",
+              "quartiles",
+              "both"
+            ],
+            "title": "Inner",
+            "type": "string"
+          },
+          "inner_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Color"
+          },
+          "inner_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Width"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fill",
+          "fill_alpha",
+          "edge",
+          "edge_width",
+          "width",
+          "inner"
+        ],
+        "title": "ViolinLookFields",
         "type": "object"
       },
       "ViolinRequest": {
