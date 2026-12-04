@@ -132,8 +132,10 @@ function draw(
       ctx.stroke();
     }
     ctx.textAlign = "left";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(fmt(t), cx + 4, cy - rr - 1);
+    // The outermost ring's value goes under its line: above it, it would stand on the 90° label at the same spot.
+    const outer = rr >= radius - 1;
+    ctx.textBaseline = outer ? "top" : "bottom";
+    ctx.fillText(fmt(t), cx + 4, outer ? cy - rr + 2 : cy - rr - 1);
   }
   // Outer circle (always).
   ctx.beginPath();

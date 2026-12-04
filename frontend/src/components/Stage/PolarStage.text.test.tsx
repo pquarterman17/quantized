@@ -11,13 +11,13 @@ const ds: Dataset = {
   data: { time: Array.from({ length: 90 }, (_v, r) => r * 4), values: Array.from({ length: 90 }, (_v, r) => [1 + r / 90]), labels: ["R"], units: [""], metadata: {} },
 };
 
-type Fill = { text: string; px: number; y: number; baseline: string };
+type Fill = { text: string; x: number; px: number; y: number; baseline: string };
 let fills: Fill[] = [];
 const state: Record<string, unknown> = { font: "", textBaseline: "alphabetic" };
 const ctx = new Proxy(state, {
   get: (t, k: string) =>
     k === "fillText"
-      ? (text: string, _x: number, y: number) => fills.push({ text, px: Number(/(\d+)px/.exec(String(t.font))?.[1]), y, baseline: String(t.textBaseline) })
+      ? (text: string, x: number, y: number) => fills.push({ text, x, px: Number(/(\d+)px/.exec(String(t.font))?.[1]), y, baseline: String(t.textBaseline) })
       : (t[k] ??= () => undefined),
   set: (t, k: string, v) => ((t[k] = v), true),
 }) as unknown as CanvasRenderingContext2D;
@@ -56,6 +56,13 @@ describe("polar plot text", () => {
       for (const l of labels) expect(extent(l)[1]).toBeLessThanOrEqual(caption[0]);
       expect(Math.min(...labels.map((l) => extent(l)[0]))).toBeGreaterThanOrEqual(44);
       expect(caption[1]).toBeLessThanOrEqual(h);
+      // no radius value stands over a degree label (the outermost ring's value used to sit on the 90° label)
+      const radii = fills.filter((f) => /^\d+(\.\d+)?$/.test(f.text));
+      expect(radii.length).toBeGreaterThan(1);
+      for (const r of radii) for (const l of labels) {
+        const [r0, r1] = extent(r), [l0, l1] = extent(l);
+        expect(r1 <= l0 || l1 <= r0 || r.x + 40 < l.x - 20 || l.x + 20 < r.x, `${r.text} over ${l.text}`).toBe(true);
+      }
       vi.restoreAllMocks();
     }
   });
