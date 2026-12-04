@@ -24,6 +24,7 @@ import { cleanSymbols, dropFromWire, validAlpha, validEvery, validText, validTex
 import { copyLook } from "./symbolLook";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
+import { captureStatLook, sanitizeStatLook, statLookPatch, type StatLookFormat } from "./graphFormatStat";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 export const GRAPH_FORMAT_VERSION = 1;
@@ -50,6 +51,8 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
   /** Limits, the legend's free placement and the page background (`lib/graphFormatExtras.ts`): only a
    *  paste or theme that ticks their part applies them. Absent = never captured. */
   extras?: FormatExtras;
+  /** The look of each statistics plot type (`lib/graphFormatStat`, P96); absent = the graph had none. */
+  statLook?: StatLookFormat;
 }
 
 /** Strip the fields of a series style that name a dataset CHANNEL
@@ -84,9 +87,10 @@ function withBreaksOf(fmt: AxisFormat, keep: AxisFormat | null | undefined): Axi
 /** Capture the format of `view`, whose plotted series are `plotted` (in
  *  display order). */
 export function captureGraphFormat(
-  view: GraphFormatFields & Pick<PlotView, "seriesStyles"> & Partial<Pick<PlotView, "seriesRamp" | "yAxes" | "yAxisOf">>,
+  view: GraphFormatFields & Pick<PlotView, "seriesStyles"> & Partial<Pick<PlotView, "seriesRamp" | "yAxes" | "yAxisOf" | "statMarks">>,
   plotted: readonly number[],
 ): GraphFormat {
+  const statLook = captureStatLook(view.statMarks);
   return {
     version: GRAPH_FORMAT_VERSION,
     xScale: view.xScale,
@@ -109,6 +113,7 @@ export function captureGraphFormat(
     }),
     seriesRamp: view.seriesRamp ? { ...view.seriesRamp } : null,
     ...captureMultiY(view, plotted),
+    ...(statLook ? { statLook } : {}),
   };
 }
 
@@ -122,7 +127,7 @@ export function graphFormatPatch(
   format: GraphFormat,
   plotted: readonly number[],
   currentStyles: Readonly<Record<number, SeriesStyle>>,
-  current?: Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys">>,
+  current?: Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys" | "statMarks">>,
 ): Partial<PlotView> {
   const seriesStyles: Record<number, SeriesStyle> = { ...currentStyles };
   plotted.forEach((ch, position) => {
@@ -151,6 +156,7 @@ export function graphFormatPatch(
     seriesStyles,
     ...(format.seriesRamp === undefined ? {} : { seriesRamp: format.seriesRamp ? { ...format.seriesRamp } : null }),
     ...multiYPatch(format, plotted, current ?? {}),
+    ...statLookPatch(format.statLook, current ?? {}),
   };
 }
 
@@ -195,6 +201,7 @@ export function sanitizeGraphFormat(v: unknown): GraphFormat | null {
     series: o.series.map((s) => (typeof s === "object" && s !== null ? portableStyle(s as SeriesStyle) : null)),
     ...(o.seriesRamp === undefined ? {} : { seriesRamp: sanitizeSeriesRamp(o.seriesRamp) }),
     ...(o.extras === undefined ? {} : { extras: sanitizeExtras(o.extras) }),
+    ...(sanitizeStatLook(o.statLook) ? { statLook: sanitizeStatLook(o.statLook) } : {}),
     ...sanitizeMultiY(o, isFmt),
   };
 }

@@ -19,9 +19,9 @@ export type FormatPartId =
   | "colorCurves" | "colorBackground" | "colorGrid"
   | "symbols" | "lines" | "curveOptions"
   | "scalesX" | "scalesY" | "scalesY2" | "extraAxes" | "limitsX" | "limitsY" | "limitsY2"
-  | "legend" | "frame";
+  | "legend" | "frame" | "statLook";
 
-export type FormatPartGroup = "Fonts" | "Colours" | "Symbols" | "Line styles" | "Scales" | "Legend" | "Frame";
+export type FormatPartGroup = "Fonts" | "Colours" | "Symbols" | "Line styles" | "Scales" | "Legend" | "Frame" | "Statistics";
 
 export interface FormatPart {
   id: FormatPartId;
@@ -50,6 +50,7 @@ export const FORMAT_PARTS: readonly FormatPart[] = [
   { id: "limitsY2", group: "Scales", label: "Y2 limits and tick step", optIn: true },
   { id: "legend", group: "Legend", label: "Legend: show, position, size, font and frame" },
   { id: "frame", group: "Frame", label: "Axis box and plot template" },
+  { id: "statLook", group: "Statistics", label: "Statistics plot looks (box, violin, strip, paired, bar, marks)" },
 ];
 
 const IDS: readonly FormatPartId[] = FORMAT_PARTS.map((p) => p.id);
@@ -96,7 +97,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", chart: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
-  statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
+  statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "statLook", // statMarks: only its look keys, merged (`lib/graphFormatStat`), never copied whole
   statPicks: "never", refLines: "never", annotations: "never", regionShades: "never", shapes: "never",
   waterfall: "never", waterfallDx: "never", waterfallFill: "curveOptions", panelFit: "never", pageSetup: "never",
 };
@@ -149,7 +150,7 @@ const keysOf = <T extends string>(table: Record<T, string>, owned: (owner: strin
 
 /** The `PlotView` fields copied whole: those owned by a ticked part (not the split `series` / `axisFmt` fields). */
 export const wholeViewKeys = (parts: PartSet): (keyof PlotView)[] =>
-  keysOf(VIEW_OWNER, (o) => o !== "series" && o !== "axisFmt" && o !== "never" && parts.has(o as FormatPartId));
+  keysOf(VIEW_OWNER, (o) => o !== "series" && o !== "axisFmt" && o !== "never" && o !== "statLook" && parts.has(o as FormatPartId));
 
 /** The `SeriesStyle` keys the ticked parts replace on each curve. */
 export const seriesKeys = (parts: PartSet): (keyof SeriesStyle)[] => keysOf(SERIES_OWNER, (o) => o !== "never" && parts.has(o as FormatPartId));
