@@ -163,7 +163,7 @@ from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
 from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
-from quantized.io.origin_project.opju_legend_presence import legend_presence
+from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
@@ -249,6 +249,13 @@ def _axis_scales(
 def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]:
     """``{"tick_label_divide": ...}`` for a graph-page layer that sets one."""
     return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
+
+
+def _text_pt(b: bytes, p: int, end: int) -> dict[str, dict[str, int]]:
+    """``layer_text_pt`` plus the size of a ``Text`` object adopted as the legend (F-640)."""
+    pt = layer_text_pt(b, p, end)
+    extra = adopted_legend_pt(b, p, end)
+    return {"text_pt": {**extra, **pt.get("text_pt", {})}} if extra else pt
 
 
 def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
@@ -430,7 +437,7 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
                 "legend_pos": routed.legend_pos if routed else None,
-                **layer_text_pt(b, p, text_end),
+                **_text_pt(b, p, text_end),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
                 "frame": (
