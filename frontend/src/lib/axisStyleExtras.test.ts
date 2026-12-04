@@ -77,9 +77,9 @@ describe("axis look fields: sanitizer and Y2 inheritance", () => {
     expect(sanitizeAxisExtras({ mode: "auto", digits: 2, top: { kind: "log" } } as never)).toEqual({ mode: "auto", digits: 2 });
   });
 
-  it("a Y2 axis inherits Y's number format but not Y's reverse, offset or grid", () => {
+  it("a Y2 axis inherits Y's number format but not Y's reverse, offset, grid or angle", () => {
     const y = fmt({ mode: "fixed", digits: 3, reverse: true, offset: 5, grid: { major: true, minor: false }, rotate: 10 });
-    expect(inheritedAxisFormat(y)).toEqual({ mode: "fixed", digits: 3, rotate: 10 });
+    expect(inheritedAxisFormat(y)).toEqual({ mode: "fixed", digits: 3 }); // item 54: the angle is the axis' own look, so the export (which gives Y2 none) agrees
   });
 });
 
@@ -98,11 +98,11 @@ describe("Axis dialog model: the new fields round-trip", () => {
     expect(axisDraft({ ...view, ...patch } as AxisView, "x")).toEqual({ ...d, gridColor: "#00aa00" });
   });
 
-  it("Y: reverse rides yFmt; rotation and the top axis are X-only", () => {
+  it("Y: reverse and rotation ride yFmt (item 54: a Y axis' labels turn too); the top axis is X-only", () => {
     const d = { ...axisDraft(view, "y"), reverse: true, rotate: "30", topKind: "reciprocal" as const };
     const patch = axisPatch(view, "y", d);
     expect(patch.yFmt).toMatchObject({ reverse: true });
-    expect(patch.yFmt?.rotate).toBeUndefined();
+    expect(patch.yFmt?.rotate).toBe(30);
     expect(patch.yFmt?.top).toBeUndefined();
   });
 

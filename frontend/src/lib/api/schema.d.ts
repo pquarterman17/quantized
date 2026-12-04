@@ -8876,10 +8876,13 @@ export interface components {
          * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
          */
         AxisLinesSpec: {
+            labels?: components["schemas"]["TickLabelsSpec"] | null;
             line?: components["schemas"]["AxisLineSpec"] | null;
             major?: components["schemas"]["TickLookSpec"] | null;
             minor?: components["schemas"]["TickLookSpec"] | null;
             opposite?: components["schemas"]["OppositeSpec"] | null;
+            /** Special */
+            special?: components["schemas"]["SpecialTickSpec"][] | null;
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -18091,6 +18094,28 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["SourceStat"][];
         };
+        /** SpecialGridSpec */
+        SpecialGridSpec: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * SpecialTickSpec
+         * @description One typed tick with a look of its own (``calc.axis_lines``), found by its position.
+         */
+        SpecialTickSpec: {
+            /** At */
+            at: number;
+            /** Color */
+            color?: string | null;
+            grid?: components["schemas"]["SpecialGridSpec"] | null;
+            /** Length */
+            length?: number | null;
+        };
         /** SpectraPcaRequest */
         SpectraPcaRequest: {
             /**
@@ -19509,6 +19534,17 @@ export interface components {
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
+        };
+        /** TickLabelsSpec */
+        TickLabelsSpec: {
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Show */
+            show?: boolean | null;
         };
         /**
          * TickLookSpec

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import type { AxisId } from "../../../store/figureDialogs";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
+import ColorField from "./ColorField";
 import { DASH_NAMES } from "../../../lib/dashListUi";
 
 const NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
@@ -36,9 +37,14 @@ interface Props {
 
 export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, blocked }: Props) {
   const n = NAMES[axis];
-  const text = (k: "lineWidth" | "lineColor" | "majorLen" | "majorWidth" | "minorLen" | "minorWidth" | "gridWidth" | "gridMinorColor" | "gridMinorWidth", label: string, placeholder = "default") => (
+  const text = (k: "lineWidth" | "majorLen" | "majorWidth" | "minorLen" | "minorWidth" | "gridWidth" | "gridMinorWidth", label: string, placeholder = "default") => (
     <Row label={label}>
       <input className="qz-input qz-num" aria-label={`${n} ${label}`} value={draft[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value as never)} />
+    </Row>
+  );
+  const color = (k: "lineColor" | "gridMinorColor", label: string) => (
+    <Row label={label}>
+      <ColorField label={`${n} ${label}`} value={draft[k]} onChange={(v) => set(k, v)} />
     </Row>
   );
   const dirSelect = <K extends "ticks" | "minorDir">(k: K, label: string, extra?: ReactNode) => (
@@ -80,7 +86,7 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
         </select>
       </Row>
       {text("lineWidth", "Line width (pt)")}
-      {text("lineColor", "Line color", "theme, e.g. #333333")}
+      {color("lineColor", "Line color")}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
       {dirSelect("ticks", "Major direction")}
       {text("majorLen", "Major length (pt)")}
@@ -103,7 +109,7 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
           {GRID_DASHES.map((d) => <option key={d} value={d}>{GRID_DASH_NAME[d]}</option>)}
         </select>
       </Row>
-      {text("gridMinorColor", "Minor grid color", "as major, e.g. #999999")}
+      {color("gridMinorColor", "Minor grid color")}
       {text("gridMinorWidth", "Minor grid width (pt)", "as major")}
       <div className="qzk-helptext">Which grid lines show, and the major colour and dash, are on the Scale tab (Line &amp; grid).</div>
     </fieldset>
