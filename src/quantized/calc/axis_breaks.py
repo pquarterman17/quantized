@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from matplotlib.ticker import AutoMinorLocator, Locator, MultipleLocator, NullLocator
+from matplotlib.ticker import AutoMinorLocator, Formatter, Locator, MultipleLocator, NullLocator
 from numpy.typing import NDArray
 
 from quantized.calc.axis_break_look import (
@@ -141,6 +141,37 @@ class _KeptMinorLocator(AutoMinorLocator):
         return locs[keep]
 
 
+class _DrawnStepFormatter(Formatter):
+    """Labels with the decimals the finest DRAWN step needs. matplotlib's default formatter
+    sizes them from the axis range, so a part ticked finely on a wide axis (an own step of
+    0.5 beside 1000) read "1000, 1000, 1000" (the canvas does the same: ``applyAxisBreaks``)."""
+
+    def __init__(self) -> None:
+        self.decimals = 0
+
+    def set_locs(self, locs: Any) -> None:
+        arr = np.sort(np.asarray(locs, dtype=float))
+        gaps = np.diff(arr)
+        gaps = gaps[gaps > 0]
+        step = float(gaps.min()) if gaps.size else 1.0
+        d = 0
+        while d < 6 and abs(round(step, d) - step) > 1e-9 * max(1.0, abs(step)):
+            d += 1
+        self.decimals = d
+
+    def __call__(self, x: float, pos: int | None = None) -> str:
+        return f"{x:.{self.decimals}f}"
+
+
+def own_step_formatter(formatter: Any, model: BreakModel | None) -> Any:
+    """``formatter``, or the drawn-step one when ``model`` has an own step and ``formatter`` is
+    matplotlib's own default (a formatter this app installed already reads its own way)."""
+    if model is None or not any(model.steps):
+        return formatter
+    default = type(formatter).__module__.startswith("matplotlib")
+    return _DrawnStepFormatter() if default else formatter
+
+
 def _series_values(ax: Any) -> NDArray[np.float64]:
     """Finite y of every drawn series point on ``ax`` -- a list of axes, for
     panels sharing one y (``calc.figure_break``) -- (error-bar ends and
@@ -224,7 +255,7 @@ def apply_y_breaks(
             lambda p: break_backward(p, breaks, gap),
         )
     ax.set_yscale("function", functions=functions)
-    axis.set_major_formatter(formatter)
+    axis.set_major_formatter(own_step_formatter(formatter, model))
     axis.set_major_locator(_BreakLocator(breaks, step, model))
     if isinstance(minor, int) and not isinstance(minor, bool) and 0 < minor <= 20:
         axis.set_minor_locator(_KeptMinorLocator(minor + 1, breaks))

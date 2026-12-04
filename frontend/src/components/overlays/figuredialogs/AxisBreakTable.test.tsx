@@ -56,20 +56,28 @@ describe("axis popup break table", () => {
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
-  it("the X tab points to the side-by-side command and has no rows", () => {
+  it("X breaks as one axis only when asked: the table appears, the saved key says so", () => {
     openFigureDialog({ kind: "axis", axis: "x" });
     render(<FigureDialogs />);
     expect(screen.queryByRole("textbox", { name: /Break from/ })).toBeNull();
     expect(screen.getByText(/Break x-axis at gaps/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "X Break as one axis" }));
+    type("X axis Break from", "1");
+    type("X axis Break to", "2");
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().xFmt.breaks).toEqual([[1, 2]]);
+    expect(useApp.getState().xFmt.breakLook).toEqual({ one: true });
   });
 
-  it("the look fields are disabled with the reason beside the break panels", () => {
+  it("the look fields and the X choice are disabled with the reason on a multi-panel layout", () => {
     useApp.setState({ composition: { kind: "break" } as never });
     openFigureDialog({ kind: "axis", axis: "y" });
     render(<FigureDialogs />);
     const gap = screen.getByRole("textbox", { name: "Y axis Break 1 Gap %" });
     expect(gap).toBeDisabled();
-    expect(gap.getAttribute("title")).toMatch(/break panels/);
+    expect(gap.getAttribute("title")).toMatch(/multi-panel/);
     expect(screen.getByRole("textbox", { name: "Y axis Break from" })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole("tab", { name: "X" }));
+    expect(screen.getByRole("checkbox", { name: "X Break as one axis" })).toBeDisabled();
   });
 });

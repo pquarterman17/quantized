@@ -29,16 +29,22 @@ interface Props {
 
 export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
   // A break drawn as side-by-side panels keeps today's look: the gap, share and step fields do nothing there.
-  const panels = useApp((s) => s.composition?.kind === "break" || !!focusedXBreaks(s)?.length);
-  const lookWhy = why ?? (panels ? "not with the break panels of Plot ▸ Layout yet." : null);
+  const panels = useApp((s) => s.stackMode || s.facetKey !== null || !!s.composition || !!focusedXBreaks(s)?.length);
+  const lookWhy = why ?? (panels ? "not on a multi-panel layout (Plot ▸ Layout) yet." : null);
   const rows = draft.breakRows;
   const edit = (i: number, key: keyof BreakRowDraft, v: string) => set("breakRows", rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
   const x = axis === "x";
   return (
     <>
       <h3 style={{ margin: "4px 0" }}>Break</h3>
-      {x && <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Side-by-side panels: Plot ▸ Layout ▸ Break x-axis at gaps…</div>}
-      {!x && (
+      {x && (
+        <label className="qzk-field-lbl" style={{ display: "flex", gap: 8, alignItems: "center" }} title={why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : "One axis with a gap and the break mark, instead of side-by-side panels.")}>
+          <input type="checkbox" aria-label="X Break as one axis" checked={draft.breakOne} disabled={!!why || panels} onChange={(e) => set("breakOne", e.target.checked)} />
+          <span>Break as one axis</span>
+        </label>
+      )}
+      {x && !draft.breakOne && <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Side-by-side panels: Plot ▸ Layout ▸ Break x-axis at gaps…</div>}
+      {(!x || draft.breakOne) && (
         <table aria-label={`${name} breaks`} style={{ borderCollapse: "collapse" }}>
           <thead>
             <tr>{COLUMNS.map((c) => <th key={c.key} title={c.tip} style={{ textAlign: "left", fontWeight: 500, fontSize: 11 }}>{c.label}</th>)}<th /></tr>
@@ -68,7 +74,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
           </tbody>
         </table>
       )}
-      {!x && rows.length < MAX_AXIS_BREAKS && (
+      {(!x || draft.breakOne) && rows.length < MAX_AXIS_BREAKS && (
         <button type="button" className="qz-btn" style={{ alignSelf: "flex-start" }} disabled={!!why} onClick={() => set("breakRows", [...rows, emptyBreakRow()])}>Add break</button>
       )}
     </>

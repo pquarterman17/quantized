@@ -114,3 +114,80 @@ def test_an_own_step_ticks_the_part_after_the_break(monkeypatch: pytest.MonkeyPa
     ticks = [float(t) for t in ax.get_yticks()]
     upper = [t for t in ticks if t > 990]
     assert upper and all(abs(t / 5 - round(t / 5)) < 1e-9 for t in upper)
+
+
+# -- a broken X axis as ONE axis ---------------------------------------------------------
+
+
+def _render_x(monkeypatch: pytest.MonkeyPatch, x_fmt: dict[str, Any]) -> tuple[Any, Any]:
+    import matplotlib.figure
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    kept: list[Any] = []
+    real = matplotlib.figure.Figure.savefig
+
+    def capturing(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", capturing)
+    body = {
+        "dataset": {
+            "time": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 1000.0, 1001.0, 1002.0],
+            "values": [[v] for v in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0)],
+            "labels": ["s"],
+            "units": [""],
+            "metadata": {},
+        },
+        "y_keys": [0],
+        "fmt": "svg",
+        "x_fmt": x_fmt,
+    }
+    r = TestClient(app, base_url="http://127.0.0.1").post("/api/export/figure", json=body)
+    monkeypatch.undo()
+    assert r.status_code == 200, r.text
+    fig = kept[-1]
+    return fig, fig.axes[0]
+
+
+def _xfrac(ax: Any, x: float) -> float:
+    return float(ax.transAxes.inverted().transform(ax.transData.transform((x, 0.0)))[0])
+
+
+def test_x_breaks_as_one_axis_when_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    fmt = {"mode": "auto", "digits": 2, "breaks": [[6, 999]], "breakLook": {"one": True}}
+    _fig, ax = _render_x(monkeypatch, fmt)
+    assert ax.get_xscale() == "function"
+    assert 0 < _xfrac(ax, 999.0) - _xfrac(ax, 6.0) < 0.08
+    assert _xfrac(ax, 5.0) - _xfrac(ax, 0.0) > 0.25
+    assert not any(6 < t < 999 for t in ax.get_xticks())
+    assert len([ln for ln in ax.lines if ln.get_label() == "_axis_break"]) == 1
+
+
+def test_an_x_break_without_the_flag_is_left_to_the_panels(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fig, ax = _render_x(monkeypatch, {"mode": "auto", "digits": 2, "breaks": [[6, 999]]})
+    assert ax.get_xscale() == "linear"
+
+
+def test_a_value_in_the_elided_x_stretch_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    fmt = {"mode": "auto", "digits": 2, "breaks": [[3.5, 999]], "breakLook": {"one": True}}
+    fig, _ax = _render_x(monkeypatch, fmt)
+    texts = [t.get_text() for t in fig.texts]
+    assert any(
+        "lie inside an elided stretch" in t and t.startswith("2 plotted values") for t in texts
+    )
+
+
+def test_a_finely_stepped_part_keeps_its_decimals(monkeypatch: pytest.MonkeyPatch) -> None:
+    fmt = {
+        "mode": "auto",
+        "digits": 2,
+        "breaks": [[6, 999]],
+        "breakLook": {"one": True, "rows": [{"at": 6, "step": 0.5}]},
+    }
+    fig, ax = _render_x(monkeypatch, fmt)
+    fig.canvas.draw()
+    labels = [t.get_text() for t in ax.get_xticklabels()]
+    assert "999.5" in labels and "1000.0" in labels

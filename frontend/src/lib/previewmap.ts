@@ -46,6 +46,8 @@ export interface AxesInfo {
   ybreak_gap?: number;
   /** A typed gap / share (`calc.axis_break_look`): the knots of the piecewise map, and the slope past the last. */
   ybreak_knots?: { xs: number[]; ps: number[]; slope: number };
+  /** The same for a broken X axis (`calc.axis_x_breaks`). */
+  xbreak_knots?: { xs: number[]; ps: number[]; slope: number };
 }
 
 /** One facet panel's axes geometry (FU-facet-hitmap): everything `AxesInfo`
@@ -180,7 +182,11 @@ export function pxToData(axes: AxesInfo, px: number, py: number): { x: number; y
     : breaks?.length && gap > 0
     ? breakBackward(lerpAxis(fy, [breakForward(axes.ylim[0], breaks, gap), breakForward(axes.ylim[1], breaks, gap)], "linear"), breaks, gap)
     : lerpAxis(fy, axes.ylim, axisScaleOf(axes.yscale, axes.ylog));
-  return { x: lerpAxis(fx, axes.xlim, axisScaleOf(axes.xscale, axes.xlog)), y };
+  const xk = axes.xbreak_knots;
+  const x = xk?.xs.length
+    ? knotBackward(lerpAxis(fx, [knotForward(axes.xlim[0], xk), knotForward(axes.xlim[1], xk)], "linear"), xk)
+    : lerpAxis(fx, axes.xlim, axisScaleOf(axes.xscale, axes.xlog));
+  return { x, y };
 }
 
 /** FU-facet-hitmap: which facet panel's axes rect CONTAINS (px, py) — the

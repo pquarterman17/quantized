@@ -5,6 +5,7 @@
 import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
+import { xCutNote } from "./axisBreakNoteX";
 import { activeBreaks, seriesExtent, type AxisExtrasContext } from "./axisBreakExtras";
 import { breakAutoRange, breakTicks } from "./axisBreaks";
 import type { BreakRowDraft } from "./axisBreakDraft";
@@ -89,6 +90,30 @@ describe("axis breaks on the canvas", () => {
     for (const v of [2, 12, 500, 990, 1010]) expect(same.scales.y.fwd!(v)).toBe(plain.scales.y.fwd!(v));
   });
 
+  it("an X axis breaks as ONE axis when asked: its own scale, ticks, marks and note, x range kept", () => {
+    const xs = { data: [[0, 1, 2, 500, 1000, 1001], [1, 2, 3, 4, 5, 6]], series: [{ label: "s", unit: "", axis: 0 }], xLabel: "x", xUnit: "" };
+    const ctx = context({ payload: xs, scales: { x: { range: [0, 1001] }, y: { distr: 1 } } });
+    const axes: uPlot.Axis[] = [{ scale: "x" }, { scale: "y" }];
+    const fmt: AxisFormat = { mode: "auto", digits: 2, breaks: [[10, 990]], breakLook: { one: true } };
+    expect(applyAxisExtras(axes, [fmt, null], ["linear", "linear"], "#000", ctx)).not.toBeNull();
+    const x = ctx.scales.x;
+    expect(x.distr).toBe(100);
+    expect(x.range).toEqual([0, 1001]); // the x range is whatever it was: no padding of our own
+    expect(x.fwd!(990) - x.fwd!(10)).toBeLessThan(0.1 * (x.fwd!(1001) - x.fwd!(0)));
+    expect(x.bwd!(x.fwd!(1000))).toBeCloseTo(1000, 9);
+    expect((axes[0].splits as Splits)({} as uPlot, 0, 0, 1001, 200, 40).some((t) => t > 10 && t < 990)).toBe(false);
+    // one drawn x (500) lies inside the elided stretch: the plot says so, in the broken Y axis' sentence
+    expect(xCutNote(ctx, [[10, 990]])).toBe("1 plotted value lies inside an elided stretch: drawn in the break gap, not to scale");
+    expect(xCutNote({ ...ctx, hidden: [true] }, [[10, 990]])).toBeNull();
+    expect(xCutNote(ctx, [[1100, 1200]])).toBeNull();
+  });
+
+  it("an X break without the one-axis flag is left to the panels command", () => {
+    const ctx = context();
+    applyAxisExtras([{ scale: "x" }, { scale: "y" }], [{ mode: "auto", digits: 2, breaks: [[1, 2]] }, null], ["linear", "linear"], "#000", ctx);
+    expect(ctx.scales.x).toEqual({});
+  });
+
   it("labels every tick: uPlot's distr >= 3 default filter is the log one (live check)", () => {
     const axes: uPlot.Axis[] = [{}, { scale: "y" }];
     applyAxisExtras(axes, [{ mode: "auto", digits: 2 }, broken], ["linear", "linear"], "#000", context());
@@ -115,9 +140,13 @@ describe("axis breaks on the canvas", () => {
     expect(seen[0]).toBeCloseTo(0.1, 9); // not uPlot's 1, which would print "0", "0", "0"
   });
 
-  it("is refused where it means nothing: X, a log axis, an inherited Y2, no context", () => {
+  it("is refused where it means nothing: X unless one axis, a log axis, an inherited Y2, no context", () => {
     const ctx = context();
     expect(activeBreaks(0, BREAKS, "linear", ctx)).toBeNull();
+    expect(activeBreaks(0, BREAKS, "linear", ctx, true)).toEqual(BREAKS);
+    expect(activeBreaks(0, BREAKS, "linear", context({ scan: true }), true)).toBeNull(); // not ascending
+    expect(activeBreaks(0, BREAKS, "linear", context({ scales: { x: { time: true }, y: {} } }), true)).toBeNull(); // dates
+    expect(activeBreaks(0, BREAKS, "log", ctx, true)).toBeNull();
     expect(activeBreaks(1, BREAKS, "log", ctx)).toBeNull();
     expect(activeBreaks(1, BREAKS, "reciprocal", ctx)).toBeNull();
     expect(activeBreaks(2, BREAKS, "linear", ctx)).toBeNull(); // inherited from Y
@@ -225,6 +254,8 @@ describe("Axis dialog model — the Break rows", () => {
     expect(errs([row("1", "5", { share: "0" })])).toMatch(/Share must be above 0/);
     expect(errs([row("1", "5", { step: "-1" })])).toMatch(/Step must be positive/);
     expect(errs([row("1", "5", { gap: "30", share: "60" })])).toMatch(/together must stay under 90/);
+    expect(axisDraftErrors({ ...axisDraft(view, "x"), breakOne: true, breakRows: [row("1", "2")], topKind: "linear" }, "x").join(" ")).toMatch(/top axis cannot be drawn/);
+    expect(axisDraftErrors({ ...axisDraft(view, "x"), breakOne: false, breakRows: [row("9", "5")] }, "x")).toEqual([]); // not drawn: not checked
     expect(errs([1, 2, 3, 4, 5].map((i) => row(String(i * 10), String(i * 10 + 1))))).toMatch(/At most 4 breaks/);
   });
 });

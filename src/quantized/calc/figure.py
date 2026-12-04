@@ -221,7 +221,7 @@ def draw_series_axes(
     )
     apply_late_layers(
         ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale, y_fmt,
-        error_spans,
+        error_spans, x_fmt,
     )
     return artists
 

@@ -38,7 +38,7 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.axis_breaks import axis_break_info, axis_break_model
+from quantized.calc.figure_hitmap_breaks import x_break_fields, y_break_fields
 from quantized.calc.figure_render import savefig_bytes
 from quantized.heavy_import import heavy_imports
 
@@ -267,24 +267,10 @@ def collect_map(
             "ylog": y_scale == "log",
             "xscale": x_scale,
             "yscale": y_scale,
-            **_y_break_fields(ax),
+            **y_break_fields(ax),
+            **x_break_fields(ax),
         },
     }
-
-
-def _y_break_fields(ax: Any) -> dict[str, Any]:
-    """A broken Y axis' transform (``calc.axis_breaks``), so the client can
-    invert a preview pixel through it (``previewmap.pxToData``): its
-    ``yscale`` reads "linear", but pixels are not linear in data there."""
-    info = axis_break_info(ax.yaxis)
-    if info is None:
-        return {}
-    breaks, gap = info
-    out: dict[str, Any] = {"ybreaks": [[lo, hi] for lo, hi in breaks], "ybreak_gap": gap}
-    model = axis_break_model(ax.yaxis)
-    if model is not None:  # typed gap / share: the map's knots (``previewmap.pxToData``)
-        out["ybreak_knots"] = {"xs": model.xs, "ps": model.ps, "slope": model.slopes[-1]}
-    return out
 
 
 def _clip_box(box: dict[str, float], to: dict[str, float]) -> dict[str, float] | None:
@@ -492,7 +478,7 @@ def collect_facet_map(
             "ylog": y_scale == "log",
             "xscale": x_scale,
             "yscale": y_scale,
-            **_y_break_fields(ax),
+            **y_break_fields(ax),
         })
 
     return {

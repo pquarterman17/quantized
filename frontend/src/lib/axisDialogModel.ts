@@ -256,6 +256,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (div !== null && div <= 0) out.push("Divide by must be positive.");
   const minor = num(d.minor);
   if (minor !== null && (!Number.isInteger(minor) || minor < 0 || minor > 20)) out.push("Minor ticks must be a whole number from 0 to 20.");
+  if (axis === "x" && d.breakOne && d.topKind !== "none") out.push("A top axis cannot be drawn on an X axis broken as one axis.");
   if (axis !== "x" || d.breakOne) {
     out.push(...breakRowsErrors(d.breakRows));
     if (hasBreakRows(d.breakRows) && d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
