@@ -18,6 +18,8 @@ interface Props {
   setSeriesStyle: (channel: number, patch: Partial<SeriesStyle>, coalesce?: string) => void;
   /** The colour the curve is drawn in when it has none of its own, for the wells. */
   drawnColor?: string;
+  /** A series of the Stat Stage's bar chart: its bar width is the chart's layout, not a value of the series. */
+  statBar?: boolean;
 }
 
 const row = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
@@ -57,7 +59,7 @@ function Num({ label, title, value, lo, hi, scale = 1, unit, placeholder, off, o
   );
 }
 
-export default function SeriesBarLookControls({ channel, style, setSeriesStyle, drawnColor }: Props) {
+export default function SeriesBarLookControls({ channel, style, setSeriesStyle, drawnColor, statBar }: Props) {
   const isBar = !!style.bars;
   const isArea = !isBar && !!style.fill && style.fill !== "none";
   const filled = isBar || isArea;
@@ -68,6 +70,7 @@ export default function SeriesBarLookControls({ channel, style, setSeriesStyle, 
   const pattern: FillPattern = style.fillPattern ?? "none";
   const why = !filled ? "Turn on Bars or a Fill above to style the fill, pattern and border." : null;
   const noBorder = !isBar ? "A border and the bar width belong to bars; an area's outline is its line (Line tab)." : null;
+  const noWidth = noBorder ?? (statBar ? "The chart's layout sets the width of its bars." : null);
   return (
     <div role="group" aria-label="Fill look" style={{ marginTop: 10 }}>
       {why && <div className="qzk-ds-meta" style={{ marginTop: 6 }}>{why}</div>}
@@ -110,11 +113,11 @@ export default function SeriesBarLookControls({ channel, style, setSeriesStyle, 
           value={style.edgeWidth} lo={0} hi={20} off={!isBar || noEdge} onSet={(v) => set({ edgeWidth: v })}
         />
       </div>
-      <div style={row} title={noBorder ?? undefined}>
+      <div style={row} title={noWidth ?? undefined}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Bar width</span>
         <Num
           label="Bar width" title="Share of the slot a bar fills, 5 to 100 % (default 60 %)" unit="%" placeholder="60"
-          value={style.barWidth} lo={5} hi={100} scale={100} off={!isBar} onSet={(v) => set({ barWidth: v })}
+          value={style.barWidth} lo={5} hi={100} scale={100} off={!isBar || !!statBar} onSet={(v) => set({ barWidth: v })}
         />
       </div>
       {isBar && !why && <div className="qzk-ds-meta" style={{ marginTop: 6 }}>The series colour stays the curve&rsquo;s own (legend, other releases); these draw the bar.</div>}

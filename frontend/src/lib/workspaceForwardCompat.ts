@@ -265,7 +265,7 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // sanitizeStatMarks keep only the keys they list, so a saved choice would be dropped.
   comparisons: G, compareMethod: G, compareControl: G, compareExact: G,
   // Supplied-p-value significance marks (item 23): v0.45.0's sanitizeStatMarks keeps only the keys it lists (measured), so it drops `sig`.
-  sig: G,
+  sig: G, seriesLooks: S, // wave 50, SAFE-DROP: v0.46.0's sanitizeStatMarks keeps listed keys only (`git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`), so a bar chart reopens in the palette, same bars and values
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain

@@ -25,6 +25,7 @@ import { NESTED_LABEL_SEP } from "./statschooser";
 import { tCritical95 } from "./tdist";
 import type { ComparisonDisplay, ComparisonMethod } from "./statComparisons";
 import { normalizeSig, type SigMarks } from "./sigMarks";
+import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -45,6 +46,8 @@ export interface ResolvedStatMarks {
   compareExact: boolean;
   /** Significance marks from supplied p-values (`lib/sigMarks`); absent = none (or a malformed saved one). */
   sig?: SigMarks;
+  /** The look of each series of a bar chart, by the series' name (`lib/statSeriesLooks`); absent = the palette, as before. */
+  seriesLooks?: SeriesLooks;
 }
 
 /** Characters per line when category labels wrap (screen and export). With
@@ -72,6 +75,11 @@ const sigField = (raw: unknown): { sig?: SigMarks } => {
   return sig ? { sig } : {};
 };
 
+const lookField = (raw: unknown): { seriesLooks?: SeriesLooks } => {
+  const seriesLooks = normalizeSeriesLooks(raw);
+  return seriesLooks ? { seriesLooks } : {};
+};
+
 /** Resolve the persisted (sparse) marks for `mode`. Bar's error bars
  *  default to SE (its long-standing mean +/- SEM); box / strip's to the 95% CI
  *  (the mean marker's long-standing interval). */
@@ -90,6 +98,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     compareControl: marks.compareControl ?? null,
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
+    ...lookField(marks.seriesLooks),
   };
 }
 

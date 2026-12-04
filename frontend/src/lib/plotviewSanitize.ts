@@ -57,6 +57,8 @@ export interface StatMarks {
   /** Significance marks from supplied p-values (plan item 23). Held as saved; `lib/sigMarks.normalizeSig`
    *  validates it where it is read (lazy), so the eager sanitizer stays small. */
   sig?: unknown;
+  /** The look of each series of a bar chart, by series name (wave 50); held as saved, validated where read (`lib/statSeriesLooks`). */
+  seriesLooks?: unknown;
 }
 
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
@@ -77,6 +79,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
     if (typeof o.sig === "object" && o.sig) out.sig = o.sig;
+    if (typeof o.seriesLooks === "object" && o.seriesLooks) out.seriesLooks = o.seriesLooks;
   }
   return out as StatMarks;
 }

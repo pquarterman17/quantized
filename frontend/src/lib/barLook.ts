@@ -39,20 +39,40 @@ const colour = (v: unknown, none: boolean): string | undefined =>
   typeof v === "string" && ((none && v === "none") || HEX.test(v) || TOKEN.test(v)) ? v : undefined;
 const num = (v: unknown, lo: number, hi: number): number | undefined => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : undefined);
 
+const PATTERN_NAMES = ["forward", "backward", "cross", "horizontal", "vertical", "grid", "dots"];
+
+/** The look keys of `style` that validate, each on its own (an invalid one is dropped, as on the export): what a saved style may carry. */
+export function cleanLookKeys(style: SeriesStyle | undefined): Partial<SeriesStyle> {
+  const out: Partial<SeriesStyle> = {};
+  if (!style) return out;
+  const put = <K extends keyof SeriesStyle>(k: K, v: SeriesStyle[K] | undefined): void => {
+    if (v !== undefined) out[k] = v;
+  };
+  put("fillColor", colour(style.fillColor, true));
+  put("fillAlpha", num(style.fillAlpha, 0, 1));
+  put("fillPattern", style.fillPattern && PATTERN_NAMES.includes(style.fillPattern) ? style.fillPattern : undefined);
+  put("patternColor", colour(style.patternColor, false));
+  put("patternWidth", num(style.patternWidth, 0.01, MAX_PATTERN_WIDTH));
+  put("patternGap", num(style.patternGap, MIN_PATTERN_GAP, MAX_PATTERN_GAP));
+  put("edgeColor", colour(style.edgeColor, true));
+  put("edgeWidth", num(style.edgeWidth, 0, MAX_EDGE_WIDTH));
+  put("barWidth", num(style.barWidth, MIN_BAR_WIDTH, MAX_BAR_WIDTH));
+  return out;
+}
+
 /** The validated look of `style`, or null when it sets none (the series is drawn as before). */
 export function barLookSpec(style: SeriesStyle | undefined): BarLook | null {
-  if (!style) return null;
-  const pat = style.fillPattern && style.fillPattern !== "none" ? style.fillPattern : undefined;
+  const k = cleanLookKeys(style);
   const look: BarLook = {
-    fill: colour(style.fillColor, true),
-    alpha: num(style.fillAlpha, 0, 1),
-    pattern: pat && ["forward", "backward", "cross", "horizontal", "vertical", "grid", "dots"].includes(pat) ? pat : undefined,
-    patternColor: colour(style.patternColor, false),
-    patternWidth: num(style.patternWidth, 0.01, MAX_PATTERN_WIDTH) ?? DEFAULT_PATTERN_WIDTH,
-    patternGap: num(style.patternGap, MIN_PATTERN_GAP, MAX_PATTERN_GAP) ?? DEFAULT_PATTERN_GAP,
-    edge: colour(style.edgeColor, true),
-    edgeWidth: num(style.edgeWidth, 0, MAX_EDGE_WIDTH),
-    barWidth: num(style.barWidth, MIN_BAR_WIDTH, MAX_BAR_WIDTH),
+    fill: k.fillColor,
+    alpha: k.fillAlpha,
+    pattern: k.fillPattern as BarLook["pattern"],
+    patternColor: k.patternColor,
+    patternWidth: k.patternWidth ?? DEFAULT_PATTERN_WIDTH,
+    patternGap: k.patternGap ?? DEFAULT_PATTERN_GAP,
+    edge: k.edgeColor,
+    edgeWidth: k.edgeWidth,
+    barWidth: k.barWidth,
   };
   return look.fill || look.alpha != null || look.pattern || look.edge || look.edgeWidth != null || look.barWidth != null ? look : null;
 }
@@ -62,6 +82,8 @@ export interface BarPaint {
   fill: uPlot.Series.Fill;
   stroke: string;
   width: number;
+  /** The pattern's tile at `scale` device pixels per point (with the plain fill under it), for a Canvas2D painter that has no uPlot. */
+  tile?: (scale: number) => HTMLCanvasElement;
 }
 
 /** The paint of `look` over a series drawn in `stroke` at line `width`. `resolve` maps a token or hex to a canvas colour; `guard` is the
@@ -84,18 +106,16 @@ export function barPaint(
   // With no fill under it a pattern is drawn on the canvas itself: guard its colour like the border's.
   const ink = base ? lines : opts.guard(lines);
   let fill: uPlot.Series.Fill = face ?? "transparent";
-  if (pattern) {
-    const cache = new Map<number, CanvasPattern | null>();
-    fill = (u: uPlot) => {
-      const k = window.devicePixelRatio || 1;
-      if (!cache.has(k)) {
-        const tile = patternTile({ pattern, gap: look.patternGap, width: look.patternWidth, color: ink, background: face, scale: k });
-        cache.set(k, u.ctx.createPattern(tile, "repeat"));
-      }
-      return cache.get(k) ?? face ?? "transparent";
-    };
-  }
-  return { fill, stroke: edge ?? "transparent", width: edge ? w : 0 };
+  const line = edge ?? "transparent";
+  if (!pattern) return { fill, stroke: line, width: edge ? w : 0 };
+  const tile = (scale: number): HTMLCanvasElement => patternTile({ pattern, gap: look.patternGap, width: look.patternWidth, color: ink, background: face, scale });
+  const cache = new Map<number, CanvasPattern | null>();
+  fill = (u: uPlot) => {
+    const k = window.devicePixelRatio || 1;
+    if (!cache.has(k)) cache.set(k, u.ctx.createPattern(tile(k), "repeat"));
+    return cache.get(k) ?? face ?? "transparent";
+  };
+  return { fill, stroke: line, width: edge ? w : 0, tile };
 }
 
 /** The contrast guard of a border colour on this canvas (`resolveDrawColor`). */
