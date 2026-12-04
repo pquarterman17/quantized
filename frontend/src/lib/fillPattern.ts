@@ -44,9 +44,14 @@ export interface TileSpec {
   scale: number;
 }
 
-/** The tile of `spec` on a canvas of its own, `snappedGap * scale` device pixels square (at least 4). */
+/** The radius of a dot, points: matplotlib's small circle (a tenth of the gap) with the pattern line around it. */
+export const dotRadius = (gap: number | undefined, width: number): number => Math.max(0.6, snappedGap(gap) / 10 + width / 2);
+
+/** The tile of `spec` on a canvas of its own, `snappedGap * scale` device pixels square (at least 4). Dots take a tile of two rows and
+ *  two columns: matplotlib shifts every other row by half a gap. */
 export function patternTile(spec: TileSpec): HTMLCanvasElement {
-  const size = Math.max(4, Math.round(snappedGap(spec.gap) * spec.scale));
+  const p = spec.pattern;
+  const size = Math.max(4, Math.round(snappedGap(spec.gap) * spec.scale)) * (p === "dots" ? 2 : 1);
   const tile = document.createElement("canvas");
   tile.width = size;
   tile.height = size;
@@ -67,7 +72,6 @@ export function patternTile(spec: TileSpec): HTMLCanvasElement {
       ctx.lineTo(back ? size - c + size : c - size, size);
     }
   };
-  const p = spec.pattern;
   if (p === "forward" || p === "cross") diagonal(false);
   if (p === "backward" || p === "cross") diagonal(true);
   if (p === "horizontal" || p === "grid") {
@@ -81,7 +85,11 @@ export function patternTile(spec: TileSpec): HTMLCanvasElement {
   ctx.stroke();
   if (p === "dots") {
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, Math.max(0.6 * spec.scale, spec.width * spec.scale), 0, Math.PI * 2);
+    const r = dotRadius(spec.gap, spec.width) * spec.scale;
+    for (const [x, y] of [[0.25, 0.25], [0.75, 0.25], [0, 0.75], [0.5, 0.75], [1, 0.75]]) {
+      ctx.moveTo(x * size + r, y * size);
+      ctx.arc(x * size, y * size, r, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
   return tile;

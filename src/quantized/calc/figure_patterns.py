@@ -5,11 +5,13 @@ The vocabulary and the numbers are shared with the canvas (``frontend/src/lib/fi
 vertical, grid, dots. A pattern is drawn in ``pattern_color`` with lines ``pattern_width`` points
 wide, ``pattern_gap`` points apart along an axis.
 
-matplotlib draws a hatch on a one-inch tile whose character count is its density (``/`` is six
-lines to the inch, ``//`` twelve), so the gap a hatch can carry is ``12 / n`` points and the
-requested gap is rounded to the nearest ``n`` (:func:`snap_gap`). The canvas rounds the same way,
-so a figure and its export tile at the same spacing. The hatch colour and line width are the
-patch's own (``Patch.set_hatchcolor`` / ``set_hatch_linewidth``, matplotlib 3.11).
+matplotlib draws a hatch on a one-inch tile whose character count is its density: ``-`` is six
+lines to the inch, but a DIAGONAL stands twice as far from the next along an axis (``/`` is 24
+points, ``//`` 12), so a diagonal takes two characters per step. The gap a hatch can carry is then
+``12 / n`` points for every pattern and the requested gap is rounded to the nearest ``n``
+(:func:`snap_gap`). The canvas rounds the same way, so a figure and its export tile at the same
+spacing (a test measures it in the picture). The hatch colour and line width are the patch's own
+(``Patch.set_hatchcolor`` / ``set_hatch_linewidth``, matplotlib 3.11).
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -35,9 +37,9 @@ __all__ = [
 
 PATTERNS = ("none", "forward", "backward", "cross", "horizontal", "vertical", "grid", "dots")
 _HATCH = {
-    "forward": "/",
-    "backward": "\\",
-    "cross": "x",
+    "forward": "//",
+    "backward": "\\\\",
+    "cross": "xx",
     "horizontal": "-",
     "vertical": "|",
     "grid": "+",

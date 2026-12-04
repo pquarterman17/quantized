@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.figure_bar_look import apply_look, read_look
+from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, apply_look, read_look
 from quantized.calc.figure_step import fill_kwargs
 
 __all__ = ["apply_fill"]
@@ -37,7 +37,7 @@ def apply_fill(
     if fill == "under":
         base = spec.get("stack_base", 0.0)
         area = ax.fill_between(xv, yv, base, color=color, alpha=_FILL_ALPHA, **fill_kwargs(spec))
-        _look(area, spec, color)
+        _look(ax, area, spec, color, series[idx][0])
     elif isinstance(fill, Mapping):
         vs = fill.get("vs")
         if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:
@@ -45,11 +45,17 @@ def apply_fill(
             n = min(len(xv), len(yv), len(other))
             if n > 0:
                 area = ax.fill_between(xv[:n], yv[:n], other[:n], color=color, alpha=_FILL_ALPHA)
-                _look(area, spec, color)
+                _look(ax, area, spec, color, series[idx][0])
 
 
-def _look(area: Any, spec: Mapping[str, Any], color: Any) -> None:
-    """Wave 50: the fill colour, opacity and pattern of an area (it has no border)."""
+def _look(ax: Any, area: Any, spec: Mapping[str, Any], color: Any, label: str) -> None:
+    """Wave 50: the fill colour, opacity and pattern of an area (it has no border). Its line, the
+    artist with the legend entry, remembers the area, so the legend can show a box as the screen
+    does (``figure_bar_look.area_swatch``)."""
     look = read_look(spec)
     if look:
         apply_look([area], color, look, alpha=_FILL_ALPHA, line_pt=0.0, area=True)
+        for line in reversed(list(getattr(ax, "real", ax).lines)):
+            if line.get_label() == label:
+                setattr(line, AREA_SWATCH_ATTR, area)
+                break

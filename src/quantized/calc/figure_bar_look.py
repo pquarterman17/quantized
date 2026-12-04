@@ -33,15 +33,19 @@ from quantized.calc.figure_patterns import (
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
+    "AREA_SWATCH_ATTR",
     "BAR_FRACTION_MAX",
     "BAR_FRACTION_MIN",
     "Look",
     "apply_look",
+    "area_swatch",
     "bar_fraction",
     "read_look",
     "series_palette",
 ]
 
+#: The line of an area with a look carries the area, for its legend box (:func:`area_swatch`).
+AREA_SWATCH_ATTR = "_qz_area_swatch"
 BAR_FRACTION_MIN = 0.05
 BAR_FRACTION_MAX = 1.0
 _KEYS = (
@@ -154,6 +158,33 @@ def apply_look(
         a.set_alpha(
             None
         )  # the translucency is in the face colour: the edge and the hatch stay opaque
+
+
+def area_swatch(handle: Any) -> Any:
+    """The legend handle for ``handle``: the line of an area with a look becomes a box with the
+    area's fill and pattern and the line's colour as its border, the canvas swatch
+    (``lib/barSwatch.ts``); any other handle comes back unchanged."""
+    area = getattr(handle, AREA_SWATCH_ATTR, None)
+    if area is None:
+        return handle
+    with heavy_imports("matplotlib.patches"):  # not at startup
+        from matplotlib.patches import Patch
+    drawn = handle.get_linestyle() not in ("None", "none", "", " ") and handle.get_linewidth() > 0
+    faces = area.get_facecolor()
+    box = Patch(
+        facecolor=faces[0] if len(faces) else "none",
+        edgecolor=handle.get_color() if drawn else "none",
+        linewidth=min(2.0, handle.get_linewidth()) if drawn else 0.0,
+        label=handle.get_label(),
+    )
+    if area.get_hatch():
+        box.set_hatch(area.get_hatch())
+        box.set_hatch_linewidth(area.get_hatch_linewidth())
+        box.set_hatchcolor(area.get_hatchcolor()[0])
+    for name, value in vars(handle).items():
+        if name.startswith("_qz"):
+            setattr(box, name, value)
+    return box
 
 
 def series_palette(

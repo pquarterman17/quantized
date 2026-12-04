@@ -7,7 +7,7 @@ import { createElement as h, useId } from "react";
 import type { ReactElement } from "react";
 
 import { barLookSpec } from "./barLook";
-import { snappedGap } from "./fillPattern";
+import { dotRadius, snappedGap } from "./fillPattern";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 const css = (c: string): string => (c.startsWith("--") ? `var(${c})` : c);
@@ -34,8 +34,9 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
   if (!look) return null;
   const alpha = look.alpha ?? 0.7;
   const fill = look.fill === "none" ? "none" : css(look.fill ?? color);
-  const edge = look.edge === "none" ? "none" : css(look.edge ?? color);
-  const w = look.edgeWidth ?? Math.min(2, style.width ?? 1.5);
+  const bars = !!style.bars; // an area has no border of its own: the box is edged with its line
+  const edge = bars && look.edge === "none" ? "none" : css((bars && look.edge) || color);
+  const w = (bars ? look.edgeWidth : null) ?? Math.min(2, style.width ?? 1.5);
   const g = snappedGap(look.patternGap);
   const ink = css(look.patternColor ?? (edge !== "none" ? edge : color));
   const box = { x: 2.5, y: 1.5, width: 19, height: 9 };
@@ -43,7 +44,7 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
   if (look.pattern) {
     const pid = `qzk-pat${id.replace(/:/g, "")}`;
     const inner = look.pattern === "dots"
-      ? h("circle", { cx: g / 2, cy: g / 2, r: Math.max(0.6, look.patternWidth), fill: ink })
+      ? h("circle", { cx: g / 2, cy: g / 2, r: dotRadius(look.patternGap, look.patternWidth), fill: ink })
       : h("path", { d: tileLines(look.pattern, g), stroke: ink, strokeWidth: Math.max(0.5, look.patternWidth), fill: "none" });
     kids.push(h("defs", { key: "d" }, h("pattern", { id: pid, patternUnits: "userSpaceOnUse", width: g, height: g }, inner)));
     kids.push(h("rect", { key: "p", ...box, fill: `url(#${pid})`, stroke: "none" }));
@@ -54,6 +55,6 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
 
 /** The swatch element of a bar / area series that has a look, else null (the plain swatch is drawn). */
 export function barSwatch(style: SeriesStyle | undefined, color: string): ReactElement | null {
-  if (!style || !(style.bars || style.fill) || !barLookSpec(style)) return null;
+  if (!style || !(style.bars || (style.fill && style.fill !== "none")) || !barLookSpec(style)) return null;
   return h(BarSwatch, { style, color });
 }

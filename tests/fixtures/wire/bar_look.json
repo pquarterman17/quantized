@@ -1,6 +1,6 @@
 {
-  "_doc": "Shared by tests/test_calc_figure_bar_look.py and frontend/src/lib/barLook.test.ts: the pattern names, the gap a hatch can carry (12 / n points, n = 1..6) and the hatch character of each pattern.",
+  "_doc": "Shared by tests/test_calc_figure_bar_look.py and frontend/src/lib/barLook.test.ts: the pattern names, the gap a hatch can carry (12 / n points, n = 1..6) and the hatch of each pattern at 12 points (a diagonal takes two characters: one alone stands 24 points apart along an axis).",
   "patterns": ["none", "forward", "backward", "cross", "horizontal", "vertical", "grid", "dots"],
-  "hatch": {"forward": "/", "backward": "\\", "cross": "x", "horizontal": "-", "vertical": "|", "grid": "+", "dots": "."},
+  "hatch": {"forward": "//", "backward": "\\\\", "cross": "xx", "horizontal": "-", "vertical": "|", "grid": "+", "dots": "."},
   "snap": [[1, 6], [2, 6], [2.4, 5], [3, 4], [4, 3], [5, 2], [6, 2], [8, 2], [9, 1], [12, 1], [40, 1]]
 }
