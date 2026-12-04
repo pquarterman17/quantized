@@ -871,6 +871,32 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     expect(reread).toEqual({ 0: { comment: "kept" } });
   });
 
+  it("ColumnProps.type and ColumnProps.missing are NESTED safe-drops: written, read back with the cell texts and the codes' numbers, and no new rung", () => {
+    const ws = load();
+    const d0 = ws.datasets[0];
+    const n = d0.data.time.length;
+    const values = d0.data.values.map((row) => row.slice());
+    values[0][0] = Number.NaN; // a code cell: blank in the data, its number in the sidecar
+    values[1][0] = Number.NaN; // a text cell
+    const side = { "0": [-9999, "n/a"].concat(Array(Math.max(0, n - 2)).fill("")) };
+    ws.datasets[0] = {
+      ...d0,
+      data: { ...d0.data, values, metadata: { ...d0.data.metadata, __quantized_masked_cells: side } },
+      columnProps: { 0: { type: "mixed", missing: [-9999, "NA"] } },
+    };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    const back = parseWorkspace(text, VIEWPORT).datasets[0];
+    expect(back.columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect((back.data.metadata?.["__quantized_masked_cells"] as Record<string, unknown>)["0"]).toEqual(side["0"]);
+    // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
+    saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
+  });
+
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
     const ws = load();
     ws.datasets[0] = { ...ws.datasets[0], protectedSheet: true };

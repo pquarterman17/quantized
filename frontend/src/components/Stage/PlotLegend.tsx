@@ -133,7 +133,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   // A row's finished text. An EMPTY one has no legend row (the series stays
   // plotted), exactly as the export's matplotlib legend drops a zero-length label.
   const rowText = (s: PlotSeriesSpec, i: number) =>
-    i < plotted.length ? (labels?.[i] ?? seriesLabels[plotted[i]] ?? defaultLabel(s)) : defaultLabel(s);
+    i < plotted.length ? (labels?.[i] ?? seriesLabels[plotted[i]] ?? defaultLabel(s)) + (active?.columnProps?.[plotted[i]]?.type === "text" ? " (text, not plotted)" : "") : defaultLabel(s);
   // Static mode omits hidden rows too (below), so they do not count.
   const anyRow = series.some((s, i) => rowText(s, i) !== "" && !omitted(i));
   // Origin's habit: double-click a row's symbol to edit that plot; the label renames it inline.
