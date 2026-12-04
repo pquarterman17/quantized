@@ -97,6 +97,11 @@ export interface ExportSeriesStyle {
   /** Gap audit 3 N6: drop lines to the X axis / Y axis (`calc.figure_marks.
    *  apply_drop_lines`) and the spline connect (`calc.figure_marks.spline_dense`). */
   drop_lines?: "x" | "y" | "both";
+  /** Wave 53: the look of the drop lines (`calc.figure_drop_look`). */
+  drop_color?: string;
+  drop_width?: number;
+  drop_dash?: "dotted" | "solid" | "dashed" | "dashdot";
+  drop_every?: number;
   connect?: ConnectKind;
   /** Item 20: rug ticks on an axis (`calc.figure_series_rug`); length and opacity optional. */
   rug?: "x" | "y" | "both";
@@ -261,7 +266,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area

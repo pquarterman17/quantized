@@ -1,0 +1,17 @@
+{
+  "_doc": "Shared by tests/test_calc_figure_drop_look.py and frontend/src/lib/dropLook.test.ts: what a style's drop look reads as (wire keys, null = no look = today's drawing; a bad value reads as absent) and which of 10 rows get a drop line for 'every n-th' (the first, then every n-th by position).",
+  "look": [
+    {"style": {"drop_color": "#AA0000"}, "expect": {"color": "#aa0000", "width": null, "dash": null, "every": null}},
+    {"style": {"drop_width": 2.5, "drop_dash": "dashed"}, "expect": {"color": null, "width": 2.5, "dash": "dashed", "every": null}},
+    {"style": {"drop_every": 3, "drop_dash": "dashdot", "drop_width": 0.25}, "expect": {"color": null, "width": 0.25, "dash": "dashdot", "every": 3}},
+    {"style": {"drop_color": "red", "drop_width": 9, "drop_dash": "wavy", "drop_every": 1}, "expect": null},
+    {"style": {"drop_width": 0.1, "drop_every": 2.5}, "expect": null},
+    {"style": {"drop_width": 8, "drop_every": 100000}, "expect": {"color": null, "width": 8, "dash": null, "every": 100000}},
+    {"style": {}, "expect": null}
+  ],
+  "keeps": [
+    {"every": null, "rows": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]},
+    {"every": 3, "rows": [0, 3, 6, 9]},
+    {"every": 4, "rows": [0, 4, 8]}
+  ]
+}

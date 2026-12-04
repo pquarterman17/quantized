@@ -9,6 +9,7 @@
 
 import type uPlot from "uplot";
 
+import { cleanDropLook, DROP_PATTERNS, dropKeeps, type DropLook } from "./dropLook";
 import type { DropLines, SeriesStyle } from "./seriesStyleTypes";
 
 /** A series' resolved stroke: uPlot turns the configured string into a function once initialised. */
@@ -20,7 +21,7 @@ export function seriesStrokeColor(u: uPlot, col: number): string {
 
 /** Draw each series' drop lines behind nothing in particular: uPlot's `draw`
  *  hook runs after the series, so these sit over the line — thin and dotted. */
-export function dropLinesPlugin(drops: Map<number, DropLines>): uPlot.Plugin {
+export function dropLinesPlugin(drops: Map<number, DropLines>, looks?: ReadonlyMap<number, DropLook>): uPlot.Plugin {
   return {
     hooks: {
       draw: (u: uPlot) => {
@@ -37,13 +38,19 @@ export function dropLinesPlugin(drops: Map<number, DropLines>): uPlot.Plugin {
         for (const [col, mode] of drops) {
           const ys = u.data[col];
           if (!ys || u.series[col]?.show === false) continue;
-          ctx.strokeStyle = seriesStrokeColor(u, col);
+          const look = looks?.get(col); // wave 53: a look; none = today's thin dotted line (same calls as before)
+          const dpr = window.devicePixelRatio || 1;
+          ctx.strokeStyle = look?.color ?? seriesStrokeColor(u, col);
+          if (look) {
+            ctx.lineWidth = look.width ? look.width * dpr : 1;
+            ctx.setLineDash(look.dash ? DROP_PATTERNS[look.dash].map((p) => p * dpr) : [3, 3]);
+          }
           const scaleKey = u.series[col]?.scale ?? "y";
           ctx.beginPath();
           for (let i = 0; i < xs.length; i++) {
             const x = xs[i];
             const y = ys[i];
-            if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+            if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y) || !dropKeeps(i, look?.every)) continue;
             const px = u.valToPos(x, "x", true);
             const py = u.valToPos(y, scaleKey, true);
             if (mode === "x" || mode === "both") {
@@ -56,6 +63,7 @@ export function dropLinesPlugin(drops: Map<number, DropLines>): uPlot.Plugin {
             }
           }
           ctx.stroke();
+          if (look) { ctx.lineWidth = 1; ctx.setLineDash([3, 3]); } // the next curve starts from today's pen
         }
         ctx.restore();
       },
@@ -68,8 +76,12 @@ export function dropLinesPlugin(drops: Map<number, DropLines>): uPlot.Plugin {
  *  uPlot column i + 1), or none. */
 export function dropLinePlugins(styles: readonly (SeriesStyle | undefined)[] | undefined): uPlot.Plugin[] {
   const drops = new Map<number, DropLines>();
+  const looks = new Map<number, DropLook>();
   styles?.forEach((st, i) => {
-    if (st?.dropLines && st.bars !== "horizontal") drops.set(i + 1, st.dropLines); // a turned plot: not drawn (the export warns)
+    if (!st?.dropLines || st.bars === "horizontal") return; // a turned plot: not drawn (the export warns)
+    drops.set(i + 1, st.dropLines);
+    const look = cleanDropLook(st);
+    if (look) looks.set(i + 1, look);
   });
-  return drops.size > 0 ? [dropLinesPlugin(drops)] : [];
+  return drops.size > 0 ? [dropLinesPlugin(drops, looks)] : [];
 }

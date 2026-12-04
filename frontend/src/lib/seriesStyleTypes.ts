@@ -202,6 +202,13 @@ export interface SeriesStyle {
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */
   dropLines?: DropLines;
+  /** The look of the drop lines (wave 53; absent = today's thin dotted line in the curve's colour, under the curves in the export): colour
+   *  (`#rrggbb`), width (0.25 to 8; screen px read as export pt), dash (`DROP_DASHES`) and "every n-th point" (2 and more). Any of them
+   *  also draws the export's drop lines over the curves, as the canvas does. Rules `lib/dropLook.ts`, `calc/figure_drop_look.py`. */
+  dropColor?: string;
+  dropWidth?: number;
+  dropDash?: "dotted" | "solid" | "dashed" | "dashdot";
+  dropEvery?: number;
   /** How the points are joined (gap audit 3 N6, plan item 55's Line tab; absent = straight, a step is `step`):
    *  `"spline"` a natural cubic spline through the points and `"monotone"` a PCHIP curve through them (no
    *  overshoot): both only where X is strictly monotonic, else straight in row order; `"bspline"` a clamped

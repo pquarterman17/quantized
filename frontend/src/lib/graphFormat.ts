@@ -17,6 +17,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { validDash } from "./dashList";
+import { dropFromWire } from "./dropLook";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
 import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
@@ -213,7 +214,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
   // N5/N6: size-by is channel-bound (not restored); drop lines and the spline connect are.
-  if (style.drop_lines) out.dropLines = style.drop_lines;
+  if (style.drop_lines) Object.assign(out, { dropLines: style.drop_lines }, dropFromWire(style));
   if (style.rug) Object.assign(out, { rug: style.rug, rugLength: style.rug_length, rugOpacity: style.rug_opacity });
   if (style.connect) out.connect = style.connect;
   // Sanitized on load (`sanitizeExportSeriesStyles`): only real values remain.
