@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Field-vs-temperature qualification reads the Y's OWN X (H1,M1,T2,M2): the
 // plot's shared X must not decide it, in either direction.
 import { describe, expect, it } from "vitest";

@@ -35,6 +35,7 @@ import { weightingNow, weightingOf } from "./fitWeighting";
 import { byColumnOptions } from "./byColumnOptions";
 import { useCurveFitSeed } from "./useCurveFitSeed";
 import { followRefits } from "../../../store/curveFitRefit";
+import { useCurveRows as useCurveRowsLive } from "../../../store/curveRowsLive";
 import { removeCurveFit, showRetainedCurve } from "../../../store/curveFitRemove";
 import { fitInputsChanged, onRetainedFitChange, restoreFitted, type Fitted, type FittedData } from "../../../store/curveFitSession";
 
@@ -190,7 +191,9 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   // Fit the analysis view (excluded/filtered rows dropped, #50/#53) so the fit
   // ignores them — the same rows the plot hides/greys. The overlay is then
   // expanded back to full length so it overlays the full-length plot x in register.
-  const xy = useMemo(() => selectedFitData(active, xKey, yKeys, seriesOrder, selected ?? undefined), [active, seriesOrder, xKey, yKeys, selected]);
+  const curveRowsLive = useCurveRowsLive(); // the rows the plot draws for a limited curve: the fit follows them
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectedFitData` reads the plot's curve rows from the store; `curveRowsLive` re-runs it when they change
+  const xy = useMemo(() => selectedFitData(active, xKey, yKeys, seriesOrder, selected ?? undefined, "read"), [active, seriesOrder, xKey, yKeys, selected, curveRowsLive]);
 
   const xRange = useMemo(() => {
     if (!xy) return null;

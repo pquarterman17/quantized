@@ -44,6 +44,7 @@ import type { CalcResult, FitOverlay, OverlayBinding } from "../lib/types";
 import type { GadgetRunCtx, GadgetRunner } from "./gadgetRun";
 import { QFIT_RESULT_RESET } from "./qfitResultReset";
 import type { AppState } from "./useApp";
+import { liveCurveRows } from "./curveRowsLive";
 
 /** The FFT preview plus the source it was computed on (stamped by gadgetRun.ts;
  *  `commitGadgetFft` refuses a preview without one, and one whose worksheet changed). */
@@ -335,7 +336,7 @@ export function createGadgetSlice(set: SliceSet, get: SliceGet): GadgetSlice {
         return;
       }
       const curve = gadgetCurve(active, s);
-      const sel = selectRoiRows(active, [-Infinity, Infinity], curve?.yKey ?? null, curve?.xKey ?? null);
+      const sel = selectRoiRows(active, [-Infinity, Infinity], curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
       set({ gadgetCursorResult: computeCursorReadout(sel.x, sel.y, gadgetCursors) });
     },
     clearQfit: () => {

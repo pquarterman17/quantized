@@ -23,6 +23,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
+import { maskCurveRows, ownRowsOn } from "./figureCurveRows";
 import { windowFigureInputs } from "./figureRowRange";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
@@ -201,7 +202,8 @@ function buildFigureSpecForView(
   } = {},
 ): FigureSpec {
   const textSrc = extras.liveDataset; // item 24: per-point texts number the SHEET's rows, before any window or per-series-X view
-  [data, extras] = windowFigureInputs(st, data, extras); // the plot's row window: the figure holds the rows the canvas draws, facet grid and axis break panels included (lib/figureRowRange.ts)
+  if (ownRowsOn(st.seriesStyles)) data = maskCurveRows(st, data, channelRoles); // curves with rows of their own: the window is a mask for the others, never a cut (lib/figureCurveRows.ts)
+  else [data, extras] = windowFigureInputs(st, data, extras); // the plot's row window: the figure holds the rows the canvas draws, facet grid and axis break panels included (lib/figureRowRange.ts)
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view

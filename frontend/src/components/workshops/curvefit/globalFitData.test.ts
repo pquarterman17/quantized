@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Global fit pure helpers: label-matched members (fail closed on a missing
 // column), excluded rows kept out of the fit and put back as gaps in the
 // overlay, and the result table for a subset-shared parameter.

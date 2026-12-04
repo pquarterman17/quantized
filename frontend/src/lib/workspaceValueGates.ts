@@ -92,6 +92,8 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
     if (isObj(ext) && Object.keys(ext).some((k) => EXT_OWNER.find(([, re]) => re.test(k))?.[0] === kind || !EXT_OWNER.some(([, re]) => re.test(k)))) found.add("Map3dView.ext");
     if (o.view3d.kind === "bars3d" || o.view3d.kind === "vectors3d") found.add("Map3dView.kind=bars_vectors");
   }
+  // A curve's own rows (v11): the styles of a plot view are a map by channel, so the nested key is found from the view.
+  if (type === "PlotView" && isObj(o.seriesStyles) && Object.values(o.seriesStyles).some((st) => isObj(st) && isObj(st.rows))) found.add("SeriesStyle.rows");
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.

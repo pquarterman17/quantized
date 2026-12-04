@@ -15,6 +15,7 @@
 // The hidden set is two intervals, never a per-row `Set`: a 100-row window on a
 // 1M-row sheet allocates nothing per row.
 
+import { inSpan, resolveCurveRows, type CurveRows, type CurveSpan } from "./curveRows";
 import { mapColumn } from "./plotColumnOps";
 import type { PlotPayload } from "./plotdata";
 import type { RowRange } from "./rowRange";
@@ -31,7 +32,8 @@ function sourceRow(payload: PlotPayload, i: number): number {
  *  same object when nothing is outside it or there is no range. A range past the
  *  sheet's `rows` is never clamped: it is not applied and the plot draws every
  *  row (the chip says so, lib/plotRowRangeState.ts). */
-export function windowRows(payload: PlotPayload, range: RowRange | null | undefined, rows = Infinity): PlotPayload {
+export function windowRows(payload: PlotPayload, range: RowRange | null | undefined, rows = Infinity, curves?: readonly (CurveRows | undefined)[]): PlotPayload {
+  if (curves?.some(Boolean)) return windowCurves(payload, range, rows, curves);
   if (!range || range.to >= rows) return payload;
   const cols = payload.data as ArrayLike<number | null>[];
   const n = cols[0]?.length ?? 0;
@@ -55,4 +57,25 @@ export function windowRows(payload: PlotPayload, range: RowRange | null | undefi
     return out;
   };
   return { ...payload, data: cols.map(hide) as PlotPayload["data"], rowWindow: true };
+}
+
+/** The rows of each drawn series when some curves have rows of their own (`lib/curveRows.ts`, the one resolver): a series
+ *  hides the rows outside ITS span (its own rows, else the plot window, else none), and a row no series draws loses its x too,
+ *  so it ranges no axis. `curves[s]` is the rows of plotted series `s`; the grey companion and the selection brush of curve `s`
+ *  (the `muted` and `selected` series, in order) follow it, and anything else (a fit, baseline or peak overlay) follows the
+ *  plot window as before. `rows` is the worksheet's row count. */
+function windowCurves(payload: PlotPayload, range: RowRange | null | undefined, rows: number, curves: readonly (CurveRows | undefined)[]): PlotPayload {
+  const cols = payload.data as ArrayLike<number | null>[];
+  const n = cols[0]?.length ?? 0;
+  let muted = 0;
+  let picked = 0;
+  const spans: CurveSpan[] = payload.series.map((series, s) => {
+    const own = s < curves.length ? curves[s] : series.muted ? curves[muted++] : series.selected ? curves[picked++] : undefined;
+    return resolveCurveRows(own, range, rows);
+  });
+  const sources = Array.from({ length: n }, (_v, i) => (payload.rowIds || payload.blockRows ? sourceRow(payload, i) : i));
+  const drawn = (s: number, i: number): boolean => inSpan(spans[s], sources[i]);
+  const x = mapColumn(cols[0], (v, i) => (spans.some((_sp, s) => drawn(s, i)) ? v : null));
+  const ys = cols.slice(1).map((col, s) => mapColumn(col, (v, i) => (drawn(s, i) ? v : null)));
+  return { ...payload, data: [x, ...ys] as PlotPayload["data"], rowWindow: true };
 }

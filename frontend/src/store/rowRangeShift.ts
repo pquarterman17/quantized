@@ -14,6 +14,7 @@ import type { AnalysisSelection } from "../lib/analysisSelection";
 import { useAnalysisSelection } from "./analysisSelection";
 import { trackRangesForUndo } from "./rangeUndo";
 import { shiftRecordedRanges } from "./recordedRangeShift";
+import { curveRowsCount, mapCurveRows } from "./curveRowsShift";
 import { mapPanelRanges, panelRangeCount } from "./panelRowRangeShift";
 import { useApp } from "./useApp";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
@@ -103,6 +104,7 @@ export function markRowsReplaced(datasetId: string, rowsChanged: boolean, whole 
     return status ? `${status}; ${note}` : note;
   };
   mapPanelRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => said(`The panel row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced`));
+  mapCurveRows(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => said(`The curve's own rows (${lost.join(", ")}) were cleared: the worksheet's rows were replaced`));
   mapPlotRanges(datasetId, () => ({ from: 0, to: -1, was: "" }), (lost) => said(`The plot row range (${lost.join(", ")}) was cleared: the worksheet's rows were replaced, so it no longer means the same rows.`));
 }
 
@@ -111,6 +113,7 @@ export function shiftRowRangesForInsert(datasetId: string, at: number, count: nu
   shiftNamedRanges((r) => shiftNamedRangesForInsert(r, datasetId, at, count));
   mapRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
   mapPlotRanges(datasetId, (range) => shiftRangeForInsert(range, at, count));
+  mapCurveRows(datasetId, (range) => shiftRangeForInsert(range, at, count));
   mapPanelRanges(datasetId, (range) => shiftRangeForInsert(range, at, count), (lost) => `${lost.join(", ")}: the panel row range was cleared`);
   shiftRecordedRanges(datasetId, { kind: "insert", at, count }); // saved fits, peak tables and results
   track();
@@ -121,6 +124,7 @@ export function shiftRowRangesForDelete(datasetId: string, deleted: ReadonlySet<
   shiftNamedRanges((r) => shiftNamedRangesForDelete(r, datasetId, deleted));
   mapRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
   mapPlotRanges(datasetId, (range) => shiftRangeForDelete(range, deleted));
+  mapCurveRows(datasetId, (range) => shiftRangeForDelete(range, deleted));
   mapPanelRanges(datasetId, (range) => shiftRangeForDelete(range, deleted), (lost) => `${lost.join(", ")} no longer exist${lost.length === 1 && lost[0].startsWith("row ") ? "s" : ""}: the panel row range was cleared`);
   shiftRecordedRanges(datasetId, { kind: "delete", deleted });
   track();
@@ -129,6 +133,6 @@ export function shiftRowRangesForDelete(datasetId: string, deleted: ReadonlySet<
 /** Status-line note for a sort or Move rows: a range is by position, so it now
  *  covers different rows. "" when this worksheet has none. */
 export function rowRangeOrderNote(datasetId: string): string {
-  const count = ranges(datasetId).length + plotRangeCount(datasetId) + panelRangeCount(datasetId) + useApp.getState().namedRanges.filter((r) => r.target.datasetId === datasetId && r.target.rows && !r.rowsStale).length;
+  const count = ranges(datasetId).length + plotRangeCount(datasetId) + curveRowsCount(datasetId) + panelRangeCount(datasetId) + useApp.getState().namedRanges.filter((r) => r.target.datasetId === datasetId && r.target.rows && !r.rowsStale).length;
   return count ? `; ${count} row range${count === 1 ? " is" : "s are"} by position and now cover${count === 1 ? "s" : ""} different rows` : "";
 }

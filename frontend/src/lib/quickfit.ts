@@ -10,6 +10,8 @@
 // band + row math is identical across modes, only what's computed FROM the
 // selected rows differs (see the store's `runGadget*` actions).
 
+import { analysisCurveRows, inSpan } from "./curveRows";
+import type { CurveRowsInput } from "./curveRows";
 import { ownXKey } from "./perSeriesX";
 import { effectiveChannels } from "./plotdata";
 import { activeRowIndices, analysisData, droppedRows } from "./rowstate";
@@ -49,6 +51,7 @@ export function selectRoiRows(
   roi: readonly [number, number] | null,
   col: number | null,
   xCol: number | null,
+  curveRows: CurveRowsInput = null,
 ): RoiRowSelection {
   const empty: RoiRowSelection = { x: [], y: [], rows: [] };
   if (!active || !roi || col == null) return empty;
@@ -56,6 +59,9 @@ export function selectRoiRows(
   if (!ad) return empty;
   const n = active.data.time.length;
   const kept = activeRowIndices(n, droppedRows(active));
+  // A limited curve (lib/curveRows.ts): the gadget reads the rows the plot draws for it, nothing else (and none when they are past the end).
+  const curve = analysisCurveRows(curveRows, active.id, [col], n);
+  if (curve.refusal) return empty;
   const lo = Math.min(roi[0], roi[1]);
   const hi = Math.max(roi[0], roi[1]);
   const x: number[] = [];
@@ -66,6 +72,7 @@ export function selectRoiRows(
     const yv = ad.values[i]?.[col];
     if (xv == null || !Number.isFinite(xv) || xv < lo || xv > hi) continue;
     if (yv == null || !Number.isFinite(yv)) continue;
+    if (curve.span && !inSpan(curve.span, kept[i] ?? i)) continue;
     x.push(xv);
     y.push(yv);
     rows.push(kept[i] ?? i);

@@ -106,6 +106,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
+  "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
   "PlotView.legendFont": (ws) => editView(ws, (v) => { v.legendFont = { size: 14, bold: true }; }),
   "PlotView.titleFont": (ws) => editView(ws, (v) => { v.titleFont = { size: 18, italic: true }; }),
@@ -517,6 +518,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "StatPicks.mode=pareto", "StatPicks.paretoSum", "StatPicks.paretoTable", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
     // v0.46.0 reads v10 too, so NEW_SINCE_V046 stays as listed; the v11 rung is OPEN and disjoint from every released one.
+    expect([...NEW_SINCE_V046RC3].sort()).toEqual(["SeriesStyle.rows"]); // the v11 rung: OPEN until a release that reads v11 ships
     for (const f of NEW_SINCE_V046RC3) expect(NEW_SINCE_V046.has(f) || NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 

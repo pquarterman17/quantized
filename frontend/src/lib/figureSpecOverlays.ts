@@ -52,6 +52,7 @@ import type { PlotView } from "./plotview";
 import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
 import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacement";
+import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
 import { FIT_SERIES_LABEL, specCanCarryOverlays } from "./overlaySpecShape";
 import { fitLineWidth, traceWithFit } from "./fitOverlayStyle";
@@ -176,7 +177,7 @@ export function placeAnalysisOverlays(
   // A row window: the figure holds the window's rows (lib/figureRowRange.ts), so the overlays are cut to them, as the
   // screen hides an overlay outside the window. `ds` stays the whole sheet for what the SCREEN decides (its grey
   // companions, the palette positions); the cut copy answers what the wire holds.
-  const windowed = windowOverlayInputs(view.rowRange, ds, sources);
+  const windowed = ownRowsOn(view.seriesStyles) ? null : windowOverlayInputs(view.rowRange, ds, sources); // curves with rows of their own: nothing was cut (lib/figureCurveRows.ts)
   const out = windowed ? appendOverlays(spec, windowed.ds, view, windowed.sources, grey, ds) : appendOverlays(spec, ds, view, sources, grey);
   if (out === spec) return { spec, dropped: drawnOverlayLabels(ds, view, sources) };
   const carried = new Set(out.dataset.labels.slice(spec.dataset.labels.length));

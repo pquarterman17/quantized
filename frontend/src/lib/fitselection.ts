@@ -23,7 +23,14 @@ import { analysisSeries, resolveAnalysisInputs, ROW_POLICY, type AnalysisInputRe
 import { fitRowXFingerprint } from "./fitRowFingerprint";
 import { fitRowIdentities, fitRowIdentityFingerprint } from "./fitRowIdentity";
 import type { AnalysisSelectionItem } from "./analysisSelection";
+import { analysisCurveRows, curveRowsRefusal } from "./curveRows";
 import type { Dataset, FitSpec } from "./types";
+import { liveCurveRows } from "../store/curveRowsLive";
+
+/** What a fit does with the rows the focused plot gives its curve (lib/curveRows.ts): `"refuse"` (the default: a fit that does not
+ *  read `sourceRows` cannot lay its result on a limited curve's rows), `"read"` (a fit that does: it fits exactly the rows drawn and
+ *  records them), `"none"` (the replay of a recorded fit: its recorded rows, never the live plot's). */
+export type FitCurveRows = "refuse" | "read" | "none";
 export { fitStepParams } from "./fitStepParams";
 // Replay-only request helpers, re-exported so the eager recompute runner
 // (store/recalcFits.ts) reaches them through the ONE dynamic import it
@@ -104,6 +111,7 @@ export function resolveFitInputs(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
   subset?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
+  curveRows: FitCurveRows = "refuse",
 ): FitInputs {
   if (!dataset) return { ok: false, code: "no-dataset", reason: "No worksheet is selected." };
   const channel = fitChannelOf(dataset, xKey, yKeys, seriesOrder);
@@ -111,11 +119,18 @@ export function resolveFitInputs(
   const { yKey, xKey: fitX } = channel;
   // A row range makes the input explicit too: the fit then records the exact
   // rows (`FitSpec.rowIds` + fingerprints), and a replay never reads the live range.
-  const explicit = !!subset && (subset.rowIds !== null || subset.range !== null || (subset.rowRange ?? null) !== null);
+  const subsetExplicit = !!subset && (subset.rowIds !== null || subset.range !== null || (subset.rowRange ?? null) !== null);
+  // The rows the plot draws for this curve (lib/curveRows.ts): a fit on a limited curve reads exactly those, and so is explicit.
+  const live = curveRows === "none" ? null : liveCurveRows();
+  const curve = analysisCurveRows(live, dataset.id, yKey === undefined ? [] : [yKey], dataset.data.time.length);
+  if (curve.refusal) return { ok: false, code: "no-rows", reason: curve.refusal };
+  if (curve.span && curveRows === "refuse") return { ok: false, code: "no-rows", reason: `${curveRowsRefusal("This fit")} (${curve.span.label})` };
+  const explicit = subsetExplicit || curve.span !== null;
   const inputs = resolveAnalysisInputs({
     datasets: [dataset],
     activeId: dataset.id,
-    selection: explicit
+    curveRows: curve.span ? live : null,
+    selection: subsetExplicit
       ? {
         datasetId: dataset.id, xKey: fitX, yKeys: yKey === undefined ? [] : [yKey], errorBindings: [], errorKeys: {},
         factorKeys: [], rowIds: subset.rowIds, range: subset.range, rowRange: subset.rowRange ?? null, roi: null,
@@ -157,8 +172,9 @@ export function fitSelectionRefusal(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
   subset?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
+  curveRows: FitCurveRows = "refuse",
 ): string | null {
-  const resolved = resolveFitInputs(dataset, xKey, yKeys, seriesOrder, subset);
+  const resolved = resolveFitInputs(dataset, xKey, yKeys, seriesOrder, subset, curveRows);
   if (resolved.ok || resolved.code === "no-dataset" || resolved.code === "no-response") return null;
   return resolved.reason;
 }
@@ -180,8 +196,9 @@ export function selectedFitData(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
   subset?: Pick<AnalysisSelectionItem, "rowIds" | "range" | "rowRange">,
+  curveRows: FitCurveRows = "refuse",
 ): FitSelection | null {
-  const resolved = resolveFitInputs(dataset, xKey, yKeys, seriesOrder, subset);
+  const resolved = resolveFitInputs(dataset, xKey, yKeys, seriesOrder, subset, curveRows);
   return resolved.ok ? resolved.fit : null;
 }
 
@@ -198,20 +215,20 @@ export function fitDataForSpec(
   liveSeriesOrder: number[] | null,
 ): FitSelection | null {
   if (spec.xKey === undefined && spec.yKey === undefined) {
-    return selectedFitData(dataset, liveXKey, liveYKeys, liveSeriesOrder);
+    return selectedFitData(dataset, liveXKey, liveYKeys, liveSeriesOrder, undefined, "none"); // a replay: the recorded rows, never the live plot's
   }
   const data = analysisData(dataset);
   if (!dataset || !data) return null;
   const width = data.labels.length;
   const yKey = spec.yKey ?? 0;
   if (yKey < 0 || yKey >= width) {
-    return selectedFitData(dataset, liveXKey, liveYKeys, liveSeriesOrder);
+    return selectedFitData(dataset, liveXKey, liveYKeys, liveSeriesOrder, undefined, "none"); // a replay: the recorded rows, never the live plot's
   }
   const xKey = spec.xKey ?? null;
   const selected = selectedFitData(dataset, xKey, [yKey], null, {
     rowIds: spec.fitRange?.rowIds ?? spec.rowIds ?? null, // fitRange.rowIds is the one recorded field; older saves have only rowIds
     range: spec.range ? { lo: spec.range[0], hi: spec.range[1], source: "manual" } : null,
-  });
+  }, "none");
   if (!selected) return null;
   // Explicit row subsets use worksheet positions. Refuse replay unless the
   // source length, finite count, and ordered X digest still identify the same

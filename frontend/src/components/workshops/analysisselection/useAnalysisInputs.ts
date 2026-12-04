@@ -9,6 +9,7 @@ import { useRowRangeOf } from "./useRowRangeOf";
 import { withSubsetRefusal, type SubsetRule } from "../../../lib/analysisSubset";
 import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { useCurveRows } from "../../../store/curveRowsLive";
 
 interface Options {
   selection?: AnalysisSelectionItem | null;
@@ -62,10 +63,11 @@ export function useAnalysisInputs({ selection, followActive = false, xKey, yKeys
   const noun = subset?.noun;
   const min = subset?.min;
   const yKeyText = yKeys === undefined ? undefined : yKeys.join(",");
+  const curveRows = useCurveRows(); // what the focused plot draws for a limited response curve
   const inputs = useMemo(
     () => {
       const resolved = resolveAnalysisInputs({
-        datasets: target ? [target] : [], activeId: target?.id ?? null, selection, followActive, xKey, noX, policy, rowRange, rowIds,
+        datasets: target ? [target] : [], activeId: target?.id ?? null, selection, followActive, xKey, noX, policy, rowRange, rowIds, curveRows,
         range: xWithoutColumn ? null : xRange,
         yKeys: yKeyText === undefined ? undefined : yKeyText === "" ? [] : yKeyText.split(",").map(Number),
       });
@@ -78,7 +80,7 @@ export function useAnalysisInputs({ selection, followActive = false, xKey, yKeys
       }
       return noun === undefined || min === undefined ? resolved : withSubsetRefusal(resolved, { rowRange, range: xRange }, { noun, min });
     },
-    [target, selection, followActive, xKey, noX, yKeyText, policy, rowRange, rowIds, noun, min, xRange, xWithoutColumn],
+    [target, selection, followActive, xKey, noX, yKeyText, policy, rowRange, rowIds, curveRows, noun, min, xRange, xWithoutColumn],
   );
   const ensureBookData = useApp((state) => state.ensureBookData);
   const pendingDataset = !inputs.ok && inputs.code === "pending" ? inputs.dataset : null;

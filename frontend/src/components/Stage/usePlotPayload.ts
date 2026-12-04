@@ -36,6 +36,7 @@ import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib
 import { applyLogOffsets } from "../../lib/logOffset";
 import { legendUnitOnAxis } from "../../lib/legendUnitOnAxis";
 import { useRowWindow } from "../../lib/rowWindowLoader";
+import type { CurveRows } from "../../lib/seriesStyleTypes";
 import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import { useStableByValue } from "../../lib/useStableValue";
 import { useLogOffsetScaling, useOffsetErrorBars, useOffsetErrorSpans, useOffsetLabelList } from "./usePlotPayloadLogOffsets";
@@ -106,7 +107,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // The plot's row window, when it fits the sheet (an unfit one is not applied; the chip says so). By value: a view read from a document is a fresh object.
   const { from: rowFrom, to: rowTo } = p.rowRange ?? {}; // by value: a view read from a document is a fresh object
   const rowRange = useMemo(() => (rowFrom === undefined ? undefined : { from: rowFrom, to: rowTo! }), [rowFrom, rowTo]);
-  const rowWindow = useRowWindow(rowRange);
+  const anyRows = useMemo(() => Object.values(p.seriesStyles).some((st) => st?.rows), [p.seriesStyles]); // curves with rows of their own (lib/curveRows.ts)
+  const rowWindow = useRowWindow(rowRange, anyRows);
 
   // Rows dropped from the plot: manually excluded (#50) ∪ filter-failed (#53).
   // Stabilized by content so a rename doesn't recompose the O(rows) display.
@@ -144,6 +146,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     () => encoded?.plotted ?? (groupCodes ? groupSplitChannelMap(fetchChannels, groupCodes) : fetchChannels),
     [fetchChannels, groupCodes, encoded],
   );
+  const curvesKey = useMemo(() => (anyRows ? JSON.stringify(plotted.map((ch) => p.seriesStyles[ch]?.rows ?? null)) : ""), [anyRows, plotted, p.seriesStyles]);
+  const curves = useMemo(() => (curvesKey ? (JSON.parse(curvesKey) as (CurveRows | null)[]).map((r) => r ?? undefined) : undefined), [curvesKey]); // by value: a colour edit does not recompose
   const waterfall = encoded ? 0 : p.waterfall;
   const waterfallDx = encoded || grouped || blockRows ? 0 : (p.waterfallDx ?? 0); // the X step: refused with a split, as on the wire
 
@@ -168,7 +172,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
             peakOverlay: scaledPeakOverlay,
             derivOverlay: scaledDerivOverlay,
             selection,
-          }), groupCol === null && !encoded ? p.active?.data : undefined), rowRange, data?.time.length ?? Infinity) // UX8-C: shared-unit legend; then the plot's row window (hidden rows draw and range nothing)
+          }), groupCol === null && !encoded ? p.active?.data : undefined), rowRange, data?.time.length ?? Infinity, curves) // UX8-C: shared-unit legend; then the plot's row window (hidden rows draw and range nothing)
         : null,
     // `offsetsKey` stands in for `p.seriesStyles` (finding 8: this O(rows)
     // memo must not recompose on a colour/marker-only edit) -- see its doc.
@@ -184,7 +188,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       dropped, filterHidden,
       p.excludedDisplay,
       selection,
-      rowRange, rowWindow,
+      rowRange, rowWindow, curves,
     ],
   );
 
@@ -249,7 +253,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const decimateEligible =
     !!active &&
     active.data.time.length > DECIMATE_MIN_POINTS &&
-    !rowRange && // a bucketed set holds almost none of a short window's rows
+    !rowRange && !anyRows && // a bucketed set holds almost none of a short window's rows
     !hasOverlayCompanions({
       ...overlays, // the PLACED overlays: one that is not drawn does not block decimation
       selection,

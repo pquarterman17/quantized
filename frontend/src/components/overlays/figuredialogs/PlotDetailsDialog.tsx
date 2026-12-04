@@ -20,13 +20,14 @@ import FillBarsTab from "./curve/FillBarsTab";
 import LabelsTab from "./curve/LabelsTab";
 import LineTab from "./curve/LineTab";
 import MarksTab from "./curve/MarksTab";
+import RowsTab from "./curve/RowsTab";
 import SymbolTab from "./curve/SymbolTab";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
 import { useApplySession } from "../../../lib/useApplySession";
 
-const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels"] as const;
+const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function PlotDetailsDialog({ channel, onClose }: { channel: number; onClose: () => void }) {
@@ -81,6 +82,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
         {tab === "Fill and bars" && <FillBarsTab {...props} aboveStyle={aboveStyle} styles={draft.styles} />}
         {tab === "Marks" && <MarksTab {...props} />}
         {tab === "Labels" && <LabelsTab {...props} />}
+        {tab === "Rows" && <RowsTab {...props} />}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <button type="button" className="qz-btn qz-ghost" title="Back to the default style (applies on Apply)" onClick={reset}>

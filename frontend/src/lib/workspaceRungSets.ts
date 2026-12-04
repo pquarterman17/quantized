@@ -121,4 +121,9 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
-export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([]);
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // A curve's own rows (`SeriesStyle.rows`, lib/curveRows.ts): v0.46.0 spreads the style and ignores the key (MEASURED: `git show
+  // v0.46.0:frontend/src/lib/symbolSanitize.ts`), so it would draw EVERY row of a curve the author limited, and a fit or statistic
+  // on it would then read other rows than the file shows. Gated at v11 like the plot window (`PlotView.rowRange`).
+  "SeriesStyle.rows",
+]);
