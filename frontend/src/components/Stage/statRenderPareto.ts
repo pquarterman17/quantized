@@ -8,6 +8,7 @@ import { paretoGeometry, type ParetoSeries } from "../../lib/statPareto";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statParetoLabels";
 import { drawValueAxis, type Rect } from "./statRender";
+import { LEGACY_TEXT, monoFont, type TextSizes } from "../../lib/niceTicks";
 
 export interface ParetoDraw {
   mode: "pareto";
@@ -29,18 +30,22 @@ export interface ParetoDraw {
   lineColor?: string;
 }
 
-const MARGIN_RIGHT = 64; // the right axis' ticks and title
+const MARGIN_RIGHT = 64; // the right axis' ticks and title (at the legacy text size)
 const TABLE_ROW = 14;
+const rightMargin = (t: TextSizes): number => (t.tick === LEGACY_TEXT.tick ? MARGIN_RIGHT : Math.round(2.4 * t.tick + 7 + t.title + 12));
+const tableRow = (t: TextSizes): number => Math.round((TABLE_ROW * t.tick) / 10);
 
 /** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
  *  table, room for names turned to fit: `plotW` is the width the canvas leaves left of the right margin). */
-export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number): { right: number; bottom: number } {
-  if (d.table || plotW === undefined) return { right: MARGIN_RIGHT, bottom: bottom + (d.table ? 3 * TABLE_ROW : 0) };
-  return { right: MARGIN_RIGHT, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - MARGIN_RIGHT)) };
+export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: TextSizes = LEGACY_TEXT): { right: number; bottom: number } {
+  const right = rightMargin(t);
+  if (d.table || plotW === undefined) return { right, bottom: bottom + (d.table ? 3 * tableRow(t) : 0) };
+  return { right, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - right, t.tick), t.tick) };
 }
 
 function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const t = rect.t ?? LEGACY_TEXT;
+  ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "left";
@@ -55,8 +60,8 @@ function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, m
   }
   ctx.save();
   ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.translate(rect.x + rect.w + MARGIN_RIGHT - 8, rect.y + rect.h / 2);
+  ctx.font = monoFont(t.title);
+  ctx.translate(rect.x + rect.w + rightMargin(t) - 8, rect.y + rect.h / 2);
   ctx.rotate(Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -105,23 +110,24 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   // with it, the table's header (cut to the slot), then its rows.
   const top = rect.y + rect.h + 6;
   if (!d.table) {
-    drawParetoLabels(ctx, rect, d.series.labels, paretoLabelLayout(d.series.labels, rect.w), d.groupLabel, sx, ink, muted);
+    drawParetoLabels(ctx, rect, d.series.labels, paretoLabelLayout(d.series.labels, rect.w, (rect.t ?? LEGACY_TEXT).tick), d.groupLabel, sx, ink, muted);
     return;
   }
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const t = rect.t ?? LEGACY_TEXT, rowH = tableRow(t);
+  ctx.font = monoFont(t.tick);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  const room = Math.max(3, Math.floor(rect.w / Math.max(1, d.series.labels.length) / 6));
+  const room = Math.max(3, Math.floor(rect.w / Math.max(1, d.series.labels.length) / (0.6 * t.tick)));
   d.series.labels.forEach((s, k) => {
     ctx.fillStyle = muted;
     ctx.fillText(s.length > room ? `${s.slice(0, room - 1)}…` : s, sx(k), top);
     ctx.fillStyle = ink;
-    geo.table?.cells.forEach((row, r) => ctx.fillText(row[k], sx(k), top + (r + 1) * TABLE_ROW));
+    geo.table?.cells.forEach((row, r) => ctx.fillText(row[k], sx(k), top + (r + 1) * rowH));
   });
   ctx.textAlign = "right";
-  geo.table?.rows.forEach((name, r) => ctx.fillText(name, rect.x - 7, top + (r + 1) * TABLE_ROW));
+  geo.table?.rows.forEach((name, r) => ctx.fillText(name, rect.x - 7, top + (r + 1) * rowH));
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + 4 * TABLE_ROW);
+  ctx.font = monoFont(t.title);
+  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + 4 * rowH);
 }

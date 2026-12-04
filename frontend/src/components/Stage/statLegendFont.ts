@@ -7,20 +7,23 @@
 import type { AxisLabelStyle } from "../../lib/types";
 
 let current: AxisLabelStyle | undefined;
+let fallbackPx = 11; // the legend size of a paint whose font sets none (`textSizes(w).legend`, item 52)
 
 /** Run one synchronous paint with `font` as the legend font (undefined: the painters' own 11 px). */
-export function paintWithLegendFont<T>(font: AxisLabelStyle | undefined, paint: () => T): T {
+export function paintWithLegendFont<T>(font: AxisLabelStyle | undefined, paint: () => T, defaultPx = 11): T {
   current = font;
+  fallbackPx = defaultPx;
   try {
     return paint();
   } finally {
     current = undefined;
+    fallbackPx = 11;
   }
 }
 
 /** The `ctx.font` of a legend row: the user's size / bold / italic, else the painters' 11 px sans-serif. */
 export function legendCtxFont(): string {
-  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? 11}px sans-serif`;
+  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px sans-serif`;
 }
 
 const KEY_ROW = 11;
@@ -28,12 +31,12 @@ const KEY_ROW = 11;
 /** The marginal corner key's `ctx.font` and its row pitch: the painters' own 9 px mono with no legend font set, else
  *  the user's size / bold / italic in the same mono face, the rows spaced to the size so a large key does not overlap. */
 export function keyCtxFont(): { font: string; row: number; scale: number } {
-  if (!current?.size && !current?.bold && !current?.italic) return { font: "9px 'JetBrains Mono', monospace", row: KEY_ROW, scale: 1 };
-  const size = current.size ?? 9;
+  const size = current?.size ?? (fallbackPx === 11 ? 9 : Math.round(fallbackPx * 0.8));
+  if (!current?.size && !current?.bold && !current?.italic && fallbackPx === 11) return { font: "9px 'JetBrains Mono', monospace", row: KEY_ROW, scale: 1 };
   const row = Math.max(KEY_ROW, Math.round(size * 1.25));
   // `scale`: how much the key's fixed pixel offsets (the colour bar's height and label gaps, the size marks' baseline)
   // grow with the rows, so a very large font keeps the room its rows were given.
-  return { font: `${current.italic ? "italic " : ""}${current.bold ? "bold " : ""}${size}px 'JetBrains Mono', monospace`, row, scale: row / KEY_ROW };
+  return { font: `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${size}px 'JetBrains Mono', monospace`, row, scale: row / KEY_ROW };
 }
 
 const KEY_ROW_PX = 16;
