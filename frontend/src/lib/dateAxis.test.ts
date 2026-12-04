@@ -4,7 +4,10 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { buildFigureSpec } from "./figureSpec";
 import { xTimeSpec } from "./figureXTime";
+import { defaultPlotView } from "./plotview";
+import { renameTimeColumn } from "./columnTimeCarry";
 import { firstPlot } from "./firstPlot";
 import { buildColumns } from "./plotdata";
 import type { Dataset } from "./types";
@@ -84,5 +87,26 @@ describe("the first plot", () => {
     expect(fp.yKeys).toContain(2);
     const noDates = firstPlot(data(), null);
     expect(noDates.yKeys === null || noDates.yKeys.includes(0)).toBe(true); // without the flag nothing is left off here
+  });
+});
+
+describe("through the real figure spec", () => {
+  const opts = { fmt: "svg", style: "default", dpi: 300, title: "", xLabel: "", yLabel: "" };
+  it("a date column picked as X puts its kind on the request, and a number X puts nothing", () => {
+    const get = (() => ({ ...defaultPlotView(), xKey: 0, yKeys: [1] })) as never;
+    const spec = buildFigureSpec(get, ds({ columnProps: { 0: { format: FORMAT } } }), "log", opts);
+    expect(spec.x_key).toBe(0);
+    expect(spec.x_time).toEqual({ kind: "date", pattern: "DD.MM.YYYY" });
+    const plain = buildFigureSpec((() => ({ ...defaultPlotView(), xKey: 1, yKeys: [2] })) as never, ds({ columnProps: { 0: { format: FORMAT } } }), "log", opts);
+    expect("x_time" in plain).toBe(false);
+  });
+});
+
+describe("renaming a date column", () => {
+  it("moves its flag to the new label and leaves everything else alone", () => {
+    const meta = { time_columns: { Stamp: "datetime" }, other: 1 };
+    expect(renameTimeColumn(meta, "Stamp", "When")).toEqual({ time_columns: { When: "datetime" }, other: 1 });
+    expect(renameTimeColumn(meta, "Temp", "T")).toBe(meta);
+    expect(renameTimeColumn(undefined, "a", "b")).toBeUndefined();
   });
 });
