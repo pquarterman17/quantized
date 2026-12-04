@@ -3,6 +3,8 @@
 // One component for every `#rrggbb` field of the axis popup (axis line, grid, minor grid, tick labels, special ticks).
 // The popups of notes and shapes have rows with the series colours in front: `ColorField.tsx`.
 
+import { useId } from "react";
+
 interface Props {
   /** `#rrggbb`, or "" for the theme's colour. */
   value: string;
@@ -15,6 +17,7 @@ interface Props {
 }
 
 export default function AxisColorField({ value, onChange, label, fallback = "#808080", disabled }: Props) {
+  const tip = useId();
   const hex = /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : null;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -36,9 +39,10 @@ export default function AxisColorField({ value, onChange, label, fallback = "#80
         placeholder="theme"
         onChange={(e) => onChange(e.target.value)}
       />
-      <button type="button" className="qz-btn" aria-label={`${label}: theme`} title="Use the theme's color" disabled={disabled || value === ""} onClick={() => onChange("")}>
+      <button type="button" className="qz-btn" aria-label={`${label}: theme`} title="Use the theme's color" aria-describedby={value === "" ? tip : undefined} disabled={disabled || value === ""} onClick={() => onChange("")}>
         Theme
       </button>
+      <span id={tip} hidden>The color is already the theme's.</span>
     </span>
   );
 }

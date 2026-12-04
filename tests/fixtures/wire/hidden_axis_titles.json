@@ -73,6 +73,14 @@
             "right": true
           }
         },
+        "axis_label_styles": {
+          "x": {
+            "hidden": true
+          },
+          "y": {
+            "hidden": true
+          }
+        },
         "filename": "scan"
       }
     },
@@ -305,6 +313,11 @@
           "spines": {
             "top": true,
             "right": true
+          }
+        },
+        "axis_label_styles": {
+          "y2": {
+            "hidden": true
           }
         },
         "filename": "scan"
