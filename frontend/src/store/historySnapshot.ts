@@ -256,7 +256,9 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
 function liveNavigation(s: AppState, restored: PlotWindow | undefined): NavigationView | undefined {
   const w = restored && s.plotWindows.find((l) => l.id === restored.id && l.kind === "plot");
   if (!w || plotWindowDatasetId(w) !== plotWindowDatasetId(restored)) return undefined;
-  return navigationView(w.id === s.focusedWindowId ? s : plotWindowView(w));
+  const live = w.id === s.focusedWindowId ? s : plotWindowView(w);
+  // an undone X-Y / statistics switch gives that plot its own range back
+  return live.statMode === plotWindowView(restored).statMode ? navigationView(live) : undefined;
 }
 
 /** Restored window `w` with its stored zoom/pan replaced by the live one

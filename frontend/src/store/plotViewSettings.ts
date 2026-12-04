@@ -48,6 +48,7 @@
 // useApp.ts, and pass unchanged against this module.
 
 import type { HalfLim } from "../lib/axisLim";
+import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
 import type { PageSetup } from "../lib/pagesetup";
 import { nextPanelFit, type PanelFit } from "../lib/panelFit";
@@ -158,6 +159,8 @@ export interface PlotViewSettingsSlice {
   rowRange?: RowRange;
   /** A spatial page: each panel's own window (lib/panelRowRanges.ts), by the panel's key. Written by `setPanelRowRange` (store/panelRowRangeSet.ts, lazy). */
   panelRowRanges?: Record<string, RowRange>;
+  /** The other plot's range, step and titles (`lib/statAxisFields`): X-Y while this window shows statistics, and back. */
+  axesParked?: ParkedAxes;
 }
 
 /** Is a multi-panel layout engaged — the per-channel stack, a facet binding, a
@@ -211,8 +214,8 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       get().recordHistory("toggle statistics plot");
       const before = get();
       set({ statMode });
-      // Each plot keeps its own range, step and titles (`lib/statAxisSwitch`: lazy, the start-up bundle does not carry it).
-      void import("../lib/statAxisSwitch").then((m) => set(m.swapAxes(before, statMode)));
+      // Each plot keeps its own range, step and titles (`lib/statAxisFields`: lazy, the start-up bundle does not carry it).
+      void import("../lib/statAxisFields").then((m) => set(m.swapAxes(before, statMode)));
     },
     // On: `setStackMode(false)` turns the whole layout off (facet, break and
     // stack in ONE undo entry). Off: the plain per-channel stack, as before.

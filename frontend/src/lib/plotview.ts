@@ -25,6 +25,7 @@ import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontSt
 import type { GraphLayer } from "./graphLayers";
 import { sanitizeRowRange } from "./rowRangeSanitize";
 import type { RowRange } from "./rowRange";
+import type { ParkedAxes } from "./statAxisFields";
 import { isString, keyedRecord } from "./sanitizeRecord";
 import { sanitizePlotOverlays, type PlotOverlays } from "./plotOverlays";
 import { sanitizePointLabels, type PointLabels } from "./pointLabels";
@@ -160,6 +161,8 @@ export interface PlotView {
   errKeys: Record<number, number>;
   seriesOrder: number[] | null;
   hiddenChannels: number[];
+  /** The range, step and typed titles of the plot this window is NOT showing (an X-Y plot while it shows statistics, and the other way round), parked by `lib/statAxisFields`; absent = none. Validated where it is read. */
+  axesParked?: ParkedAxes;
   waterfall: number;
   waterfallDx: number; // waterfall X step per series, a fraction of the x-span (0 = off; lib/waterfallX.ts)
   panelRowRanges?: Record<string, RowRange>; // a spatial page: each panel's own window (lib/panelRowRanges.ts); absent = none
@@ -225,7 +228,7 @@ export function defaultPlotView(): PlotView {
     errKeys: {},
     seriesOrder: null,
     hiddenChannels: [],
-    waterfall: 0, waterfallDx: 0, rowRange: undefined, panelRowRanges: undefined,
+    waterfall: 0, waterfallDx: 0, rowRange: undefined, panelRowRanges: undefined, axesParked: undefined,
     panelFit: "frames",
     pageSetup: null,
   };
@@ -459,6 +462,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     waterfallDx: num(o.waterfallDx, fb.waterfallDx), // additive: an older .dwk has none -> 0
     panelRowRanges: typeof o.panelRowRanges === "object" && o.panelRowRanges !== null ? (o.panelRowRanges as Record<string, RowRange>) : undefined, // each entry validated where it is read (lib/panelRowRanges)
     rowRange: sanitizeRowRange(o.rowRange), // additive: none -> every row
+    axesParked: o.axesParked as ParkedAxes | undefined, // validated where it is read (lib/statAxisFields.sanitizeParked)
     // Unknown/absent (a pre-#54 .dwk) -> "frames", the PR #47 letterbox default.
     panelFit: PANEL_FITS.includes(o.panelFit as PanelFit) ? (o.panelFit as PanelFit) : fb.panelFit,
     // null (absent = today's no-page behaviour) or a clamped page model.

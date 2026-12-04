@@ -3,7 +3,7 @@
 // in render (architecture.test.ts's getState()-in-render ratchet). Only the
 // lazy FigureDialogs chunk imports this module.
 
-import { swapAxes } from "./statAxisSwitch";
+import { swapAxes } from "./statAxisFields";
 import { applyWaterfall } from "../commands/waterfallCommand";
 import type { AxisId } from "../store/figureDialogs";
 import { useApp } from "../store/useApp";

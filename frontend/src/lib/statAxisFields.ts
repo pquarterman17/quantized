@@ -7,6 +7,8 @@
 // X-Y plot has. What an axis SHOWS depends on the plot type (`KINDS`): a value axis and a count / proportion axis
 // are numeric, a group axis shows names. A turned plot (a lollipop lying down) is read by the screen axis too.
 
+import { sanitizeHalfLim } from "./axisLim";
+import type { PlotView } from "./plotview";
 import type { StatMode } from "./statstage";
 
 export type StatAxisId = "x" | "y" | "y2";
@@ -57,13 +59,49 @@ export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string): stri
   if (key === "rotate") return "Group-label rotation is set with the label options of the Marks card.";
   if (!field) return "Not drawn on statistics plots.";
   if (field === "title") return null;
-  if (field === "break") return BREAK_MODES.includes(mode) ? null : "A Y break is drawn on half / split violin, paired, lollipop and histogram plots only (lib/statBreaks).";
+  if (field === "break") return BREAK_MODES.includes(mode) ? null : "A Y break is drawn on half / split violin, paired, lollipop and histogram plots.";
   if (field === "size") {
     const owner = sizeOwner(mode);
     return axis === owner ? null : `Statistics plots draw one tick-label and title size; set it on the ${owner.toUpperCase()} axis.`;
   }
   if (kind === "category") return field === "grid" ? "No grid lines across a group axis." : "A group axis shows names, not numbers.";
-  if (field === "scale") return "Log and the other scales are not drawn on statistics plots yet (values would have to be mapped through the scale, with error bars and whiskers that reach zero named).";
+  if (field === "scale") return "Log and the other scales are not drawn on statistics plots yet.";
   if (field === "lim" || field === "reverse") return RANGE_MODES.includes(mode) ? null : `${cap(NAME[mode])} fits its own range.`;
   return null;
+}
+
+// ── Switching a window between an X-Y plot and a statistics plot ─────────────────────────────────────────────────
+// Switching a window between an X-Y plot and a statistics plot: the range, the major step and the typed axis titles are
+// settings of ONE plot's quantities, so they do not travel to the other plot (an X-Y range on a box plot's value axis
+// would be a range of a different quantity). The window parks the settings of the plot it is not showing in its own
+// `PlotView.axesParked` (saved with the file, in undo, in a duplicated window; excluded from templates and Copy format)
+// and gets them back on the way back; the first visit starts blank. The look settings (grid, number format, frame,
+// sizes, reversed) are carried. Lazy: the store loads it on the first switch.
+// (Kept in this module so the popup, the stage and the switch share ONE lazy chunk: the start-up bundle counts every chunk.)
+
+export type ParkedAxes = Partial<Pick<PlotView, "xLim" | "yLim" | "xStep" | "yStep" | "xAxisLabel" | "yAxisLabel">>;
+type Live = Required<ParkedAxes> & { statMode: boolean; axesParked?: ParkedAxes };
+
+const BLANK: Required<ParkedAxes> = { xLim: null, yLim: null, xStep: null, yStep: null, xAxisLabel: "", yAxisLabel: "" };
+
+const step = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+const title = (v: unknown): string => (typeof v === "string" ? v.slice(0, 300) : "");
+
+/** The parked settings as a file may have them, each part validated; anything unusable is the blank part. */
+export function sanitizeParked(raw: unknown): Required<ParkedAxes> {
+  const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  return {
+    xLim: sanitizeHalfLim(o.xLim), yLim: sanitizeHalfLim(o.yLim), xStep: step(o.xStep), yStep: step(o.yStep),
+    xAxisLabel: title(o.xAxisLabel), yAxisLabel: title(o.yAxisLabel),
+  };
+}
+
+/** The fields to write when the window's `statMode` becomes `to` (nothing when it already is): the other plot's settings
+ *  come back, and the ones it leaves are parked. */
+export function swapAxes(state: object, to: boolean): Partial<PlotView> {
+  const s = state as Live;
+  if (s.statMode === to) return {};
+  const here = { xLim: s.xLim, yLim: s.yLim, xStep: s.xStep, yStep: s.yStep, xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel };
+  const nothing = JSON.stringify(here) === JSON.stringify(BLANK);
+  return { ...sanitizeParked(s.axesParked), axesParked: nothing ? undefined : here };
 }

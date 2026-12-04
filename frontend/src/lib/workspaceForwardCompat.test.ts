@@ -785,6 +785,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.pattern_width",
       "FigureDataState.frozenAt",
       "InsetView.stat",
+      "PlotView.axesParked",
       "PlotWindow.pageId",
       "Shape.originWidth",
       "StatMarks.boxRule",

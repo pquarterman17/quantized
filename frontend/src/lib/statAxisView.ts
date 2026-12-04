@@ -86,7 +86,10 @@ function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide 
     const mode2 = fmt.mode === "fixed" || fmt.mode === "sci" || fmt.mode === "eng" ? fmt.mode : "auto";
     out.fmt = { mode: mode2, digits: finite(fmt.digits) ? Math.max(0, Math.min(10, Math.round(fmt.digits))) : 2, prefix: fmt.prefix ?? "", suffix: fmt.suffix ?? "" };
   }
-  if (ok("gridLines") && fmt?.grid && (fmt.grid.major || fmt.grid.minor)) out.grid = fmt.grid;
+  if (ok("gridLines") && fmt?.grid && (fmt.grid.major || fmt.grid.minor)) {
+    const { major, minor, color, dash } = fmt.grid; // the grid's width and minor look are not drawn on statistics plots yet
+    out.grid = { major, minor, ...(color ? { color } : {}), ...(dash ? { dash } : {}) };
+  }
   return out;
 }
 
