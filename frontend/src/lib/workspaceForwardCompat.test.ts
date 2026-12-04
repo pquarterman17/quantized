@@ -765,7 +765,28 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Annotation.corner", "Annotation.look", "Dataset.protectedSheet", "ExportSeriesStyle.bar_width", "ExportSeriesStyle.edge_color", "ExportSeriesStyle.edge_width", "ExportSeriesStyle.fill_alpha", "ExportSeriesStyle.fill_color", "ExportSeriesStyle.fill_pattern", "ExportSeriesStyle.pattern_color", "ExportSeriesStyle.pattern_gap", "ExportSeriesStyle.pattern_width", "FigureDataState.frozenAt", "InsetView.stat", "Shape.originWidth", "StatMarks.boxRule", "StatMarks.seriesLooks", "Workspace.windowPages"]);
+    // One key per line: every lane that adds one edits this list.
+    expect(safe.sort()).toEqual([
+      "Annotation.corner",
+      "Annotation.look",
+      "Dataset.protectedSheet",
+      "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.edge_color",
+      "ExportSeriesStyle.edge_width",
+      "ExportSeriesStyle.fill_alpha",
+      "ExportSeriesStyle.fill_color",
+      "ExportSeriesStyle.fill_pattern",
+      "ExportSeriesStyle.pattern_color",
+      "ExportSeriesStyle.pattern_gap",
+      "ExportSeriesStyle.pattern_width",
+      "FigureDataState.frozenAt",
+      "InsetView.stat",
+      "PlotWindow.pageId",
+      "Shape.originWidth",
+      "StatMarks.boxRule",
+      "StatMarks.seriesLooks",
+      "Workspace.windowPages",
+    ]);
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
