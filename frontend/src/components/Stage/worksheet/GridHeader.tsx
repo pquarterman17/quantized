@@ -41,7 +41,11 @@ import { channelLetter } from "../../../lib/formula";
 import type { ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
 import type { MirrorStatus } from "../../../lib/mirrorColumn";
 import ColumnTypeSelect from "./ColumnTypeSelect";
+import DayNumberMark from "./DayNumberMark";
 import MirrorBadge from "./MirrorBadge";
+import RemoveFormulaButton from "./RemoveFormulaButton";
+import { originNumberUnit } from "../../../lib/originColumnHint";
+import type { ColumnTime } from "../../../lib/columnTime";
 import HiddenColumnsMarker from "./HiddenColumnsMarker";
 import type { TextColumnLayout } from "./textColumns";
 import type { ColumnAria } from "../../../lib/worksheetColumnView";
@@ -110,6 +114,8 @@ export interface GridHeaderProps {
   onShowCols?: (cols: number[]) => void;
   /** True column numbers (`aria-colindex`) — see GridRow. */
   colPos?: ColumnAria;
+  /** Which columns hold dates / times (lib/columnKind.ts): an Origin day-number column that is not one yet carries a mark. */
+  kindOf?: (col: number) => ColumnTime | null;
 }
 
 /** Narrowest column (px) that still shows the modeling-type chip beside the role line. */
@@ -187,7 +193,9 @@ export default function GridHeader({
   hiddenRuns,
   onShowCols,
   colPos,
+  kindOf,
 }: GridHeaderProps) {
+  const dayUnit = (c: number) => (c < baseCount && !kindOf?.(c) ? originNumberUnit(data, c) : null);
   const colMeta = columnMetaList(data);
   // User parameter rows (Temperature, Sample, ...): one "name: value" line per
   // parameter the column has a value for.
@@ -293,20 +301,9 @@ export default function GridHeader({
 Mirror: ${mirrors[c].detail}` : "")}
         >
           {data.labels[c]}
-          {computed && (
-            <button
-              className="qzk-col-x"
-              title="remove computed column"
-              aria-label="remove computed column"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveFormula(c - baseCount);
-              }}
-            >
-              ×
-            </button>
-          )}
+          {computed && <RemoveFormulaButton onRemove={() => onRemoveFormula(c - baseCount)} />}
           {mirrors?.[c] && <MirrorBadge status={mirrors[c]} />}
+          {dayUnit(c) && <DayNumberMark unit={dayUnit(c)!} />}
           {computed && !mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
             <span className="qzk-formula-err" title={`Formula error: ${formulaErrors[data.labels[c]]}`}>
               ⚠

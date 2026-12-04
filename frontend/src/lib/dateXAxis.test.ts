@@ -13,7 +13,7 @@ import { buildColumns, type PlotPayload } from "./plotdata";
 import type { DataStruct } from "./types";
 import { buildOpts } from "./uplotOpts";
 import { fmtDateCell, gridFormatters } from "../components/Stage/worksheet/cellFormat";
-import { parseDateCell } from "../components/Stage/worksheet/useCellEdit";
+import { parseTimeCell } from "./columnTimeParse";
 
 const T0 = Date.UTC(2026, 2, 1, 12, 0, 0) / 1000; // 2026-03-01 12:00:00 UTC
 
@@ -59,10 +59,11 @@ describe("a timestamp X column", () => {
     expect(gridFormatters(ds(true).time, ds(true).values)(-1)(T0)).not.toMatch(/2026/);
     expect(fmtDateCell(T0 + 0.5)).toBe("2026-03-01 12:00:00.500");
     expect(fmtDateCell(Number.NaN)).toBe("—");
-    expect(parseDateCell("2026-03-01 12:00:00")).toBe(T0);
-    expect(parseDateCell("2026-03-01T13:00Z")).toBe(T0 + 3600);
-    expect(parseDateCell(String(T0))).toBe(T0);
-    expect(parseDateCell("not a date")).toBeNaN();
-    expect(parseDateCell("")).toBeNaN();
+    const date = { kind: "date", pattern: "YYYY-MM-DD HH:MM:SS" } as const;
+    expect(parseTimeCell("2026-03-01 12:00:00", date)).toEqual({ value: T0 });
+    expect(parseTimeCell("2026-03-01T13:00Z", date)).toEqual({ value: T0 + 3600 });
+    expect(parseTimeCell(String(T0), date)).toHaveProperty("error"); // a bare number is not a date
+    expect(parseTimeCell("not a date", date)).toHaveProperty("error");
+    expect(parseTimeCell("", date)).toEqual({ value: Number.NaN });
   });
 });

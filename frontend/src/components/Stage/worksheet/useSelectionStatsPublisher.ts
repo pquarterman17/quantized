@@ -8,6 +8,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
+import { columnTimeKind } from "../../../lib/columnKind";
 import { fmtDispStat } from "../../../lib/locale";
 import { formatSelectionStats, memoSelectionStats, worthShowing } from "../../../lib/selectionStats";
 import { filteredOutSet } from "../../../lib/rowstate";
@@ -29,18 +30,19 @@ export function useSelectionStatsPublisher(ds: Dataset, view: WorksheetView, sel
     // A macrotask, so a drag-select repaints before a large selection is summed.
     const t = setTimeout(() => {
       const stats = selection
-        ? memo.current([selection.rows, selection.cols, data, masked, filteredOut], () => ({
+        ? memo.current([selection.rows, selection.cols, data, masked, filteredOut, ds.columnProps], () => ({
             rows: selection.rows,
             cols: selection.cols,
             valueAt: (row, col) => (col < 0 ? data.time[row] : data.values[row]?.[col]),
-            // A categorical column's cells are level labels; a date X column's are epoch numbers.
-            isTextCol: (col) => (col < 0 ? data.metadata?.time_is_datetime === true : categoricalLevels(data, col) !== null),
+            // A categorical column's cells are level labels; a date, time, month or weekday column's are numbers that
+            // must not be summed (a sum of epoch seconds looks like a number and means nothing).
+            isTextCol: (col) => columnTimeKind(ds, col) !== null || (col >= 0 && categoricalLevels(data, col) !== null),
             isSkippedRow: (row) => masked.has(row) || filteredOut.has(row),
           }))
         : null;
       useSelectionStats.getState().publish(owner, worthShowing(stats) ? formatSelectionStats(stats, fmtDispStat) : null);
     }, 0);
     return () => clearTimeout(t);
-  }, [owner, selection, data, masked, filteredOut]);
+  }, [owner, selection, data, masked, filteredOut, ds.columnProps]); // eslint-disable-line react-hooks/exhaustive-deps -- `ds` is read for its column kinds only
   useEffect(() => () => useSelectionStats.getState().publish(owner, null), [owner]);
 }

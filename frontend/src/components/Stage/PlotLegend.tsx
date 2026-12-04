@@ -4,9 +4,8 @@
 // baseline — index ≥ plotted.length) are display-only: not toggleable, not
 // renameable. Extracted from PlotStage to keep that component lean.
 
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 
-import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
 import { colorScaleLegendEntries, type ColorScatterSpec } from "../../lib/colorscatter";
 import { lazyRegion } from "../../lib/lazyRegion";
@@ -17,7 +16,9 @@ import { RichText } from "../primitives";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import ColorScaleChip from "./ColorScaleChip";
+import LegendRows from "./LegendRows";
 import LegendSample from "./LegendSample";
+import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marksLoader";
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
@@ -25,6 +26,7 @@ import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
+const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
 
 interface PlotLegendProps {
   series: PlotSeriesSpec[];
@@ -84,8 +86,6 @@ export default function PlotLegend({
   const seriesLabels = useApp((s) => s.seriesLabels);
   const setSeriesLabel = useApp((s) => s.setSeriesLabel);
   const setSeriesOrder = useApp((s) => s.setSeriesOrder);
-  const y2Keys = useApp((s) => s.y2Keys);
-  const setY2Keys = useApp((s) => s.setY2Keys);
   // Static mode (decode #52): an applied Origin figure renders a clean,
   // read-only legend — no reorder arrows, no row click/dblclick/drag/context
   // handlers, hidden channels omitted (not greyed). The BOX itself stays
@@ -93,13 +93,19 @@ export default function PlotLegend({
   // legend for every ordinary plot.
   const legendStatic = useApp((s) => s.legendStatic);
   const legendFont = useApp((s) => s.legendFont);
+  // The box look and rows (`PlotView.legendLook`): read through the marks chunk a view with a look loads; undefined = as it always was.
+  const rawLook = useApp((s) => s.legendLook);
+  useMarksVersion();
+  const lm = marks();
+  const look = lm?.readLegendLook(rawLook);
+  useEffect(() => { if (rawLook && !marks()) void loadMarks(); }, [rawLook]);
   // Re-audit #12: a hidden column that is not a curve (an error, Label,
   // Disregard or secondary-X column) is left out, as Origin's legend lists
   // only what the graph draws (lib/legendCurves.ts).
   const errKeys = useApp((s) => s.errKeys);
   const nonCurves = useMemo(() => legendNonCurves(active, errKeys), [active, errKeys]);
   const omitted = (i: number): boolean =>
-    (hidden?.[i] ?? false) && (legendStatic || (i < plotted.length && nonCurves.has(plotted[i])));
+    (!!lm && lm.legendRowLeftOut(look, plotted, i)) || ((hidden?.[i] ?? false) && (legendStatic || (i < plotted.length && nonCurves.has(plotted[i]))));
   // R2: the title heads the legend in BOTH modes, as the export draws it; a
   // blank title draws no heading.
   const legendTitle = useApp((s) => s.legendTitle)?.trim() || null;
@@ -110,14 +116,6 @@ export default function PlotLegend({
   const legendBox = useLegendBox(tool);
   const [editing, setEditing] = useState<{ channel: number; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; channel: number; i: number } | null>(null);
-  // Toggle a plotted channel between the primary (left) and secondary (right) Y
-  // axis — the right-click equivalent of the dual-Y picker in the Channels card.
-  const toggleY2 = (channel: number) => {
-    const set = new Set(y2Keys ?? []);
-    if (set.has(channel)) set.delete(channel);
-    else set.add(channel);
-    setY2Keys(set.size ? [...set] : null);
-  };
 
   // Colorbar chip (MAIN #14): one row per colour-mapped series, a minimal
   // inline affordance (gradient strip + min/max) — there's no map-stage
@@ -158,6 +156,7 @@ export default function PlotLegend({
 
   // No rows, no title, no colour scale: no box, as the export draws no legend.
   if (!anyRow && !legendTitle && colorScales.length === 0) return null;
+  if (rawLook && marksPending()) return null; // a look is drawn once its chunk is here, never first without it
   const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
   // "auto" past the palette's eight shown series: a column outside the frame
   // (shell.css; the export's "outside right"). Else lib/legendAutoPlace's corner.
@@ -169,7 +168,7 @@ export default function PlotLegend({
       // Precedence (decode #52): frame anchor > free container fraction > corner
       // preset. A frame-anchored or free position drops the corner class.
       className={`qzk-glass qzk-legend ${legendBox.isFree ? "" : pos}${legendFont?.bold ? " fb" : ""}${legendFont?.italic ? " fi" : ""}`}
-      style={{ ...legendBox.style, "--lg-fs": legendFont?.size && `${legendFont.size}px` } as CSSProperties}
+      style={{ ...legendBox.style, ...lm?.legendLookCss(look), "--lg-fs": legendFont?.size && `${legendFont.size}px` } as CSSProperties}
       onMouseDown={legendBox.onBoxMouseDown}
       onDoubleClick={legendBox.onBoxDoubleClick}
       title={tool === "pointer" ? "Drag to move · drag an edge or corner to resize · double-click for legend formatting" : undefined}
@@ -187,7 +186,7 @@ export default function PlotLegend({
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      {waterfallLegendOrder(series.length, staggeredRows).map((i) => {
+      <LegendRows split={(n) => lm?.legendColumnSizes(look, n) ?? null} rows={(lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.
@@ -207,7 +206,7 @@ export default function PlotLegend({
         if (editing && editing.channel === channel) {
           return (
             <div className="it" key={s.label}>
-              <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} />
+              <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
               <input
                 className="qz-input"
                 autoFocus
@@ -311,7 +310,7 @@ export default function PlotLegend({
                 onToggle?.();
               }}
             >
-              <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} />
+              <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
             </span>
             {/* Rich-text rename support (GOTO #5): `$...$` renders as math. */}
             <span className="qzk-legend-label" id={labelId} title={text}>
@@ -340,47 +339,18 @@ export default function PlotLegend({
             )}
           </div>
         );
-      })}
+      })} />
       {colorScales.map((cs, i) => (
         <ColorScaleChip key={`cbar-${i}`} scale={cs} />
       ))}
       </div>
       {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          help={{ label: "plot series", query: "plot" }}
+        <LegendRowMenu
+          menu={menu}
+          plotted={plotted}
           onClose={() => setMenu(null)}
-          items={((): ContextMenuItem[] => {
-            const isHidden = hiddenChannels.includes(menu.channel);
-            const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
-            const onY2 = (y2Keys ?? []).includes(menu.channel);
-            return [
-              { label: "Legend formatting…", run: () => openFigureDialog({ kind: "legend" }) },
-              { separator: true },
-              {
-                label: "Rename…",
-                run: () => setEditing({ channel: menu.channel, value: seriesLabels[menu.channel] ?? "" }),
-              },
-              {
-                label: isHidden ? "Show" : "Hide",
-                run: () => toggleHidden(menu.channel),
-                disabled: !isHidden && visibleCount <= 1,
-              },
-              { separator: true },
-              {
-                label: onY2 ? "Move to left Y axis" : "Move to right Y axis",
-                run: () => toggleY2(menu.channel),
-              },
-              { separator: true },
-              { label: "Move earlier (draw under)", run: () => move(menu.i, -1), disabled: menu.i === 0 },
-              {
-                label: "Move later (draw over)",
-                run: () => move(menu.i, 1),
-                disabled: menu.i === plotted.length - 1,
-              },
-            ];
-          })()}
+          onRename={(channel) => setEditing({ channel, value: seriesLabels[channel] ?? "" })}
+          move={move}
         />
       )}
     </div>

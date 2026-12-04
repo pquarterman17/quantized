@@ -9,8 +9,9 @@
 // backend may decline the break and draw the flat figure), and the break
 // renderer skips them, as the break panels do.
 
-import type { FigureSpec } from "./api/figures";
+import type { FigureSpec, TextFontWire } from "./api/figures";
 import { annotationSizePt } from "./figureOverrides";
+import { legendLookWire } from "./legendLookWire";
 import type { PlotView } from "./plotview";
 import type { AxisKey, AxisLabelStyle } from "./types";
 
@@ -30,14 +31,16 @@ function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
 
 /** The request's `text_fonts`: the legend's and the plot title's font. EVERY layout sends it (a facet grid, an x-break
  *  figure, a page panel and the flat plot), as each draws the title and the legend; `{}` when neither is set. */
-export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont">): Pick<FigureSpec, "text_fonts"> {
-  const fonts = { legend: fontWire(st.legendFont), title: fontWire(st.titleFont) };
+export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont" | "legendLook">, plotted?: readonly number[]): Pick<FigureSpec, "text_fonts"> {
+  const look = legendLookWire(st.legendLook, plotted);
+  const legend = { ...fontWire(st.legendFont), ...look };
+  const fonts = { legend: Object.keys(legend).length ? (legend as TextFontWire) : undefined, title: fontWire(st.titleFont) };
   return fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {};
 }
 
 /** The request fields for `st`'s axis-title Format and offsets; `{}` when no
  *  title is formatted or moved. */
-export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont">): AxisTitleWire {
+export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont" | "legendLook">, plotted?: readonly number[]): AxisTitleWire {
   const styles: Partial<Record<AxisKey, AxisLabelStyle>> = {};
   const offsets: Partial<Record<AxisKey, [number, number]>> = {};
   for (const axis of AXES) {
@@ -52,7 +55,7 @@ export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelO
     if (o && o.every(Number.isFinite) && (o[0] !== 0 || o[1] !== 0)) offsets[axis] = [o[0], o[1]];
   }
   return {
-    ...textFontsWire(st),
+    ...textFontsWire(st, plotted),
     ...(Object.keys(styles).length > 0 ? { axis_label_styles: styles } : {}),
     ...(Object.keys(offsets).length > 0 ? { axis_label_offsets: offsets } : {}),
   };

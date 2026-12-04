@@ -8,6 +8,7 @@
 import { sanitizeHalfLim, type HalfLim } from "./axisLim";
 import { fontStyleOrNull, legendXYOrNull } from "./plotviewDecor";
 import { sanitizeLegendSize } from "./plotviewSanitize";
+import type { LegendLook } from "./legendLookRead";
 import type { PlotBg, PlotView } from "./plotview";
 import type { AxisLabelStyle } from "./types";
 
@@ -24,6 +25,8 @@ export interface FormatExtras {
   /** The legend's and the plot title's fonts; null = the template's (an absent PlotView field). */
   legendFont: AxisLabelStyle | null;
   titleFont: AxisLabelStyle | null;
+  /** The legend box's look WITHOUT its row lists (which rows are left out, in what order): those name this graph's curves. */
+  legendLook: LegendLook | null;
   bg: PlotBg;
 }
 
@@ -33,6 +36,13 @@ export type FormatExtraViewKey = Exclude<keyof FormatExtras, "bg">;
 type ExtrasView = Pick<PlotView, FormatExtraViewKey>;
 
 const PLOT_BGS: readonly PlotBg[] = ["theme", "light", "dark"];
+
+/** A legend look without `hide` / `order`; null when nothing else is left. */
+export function lookWithoutRows(look: LegendLook | undefined): LegendLook | null {
+  if (!look) return null;
+  const { hide: _h, order: _o, ...rest } = look;
+  return Object.keys(rest).length ? rest : null;
+}
 
 const pair = <T extends readonly (number | null)[] | null>(v: T): T => (v ? ([...v] as unknown as T) : v);
 
@@ -50,6 +60,7 @@ export function captureExtras(view: ExtrasView, bg: PlotBg): FormatExtras {
     legendSize: pair(view.legendSize),
     legendFont: view.legendFont ? { ...view.legendFont } : null,
     titleFont: view.titleFont ? { ...view.titleFont } : null,
+    legendLook: lookWithoutRows(view.legendLook),
     bg,
   };
 }
@@ -76,6 +87,7 @@ export function sanitizeExtras(v: unknown): FormatExtras | undefined {
     legendSize: sanitizeLegendSize(o.legendSize),
     legendFont: fontStyleOrNull(o.legendFont) ?? null,
     titleFont: fontStyleOrNull(o.titleFont) ?? null,
+    legendLook: lookWithoutRows(o.legendLook && typeof o.legendLook === "object" ? (o.legendLook as LegendLook) : undefined), // read key by key when used
     bg: PLOT_BGS.includes(o.bg as PlotBg) ? (o.bg as PlotBg) : "theme",
   };
 }

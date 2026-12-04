@@ -8,6 +8,7 @@
 // double-click or the reset button returns to the seeded window. Which plots take it is ONE predicate
 // (`lib/statInset.statInsetRefusal`), asked by the stage before it mounts this.
 
+import type { LegendLook } from "../../lib/legendLookRead";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { clampAt, insetIndicator, movedAt, resizedAt, type PxRect } from "../../lib/inset";
@@ -26,6 +27,7 @@ interface Props {
   theme: Theme;
   accent: Accent;
   legendFont?: AxisLabelStyle;
+  legendLook?: LegendLook;
 }
 
 interface Drag {
@@ -40,7 +42,7 @@ type Band = [number, number, number, number]; // px in the painter's frame: x0, 
 const ink = { stroke: "var(--text-dim)", strokeWidth: 1, opacity: 0.75 };
 const layer = { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" } as const;
 
-export default function StatInsetBox({ draw, theme, accent, legendFont }: Props) {
+export default function StatInsetBox({ draw, theme, accent, legendFont, legendLook }: Props) {
   const saved = useApp((s) => s.inset);
   const setInsetMode = useApp((s) => s.setInsetMode);
   const recordHistory = useApp((s) => s.recordHistory);
@@ -166,7 +168,7 @@ export default function StatInsetBox({ draw, theme, accent, legendFont }: Props)
         </div>
         <div ref={areaRef} data-testid="stat-inset-area" onPointerDown={zoomStart} onPointerMove={zoomMove} onPointerUp={zoomEnd} onDoubleClick={reset}
           style={{ position: "absolute", left: BOX_PAD, right: BOX_PAD, top: HEADER, bottom: BOX_PAD, cursor: "crosshair", touchAction: "none" }}>
-          <StatStageCanvas data={idraw} theme={theme} accent={accent} legendFont={legendFont} />
+          <StatStageCanvas data={idraw} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} />
           {band && (
             <div aria-hidden="true" style={{ position: "absolute", left: HOST_INSET + Math.min(band[0], band[2]), top: HOST_INSET + Math.min(band[1], band[3]),
               width: Math.abs(band[2] - band[0]), height: Math.abs(band[3] - band[1]), border: "1px dashed var(--accent)", pointerEvents: "none" }} />
