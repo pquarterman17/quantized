@@ -227,8 +227,10 @@ export interface OriginFigure {
   drawn_shapes?: {
     kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
     stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+    /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
+    head?: "both";
   }[];
-  /** Drawn objects left out, by reason (`outside`, `double_head`, `head_outside`, `curve`, ...): never drawn, never guessed. */
+  /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
