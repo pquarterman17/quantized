@@ -43,6 +43,7 @@ export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
     if (lines) out.patternColor = lines;
     if (typeof curve.barPatternWidth === "number" && curve.barPatternWidth > 0) out.patternWidth = curve.barPatternWidth;
   }
+  if (out.fillColor === "#FFFFFF" || (out.color && fill && !isWhite(fill))) out.fillAlpha = 1; // Origin's fill is opaque unless its transparency says otherwise (not decoded: the opaque default stands)
   if (!out.color) {
     const own = [edge !== "none" ? edge : undefined, lines].find((c) => c && !isWhite(c));
     if (own) out.color = own;

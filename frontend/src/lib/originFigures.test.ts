@@ -1596,11 +1596,12 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     ({ book: "Book1", x: "A", y: "B", symbol: "square", symbolSize: 8, lineWidth: 1, color: "#ff0000", ...(plotType ? { plotType } : {}) });
 
   it("a column curve draws as bars and a bar curve as horizontal bars, without the latent symbol", () => {
-    expect(originCurveSeriesStyle(curve("column"))).toEqual({ color: "#ff0000", bars: true });
-    expect(originCurveSeriesStyle(curve("bar"))).toEqual({ color: "#ff0000", bars: "horizontal" });
+    // wave 50: the decoded colour of a column / bar is its FILL, drawn opaque as Origin's own (fillAlpha 1; its transparency is not decoded)
+    expect(originCurveSeriesStyle(curve("column"))).toEqual({ color: "#ff0000", fillAlpha: 1, bars: true });
+    expect(originCurveSeriesStyle(curve("bar"))).toEqual({ color: "#ff0000", fillAlpha: 1, bars: "horizontal" });
     expect(originCurveSeriesStyle(curve())).toMatchObject({ marker: true, markerShape: "square" });
     const sel = figureChannelSelection(figure({ curves: [curve("column")] }), book);
-    expect(sel?.styles[0]).toEqual({ color: "#ff0000", bars: true });
+    expect(sel?.styles[0]).toEqual({ color: "#ff0000", fillAlpha: 1, bars: true });
     expect(figureStatState(figure({ curves: [curve("column")] }), book)).toEqual({});
   });
 

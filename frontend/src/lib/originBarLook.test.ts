@@ -9,12 +9,12 @@ import type { Dataset } from "./types";
 
 describe("originBarLookFields", () => {
   it("a solid non-white fill is the colour, with its border", () => {
-    expect(originBarLookFields({ color: "#C0C0C0", barEdge: "#000000", barEdgeWidth: 1 })).toEqual({ color: "#C0C0C0", edgeColor: "#000000", edgeWidth: 1 });
+    expect(originBarLookFields({ color: "#C0C0C0", barEdge: "#000000", barEdgeWidth: 1 })).toEqual({ color: "#C0C0C0", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 1 });
   });
 
   it("a white fill is a fillColor and the colour is the border's, never white", () => {
     const out = originBarLookFields({ color: "#FFFFFF", barEdge: "#000000", barEdgeWidth: 0.5 });
-    expect(out).toEqual({ fillColor: "#FFFFFF", edgeColor: "#000000", edgeWidth: 0.5, color: "#000000" });
+    expect(out).toEqual({ fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 0.5, color: "#000000" });
   });
 
   it("purple hatching on white: the pattern is drawn in the border colour when its own is automatic", () => {
@@ -30,21 +30,21 @@ describe("originBarLookFields", () => {
 
   it("no fill and no border; a gradient or a colour per point keeps the palette (no colour at all)", () => {
     expect(originBarLookFields({ barFill: "none", barEdge: "#333333" })).toEqual({ fillColor: "none", edgeColor: "#333333", color: "#333333" });
-    expect(originBarLookFields({ barEdge: "none", color: "#FF0000" })).toEqual({ color: "#FF0000", edgeColor: "none" });
+    expect(originBarLookFields({ barEdge: "none", color: "#FF0000" })).toEqual({ color: "#FF0000", fillAlpha: 1, edgeColor: "none" });
     expect(originBarLookFields({ barFill: "gradient" })).toEqual({});
     expect(originBarLookFields({ barByPoint: true })).toEqual({});
   });
 
   it("a curve with none of it states nothing but its fill colour", () => {
-    expect(originBarLookFields({ color: "#336699" })).toEqual({ color: "#336699" });
+    expect(originBarLookFields({ color: "#336699" })).toEqual({ color: "#336699", fillAlpha: 1 });
     expect(originBarLookFields({})).toEqual({});
   });
 });
 
 describe("the curve style of a column or bar plot", () => {
   it("carries the look beside `bars`, and a bar plot turns on its side", () => {
-    expect(originCurveSeriesStyle({ plotType: "column", color: "#FFFFFF", barEdge: "#000000" })).toEqual({ bars: true, fillColor: "#FFFFFF", edgeColor: "#000000", color: "#000000" });
-    expect(originCurveSeriesStyle({ plotType: "bar", color: "#C0C0C0" })).toEqual({ bars: "horizontal", color: "#C0C0C0" });
+    expect(originCurveSeriesStyle({ plotType: "column", color: "#FFFFFF", barEdge: "#000000" })).toEqual({ bars: true, fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", color: "#000000" });
+    expect(originCurveSeriesStyle({ plotType: "bar", color: "#C0C0C0" })).toEqual({ bars: "horizontal", color: "#C0C0C0", fillAlpha: 1 });
   });
 });
 

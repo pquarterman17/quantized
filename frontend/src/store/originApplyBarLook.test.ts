@@ -63,8 +63,8 @@ describe("applyOriginFigure: the look of imported columns", () => {
     expect(s.statMode).toBe(true);
     expect(s.statPicks.mode).toBe("bar");
     expect(s.statMarks.bar?.seriesLooks).toEqual({
-      B: { color: "#7F469B", fillColor: "#FFFFFF", fillPattern: "forward", patternColor: "#7F469B", patternWidth: 0.25, edgeColor: "#7F469B", edgeWidth: 0.5 },
-      C: { color: "#C0C0C0", edgeColor: "#000000", edgeWidth: 1 },
+      B: { color: "#7F469B", fillColor: "#FFFFFF", fillAlpha: 1, fillPattern: "forward", patternColor: "#7F469B", patternWidth: 0.25, edgeColor: "#7F469B", edgeWidth: 0.5 },
+      C: { color: "#C0C0C0", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 1 },
     });
   });
 
