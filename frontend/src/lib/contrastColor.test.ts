@@ -123,7 +123,7 @@ describe("resolveDrawColor keeps the hue of a chromatic colour (A4)", () => {
     for (const c of ["#00FF00", "#FFFF80"]) {
       const out = resolveDrawColor(c, false, "#111111");
       expect(out).not.toBe("#111111");
-      expect(ratio(out, 0.94)).toBeGreaterThanOrEqual(2.2);
+      expect(ratio(out, 0.94)).toBeGreaterThanOrEqual(1.5);
       expect(Math.abs(hue(out) - hue(c))).toBeLessThan(3);
     }
   });
@@ -142,6 +142,30 @@ describe("resolveDrawColor keeps the hue of a chromatic colour (A4)", () => {
   it("achromatic black on the dark canvas still becomes the ink token", () => {
     expect(resolveDrawColor("#000000", true, "#eef0f6")).toBe("#eef0f6");
     expect(resolveDrawColor("#fafafa", false, "#1e1e26")).toBe("#1e1e26");
+  });
+  it("a grey stays a grey: silver is drawn as it is on the light canvas, a paler grey only a little darker", () => {
+    expect(resolveDrawColor("#C0C0C0", false, "#1e1e26")).toBe("#C0C0C0");
+    expect(resolveDrawColor("silver", false, "#1e1e26")).toBe("silver");
+    const out = resolveDrawColor("#d9d9d9", false, "#1e1e26");
+    const [r, g, b] = parseColor(out)!;
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+    expect(r).toBeGreaterThan(0x90); // still pale beside a black curve
+    expect(r).toBeLessThan(0xd9);
+  });
+  it("a dark grey on the dark canvas is lightened, not turned into the ink", () => {
+    const out = resolveDrawColor("#404040", true, "#eef0f6");
+    expect(out).not.toBe("#eef0f6");
+    expect(ratio(out, 0.006)).toBeGreaterThanOrEqual(2.2);
+    expect(parseColor(out)![0]).toBeLessThan(0x90);
+  });
+  it("a shifted colour keeps clear of the colours that need no shift, and shifted ones keep their order", () => {
+    const light = (c: string) => parseColor(resolveDrawColor(c, false, "#111"))![1];
+    expect(resolveDrawColor("#008000", false, "#111")).toBe("#008000");
+    expect(light("#00FF00")).toBeGreaterThan(0x80 + 48); // a light green beside a dark one
+    expect(light("#80FF80")).toBeGreaterThan(light("#00FF00") - 1);
+    const dark = (c: string) => parseColor(resolveDrawColor(c, true, "#eee"))![0];
+    expect(dark("#000090")).toBeGreaterThan(dark("#000040"));
   });
   it("a colour that already contrasts is untouched", () => {
     expect(resolveDrawColor("#00FF00", true)).toBe("#00FF00");
