@@ -259,6 +259,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
   "Dataset.hiddenCols": (ws) => { dataset(ws, "c").hiddenCols = [0]; },
   "Dataset.frozenCols": (ws) => { dataset(ws, "c").frozenCols = 1; },
+  "Dataset.colFormulas": (ws) => { dataset(ws, "c").colFormulas = { 0: { expr: "A * 2", mode: "auto" } }; },
   "Dataset.cellRules": (ws) => { dataset(ws, "c").cellRules = { 0: [{ kind: "value", op: ">", a: 1, tone: "danger" }] }; },
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).

@@ -81,6 +81,8 @@ function buildEdges(datasets: readonly Dataset[]): Map<NodeId, NodeId[]> {
       if (secondaryId) addEdge(dsNode(secondaryId), sheetNode(d.id));
       addEdge(sheetNode(d.id), dsNode(d.id));
     }
+    // A data column's kept formula (lib/columnFormulas.ts): its letters feed it, so a cycle through it is refused too.
+    for (const [c, f] of Object.entries(d.colFormulas ?? {})) for (const dep of referencedColumns(f.expr).letters) addEdge(colNode(d.id, dep), colNode(d.id, channelLetter(+c)));
     const baseCount = Math.max(0, d.data.labels.length - (d.formulas?.length ?? 0));
     (d.formulas ?? []).forEach((f, i) => {
       const target = colNode(d.id, channelLetter(baseCount + i));
