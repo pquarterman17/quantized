@@ -9,7 +9,8 @@
 // of each mode live on `TickMode` in lib/types.ts; this module is only the
 // presentation vocabulary.
 
-import { xFlagTime } from "./columnKind";
+import { xFlagTime } from "./columnTimeKinds";
+import type { ColumnTime } from "./columnTimeKinds";
 import type { TickMode } from "./types";
 
 /** The numeric modes, in the order both controls render them. Excludes the
@@ -36,8 +37,9 @@ export function isDateTickMode(mode: TickMode): boolean {
 export function xAxisIsDate(
   metadata: Record<string, unknown> | undefined,
   currentMode: TickMode,
+  xTime?: ColumnTime | null,
 ): boolean {
-  return xFlagTime(metadata)?.kind === "date" || isDateTickMode(currentMode);
+  return (xTime ?? xFlagTime(metadata))?.kind === "date" || isDateTickMode(currentMode);
 }
 
 /** Whether to offer the explicit "Clock" X mode: the parser read the X
@@ -48,8 +50,9 @@ export function xAxisIsDate(
 export function xAxisIsClock(
   metadata: Record<string, unknown> | undefined,
   currentMode: TickMode,
+  xTime?: ColumnTime | null,
 ): boolean {
-  return xFlagTime(metadata)?.kind === "time" || currentMode === "clock";
+  return (xTime ?? xFlagTime(metadata))?.kind === "time" || currentMode === "clock";
 }
 
 export const TICK_CLOCK_OPTION: { value: TickMode; label: string } = { value: "clock", label: "Clock (HH:MM:SS)" };

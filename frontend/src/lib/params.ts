@@ -18,6 +18,8 @@ export interface ParamField {
   multiline?: boolean;
   /** A live sample line under the fields: called with the dialog's current values on every change. */
   preview?: (values: ParamValues) => string;
+  /** Shown only while the field `key` holds one of `is`; hidden, the field keeps its value (and still comes back from the dialog). */
+  showIf?: { key: string; is: readonly (number | string | boolean)[] };
 }
 
 export type ParamValues = Record<string, number | string | boolean>;

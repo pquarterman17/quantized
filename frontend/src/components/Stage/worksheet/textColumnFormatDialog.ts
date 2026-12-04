@@ -38,10 +38,10 @@ async function textColumnFormatDialog(ds: Dataset, textName: string): Promise<vo
     `Format — ${textName}`,
     [
       { key: "kind", label: "Read the text as", type: "select", options: kinds, default: KIND_LABELS.date },
-      { key: "datePattern", label: "Date pattern", type: "select", options: [...patternsOf("date")], optionLabels: labelsOf("date"), default: DEFAULT_PATTERN.date, hint: "Date only" },
-      { key: "timePattern", label: "Time pattern", type: "select", options: [...patternsOf("time")], optionLabels: labelsOf("time"), default: DEFAULT_PATTERN.time, hint: "Time of day only" },
+      { key: "datePattern", label: "Date pattern", type: "select", options: [...patternsOf("date")], optionLabels: labelsOf("date"), default: DEFAULT_PATTERN.date, hint: "Date only", showIf: { key: "kind", is: [KIND_LABELS.date] } },
+      { key: "timePattern", label: "Time pattern", type: "select", options: [...patternsOf("time")], optionLabels: labelsOf("time"), default: DEFAULT_PATTERN.time, hint: "Time of day only", showIf: { key: "kind", is: [KIND_LABELS.time] } },
       {
-        key: "namePattern", label: "Month or weekday as", type: "select", options: [...patternsOf("month")], optionLabels: NAME_LABELS, default: "number", hint: "Month and Weekday only",
+        key: "namePattern", label: "Month or weekday as", type: "select", options: [...patternsOf("month")], optionLabels: NAME_LABELS, default: "number", hint: "Month and Weekday only", showIf: { key: "kind", is: [KIND_LABELS.month, KIND_LABELS.weekday] },
         preview: (v) => {
           const ct = read(v);
           const ok = results(ct).filter((x) => "value" in x.r && Number.isFinite(x.r.value));
