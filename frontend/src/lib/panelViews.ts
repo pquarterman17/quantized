@@ -1,0 +1,156 @@
+// One imported panel's OWN view: "the value of panel k is the import's, then its override" (docs/panels_own_contract.md).
+//
+// `PlotView.panelViews[key]` holds only what the user changed on that panel, laid over the values the import decoded
+// (`SpatialPanel`). ONE function, `resolveSpatialViews`, folds the overrides into the very fields every reader already
+// reads (`xLim`, `xLog`, `fmt`, titles, ...), and `windowSpatialSheets` (lib/panelRowRanges.ts) calls it for the screen, a
+// kept window and "Export page" alike, so none of them can disagree. A page with no override comes back as the same array:
+// an untouched page draws exactly as before.
+//
+// An entry is validated where it is READ (`ownPanelView`), never clamped: a field of the wrong type or order is ignored and
+// the panel keeps the import's value. Pure: no store, no React.
+
+import type { AxisFormat } from "./axisFormat";
+import type { SpatialPanel } from "./multipanel";
+import { panelRangeKey } from "./panelKey";
+import { isBlankTitle } from "./sharedAxisTitle";
+
+export { MAX_PANEL_VIEWS } from "./panelViewsSanitize";
+
+/** The tick-format keys a panel may override; `null` takes the page's key away (it reads as unset). */
+export const PANEL_FMT_KEYS = ["mode", "digits", "divide", "divideMark", "minor", "size", "thousands", "percent", "pattern", "prefix", "suffix"] as const;
+export type PanelFmtKey = (typeof PANEL_FMT_KEYS)[number];
+export type PanelFmt = Partial<Record<PanelFmtKey, string | number | boolean | null>>;
+
+/** What one panel overrides. Every field is optional: absent = the import's value. */
+export interface PanelView {
+  xLim?: [number, number];
+  yLim?: [number, number];
+  xLog?: boolean;
+  yLog?: boolean;
+  xStep?: number;
+  yStep?: number;
+  /** "" = the data-derived title; one space (`BLANK_TITLE`) = no title. */
+  xAxisLabel?: string;
+  yAxisLabel?: string;
+  fmt?: { x?: PanelFmt; y?: PanelFmt };
+  /** The panel's grid, over the page's. */
+  showGrid?: boolean;
+}
+
+export type PanelViews = Record<string, PanelView>;
+
+const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const lim = (v: unknown): [number, number] | undefined => (Array.isArray(v) && v.length === 2 && fin(v[0]) && fin(v[1]) && v[0] < v[1] ? [v[0], v[1]] : undefined);
+const step = (v: unknown): number | undefined => (fin(v) && v > 0 ? v : undefined);
+const bool = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
+const text = (v: unknown): string | undefined => (typeof v === "string" && v.length <= 600 ? v : undefined);
+
+const MODES = ["auto", "fixed", "sci", "eng"];
+/** One tick-format entry as stored, or undefined: the value type each key takes, anything else dropped. */
+function fmtEntry(key: string, v: unknown): string | number | boolean | null | undefined {
+  if (v === null) return null;
+  switch (key) {
+    case "mode": return typeof v === "string" && MODES.includes(v) ? v : undefined;
+    case "digits": return fin(v) && Number.isInteger(v) && v >= 0 && v <= 15 ? v : undefined;
+    case "divide": return step(v);
+    case "minor": return fin(v) && Number.isInteger(v) && v >= 0 && v <= 20 ? v : undefined;
+    case "size": return fin(v) && v > 0 && v <= 72 ? v : undefined;
+    case "divideMark": case "thousands": case "percent": return bool(v);
+    case "pattern": return typeof v === "string" && v.length <= 60 ? v : undefined;
+    case "prefix": case "suffix": return typeof v === "string" && v.length <= 12 && !v.includes("\\") ? v : undefined;
+    default: return undefined;
+  }
+}
+function fmtOf(raw: unknown): PanelFmt | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const out: PanelFmt = {};
+  for (const k of PANEL_FMT_KEYS) {
+    const v = fmtEntry(k, (raw as Record<string, unknown>)[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The panel's own view, validated as it is read: `views` may come from a hand-edited file, so anything that is not a record
+ *  is ignored, and each field that is not valid is left out (never clamped). Undefined when nothing valid is held. */
+export function ownPanelView(views: PanelViews | null | undefined, key: string): PanelView | undefined {
+  if (!views || typeof views !== "object" || !Object.prototype.hasOwnProperty.call(views, key)) return undefined;
+  const raw = views[key] as unknown;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const fx = fmtOf((o.fmt as Record<string, unknown> | undefined)?.x);
+  const fy = fmtOf((o.fmt as Record<string, unknown> | undefined)?.y);
+  const out: PanelView = {
+    xLim: lim(o.xLim), yLim: lim(o.yLim), xLog: bool(o.xLog), yLog: bool(o.yLog), xStep: step(o.xStep), yStep: step(o.yStep),
+    xAxisLabel: text(o.xAxisLabel), yAxisLabel: text(o.yAxisLabel), showGrid: bool(o.showGrid),
+    ...(fx || fy ? { fmt: { ...(fx ? { x: fx } : {}), ...(fy ? { y: fy } : {}) } } : {}),
+  };
+  for (const k of Object.keys(out) as (keyof PanelView)[]) if (out[k] === undefined) delete out[k];
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** `base` (the panel's own import-decoded format) with the override laid over it; a `null` takes the key away. */
+function mergeFmt(base: Partial<AxisFormat> | undefined, own: PanelFmt | undefined): Partial<AxisFormat> | undefined {
+  if (!own) return base;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(own)) out[k] = v === null ? undefined : v;
+  return out as Partial<AxisFormat>;
+}
+
+/** A log axis cannot start at or below zero: such an override is not applied (the popup refuses to write one). */
+const logOk = (log: boolean | undefined, range: [number, number]): boolean => !log || (range[0] > 0 && range[1] > 0);
+
+/** The panel with its override folded into the fields the readers read; `own` undefined = the very same object. */
+export function applyPanelView(p: SpatialPanel, own: PanelView | undefined): SpatialPanel {
+  if (!own) return p;
+  const xLim = own.xLim ?? p.xLim;
+  const yLim = own.yLim ?? p.yLim;
+  const xLog = own.xLog !== undefined && logOk(own.xLog, xLim) ? own.xLog : p.xLog;
+  const yLog = own.yLog !== undefined && logOk(own.yLog, yLim) ? own.yLog : p.yLog;
+  const fmtX = mergeFmt(p.fmt?.x, own.fmt?.x);
+  const fmtY = mergeFmt(p.fmt?.y, own.fmt?.y);
+  return {
+    ...p,
+    xLim, yLim, xLog, yLog,
+    xStep: own.xStep ?? p.xStep,
+    yStep: own.yStep ?? p.yStep,
+    // x: undefined = derive from the data, null = no title (the import's own convention, SpatialPanel.xAxisLabel)
+    ...(own.xAxisLabel !== undefined ? { xAxisLabel: isBlankTitle(own.xAxisLabel) ? null : own.xAxisLabel === "" ? undefined : own.xAxisLabel } : {}),
+    ...(own.yAxisLabel !== undefined ? { yAxisLabel: own.yAxisLabel === "" ? undefined : own.yAxisLabel } : {}),
+    ...(fmtX || fmtY ? { fmt: { ...p.fmt, ...(fmtX ? { x: fmtX } : {}), ...(fmtY ? { y: fmtY } : {}) } } : {}),
+    ...(own.showGrid !== undefined ? { showGrid: own.showGrid } : {}),
+  };
+}
+
+/** The page's panels with each one's override over the import. The same array when nothing is overridden. */
+export function resolveSpatialViews(panels: readonly SpatialPanel[], views: PanelViews | null | undefined): readonly SpatialPanel[] {
+  if (!views || typeof views !== "object" || Object.keys(views).length === 0) return panels;
+  let changed = false;
+  const out = panels.map((p, i) => {
+    const next = applyPanelView(p, ownPanelView(views, panelRangeKey(p, i)));
+    if (next !== p) changed = true;
+    return next;
+  });
+  return changed ? out : panels;
+}
+
+/** The keys of `views` that name a panel which is gone for good: its figure entry or its sheet is no longer in the project, or
+ *  the page's panel of that figure is now bound to another sheet. An override of a page that is merely not in the window stays
+ *  (a figure id is unique in the project), and applies again when that page returns. */
+export function staleViewKeys(
+  views: PanelViews | null | undefined,
+  project: { figureIds: ReadonlySet<string>; datasetIds: ReadonlySet<string> },
+  panels: readonly SpatialPanel[],
+): string[] {
+  const live = new Map<string, string>(); // first figure id of a shown panel -> its sheet
+  for (const p of panels) if (p.sourceFigureIds?.[0] !== undefined) live.set(p.sourceFigureIds[0], p.datasetId);
+  return Object.keys(views ?? {}).filter((key) => {
+    const at = key.lastIndexOf("@");
+    if (at < 0) return true;
+    const sheet = key.slice(at + 1);
+    if (!project.datasetIds.has(sheet) && !sheet.includes("#win:")) return true;
+    if (!key.startsWith("fig:")) return false;
+    const id = key.slice(4, at);
+    return !project.figureIds.has(id) || (live.has(id) && live.get(id) !== sheet);
+  });
+}

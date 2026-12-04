@@ -159,7 +159,7 @@ function panelOverrides(
     // two-pass pattern as lib/exportFigureCommand.ts's liveViewOverrides/
     // runExportFigureCommand split.
     y2_lim: panel.y2Lim ?? undefined,
-    grid: appearance?.showGrid,
+    grid: panel.showGrid ?? appearance?.showGrid,
     spines: appearance
       ? { top: appearance.showAxisBox, right: appearance.showAxisBox }
       : undefined,

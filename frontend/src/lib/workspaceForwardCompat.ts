@@ -140,7 +140,7 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
   // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
   // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
-  axesParked: S,
+  axesParked: S, panelViews: S, // panelViews: SAFE-DROP against v0.46.0 (its sanitizePlotView picks known keys, so a page it opens draws Origin's panel values with truthful axes; see lib/panelViews.ts)
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,

@@ -165,7 +165,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     // Each panel's rows, as the grid draws them (lib/panelRowRanges, the one function both call): the plot's window on the
     // panels of ITS sheet, a panel's own window on that panel. A window that cannot be applied refuses, as every figure export.
     const loaded = entries.filter((e): e is readonly [string, Dataset] => e !== null).map(([, ds]) => ds);
-    const view = { rowRange: live0.rowRange, panelRowRanges: live0.panelRowRanges, activeId: live0.activeId };
+    const view = { rowRange: live0.rowRange, panelRowRanges: live0.panelRowRanges, panelViews: live0.panelViews, activeId: live0.activeId };
     const refusal = spatialWindowRefusals(panels!, loaded, view)[0];
     if (refusal) {
       const msg = `${what}: ${refusal}`;

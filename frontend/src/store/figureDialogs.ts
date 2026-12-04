@@ -12,7 +12,8 @@ export type AxisId = "x" | "y" | "y2";
  *  bars, by dataset channel index — opened by double-clicking the curve or
  *  from its right-click menu. */
 export type FigureDialog =
-  | { kind: "axis"; axis: AxisId }
+  /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
+  | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
   | { kind: "plotType" }
   | { kind: "plotDetails"; channel: number }
   /** Gap audit 3 N1: the focused graph's curves — add, remove, reorder, re-bind. */
