@@ -37,7 +37,7 @@ from import_compare import parse_ref, parse_x_dataset  # noqa: E402
 from quantized.io.origin_project.curve_style_bar import pattern_name  # noqa: E402
 from quantized.io.origin_project.curve_style_color import ocolor_to_rgb  # noqa: E402
 
-FIELDS = ("fill", "border", "border_width", "pattern", "pattern_color")
+FIELDS = ("fill", "border", "border_width", "pattern", "pattern_color", "opacity")
 BAR_TYPES = (203, 213, 215)
 _NONE = 0xFFFFFFFC
 _BY_POINTS = 0x00080065
@@ -76,6 +76,8 @@ def origin_values(plot: dict[str, Any]) -> dict[str, Any]:
         if member or pcol is None or int(pcol) & 0xFFFFFFFF in (_AUTO, _NONE)
         else tree_color(tree.get("/Global/PatternColor"))
     )
+    transparency = _num(tree.get("/Global/PatternTransparency"))
+    out["opacity"] = None if transparency is None else round(1.0 - transparency / 100.0, 2)
     return out
 
 
@@ -94,6 +96,7 @@ def decoded_values(curve: dict[str, Any]) -> dict[str, Any]:
         "border_width": curve.get("barEdgeWidth"),
         "pattern": curve.get("barPattern"),
         "pattern_color": curve.get("barPatternColor"),
+        "opacity": curve.get("barAlpha"),
     }
 
 

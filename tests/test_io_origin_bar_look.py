@@ -111,6 +111,14 @@ def test_a_gradient_or_a_colour_per_point_is_named_in_the_figure_notes() -> None
     assert "bar_fill_not_decoded" not in codes({})
 
 
+def test_the_fill_opacity_is_the_transparency_byte_of_the_record() -> None:
+    # byte 286: round(byte * 100 / 255) is Origin's PatternTransparency, in percent (F-659)
+    assert bar_fields(_bar(h286=0))["barAlpha"] == 1.0
+    assert bar_fields(_bar(h286=128))["barAlpha"] == 0.5  # 50 % transparent
+    assert bar_fields(_bar(h286=255))["barAlpha"] == 0.0
+    assert bar_fields(_bar(h286=51))["barAlpha"] == 0.8  # 20 %
+
+
 def test_no_other_plot_kind_is_read_and_a_short_record_is_refused() -> None:
     assert bar_fields(_bar(plot=0xC8, d194=0x01AC6B00)) == {}
     assert bar_fields(bytes(100)) == {}

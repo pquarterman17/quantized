@@ -17,7 +17,7 @@ export const DRAWN_PATTERNS = FILL_PATTERNS.slice(1);
 export const PATTERN_TILE_PT = 12;
 export const MIN_PATTERN_GAP = 2;
 export const MAX_PATTERN_GAP = PATTERN_TILE_PT;
-export const DEFAULT_PATTERN_GAP = 6;
+export const DEFAULT_PATTERN_GAP = 12; // measured on Origin's own pictures: about 11.6 pt between stripes (F-660)
 export const DEFAULT_PATTERN_WIDTH = 0.75;
 export const MAX_PATTERN_WIDTH = 20;
 

@@ -32,6 +32,7 @@ describe("the shared vocabulary", () => {
     for (const [gap, n] of FIXTURE.snap) expect(snapGap(gap)).toBe(n);
     expect(snapGap(undefined)).toBe(snapGap(Number.NaN));
     expect(snappedGap(5)).toBe(6);
+    expect(snappedGap(undefined)).toBe(12); // the default, measured on the pictures of Origin itself
   });
 });
 
@@ -51,7 +52,7 @@ describe("barLookSpec", () => {
   it("a bad value reads as absent, as on the export", () => {
     expect(barLookSpec({ fillColor: "red", fillAlpha: 3, fillPattern: "swirl" as never, edgeWidth: -1, barWidth: 7 })).toBeNull();
     const look = barLookSpec({ fillPattern: "cross", patternWidth: Number.NaN, patternGap: 99 });
-    expect(look).toMatchObject({ pattern: "cross", patternWidth: 0.75, patternGap: 6 });
+    expect(look).toMatchObject({ pattern: "cross", patternWidth: 0.75, patternGap: 12 });
     expect(barLookSpec({ fillPattern: "none" })).toBeNull();
   });
 

@@ -155,5 +155,5 @@ export function drawBar(
   if (clip) ctx.restore();
   drawComparisons(ctx, rect, slots, vy, d.comparisons, ink);
   // The plot's own legend setting (`showLegend`), the rule the export follows too (calc.figure_categorical).
-  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k) })), ink);
+  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k), look: m.seriesLooks?.[label] })), ink);
 }

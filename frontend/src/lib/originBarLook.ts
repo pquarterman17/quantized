@@ -22,7 +22,7 @@ const isWhite = (c: string): boolean => c.toLowerCase() === "#ffffff";
 /** Origin's fill patterns proven by a picture (`curve_style_bar.pattern_name`) as the app's names. */
 const PATTERNS: Record<number, FillPattern> = { 3: "forward", 6: "backward", 9: "cross" };
 
-type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint">;
+type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha">;
 
 /** The `SeriesStyle` keys of a decoded column / bar curve's look. `{}` for a curve that decoded none of it. */
 export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
@@ -43,7 +43,8 @@ export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
     if (lines) out.patternColor = lines;
     if (typeof curve.barPatternWidth === "number" && curve.barPatternWidth > 0) out.patternWidth = curve.barPatternWidth;
   }
-  if (out.fillColor === "#FFFFFF" || (out.color && fill && !isWhite(fill))) out.fillAlpha = 1; // Origin's fill is opaque unless its transparency says otherwise (not decoded: the opaque default stands)
+  // the fill's opacity as Origin read it back (F-659): a translucent bar over another stays readable where they overlap
+  if (out.fillColor !== "none" && (out.fillColor || (out.color && fill)) && typeof curve.barAlpha === "number" && curve.barAlpha >= 0 && curve.barAlpha <= 1) out.fillAlpha = curve.barAlpha;
   if (!out.color) {
     const own = [edge !== "none" ? edge : undefined, lines].find((c) => c && !isWhite(c));
     if (own) out.color = own;

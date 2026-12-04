@@ -9,11 +9,11 @@ import type { Dataset } from "./types";
 
 describe("originBarLookFields", () => {
   it("a solid non-white fill is the colour, with its border", () => {
-    expect(originBarLookFields({ color: "#C0C0C0", barEdge: "#000000", barEdgeWidth: 1 })).toEqual({ color: "#C0C0C0", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 1 });
+    expect(originBarLookFields({ color: "#C0C0C0", barEdge: "#000000", barEdgeWidth: 1, barAlpha: 0.5 })).toEqual({ color: "#C0C0C0", fillAlpha: 0.5, edgeColor: "#000000", edgeWidth: 1 });
   });
 
   it("a white fill is a fillColor and the colour is the border's, never white", () => {
-    const out = originBarLookFields({ color: "#FFFFFF", barEdge: "#000000", barEdgeWidth: 0.5 });
+    const out = originBarLookFields({ color: "#FFFFFF", barEdge: "#000000", barEdgeWidth: 0.5, barAlpha: 1 });
     expect(out).toEqual({ fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 0.5, color: "#000000" });
   });
 
@@ -30,21 +30,28 @@ describe("originBarLookFields", () => {
 
   it("no fill and no border; a gradient or a colour per point keeps the palette (no colour at all)", () => {
     expect(originBarLookFields({ barFill: "none", barEdge: "#333333" })).toEqual({ fillColor: "none", edgeColor: "#333333", color: "#333333" });
-    expect(originBarLookFields({ barEdge: "none", color: "#FF0000" })).toEqual({ color: "#FF0000", fillAlpha: 1, edgeColor: "none" });
+    expect(originBarLookFields({ barEdge: "none", color: "#FF0000" })).toEqual({ color: "#FF0000", edgeColor: "none" });
     expect(originBarLookFields({ barFill: "gradient" })).toEqual({});
     expect(originBarLookFields({ barByPoint: true })).toEqual({});
   });
 
+  it("the fill's opacity is Origin's: 0.5 where Origin reads 50 % transparency, none where it did not say", () => {
+    expect(originBarLookFields({ color: "#FFFF00", barAlpha: 0.5 })).toMatchObject({ color: "#FFFF00", fillAlpha: 0.5 });
+    expect(originBarLookFields({ color: "#FFFF00" }).fillAlpha).toBeUndefined();
+    expect(originBarLookFields({ barFill: "none", barAlpha: 0.5 }).fillAlpha).toBeUndefined(); // no fill, no opacity
+    expect(originBarLookFields({ color: "#FFFF00", barAlpha: 7 }).fillAlpha).toBeUndefined();
+  });
+
   it("a curve with none of it states nothing but its fill colour", () => {
-    expect(originBarLookFields({ color: "#336699" })).toEqual({ color: "#336699", fillAlpha: 1 });
+    expect(originBarLookFields({ color: "#336699" })).toEqual({ color: "#336699" });
     expect(originBarLookFields({})).toEqual({});
   });
 });
 
 describe("the curve style of a column or bar plot", () => {
   it("carries the look beside `bars`, and a bar plot turns on its side", () => {
-    expect(originCurveSeriesStyle({ plotType: "column", color: "#FFFFFF", barEdge: "#000000" })).toEqual({ bars: true, fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", color: "#000000" });
-    expect(originCurveSeriesStyle({ plotType: "bar", color: "#C0C0C0" })).toEqual({ bars: "horizontal", color: "#C0C0C0", fillAlpha: 1 });
+    expect(originCurveSeriesStyle({ plotType: "column", color: "#FFFFFF", barEdge: "#000000", barAlpha: 1 })).toEqual({ bars: true, fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", color: "#000000" });
+    expect(originCurveSeriesStyle({ plotType: "bar", color: "#C0C0C0" })).toEqual({ bars: "horizontal", color: "#C0C0C0" });
   });
 });
 

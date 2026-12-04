@@ -8,6 +8,7 @@ import { normalizeSeriesLooks, seriesLooksWire } from "../../lib/statSeriesLooks
 import { sanitizeStatMarks } from "../../lib/plotviewSanitize";
 import { paintStatBar } from "./statBarPaint";
 import { barSeriesAt } from "./statBarHit";
+import { drawLegendKey } from "./statLegendFont";
 import { drawBar } from "./statRenderBar";
 import { plotRect, type StatDrawData } from "./statRender";
 
@@ -73,6 +74,16 @@ describe("the painter", () => {
     const { ctx, styles } = recorder();
     drawBar(ctx, { x: 0, y: 0, w: 400, h: 300 }, barDraw(["A", "B"], { B: { fillColor: "#ffffff", fillPattern: "cross" } }), "#000", "#666");
     expect(styles.filter((s) => typeof s === "object").length).toBe(2); // B's two bars (one per category)
+  });
+});
+
+describe("the legend key", () => {
+  it("shows the series' fill and border, not its identity colour: a white series with a black border is white with a black border", () => {
+    const { ctx, log, styles } = recorder();
+    drawLegendKey(ctx, { x: 0, y: 0, w: 400, h: 300 }, [{ label: "C", color: "#000000", look: { fillColor: "#FFFFFF", fillAlpha: 1, edgeColor: "#000000", edgeWidth: 1 } }, { label: "M", color: "#336699" }], "#000");
+    expect(String(styles[0])).toContain("#FFFFFF"); // C's swatch is filled white
+    expect(log.some((l) => l.startsWith("strokeRect"))).toBe(true); // ... and edged
+    expect(styles.includes("#336699")).toBe(true); // M, with no look, is the plain swatch
   });
 });
 

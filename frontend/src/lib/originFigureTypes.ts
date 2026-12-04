@@ -63,6 +63,8 @@ export interface OriginCurve {
   barPatternColor?: string;
   barPatternWidth?: number;
   barByPoint?: true;
+  /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
+  barAlpha?: number;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with

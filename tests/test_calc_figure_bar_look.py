@@ -44,7 +44,7 @@ def test_the_shared_gap_table_is_the_canvas_one() -> None:
     for gap, count in FIXTURE["snap"]:
         assert snap_gap(gap) == count, gap
     assert (
-        snap_gap("x") == snap_gap(None) == snap_gap(float("nan")) == 2
+        snap_gap("x") == snap_gap(None) == snap_gap(float("nan")) == 1
     )  # a bad gap is the default
 
 
@@ -92,7 +92,7 @@ def test_no_fill_and_no_border_are_none() -> None:
     p = art.patches[0]
     assert p.get_facecolor()[3] == 0.0
     assert p.get_linewidth() == 0.0
-    assert p.get_hatch() == "xx"  # an unset gap is the default, six points
+    assert p.get_hatch() == "x"  # an unset gap is the default, twelve points
 
 
 def test_a_look_series_draws_the_border_the_canvas_draws() -> None:
@@ -123,7 +123,7 @@ def test_bad_values_read_as_absent_never_raise() -> None:
     look = read_look(
         {"fill_color": "red", "fill_alpha": 3, "fill_pattern": "cross", "pattern_width": "x"}
     )
-    assert look is not None and look.fill is None and look.alpha is None and look.hatch == "xx"
+    assert look is not None and look.fill is None and look.alpha is None and look.hatch == "x"
     assert look.pattern_width == 0.75
 
 

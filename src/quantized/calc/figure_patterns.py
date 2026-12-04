@@ -47,7 +47,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 TILE_PT = 12.0  # one repeat of the hatch character is a line every TILE_PT points
 MIN_GAP_PT = 2.0  # six repeats: the densest hatch drawn
 MAX_GAP_PT = TILE_PT
-DEFAULT_GAP_PT = 6.0
+DEFAULT_GAP_PT = 12.0  # measured on Origin's own pictures: about 11.6 pt between stripes (F-660)
 DEFAULT_WIDTH_PT = 0.75
 MAX_WIDTH_PT = 20.0
 

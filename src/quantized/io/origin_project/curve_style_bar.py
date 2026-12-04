@@ -43,6 +43,7 @@ __all__ = ["BAR_PLOT_BYTES", "bar_fields", "pattern_name"]
 BAR_PLOT_BYTES = frozenset({0xCB, 0xD5, 0xD7})  # plots 203 column, 213 stacked column, 215 bar
 _FILL_OFF = 194
 _PATTERN_WIDTH_OFF = 198
+_TRANSPARENCY_OFF = 286  # byte: the fill's transparency, 0..255 for 0..100 % (F-659)
 _PATTERN_COLOR_OFF = 202
 _PATTERN_OFF = 206
 _BORDER_STYLE_OFF = 207
@@ -121,6 +122,9 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         "none",
     ):
         out["barEdgeWidth"] = width
+    if len(record) > _TRANSPARENCY_OFF:
+        # ``/Global/PatternTransparency`` is round(byte * 100 / 255): 246 of 246 plots (F-659)
+        out["barAlpha"] = round(1.0 - round(record[_TRANSPARENCY_OFF] * 100 / 255) / 100, 2)
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):
         out["barPattern"] = record[_PATTERN_OFF]
         if rgb := _colour(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0], palette):
