@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { AxisDraft } from "../../../lib/axisDialogModel";
+import { useActiveDataset } from "../../../store/useApp";
 import { emptySpecial, type SpecialDraft } from "../../../lib/axisLinesModel";
 import { fetchFigureFonts, type FigureFonts } from "../../../lib/api/figureRenderInfo";
 import type { AxisId } from "../../../store/figureDialogs";
@@ -53,11 +54,21 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
     </Row>
   );
   const positions = typedPositions(draft.tickAt);
+  const columns = useActiveDataset()?.data.labels ?? [];
   const setSpecial = (at: number, patch: Partial<SpecialDraft>) => set("specials", { ...draft.specials, [String(at)]: { ...(draft.specials[String(at)] ?? emptySpecial), ...patch } });
   return (
     <fieldset disabled={blocked !== null} style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
       {blocked && <div className="qzk-helptext" role="note">Labels: {blocked}</div>}
       <h3 style={{ margin: "4px 0" }}>{n} — tick labels</h3>
+      {axis !== "y2" && (
+        <Row label="Labels from column">
+          <select className="qz-select" aria-label={`${n} Labels from column`} value={draft.labelFrom} disabled={draft.tickAt.trim() !== ""} title={draft.tickAt.trim() !== "" ? "Typed tick positions win: clear them to take the labels from a column" : "A tick at each row's value of this axis, labelled with that row's text; the column is kept by name"} onChange={(e) => set("labelFrom", e.target.value)}>
+            <option value="">(none: automatic ticks)</option>
+            {draft.labelFrom && !columns.includes(draft.labelFrom) && <option value={draft.labelFrom}>{draft.labelFrom} (gone)</option>}
+            {columns.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Row>
+      )}
       <Row label="Show labels">
         <input type="checkbox" aria-label={`${n} Show tick labels`} checked={draft.labelShow} onChange={(e) => set("labelShow", e.target.checked)} />
       </Row>

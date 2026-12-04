@@ -6,7 +6,7 @@ import type uPlot from "uplot";
 
 import { plotSeries } from "./api";
 import { xTimeFlags, yTimeFlags } from "./plotXTime";
-import { categoryLevels, resolveCategoryLabels } from "./barlayout";
+import { catLevels } from "./catLevels";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
@@ -56,6 +56,10 @@ export interface PlotPayload {
    *  category-chart payloads; absent (undefined) for every ordinary
    *  numeric plot. */
   xCategories?: string[];
+  /** The left Y axis shows these levels (`categoricalYPayload`): its values are positions 0, 1, 2 ... */
+  yCategories?: string[];
+  /** The sheet and the columns the axes show, for tick labels taken from a column (`AxisFormat.labelFrom`, lib/labelColumn.ts). */
+  labelSrc?: { data: DataStruct; x: number; y?: number };
   /** Position of `xCategories[0]` (default 0; 1 for an Origin text X, whose
    *  category index is 1-based — `originCategoryX`). */
   xCategoryBase?: number;
@@ -145,15 +149,28 @@ export function categoricalXPayload(
   xKey: number | null,
   modelingType: ModelingType,
 ): PlotPayload {
-  if (xKey == null) return originCategoryX(payload, data, xKey);
-  if (!isCategorical(modelingType)) return payload;
-  const levels = categoryLevels(data, xKey);
-  if (levels.length === 0) return payload;
-  const labels = resolveCategoryLabels(data, xKey, levels);
+  if (xKey == null) {
+    const o = originCategoryX(payload, data, xKey);
+    if (o !== payload || !isCategorical(modelingType)) return o; // a picked Category on the sheet's own X goes on below
+  } else if (!isCategorical(modelingType)) return payload;
+  const cat = catLevels(data, [xKey ?? -1], true);
+  if (!cat) return payload;
+  const { levels, labels } = cat;
   const position = new Map(levels.map((lvl, i) => [lvl, i]));
   const [x, ...ys] = payload.data as (number | null)[][];
   const ordinal = mapColumn(x, (v) => (v == null ? null : (position.get(v) ?? null)));
   return { ...payload, data: [ordinal, ...ys] as uPlot.AlignedData, xCategories: labels };
+}
+
+/** The same for the left Y axis (P6): its curves' values become ordinal positions and `yCategories` names them. A text column
+ *  is a category axis by itself; a numeric one only when the user picked Category (`forced`). */
+export function categoricalYPayload(payload: PlotPayload, data: DataStruct, channels: readonly number[], y2: readonly number[] | null | undefined, forced: boolean): PlotPayload {
+  const own = channels.filter((c) => !y2?.includes(c));
+  const cat = payload.series.length === channels.length ? catLevels(data, own, forced) : null;
+  if (!cat) return payload;
+  const position = new Map(cat.levels.map((lvl, i) => [lvl, i]));
+  const cols = (payload.data as (number | null)[][]).map((col, i) => (i && payload.series[i - 1].axis === 0 ? mapColumn(col, (v) => (v == null ? null : (position.get(v) ?? null))) : col));
+  return { ...payload, data: cols as uPlot.AlignedData, yCategories: cat.labels };
 }
 
 /** How many rows have BOTH a finite x and a finite y — a channel's "usable

@@ -21,29 +21,31 @@ export function readPin(look: { pin?: string } | undefined): { at: number; key: 
 }
 
 /** The pin of an object whose first point is at slot units `x` on an axis of `keys`. */
-export function pinAt(x: number, keys: readonly string[]): string {
-  const at = Math.min(keys.length, Math.max(1, Math.round(x)));
+export function pinAt(x: number, keys: readonly string[], xs?: readonly number[]): string {
+  // boxes at their own places (a gap between groups): the nearest box
+  const near = xs ? xs.reduce((best, v, i) => (Math.abs(v - x) < Math.abs((xs[best] ?? Infinity) - x) ? i : best), 0) + 1 : Math.round(x);
+  const at = Math.min(keys.length, Math.max(1, near));
   return `${at}|${keys[at - 1]}`;
 }
 
 /** How far the object's slot has moved along `keys`: a number of slots, or null when its slot is gone (or it has no pin). */
-export function pinShift(o: Obj, keys: readonly string[]): number | null {
+export function pinShift(o: Obj, keys: readonly string[], xs?: readonly number[]): number | null {
   const pin = readPin(o.look);
   if (!pin) return null;
   if (pin.at === 0) return 0; // `0|-`: written outside the axis (a panel letter): fixed in axis units, on no slot
   const now = keys.indexOf(pin.key);
-  return now < 0 ? null : now + 1 - pin.at;
+  return now < 0 ? null : (xs?.[now] ?? now + 1) - pin.at;
 }
 
 /** The objects as drawn on `keys` (a numeric axis: null, all of them as they are): shifted, the unplaceable left out and counted. Page-anchored
  *  objects never depend on the axis. */
-export function placeOnAxis<T extends Annotation | Shape>(objs: readonly T[], keys: readonly string[] | null, shift: (o: T, by: number) => T): { drawn: T[]; hidden: number } {
+export function placeOnAxis<T extends Annotation | Shape>(objs: readonly T[], keys: readonly string[] | null, shift: (o: T, by: number) => T, xs?: readonly number[]): { drawn: T[]; hidden: number } {
   if (!keys) return { drawn: [...objs], hidden: 0 };
   const drawn: T[] = [];
   let hidden = 0;
   for (const o of objs) {
     if (o.anchor === "page") { drawn.push(o); continue; }
-    const by = pinShift(o, keys);
+    const by = pinShift(o, keys, xs);
     if (by === null) hidden++;
     else drawn.push(by === 0 ? o : shift(o, by));
   }

@@ -189,13 +189,15 @@
               "y_label": "Rate",
               "series_styles": [
                 {
-                  "color": "#8b5cf6",
-                  "width": 1.5
+                  "color": "#cc0000",
+                  "width": 2,
+                  "legend": "Own"
                 }
               ],
               "overrides": {
                 "legend": {
-                  "show": false
+                  "show": true,
+                  "loc": "upper right"
                 },
                 "x_lim": [
                   5,
@@ -404,13 +406,25 @@
               "y_label": "y",
               "series_styles": [
                 {
-                  "color": "#8b5cf6",
-                  "width": 1.5
+                  "color": "#336699",
+                  "width": 2,
+                  "legend": "rate"
                 }
               ],
               "overrides": {
+                "region_shades": [
+                  {
+                    "x1": 10,
+                    "x2": 20,
+                    "y1": 0,
+                    "y2": 500,
+                    "fill": "#ff0000",
+                    "opacity": 0.3
+                  }
+                ],
                 "legend": {
-                  "show": false
+                  "show": true,
+                  "loc": "upper right"
                 },
                 "x_lim": [
                   0,
@@ -628,8 +642,8 @@
               "x_step": 10,
               "series_styles": [
                 {
-                  "color": "#8b5cf6",
-                  "width": 1.5
+                  "color": "#336699",
+                  "width": 2
                 }
               ],
               "overrides": {
@@ -637,7 +651,7 @@
                   "show": false
                 },
                 "x_lim": [
-                  0,
+                  10,
                   40
                 ],
                 "y_lim": [
@@ -682,7 +696,12 @@
           "yscale": "linear",
           "xlabel": null,
           "ylabel": "Rate",
-          "grid": true
+          "grid": true,
+          "legend": [
+            "Own"
+          ],
+          "color": "#cc0000",
+          "shades": 0
         },
         {
           "xlim": [
@@ -697,11 +716,16 @@
           "yscale": "log",
           "xlabel": null,
           "ylabel": "y",
-          "grid": false
+          "grid": false,
+          "legend": [
+            "rate"
+          ],
+          "color": "#336699",
+          "shades": 1
         },
         {
           "xlim": [
-            0,
+            10,
             40
           ],
           "ylim": [
@@ -712,7 +736,10 @@
           "yscale": "linear",
           "xlabel": "Q",
           "ylabel": "y",
-          "grid": true
+          "grid": true,
+          "legend": null,
+          "color": "#336699",
+          "shades": 0
         }
       ]
     }

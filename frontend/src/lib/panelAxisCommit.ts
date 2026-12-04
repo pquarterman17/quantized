@@ -8,6 +8,8 @@ import { setPanelViews } from "../store/panelViewSet";
 import { useApp } from "../store/useApp";
 import { axisDraft, axisDraftErrors, axisPatch, otherAxisKind, type AxisDraft } from "./axisDialogModel";
 import type { AxisFormat } from "./axisFormat";
+import { applyEntries, type ApplyTo } from "./panelApplyTo";
+import { linkErrors, linksEdited, withLinks, type LinkDrafts } from "./panelLinkEdit";
 import { panelContext, type PanelCtx } from "./panelScope";
 import { PANEL_FMT_KEYS, type PanelFmt, type PanelFmtKey, type PanelView } from "./panelViews";
 
@@ -54,7 +56,9 @@ export function panelAxisErrors(drafts: PanelAxisDrafts, ctx: PanelCtx): string[
   });
 }
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Equal to 12 digits: what the popup shows and what the import decoded are the same number. */
+const round12 = (_k: string, v: unknown): unknown => (typeof v === "number" && Number.isFinite(v) ? Number(v.toPrecision(12)) : v);
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a, round12) === JSON.stringify(b, round12);
 
 /** The override after this session's edits of axis `a`: each changed field written, or taken out when it is the import's value. */
 function editAxis(own: PanelView, a: "x" | "y", d: AxisDraft, ctx: PanelCtx): PanelView {
@@ -71,8 +75,10 @@ function editAxis(own: PanelView, a: "x" | "y", d: AxisDraft, ctx: PanelCtx): Pa
   const kx = (x: string, y: string) => (a === "x" ? x : y) as keyof PanelView;
   if (ch.includes("scale")) set(kx("xLog", "yLog"), patch[a === "x" ? "xScale" : "yScale"] === "log", a === "x" ? b.xLog : b.yLog);
   if (ch.includes("from") || ch.includes("to")) {
-    const lo = Number(d.from);
-    const hi = Number(d.to);
+    // a limit the user did not touch keeps the panel's own number, never its rounded text
+    const cur = (a === "x" ? ctx.shown.xLim : ctx.shown.yLim);
+    const lo = ch.includes("from") ? Number(d.from) : cur[0];
+    const hi = ch.includes("to") ? Number(d.to) : cur[1];
     const blank = d.from.trim() === "" && d.to.trim() === "";
     set(kx("xLim", "yLim"), blank ? undefined : ([lo, hi] as [number, number]), a === "x" ? b.xLim : b.yLim);
   }
@@ -113,40 +119,37 @@ export const currentPanelGrid = (key: string): boolean => panelContext(useApp.ge
 
 /** Commit every edited axis (and the grid switch) of the panel as ONE write. Nothing edited: nothing changes (no undo entry).
  *  Returns what the user is told, or why it was refused. */
-export function commitPanelAxes(key: string, drafts: PanelAxisDrafts, grid: boolean): { ok: true; note: string } | { ok: false; reason: string } {
+export function commitPanelAxes(key: string, rawDrafts: PanelAxisDrafts, grid: boolean, to: ApplyTo = "panel", links: LinkDrafts = {}): { ok: true; note: string } | { ok: false; reason: string } {
   const ctx = panelContext(useApp.getState(), key);
   if (!ctx) return { ok: false, reason: "this panel is no longer on the page" };
-  const errs = panelAxisErrors(drafts, ctx);
+  // A followed axis' From and To show the range it draws (the link sets them): they are not the user's edit, so they are never written.
+  const drafts: PanelAxisDrafts = { ...rawDrafts };
+  for (const a of ["x", "y"] as const) {
+    const init = axisDraft(ctx.view, a);
+    if (links[a]?.to && drafts[a]) drafts[a] = { ...drafts[a]!, from: init.from, to: init.to };
+  }
+  const errs = [...panelAxisErrors(drafts, ctx), ...linkErrors(ctx, links)];
   if (errs.length) return { ok: false, reason: errs[0] };
   const edited = panelEditedAxes(drafts, ctx);
   const gridEdit = grid !== ctx.grid;
-  if (!edited.length && !gridEdit) return { ok: true, note: "" };
+  const linkEdit = linksEdited(ctx, links);
+  if (!edited.length && !gridEdit && !linkEdit) return { ok: true, note: "" };
   let next: PanelView = { ...(ctx.own ?? {}) };
   for (const a of edited) next = editAxis(next, a, drafts[a] as AxisDraft, ctx);
   if (gridEdit) {
     if (grid === ctx.pageGrid) delete next.showGrid;
     else next.showGrid = grid;
   }
-  const entries: Record<string, PanelView | undefined> = { [key]: next };
-  // The panels that draw this X axis as one take its range, scale and step with it, or the numbers under the run would label
-  // panels they do not fit (a flush stack draws its X axis once, below).
-  const xd = drafts.x;
-  const touched = xd && ctx.run.length > 1 ? changed(xd, axisDraft(ctx.view, "x")) : [];
-  const fields = [...(touched.includes("scale") ? ["xLog" as const] : []), ...(touched.includes("from") || touched.includes("to") ? ["xLim" as const] : []), ...(touched.includes("increment") ? ["xStep" as const] : [])];
-  for (const m of ctx.run.filter((r) => r.key !== key && fields.length)) {
-    const v: PanelView = { ...(m.own ?? {}) };
-    for (const f of fields) {
-      const val = next[f];
-      if (val === undefined || same(val, m.base[f])) delete v[f];
-      else (v as Record<string, unknown>)[f] = val;
-    }
-    entries[m.key] = v;
-  }
-  const wrote = setPanelViews(entries, edited.length === 1 && !gridEdit ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
+  // The other panels an Apply reaches: the ones "Apply to" names, and the panels that draw one X axis with any panel that takes an X range,
+  // scale or step (a flush stack draws its X axis once, below; its numbers would label panels they do not fit).
+  const { entries: others, skipped } = applyEntries(ctx, to, next, ctx.own ?? {});
+  const entries: Record<string, PanelView | undefined> = { ...others, [key]: next };
+  withLinks(ctx, links, entries);
+  const wrote = setPanelViews(entries, linkEdit ? "link panel axes" : edited.length === 1 && !gridEdit && !Object.keys(others).length ? `edit panel ${NAMES[edited[0]!].toLowerCase()}` : "edit panel axes");
   if (!wrote.ok) return wrote;
   const log = edited.some((a) => (a === "x" ? next.xLog : next.yLog) === true && (a === "x" ? !ctx.shown.xLog : !ctx.shown.yLog));
-  const shared = Object.keys(entries).length - 1;
-  const note = shared > 0 ? `X axis shared by ${shared + 1} panels: its range, scale and step were set on all of them` : log ? "log axis: a point at or below zero is not drawn, as on a single plot" : "";
+  const n = Object.keys(others).length;
+  const note = n > 0 && to === "panel" ? `X axis shared by ${n + 1} panels: its range, scale and step were set on all of them` : n > 0 ? `set on ${n + 1} panels${skipped ? `; ${skipped} took only what they can draw` : ""}` : log ? "log axis: a point at or below zero is not drawn, as on a single plot" : "";
   if (note) useApp.getState().setStatus(note);
   return { ok: true, note };
 }

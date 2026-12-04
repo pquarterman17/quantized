@@ -22,6 +22,7 @@ import { axisAtPoint } from "./statAxisHit";
 import { paintWithLegendFont } from "./statLegendFont";
 import { textSizes } from "../../lib/niceTicks";
 import { barSeriesAt } from "./statBarHit";
+import { boxLabelAt } from "./statBoxHit";
 import { clickedSlotAt } from "./statRenderSelection";
 
 export interface StatStageCanvasProps {
@@ -38,6 +39,8 @@ export interface StatStageCanvasProps {
   onAxis?: (axis: "x" | "y") => void;
   /** A double-click on a bar of a bar chart: the series' name (wave 50: opens that series' look dialog). */
   onBarDoubleClick?: (series: string) => void;
+  /** Plan item 53: a double-click on a box of a flat box plot (the label of the box). */
+  onBoxDoubleClick?: (label: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
   /** The plot's notes and drawn shapes are drawn and editable over it (the focused stage's flat plot). */
@@ -46,7 +49,7 @@ export interface StatStageCanvasProps {
   legendLook?: LegendLook;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, legendLook, onAxis, notes }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, onBoxDoubleClick, legendFont, legendLook, onAxis, notes }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState<StatPainted | null>(null);
@@ -88,12 +91,14 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
 
   function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;
-    if (!host || !data || (!onAxis && !onBarDoubleClick) || performance.now() - touchedAt.current < 700) return;
+    if (!host || !data || (!onAxis && !onBarDoubleClick && !onBoxDoubleClick) || performance.now() - touchedAt.current < 700) return;
     const [w, h] = [host.clientWidth || 600, host.clientHeight || 400];
     const box = host.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
     const series = onBarDoubleClick ? barSeriesAt(data, w, h, x, y) : null;
     if (series !== null) return onBarDoubleClick?.(series); // a bar first, then the axis bands
+    const boxed = onBoxDoubleClick ? boxLabelAt(data, w, h, x, y) : null;
+    if (boxed !== null) return onBoxDoubleClick?.(boxed); // a box likewise
     const axis = onAxis ? axisAtPoint(plotRect(w, h, data), w, h, x, y) : null;
     if (axis) onAxis?.(axis);
   }
@@ -105,7 +110,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
       data-axis-edit={onAxis ? "" : undefined}
       data-testid={onSlotClick ? "stat-canvas-host" : undefined}
       onClick={onSlotClick ? onClick : undefined}
-      onDoubleClick={onAxis || onBarDoubleClick ? onDoubleClick : undefined}
+      onDoubleClick={onAxis || onBarDoubleClick || onBoxDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
       {notes && <StatNoteLayer fixed={typeof notes === "object" ? notes : undefined} hostRef={hostRef} data={data} painted={painted} theme={theme} onObjectTouched={() => { touchedAt.current = performance.now(); }} />}

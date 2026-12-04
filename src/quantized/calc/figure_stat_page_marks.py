@@ -55,7 +55,7 @@ def legend_rows(labels: Sequence[str], palette: Sequence[str] | None) -> list[tu
     ]
 
 
-def _check(marks: dict[str, Any], n_slots: int) -> None:
+def _check(marks: dict[str, Any], n_slots: float) -> None:
     legend = marks.get("legend") or []
     stars = marks.get("stars") or []
     brackets = marks.get("brackets") or []
@@ -85,7 +85,7 @@ def _check(marks: dict[str, Any], n_slots: int) -> None:
             raise ValueError("a significance mark's anchor must be 'tc' or 'bc'")
 
 
-def draw_page_marks(ax: Any, n_slots: int, marks: dict[str, Any] | None) -> None:
+def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> None:
     """Draw the legend (in ``legend_loc``), the stars and the brackets into ``ax``; None: no-op."""
     if not marks or not (marks.get("legend") or marks.get("stars") or marks.get("brackets")):
         return

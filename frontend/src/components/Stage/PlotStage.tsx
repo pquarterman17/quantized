@@ -166,6 +166,8 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     xScale,
     y2Scale,
     xKey,
+    xCategory: xFmt.category,
+    yCategory: yFmt.category,
     yKeys,
     groupKey,
     y2Keys,

@@ -8,7 +8,7 @@ import type { AxisView } from "./axisDialogModel";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
 import { suppressedXIndices } from "./panelLayout";
-import { applyPanelView, ownPanelView, resolveSpatialViews, sharedXRun } from "./panelViews";
+import { ownPanelView, resolveSpatialViews, sharedXRun } from "./panelViews";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { PlotView } from "./plotview";
 
@@ -30,6 +30,11 @@ export interface PanelCtx {
   baseView: AxisView;
   /** The panel hides its X numbers and title because it shares that axis with the panel below (drawn there). */
   sharesX: boolean;
+  /** Every panel of the page as drawn, and its key and own view, by index ("Apply to" reads them). */
+  resolved: readonly SpatialPanel[];
+  /** The same panels with their own views but NO links: what a panel draws when it follows nothing (the "(none)" range of the popup). */
+  ownResolved: readonly SpatialPanel[];
+  all: { key: string; base: SpatialPanel; own: ReturnType<typeof ownPanelView> }[];
   /** The panels that draw this panel's X axis as one (itself included, in page order): [key, panel as drawn]. */
   run: { key: string; index: number; base: SpatialPanel; own: ReturnType<typeof ownPanelView> }[];
   /** The grid as drawn, and as the page has it. */
@@ -60,11 +65,14 @@ export function panelContext(s: PanelScopeState, key: string): PanelCtx | null {
   if (!panels || index < 0) return null;
   const base = panels[index];
   const own = ownPanelView(s.panelViews, key);
-  const shown = applyPanelView(base, own);
   const all = resolveSpatialViews(panels, s.panelViews);
+  const shown = all[index]; // the import, the panel's own view and its links, as the stage draws it
   return {
     key, index, base, shown, view: viewOf(shown, s), baseView: viewOf(base, s),
     sharesX: suppressedXIndices(all).has(index),
+    resolved: all,
+    ownResolved: resolveSpatialViews(panels, Object.fromEntries(Object.entries(s.panelViews ?? {}).map(([k, v]) => [k, (({ links: _l, ...rest }) => (void _l, rest))(v ?? {})]))),
+    all: panels.map((p, i) => ({ key: panelRangeKey(p, i), base: p, own: ownPanelView(s.panelViews, panelRangeKey(p, i)) })),
     run: sharedXRun(all, index).filter((i) => !all[i].stat).map((i) => ({ key: panelRangeKey(panels[i], i), index: i, base: panels[i], own: ownPanelView(s.panelViews, panelRangeKey(panels[i], i)) })),
     grid: shown.showGrid ?? s.showGrid, pageGrid: s.showGrid,
     sheet: s.datasets.find((d) => d.id === base.datasetId)?.name,

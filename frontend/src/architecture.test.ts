@@ -2120,7 +2120,7 @@ const PLOTVIEW_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   waterfallFill: "a switch (fill under the curves), not a column index",
   polar: "the polar view's options are angles and radii, not channel indexes",
   pie: "the Pie window's options are keyed by slice label, not a column index",
-  panelViews: "per-panel axis overrides (range, scale, step, titles, tick format, grid) keyed by panel identity and sheet, not a column index",
+  panelViews: "per-panel overrides keyed by panel identity and sheet; a curve's look and name inside one are keyed by channel and follow a column shift through `remapPanelViews` (store/columnRemovalRefs.ts), the rest (range, scale, step, titles, tick format, grid, legend, links to other panels by their key) names no column",
   panelRowRanges: "per-panel worksheet row windows keyed by panel identity and sheet (store/panelRowRangeShift remaps them), not a column index",
   axesParked: "the other plot's range, step and typed titles (axis values and text), not a column index",
   rowRange: "worksheet row positions (insert/delete remap them, store/rowRangeShift), not a column index",

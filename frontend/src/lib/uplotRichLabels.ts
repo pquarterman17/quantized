@@ -154,6 +154,11 @@ export function richDomFragment(nodes: RichNode[], doc: Document): DocumentFragm
 
 /** uPlot keeps the label band position on the axis object (internal). */
 type AxisWithLpos = uPlot.Axis & { _lpos?: number };
+/** The size in CSS px of a canvas font string ("600 9.8px system-ui"), or undefined. */
+const fontPx = (font: unknown): number | undefined => {
+  const m = /([\d.]+)px/.exec(String(font));
+  return m ? Number(m[1]) : undefined;
+};
 
 export function richLabelsPlugin(
   asts: RichLabelAsts,
@@ -226,7 +231,8 @@ export function richLabelsPlugin(
           // Per-axis Format style (size/italic/bold) overrides the defaults.
           const st = edit?.styles?.[key];
           const look = lookOf(st);
-          const labelCssPx = st?.size ?? style.px;
+          // the axis' own title size, which a panel of an imported page scales with its bands (the plot-wide `style.px` is not scaled)
+          const labelCssPx = st?.size ?? fontPx(axis.labelFont) ?? style.px;
           const px = labelCssPx * pxr; // uPlot scales fonts to device px; so do we
           const ink = look.color ?? style.color;
           const font = {
