@@ -124,8 +124,9 @@ export function filteredOutSet(ds: Dataset | null | undefined): Set<number> {
  *  greyed or hidden like excluded ones, as the preference says). A subset of `droppedRows`; manual exclusions are never
  *  in it, and analysis reads `droppedRows` either way. */
 export function hiddenOnPlot(ds: Dataset | null | undefined): Set<number> {
-  return ds?.filterHide === true ? filteredOutSet(ds) : new Set();
+  return ds?.filterHide === true ? filteredOutSet(ds) : NO_ROWS;
 }
+const NO_ROWS = new Set<number>(); // one shared empty set (never written to): a plot with the tick off keeps a stable identity
 
 /** `analysisData(ds)` and `analysisRowIds(ds)` together, from ONE
  *  `droppedRows` pass — the pairing a consumer that needs both (Stage/

@@ -115,10 +115,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     (set) => [...set].join(","),
   );
   // The Data filter's "hide filtered rows on the plot": those rows are drawn nowhere, not even greyed.
-  const filterHidden = useStableByValue(
-    useMemo(() => hiddenOnPlot(active), [active]),
-    (set) => [...set].join(","),
-  );
+  const filterHidden = useMemo(() => hiddenOnPlot(active), [active]);
 
   const groupCol = canvasGroupCol(p.groupKey, p.y2Keys); // P1.5: degrades to ungrouped + y2 (lib/plotGroupSplit)
 

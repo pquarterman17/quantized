@@ -77,8 +77,6 @@ export interface RowStateSlice {
   // the analysis view of a dataset. Only active predicates are stored.
   setDatasetFilter: (id: string, filter: DataFilter) => void;
   clearDatasetFilter: (id: string) => void;
-  /** The filter's "hide filtered rows on the plot" tick (`Dataset.filterHide`): one undo step; display only. */
-  setFilterHide: (id: string, on: boolean) => void;
 }
 
 /** Are these two filters the same CONSTRAINT? Compared field by field rather
@@ -193,15 +191,6 @@ export function createRowStateSlice(
         datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: undefined, filterHide: undefined } : d)),
       }));
       get().touchDataset(id);
-    },
-
-    // Display only: analysis already drops filtered rows, so nothing is re-derived (no `touchDataset`) and the lazy
-    // preview needs no guard; the tick says nothing about row numbers.
-    setFilterHide: (id, on) => {
-      const ds = datasetOf(get, id);
-      if (!ds || (ds.filterHide === true) === on) return;
-      get().recordHistory(on ? "hide filtered rows on the plot" : "show filtered rows on the plot");
-      set((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, filterHide: on ? true : undefined } : d)) }));
     },
   };
 }

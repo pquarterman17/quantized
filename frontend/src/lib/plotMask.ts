@@ -23,16 +23,14 @@ export function maskExcludedPayload(
   mode: "hide" | "grey",
   hidden?: ReadonlySet<number>,
 ): PlotPayload {
-  if (dropped.size === 0 && !hidden?.size) return payload;
+  if (dropped.size === 0) return payload;
   const [x0, ...ys] = payload.data as (number | null)[][];
-  const gone = hidden?.size ? hidden : null;
-  const x = gone ? mapColumn(x0, (v, r) => (gone.has(r) ? null : v)) : x0;
-  const out = (r: number): boolean => dropped.has(r) || !!gone?.has(r);
-  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (out(r) ? null : v)));
+  const x = hidden?.size ? mapColumn(x0, (v, r) => (hidden.has(r) ? null : v)) : x0;
+  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? null : v)));
   if (mode === "hide") return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };
   // The companions are appended whenever rows are dropped, hidden or not (an all-blank one draws nothing): the canvas'
   // series count, which the export's overlay placement counts, never depends on `hidden`.
-  const ghosts = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) && !gone?.has(r) ? v : null)));
+  const ghosts = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) && !hidden?.has(r) ? v : null)));
   return {
     ...payload,
     data: [x, ...keptOnly, ...ghosts] as uPlot.AlignedData,

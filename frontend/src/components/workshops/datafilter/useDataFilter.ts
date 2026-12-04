@@ -85,7 +85,7 @@ export function useDataFilter(): DataFilterState {
   const active = useActiveDataset();
   const setDatasetFilter = useApp((s) => s.setDatasetFilter);
   const clearDatasetFilter = useApp((s) => s.clearDatasetFilter);
-  const setFilterHide = useApp((s) => s.setFilterHide);
+  const recordHistory = useApp((s) => s.recordHistory);
 
   const filter = active?.filter ?? NO_FILTER;
   const currentOf = (col: number) => filter.find((f) => f.col === col);
@@ -221,8 +221,11 @@ export function useDataFilter(): DataFilterState {
     toggleLevel,
     clear,
     hideOnPlot: active?.filterHide === true,
+    // Display only: analysis already drops filtered rows, so nothing is re-derived (no `touchDataset`); one undo step.
     setHideOnPlot: (on) => {
-      if (active) setFilterHide(active.id, on);
+      if (!active || (active.filterHide === true) === on) return;
+      recordHistory(on ? "hide filtered rows on the plot" : "show filtered rows on the plot");
+      useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === active.id ? { ...d, filterHide: on ? true : undefined } : d)) }));
     },
   };
 }

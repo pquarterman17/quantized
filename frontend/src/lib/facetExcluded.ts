@@ -41,17 +41,15 @@ export function greyFacetPanels(
   facetCol: number,
   xKey: number | null,
   dropped: ReadonlySet<number>,
-  hidden?: ReadonlySet<number>,
 ): FacetPanel[] {
   if (dropped.size === 0) return panels;
   const full = facetFullSlices(panels, data, facetCol);
   return panels.map((p, i) => {
     const slice = full[i];
     const local = new Set<number>();
-    const gone = new Set<number>(); // `hidden` rows (the Data filter's "hide filtered rows on the plot"): drawn nowhere, not even grey
-    slice?.rows.forEach((r, j) => { if (dropped.has(r)) local.add(j); if (hidden?.has(r)) gone.add(j); });
+    slice?.rows.forEach((r, j) => dropped.has(r) && local.add(j));
     if (!slice || local.size === 0) return p;
-    return { ...p, payload: maskExcludedPayload(buildColumns(slice.data, null, xKey, p.channels), local, "grey", gone), rows: slice.rows, full: true };
+    return { ...p, payload: maskExcludedPayload(buildColumns(slice.data, null, xKey, p.channels), local, "grey"), rows: slice.rows, full: true };
   });
 }
 

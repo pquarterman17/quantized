@@ -5,11 +5,9 @@
 import { describe, expect, it } from "vitest";
 
 import { withExcludedGhosts } from "./excludedRowsExport";
-import { facetSlices } from "./facet";
-import { greyFacetPanels } from "./facetExcluded";
 import type { FigureSpec } from "./api/figures";
+import { greyBreakPanels } from "./breakMarks";
 import { analysisView, droppedRows, hiddenOnPlot } from "./rowstate";
-import { blankHidden } from "./plotMask";
 import { composeDisplayPayload, maskExcludedPayload, type PlotPayload } from "./plotdata";
 import type { DataStruct, Dataset } from "./types";
 
@@ -79,23 +77,6 @@ describe("maskExcludedPayload with hidden rows", () => {
   });
 });
 
-describe("facet panels", () => {
-  it("greyFacetPanels leaves a hidden row out of the companions and ranges no axis for it", () => {
-    const data: DataStruct = { ...DATA, values: DATA.values.map((r) => [...r, 0]), labels: ["val", "g"], units: ["", ""] };
-    const panel = { label: facetSlices(data, 1)[0].label, payload: payload(), channels: [0], rows: [1, 3, 4] } as never;
-    const [out] = greyFacetPanels([panel], data, 1, null, new Set([0, 2, 5]), new Set([0, 5]));
-    expect(col(out.payload!, 0)).toEqual([null, 1, 2, 3, 4, null]);
-    expect(col(out.payload!, 2)).toEqual([null, null, 22, null, null, null]);
-  });
-  it("blankHidden blanks a slice's own columns (the encoded grid reads them)", () => {
-    const slice = { data: DATA, rows: [0, 1, 2, 3, 4, 5] as number[] };
-    const out = blankHidden(slice, new Set([0, 5]));
-    expect(Array.from(out.data.time).map((v) => (Number.isNaN(v) ? "x" : v))).toEqual(["x", 1, 2, 3, 4, "x"]);
-    expect(out.data.values[0][0]).toBeNaN();
-    expect(blankHidden(slice, new Set([9]))).toBe(slice);
-  });
-});
-
 describe("the figure export", () => {
   const flat = (rows: number[]): FigureSpec => ({
     dataset: { time: rows.map((r) => DATA.time[r]), values: rows.map((r) => [DATA.values[r][0]]), labels: ["val"], units: [""], metadata: {} },
@@ -120,5 +101,12 @@ describe("the figure export", () => {
     expect(out.facets).toBe(faceted.facets);
     expect(out.grey_excluded).toBeUndefined();
     expect(Object.getOwnPropertySymbols(out)).toHaveLength(1); // the omit-only reason rides on the spec
+  });
+});
+
+describe("panels that cannot grey beside hidden rows draw none grey", () => {
+  it("an axis-break grid returns its plain panels while the filter hides rows", () => {
+    const panels = [{ channels: [0] }] as never;
+    expect(greyBreakPanels(panels, ds(true), { breaks: [[1, 2]], xKey: null })).toBe(panels);
   });
 });

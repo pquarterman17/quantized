@@ -86,7 +86,7 @@ export function omitOnlyReason(built: unknown): string | null {
 
 /** Why a figure that greys excluded rows cannot grey them while the Data filter hides the rows it drops. */
 export const HIDDEN_OMIT_REASON =
-  "The Data filter hides filtered rows on the plot, and this encoded or faceted figure cannot grey the excluded rows beside them, so this export leaves them out.";
+  "With filtered rows hidden, this encoded or faceted figure cannot grey excluded rows: it leaves them out.";
 
 /** The ghost marker style. A literal on purpose: this is the colour of ink on
  *  the exported paper, not a themed screen colour (the canvas uses its own

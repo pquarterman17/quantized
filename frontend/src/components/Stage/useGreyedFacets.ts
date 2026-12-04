@@ -24,8 +24,9 @@ export function useGreyedFacets(
 ): Composition | null {
   return useMemo(() => {
     const panels = facetPanelsOf(composition);
-    if (!panels || excludedDisplay !== "grey" || !dataset || facetKey == null) return composition;
-    const greyed = greyFacetPanels(panels, dataset.data, facetKey, xKey, droppedRows(dataset), hiddenOnPlot(dataset));
+    // Filtered rows hidden on the plot: the grid cannot grey the excluded rows beside them, so it greys none (the export omits them, `HIDDEN_OMIT_REASON`).
+    if (!panels || excludedDisplay !== "grey" || !dataset || facetKey == null || hiddenOnPlot(dataset).size) return composition;
+    const greyed = greyFacetPanels(panels, dataset.data, facetKey, xKey, droppedRows(dataset));
     return greyed.every((p, i) => p === panels[i]) ? composition : facetComposition(greyed);
   }, [composition, dataset, facetKey, xKey, excludedDisplay]);
 }

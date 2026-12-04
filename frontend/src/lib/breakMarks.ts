@@ -48,11 +48,9 @@ export function greyBreakPanels(
   source: { breaks: readonly [number, number][]; xKey: number | null },
 ): BreakPanel[] {
   const dropped = droppedRows(view);
-  if (dropped.size === 0 || panels.length === 0) return panels;
+  if (dropped.size === 0 || panels.length === 0 || hiddenOnPlot(view).size) return panels; // filtered rows hidden on the plot: no grey beside them
   const channels = panels[0].channels;
   const cut = breakPayloads(view.data, source.xKey, channels, source.breaks);
-  const hidden = hiddenOnPlot(view); // the Data filter's "hide filtered rows on the plot": drawn nowhere, not even grey
-  const gone = cut.map((f) => new Set((f.rows ?? []).flatMap((r, j) => (hidden.has(r) ? [j] : []))));
   const locals = cut.map((f) => {
     const local = new Set<number>();
     (f.rows ?? []).forEach((r, j) => dropped.has(r) && local.add(j));
@@ -61,6 +59,6 @@ export function greyBreakPanels(
   if (!locals.some((l) => l.size > 0)) return panels;
   return cut.map((f, i): BreakPanel => {
     const payload = buildColumns(f.data ?? view.data, null, source.xKey, channels);
-    return { ...f, channels, payload: maskExcludedPayload(payload, locals[i], "grey", gone[i]), full: true };
+    return { ...f, channels, payload: maskExcludedPayload(payload, locals[i], "grey"), full: true };
   });
 }
