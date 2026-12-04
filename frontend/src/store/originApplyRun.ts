@@ -287,7 +287,8 @@ export function runOriginFigureApply(
         ...marks(main), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
-        ...libs.originLegendState(main),
+        // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
+        ...libs.originLegendState(main, n === main.curves?.length ? Object.fromEntries(Array.from({ length: n }, (_, i) => [i, i])) : undefined),
       });
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
@@ -423,7 +424,7 @@ export function runOriginFigureApply(
     annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
     regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
     ...marks(fig), // floating columns / vectors
-    ...libs.originLegendState(fig),
+    ...libs.originLegendState(fig, selection?.curveChannels),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
     ...(win.refusal || categoryFailed ? { yKeys: [] } : category ? { yKeys: category.ys } : {}), // every curve of a category chart, by name
     rowRange: win.rowRange, // Origin's plot range, or none (F-480)
