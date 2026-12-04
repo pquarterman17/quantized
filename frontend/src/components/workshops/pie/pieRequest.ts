@@ -9,9 +9,11 @@
 // draw are left out HERE (a category any ring cannot draw is dropped from
 // every ring, so the rings stay aligned), counted and named in one sentence.
 
-import { pieWire } from "../../../lib/pieOptions";
+import { pieKeys, pieWire } from "../../../lib/pieOptions";
 import type { DataStruct } from "../../../lib/types";
 import { cellValue, columnLabel } from "../ternary/auxColumns";
+import { pieLabelAt } from "./pieLabels";
+import type { ColumnProps } from "../../../lib/columnProps";
 
 export interface PiePicks {
   /** The label column; -1 = the X column (its text categories when it has them). */
@@ -40,41 +42,32 @@ export interface PieBuild {
   total: number;
 }
 
-/** The text of `data`'s X categories when the X column is a text column. */
-function categories(data: DataStruct): string[] | null {
-  const cats = data.metadata?.["x_category_labels"];
-  return Array.isArray(cats) && cats.length === data.time.length ? cats.map(String) : null;
-}
-
-function labelAt(data: DataStruct, picks: PiePicks, cats: string[] | null, row: number): string {
-  if (picks.labels < 0 && cats) return cats[row];
-  const v = cellValue(data, picks.labels, row);
-  return Number.isFinite(v) ? String(v) : `row ${row + 1}`;
-}
-
 export function buildPieRequest(
   data: DataStruct,
   picks: PiePicks,
-  opts: { title: string; filename: string; colors: string[] | null; options?: unknown },
+  opts: {
+    title: string; filename: string; colors: string[] | null; options?: unknown;
+    /** The dataset's own column formats (`Dataset.columnProps`): a number label reads as the sheet shows it. */
+    columnProps?: Record<number, ColumnProps>;
+  },
 ): PieBuild {
   const total = data.time.length;
   const n = picks.values.length;
   const hole = n > 1 ? Math.max(picks.hole, 0.2) : picks.hole;
-  const cats = categories(data);
   const rings: number[][] = picks.values.map(() => []);
   const labels: string[] = [];
   for (let r = 0; r < total; r++) {
     const row = picks.values.map((c) => cellValue(data, c, r));
     if (!row.every((v) => Number.isFinite(v) && v >= 0)) continue;
     row.forEach((v, k) => rings[k].push(v));
-    labels.push(labelAt(data, picks, cats, r));
+    labels.push(pieLabelAt(data, picks.labels, r, opts.columnProps));
   }
   const drawable = n > 0 && labels.length > 0 && rings.every((ring) => ring.some((v) => v > 0));
   if (!drawable) return { spec: null, dropped: total, total };
   return {
     spec: {
       rings, labels, hole, colors: opts.colors, title: opts.title, filename: opts.filename,
-      ...pieWire(opts.options, labels, opts.colors),
+      ...pieWire(opts.options, pieKeys(labels), opts.colors),
     },
     dropped: total - labels.length,
     total,

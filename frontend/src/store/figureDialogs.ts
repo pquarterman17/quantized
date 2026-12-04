@@ -28,7 +28,7 @@ export type FigureDialog =
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
   /** Plan item 59: the Pie window's options: the chart's categories (in order), the colour each has without an override, and the slice that was double-clicked. */
-  | { kind: "pie"; labels: string[]; colors: string[]; slice: number | null }
+  | { kind: "pie"; labels: string[]; keys: string[]; colors: string[]; slice: number | null }
   /** Plan item 56: one note's popup (text, font, colour, rotation, frame, pin); `conv` is its data<->page conversion where it was opened from the plot. */
   | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }
   /** Plan item 56: one drawn shape's popup (line, heads, fill, pin); `conv` as for a note. */

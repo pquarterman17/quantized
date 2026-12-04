@@ -63,7 +63,7 @@ describe("Pie window", () => {
   it("a double-click on a slice opens the popup on that slice", async () => {
     const img = await shown();
     fireEvent.doubleClick(img, at(380, 200)); // right of the centre: alpha
-    expect(useFigureDialog.getState().open).toMatchObject({ kind: "pie", slice: 0, labels: ["alpha", "beta", "gamma"] });
+    expect(useFigureDialog.getState().open).toMatchObject({ kind: "pie", slice: 0, labels: ["alpha", "beta", "gamma"], keys: ["alpha", "beta", "gamma"] });
     fireEvent.doubleClick(img, at(250, 140)); // upper left: beta
     expect(useFigureDialog.getState().open).toMatchObject({ slice: 1 });
     fireEvent.doubleClick(img, at(250, 260)); // lower left: gamma

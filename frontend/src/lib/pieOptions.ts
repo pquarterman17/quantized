@@ -107,8 +107,25 @@ export function readPieOptions(raw: unknown): PieOptions {
   return out;
 }
 
+/** The key of each slice's style: its name, and for a later slice with a name an earlier one has, the name
+ *  plus `#` and its occurrence number (`a`, `a#2`, `a#3`), so equal names never share a style by accident.
+ *  The Nth row of a name keeps its key while rows of other names move; a key is made unique even against a
+ *  row literally named `a#2`. */
+export function pieKeys(names: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  const taken = new Set<string>();
+  return names.map((name) => {
+    let n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    let key = n === 1 ? name : `${name}#${n}`;
+    while (taken.has(key)) key = `${name}#${++n}`;
+    taken.add(key);
+    return key;
+  });
+}
+
 /** The request fields for the options (`/api/export/pie-figure`): only what differs from the default is sent,
- *  so an untouched pie posts the body it always did. `labels` are the categories in order; `colors` the colour
+ *  so an untouched pie posts the body it always did. `labels` are the slices' KEYS (`pieKeys`) in order; `colors` the colour
  *  each takes without an override (null = matplotlib's own cycle). */
 export function pieWire(
   options: unknown,

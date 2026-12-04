@@ -18,7 +18,7 @@ import type { ErrorBinding } from "./errorRoles";
 import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
-export { figureMapState, figurePieState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
+export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";

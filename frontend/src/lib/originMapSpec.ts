@@ -38,6 +38,4 @@ export interface OriginPieSpec {
   x: string;
   y: string[];
   hole: number;
-  /** Start angle in degrees counter-clockwise from 3 o'clock (opju_pie.py, F-730); absent = 90, 12 o'clock. */
-  start?: number;
 }

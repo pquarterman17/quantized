@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 const open = (slice: number | null = null) => {
-  openFigureDialog({ kind: "pie", labels: LABELS, colors: COLORS, slice });
+  openFigureDialog({ kind: "pie", labels: LABELS, keys: LABELS, colors: COLORS, slice });
   render(<FigureDialogs />);
 };
 const field = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });

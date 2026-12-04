@@ -61,14 +61,14 @@ function Num({ label, value, set, lo, hi, int, placeholder, unit }: {
   );
 }
 
-export default function PieDialog({ labels, colors, slice, onClose }: {
-  /** The categories of the chart in order, and the colour each has without an override. */
-  labels: string[]; colors: string[]; slice: number | null; onClose: () => void;
+export default function PieDialog({ labels, keys, colors, slice, onClose }: {
+  /** The slices in order: their names, the key of each one's saved style (`pieKeys`), and the colour each has without an override. */
+  labels: string[]; keys: string[]; colors: string[]; slice: number | null; onClose: () => void;
 }) {
   const saved = useApp((s) => s.pie);
   const [opts, setOpts] = useState<PieOptions>(() => readPieOptions(saved));
   const [sel, setSel] = useState<number | null>(slice !== null && slice < labels.length ? slice : null);
-  const label = sel === null ? null : labels[sel];
+  const label = sel === null ? null : keys[sel] ?? null;
   const own: PieSlice = (label !== null && opts.slices?.[label]) || {};
   const [pull, setPull] = useState(txt(own.pull));
   const [edgeWidth, setEdgeWidth] = useState(txt(own.edgeWidth));
@@ -127,7 +127,7 @@ export default function PieDialog({ labels, colors, slice, onClose }: {
             setOpts((o) => withPieSlice(o, label, Object.fromEntries(Object.entries(pending).filter(([, v]) => v !== undefined)) as PieSlice));
           }
           setSel(next);
-          const s = next === null ? undefined : opts.slices?.[labels[next]];
+          const s = next === null ? undefined : opts.slices?.[keys[next]];
           setPull(txt(s?.pull)); setEdgeWidth(txt(s?.edgeWidth));
         }}
       />

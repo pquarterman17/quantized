@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PIE_DEFAULTS, pieWire, readPieOptions, wedgeAt, withPieSlice, type PieWedge } from "./pieOptions";
+import { PIE_DEFAULTS, pieKeys, pieWire, readPieOptions, wedgeAt, withPieSlice, type PieWedge } from "./pieOptions";
 import { sanitizePlotView } from "./plotview";
 
 describe("readPieOptions: a saved value is validated when it is read", () => {
@@ -79,5 +79,17 @@ describe("wedgeAt", () => {
     expect(wedgeAt([w], 5, -0.5)).toBe(w); // 6 degrees, inside
     expect(wedgeAt([w], 5, 5)).toBeNull(); // 315 degrees
     expect(wedgeAt([w], 5, -5)).toBeNull(); // 45 degrees
+  });
+});
+
+describe("pieKeys", () => {
+  it("is the name, and the name plus an occurrence number for a later row with the same name", () => {
+    expect(pieKeys(["a", "b", "a", "a", "b"])).toEqual(["a", "b", "a#2", "a#3", "b#2"]);
+  });
+  it("stays unique even against a row literally named like a key", () => {
+    const keys = pieKeys(["a", "a#2", "a"]);
+    expect(new Set(keys).size).toBe(3);
+    expect(keys[0]).toBe("a");
+    expect(keys[1]).toBe("a#2");
   });
 });

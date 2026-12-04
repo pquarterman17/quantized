@@ -22,11 +22,11 @@ const close = () => {
 
 export default function PiePanel() {
   const p = usePie();
-  // a text X has no column name: it is the category column
-  const colOptions = p.columns.map((c) => ({ value: String(c.index), label: c.label || "X (categories)" }));
-  const ringOptions = colOptions.filter((o) => o.value !== "-1");
+  // the label columns by name, a text X and the text columns beside the channels included; a ring takes numbers only
+  const colOptions = p.columns.map((c) => ({ value: String(c.index), label: c.label }));
+  const ringOptions = p.valueColumns.filter((c) => c.index >= 0).map((c) => ({ value: String(c.index), label: c.label }));
   const many = p.picks.values.length > 1;
-  const edit = (slice: number | null) => openFigureDialog({ kind: "pie", labels: p.labels, colors: p.colors, slice });
+  const edit = (slice: number | null) => openFigureDialog({ kind: "pie", labels: p.labels, keys: p.keys, colors: p.colors, slice });
   // The preview's pixels are the image's own: scale the click from the shown size to the picture's.
   const onPreviewDoubleClick = (e: React.MouseEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -44,7 +44,7 @@ export default function PiePanel() {
         </div>
       ) : (
         <>
-          <ToolInputSummary noX load={false} ignoreRowRange columns={[p.picks.labels, ...p.picks.values]} />
+          <ToolInputSummary noX load={false} ignoreRowRange columns={[...(p.picks.labels >= -1 ? [p.picks.labels] : []), ...p.picks.values]} />
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
             <div style={{ flex: 1, minWidth: 120 }}>
               <label className="qzk-field-lbl">Labels</label>

@@ -30,13 +30,8 @@ plots (``BarofPie`` pages):
   ring. A bar-of-pie is not drawn (its bar is not decoded): any non-zero
   value leaves the plot out.
 * byte 150: ``0x5a`` = 90 on all 34 (the first wedge starts at 12 o'clock in
-  every preview), byte 151 ``00`` on all 34. Read as the start angle in degrees,
-  counter-clockwise from 3 o'clock (90 = 12 o'clock, matplotlib's and Origin's
-  own definition), any value 0 to 255 with byte 151 zero; a non-zero byte 151
-  is not read (left out). UNPROVEN beyond 90: no corpus record or specimen
-  holds another value, so the direction in which the angle grows rests on that
-  definition (ledger F-730). Every preview runs clockwise; no record byte
-  varies with it in the corpus.
+  every preview); another value is not read (left out). Every preview runs
+  clockwise; no record byte varies with it in the corpus.
 
 Wedge colours, the wedge labels Origin prints, the radius and explosion are
 not decoded (``pie_marks_not_decoded``): quantized draws the theme's series
@@ -67,10 +62,8 @@ from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 
 __all__ = [
     "PIE_MARKS_NOT_DECODED",
-    "DEFAULT_START",
     "PIE_PLOT",
     "mark_pie",
-    "pie_start",
     "pie_spec",
     "plot_group",
 ]
@@ -79,8 +72,7 @@ PIE_PLOT = 225
 PIE_MARKS_NOT_DECODED = "pie_marks_not_decoded"
 _DOUGHNUT_OFF = 206  # 00 pie, 01 doughnut
 _HOLE_OFF = 165  # hole size in percent, read only on a doughnut
-_START_OFF = 150  # the start angle in degrees (90: the first wedge at 12 o'clock), byte 151 zero
-DEFAULT_START = 90
+_START_OFF = 150  # 90: the first wedge at 12 o'clock
 _BAR_OF_PIE_OFFS = (27, 114)  # 04 on a bar-of-pie, 00 on a pie / ring
 _GROUP_OFF = 6
 _GROUP_ROLES = {0x20: "head", 0x10: "member", 0x00: "standalone"}
@@ -93,32 +85,24 @@ def pie_hole(record: bytes | None) -> float | None:
     (module docstring)."""
     if record is None or len(record) < _RECORD_LEN or record[PLOT_TYPE_OFF] != PIE_PLOT:
         return None
-    hole = record[_HOLE_OFF]
-    # A real record holds a hole size (50 on a pie, Origin's default; 40 on a ring): an all-zero
-    # record is not a pie now that every start angle reads, so it is left out as before (F-730).
-    if record[_START_OFF + 1] or any(record[o] for o in _BAR_OF_PIE_OFFS) or not 0 < hole < 100:
+    if record[_START_OFF] != 90 or any(record[o] for o in _BAR_OF_PIE_OFFS):
         return None
     flag = record[_DOUGHNUT_OFF]
     if flag == 0:
         return 0.0
-    return hole / 100.0 if flag == 1 else None
-
-
-def pie_start(record: bytes) -> int:
-    """The start angle of a record ``pie_hole`` read (degrees, ``DEFAULT_START`` = 12 o'clock)."""
-    return record[_START_OFF]
+    hole = record[_HOLE_OFF]
+    return hole / 100.0 if flag == 1 and 0 < hole < 100 else None
 
 
 def mark_pie(curve: MutableMapping[str, str | float], record: bytes | None) -> None:
     """``plotType`` ``"pie"`` plus its provisional ``pieHole`` when the
     record reads, else ``"not_drawn"`` (left out by ``opju_bar_kinds``)."""
     hole = pie_hole(record)
-    if hole is None or record is None:
+    if hole is None:
         curve["plotType"] = "not_drawn"
     else:
         curve["plotType"] = "pie"
         curve["pieHole"] = hole
-        curve["pieStart"] = pie_start(record)
 
 
 def plot_group(record: bytes | None) -> str | None:
@@ -145,8 +129,7 @@ def pie_spec(
     if layers != 1 or not curves or any(c.get("plotType") != "pie" for c in curves):
         return None
     holes = {c.get("pieHole") for c in curves}
-    starts = {c.get("pieStart", DEFAULT_START) for c in curves}
-    if len(holes) != 1 or len(starts) != 1:
+    if len(holes) != 1:
         return None
     hole = holes.pop()
     if not isinstance(hole, float) or (len(curves) > 1 and hole <= 0):
@@ -162,8 +145,4 @@ def pie_spec(
     ys = [str(c.get("y")) for c in curves]
     if len(set(ys)) != len(ys) or not is_book_x(book, x):
         return None
-    spec: dict[str, Any] = {"book": book, "x": x, "y": ys, "hole": hole}
-    start = starts.pop()
-    if start != DEFAULT_START:  # absent = 12 o'clock: a pie at the default keeps its shape
-        spec["start"] = start
-    return spec
+    return {"book": book, "x": x, "y": ys, "hole": hole}
