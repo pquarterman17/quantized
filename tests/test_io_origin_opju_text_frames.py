@@ -376,13 +376,29 @@ def _ascii(text: str) -> str:
     return "".join(c if ord(c) < 128 else "?" for c in text)  # COM returns non-ASCII as "?"
 
 
-def _expected_labels(legend: dict[str, Any], layer_no: int = 0) -> list[str]:
-    from quantized.io.origin_project.figure_text import _parse_legend_labels
+def _text_boxes(layer: dict[str, Any]) -> list[str]:
+    """The texts of the shown ``Text`` objects of legend lines: legends too (F-640)."""
+    return [
+        o["text"]
+        for o in layer.get("objects", [])
+        if re.fullmatch(r"Text\d*", o["name"]) and o.get("show") == 1 and "\\l(" in o["text"]
+    ]
 
-    text = legend.get("text") or ""
-    if layer_no:  # `\l(1.2)` in the legend of layer 1 is its own curve 2 (F-312)
-        text = re.sub(rf"(\\l|%)\({layer_no}\.(\d+)\)", lambda m: f"{m[1]}({m[2]})", text)
-    lines = [x for x in re.split(r"\r\n|[\r\n]", text) if x.strip()]
+
+def _expected_labels(
+    legend: dict[str, Any], layer_no: int = 0, boxes: list[str] | None = None
+) -> list[str]:
+    from quantized.io.origin_project.figure_text import _parse_legend_labels
+    from quantized.io.origin_project.opju_legend_names import merge_legend_lines
+
+    texts = [legend.get("text") or ""] if legend.get("exists") and legend.get("show") else []
+    texts += boxes or []
+    per_box = []
+    for text in texts:
+        if layer_no:  # `\l(1.2)` in the legend of layer 1 is its own curve 2 (F-312)
+            text = re.sub(rf"(\\l|%)\({layer_no}\.(\d+)\)", lambda m: f"{m[1]}({m[2]})", text)
+        per_box.append([x for x in re.split(r"\r\n|[\r\n]", text) if x.strip()])
+    lines = merge_legend_lines(per_box) if boxes else (per_box[0] if per_box else [])
     return [_ascii(x) for x in _parse_legend_labels(lines)]
 
 
@@ -436,9 +452,16 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
             where = (rel, fig["name"], fig["layer"])
             if out.legend_labels and not (routed and routed.legend_labels):
                 legend = layer["legend"]
-                assert legend.get("exists") and legend.get("show") == 1, where
-                want = _expected_labels(legend, fig["layer"])
-                assert [_ascii(x) for x in out.legend_labels] == want, where
+                boxes = _text_boxes(layer)  # a Text object that is the legend too (F-640)
+                assert boxes or legend.get("exists") and legend.get("show") == 1, where
+                want = _expected_labels(legend, fig["layer"], boxes)
+                # a caption the sanitiser cannot draw is the plot's own `%(n)` (F-642)
+                assert len(out.legend_labels) == len(want), where
+                got = [
+                    w if x == f"%({i})" else _ascii(x)
+                    for i, (x, w) in enumerate(zip(out.legend_labels, want, strict=True), 1)
+                ]
+                assert got == want, where
                 checked["legend"] += 1
             shown = {
                 _ascii(clean_richtext(line.strip()))
