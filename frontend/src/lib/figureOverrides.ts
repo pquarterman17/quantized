@@ -13,6 +13,8 @@ import { compactOverrides } from "./figureOverridesSanitize";
 export const annotationSizePt = (px: number): number => px * 0.75;
 
 export interface FigureOverrides {
+  /** Fill under each curve in the figure background, the first curve in front (`calc/figure_waterfall_fill.py`; lib/waterfallFill.ts). */
+  waterfall_fill?: boolean;
   font_size?: number;
   font_name?: string;
   /** Per-element sizes (pt) — `calc.figure_fonts`: absent title/legend sizes
@@ -71,7 +73,7 @@ export interface FigureOverrides {
     /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
      *  (`calc.figure_note_text`); absent = the dot-and-label look. `"tc"` / `"bc"`: the point is the top /
      *  bottom CENTRE of the box (Origin's anchor 4 / 6, F-365). */
-    corner?: true | "tc" | "bc";
+    corner?: true | "tc" | "bc" | "cc";
     /** The note's own look, the nested shape of `Annotation.look` (the Figure Builder's annotation editor writes it; `calc.figure_note_look`
      *  reads it beside the flat keys a plot's own notes send). Read key by key (`lib/objectLookRead`) where it is used. */
     look?: import("./types").Annotation["look"];

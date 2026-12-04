@@ -27,12 +27,22 @@ from quantized.calc.figure_stat_axes import _main_axes
 __all__ = ["apply_stat_notes", "draw_notes"]
 
 
-def _sized(note: Mapping[str, Any], width_pt: float) -> dict[str, Any]:
-    """``note`` with its ``size_frac`` (a share of the plot's width) turned into ``size`` points."""
-    out = {k: v for k, v in note.items() if k != "size_frac"}
-    frac = note.get("size_frac")
-    if isinstance(frac, (int, float)) and not isinstance(frac, bool) and 0 < frac <= 1:
-        out["size"] = max(4.0, min(200.0, float(frac) * width_pt))
+def _share(v: Any, hi: float) -> float | None:
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= hi
+    return float(v) if ok else None
+
+
+def _sized(note: Mapping[str, Any], width_pt: float, title_pt: float) -> dict[str, Any]:
+    """``note`` with ``size_title`` (a share of the axis title's size: an imported Origin note) or
+    ``size_frac`` (a share of the plot's width) turned into ``size`` points."""
+    out = {k: v for k, v in note.items() if k not in ("size_frac", "size_title")}
+    share = _share(note.get("size_title"), 3.0)
+    if share is not None:
+        out["size"] = max(4.0, min(200.0, share * title_pt))
+        return out
+    frac = _share(note.get("size_frac"), 1.0)
+    if frac is not None:
+        out["size"] = max(4.0, min(200.0, frac * width_pt))
     return out
 
 
@@ -56,6 +66,7 @@ def draw_notes(fig: Any, ax: Any, spec: Mapping[str, Any]) -> None:
     size = float(mpl.rcParams["font.size"])
     # a note drawn at a size of its own keeps its share of the plot's width (the axes as they stand)
     width_pt = ax.get_position().width * fig.get_figwidth() * 72.0
-    notes = [_sized(n, width_pt) for n in notes]
+    title_pt = float(ax.xaxis.label.get_fontsize())
+    notes = [_sized(n, width_pt, title_pt) for n in notes]
     apply_annotations(fig, ax, notes, size)  # shapes paint last, over the notes
     _apply_shapes(fig, ax, shapes, size)

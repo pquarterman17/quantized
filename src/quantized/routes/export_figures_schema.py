@@ -80,7 +80,7 @@ SERIES_STYLES_DOC = (
     "(`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / "
     "`pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a "
     "bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); "
-    "`fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a "
+    '`fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a '
     "100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). "
     "An entry is a loose dict (never a strict "
     "pydantic sub-model): a bad or unrecognized value in ANY key degrades "
@@ -173,8 +173,8 @@ WATERFALL_X_OFFSETS_DOC = (
 SVG_TEXT_AS_PATHS_DOC = (
     "SVG only (ignored for pdf/png/tiff): write every glyph -- mathtext "
     "included -- as a path outline instead of live `<text>` (matplotlib "
-    "`svg.fonttype = \"path\"` for this render; the default `false` keeps "
-    "the export-wide `\"none\"`, i.e. editable text). The outlined SVG needs "
+    '`svg.fonttype = "path"` for this render; the default `false` keeps '
+    'the export-wide `"none"`, i.e. editable text). The outlined SVG needs '
     "no installed font, which is what the Copy Figure clipboard SVG asks for: "
     "a paste target lacking the render's fonts (DejaVu Sans, cmsy10) would "
     "otherwise substitute its own. On `/api/export/figure-page` the PAGE "
@@ -386,8 +386,10 @@ class TickFormatSpec(BaseModel):
     ticks: Literal["in", "out", "both"] | None = None
     size: float | None = Field(default=None, gt=0, le=72)
     base: Literal["e", "2"] | None = None
-    # The decimal format's number looks (``calc.number_pattern``): commas in the integer
-    # digits, a percent (value x 100 + "%"), or a custom pattern (an invalid one is ignored).
+    # Origin's Offset reciprocal on a linear axis (``calc.axis_offset_recip``): v at -1 / (v + c).
+    recipOffset: float | None = Field(default=None, allow_inf_nan=False)
+    # The decimal format's number looks (``calc.number_pattern``): commas in the integer digits,
+    # a percent (value x 100 + "%"), or a custom pattern (an invalid one is ignored).
     thousands: bool | None = None
     percent: bool | None = None
     pattern: str | None = Field(default=None, max_length=40)
@@ -452,6 +454,7 @@ class _ResolvedFigure:
     # an auto X format then draws dates (`_x_tick_fmt`), as the screen does --
     # or an Origin text (category) column, drawn as its labels at 1..N.
     x_axis: XAxisKind = XAxisKind()
+    y_axis: XAxisKind = XAxisKind()  # the left Y: a date or time-of-day axis (``resolve_y_axis``)
 
 
 def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
@@ -464,7 +467,26 @@ def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[
         resolved.x_axis.is_date_only,
     )
     fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories)
-    return dict(fmt) if fmt is not None else None
+    return _with_time_pattern(fmt, resolved.x_axis)
+
+
+def _with_time_pattern(fmt: Mapping[str, Any] | None, axis: XAxisKind) -> dict[str, Any] | None:
+    """``fmt`` as a plain mapping; a date or clock format also carries the column's own display
+    pattern, which decides its tick labels (``calc.time_patterns``)."""
+    out = dict(fmt) if fmt is not None else None
+    timed = out is not None and out.get("mode") in ("date", "time", "datetime", "clock")
+    if out is not None and timed and axis.time_pattern:
+        out["timePattern"] = axis.time_pattern
+        out["timeKind"] = "time" if axis.is_clock else "date"
+    return out
+
+
+def _y_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
+    """``_tick_fmt`` for the left Y axis, date-aware like X: ``auto`` on a date or time-of-day Y
+    draws it as one, as the screen does."""
+    y = resolved.y_axis
+    fmt = date_aware_x_fmt(_tick_fmt(spec), y.is_datetime, y.is_clock, y.is_date_only)
+    return _with_time_pattern(fmt, y)
 
 
 def _tick_fmt(spec: TickFormatSpec | None) -> dict[str, Any] | None:

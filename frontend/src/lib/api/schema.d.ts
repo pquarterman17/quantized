@@ -1703,6 +1703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/picture-figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Picture Figure */
+        post: operations["export_picture_figure_api_export_picture_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/pie-figure": {
         parameters: {
             query?: never;
@@ -3434,6 +3451,23 @@ export interface paths {
          * @description Grid scattered X/Y/Z columns into a new map (or its kriging variance).
          */
         post: operations["grid_api_map_ops_grid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-ops/picture-grey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Picture Grey */
+        post: operations["picture_grey_api_map_ops_picture_grey_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10841,6 +10875,17 @@ export interface components {
             /** I */
             i: number;
         };
+        /** CurveOffset */
+        CurveOffset: {
+            /** X Factor */
+            x_factor?: number | null;
+            /** X Offset */
+            x_offset?: number | null;
+            /** Y Factor */
+            y_factor?: number | null;
+            /** Y Offset */
+            y_offset?: number | null;
+        };
         /** CurveRequest */
         CurveRequest: {
             /**
@@ -12015,6 +12060,11 @@ export interface components {
             axis_label_styles?: {
                 [key: string]: components["schemas"]["AxisLabelStyle"];
             } | null;
+            /**
+             * Curve Offsets
+             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
+             */
+            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -12174,6 +12224,7 @@ export interface components {
             y_step?: number | null;
             /** Y Step Hint */
             y_step_hint?: number | null;
+            y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
         FileMatchOut: {
@@ -15982,6 +16033,63 @@ export interface components {
             elements: string[];
             /** Values */
             values: number[];
+        };
+        /** PictureFigureRequest */
+        PictureFigureRequest: {
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default picture
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default png
+             */
+            fmt?: string;
+            /** Height In */
+            height_in?: number | null;
+            /** Labels */
+            labels?: components["schemas"]["MapLabel"][] | null;
+            /** Png */
+            png: string;
+            scale_bar?: components["schemas"]["MapScaleBar"] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Width In */
+            width_in?: number | null;
+            /** X */
+            x?: number[] | null;
+            /**
+             * X Label
+             * @default
+             */
+            x_label?: string;
+            /** Y */
+            y?: number[] | null;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label?: string;
+        };
+        /** PictureGreyRequest */
+        PictureGreyRequest: {
+            /** Png */
+            png: string;
+            /** X */
+            x?: number[] | null;
+            /** Y */
+            y?: number[] | null;
         };
         /** PieFigureRequest */
         PieFigureRequest: {
@@ -20182,6 +20290,8 @@ export interface components {
             prefix?: string | null;
             /** Prob */
             prob?: ("fraction" | "percent" | "probit" | "logit") | null;
+            /** Recipoffset */
+            recipOffset?: number | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */
@@ -20916,6 +21026,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /**
+             * Blank
+             * @default false
+             */
+            blank?: boolean;
             /** Domain */
             domain?: [
                 number,
@@ -23768,6 +23883,39 @@ export interface operations {
             };
         };
     };
+    export_picture_figure_api_export_picture_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_pie_figure_api_export_pie_figure_post: {
         parameters: {
             query?: never;
@@ -26592,6 +26740,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GridRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    picture_grey_api_map_ops_picture_grey_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureGreyRequest"];
             };
         };
         responses: {

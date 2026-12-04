@@ -71,7 +71,7 @@ function everyFieldChanged(): PlotView {
     shapes: [{ id: "sh", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#111", opacity: 0.5, width: 2, dash: true }],
     seriesStyles: { 1: { color: "#123456", width: 3 } }, seriesRamp: { map: "plasma", reverse: true, order: "value" }, overlays: { line: { band: "prediction", level: 0.9 }, smoother: { span: 0.4 }, ellipse: { level: 0.68 } }, pointLabels: { key: 2, mode: "selected", topN: 7, avoid: { leaderDistance: 2.5, leaderWidth: 1.25, leaderDashed: true } }, seriesLabels: { 1: "lab" }, errKeys: { 1: 2 },
     seriesOrder: [1], hiddenChannels: [2],
-    waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelFit: "window",
+    waterfall: 0.3, waterfallDx: 0.1, waterfallFill: true, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelViews: { "fig:fig-d-0@d": { xLim: [1, 5], yLog: true, yLim: [1, 100], xAxisLabel: "Q", fmt: { x: { digits: 3 } }, showGrid: false } }, panelFit: "window",
     pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
     chart: { kind: "radar", counterClockwise: true, start: 30, scale: "own", rings: 4, labels: -1, tickLabels: "all" },
     polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0 },

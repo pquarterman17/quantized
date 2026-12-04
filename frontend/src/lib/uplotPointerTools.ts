@@ -13,6 +13,7 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { computeMeasurement, type Measurement } from "./measure";
 import { nearestIndex } from "./plotHitTest";
+import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
@@ -165,6 +166,7 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
+  series?: readonly { aff?: [number, number] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -181,7 +183,11 @@ export function statsPlugin(
       labels.push(typeof lbl === "string" ? lbl : `series ${s}`);
       visible.push(u.series[s]?.show !== false);
     }
-    const data = u.data as unknown as (number | null)[][];
+    const raw = u.data as unknown as (number | null)[][];
+    const data = raw.map((col, s) => {
+      const a = series?.[s - 1]?.aff;
+      return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
+    });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
 
@@ -294,12 +300,21 @@ export function unsortedCursorPlugin(): uPlot.Plugin {
  *  the data, not where the display moved it. `stacks[s]` lists the data columns
  *  a stacked series `s` sits on (`uplotStack.readoutStacks`): its row then also
  *  carries the running `total`. */
+/** `v` as the axis on scale `key` writes a tick (the column's pattern, else the automatic date or clock text, to the second), or
+ *  undefined when that axis is not a date or time axis. The cursor shows dates, not seconds since 1970. */
+function timeText(u: uPlot, key: string, v: number): string | undefined {
+  const i = (u.axes ?? []).findIndex((a) => a.scale === key);
+  const ax = u.axes?.[i];
+  return u.scales?.[key]?.time && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
+}
+
 export function readoutPlugin(
   onReadout: (r: Readout | null) => void,
   shift?: number[],
   blockRows?: number,
   xStep?: number,
   stacks?: readonly (readonly number[])[],
+  disp?: Pick<PlotPayload, "series" | "xAff">, // per-curve offsets and factors (lib/curveOffsets.ts), taken back off like the waterfall's
 ): uPlot.Plugin {
   return {
     hooks: {
@@ -325,11 +340,14 @@ export function readoutPlugin(
           const y = nearestValue(u.data[s], idx);
           if (y == null) continue;
           const lbl = u.series[s]?.label;
-          const own = y - (shift?.[s] ?? 0);
+          const a = disp?.series[s - 1]?.aff;
+          const own = a ? (y - a[1]) / a[0] : y - (shift?.[s] ?? 0);
           const below = stacks?.[s] && shown(u, stacks[s]);
+          const text = timeText(u, u.series[s]?.scale ?? "y", own);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
             y: own,
+            ...(text ? { text } : {}),
             ...(below?.length ? { total: own + stackBase(u.data as never, below, idx) } : {}),
           });
         }
@@ -337,7 +355,9 @@ export function readoutPlugin(
           onReadout(null);
           return;
         }
-        onReadout({ x: blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, rows, idx });
+        const xText = timeText(u, "x", x);
+        const xa = blockRows ? disp?.xAff?.[Math.floor(idx / blockRows)] : undefined;
+        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), rows, idx });
       },
     },
   };

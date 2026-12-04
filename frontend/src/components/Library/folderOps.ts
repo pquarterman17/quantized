@@ -104,7 +104,7 @@ export async function exportDatasets(ids: string[], filename: string, label: str
       const resolved = await useApp.getState().resolveDatasets(ids);
       signal.throwIfAborted();
       await exportConsolidated({
-        datasets: resolved.map((d) => ({ dataset: unmaskedForExport(d.data), name: d.name })),
+        datasets: resolved.map((d) => ({ dataset: unmaskedForExport(d.data, d.columnProps), name: d.name })),
         filename,
       }, signal);
       return resolved.length;

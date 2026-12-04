@@ -66,6 +66,7 @@
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
 // NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` and the date kinds `date` / `time` / `month` / `weekday` (worksheet display formats; a date kind carries `digits: 0` and a `pattern` from lib/columnTime.ts's closed lists, so no key is new): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone; a column formatted as a date shows its seconds-since-1970 number, and a Format conversion has already written that number, so nothing is drawn wrong); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
+// NESTED KEYS `ColumnProps.type` ("text" or "mixed": a Text, or Text and numbers, column) and `ColumnProps.missing` (the column's missing-value codes, numbers and words), and the TEXT of a Text cell inside the existing masked-cell sidecar `__quantized_masked_cells` (a non-empty string where a masked cell has its number): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`. v0.46.0's sanitizeColumnProps builds each entry from listed keys only, so it drops `type` and `missing` on open and save; it keeps `metadata` whole, so the sidecar stays. What v0.46.0 SHOWS is never a wrong number: a text cell and a code cell are blank in `data.values` (NaN), so it draws a blank where the user's text or code was, and it plots no -9999. A file saved by v0.46.0 after it moved rows is caught by the seal (lib/maskCheck.ts: the check covers text cells too) and the sidecar is dropped with a load warning, so a text is never read against another row. A column holding text cells and no `type` reads as Text and numbers. Not gated.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
@@ -141,7 +142,7 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
   // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
   // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
-  axesParked: S,
+  axesParked: S, panelViews: S, // panelViews: SAFE-DROP against v0.46.0 (its sanitizePlotView picks known keys, so a page it opens draws Origin's panel values with truthful axes; see lib/panelViews.ts)
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
@@ -155,6 +156,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
+  // `waterfallFill` (fill under each waterfall / stacked curve in the plot background, lib/waterfallFill.ts): SAFE-DROP, measured against
+  // `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws the
+  // same curves without the fill (the curves in front no longer hide those behind): only a look is lost, never data or a neighbour.
+  waterfallFill: S,
   // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
   // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,
@@ -191,7 +196,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
   markerFill: K, markerKind: K, markerEdgeWidth: K, markerInterior: K, jitterX: K, jitterY: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
-  sizeBy: K, sizeRange: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
+  sizeBy: K, sizeRange: K, colorScale: K, sizeMin: K, sizeMax: K, sizeScale: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, // wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K, markerTextColor: K, markerTextBold: K, markerTextFont: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
@@ -208,7 +213,7 @@ export const AXIS_FORMAT: Classify<AxisFormat> = {
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
   // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
   // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
-  breakLook: S, thousands: S, percent: S, pattern: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
+  breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
@@ -217,7 +222,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   color: V, width: V, line: V, marker: V, marker_size: V, marker_shape: V, fill: V, color_by: V, colormap: V,
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
-  marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
+  marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, color_scale: S, size_min: S, size_max: S, size_scale: S, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
   symbol_gap: G, line_front: G, double_line: G, line_alpha: S, marker_kind: S, marker_edge_width: S, marker_interior: S, jitter_x: S, jitter_y: S, marker_text_color: S, marker_text_bold: S, marker_text_font: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, fill_base: S, stack_percent: S, bar_side: S, bar_gap: S, bar_value: S, bar_value_fmt: S, bar_value_digits: S, bar_value_size: S, bar_value_color: S, bar_value_turn: S, bar_value_share: S, drop_color: S, drop_width: S, drop_dash: S, drop_every: S, // wave 53 drop look: v0.46.0 lists keys (it reads drop_lines only) so the plain drop line returns; // wave 50 and 52 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 

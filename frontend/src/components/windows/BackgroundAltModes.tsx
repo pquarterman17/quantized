@@ -212,8 +212,8 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
   const sheets = useApp((s) => (spatialPanels ? s.datasets : NO_DATASETS));
   const autoSeriesStyles = useApp((s) => s.autoSeriesStyles);
   const spatialWin = useMemo(
-    () => (spatialPanels ? windowSpatialSheets(composition, spatialPanels, sheets, { rowRange: view.rowRange, panelRowRanges: view.panelRowRanges, activeId: dataset.id }) : null),
-    [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, dataset.id],
+    () => (spatialPanels ? windowSpatialSheets(composition, spatialPanels, sheets, { rowRange: view.rowRange, panelRowRanges: view.panelRowRanges, panelViews: view.panelViews, activeId: dataset.id }) : null),
+    [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, view.panelViews, dataset.id],
   );
   const { hostRef, hostStyle, spatialLegends } = useMultiPanelStage({
     active: stackActive,

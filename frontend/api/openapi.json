@@ -6651,6 +6651,56 @@
         "title": "CurrentDensityRequest",
         "type": "object"
       },
+      "CurveOffset": {
+        "properties": {
+          "x_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Factor"
+          },
+          "x_offset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Offset"
+          },
+          "y_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Factor"
+          },
+          "y_offset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Offset"
+          }
+        },
+        "title": "CurveOffset",
+        "type": "object"
+      },
       "CurveRequest": {
         "properties": {
           "obs_var": {
@@ -9778,6 +9828,28 @@
             "description": "Per-axis title Format (size / bold / italic), as the canvas draws it.",
             "title": "Axis Label Styles"
           },
+          "curve_offsets": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CurveOffset"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.",
+            "title": "Curve Offsets"
+          },
           "dataset": {
             "anyOf": [
               {
@@ -10335,6 +10407,16 @@
               }
             ],
             "title": "Y Step Hint"
+          },
+          "y_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "FigureRequest",
@@ -20628,6 +20710,193 @@
           "values"
         ],
         "title": "PercentRequest",
+        "type": "object"
+      },
+      "PictureFigureRequest": {
+        "properties": {
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "filename": {
+            "default": "picture",
+            "title": "Filename",
+            "type": "string"
+          },
+          "fmt": {
+            "default": "png",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLabel"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "png": {
+            "maxLength": 17000000,
+            "title": "Png",
+            "type": "string"
+          },
+          "scale_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapScaleBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "default": "default",
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "png"
+        ],
+        "title": "PictureFigureRequest",
+        "type": "object"
+      },
+      "PictureGreyRequest": {
+        "properties": {
+          "png": {
+            "maxLength": 17000000,
+            "title": "Png",
+            "type": "string"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "png"
+        ],
+        "title": "PictureGreyRequest",
         "type": "object"
       },
       "PieFigureRequest": {
@@ -31653,6 +31922,17 @@
             ],
             "title": "Prob"
           },
+          "recipOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipoffset"
+          },
           "reverse": {
             "anyOf": [
               {
@@ -33532,6 +33812,11 @@
       },
       "_Side": {
         "properties": {
+          "blank": {
+            "default": false,
+            "title": "Blank",
+            "type": "boolean"
+          },
           "domain": {
             "anyOf": [
               {
@@ -37348,6 +37633,45 @@
         ]
       }
     },
+    "/api/export/picture-figure": {
+      "post": {
+        "operationId": "export_picture_figure_api_export_picture_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Picture Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
     "/api/export/pie-figure": {
       "post": {
         "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's export, and an Origin pie / doughnut layer's publication path\n(``calc.figure_pie``).",
@@ -40915,6 +41239,49 @@
           }
         },
         "summary": "Grid",
+        "tags": [
+          "map-ops"
+        ]
+      }
+    },
+    "/api/map-ops/picture-grey": {
+      "post": {
+        "operationId": "picture_grey_api_map_ops_picture_grey_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureGreyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Picture Grey Api Map Ops Picture Grey Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Picture Grey",
         "tags": [
           "map-ops"
         ]

@@ -491,6 +491,18 @@ class TestMaskedCellsSidecar:
         assert CELL_MASK_KEY not in drop_row_sidecars({CELL_MASK_KEY: {"0": [1.0]}})
 
 
+class TestCellTextInTheMaskSidecar:
+    """A Text and numbers cell's text (``lib/cellText.ts``) shares the mask sidecar: a non-empty
+    string per row beside a masked cell's number, so the one slicer carries both with the rows."""
+
+    def test_text_and_numbers_follow_their_rows(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"0": ["n/a", 12.5, "", "007"]}}
+        out = slice_row_sidecars(meta, [3, 1, 0])[CELL_MASK_KEY]
+        assert out == {"0": ["007", 12.5, "n/a"]}
+
+
 class TestHiddenRowsInTheMaskSidecar:
     """The worksheet's hidden rows (``lib/cellMask.ts``) ride the mask sidecar as channel ``"-2"``,
     ``[1 or ""]`` per row. A channel number below zero never moves with a column change."""

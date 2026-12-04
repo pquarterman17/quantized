@@ -6,6 +6,7 @@
 // importer changed.
 
 import type { ColormapName } from "./colormap";
+import type { ColorScaleLook } from "./colorScale";
 
 /** The fill patterns of a bar or an area (one list for the canvas, the export and the legend). */
 export type FillPattern = "none" | "forward" | "backward" | "cross" | "horizontal" | "vertical" | "grid" | "dots";
@@ -100,6 +101,9 @@ export interface SeriesStyle {
    *  path draws matplotlib `scatter(c=z, cmap=...)` + a colourbar instead of
    *  `ax.plot`. */
   colorBy?: number | null;
+  /** The colour scale of `colorBy` beyond the four colormaps (wave 53, `lib/colorScale.ts`): palette, own stops, fixed range, levels, colours
+   *  above, below and for missing values, the key's title and visibility. Absent = the older named-colormap rule, to the pixel. */
+  colorScale?: ColorScaleLook;
   /** "Use row states" (G24): draw this series' points in the dataset's per-row
    *  colours and markers (`Dataset.rowStyle`, lib/rowStyle.ts). Absent/false =
    *  as before (the default, so existing figures never change silently). Canvas
@@ -120,6 +124,13 @@ export interface SeriesStyle {
    *  at y · 10^k (a whole number k, |k| ≤ 30) and its legend says " ×10^k";
    *  the data are untouched. `lib/logOffset.ts` owns the rule. */
   logOffset?: number;
+  /** An offset and a factor of THIS curve, in X and in Y (wave 53, Origin's Offset tab): drawn at `v * factor + offset`; on a log axis the offset
+   *  is a number of DECADES (`v * factor * 10^offset`). The data are untouched (the cursor, fits, statistics and exports read the true values).
+   *  A waterfall or the SIMS `logOffset` of the same curve is in charge instead. `lib/curveOffsets.ts` owns the rule; wire `curve_offsets`. */
+  xOffset?: number;
+  yOffset?: number;
+  xFactor?: number;
+  yFactor?: number;
   /** Draw the series as bars from zero at each X (an Origin column / bar
    *  graph, `OriginCurve.plotType`): `lib/uplotBars.ts` on the canvas,
    *  `calc/figure_bars.py` on export. Markers and the connector are off.
@@ -221,6 +232,12 @@ export interface SeriesStyle {
   sizeBy?: number | null;
   /** `[min, max]` marker diameter for `sizeBy`; default `DEFAULT_SIZE_RANGE`. */
   sizeRange?: [number, number];
+  /** A FIXED column range for `sizeBy` (wave 53): `sizeMin` / `sizeMax` stand for the column's own minimum / maximum, a value outside is
+   *  clamped to the end size; `sizeScale: "sqrt"` maps the position along the range through a square root (so the AREA grows with the value).
+   *  Absent = the column's own range, linear, as ever. Canvas `lib/sizescatter.ts`, export `calc/figure_sizes.py` (wire `size_min` / `size_max` / `size_scale`). */
+  sizeMin?: number;
+  sizeMax?: number;
+  sizeScale?: "sqrt";
   /** Drop lines (gap audit 3 N6): `"x"` runs each point DOWN to the X axis,
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */

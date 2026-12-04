@@ -23,7 +23,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
-from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow, gradient_colors
+from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["draw_row_state_scatter"]
@@ -35,18 +35,19 @@ def _scale_fills(
     z: NDArray[np.float64], spec: Mapping[str, Any], gradient: bool
 ) -> tuple[list[str | None], Any]:
     """The scale's own fill per row (``None`` = no finite z) and the colourbar's mappable."""
-    with heavy_imports("matplotlib", "matplotlib.cm", "matplotlib.colors"):
+    with heavy_imports(
+        "matplotlib", "matplotlib.cm", "matplotlib.colors", "quantized.calc.figure_color_scale"
+    ):
         import matplotlib
         from matplotlib.cm import ScalarMappable
-        from matplotlib.colors import LinearSegmentedColormap, Normalize, to_hex
+        from matplotlib.colors import Normalize, to_hex
+
+        from quantized.calc.figure_color_scale import scale_colors, scale_mappable
     if gradient:
         stops = [str(s) for s in spec["color_stops"]]
         lo, hi = (float(v) for v in spec["color_lim"])
-        mappable = ScalarMappable(
-            norm=Normalize(vmin=lo, vmax=hi if hi > lo else lo + 1.0),
-            cmap=LinearSegmentedColormap.from_list("qz_gradient", stops),
-        )
-        return gradient_colors(z, lo, hi, stops), mappable
+        mappable, _extend = scale_mappable(spec, lo, hi, stops)
+        return scale_colors(z, lo, hi, stops, spec), mappable
     finite = z[np.isfinite(z)]
     lo, hi = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 1.0)
     norm = Normalize(vmin=lo, vmax=hi if hi > lo else lo + 1.0)
@@ -98,5 +99,11 @@ def draw_row_state_scatter(
         first = ax.scatter([], [], label=label)
     if not gradient or spec.get("colorbar", True):
         text = str(spec.get("colorbar_label") or "") if gradient else ""
-        fig.colorbar(mappable, ax=ax, label=text)
+        extend = "neither"
+        if gradient:
+            with heavy_imports("quantized.calc.figure_color_scale"):
+                from quantized.calc.figure_color_scale import scale_mappable
+            lim = [float(v) for v in spec["color_lim"]]
+            extend = scale_mappable(spec, lim[0], lim[1], [str(s) for s in spec["color_stops"]])[1]
+        fig.colorbar(mappable, ax=ax, label=text, extend=extend)
     return first

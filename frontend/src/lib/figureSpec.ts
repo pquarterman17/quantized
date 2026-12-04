@@ -11,7 +11,7 @@
 // Which of the two a Stage command gets is decided in lib/figureSpecStage.ts
 // (BUG-016 round 5: routing there, building here).
 
-import { xTimeSpec } from "./figureXTime";
+import { xTimeSpec, yTimeSpec } from "./figureXTime";
 import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
@@ -57,6 +57,8 @@ import { axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
+import { curveOffsetWire } from "./curveOffsets";
+import { withFillOverride } from "./waterfallFill";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
@@ -206,6 +208,7 @@ function buildFigureSpecForView(
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view
+  const sheetData = data;
   [st, data, extras] = perSeriesXSpec(st, data, channelRoles, extras); // gap-2 #2: each Y on its own X, as on screen
   const { pageSize, overrides } = pageViewOverrides(st); // #54 Stage 3: the window page (figureViewOverrides.ts)
   // BUG-012: x breaks ride the wire only when the screen's rule (>= 2 surviving panels) draws them;
@@ -352,6 +355,7 @@ function buildFigureSpecForView(
     x_key: st.xKey ?? undefined,
     ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
+    ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys), // a date or time-of-day Y column draws as one
     x_scale: st.xScale,
     y_scale: st.yScale,
     x_fmt: axisFmtParam(st.xFmt),
@@ -387,7 +391,7 @@ function buildFigureSpecForView(
     ...(errors?.length
       ? { error_spans: exportErrorSpans(wireDataset, plotted, errors) }
       : {}),
-    overrides: pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), // gap audit 8: laid out once, drawn by the export
+    overrides: withFillOverride(pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), st, plotted, !!extras.transparent || !!encoding || !!xBreaks || !!wireFacets), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
     ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : textFontsWire(st)), // a facet grid: the fonts only
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
@@ -395,6 +399,7 @@ function buildFigureSpecForView(
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see
     // lib/logOffset.ts; never together with the waterfall below.
     ...(encoding ? {} : logOffsetWire({ plotted, seriesStyles: st.seriesStyles, waterfall: st.waterfall, view: cycleView, groupCol })),
+    ...(encoding ? {} : curveOffsetWire({ plotted, view: st, cycle: cycleView, groupCol, perSeriesX: data !== sheetData })), // each curve's own offset and factor (lib/curveOffsets.ts)
     // BUG-013: the canvas' per-series waterfall stagger — see lib/waterfallOffset.ts.
     ...(encoding ? {} : waterfallWire({
       data,

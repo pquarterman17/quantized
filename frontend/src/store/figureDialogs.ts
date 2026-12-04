@@ -12,7 +12,8 @@ export type AxisId = "x" | "y" | "y2";
  *  bars, by dataset channel index — opened by double-clicking the curve or
  *  from its right-click menu. */
 export type FigureDialog =
-  | { kind: "axis"; axis: AxisId }
+  /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
+  | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
   | { kind: "plotType" }
   | { kind: "plotDetails"; channel: number }
   /** Gap audit 3 N1: the focused graph's curves — add, remove, reorder, re-bind. */
@@ -23,12 +24,15 @@ export type FigureDialog =
   | { kind: "graphLayer"; id: string; draft?: import("../lib/graphLayers").GraphLayer }
   /** Gap audit 4 G1: the focused graph's colour gradient across its curves. */
   | { kind: "colorGradient" }
+  | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
   | { kind: "legend"; id?: string } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
+  /** Wave 53: one point's colour, shape and size, by dataset, plotted channel and SOURCE row (`store/pointFormat.ts`). */
+  | { kind: "pointFormat"; datasetId: string; channel: number; row: number }
   /** Plan item 59: the Pie window's options: the chart's categories (in order), the colour each has without an override, and the slice that was double-clicked. */
   /** Plan item 59: the polar plot's options; `part` is the section the double-click landed on. */
   | { kind: "polar"; part: "angle" | "radius" }

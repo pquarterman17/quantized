@@ -2,6 +2,7 @@
 // plot that uses none of them must not pay for.
 
 import type { ColorScatterSpec } from "./colorscatter";
+import { cleanColorScale, resolveColorScale } from "./colorScale";
 import { fmtNum } from "./format";
 import { padBubbleScales } from "./bubblePad"; // bubble axis padding
 import { buildSizeKey, sizeDiameter, sizeLegendEntries } from "./sizescatter";
@@ -36,7 +37,9 @@ import { colorScatterFill, paintColorPoint } from "./colorscatter";
 import { dropLinePlugins, seriesStrokeColor } from "./uplotDropLines";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { rugPlugins } from "./uplotRug";
+import type { PlotPayload } from "./plotdata";
 import { vectorPlugins } from "./uplotVectors";
+import { waterfallFillPlugin } from "./uplotWaterfallFill";
 export { vectorReach } from "./uplotVectors"; // item 55: the arrows' ends in an automatic range
 import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
@@ -116,11 +119,13 @@ export function marksPlugins(
   styles: readonly (SeriesStyle | undefined)[] | undefined,
   columns?: Map<number, ColorScatterSpec>,
   xFixed?: boolean,
+  fillPayload?: PlotPayload, // set when the view asks for the waterfall fill (lib/uplotWaterfallFill.ts)
 ): uPlot.Plugin[] {
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  const fill = fillPayload && waterfallFillPlugin(fillPayload, styles);
+  return [...(fill ? [fill] : []), ...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 
@@ -136,12 +141,21 @@ export function withSizes(
 ): Map<number, ColorScatterSpec> {
   let out = base;
   plotted.forEach((ch, p) => {
+    // Wave 53: the series' own colour scale (`lib/colorScale.ts`) over the column's range, one object for the points and the key.
+    const look = cleanColorScale(styles[ch]?.colorScale);
+    const spec = styles[ch]?.colorBy == null ? undefined : out.get(p + 1);
+    if (!look || !spec || spec.flat) return;
+    if (out === base) out = new Map(base);
+    const scale = resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
+    out.set(p + 1, { ...spec, scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) }); // the key reads the scale's own range and title
+  });
+  plotted.forEach((ch, p) => {
     const style = styles[ch];
     const sizeCh = style?.sizeBy;
     if (sizeCh == null) return;
-    const key = buildSizeKey(ds, sizeCh, style?.sizeRange);
+    const key = buildSizeKey(ds, sizeCh, style?.sizeRange, style);
     if (!key) return;
-    const have = base.get(p + 1);
+    const have = out.get(p + 1);
     if (!have && style?.colorBy != null) return; // its colour column is empty: nothing drawn here
     const spec: ColorScatterSpec = have
       ? { ...have }

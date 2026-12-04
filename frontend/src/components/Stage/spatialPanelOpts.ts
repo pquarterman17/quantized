@@ -72,7 +72,7 @@ export function spatialPanelOpts(
     xFmt: { ...ctx.xFmt, ...p.fmt?.x } as AxisFormat, // + this layer's own "Divide by" (SpatialPanel.fmt)
     yFmt: { ...ctx.yFmt, ...p.fmt?.y } as AxisFormat,
     y2Fmt: p.fmt?.y2 ? ({ ...ctx.yFmt, ...p.fmt.y2 } as AxisFormat) : undefined,
-    showGrid: ctx.showGrid,
+    showGrid: p.showGrid ?? ctx.showGrid,
     axisBox: ctx.axisBox,
     fontSize: ctx.fontSize,
     baseLineWidth, // the window's own, already computed by `canvasLineWidth` upstream

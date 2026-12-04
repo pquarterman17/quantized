@@ -699,13 +699,14 @@ describe("forward compatibility with v0.34.0", () => {
     expect(kept.length).toBeGreaterThan(0);
     const style = {
       markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
-      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
+      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], colorScale: { levels: 4 }, sizeMin: 1, sizeMax: 9, sizeScale: "sqrt", dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
       vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, // wave 50, 52, 53
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -783,6 +784,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.lines",
       "AxisFormat.pattern",
       "AxisFormat.percent",
+      "AxisFormat.recipOffset",
       "AxisFormat.thousands",
       "Dataset.filterHide",
       "Dataset.frozenRows",
@@ -797,6 +799,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.bar_value_size",
       "ExportSeriesStyle.bar_value_turn",
       "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.color_scale",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
       "ExportSeriesStyle.drop_color",
@@ -821,6 +824,9 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.pattern_color",
       "ExportSeriesStyle.pattern_gap",
       "ExportSeriesStyle.pattern_width",
+      "ExportSeriesStyle.size_max",
+      "ExportSeriesStyle.size_min",
+      "ExportSeriesStyle.size_scale",
       "ExportSeriesStyle.stack_percent",
       "FigureDataState.frozenAt",
       "InsetView.stat",
@@ -828,8 +834,10 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.axesParked",
       "PlotView.legendLook",
       "PlotView.moreLegends",
+      "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
+      "PlotView.waterfallFill",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -870,6 +878,32 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     saved.datasets[0].columnProps = { 0: { format: { kind: "fortnight", digits: 0, pattern: "x" }, comment: "kept" } as never, 1: { format: { kind: "date", digits: 0, pattern: "free" } } };
     const reread = parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps;
     expect(reread).toEqual({ 0: { comment: "kept" } });
+  });
+
+  it("ColumnProps.type and ColumnProps.missing are NESTED safe-drops: written, read back with the cell texts and the codes' numbers, and no new rung", () => {
+    const ws = load();
+    const d0 = ws.datasets[0];
+    const n = d0.data.time.length;
+    const values = d0.data.values.map((row) => row.slice());
+    values[0][0] = Number.NaN; // a code cell: blank in the data, its number in the sidecar
+    values[1][0] = Number.NaN; // a text cell
+    const side = { "0": [-9999, "n/a"].concat(Array(Math.max(0, n - 2)).fill("")) };
+    ws.datasets[0] = {
+      ...d0,
+      data: { ...d0.data, values, metadata: { ...d0.data.metadata, __quantized_masked_cells: side } },
+      columnProps: { 0: { type: "mixed", missing: [-9999, "NA"] } },
+    };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    const back = parseWorkspace(text, VIEWPORT).datasets[0];
+    expect(back.columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect((back.data.metadata?.["__quantized_masked_cells"] as Record<string, unknown>)["0"]).toEqual(side["0"]);
+    // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
+    saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -1045,7 +1079,7 @@ function populate(ws: LoadedWorkspace): void {
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
   const ticks: Required<NonNullable<FigureOverrides["ticks"]>> = { dir: "in", len: 3, minor: true };
   const spines: Required<NonNullable<FigureOverrides["spines"]>> = { top: true, right: true };
-  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels">> = { // wire-only keys: never persisted
+  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels" | "waterfall_fill">> = { // wire-only keys: never persisted
     font_size: 9, font_name: "Arial", title_size: 9, label_size: 9, tick_size: 9, legend_size: 9,
     legend, ticks, spines,
     x_lim: [0, 1], x_reversed: true, y_lim: [0, 1], y2_lim: [0, 1],

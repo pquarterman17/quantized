@@ -9,7 +9,11 @@
  *  release would show the output as if it had read every row, and the key is user-visible provenance. DELIBERATELY NOT LISTED:
  *  `__quantized_source_rows` (slice R3, an Extract's link back to its source rows): the contract's review
  *  amendment classifies it as a field older releases may drop, because they lose only the link, never data,
- *  and gating it would refuse every project holding an Extract. Gate it by adding it here. Each entry
+ *  and gating it would refuse every project holding an Extract. Gate it by adding it here. ALSO NOT LISTED:
+ *  `matrix_source` (a matrix made from a worksheet range, lib/matrixSource.ts), measured against
+ *  `git show v0.46.0:frontend/src/lib/workspaceDatasetParse.ts`: v0.46.0 keeps a dataset's metadata as an opaque object, so it opens
+ *  the matrix as the ordinary native-grid map it is, carries the key through a save, and loses only the link to the worksheet. The
+ *  row identities it names (`__quantized_fit_row_ids`) are v0.46.0's own sidecar and follow its row operations. Each entry
  *  becomes the feature `Dataset.metadata.<key>` in NEW_SINCE_V045 (v9; frozen, rc2 reads it; see the ladder rule below). */
 export const GATED_METADATA_KEYS: readonly string[] = ["__quantized_cell_notes", "__quantized_input_row_range"];
 export const metadataFeature = (k: string): string => `Dataset.metadata.${k}`;

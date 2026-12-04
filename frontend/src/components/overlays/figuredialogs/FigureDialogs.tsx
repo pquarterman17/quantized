@@ -14,6 +14,7 @@ import { useDialogFocus } from "../useDialogFocus";
 import AxisDialog from "./AxisDialog";
 import { DiscardBar, useDiscardGuard } from "./DiscardGuard";
 import { AppliedContext } from "../../../lib/useApplySession";
+import StackCurvesDialog from "./StackCurvesDialog";
 import ColorGradientDialog from "./ColorGradientDialog";
 import GraphLayerDialog from "./GraphLayerDialog";
 import LegendDialog from "./LegendDialog";
@@ -25,6 +26,7 @@ import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
 import PieDialog from "./PieDialog";
+import PointFormatDialog from "./PointFormatDialog";
 import PolarDialog from "./PolarDialog";
 import RadarCurveDialog from "./RadarCurveDialog";
 import SmithDialog from "./SmithDialog";
@@ -43,7 +45,8 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   layerContents: "Layer contents",
   plotSetup: "Plot setup",
   plotType: "Plot type",
-  colorGradient: "Color gradient",
+  colorGradient: "Color gradient and curve lists",
+  stackCurves: "Stack curves",
   legend: "Legend",
   panelCurve: "Panel curve",
   note: "Note",
@@ -52,6 +55,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   regionShade: "Shaded region",
   statBar: "Bar look",
   colorMap: "Colour map",
+  pointFormat: "Format point",
   pie: "Pie chart",
   polar: "Polar plot",
   radar: "Radar chart",
@@ -90,7 +94,7 @@ export default function FigureDialogs() {
         <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
-        {open.kind === "axis" ? <AxisDialog key={open.axis} axis={open.axis} onClose={close} />
+        {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
           : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
@@ -101,6 +105,7 @@ export default function FigureDialogs() {
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
+          : open.kind === "pointFormat" ? <PointFormatDialog key={`${open.datasetId}:${open.channel}:${open.row}`} datasetId={open.datasetId} channel={open.channel} row={open.row} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "radar" ? <RadarDialog onClose={close} />
@@ -109,6 +114,7 @@ export default function FigureDialogs() {
           : open.kind === "smithCurve" ? <RadarCurveDialog key={open.channel} channel={open.channel} fill={false} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
+          : open.kind === "stackCurves" ? <StackCurvesDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}
         </AppliedContext.Provider>
