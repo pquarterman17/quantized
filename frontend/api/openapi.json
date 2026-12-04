@@ -32225,6 +32225,27 @@
       },
       "_Side": {
         "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
           "fmt": {
             "anyOf": [
               {
@@ -32292,6 +32313,17 @@
             "title": "Reversed",
             "type": "boolean"
           },
+          "scale": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "log",
+              "ln",
+              "log2"
+            ],
+            "title": "Scale",
+            "type": "string"
+          },
           "step": {
             "anyOf": [
               {
@@ -32303,6 +32335,21 @@
               }
             ],
             "title": "Step"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
           },
           "title": {
             "default": "",

@@ -22,6 +22,7 @@ import { legendCtxFont } from "./statLegendFont";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
@@ -138,9 +139,10 @@ function trace(ctx: CanvasRenderingContext2D, pts: readonly Pt[], sx: (v: number
 
 export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: SideViolinDraw, ink: string, muted: string) {
   const geo = sideViolinGeometry(d.wire, d.positions, d.sides, d.style, d.groups, d.innerMarks, { mean: d.meanMarker, rain: d.rain && d.style === "half" });
-  const axis = valueAxis(d.yBreaks, geo.y_domain);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
-  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
+  const axis = valueAxis(d.yBreaks, yd);
+  const { sx, sy } = mapper(rect, geo.x_domain, yd, axis);
+  drawValue(ctx, rect, yd, axis, d.valueLabel, ink, muted);
   if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   const names = d.slotLabels.length === geo.slots ? d.slotLabels : Array.from({ length: geo.slots }, (_, i) => String(i + 1));
   drawPositions(ctx, rect, sx, names, ink, muted);
@@ -212,9 +214,10 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
 
 export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedDraw, ink: string, muted: string) {
   const geo = pairedGeometry(d.series, d.ci, !!d.direction, d.tol ?? 0);
-  const axis = valueAxis(d.yBreaks, geo.y_domain);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
-  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
+  const axis = valueAxis(d.yBreaks, yd);
+  const { sx, sy } = mapper(rect, geo.x_domain, yd, axis);
+  drawValue(ctx, rect, yd, axis, d.valueLabel, ink, muted);
   if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   drawPositions(ctx, rect, sx, d.labels, ink, muted);
   ctx.save();

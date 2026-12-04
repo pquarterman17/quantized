@@ -37,6 +37,7 @@ class _Grid(BaseModel):
 class _Side(BaseModel):
     lim: tuple[float | None, float | None] | None = None
     reversed: bool = False
+    scale: Literal["linear", "log", "ln", "log2"] = "linear"
     step: float | None = Field(default=None, gt=0)
     minor: int = Field(default=0, ge=0, le=20)
     fmt: _Fmt | None = None

@@ -97,5 +97,19 @@
         15
       ]
     }
+  },
+  "scale": {
+    "_comment": "A log10 value axis over a box plot of whiskers 0.4 to 250 with no typed step: the canvas pads the top by 8 %, starts at the lowest value it can draw, and places a major tick at every power of ten inside it (statAxes.scale.test.ts paints exactly this and reads it back).",
+    "y": {
+      "domain": [
+        0.4,
+        269.968
+      ],
+      "ticks": [
+        1,
+        10,
+        100
+      ]
+    }
   }
 }

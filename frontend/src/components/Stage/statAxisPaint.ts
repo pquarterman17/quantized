@@ -53,9 +53,9 @@ export function axisDomain(role: "x" | "y", computed: [number, number], drawn: r
   let d = computed;
   if (s.scale !== "linear") d = [computed[0] > 0 ? computed[0] : positiveMin(drawn, computed[1]), computed[1]]; // a log axis starts at the lowest value it can draw
   if (s.lim) {
-    const [lo, hi] = [s.lim[0] ?? d[0], s.lim[1] ?? d[1]];
-    const drawable = s.scale === "linear" || (lo > 0 && hi > 0); // a typed end at or below zero cannot be a log axis' end
-    if (hi > lo && drawable) d = [lo, hi]; // a range that crosses itself is not drawn
+    const typed = (v: number | null, own: number) => (v === null || (s.scale !== "linear" && !(v > 0)) ? own : v); // an end at or below zero cannot be a log axis' end
+    const [lo, hi] = [typed(s.lim[0], d[0]), typed(s.lim[1], d[1])];
+    if (hi > lo) d = [lo, hi]; // a range that crosses itself is not drawn
   }
   if (s.scale !== "linear" && !(d[1] > d[0] && d[0] > 0)) d = [1, 10]; // nothing drawable: a decade, so the axis is still an axis
   return s.reversed ? [d[1], d[0]] : d;
@@ -159,4 +159,10 @@ function logTicks(lo: number, hi: number, side: StatAxisSide, own: (v: number) =
   const minor = between(side.minor);
   const gridMinor = side.minor ? minor : side.grid?.minor ? between(8) : []; // minor grid lines with no minor ticks: every 2..9
   return { major, labels: major.map((v) => label(v, side, 0, own)), minor, gridMinor };
+}
+
+/** The vertical position of a value over `domain` on the plot rectangle `rect` (the painters' `vy`): linear unless the axis has a scale. */
+export function valueY(rect: { y: number; h: number }, domain: [number, number]): (v: number) => number {
+  const f = axisFrac("y", domain);
+  return (v) => rect.y + rect.h - f(v) * rect.h;
 }

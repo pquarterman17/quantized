@@ -20453,6 +20453,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
             fmt?: components["schemas"]["_Fmt"] | null;
             grid?: components["schemas"]["_Grid"] | null;
             /** Lim */
@@ -20470,8 +20475,16 @@ export interface components {
              * @default false
              */
             reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
             /** Step */
             step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
             /**
              * Title
              * @default

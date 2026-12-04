@@ -28,7 +28,7 @@ export function statAxisKind(mode: StatMode, axis: StatAxisId): StatAxisKind | n
 }
 
 /** The plot types whose painters take a typed range and a reversed axis; the others fit their own. */
-export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq"];
+export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq", "ridgeline", "sideviolin", "paired", "pareto"];
 /** The plot types and the axis that draw on a log, ln or log2 scale (values are placed through the scale; one at or below zero
  *  is left out and counted in the plot's note). */
 const SCALE_AXES: Partial<Record<StatMode, "x" | "y">> = { box: "y", strip: "y", bar: "y" };
