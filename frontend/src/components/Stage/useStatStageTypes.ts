@@ -46,6 +46,9 @@ export interface UseStatStageParams {
    *  `statShowGroupN` (defaults false / true: see `lib/plotview`). */
   hideEmptyLevels?: boolean;
   showGroupN?: boolean;
+  /** The plot's own names for its series (`PlotView.seriesLabels`, channel -> caption: an Origin legend's text, or a rename): a bar
+   *  chart names its series by them, as the line plot's legend does. */
+  seriesLabels?: Record<number, string>;
   /** P2.6 box 1 — the window's persisted `PlotView.statMarks` (review
    *  finding 6: per-mode, `lib/plotviewSanitize.StatMarksByMode` — the hook
    *  reads out its OWN current mode's bucket, `marksByMode?.[mode]`, never

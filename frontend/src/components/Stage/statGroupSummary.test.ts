@@ -55,10 +55,10 @@ describe("buildGroupSummary", () => {
   it("one row per axis slot — the empty level included — with the rows behind each box", () => {
     const s = buildGroupSummary(DS, axesFor());
     expect(s.rows.map((r) => [r.key, r.label, r.n])).toEqual([
-      ["0", "grp = A", 3],
-      ["1", "grp = B", 1],
-      ["2", "grp = C", 0],
-      ["3", "grp = D", 2],
+      ["0", "A", 3],
+      ["1", "B", 1],
+      ["2", "C", 0],
+      ["3", "D", 2],
     ]);
     // ORIGINAL rows: B keeps row 3 only — row 4 is excluded, row 5 is NaN.
     expect(s.rows.map((r) => r.rows)).toEqual([[0, 1, 2], [3], [], [6, 7]]);
@@ -70,7 +70,7 @@ describe("buildGroupSummary", () => {
   });
 
   it("n is the axis's n, slot for slot (one walk collects both)", () => {
-    const plan = planGroupAxis(DATA, 0, 2, [1], true);
+    const plan = planGroupAxis(DATA, 0, 2, [1]);
     const axis = countGroupAxis(plan, DATA, droppedRows(DS), [1]);
     const s = buildGroupSummary(DS, axesFor({ group2Col: 2 }));
     expect(s.rows.map((r) => r.n)).toEqual(axis.slots.map((x) => x.n));

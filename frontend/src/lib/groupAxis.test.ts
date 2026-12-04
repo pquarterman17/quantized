@@ -53,7 +53,6 @@ function input(over: Partial<AxisInput> = {}): AxisInput {
     group2Col: null,
     valueCols: [1],
     fallbackCols: [1],
-    prefixed: true,
     ...over,
   };
 }
@@ -61,7 +60,7 @@ function input(over: Partial<AxisInput> = {}): AxisInput {
 describe("buildGroupAxis — single factor", () => {
   it("keeps every declared level, including one no row uses, with its reason", () => {
     const { slots, unassigned, hiddenAbsent } = buildGroupAxis(input());
-    expect(slots.map((s) => s.label)).toEqual(["grp = A", "grp = B", "grp = C", "grp = D"]);
+    expect(slots.map((s) => s.label)).toEqual(["A", "B", "C", "D"]);
     expect(slots.map((s) => [s.n, s.nonFinite, s.excluded, s.absent])).toEqual([
       [3, 0, 0, false],
       [0, 2, 0, false], // all-NaN Y
@@ -75,11 +74,11 @@ describe("buildGroupAxis — single factor", () => {
   it("honours the user's level order, declared-only levels included", () => {
     const ordered = { ...DATA, level_order: { 0: [2, 3, 0, 1] } };
     const { slots } = buildGroupAxis(input({ levels: ordered, rows: ordered }));
-    expect(slots.map((s) => s.label)).toEqual(["grp = C", "grp = D", "grp = A", "grp = B"]);
+    expect(slots.map((s) => s.label)).toEqual(["C", "D", "A", "B"]);
   });
 
-  it("bare labels for bars", () => {
-    expect(buildGroupAxis(input({ prefixed: false })).slots.map((s) => s.label)).toEqual(["A", "B", "C", "D"]);
+  it("a group named by text is that text alone (the column is the axis title)", () => {
+    expect(buildGroupAxis(input()).slots.map((s) => s.label)).toEqual(["A", "B", "C", "D"]);
   });
 
   it("over the slot cap, never-occurring levels go and are counted; occurring empties stay", () => {
@@ -87,7 +86,7 @@ describe("buildGroupAxis — single factor", () => {
     const big = { ...DATA, cat_levels: { 0: many } };
     const axis = buildGroupAxis(input({ levels: big, rows: big }));
     // A, B, D occur (B all-NaN, D all-excluded); every other declared level is absent.
-    expect(axis.slots.map((s) => s.label)).toEqual(["grp = L0", "grp = L1", "grp = L3"]);
+    expect(axis.slots.map((s) => s.label)).toEqual(["L0", "L1", "L3"]);
     expect(axis.hiddenAbsent).toBe(MAX_AXIS_SLOTS + 5 - 3);
   });
 
@@ -173,10 +172,10 @@ describe("alignSlots — threads the plotted groups onto the axis by order", () 
     const groups = resolveGroups(analysis, 0, 1, [1]);
     const aligned = alignSlots(buildGroupAxis(input()).slots, groups.length);
     expect(aligned?.map((s) => [s.label, s.group])).toEqual([
-      ["grp = A", 0],
-      ["grp = B", null],
-      ["grp = C", null],
-      ["grp = D", null],
+      ["A", 0],
+      ["B", null],
+      ["C", null],
+      ["D", null],
     ]);
   });
 
@@ -198,7 +197,7 @@ describe("alignSlots — threads the plotted groups onto the axis by order", () 
     };
     const groups = resolveGroups(d, 0, 2, [2], 1);
     const axis = buildGroupAxis({
-      levels: d, rows: d, dropped: new Set(), groupCol: 0, group2Col: 1, valueCols: [2], fallbackCols: [], prefixed: true,
+      levels: d, rows: d, dropped: new Set(), groupCol: 0, group2Col: 1, valueCols: [2], fallbackCols: [],
     });
     const aligned = alignSlots(axis.slots, groups.length);
     expect(aligned).not.toBeNull();
@@ -214,7 +213,7 @@ describe("alignSlots — threads the plotted groups onto the axis by order", () 
 
   it("visibleSlots drops only the empty slots when hiding", () => {
     const aligned = alignSlots(buildGroupAxis(input()).slots, 1)!;
-    expect(visibleSlots(aligned, true).map((s) => s.label)).toEqual(["grp = A"]);
+    expect(visibleSlots(aligned, true).map((s) => s.label)).toEqual(["A"]);
     expect(visibleSlots(aligned, false)).toHaveLength(4);
   });
 
@@ -254,15 +253,15 @@ describe("groupNotice", () => {
   it("names empties, drops, unassigned rows and the caveat on one line, per level in the tooltip", () => {
     const aligned = alignSlots(buildGroupAxis(input()).slots, 1)!;
     const n = groupNotice({
-      slots: aligned, counted: [{ label: "grp = A", n: 3 }], hideEmpty: false, hiddenAbsent: 0, unassigned: 1,
+      slots: aligned, counted: [{ label: "A", n: 3 }], hideEmpty: false, hiddenAbsent: 0, unassigned: 1,
     });
     expect(n?.line).toBe(
       "3 empty levels (n=0) · 4 rows dropped (2 non-finite, 2 excluded/filtered) · 1 row with no level",
     );
     expect(n?.detail.split("\n")).toEqual([
-      "grp = B: n=0, 2 non-finite",
-      "grp = C: n=0 (never occurs)",
-      "grp = D: n=0, 2 excluded/filtered",
+      "B: n=0, 2 non-finite",
+      "C: n=0 (never occurs)",
+      "D: n=0, 2 excluded/filtered",
     ]);
     expect(n?.caveat).toBeNull();
   });

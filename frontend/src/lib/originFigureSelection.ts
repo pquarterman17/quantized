@@ -190,7 +190,9 @@ export function figureStatState(
   const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
   const marks = stat === "box" ? boxMarksSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
+  // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
+  const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};
+  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,

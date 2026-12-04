@@ -81,8 +81,9 @@ export function pairsFromSheet(ds: Dataset, a: number, b: number, pc: number): O
   return pairs.length ? pairs : { error: `"${ds.name}" has no rows to read` };
 }
 
-/** Which plot group a source name is: the plot's own label ("grp = A"), or its
- *  level text ("A") when that is unambiguous. */
+/** Which plot group a source name is: the plot's own label, or its level text
+ *  when that is unambiguous (a nested plot's label is "col = A / col2 = B"; a flat
+ *  plot's is the level text alone, as it is since the label rule of `groupAxis`). */
 function plotIndex(name: string, labels: readonly string[]): number {
   const exact = labels.indexOf(name);
   if (exact >= 0) return exact;

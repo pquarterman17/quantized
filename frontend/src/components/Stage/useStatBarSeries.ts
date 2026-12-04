@@ -28,6 +28,7 @@ export interface StatBarSeries {
 
 type ErrKeys = Readonly<Record<number, number>>;
 const NO_ERR_KEYS: ErrKeys = {};
+const NO_CAPTIONS: Readonly<Record<number, string>> = {};
 
 /** The pure rule, exported for tests. `errKeys`: the plot's own value -> error column picks (an Origin page records
  *  them per curve; a sheet that states no column roles has nothing else, tilapia `gucao`). */
@@ -53,6 +54,7 @@ export function useStatBarSeries(
   valueLabel: string,
   title?: string,
   errKeys: ErrKeys = NO_ERR_KEYS,
+  captions: Readonly<Record<number, string>> = NO_CAPTIONS,
 ): StatBarSeries {
   const roles = active?.errorRoles;
   const barValueChannels = useMemo(
@@ -65,8 +67,8 @@ export function useStatBarSeries(
     return columns.find((c) => c.index === barValueChannels[0])?.label ?? valueLabel;
   }, [barValueChannels, columns, valueLabel, title]);
   const barLabels = useMemo(
-    () => barValueChannels.map((c) => columns.find((col) => col.index === c)?.label ?? `col ${c}`),
-    [barValueChannels, columns],
+    () => barValueChannels.map((c) => captions[c] || (columns.find((col) => col.index === c)?.label ?? `col ${c}`)),
+    [barValueChannels, columns, captions],
   );
   const barErrorChannels = useMemo(
     () => barValueChannels.map((c) => effectiveYError(errKeys, roles, c)),

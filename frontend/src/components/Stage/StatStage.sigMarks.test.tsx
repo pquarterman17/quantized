@@ -73,7 +73,7 @@ beforeEach(() => {
   useApp.setState({
     theme: "dark", accent: "violet", datasets: [DS, SHEET, CSV_SHEET], activeId: "ds", selection: null, yKeys: [1], xKey: null,
     seriesOrder: null, statStageSeed: null, statMarks: {}, history: [], future: [],
-    analysisResults: [posthoc("good", ["grp = A", "grp = B", "grp = C"]), posthoc("wrong", ["grp = A", "grp = B", "grp = Z"])],
+    analysisResults: [posthoc("good", ["A", "B", "C"]), posthoc("wrong", ["A", "B", "Z"])],
   });
 });
 
@@ -111,8 +111,8 @@ describe("marks from supplied p-values, through the controls", () => {
     render(<StatStage />);
     await userEvent.selectOptions(combo("significance p-value source"), "result");
     await userEvent.selectOptions(combo("post-hoc result"), "wrong");
-    await waitFor(() => expect(screen.getByTestId("stat-sig-error")).toHaveTextContent('names "grp = Z"'));
-    expect(screen.getByTestId("stat-sig-error")).toHaveTextContent("no p-values for the plot's \"grp = C\"");
+    await waitFor(() => expect(screen.getByTestId("stat-sig-error")).toHaveTextContent('names "Z"'));
+    expect(screen.getByTestId("stat-sig-error")).toHaveTextContent("no p-values for the plot's \"C\"");
     expect(screen.queryByTestId("stat-error-note")).toBeNull();
 
     act(() => useApp.getState().undo());

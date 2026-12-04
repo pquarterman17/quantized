@@ -97,6 +97,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     onSeedConsumed: noSeedConsumed,
     hideEmptyLevels: view.statHideEmptyLevels,
     showGroupN: view.statShowGroupN,
+    seriesLabels: view.seriesLabels,
     marks: view.statMarks,
     picks,
     yBreaks: view.yFmt.breaks,

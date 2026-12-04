@@ -380,8 +380,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -415,8 +415,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -430,8 +430,8 @@
         "left"
        ],
        "slot_labels": [
-        "grp = A",
-        "grp = B"
+        "A",
+        "B"
        ],
        "levels": [],
        "bw": "scott",
@@ -471,8 +471,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "sideviolin",
@@ -486,8 +486,8 @@
         "left"
        ],
        "slot_labels": [
-        "grp = A",
-        "grp = B"
+        "A",
+        "B"
        ],
        "levels": [],
        "bw": "scott",
@@ -6357,8 +6357,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -6392,8 +6392,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "lollipop",
@@ -6431,8 +6431,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "lollipop",
@@ -6608,8 +6608,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "facets": [
@@ -6643,8 +6643,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "stack",
@@ -6684,8 +6684,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "stack",
@@ -6700,7 +6700,7 @@
     "bins": "sturges",
     "x_label": "value",
     "y_label": "count",
-    "filename": "histogram_grp = A_grp = B_faceted"
+    "filename": "histogram_A_B_faceted"
    },
    "panels": [
     {

@@ -34,4 +34,4 @@ export const useAuxFigureStore = create<AuxFigureStoreState>((set) => ({
 }));
 
 // An applied Origin ternary / pie figure opens its workshop (lib/ternaryPending).
-setTernaryOpener((flag) => useAuxFigureStore.setState({ [flag]: true }));
+setTernaryOpener((flag, open = true) => useAuxFigureStore.setState({ [flag]: open }));

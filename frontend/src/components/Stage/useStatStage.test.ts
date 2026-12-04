@@ -135,8 +135,8 @@ describe("useStatStage — box/strip marks (JMP_GAP J5 #1/#2/#3)", () => {
   const BOX_RESPONSE = {
     n_groups: 2,
     boxes: [
-      { label: "grp = 0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
-      { label: "grp = 1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
+      { label: "0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
+      { label: "1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
     ],
   };
 
@@ -272,8 +272,8 @@ describe("useStatStage — connect-means line (JMP_GAP J5 residual)", () => {
   const BOX_RESPONSE = {
     n_groups: 2,
     boxes: [
-      { label: "grp = 0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
-      { label: "grp = 1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
+      { label: "0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
+      { label: "1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
     ],
   };
 
@@ -379,7 +379,7 @@ describe("useStatStage — faceting (GUI_INTERACTION #11)", () => {
     // groups alongside the computed draw — exportFigure rebuilds a faithful
     // per-facet request from these (matplotlib recomputes its own stats, so
     // export can't reuse `draw.boxes` the way bar facets reuse `draw.data`).
-    expect(result.current.drawFacets?.[0].rawGroups?.map((g) => g.label)).toEqual(["grp = 0", "grp = 1"]);
+    expect(result.current.drawFacets?.[0].rawGroups?.map((g) => g.label)).toEqual(["0", "1"]);
     // A null flat `draw` while `drawFacets` holds the small multiples is
     // still the "no flat panel to export" signal — StatStage.tsx's Export
     // button now ALSO checks `drawFacets` (slice 4b), so this no longer
@@ -501,8 +501,8 @@ describe("useStatStage — faceting (GUI_INTERACTION #11)", () => {
     vi.mocked(statsBox).mockResolvedValue({
       n_groups: 2,
       boxes: [
-        { label: "grp = 0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
-        { label: "grp = 1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
       ],
     });
     const { result } = renderHook(() => useStatStage(baseParams()));
@@ -518,8 +518,8 @@ describe("useStatStage — stale channelTypes override on groupCol/facetCol (BUG
   const BOX_RESPONSE = {
     n_groups: 2,
     boxes: [
-      { label: "grp = 0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, n: 6, fliers: [], whis: 1.5 },
-      { label: "grp = 1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, n: 6, fliers: [], whis: 1.5 },
+      { label: "0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, n: 6, fliers: [], whis: 1.5 },
+      { label: "1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, n: 6, fliers: [], whis: 1.5 },
     ],
   };
 
@@ -536,7 +536,7 @@ describe("useStatStage — stale channelTypes override on groupCol/facetCol (BUG
     await waitFor(() => expect(result.current.draw).not.toBeNull());
     const callsBefore = vi.mocked(statsBox).mock.calls.length;
     expect(callsBefore).toBeGreaterThan(0);
-    expect(vi.mocked(statsBox).mock.calls.at(-1)?.[1]).toEqual(["grp = 0", "grp = 1"]);
+    expect(vi.mocked(statsBox).mock.calls.at(-1)?.[1]).toEqual(["0", "1"]);
 
     // setChannelType(id, 0, "continuous") in store/useApp.ts spreads the
     // dataset with a new channelTypes map — same object-identity-changing
@@ -561,7 +561,7 @@ describe("useStatStage — stale channelTypes override on groupCol/facetCol (BUG
     // consumer — this hook — so display and computation can't disagree).
     await waitFor(() => expect(vi.mocked(statsBox).mock.calls.length).toBeGreaterThan(callsBefore));
     const lastLabels = vi.mocked(statsBox).mock.calls.at(-1)?.[1];
-    expect(lastLabels).not.toEqual(["grp = 0", "grp = 1"]);
+    expect(lastLabels).not.toEqual(["0", "1"]);
   });
 
   it("reverting the override brings the exact same groupCol pick back (raw state was never cleared)", async () => {
@@ -621,8 +621,8 @@ describe("useStatStage — faceted export (GUI_INTERACTION #12 slice 4b)", () =>
     vi.mocked(statsBox).mockResolvedValue({
       n_groups: 2,
       boxes: [
-        { label: "grp = 0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
-        { label: "grp = 1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
       ],
     });
     const { result } = renderHook(() => useStatStage(baseParams()));
@@ -643,7 +643,7 @@ describe("useStatStage — faceted export (GUI_INTERACTION #12 slice 4b)", () =>
       label: "0",
       kind: "box",
       data: [[10, 12, 14], [30, 32, 34]],
-      labels: ["grp = 0", "grp = 1"],
+      labels: ["0", "1"],
     });
     expect(spec.facets?.[1].label).toBe("1");
   });
@@ -695,8 +695,8 @@ describe("useStatStage — faceted export (GUI_INTERACTION #12 slice 4b)", () =>
     vi.mocked(statsBox).mockResolvedValue({
       n_groups: 2,
       boxes: [
-        { label: "grp = 0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
-        { label: "grp = 1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "0", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
+        { label: "1", q1: 1, median: 2, q3: 3, iqr: 2, whislo: 0, whishi: 4, mean: 2, n: 6, fliers: [], whis: 1.5 },
       ],
     });
     const { result } = renderHook(() => useStatStage(baseParams()));
@@ -764,7 +764,7 @@ describe("useStatStage — nested second factor (Group R)", () => {
     const { result } = renderHook(() => useStatStage(nestParams()));
     // Defaults: group by lot (the first categorical channel), value thickness.
     await waitFor(() => expect(result.current.groupCol).toBe(0));
-    expect(lastBoxCall().labels).toEqual(["lot = 0", "lot = 1"]);
+    expect(lastBoxCall().labels).toEqual(["0", "1"]);
 
     act(() => result.current.setGroup2Col(2));
 
@@ -859,7 +859,7 @@ describe("useStatStage — nested second factor (Group R)", () => {
     if (d?.mode !== "bar") throw new Error("expected a bar draw");
     expect(d.groupLabel).toBe("lot");
     // Bar's category labels are bare levels (`lib/barlayout.buildBarMatrix`
-    // names the column on the axis instead), unlike box's `lot = 0` ticks —
+    // names the column on the axis instead), unlike box's `0` ticks —
     // a pre-existing convention difference, not something nesting introduced.
     expect(d.data.groups.map((g) => g.label)).toEqual(["0", "1"]);
     expect(result.current.group2Col).toBe(2);
@@ -943,7 +943,7 @@ describe("useStatStage — nested second factor (Group R)", () => {
     rerender(baseParams({ active: NEST_DS, seed }));
 
     await waitFor(() => expect(result.current.group2Col).toBeNull());
-    await waitFor(() => expect(lastBoxCall().labels).toEqual(["lot = 0", "lot = 1"]));
+    await waitFor(() => expect(lastBoxCall().labels).toEqual(["0", "1"]));
   });
 
   it("resets to null when the active dataset no longer has the picked column", () => {
@@ -968,8 +968,8 @@ describe("exportFigure cancel (P3.4)", () => {
   const BOX_RESPONSE = {
     n_groups: 2,
     boxes: [
-      { label: "grp = 0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
-      { label: "grp = 1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
+      { label: "0", q1: 10, median: 12, q3: 14, iqr: 4, whislo: 10, whishi: 114, mean: 62, sem: 20, ci_lo: 10, ci_hi: 114, n: 6, fliers: [], whis: 1.5 },
+      { label: "1", q1: 30, median: 32, q3: 34, iqr: 4, whislo: 30, whishi: 134, mean: 82, sem: 20, ci_lo: 30, ci_hi: 134, n: 6, fliers: [], whis: 1.5 },
     ],
   };
 
