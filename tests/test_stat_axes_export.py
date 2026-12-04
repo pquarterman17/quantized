@@ -140,3 +140,14 @@ def test_the_canvas_own_domain_and_major_ticks_reach_the_axes() -> None:
     # a typed step wins over the positions
     apply_stat_axes(fig2, {"y": {"lim": res["yLim"], "step": 4, **res["y"]}})
     assert [float(t) for t in ax2.get_yticks() if 0 <= t <= 16] == [0.0, 4.0, 8.0, 12.0, 16.0]
+
+
+@pytest.mark.parametrize("kind", ["box", "bar"])
+def test_a_title_the_page_proves_hidden_is_not_drawn(kind: str) -> None:
+    route, body = REQUESTS[kind]
+    req = {**body, "fmt": "svg", "x_label": "group-caption", "y_label": "v"}
+    assert "group-caption" in _texts(client.post(route, json=req).text)
+    hidden = client.post(route, json={**req, "stat_axes": {"x": {"blank": True}}})
+    assert hidden.status_code == 200, hidden.text
+    assert "group-caption" not in _texts(hidden.text)
+

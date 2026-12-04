@@ -4,7 +4,7 @@
 // and undo are the X-Y plot's, and the popups are the same two. A category axis keeps each object on its slot (`lib/statNotePin`).
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -37,14 +37,6 @@ function adoptable(o: { id: string; anchor?: string; look?: { pin?: string } }, 
   return o.id.startsWith(prefix) && o.anchor !== "page" && !o.look?.pin;
 }
 
-/** The raw (stored) x of an object that is drawn `by` slots away from where it was pinned. */
-const unshiftAll = <T extends Partial<Record<"x1" | "x2" | "x3", number>> & { pts?: [number, number][] }>(patch: T, by: number): T => {
-  const out: Record<string, unknown> = { ...patch };
-  for (const k of ["x1", "x2", "x3"]) if (typeof out[k] === "number") out[k] = (out[k] as number) - by;
-  if (patch.pts) out.pts = patch.pts.map(([x, y]) => [x - by, y]);
-  return out as T;
-};
-
 export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectTouched, fixed }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const storeNotes = useApp((s) => s.annotations);
@@ -74,12 +66,13 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const keys = frame.keys;
     // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
     if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
-    const fix = (x: number): string => (x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys));
+    // outside the axis (a panel letter) and a text box centred on the axis (a typed axis title, `corner` "cc") belong to no slot
+    const fix = (x: number, corner?: unknown): string => (corner === "cc" || x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys));
     const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
     const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
     if (!notes && !marks) return;
     useApp.setState((s) => ({
-      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_ID) ? { ...a, look: lookWith(a.look, fix(a.x)) } : a)) : s.annotations,
+      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_ID) ? { ...a, look: lookWith(a.look, fix(a.x, a.corner)) } : a)) : s.annotations,
       shapes: marks ? s.shapes.map((o) => (adoptable(o, FIGURE_MARK_ID) ? { ...o, look: lookWith(o.look, fix(o.x1)) } : o)) : s.shapes,
     }));
   }, [frame, annotations, shapes, xLim, fixed]);
@@ -97,6 +90,10 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape);
     setHiddenCount(notes.hidden + marks.hidden);
     const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys) ?? 0 : 0);
+    const rawBy = (id: string, kind: "n" | "s"): number => {
+      const o = kind === "n" ? live.current.annotations.find((n) => n.id === id) : live.current.shapes.find((n) => n.id === id);
+      return o ? shiftOf(o) : 0;
+    };
     const a = fixed ? null : aEdit.bridge;
     const s = fixed ? null : sEdit.bridge;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
@@ -115,6 +112,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
           a.onMove?.(id, x - (o ? shiftOf(o) : 0), y);
         },
         onResize: (id, size) => a.onResize?.(id, size / dpr),
+        // "Pin to page / data" and the popup convert through the DRAWN place; the stored x is that place less the slot's move
+        onEditText: (id, conv) => a.onEditText?.(id, conv && noteConvRaw(conv, rawBy(id, "n"))),
+        onContextMenu: (id, cx, cy, conv) => a.onContextMenu?.(id, cx, cy, noteConvRaw(conv, rawBy(id, "n"))),
       },
       shapeEdit: s && {
         ...s,
@@ -124,6 +124,8 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
           const by = o ? shiftOf(o) : 0;
           s.onMove?.(id, x1 - by, y1, x2 - by, y2, arm && { ...arm, x3: (arm as { x3: number }).x3 - by } as typeof arm);
         },
+        onOpen: (id, conv) => s.onOpen?.(id, shapeConvRaw(conv, rawBy(id, "s"))),
+        onContextMenu: (id, cx, cy, conv) => s.onContextMenu?.(id, cx, cy, shapeConvRaw(conv, rawBy(id, "s"))),
         onReshape: (id, patch) => {
           const o = live.current.shapes.find((n) => n.id === id);
           s.onReshape?.(id, unshiftAll(patch, o ? shiftOf(o) : 0));

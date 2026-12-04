@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
 import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX } from "../../lib/originDataMarks";
-import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, readPin, shiftNote, shiftShape } from "../../lib/statNotePin";
+import { BLANK_TITLE } from "../../lib/sharedAxisTitle";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, readPin, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { hasFrame, noteFrame, noteSizePx } from "./statNoteFrame";
 import { statNoteExport } from "./statNoteWire";
@@ -156,5 +157,38 @@ describe("the export request", () => {
     const a: Annotation = { id: "n", x: 1, y: 2, text: "AB", corner: true, look: { pin: "1|label:a", rich: "<u>A</u>B" } };
     const out = statNoteExport(BOX, [a], [], undefined);
     expect((out?.notes.annotations[0] as { rich: string }).rich).toBe("<u>A</u>B");
+  });
+});
+
+describe("a typed axis title stays blank, and a conversion is in stored units", () => {
+  /** The text a plot draws, on a canvas that records `fillText`. */
+  const drawnText = (data: StatDrawData): string[] => {
+    const texts: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => (k in t ? t[k] : k === "measureText" ? (x: string) => ({ width: 6 * x.length }) : k === "fillText" ? (x: string) => void texts.push(x) : () => {}),
+      set: (t, k: string, v) => { t[k] = v; return true; },
+    });
+    draw({ getContext: () => ctx, width: 0, height: 0 } as unknown as HTMLCanvasElement, { clientWidth: 600, clientHeight: 400, dataset: {} } as unknown as HTMLElement, data);
+    return texts;
+  };
+  const fields = (xAxisLabel: string): StatAxisFields => ({
+    xLim: null, yLim: null, xScale: "linear", yScale: "linear", xStep: null, yStep: null, xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 },
+    xReversed: false, xAxisLabel, yAxisLabel: "", axisLabelStyles: {}, showAxisBox: true,
+  });
+
+  it("draws no group caption where the page proves the title hidden (the text box under the axis is its title), and still one where it does not", () => {
+    expect(statAxisView(fields(BLANK_TITLE), "box")?.x.blank).toBe(true);
+    expect(drawnText({ ...BOX, axes: statAxisView(fields(BLANK_TITLE), "box") })).not.toContain("group");
+    expect(drawnText({ ...BOX, axes: statAxisView(fields("Typed"), "box") })).toContain("Typed");
+    expect(drawnText(BOX)).toContain("group");
+  });
+
+  it("converts a note's pin to data in the units it is stored in (its slot has moved by 1)", () => {
+    const conv = { toPage: { x: 0.3, y: 0.4 }, toData: { x: 3.2, y: 7 } };
+    expect(noteConvRaw(conv, 1).toData).toEqual({ x: 2.2, y: 7 });
+    expect(noteConvRaw(conv, 0)).toBe(conv);
+    const sc = { toPage: {}, toData: { x1: 2, y1: 1, x2: 3, y2: 1, pts: [[2, 1], [3, 1]] as [number, number][] } };
+    expect(shapeConvRaw(sc, 1).toData).toMatchObject({ x1: 1, x2: 2, pts: [[1, 1], [2, 1]] });
+    expect(unshiftAll({ x1: 3, y1: 1, pts: [[3, 1]] as [number, number][] }, 1)).toEqual({ x1: 2, y1: 1, pts: [[2, 1]] });
   });
 });

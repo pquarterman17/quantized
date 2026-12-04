@@ -122,7 +122,7 @@ export interface Annotation {
    *  annotation key by key and read no `corner`, so rc3 drops it on open + save and draws the dot and the label at
    *  the same point as it always did, lines flattened. A plainer figure, never a wrong value or a wider range:
    *  SAFE-DROP (workspaceForwardCompat.ts), so no new rung. */
-  corner?: true | "tc" | "bc";
+  corner?: true | "tc" | "bc" | "cc";
   /** An imported Origin note's look (F-471), in ONE key so the eager sanitizer needs one line: `pt` is its font size in
    *  points of Origin's page (an export draws it at Origin's size times the page scale, `calc/figure_page_scale.py`; the
    *  screen at that size over the frame's width, never below the plot's own note size) and `color` its text colour
