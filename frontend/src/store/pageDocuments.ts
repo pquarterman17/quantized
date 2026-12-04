@@ -9,8 +9,8 @@
 // into the figure builder does: seed a value here (`pageDocSeed`) and let the
 // workshop's own effect consume it once.
 import type { PageDocument } from "../lib/pageDocument";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
-import { byteSize } from "./trash";
 
 let pageSequence = 0;
 export const nextPageDocumentId = (): string => `page-${Date.now().toString(36)}-${++pageSequence}`;
@@ -45,6 +45,8 @@ type SliceSet = (partial: Partial<AppState> | ((state: AppState) => Partial<AppS
 type SliceGet = () => AppState;
 
 export function createPageDocumentsSlice(set: SliceSet, get: SliceGet): PageDocumentSlice {
+  // Slice 39: save, save as, rename, duplicate and delete only lazy chunks call; they run from store/pageDocumentsRun.ts.
+  const lz = moreActions(set, get);
   return {
     pages: [],
     pageDocSeed: null,
@@ -55,64 +57,10 @@ export function createPageDocumentsSlice(set: SliceSet, get: SliceGet): PageDocu
       set({ pageDocSeed: structuredClone(document), figurePageOpen: true });
       return true;
     },
-    savePage: (document) => {
-      const saved: PageDocument = { ...document, modifiedAt: new Date().toISOString() };
-      get().recordHistory("save figure page");
-      set((state) => ({
-        pages: state.pages.some((p) => p.id === saved.id)
-          ? state.pages.map((p) => (p.id === saved.id ? saved : p))
-          : [...state.pages, saved],
-        status: `figure page "${saved.name}" saved`,
-      }));
-      return saved.id;
-    },
-    savePageAs: (document, name) => {
-      const trimmed = name.trim();
-      if (!trimmed) return null;
-      const now = new Date().toISOString();
-      const saved: PageDocument = { ...document, id: nextPageDocumentId(), name: trimmed, createdAt: now, modifiedAt: now };
-      get().recordHistory("save figure page as");
-      set((state) => ({
-        pages: [...state.pages, saved],
-        status: `figure page "${trimmed}" saved as a new document`,
-      }));
-      return saved.id;
-    },
-    renamePageDocument: (id, name) => {
-      const trimmed = name.trim();
-      if (!trimmed || !get().pages.some((p) => p.id === id && p.name !== trimmed)) return; // no-op: no undo step
-      get().recordHistory("rename figure page");
-      set((state) => ({
-        pages: state.pages.map((p) =>
-          p.id === id ? { ...p, name: trimmed, modifiedAt: new Date().toISOString() } : p,
-        ),
-      }));
-    },
-    duplicatePageDocument: (id) => {
-      const source = get().pages.find((candidate) => candidate.id === id);
-      if (!source) return null;
-      const now = new Date().toISOString();
-      const copy: PageDocument = {
-        ...structuredClone(source),
-        id: nextPageDocumentId(),
-        name: `${source.name} copy`,
-        createdAt: now,
-        modifiedAt: now,
-      };
-      get().recordHistory("duplicate figure page");
-      set((state) => ({ pages: [...state.pages, copy] }));
-      return copy.id;
-    },
-    deletePageDocument: (id) => {
-      const page = get().pages.find((p) => p.id === id);
-      if (!page) return;
-      get().recordHistory("delete figure page");
-      // P3.7: Trash capture, same two-call convention as removeDatasets.
-      get().sendEntriesToTrash([{ kind: "page", at: Date.now(), bytes: byteSize(page), page }]);
-      set((state) => ({
-        pages: state.pages.filter((p) => p.id !== id),
-        status: "figure page deleted (Undo to restore)",
-      }));
-    },
+    savePage: lz.savePage,
+    savePageAs: lz.savePageAs,
+    renamePageDocument: lz.renamePageDocument,
+    duplicatePageDocument: lz.duplicatePageDocument,
+    deletePageDocument: lz.deletePageDocument,
   };
 }

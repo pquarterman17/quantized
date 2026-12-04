@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { RichNode } from "./richtext";
 import { spanAst } from "./richSpans";
-import { fitTitleBands, rotOf, styleTitleEl, withSpans } from "./uplotTitleLook";
+import { fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 
 beforeAll(() => {
   // jsdom has no canvas: a measuring context of 8 px per character.
@@ -42,6 +42,14 @@ it("rotOf: an axis' own angle unless set", () => {
   expect([rotOf("x", undefined), rotOf("y", undefined), rotOf("y2", undefined), rotOf("x", { look: { rot: 45 } })]).toEqual([0, 90, 270, 45]);
 });
 
+it("weightOf: a title with its own font is regular until Bold is ticked, as in the export; any other keeps the plot's weight", () => {
+  const serif = { look: { family: "DejaVu Serif" } };
+  expect([weightOf(undefined, "600"), weightOf({ look: { color: "#112233" } }, "600"), weightOf(serif, "600"), weightOf({ ...serif, bold: true }, "600"), weightOf({ bold: true }, "600")]).toEqual(["600", "600", "400", "700", "700"]);
+  const o = { axes: [{ side: 0, label: "top" }] } as unknown as uPlot.Options;
+  styleTopTitle(o, serif, "sans-serif", 14);
+  expect(String(o.axes![0].labelFont)).toMatch(/^400 14px /);
+});
+
 describe("styleTitleEl", () => {
   it("aligns a left title at the plot's edge and moves it by its offset; a panel grid's titles take the font look only", () => {
     const el = document.createElement("div");
@@ -51,6 +59,7 @@ describe("styleTitleEl", () => {
     expect(el.style.transform).toBe("translate(5px, -2px)");
     expect(el.style.color).toBe("rgb(17, 34, 51)");
     expect(el.style.fontFamily).toContain("DejaVu Serif");
+    expect(el.style.fontWeight).toBe("400");
     const panel = document.createElement("div");
     styleTitleEl(panel, { look: { al: "l", dx: 5, color: "#112233" } }, "sans-serif", 48, 12, false);
     expect(panel.style.textAlign).toBe("");

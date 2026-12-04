@@ -131,7 +131,7 @@ export default function ShapePropertiesPanel({
                 ✕
               </IconButton>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
+            {!shape.pts && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
               <PropertyNumberField
                 label="x1" ariaLabel={`${row.label} x1`} value={shape.x1} required
                 onValue={(x1) => x1 === undefined ? undefined : onStyle(row.id, { x1 })}
@@ -148,7 +148,7 @@ export default function ShapePropertiesPanel({
                 label="y2" ariaLabel={`${row.label} y2`} value={shape.y2} required
                 onValue={(y2) => y2 === undefined ? undefined : onStyle(row.id, { y2 })}
               />
-            </div>
+            </div>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
               <ColorField
                 fieldLabel="stroke" ariaLabel={`${row.label} stroke`} value={shape.stroke}

@@ -67,7 +67,7 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
   // draw an arrow" stayed in the status bar after the arrow was drawn).
   useEffect(() => {
     if (!drawShapeKind || block()) return; // a refused tool has no hint: the gate below says why
-    const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : `drag to ${DRAW_HINTS[drawShapeKind] ?? `read a ${drawShapeKind}`}`} — Esc cancels`;
+    const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : DRAW_HINTS[drawShapeKind] ? `drag to ${DRAW_HINTS[drawShapeKind]}` : "click its points, or drag freehand (a double-click or Enter ends it)"} — Esc cancels`;
     useApp.getState().setStatus(hint);
     return () => {
       if (useApp.getState().status === hint) useApp.getState().setStatus("");

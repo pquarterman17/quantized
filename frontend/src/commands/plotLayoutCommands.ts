@@ -4,6 +4,7 @@
 // first). Moved verbatim; paid for the figures-audit window fixes' eager
 // growth (2026-11-13) instead of raising the bundle budget.
 
+import "../store/moreActionsWarm";
 import { askParams } from "../components/overlays/ParamDialog";
 import { withTextGroupChannels } from "../lib/groupableColumns";
 import { textColumnEntries } from "../lib/originTextColumnCells";

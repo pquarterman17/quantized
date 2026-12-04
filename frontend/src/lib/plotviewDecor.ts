@@ -160,8 +160,15 @@ function sanitizeFrame(
   return out;
 }
 
-const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS];
+const POLY = ["polyline", "polygon", "curve", "freehand"];
+const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS, ...(POLY as Shape["kind"][])];
+
 const SHAPE_ANCHORS: readonly Shape["anchor"][] = ["data", "page"];
+
+/** The points of a many-point shape (`Shape.pts`): 2 to 1000 finite pairs, else undefined. The ONE reader: the sanitizer goes through it, so
+ *  a damaged list is no list and never reaches the canvas, the store or the export server. */
+export const cleanPts = (v: unknown): [number, number][] | undefined =>
+  Array.isArray(v) && v.length > 1 && v.length < 1001 && v.every((p) => Number.isFinite(p?.[0]) && Number.isFinite(p[1])) ? v.map(([x, y]) => [x, y]) : undefined;
 
 /** Validate a persisted shape list (MAIN #27) — the `Shape` analogue of
  *  `sanitizeAnnotations` above: an entry missing its required `id`/`kind`/
@@ -189,6 +196,9 @@ export function sanitizeShapes(v: unknown): Shape[] {
       ? (o.anchor as Shape["anchor"])
       : undefined;
     const isPage = anchor === "page";
+    const poly = POLY.includes(o.kind as string);
+    const pts = poly ? cleanPts(o.pts) : undefined;
+    if (poly && (!pts || (o.kind === "polygon" && pts.length < 3))) continue; // no points, no shape
     out.push({
       id: o.id,
       ...(typeof o.groupId === "string" && o.groupId ? { groupId: o.groupId } : {}),
@@ -198,6 +208,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
+      ...(pts ? { pts } : {}),
       ...withLook<Shape["look"]>(o.look), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),

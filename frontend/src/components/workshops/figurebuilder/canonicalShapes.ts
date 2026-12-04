@@ -21,6 +21,10 @@ export const SHAPE_KIND_GLYPH: Record<Shape["kind"], string> = {
   distance: "⟷",
   angle: "∠",
   scalebar: "⊣",
+  polyline: "⤳",
+  polygon: "⬡",
+  curve: "⟿",
+  freehand: "✍",
 };
 
 export interface ShapeRow {
@@ -48,7 +52,7 @@ export function deriveShapeRows(shapes: readonly Shape[]): ShapeRow[] {
  *  `lib/uplotShapes.ts`'s `resolveShapeFill`/`defaultShapeOpacity` docs and
  *  `Stage/useShapeEdit.ts`'s `canFill`, which this mirrors verbatim). */
 export function shapeSupportsFill(kind: Shape["kind"]): boolean {
-  return kind === "rect" || kind === "ellipse";
+  return kind === "rect" || kind === "ellipse" || kind === "polygon";
 }
 
 /** Merge `patch` into the one shape matching `id`; every other shape is

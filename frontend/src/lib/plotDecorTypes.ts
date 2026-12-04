@@ -166,7 +166,11 @@ export interface Shape {
   /** `slope` | `distance` | `angle` | `scalebar` are MEASUREMENTS (`lib/annotationMeasure.ts`):
    *  always data-anchored, labelled in data units. angle: vertex (x1,y1), arms to (x2,y2) and (x3,y3);
    *  scalebar: from (x1,y1) `length` data units along `orient`, ending at (x2,y2). */
-  kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar";
+  kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar" | "polyline" | "polygon" | "curve" | "freehand";
+  /** A polyline, polygon, curve (one smooth line through the points) or freehand stroke: its points in the shape's own coordinates (data,
+   *  or page fractions when `anchor` is "page"), 2 to 1000 of them; `x1`..`y2` are its first and last point. v0.46.0's sanitizeShapes
+   *  knows no such kind and drops the whole shape on open + save: never drawn wrong (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  pts?: [number, number][];
   x1: number;
   y1: number;
   x2: number;

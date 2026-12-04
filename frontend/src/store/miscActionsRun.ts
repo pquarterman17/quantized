@@ -7,6 +7,7 @@
 // store/miscActionsLazy.ts is the eager proxy; each slice keeps its interface
 // and its doc comments.
 
+import "./moreActionsReady"; // the template apply reads the result of the Quick Figure create action on its first call
 import { cloneDataStruct } from "../lib/dataset";
 import { lit } from "../lib/macro";
 import { dedupeWindowTitle, displayedWindowTitle } from "../lib/plotview";
@@ -270,7 +271,8 @@ export function createMiscActionsRun(set: SliceSet, get: SliceGet): MiscActionsR
         set({ status: `Quick Plot With "${template.name}" unavailable: ${resolution.reason}` });
         return false;
       }
-      // The ONE canonical create path (G4) -- its own recordHistory is the
+      // The ONE canonical create path (G4) -- this module imports store/moreActionsReady.ts, so the create body is in
+      // before this reads its result. Its own recordHistory is the
       // gesture's only history entry; this function adds none of its own.
       const created = get().createQuickFigureFromMapping(dataset.id, resolution.mapping, template.style, template.look);
       // P3.5 "recently used": only a figure that actually got created counts.
