@@ -189,7 +189,7 @@ function draw(
     const [lx, ly] = polarToXY(screen, 1 + off / radius, cx, cy, radius);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(angleLabel(deg), lx, ly);
+    ctx.fillText(angleLabel(deg, g.radians), lx, ly);
   }
 
   // Series curves.
@@ -230,7 +230,7 @@ function draw(
   ctx.font = monoFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(polarCaption(), cx, cy + radius + t.tick + 22);
+  ctx.fillText(polarCaption(g.radians), cx, cy + radius + t.tick + 22);
 }
 
 /** One ring's value at the radius labels' ray (the top by default: the value of the outermost ring goes under its line, where

@@ -86,6 +86,12 @@ export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
  *  gate. Gated at v10 (NEW_SINCE_V046). */
 export const STAT_MODE_PARETO = "StatPicks.mode=pareto";
 
+/** A polar plot whose angle column is in RADIANS (`PlotView.polar.unit`, lib/polarOptions.ts). MEASURED by reading v0.46.0's
+ *  `sanitizePlotView` (`git show v0.46.0:frontend/src/lib/plotview.ts`, no `polar` key) and its `PolarStageCore` (`polarToXY(angle[k], ...)`
+ *  reads the column as degrees): it would open the file with every angle 57 times too small, a wrong picture. So such a file is v11
+ *  (`NEW_SINCE_V046RC3`). The label unit alone (`polar.labelUnit`) is a safe drop: v0.46.0 writes the same angles in degrees. */
+export const POLAR_RADIANS = "PolarOptions.unit=rad";
+
 export function checkSavedRois(list: unknown, found: Set<string>): void {
   for (const r of Array.isArray(list) ? list : []) {
     if (!isObj(r)) continue;
@@ -105,6 +111,7 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
   }
   // A curve's own rows (v11): the styles of a plot view are a map by channel, so the nested key is found from the view.
   if (type === "PlotView" && isObj(o.seriesStyles) && Object.values(o.seriesStyles).some((st) => isObj(st) && isObj(st.rows))) found.add("SeriesStyle.rows");
+  if (type === "PlotView" && isObj(o.polar) && o.polar.unit === "rad") found.add(POLAR_RADIANS);
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.

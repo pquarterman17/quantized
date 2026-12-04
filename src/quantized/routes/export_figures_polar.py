@@ -62,6 +62,10 @@ class PolarFigureSpec(BaseModel):
     theta_unit: Literal["deg", "rad"] = Field(
         default="deg", description="Unit of the angle column (the x channel, or `time`)."
     )
+    theta_label_unit: Literal["deg", "rad"] = Field(
+        default="deg",
+        description="Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+    )
     theta_direction: Literal["ccw", "cw"] = Field(
         default="ccw", description="Direction the angle increases."
     )
@@ -182,6 +186,7 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         plot.x,
         [(name, s.values) for name, s in zip(names, plot.series, strict=True)],
         theta_unit=p.theta_unit,
+        label_unit=p.theta_label_unit,
         direction=p.theta_direction,
         zero=p.theta_zero,
         zero_deg=p.theta_zero_deg,

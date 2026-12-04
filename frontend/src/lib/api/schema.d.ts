@@ -16773,6 +16773,13 @@ export interface components {
              */
             theta_direction?: "ccw" | "cw";
             /**
+             * Theta Label Unit
+             * @description Unit of the spoke labels: degrees, or fractions of pi (the caption follows).
+             * @default deg
+             * @enum {string}
+             */
+            theta_label_unit?: "deg" | "rad";
+            /**
              * Theta Step Deg
              * @description Degrees between two spokes (45 when absent).
              */

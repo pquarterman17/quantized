@@ -13,6 +13,8 @@ rather than assumed here, so the two sides cannot disagree about it:
   or ``"cw"``;
 * ``zero`` -- where 0 sits: ``"E"`` (the canvas), ``"N"``, ``"W"``, ``"S"``; ``zero_deg``
   puts it at any screen angle (degrees counter-clockwise from east) and wins over ``zero``;
+* ``label_unit`` -- the unit the spoke labels are written in: ``"deg"`` (the canvas) or ``"rad"``,
+  fractions of pi (``radian_label``); the default caption names the same unit;
 * ``spoke_step_deg`` -- the angle between two spokes (the canvas: 45);
 * ``r_scale`` -- ``"linear"`` or ``"log"`` (the centre must then be positive; a value that
   is not positive has no place and breaks the line, as on the canvas);
@@ -35,6 +37,7 @@ Pure layer: ndarray in, bytes out; no fastapi/pydantic.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
@@ -61,6 +64,23 @@ SPOKE_STEP_DEG = 45.0
 CENTRE_LABEL_FMT = "{:.4g}"
 # The canvas' caption under the plot (PolarStageCore's `draw`).
 DEFAULT_CAPTION = "angle (\N{DEGREE SIGN})  \N{MIDDLE DOT}  radius = value"
+RADIAN_CAPTION = "angle (rad)  \N{MIDDLE DOT}  radius = value"
+
+
+def radian_label(deg: float) -> str:
+    """``deg`` degrees as a fraction of pi: 0, pi/6, pi/4 ... The first denominator 1 to 12
+    that names it exactly; any other angle is written in radians to 3 significant digits.
+    The canvas' ``polarOptions.radianLabel`` is the same rule
+    (``tests/fixtures/wire/polar_options.json``)."""
+    for q in range(1, 13):
+        p = deg * q / 180.0
+        if abs(p - round(p)) > 1e-9:
+            continue
+        n = round(p)
+        if n == 0:
+            return "0"
+        return f"{'' if n == 1 else n}\N{GREEK SMALL LETTER PI}{'' if q == 1 else f'/{q}'}"
+    return str(np.format_float_positional(float(f"{deg * math.pi / 180.0:.3g}"), trim="-"))
 
 
 def radial_range(series: Sequence[ArrayLike]) -> tuple[float, float]:
@@ -120,11 +140,15 @@ def _rim_label_inside(
     )
 
 
-def _validate(fmt: str, theta_unit: str, direction: str, zero: str) -> None:
+def _validate(
+    fmt: str, theta_unit: str, direction: str, zero: str, label_unit: str = "deg"
+) -> None:
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
     if theta_unit not in THETA_UNITS:
         raise ValueError(f"theta_unit must be one of {THETA_UNITS}")
+    if label_unit not in THETA_UNITS:
+        raise ValueError(f"label_unit must be one of {THETA_UNITS}")
     if direction not in DIRECTIONS:
         raise ValueError(f"direction must be one of {DIRECTIONS}")
     if zero not in _ZERO_SCREEN_DEG:
@@ -136,6 +160,7 @@ def render_polar_figure(
     series: Sequence[tuple[str, ArrayLike]],
     *,
     theta_unit: str = "deg",
+    label_unit: str = "deg",
     direction: str = "ccw",
     zero: str = "E",
     zero_deg: float | None = None,
@@ -166,7 +191,7 @@ def render_polar_figure(
     _plot_kwargs``); ``greyscale`` is the same print-safe ramp. Raises
     ``ValueError`` on an unknown format/unit/direction/zero or style, or an
     ``r_lim`` whose centre is not below its rim."""
-    _validate(fmt, theta_unit, direction, zero)
+    _validate(fmt, theta_unit, direction, zero, label_unit)
     if r_scale not in ("linear", "log"):
         raise ValueError("r_scale must be 'linear' or 'log'")
     if not 0.0 < spoke_step_deg <= 360.0:
@@ -224,11 +249,15 @@ def render_polar_figure(
             _rim_label_inside(ax, [float(t) for t in r_ticks if lo <= float(t) <= hi], hi, up, at)
         ax.set_rlabel_position(up)
         spokes = np.arange(0.0, 360.0 - 1e-9, spoke_step_deg)
-        ax.set_thetagrids(spokes, [f"{d:g}\N{DEGREE SIGN}" for d in spokes])
+        ax.set_thetagrids(
+            spokes,
+            [radian_label(d) if label_unit == "rad" else f"{d:g}\N{DEGREE SIGN}" for d in spokes],
+        )
         ax.grid(grid)
         if title:
             ax.set_title(safe_mathtext_label(title))
-        text = DEFAULT_CAPTION if caption is None else caption
+        default = RADIAN_CAPTION if label_unit == "rad" else DEFAULT_CAPTION
+        text = default if caption is None else caption
         if text:
             ax.set_xlabel(safe_mathtext_label(text))
         if r_label:

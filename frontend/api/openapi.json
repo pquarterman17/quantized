@@ -22621,6 +22621,16 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_label_unit": {
+            "default": "deg",
+            "description": "Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+            "enum": [
+              "deg",
+              "rad"
+            ],
+            "title": "Theta Label Unit",
+            "type": "string"
+          },
           "theta_step_deg": {
             "anyOf": [
               {

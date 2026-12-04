@@ -24,6 +24,9 @@ const stable = (v: unknown): unknown => (Array.isArray(v) ? v.map(stable) : type
 const ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 const data = (r: (k: number) => number): Dataset["data"] => ({ time: ANGLES, values: ANGLES.map((_a, k) => [r(k)]), labels: ["R"], units: [""], metadata: {} });
 const spiral = data((k) => 1 + k);
+// The same eight angles as the angle column written in RADIANS (0, pi/4 ... 7pi/4), a point beyond one turn among them
+const RAD = ANGLES.map((a) => (a * Math.PI) / 180);
+const inRadians = (r: (k: number) => number): Dataset["data"] => ({ ...data(r), time: RAD.map((a, k) => (k === 7 ? a + 2 * Math.PI : a)) });
 
 const CASES: { name: string; data: Dataset["data"]; options: PolarOptions; showGrid?: boolean }[] = [
   { name: "zero at the top, clockwise", data: spiral, options: { clockwise: true, zero: 90 } },
@@ -31,6 +34,10 @@ const CASES: { name: string; data: Dataset["data"]; options: PolarOptions; showG
   { name: "a fixed radius range with its own step and the labels at the right", data: spiral, options: { rFrom: 0, rTo: 10, rStep: 2, rLabelAt: 0 } },
   { name: "a negative radius at the centre", data: spiral, options: { rFrom: -2, rTo: 9, rStep: 3 } },
   { name: "a log radius leaves a value that is not positive out", data: data((k) => (k === 3 ? 0 : 0.5 + k)), options: { rLog: true, rFrom: 0.1, rTo: 10 } },
+  { name: "the angle column in radians, the labels in degrees", data: inRadians((k) => 1 + k), options: { unit: "rad" } },
+  { name: "the angle column in radians, the labels as fractions of pi, a spoke every 30", data: inRadians((k) => 1 + k), options: { unit: "rad", labelUnit: "rad", step: 30, zero: 90, clockwise: true } },
+  { name: "degrees in the file, the labels in radians, a spoke every 22.5", data: spiral, options: { labelUnit: "rad", step: 22.5 } },
+  { name: "labels in radians where no fraction of pi names the angle", data: spiral, options: { labelUnit: "rad", step: 10 } },
   { name: "no radius labels, the grid off, a spoke every 90 from the left", data: spiral, options: { rLabelAt: "off", step: 90, zero: 180 }, showGrid: false },
 ];
 
@@ -55,7 +62,7 @@ function canvasPoints(c: (typeof CASES)[number]): ([number, number] | null)[] {
 const fresh = () => ({
   cases: CASES.map((c) => {
     const g = geometry(c);
-    return { name: c.name, request: request(c), canvas_points: canvasPoints(c), spokes: Array.from({ length: Math.ceil(360 / g.stepDeg - 1e-9) }, (_v, k) => [k * g.stepDeg, angleLabel(k * g.stepDeg)]), label_at: g.labelAt };
+    return { name: c.name, request: request(c), canvas_points: canvasPoints(c), spokes: Array.from({ length: Math.ceil(360 / g.stepDeg - 1e-9) }, (_v, k) => [k * g.stepDeg, angleLabel(k * g.stepDeg, g.radians)]), label_at: g.labelAt };
   }),
 });
 
