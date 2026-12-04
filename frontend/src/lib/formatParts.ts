@@ -136,8 +136,8 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 
-/** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic and bold are one font. */
-export const AXIS_LABEL_STYLE_OWNER: Record<keyof AxisLabelStyle, "fontTitles"> = { size: "fontTitles", italic: "fontTitles", bold: "fontTitles" };
+/** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */
+export const AXIS_LABEL_STYLE_OWNER: Record<keyof AxisLabelStyle, "fontTitles"> = { size: "fontTitles", italic: "fontTitles", bold: "fontTitles", look: "fontTitles" };
 
 // ── What the ticked parts select ─────────────────────────────────────────────
 

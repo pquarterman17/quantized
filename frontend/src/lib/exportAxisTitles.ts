@@ -9,19 +9,36 @@
 // backend may decline the break and draw the flat figure), and the break
 // renderer skips them, as the break panels do.
 
-import type { FigureSpec, TextFontWire } from "./api/figures";
+import type { FigureSpec, TextFontWire, TitleWire } from "./api/figures";
 import { annotationSizePt } from "./figureOverrides";
 import { legendLookWire } from "./legendLookWire";
 import type { PlotView } from "./plotview";
+import { lookOf, titleHidden } from "./titleLook";
 import type { AxisKey, AxisLabelStyle } from "./types";
 
 type AxisTitleWire = Pick<FigureSpec, "axis_label_styles" | "axis_label_offsets" | "text_fonts">;
 
+/** The title look on the wire (`calc/figure_axis_titles.py`, `calc/figure_text_fonts.py`): family and colour of any title, an axis
+ *  title's `rotation` (degrees counter-clockwise) and `hidden`, the plot title's `align` and dragged `offset` (screen px read as points). */
+function lookWire(s: AxisLabelStyle | undefined, axis: AxisKey | "title", label?: string | null): TitleWire {
+  const l = lookOf(s);
+  return {
+    ...(l.family ? { family: l.family } : {}),
+    ...(l.color ? { color: l.color } : {}),
+    ...(axis !== "title" && l.rot !== undefined ? { rotation: l.rot } : {}),
+    ...(axis !== "title" && titleHidden(label) ? { hidden: true } : {}),
+    ...(axis === "title" && l.al ? { align: l.al === "l" ? ("left" as const) : ("right" as const) } : {}),
+    ...(axis === "title" && (l.dx || l.dy) ? { offset: [l.dx ?? 0, l.dy ?? 0] as [number, number] } : {}),
+  };
+}
+
 const AXES: readonly AxisKey[] = ["x", "y", "y2"];
+const LABEL: Record<AxisKey, (st: Partial<Pick<PlotView, "xAxisLabel" | "yAxisLabel" | "y2AxisLabel">>) => string | undefined> = { x: (st) => st.xAxisLabel, y: (st) => st.yAxisLabel, y2: (st) => st.y2AxisLabel };
 
 /** One text font on the wire: size in POINTS, bold / italic only when set; undefined when the template's font is kept. */
-function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
-  const e: AxisLabelStyle = {
+function fontWire(s: AxisLabelStyle | undefined, axis?: AxisKey | "title"): TitleWire | undefined {
+  const e: TitleWire = {
+    ...(axis ? lookWire(s, axis) : {}),
     ...(s?.size != null && Number.isFinite(s.size) ? { size: annotationSizePt(s.size) } : {}),
     ...(s?.bold ? { bold: true } : {}),
     ...(s?.italic ? { italic: true } : {}),
@@ -34,18 +51,19 @@ function fontWire(s: AxisLabelStyle | undefined): AxisLabelStyle | undefined {
 export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont" | "legendLook">, plotted?: readonly number[]): Pick<FigureSpec, "text_fonts"> {
   const look = legendLookWire(st.legendLook, plotted);
   const legend = { ...fontWire(st.legendFont), ...look };
-  const fonts = { legend: Object.keys(legend).length ? (legend as TextFontWire) : undefined, title: fontWire(st.titleFont) };
+  const fonts = { legend: Object.keys(legend).length ? (legend as TextFontWire) : undefined, title: fontWire(st.titleFont, "title") as TextFontWire | undefined };
   return fonts.legend || fonts.title ? { text_fonts: Object.fromEntries(Object.entries(fonts).filter(([, f]) => f)) } : {};
 }
 
 /** The request fields for `st`'s axis-title Format and offsets; `{}` when no
  *  title is formatted or moved. */
-export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont" | "legendLook">, plotted?: readonly number[]): AxisTitleWire {
-  const styles: Partial<Record<AxisKey, AxisLabelStyle>> = {};
+export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont" | "legendLook"> & Partial<Pick<PlotView, "xAxisLabel" | "yAxisLabel" | "y2AxisLabel">>, plotted?: readonly number[]): AxisTitleWire {
+  const styles: Partial<Record<AxisKey, TitleWire>> = {};
   const offsets: Partial<Record<AxisKey, [number, number]>> = {};
   for (const axis of AXES) {
     const s = st.axisLabelStyles[axis];
-    const entry: AxisLabelStyle = {
+    const entry: TitleWire = {
+      ...lookWire(s, axis, LABEL[axis]?.(st)),
       ...(s?.size != null && Number.isFinite(s.size) ? { size: annotationSizePt(s.size) } : {}),
       ...(s?.bold ? { bold: true } : {}),
       ...(s?.italic ? { italic: true } : {}),

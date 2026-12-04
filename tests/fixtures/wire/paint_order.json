@@ -1,0 +1,31 @@
+{
+  "_doc": "Shared by tests/test_export_paint_order.py and frontend/src/lib/paintOrderFixture.test.ts: what is painted after what, on the screen (uPlot's hooks, in order) and in the export (matplotlib zorder). Rule: within one axes the marks of curve k lie over all marks of the curves before it; a curve's own parts keep their screen order (fill, line, symbols); parts the screen paints after every curve stand over every curve.",
+  "screen": [
+    {"layer": "region shades", "hook": "drawClear", "plugin": "regionShadePlugin"},
+    {"layer": "grid and axes", "hook": "uPlot"},
+    {"layer": "error bands and boxes", "hook": "drawAxes", "plugin": "errorSpansPlugin"},
+    {"layer": "curve k: fill, line, symbols (k ascending)", "hook": "series"},
+    {"layer": "error bars", "hook": "draw", "plugin": "errorSpansPlugin"},
+    {"layer": "colour and size by points", "hook": "draw", "plugin": "colorScatterPlugin"},
+    {"layer": "drop lines, rug, glyph texts, stack totals, values on bars", "hook": "draw", "plugin": "marksPlugins"}
+  ],
+  "export": [
+    {"layer": "region shades", "zorder": 0},
+    {"layer": "error bands and boxes", "zorder": 1},
+    {"layer": "grid", "zorder": 1.5},
+    {"layer": "curve k: line and symbols", "zorder": "2 + k * step"},
+    {"layer": "curve k: fill, area or bars", "zorder": "2 + k * step - 0.3 * step"},
+    {"layer": "error bars, rug, glyph texts", "zorder": 2.5},
+    {"layer": "colour and size by points, values, totals", "zorder": 3}
+  ],
+  "step": {"max": 0.001, "band": [2, 2.45]},
+  "cases": [
+    {"name": "line, bars, line with symbols", "curves": ["line", "bars", "line+symbols"], "ordered": true},
+    {"name": "bars then a line", "curves": ["bars", "line"], "ordered": true},
+    {"name": "a line then an area", "curves": ["line", "area"], "ordered": true},
+    {"name": "areas only", "curves": ["area", "area"], "ordered": true},
+    {"name": "lines only", "curves": ["line", "line", "line+symbols"], "ordered": false},
+    {"name": "bars only", "curves": ["bars", "bars"], "ordered": false},
+    {"name": "bars with error bars over a line", "curves": ["line", "bars"], "errors": true, "ordered": true}
+  ]
+}

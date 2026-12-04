@@ -30,7 +30,10 @@ const layer = (n: number): OriginFigureEntry => ({
 });
 const s = () => useApp.getState();
 const maps = () => s().plotWindows.filter((w) => w.kind === "map");
+/** Long enough for a second opening to have done what it does (it must do nothing). */
 const flush = () => new Promise<void>((r) => setTimeout(r, 80));
+/** The four windows are in: a lazy chunk may take longer than any fixed wait on a busy machine. */
+const opened = () => vi.waitFor(() => expect(maps()).toHaveLength(4), { timeout: 5000 });
 
 beforeEach(() => {
   vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
@@ -44,7 +47,7 @@ beforeEach(() => {
 describe("a page of four maps", () => {
   it("opens four windows, each on its own layer, and is ONE undo step", async () => {
     s().applyOriginFigure("L1");
-    await flush();
+    await opened();
     expect(maps().map((w) => [w.datasetId, w.pageId])).toEqual([["d1", "L1"], ["d2", "L2"], ["d3", "L3"], ["d4", "L4"]]);
     expect(s().history.map((h) => h.label)).toEqual(["create map window"]);
     s().undo();
@@ -53,7 +56,7 @@ describe("a page of four maps", () => {
 
   it("opens no fifth window when the same row is opened again", async () => {
     s().applyOriginFigure("L1");
-    await flush();
+    await opened();
     const steps = s().history.length;
     s().applyOriginFigure("L1");
     await flush();

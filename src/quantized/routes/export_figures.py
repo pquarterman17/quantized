@@ -25,7 +25,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field, StrictBool, field_validator, model_validator
 
-from quantized.calc.axis_categories import x_axis_kind
 from quantized.calc.figure_group_styles import expand_grouped_series_styles
 from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
@@ -93,6 +92,7 @@ from quantized.routes.export_figures_schema import (
     check_overlay_flags,
     reject_document_only_style_keys,
 )
+from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -102,7 +102,7 @@ FIGURE_WARNINGS_HEADER = "X-Figure-Warnings"
 
 class FigureRequest(
     CachedDatasetRequest, ExcludedRowsFields, AxisTitleFields, PolarFields, Plots2Fields,
-    multi_y.MultiYFields, OriginFigureFields,
+    multi_y.MultiYFields, OriginFigureFields, XTimeFields,
 ):
     # `dataset`/`dataset_handle` come from CachedDatasetRequest; only
     # /figure-hitmap caches a posted dataset (see _request_dataset).
@@ -308,7 +308,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     if ds is None:
         ds = _request_dataset(req)
 
-    x_dt = x_axis_kind(ds.metadata, req.x_key, ds.time)  # a date X draws dates, a text X its labels
+    x_dt = resolve_x_axis(ds, req.x_key, req.x_time)  # a date X draws dates, a text X its labels
     if req.encoding is not None and req.encoding.active():  # P1.4, before group_col
         return replace(resolve_encoded_figure(
             ds, req.encoding, x_key=req.x_key, y_keys=req.y_keys, group_col=req.group_col,

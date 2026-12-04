@@ -85,7 +85,9 @@ export interface FigureOverrides {
    *  `calc.figure_shapes._apply_shapes`. Mirrors `Shape` minus the `id`
    *  (the wire shape needs no identity, unlike the screen's editable list). */
   shapes?: {
-    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar";
+    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar" | "polyline" | "polygon" | "curve" | "freehand";
+    /** A many-point shape's points (`Shape.pts`), 2 to 1000 pairs. */
+    pts?: [number, number][];
     x1: number;
     y1: number;
     x2: number;
