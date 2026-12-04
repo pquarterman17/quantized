@@ -6,6 +6,7 @@
 
 import { cdfGeometry, rugTicks, type CdfWire, type Pt, type ResolvedRug } from "../../lib/statCdf";
 import { seriesColor } from "../../lib/uplotOpts";
+import { LEGACY_TEXT, sansFont } from "../../lib/niceTicks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
 
 /** A rug to paint: its resolved look and one finite-value list per column. */
@@ -89,11 +90,12 @@ export function drawCdf(ctx: CanvasRenderingContext2D, rect: Rect, d: CdfDraw, i
   ctx.restore();
 
   if (geo.series.length > 1) {
-    ctx.font = "11px sans-serif";
+    const lt = (rect.t ?? LEGACY_TEXT).legend;
+    ctx.font = sansFont(lt);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     d.labels.forEach((label, k) => {
-      const y = rect.y + 10 + k * 16;
+      const y = rect.y + 10 + k * Math.max(16, lt + 5);
       ctx.fillStyle = seriesColor(k);
       ctx.fillRect(rect.x + rect.w - 120, y - 5, 10, 10);
       ctx.fillStyle = ink;

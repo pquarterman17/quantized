@@ -12,7 +12,7 @@ import { errorBounds, resolveStatMarks, type ResolvedStatMarks } from "../../lib
 import { barValueDomain, boxStatsClient, categorySlots } from "../../lib/statstage";
 import { withBarRaw } from "./statBarMarks";
 import { barDomainCandidates, violinValueDomain } from "./statDrawMarks";
-import { draw as drawStat, type StatDrawData } from "./statRender";
+import { draw as drawStat, plotRect, type StatDrawData } from "./statRender";
 import { drawCategoryAxis } from "./statRenderAxes";
 import { drawBar } from "./statRenderBar";
 
@@ -75,7 +75,7 @@ describe("violin: the box's inner glyph and the summary marker", () => {
     expect(thick).toHaveLength(1);
     const span = Math.abs(thick[0].y0 - thick[0].y1);
     // q1..q3 = 0.5 value units of a domain the painter scaled to the rect.
-    expect(span).toBeCloseTo((0.5 / (dom[1] - dom[0])) * (268 - 20 - 48), 6);
+    expect(span).toBeCloseTo((0.5 / (dom[1] - dom[0])) * plotRect(460, 268, d).h, 6);
     expect(rec.arcs.filter((a) => a.r === 2.5)).toHaveLength(1);
     expect(rec.diamonds).toHaveLength(0);
   });
