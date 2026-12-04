@@ -59,7 +59,9 @@ def test_origins_default_draws_the_q3_numpy_does_not() -> None:
     assert box_stats(v)["q3"] == 320.0
 
 
-BAD_RULES = [{"quantile": "x"}, {"whisker": "x"}, {"k": -1}, {"lo": 90, "hi": 10}, {"k": float("nan")}]
+BAD_RULES = [
+    {"quantile": "x"}, {"whisker": "x"}, {"k": -1}, {"lo": 90, "hi": 10}, {"k": float("nan")},
+]
 
 
 @pytest.mark.parametrize("rule", BAD_RULES)
