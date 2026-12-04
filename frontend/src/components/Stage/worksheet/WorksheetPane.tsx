@@ -366,7 +366,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         frozenCols={colVis.frozen}
         onShowCols={colVis.controls.show}
         tintOf={useCellRules(ds)}
-        formulaText={formulas.cells}
+        formulaText={formulas.cells} fx={formulas.fx}
       />
 
       <WorksheetMenus

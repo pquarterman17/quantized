@@ -84,7 +84,8 @@ import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
 import { categoricalLevels } from "./categorical";
 import { channelIndexOf } from "./formulaRename";
-import { calcColumnFormulas, recalcAfterLoad } from "./columnFormulaRun";
+import { cellExtension, setCellSheetSource } from "./cellFormulaExt";
+import { recalcAfterLoad } from "./columnFormulaRun";
 import { mirrorLink } from "./mirrorColumn";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 
@@ -344,6 +345,7 @@ function tryParseRefCall(fname: string, ops: ParserOps): FormulaFn | undefined {
 
 let sheetDatasets: (() => readonly Dataset[]) | null = null;
 let sheetOverride: readonly Dataset[] | null = null;
+setCellSheetSource(() => sheetOverride ?? sheetDatasets?.() ?? []); // cell formulas read other worksheets by name (lib/cellFormulaRun.ts)
 
 /** Where `sheet(…)` finds worksheets (by the id a column is linked to): the
  *  store registers its live dataset list when this module loads
@@ -443,9 +445,9 @@ export const ROW_FUNCS: Record<string, (...a: number[]) => number> = {
 export function recomputeExtensionPending(datasets: Dataset[]): Dataset[] {
   // The SAME array when nothing was waiting: the store's `datasets` identity
   // must not change just because this module finished loading.
-  const waiting = (d: Dataset): boolean => !!(d.formulas || d.colFormulas) && Object.keys(d.formulaErrors ?? {}).length > 0;
+  const waiting = (d: Dataset): boolean => (!!(d.formulas || d.colFormulas) && Object.keys(d.formulaErrors ?? {}).length > 0) || !!(d.colFormulas && d.data.metadata?.["__quantized_cell_formulas"]); // cell formulas stored while this module was missing: their numbers are not known to be current
   if (!datasets.some(waiting)) return datasets;
-  return datasets.map((d) => (waiting(d) ? recalcAfterLoad(d) : d)); // kept formulas too (lib/columnFormulaRun.ts)
+  return datasets.map((d) => (waiting(d) ? recalcAfterLoad(d, cellExtension.calcColumns) : d)); // kept formulas and cell formulas too (lib/columnFormulaRun.ts)
 }
 
 /** The named ranges `ranges` changed: every worksheet with a formula linked to one of `ids` (all of them when undefined)
@@ -488,5 +490,5 @@ registerFormulaExtension({
   withSheetDatasets,
   refreshRangeReaders,
   mirrorLevels,
-  calcColumns: calcColumnFormulas,
+  ...cellExtension,
 });

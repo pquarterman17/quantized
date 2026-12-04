@@ -52,6 +52,7 @@ export function cellBlockItems({ ops, readOnlyReason }: CellMenuControls, isMac 
     item("Clear contents", ops.clearBlock, true, true, "Delete"),
     { separator: true },
     item("Fill down", ops.fillDown, true, true, key("D")),
+    ...(ops.fillRight ? [item("Fill right", ops.fillRight, true, true)] : []),
     ...fillSeriesItems(ops, why),
     ...matrixItems(ops),
   ];

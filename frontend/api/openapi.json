@@ -30900,6 +30900,30 @@
         "title": "TableColumn",
         "type": "object"
       },
+      "TableFormula": {
+        "description": "A cell formula: 0-based data row and column of the exported table, and an Excel\nformula whose references number the data rows from 1.",
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "text"
+        ],
+        "title": "TableFormula",
+        "type": "object"
+      },
       "TableNote": {
         "description": "A cell note: 0-based data row and column of the exported table, and its text.",
         "properties": {
@@ -30932,6 +30956,13 @@
             },
             "minItems": 1,
             "title": "Columns",
+            "type": "array"
+          },
+          "formulas": {
+            "items": {
+              "$ref": "#/components/schemas/TableFormula"
+            },
+            "title": "Formulas",
             "type": "array"
           },
           "name": {

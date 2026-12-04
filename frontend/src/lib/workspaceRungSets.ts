@@ -6,7 +6,7 @@
 
 import { CATEGORY_ORDINALS, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
-import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
+import { GATED_METADATA_KEYS, GATED_METADATA_KEYS_V11, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
 export const GATED_METADATA_FEATURES: readonly string[] = GATED_METADATA_KEYS.map(metadataFeature);
@@ -127,4 +127,6 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   "PlotView.chart",
   // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
   "Dataset.colFormulas",
+  // Cell formulas (lib/cellFormulaRefs.ts): v0.46.0 keeps the key and the numbers but never recalculates, so an edit would show stale values.
+  ...GATED_METADATA_KEYS_V11.map(metadataFeature),
 ]);

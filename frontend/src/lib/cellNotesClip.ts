@@ -9,12 +9,14 @@ export interface NoteClip {
   metadata: Record<string, unknown> | undefined;
   rows: readonly number[];
   cols: readonly number[];
+  /** A cut moves its cells: a pasted formula keeps its references (a copy shifts the relative ones). */
+  cut?: boolean;
 }
 
 let noteClip: NoteClip | null = null;
 
-export function setNoteClip(text: string, metadata: NoteClip["metadata"], rows: readonly number[], cols: readonly number[]): void {
-  noteClip = { text, metadata, rows, cols };
+export function setNoteClip(text: string, metadata: NoteClip["metadata"], rows: readonly number[], cols: readonly number[], cut = false): void {
+  noteClip = { text, metadata, rows, cols, cut };
 }
 
 /** The record, only while the clipboard still holds the very text it wrote. A record that went stale (another

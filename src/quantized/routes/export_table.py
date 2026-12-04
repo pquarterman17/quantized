@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from quantized.csv_safe import with_excel_bom
 from quantized.io.table_export import (
     ExportColumn,
+    ExportFormula,
     ExportNote,
     ExportSheet,
     format_delimited,
@@ -54,11 +55,22 @@ class TableNote(BaseModel):
     text: str
 
 
+class TableFormula(BaseModel):
+    """A cell formula: 0-based data row and column of the exported table, and an Excel
+    formula whose references number the data rows from 1."""
+
+    row: int
+    col: int
+    text: str
+
+
 class TableSheet(BaseModel):
     name: str = "Sheet1"
     columns: list[TableColumn] = Field(min_length=1)
     #: Written as Excel comments; CSV and TSV cannot carry them.
     notes: list[TableNote] = Field(default_factory=list)
+    #: Written as Excel formulas where Excel computes the same thing; others write values.
+    formulas: list[TableFormula] = Field(default_factory=list)
 
 
 class WorksheetExportRequest(BaseModel):
@@ -77,6 +89,7 @@ def _sheet(s: TableSheet) -> ExportSheet:
         s.name,
         [ExportColumn(c.name, c.unit, c.kind, c.cells, c.comment, c.pattern) for c in s.columns],
         notes=[ExportNote(n.row, n.col, n.text) for n in s.notes],
+        formulas=[ExportFormula(x.row, x.col, x.text) for x in s.formulas],
     )
 
 

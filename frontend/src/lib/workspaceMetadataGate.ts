@@ -16,6 +16,9 @@
  *  row identities it names (`__quantized_fit_row_ids`) are v0.46.0's own sidecar and follow its row operations. Each entry
  *  becomes the feature `Dataset.metadata.<key>` in NEW_SINCE_V045 (v9; frozen, rc2 reads it; see the ladder rule below). */
 export const GATED_METADATA_KEYS: readonly string[] = ["__quantized_cell_notes", "__quantized_input_row_range"];
+/** Gated at v11 (`NEW_SINCE_V046RC3`, `lib/workspaceRungSets.ts`): `__quantized_cell_formulas`, the cell formulas of a worksheet (lib/cellFormulaRefs.ts).
+ *  v0.46.0 would carry the key and keep the numbers but never recalculate them, so an edit there would show stale values. */
+export const GATED_METADATA_KEYS_V11: readonly string[] = ["__quantized_cell_formulas"];
 export const metadataFeature = (k: string): string => `Dataset.metadata.${k}`;
 
 /** The gated features (`Dataset.metadata.<key>`) one serialized dataset holds, in its `data` or `raw` metadata. */
@@ -25,7 +28,7 @@ export function metadataFeaturesOf(d: unknown): string[] {
   for (const part of [(d as { data?: unknown }).data, (d as { raw?: unknown }).raw]) {
     const md = typeof part === "object" && part !== null ? (part as { metadata?: unknown }).metadata : undefined;
     if (typeof md !== "object" || md === null) continue;
-    for (const k of GATED_METADATA_KEYS) {
+    for (const k of [...GATED_METADATA_KEYS, ...GATED_METADATA_KEYS_V11]) {
       const v = (md as Record<string, unknown>)[k];
       // Empty is absent: a sheet whose last note was deleted needs no gate.
       if (v !== undefined && v !== null && v !== false && !(typeof v === "object" && Object.keys(v).length === 0)) out.push(metadataFeature(k));

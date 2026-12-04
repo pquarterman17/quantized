@@ -39,6 +39,7 @@ import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../..
 import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
+import type { CellFx } from "./cellFormulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
 import { columnTally, columnTypeOf } from "../../../lib/cellText";
 import { useRowBand } from "./useRowBand";
@@ -76,10 +77,7 @@ export interface GridViewportProps {
   onToggleSelect: (r: number) => void;
   onSelectRange: (rows: number[]) => void;
   onEditCell: (row: number, col: number, value: number, text?: string) => void;
-  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL — see
-   *  GridRow's doc for why this is separate from `onEditCell`. Optional; a
-   *  categorical column still displays/edits via the plain numeric path
-   *  when omitted (every pre-existing caller/test). */
+  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL (GridRow explains why it is not `onEditCell`); optional. */
   onEditCategoricalCell?: (row: number, col: number, label: string) => void;
   /** Channels at index >= baseCount are computed (formula) columns. */
   baseCount: number;
@@ -136,8 +134,8 @@ export interface GridViewportProps {
   frozenCols?: number;
   onShowCols?: (cols: number[]) => void;
   tintOf?: CellTint; // conditional format (lib/worksheetRules.ts)
-  /** Show formulas (./formulaView.ts): formula columns draw this text instead of their values. */
-  formulaText?: Record<number, FormulaText>;
+  formulaText?: Record<number, FormulaText>; // Show formulas (./formulaView.ts): formula columns draw this text instead of their values
+  fx?: CellFx; // cell formulas: a corner mark, errors, and their text under Show formulas (./cellFormulaView.ts)
 }
 
 /** What the cursor hook hands the grid: the per-cell marks and handlers
@@ -208,6 +206,7 @@ export default function GridViewport({
   onShowCols,
   tintOf,
   formulaText,
+  fx,
 }: GridViewportProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scroll, setScroll, metrics, onScroll } = useGridScroll(scrollRef);
@@ -316,6 +315,7 @@ export default function GridViewport({
       colPos={colPos}
       tintOf={tintOf}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
+      fx={fx}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       codeOf={(c) => columnProps?.[c]?.missing}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}

@@ -21,7 +21,7 @@
 // redundant ones.
 
 import clsx from "clsx";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 import { labelForCode } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -29,15 +29,11 @@ import type { ColumnAria } from "../../../lib/worksheetColumnView";
 import type { CellTint } from "../../../lib/worksheetRules";
 import { REDERIVED_EDIT_NOTICE } from "../../../lib/rederived";
 import { fmtCell, type CellFormatter } from "./cellFormat";
+import { CatCell } from "./CatCell";
+import { type CellFx, fxCell } from "./cellFormulaView";
 import type { TextColumnLayout } from "./textColumns";
 import type { CellEditApi } from "./useCellEdit";
 
-/** Sentinel `<select>` value meaning "the user wants to type a new level"
- *  (never a real level string — level text is unconstrained, but this one
- *  string is reserved by construction: nothing before it can produce a
- *  collision because it's checked as an exact `<option value>`, not parsed
- *  from level text). */
-const ADD_NEW = "__new__";
 const NO_FROZEN: number[] = [];
 
 export interface GridRowProps {
@@ -109,6 +105,8 @@ export interface GridRowProps {
   tintOf?: CellTint;
   /** The cell-notes sidecar `{ [col]: { [row]: text } }` (lib/cellNotes.ts): a noted cell shows a corner mark and the note on hover. */
   notes?: Record<string, Record<string, string>>;
+  /** The cell formulas of the sheet (./cellFormulaView.ts): a formula cell shows a corner mark and its error or, with Show formulas, its text. */
+  fx?: CellFx;
   /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
   masked?: Record<string, (number | string)[]>;
   /** A column's missing-value codes (lib/missingCodes.ts): a masked cell holding one shows it greyed (a code cell), not struck. */
@@ -164,6 +162,7 @@ export default function GridRow({
   colPos,
   tintOf,
   notes,
+  fx,
   masked,
   codeOf,
   hiddenBefore = 0,
@@ -177,83 +176,6 @@ export default function GridRow({
       : "click to select · shift-click a range · right-click for row actions (mask, exclude, row range)";
   const gutterTitle = inWindow ? `${rowTitle} · in the plot's row window` : rowTitle;
 
-  // Only ONE cell in the whole grid ever edits at a time (`cellEdit.target`
-  // is grid-global — GridViewport owns one `useCellEdit`), so this row-local
-  // "typing a new level" toggle is safe: only the row that actually has an
-  // editing categorical cell will ever set it, every other row's copy stays
-  // false and unused.
-  const [addingNew, setAddingNew] = useState(false);
-
-  /** P1.6b's categorical cell editor: pick an existing level (commits
-   *  immediately, matching a plain select's usual feel) or "+ Add new
-   *  level…" to switch into a text box (Enter commits the typed text,
-   *  Escape backs out to the picker without losing the edit entirely).
-   *
-   *  PICKING an option commits by its own INDEX, via the plain numeric
-   *  `onEditCell` — never by re-deriving the code from the picked label
-   *  text (adversarial review P1: `setCategoricalCell`'s label resolution
-   *  is case-INSENSITIVE, so two levels differing only by case, e.g.
-   *  "pass"/"PASS", would silently collapse onto whichever sorts first —
-   *  the <select> itself already disambiguates them by DOM `<option>`
-   *  identity, so the fix is to never throw that information away). TYPING
-   *  a new label still goes through `onEditCategoricalCell` (the store's
-   *  pick/extend/clear decision) — case-insensitive matching there is
-   *  correct and wanted: it's how a stray-case retype of an existing level
-   *  avoids creating a near-duplicate. */
-  const catCell = (col: number, levels: string[], code: number) => {
-    const currentIndex =
-      Number.isInteger(code) && code >= 0 && code < levels.length ? String(code) : "";
-    if (addingNew) {
-      const commitTyped = (label: string) => {
-        onEditCategoricalCell?.(r, col, label);
-        setAddingNew(false);
-        cellEdit.cancel();
-      };
-      return (
-        <input
-          className="qz-input qzk-cell-edit"
-          aria-label={`New level, ${editorName(col)}`}
-          autoFocus
-          value={cellEdit.draft}
-          onChange={(e) => cellEdit.setDraft(e.target.value)}
-          onBlur={() => commitTyped(cellEdit.draft)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") commitTyped(cellEdit.draft);
-            if (e.key === "Escape") setAddingNew(false); // back to the picker, still editing
-          }}
-        />
-      );
-    }
-    return (
-      <select
-        className="qz-select qzk-cell-edit"
-        aria-label={editorName(col)}
-        autoFocus
-        value={currentIndex}
-        onChange={(e) => {
-          if (e.target.value === ADD_NEW) {
-            cellEdit.setDraft("");
-            setAddingNew(true);
-            return;
-          }
-          // "" (— missing —) -> NaN; otherwise the picked option's own
-          // index -> that EXACT code, by construction always valid.
-          onEditCell?.(r, col, e.target.value === "" ? Number.NaN : Number(e.target.value));
-          cellEdit.cancel();
-        }}
-        onKeyDown={(e) => e.key === "Escape" && cellEdit.cancel()}
-      >
-        <option value="">— missing —</option>
-        {levels.map((l, idx) => (
-          <option key={idx} value={idx}>
-            {l}
-          </option>
-        ))}
-        <option value={ADD_NEW}>+ Add new level…</option>
-      </select>
-    );
-  };
-
   // `pinnedLeft` is set for the x column only (sticky, alongside the gutter);
   // data columns scroll normally within the windowed slice. A column-selected
   // cell (item 6) gets the same accent-soft shading as the header does, so
@@ -266,6 +188,7 @@ export default function GridRow({
     const levels = catLevels?.(col) ?? null; // the grid's callback hides a computed column's table, but a mirror's
     const mark = cursor?.mark(cursor.pos, col) ?? null;
     const note = notes?.[col]?.[r];
+    const f = col >= 0 ? fxCell(fx, col, r) : undefined;
     const sidecar = col >= 0 && !entry ? masked?.[col]?.[r] : undefined;
     const blank = Number.isNaN(value ?? Number.NaN); // a mask or a text counts only while its cell is blank
     const hidden = typeof sidecar === "number" && blank ? sidecar : undefined;
@@ -279,8 +202,8 @@ export default function GridRow({
         id={cursor?.cellId(cursor.pos, col)}
         aria-colindex={colPos ? (col < 0 ? 2 : colPos.value[col]) : undefined}
         aria-selected={cursor ? mark !== null : undefined}
-        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note", hidden !== undefined && (isCode ? "qzk-cell-code" : "qzk-cell-masked"), text !== undefined && "qzk-cell-text")}
-        aria-description={note}
+        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note", hidden !== undefined && (isCode ? "qzk-cell-code" : "qzk-cell-masked"), text !== undefined && "qzk-cell-text", f && "qzk-has-formula", f?.error && "qzk-formula-error")}
+        aria-description={note ?? f?.title}
         onMouseDown={cursor && ((e) => cursor.onCellDown(cursor.pos, col, e))}
         onMouseEnter={cursor && ((e) => cursor.onCellEnter(cursor.pos, col, e))}
         onContextMenu={cursor?.onCellContext && ((e) => cursor.onCellContext?.(cursor.pos, col, e))}
@@ -298,14 +221,13 @@ export default function GridRow({
           locked
             ? cursor?.onLockedEdit && (() => cursor.onLockedEdit?.(cursor.pos, col))
             : () => {
-                setAddingNew(false); // a fresh double-click always opens the picker, not a stale text box
-                cellEdit.startEdit(r, col, value, undefined, text);
+                cellEdit.startEdit(r, col, value, undefined, text ?? f?.formula);
               }
         }
-        title={note ?? (isCode ? "missing: this number is the column's missing-value code, left out of plots, fits and statistics (Missing-value code… removes the code)" : hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
+        title={note ?? f?.title ?? (isCode ? "missing: this number is the column's missing-value code, left out of plots, fits and statistics (Missing-value code… removes the code)" : hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
       >
         {editing && levels ? (
-          catCell(col, levels, value ?? Number.NaN)
+          <CatCell r={r} col={col} levels={levels} code={value ?? Number.NaN} editorName={editorName(col)} cellEdit={cellEdit} onEditCategoricalCell={onEditCategoricalCell} onEditCell={onEditCell} />
         ) : editing ? (
           <input
             className="qz-input qzk-cell-edit"
@@ -328,6 +250,8 @@ export default function GridRow({
           ""
         ) : levels ? (
           labelForCode(levels, value ?? Number.NaN) ?? "—"
+        ) : f?.shown !== undefined ? (
+          f.shown
         ) : text !== undefined ? (
           text
         ) : (

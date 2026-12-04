@@ -44,6 +44,15 @@ export function askThenEdit(ds: Dataset | undefined, cols: readonly number[], go
   }, onLoadFailure);
 }
 
+/** A cell committed from the editor: text that starts with `=` in a number column is a cell formula (lib/cellFormulaRefs.ts), anything
+ *  else a value, which first asks when its column keeps a formula. A refused formula says why (store/cellFormulaRun.ts). */
+export function editCell(ds: Dataset, row: number, col: number, value: number, text: string | undefined, write: () => void): void {
+  const type = ds.columnProps?.[col]?.type;
+  if (!text?.startsWith("=") || type === "text" || type === "mixed") return askThenEdit(ds, [col], write);
+  void runLazy("Loading…", () => import("../../../store/cellFormulaRun")).then((m) => m.typeCellFormula(ds.id, row, col, text), onLoadFailure);
+  void value;
+}
+
 const lazyStore = () => runLazy("Loading…", () => import("../../../store/columnFormulaRun"));
 
 /** The header menu's entries for a data column that keeps a formula: when it recalculates, Recalculate, Remove. */
