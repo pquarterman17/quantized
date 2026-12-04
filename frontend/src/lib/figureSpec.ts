@@ -12,8 +12,7 @@
 // (BUG-016 round 5: routing there, building here).
 
 import { xTimeSpec, yTimeSpec } from "./figureXTime";
-import { catSpec } from "./figureCatSpec";
-import { withLabelColumn } from "./labelColumn";
+import { axisFmtSpec, catSpec } from "./figureCatSpec";
 import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
@@ -64,7 +63,6 @@ import { withFillOverride } from "./waterfallFill";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
-import { axisFmtParam } from "./types";
 import { exportExtraYAxes } from "./multiYWire";
 import { withDocumentOverlays } from "./figureDocumentOverlaySpec";
 import { polarDocumentSpec } from "./radarFigureSpec";
@@ -361,8 +359,7 @@ function buildFigureSpecForView(
     ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null), // a category X / Y
     x_scale: st.xScale,
     y_scale: st.yScale,
-    x_fmt: axisFmtParam(withLabelColumn(st.xFmt, extras.liveDataset?.data, st.xKey ?? -1)),
-    y_fmt: axisFmtParam(withLabelColumn(st.yFmt, extras.liveDataset?.data, plotted[0])),
+    ...axisFmtSpec(st, extras.liveDataset?.data, plotted),
     x_step: st.xStep,
     y_step: st.yStep,
     // y2Fmt/y2Scale null inherit yFmt/yScale on screen — `resolveSecondaryAxis`

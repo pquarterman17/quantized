@@ -4,7 +4,8 @@
 
 import { catLevels } from "./catLevels";
 import { channelModelingType, isCategorical } from "./modeling";
-import type { AxisFormat, Dataset } from "./types";
+import { withLabelColumn } from "./labelColumn";
+import { axisFmtParam, type AxisFormat, type Dataset } from "./types";
 
 export interface CatWire { values: number[]; labels: string[] }
 const wire = (c: ReturnType<typeof catLevels>): CatWire | undefined => (c ? { values: c.levels, labels: c.labels } : undefined);
@@ -24,3 +25,9 @@ export function catSpec(
   const yCat = splits ? undefined : wire(catLevels(ds, plotted.filter((c) => !st.y2Keys?.includes(c)), !!st.yFmt.category));
   return { ...(xCat ? { x_cat: xCat } : {}), ...(yCat ? { y_cat: yCat } : {}) };
 }
+
+/** `x_fmt` / `y_fmt`: the axes' formats, with the ticks a label column gives (P29, `lib/labelColumn.ts`). */
+export const axisFmtSpec = (st: { xKey: number | null; xFmt: AxisFormat; yFmt: AxisFormat }, data: Dataset["data"] | undefined, plotted: readonly number[]) => ({
+  x_fmt: axisFmtParam(withLabelColumn(st.xFmt, data, st.xKey ?? -1)),
+  y_fmt: axisFmtParam(withLabelColumn(st.yFmt, data, plotted[0])),
+});
