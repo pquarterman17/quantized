@@ -1482,7 +1482,9 @@ describe("row-state model guard (#50 universal linking)", () => {
       // in the same commit: it no longer names `.excludedRows` anywhere, and a
       // stale allow entry is exactly the dishonesty the sibling
       // "grandfathered list stays honest" test exists to prevent.
-      "/store/rowState.ts",
+      // The five exclusion / selection bodies moved out of store/rowState.ts into this on-demand part (bundle
+      // diet slice 39); rowState.ts no longer names the field, so it left this list.
+      "/store/rowStateRun.ts",
       // The applyCorrections body, moved out of store/corrections.ts behind
       // an import() (bundle diet slice 21); corrections.ts no longer names it.
       "/store/correctionsRun.ts",
@@ -2877,6 +2879,8 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { module: "/store/figureLifecycleRun.ts", loader: "/store/figureLifecycleLazy.ts", call: 'import("./figureLifecycleRun")' },
     // SLICE 37 (2026-11-28): seven worksheet / Library / Quick Plot actions only lazy chunks call (store/miscActionsLazy.ts is their proxy).
     { module: "/store/miscActionsRun.ts", loader: "/store/miscActionsLazy.ts", call: 'import("./miscActionsRun")' },
+    // SLICE 39 (2026-12-04): 49 slice actions only lazy chunks call, across ten slices (store/moreActionsLazy.ts is their proxy).
+    { module: "/store/moreActionsRun.ts", loader: "/store/moreActionsLazy.ts", call: 'import("./moreActionsRun")' },
     // Figures integration (2026-11-13, budget after the main merges): the canvas
     // title drawing and the axis double-click hit test.
     { module: "/lib/uplotRichLabels.ts", loader: "/lib/richLabelsLoader.ts", call: 'import("./uplotRichLabels")' },
@@ -3847,6 +3851,25 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // and the library-apply decision; every other importer of these is a lazy chunk or type-only).
     "/lib/figureDocumentPublication.ts",
     "/store/figurePublicationLibrary.ts",
+    // SLICE 39 (2026-12-04): the ten part modules of store/moreActionsRun.ts (a seam, so each part is only
+    // reachable through it, or through a lazy caller that calls one directly), and what only they reach: the
+    // Quick Plot / Quick Figure libraries and the recipe apply loader.
+    "/store/rowStateRun.ts",
+    "/store/datasetMetaRun.ts",
+    "/store/pageDocumentsRun.ts",
+    "/store/workbookTransferMoreRun.ts",
+    "/store/mapViewRun.ts",
+    "/store/plotRecipesRun.ts",
+    "/store/graphBuilderRun.ts",
+    "/store/quickFigureCreateRun.ts",
+    "/store/quickPlotActionRun.ts",
+    "/store/viewAppliersRun.ts",
+    "/lib/quickPlot.ts",
+    "/lib/quickFigureCommit.ts",
+    "/lib/quickFigureLabels.ts",
+    "/lib/quickFigureMapping.ts",
+    "/lib/quickFigureSeriesX.ts",
+    "/store/plotRecipeApplyLazy.ts",
   ];
 
   /** The eager chunk's module set, computed the way Rollup computes it: walk
@@ -3932,6 +3955,18 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/store/figureLifecycleReady.ts",
     // SLICE 37 (2026-11-28): the same gate for the worksheet / Library / Quick Plot action bodies (MISC_ACTIONS_READERS).
     "/store/miscActionsReady.ts",
+    // SLICE 39 (2026-12-04): the same gate for the slice actions in store/moreActionsRun.ts (MORE_ACTIONS_READERS).
+    "/store/moreActionsReady.ts",
+  ];
+  const MORE_ACTIONS_READERS = [
+    // The Graph Builder, the Figure Page, the Publication Preview opener and the figure builder reach it
+    // through the figure lifecycle gate, which holds back for both sets of bodies.
+    "/store/figureLifecycleReady.ts",
+    "/components/workshops/quickfigurebuilder/QuickFigureBuilderWorkspace.tsx",
+    // Duplicate, Copy to project and Import of a recipe read the new id at once.
+    "/components/workshops/recipemanager/recipeManagerActions.ts",
+    // The Quick Plot template apply (a seam body) reads the Quick Figure create result.
+    "/store/miscActionsRun.ts",
   ];
   const MISC_ACTIONS_READERS = [
     "/components/overlays/SeparateWorksheetsDialog.tsx",
@@ -3987,6 +4022,10 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     expect(byPath.get("/store/miscActionsReady.ts") ?? "", "the gate waits for the bodies").toMatch(/^await warmMiscActions\(\);/m);
     for (const m of MISC_ACTIONS_READERS) {
       expect(byPath.get(m) ?? "", `${m} reads a result of those actions on its first call`).toMatch(/^import "[./]+\/store\/miscActionsReady";/m);
+    }
+    expect(byPath.get("/store/moreActionsReady.ts") ?? "", "the gate waits for the bodies").toMatch(/^await warmMoreActions\(\);/m);
+    for (const m of MORE_ACTIONS_READERS) {
+      expect(byPath.get(m) ?? "", `${m} reads a result of those actions on its first call`).toMatch(/^import "[./]+(?:\/store)?\/moreActionsReady";/m);
     }
   });
 
