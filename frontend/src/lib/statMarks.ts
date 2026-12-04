@@ -27,6 +27,7 @@ import type { ComparisonDisplay, ComparisonMethod } from "./statComparisons";
 import { type BoxRule, cleanBoxRule } from "./boxRule";
 import { normalizeSig, type SigMarks } from "./sigMarks";
 import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
+import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -49,6 +50,8 @@ export interface ResolvedStatMarks {
   sig?: SigMarks;
   /** The look of each series of a bar chart, by the series' name (`lib/statSeriesLooks`); absent = the palette, as before. */
   seriesLooks?: SeriesLooks;
+  /** The look of each box of a box plot, by the level's name (`lib/boxLook`); absent = the box as drawn before. */
+  boxLooks?: BoxLooks;
   /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
   boxRule?: BoxRule;
 }
@@ -83,6 +86,11 @@ const lookField = (raw: unknown): { seriesLooks?: SeriesLooks } => {
   return seriesLooks ? { seriesLooks } : {};
 };
 
+const boxLookField = (raw: unknown): { boxLooks?: BoxLooks } => {
+  const boxLooks = normalizeBoxLooks(raw);
+  return boxLooks ? { boxLooks } : {};
+};
+
 const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
   const boxRule = cleanBoxRule(raw);
   return boxRule ? { boxRule } : {};
@@ -106,7 +114,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     compareControl: marks.compareControl ?? null,
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
-    ...lookField(marks.seriesLooks),
+    ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : {}),
     ...boxRuleField(marks.boxRule),
   };
 }

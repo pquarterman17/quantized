@@ -54,7 +54,7 @@ export function statNoteExport(
   // the categorical bar figure counts its slots from 0, every other figure from 1 (`calc.figure_categorical`)
   const zero = data.mode === "bar" ? -1 : 0;
   // a page panel's objects stand where the page put them (`raw`); the focused window's follow their category slots
-  const place = <T extends Annotation | Shape>(list: readonly T[], shift: (o: T, by: number) => T) => (raw ? [...list] : placeOnAxis(list, frame.keys, shift).drawn);
+  const place = <T extends Annotation | Shape>(list: readonly T[], shift: (o: T, by: number) => T) => (raw ? [...list] : placeOnAxis(list, frame.keys, shift, frame.xs).drawn);
   const notes = place(annotations, shiftNote).map((a) => (zero && a.anchor !== "page" ? shiftNote(a, zero) : a));
   const marks = place(shapes, shiftShape).map((s) => (zero && s.anchor !== "page" ? shiftShape(s, zero) : s));
   if (!notes.length && !marks.length) return null;
