@@ -104,6 +104,24 @@ describe("applying a heat-map page", () => {
     expect(openMapWindowFor).not.toHaveBeenCalled();
   });
 
+  it("opens a page of several maps as one map window per layer, each bound to its own layer's look", async () => {
+    // two map layers, neither the colour bar of the other: a multi-panel map page
+    const two = [entry("L1", 1), entry("L2", 2)];
+    useApp.setState({ originFigures: two } as never);
+    useApp.getState().applyOriginFigure("L2"); // any row of the page opens the whole page
+    await flush();
+    expect(openMapWindowFor.mock.calls).toEqual([["d1", "L1"], ["d2", "L2"]]);
+    expect(hidePlotPane).toHaveBeenCalledExactlyOnceWith("w1");
+  });
+
+  it("fails closed for a page of two maps when one of them cannot be drawn as a map", async () => {
+    const two = [entry("L1", 1), entry("L2", 2)];
+    useApp.setState({ originFigures: two, datasets: [matrix("d1", "Matrix01")] } as never);
+    useApp.getState().applyOriginFigure("L1");
+    await flush();
+    expect(openMapWindowFor).not.toHaveBeenCalled();
+  });
+
   it("records no undo step of its own in a windows layout: the map window's own is the step", () => {
     useApp.getState().applyOriginFigure("L1");
     expect(useApp.getState().history.length).toBe(0); // createDocumentWindow records "create map window"
