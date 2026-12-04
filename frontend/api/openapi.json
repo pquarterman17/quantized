@@ -2301,8 +2301,34 @@
         "type": "object"
       },
       "BoxLayoutFields": {
-        "description": "``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the\naxis runs 0.5 .. 0.5 + span (absent: the number of slots).",
+        "description": "``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or\ncurve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the\nnumber of slots).",
         "properties": {
+          "connect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curves": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CurveFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Curves",
+            "type": "array"
+          },
           "looks": {
             "default": [],
             "items": {
@@ -4492,6 +4518,87 @@
           "x"
         ],
         "title": "ConfidenceIntervalsRequest",
+        "type": "object"
+      },
+      "ConnectFields": {
+        "description": "The connect line over the plotted groups: what it joins, and where it starts a new line\n(``breaks`` is parallel to the plotted groups).",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointAtFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breaks": {
+            "items": {
+              "type": "boolean"
+            },
+            "maxItems": 200,
+            "title": "Breaks",
+            "type": "array"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "p": {
+            "default": 50.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "P",
+            "type": "number"
+          },
+          "what": {
+            "enum": [
+              "mean",
+              "median",
+              "percentile",
+              "points"
+            ],
+            "title": "What",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "what",
+          "width",
+          "breaks"
+        ],
+        "title": "ConnectFields",
         "type": "object"
       },
       "ConsolidatedItem": {
@@ -6864,6 +6971,57 @@
           "area"
         ],
         "title": "CurrentDensityRequest",
+        "type": "object"
+      },
+      "CurveFields": {
+        "description": "The curve beside one box: normal or kernel, colours, width, the box's half width.",
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "half": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Half",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "normal",
+              "kernel"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "color",
+          "fill",
+          "fill_alpha",
+          "width",
+          "half"
+        ],
+        "title": "CurveFields",
         "type": "object"
       },
       "CurveOffset": {
@@ -22057,6 +22215,56 @@
           "y"
         ],
         "title": "PlsRequest",
+        "type": "object"
+      },
+      "PointAtFields": {
+        "description": "Where the points of a \"points\" line stand, per plotted group: the box's half width in slot\nunits, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.",
+        "properties": {
+          "half": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Half",
+            "type": "array"
+          },
+          "jitter": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Jitter",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Labels",
+            "type": "array"
+          },
+          "where": {
+            "items": {
+              "enum": [
+                "over",
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "half",
+          "where",
+          "jitter",
+          "labels"
+        ],
+        "title": "PointAtFields",
         "type": "object"
       },
       "PointsFields": {
