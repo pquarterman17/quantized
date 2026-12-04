@@ -287,6 +287,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
       };
       line.stick = next;
     }
+    if (raw.look && typeof raw.look === "object") line.look = raw.look as RefLine["look"]; // colour, width, dash, label look (plan item 56): kept as it is
     lines.push(line);
   }
   return lines;

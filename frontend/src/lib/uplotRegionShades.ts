@@ -18,11 +18,15 @@
 import type uPlot from "uplot";
 
 import { pickRefLine, type RefLineHit } from "./refLineHit";
+import { openFigureDialog } from "../store/figureDialogs";
+import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
+// The last press on a reference line, kept outside the plugin: the rebuilt plot must still know the click before it.
+let lastRefClick: { id: string | null; time: number } = { id: null, time: 0 };
 
 // The error-bar drawing rides this startup chunk too (lib/uplotErrorDraw.ts).
 export { drawErrorBands, drawErrorBars, drawErrorSpans } from "./uplotErrorDraw";
@@ -56,8 +60,8 @@ export function drawRegionShades(u: uPlot, shades: readonly RegionShade[]): void
   ctx.beginPath();
   ctx.rect(left, top, width, height);
   ctx.clip();
-  ctx.globalAlpha = REGION_SHADE_ALPHA;
   for (const s of shades) {
+    ctx.globalAlpha = s.opacity ?? REGION_SHADE_ALPHA;
     if (![s.x1, s.x2].every(Number.isFinite)) continue;
     if (!s.fullHeight && ![s.y1, s.y2].every(Number.isFinite)) continue;
     const yScale = s.axis === 1 && hasY2 ? "y2" : "y";
@@ -108,6 +112,31 @@ export function drawOffScaleRefLine(
     const y = side === "high" ? bbox.top + 4 : bbox.top + bbox.height - 4;
     ctx.fillText(text, bbox.left + 4, y);
   }
+  ctx.restore();
+}
+
+/** A line's own colour, width, dash and opacity (`lib/refLineLook.ts`); a line with no look is the dashed hairline in the plot's ink. */
+function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string): void {
+  const st = refLineStyle(ln, ink);
+  ctx.strokeStyle = ctx.fillStyle = st.stroke;
+  ctx.lineWidth = st.width;
+  ctx.setLineDash(st.dash);
+  ctx.globalAlpha = st.alpha;
+}
+
+/** A label with a look of its own, where `refLabelSpec` puts it. `at` is the line's canvas px (x for a vertical line, y for a horizontal one). */
+function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: { left: number; top: number; width: number; height: number }, fontPx: number): void {
+  const text = refLabelText(ln);
+  if (!text) return;
+  const sp = refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la);
+  const vertical = ln.axis === "x";
+  const x = vertical ? at + sp.dx : bbox.left + sp.frac * bbox.width + sp.dx;
+  const y = vertical ? bbox.top + (1 - sp.frac) * bbox.height + sp.dy + sp.dyEm * fontPx : at + sp.dy;
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.textAlign = sp.ha;
+  ctx.textBaseline = sp.va === "baseline" ? "alphabetic" : sp.va === "center" ? "middle" : sp.va;
+  ctx.fillText(text, x, y);
   ctx.restore();
 }
 
@@ -179,6 +208,14 @@ export function refLinePlugin(
                   if (!h) return; // not on a line → let uPlot box-zoom proceed
                   e.preventDefault();
                   e.stopPropagation(); // capture-phase: beat uPlot's drag handler
+                  // A double-click on the user's own line opens its popup (plan item 56); the press before it is a plain click, which moves nothing.
+                  const now = Date.now();
+                  const dbl = lastRefClick.id === h.id && now - lastRefClick.time < 400;
+                  lastRefClick = dbl ? { id: null, time: 0 } : { id: h.id, time: now };
+                  if (dbl && !h.id.startsWith(RANGE_EDGE_PREFIX)) {
+                    openFigureDialog({ kind: "refLine", id: h.id });
+                    return;
+                  }
                   const rect = over.getBoundingClientRect();
                   const valAt = (ev: MouseEvent) => pointerVal(u, rect, ev, h.axis);
                   dragId = h.id;
@@ -232,20 +269,19 @@ export function refLinePlugin(
             if (ln.stick) {
               if (!drawReferenceStick(ctx, ln, px, top, height)) continue;
             } else {
-              ctx.strokeStyle = ctx.fillStyle = color;
-              ctx.setLineDash([5, 4]);
+              applyRefStyle(ctx, ln, color);
               ctx.moveTo(px, top);
               ctx.lineTo(px, top + height);
             }
-            if (!ln.stick && ln.label) {
+            if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, lineHeight / 1.25);
+            else if (!ln.stick && ln.label) {
               labelRow = px < labelRight ? labelRow + 1 : 0;
               const y = top + (labelRow + 1) * lineHeight;
               if (y <= top + height) ctx.fillText(ln.label, px + 3, y);
               labelRight = Math.max(labelRight, px + ctx.measureText(ln.label).width + 3);
             }
           } else {
-            ctx.strokeStyle = ctx.fillStyle = color;
-            ctx.setLineDash([5, 4]);
+            applyRefStyle(ctx, ln, color);
             const py = u.valToPos(value, "y", true);
             if (py < top || py > top + height || !Number.isFinite(py)) {
               drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
@@ -253,9 +289,12 @@ export function refLinePlugin(
             }
             ctx.moveTo(left, py);
             ctx.lineTo(left + width, py);
-            if (ln.label) ctx.fillText(ln.label, left + 4, py - 3);
+            if (hasLabelLook(ln)) drawRefLabel(ctx, ln, py, { left, top, width, height }, lineHeight / 1.25);
+            else if (ln.label) ctx.fillText(ln.label, left + 4, py - 3);
           }
           ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 1;
         }
         ctx.restore();
       },

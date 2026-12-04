@@ -31,6 +31,9 @@ export type FigureDialog =
   | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }
   /** Plan item 56: one drawn shape's popup (line, heads, fill, pin); `conv` as for a note. */
   | { kind: "shape"; id: string; conv?: { toPage: { x1: number; y1: number; x2: number; y2: number }; toData: { x1: number; y1: number; x2: number; y2: number } } }
+  /** Plan item 56: a reference line's popup (colour, width, dash, opacity, label) and a shaded region's (colour, opacity). */
+  | { kind: "refLine"; id: string }
+  | { kind: "regionShade"; id: string }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));

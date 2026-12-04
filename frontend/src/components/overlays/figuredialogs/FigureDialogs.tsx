@@ -20,6 +20,8 @@ import LegendDialog from "./LegendDialog";
 import LayerContentsDialog from "./LayerContentsDialog";
 import NoteDialog from "./NoteDialog";
 import ShapeDialog from "./ShapeDialog";
+import RefLineDialog from "./RefLineDialog";
+import RegionShadeDialog from "./RegionShadeDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
@@ -40,7 +42,7 @@ export default function FigureDialogs() {
   // UX10-D: a layer dialog is named for what the Insert command made ("Table",
   // like Insert ▸ Table…), not the generic "Layer properties".
   const layerKind = open.kind === "graphLayer" ? (open.draft ?? sanitizeLayers(layers).find((l) => l.id === open.id))?.kind : undefined;
-  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : open.kind === "note" ? "Note" : open.kind === "shape" ? "Shape" : "Plot type";
+  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : open.kind === "note" ? "Note" : open.kind === "shape" ? "Shape" : open.kind === "refLine" ? "Reference line" : open.kind === "regionShade" ? "Shaded region" : "Plot type";
   return (
     <div className="qz-overlay-backdrop" onMouseDown={guard.onBackdrop}>
       <div
@@ -62,6 +64,8 @@ export default function FigureDialogs() {
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
           : open.kind === "legend" ? <LegendDialog onClose={close} />
+          : open.kind === "refLine" ? <RefLineDialog key={open.id} id={open.id} onClose={close} />
+          : open.kind === "regionShade" ? <RegionShadeDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />

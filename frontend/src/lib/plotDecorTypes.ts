@@ -29,6 +29,13 @@ export interface RefLine {
   groupId?: string;
   groupLabel?: string;
   stick?: ReferenceStick;
+  /** The reference line's own look (plan item 56, P77), in ONE nested key as `Annotation.look` is: `c` colour (`#rrggbb`), `w` width
+   *  (CSS px on screen, points in the export: the number every drawn shape's width is), `ds` dash ("solid" or a `lib/shapeStyle.ts`
+   *  dash; absent = the dashed line every reference line was), `o` opacity 0..1, and the label: `lp` where along the line it stands
+   *  ("s" start, "m" middle, "e" end), `la` which side ("a" above a horizontal line / right of a vertical one, "b" the other),
+   *  `sv` the value as the text when `label` is empty. All absent = today's pixels. v0.46.0's sanitizer reads none of them and
+   *  drops them: a plainer line, never a wrong one (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  look?: { c?: string; w?: number; ds?: "solid" | import("./shapeStyle").ShapeDash; o?: number; lp?: "s" | "m" | "e"; la?: "a" | "b"; sv?: true };
 }
 
 /** A filled rectangular region pinned at data coordinates (Origin `Rect*`
@@ -52,6 +59,9 @@ export interface RegionShade {
    *  inserted shade: it reads the same on a linear or log axis and never
    *  depends on the data's y range (publication-figures audit #11). */
   fullHeight?: boolean;
+  /** The shade's opacity 0..1 (plan item 56, P76); absent = `REGION_SHADE_ALPHA` (0.25), the one every shade had. v0.46.0 drops it
+   *  and draws 0.25: plainer (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  opacity?: number;
 }
 
 /** A text annotation pinned at a data coordinate (label a peak, a feature, a

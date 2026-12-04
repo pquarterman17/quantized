@@ -1,0 +1,212 @@
+{
+ "_doc": "A reference line's own look (plan item 56, P77). Screen: RefLine.look { c, w, ds, o, lp, la, sv } -> frontend/src/lib/refLineLook.ts + refLineLookWire.ts; export: calc/figure_refline_look.py reads the flat wire keys. Asserted by tests/test_figure_refline_look.py and frontend/src/lib/refLineLook.test.ts. 'labels' is where a label stands for a line axis, a place along it (s, m, e) and a side (a, b): frac of the plot (x for a horizontal line, y up for a vertical one), dx/dy canvas px (y down), dy_em font heights, ha/va. 'wire' maps a stored look (and a value) to the wire keys; the value label is four significant digits. 'legacy_dash' is the dash every line had.",
+ "legacy_dash": [
+  5,
+  4
+ ],
+ "labels": [
+  {
+   "axis": "x",
+   "pos": "s",
+   "side": "a",
+   "spec": {
+    "frac": 1.0,
+    "ha": "left",
+    "va": "baseline",
+    "dx": 3,
+    "dy": 0,
+    "dy_em": 1
+   }
+  },
+  {
+   "axis": "x",
+   "pos": "s",
+   "side": "b",
+   "spec": {
+    "frac": 1.0,
+    "ha": "right",
+    "va": "baseline",
+    "dx": -3,
+    "dy": 0,
+    "dy_em": 1
+   }
+  },
+  {
+   "axis": "x",
+   "pos": "m",
+   "side": "a",
+   "spec": {
+    "frac": 0.5,
+    "ha": "left",
+    "va": "center",
+    "dx": 3,
+    "dy": 0,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "x",
+   "pos": "m",
+   "side": "b",
+   "spec": {
+    "frac": 0.5,
+    "ha": "right",
+    "va": "center",
+    "dx": -3,
+    "dy": 0,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "x",
+   "pos": "e",
+   "side": "a",
+   "spec": {
+    "frac": 0.0,
+    "ha": "left",
+    "va": "baseline",
+    "dx": 3,
+    "dy": -4,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "x",
+   "pos": "e",
+   "side": "b",
+   "spec": {
+    "frac": 0.0,
+    "ha": "right",
+    "va": "baseline",
+    "dx": -3,
+    "dy": -4,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "s",
+   "side": "a",
+   "spec": {
+    "frac": 0.0,
+    "ha": "left",
+    "va": "bottom",
+    "dx": 4,
+    "dy": -3,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "s",
+   "side": "b",
+   "spec": {
+    "frac": 0.0,
+    "ha": "left",
+    "va": "top",
+    "dx": 4,
+    "dy": 3,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "m",
+   "side": "a",
+   "spec": {
+    "frac": 0.5,
+    "ha": "center",
+    "va": "bottom",
+    "dx": 0,
+    "dy": -3,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "m",
+   "side": "b",
+   "spec": {
+    "frac": 0.5,
+    "ha": "center",
+    "va": "top",
+    "dx": 0,
+    "dy": 3,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "e",
+   "side": "a",
+   "spec": {
+    "frac": 1.0,
+    "ha": "right",
+    "va": "bottom",
+    "dx": -4,
+    "dy": -3,
+    "dy_em": 0
+   }
+  },
+  {
+   "axis": "y",
+   "pos": "e",
+   "side": "b",
+   "spec": {
+    "frac": 1.0,
+    "ha": "right",
+    "va": "top",
+    "dx": -4,
+    "dy": 3,
+    "dy_em": 0
+   }
+  }
+ ],
+ "wire": [
+  {
+   "name": "nothing",
+   "line": {
+    "value": 3
+   },
+   "wire": {}
+  },
+  {
+   "name": "all",
+   "line": {
+    "value": 1234.567,
+    "look": {
+     "c": "#ff0000",
+     "w": 2,
+     "ds": "dot",
+     "o": 0.5,
+     "lp": "m",
+     "la": "b",
+     "sv": true
+    }
+   },
+   "wire": {
+    "label": "1235",
+    "color": "#ff0000",
+    "width": 2,
+    "dash_style": "dot",
+    "opacity": 0.5,
+    "label_pos": "m",
+    "label_side": "b"
+   }
+  },
+  {
+   "name": "typed label wins over the value",
+   "line": {
+    "value": 3,
+    "label": "Tc",
+    "look": {
+     "sv": true,
+     "lp": "e"
+    }
+   },
+   "wire": {
+    "label_pos": "e"
+   }
+  }
+ ]
+}

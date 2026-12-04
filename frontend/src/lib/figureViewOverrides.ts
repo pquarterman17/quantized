@@ -20,6 +20,7 @@ import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverride
 import { layersWire } from "./graphLayersWire";
 import { insetWire } from "./inset";
 import { noteLookWire } from "./noteLookWire";
+import { refLineLookWire } from "./refLineLookWire";
 import { shapeLookWire } from "./shapeLookWire";
 import { overlaysWire, overlayViewRefusal } from "./plotOverlays";
 import { isMeasureKind, measureFields } from "./shapeMeasureFields";
@@ -130,6 +131,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       axis: r.axis,
       value: r.value,
       ...(r.label ? { label: r.label } : {}),
+      ...refLineLookWire(r), // colour, width, dash, opacity, label place (plan item 56); the value stands in only for an empty label
       ...(r.groupId ? { group_id: r.groupId } : {}),
       ...(r.groupLabel ? { group_label: r.groupLabel } : {}),
       ...(r.stick ? { stick: {
@@ -158,6 +160,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       fill: r.fill,
       ...(r.axis === 1 ? { axis: 1 as const } : {}),
       ...(r.fullHeight ? { full_height: true } : {}),
+      ...(r.opacity !== undefined ? { opacity: r.opacity } : {}),
     }));
   // A null side is auto for that side (half-open, P2.8 residual (b)) and rides
   // the wire as null: matplotlib's own `set_xlim(None, hi)` autoscales it.
