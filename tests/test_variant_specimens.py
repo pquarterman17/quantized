@@ -444,14 +444,14 @@ def test_box_settings_steps_are_layer_histogram_nodes_and_read_back() -> None:
     for var in box.variants:
         for step in var.steps:
             n += 1
-            if step.startswith("fmt "):  # the plot-level quantile rule
-                assert step.split()[2].endswith("Computation/Interpolate"), step
+            if step.startswith("fmt "):  # a plot-level setting of the group's tree
+                assert step.split()[2].startswith("Page/Layers/All/Groups/All/"), step
                 continue
             assert step.startswith("lbox "), step
             path, _, value = step[5:].partition("=")
             assert re.fullmatch(r"(BoxChart|Percentile)/[A-Za-z0-9]+", path), step
             float(value)
-    assert n >= 30
+    assert n >= 40
     assert {r.expr for r in box.reads if r.kind == "lbox"} >= {
         "BoxChart/WhiskerRange",
         "BoxChart/Outliers",
