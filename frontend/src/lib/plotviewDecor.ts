@@ -4,7 +4,7 @@
 
 import type { LegendPos } from "./plotview";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
-import type { Annotation, AxisLabelOffsets, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
+import type { Annotation, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
 
 /** The corner-preset nearest a free legend position (MAIN #18's pointer-mode
  *  drag): quadrant of the fractional position within the plot area — the
@@ -64,7 +64,7 @@ export function axisLabelOffsetsOrDefault(v: unknown): AxisLabelOffsets {
 export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
   const out: AxisLabelStyles = {};
   if (!v || typeof v !== "object") return out;
-  for (const k of ["x", "y", "y2"] as const) {
+  for (const k of ["x", "y", "y2", "top"] as const) {
     const style = fontStyleOrNull((v as Record<string, unknown>)[k]);
     if (style) out[k] = style;
   }
@@ -73,13 +73,14 @@ export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid
  *  is left (the template's font). Also the legend's and the plot title's (`PlotView.legendFont` / `titleFont`). */
-export function fontStyleOrNull(raw: unknown): { size?: number; italic?: boolean; bold?: boolean } | undefined {
+export function fontStyleOrNull(raw: unknown): AxisLabelStyle | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const s = raw as Record<string, unknown>;
-  const style: { size?: number; italic?: boolean; bold?: boolean } = {};
+  const style: AxisLabelStyle = {};
   if (typeof s.size === "number" && Number.isFinite(s.size)) style.size = Math.max(6, Math.min(96, s.size));
   if (s.italic === true) style.italic = true;
   if (s.bold === true) style.bold = true;
+  if (s.look && typeof s.look === "object") style.look = s.look; // key by key where read (lib/titleLook.ts)
   return Object.keys(style).length ? style : undefined;
 }
 
@@ -159,8 +160,15 @@ function sanitizeFrame(
   return out;
 }
 
-const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS];
+const POLY = ["polyline", "polygon", "curve", "freehand"];
+const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS, ...(POLY as Shape["kind"][])];
+
 const SHAPE_ANCHORS: readonly Shape["anchor"][] = ["data", "page"];
+
+/** The points of a many-point shape (`Shape.pts`): 2 to 1000 finite pairs, else undefined. The ONE reader: the sanitizer goes through it, so
+ *  a damaged list is no list and never reaches the canvas, the store or the export server. */
+export const cleanPts = (v: unknown): [number, number][] | undefined =>
+  Array.isArray(v) && v.length > 1 && v.length < 1001 && v.every((p) => Number.isFinite(p?.[0]) && Number.isFinite(p[1])) ? v.map(([x, y]) => [x, y]) : undefined;
 
 /** Validate a persisted shape list (MAIN #27) — the `Shape` analogue of
  *  `sanitizeAnnotations` above: an entry missing its required `id`/`kind`/
@@ -188,6 +196,9 @@ export function sanitizeShapes(v: unknown): Shape[] {
       ? (o.anchor as Shape["anchor"])
       : undefined;
     const isPage = anchor === "page";
+    const poly = POLY.includes(o.kind as string);
+    const pts = poly ? cleanPts(o.pts) : undefined;
+    if (poly && (!pts || (o.kind === "polygon" && pts.length < 3))) continue; // no points, no shape
     out.push({
       id: o.id,
       ...(typeof o.groupId === "string" && o.groupId ? { groupId: o.groupId } : {}),
@@ -197,6 +208,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
+      ...(pts ? { pts } : {}),
       ...withLook<Shape["look"]>(o.look), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),

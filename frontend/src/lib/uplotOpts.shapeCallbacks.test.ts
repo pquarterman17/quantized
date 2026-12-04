@@ -22,12 +22,16 @@ const declared = (text: string, iface: string): string[] => {
 
 describe("the shapes plugin gets every callback ShapeEditOpts declares", () => {
   it("each on* callback (except the draw commit, which has its own bridge) is passed by buildOpts", () => {
+    // `buildOpts` hands the whole `shapeEdit` to the lazy `uplotShapePlugins.shapePlugins`, which copies each callback to the plugins
     const opts = src("uplotOpts.ts");
+    const plugins = src("uplotShapePlugins.ts");
+    expect(opts).toContain("edit: args.shapeEdit");
     expect(declared(src("uplotShapes.ts"), "ShapeEditOpts")).toContain("onOpen"); // the one that went missing
     const missing = declared(src("uplotShapes.ts"), "ShapeEditOpts")
       .filter((n) => n !== "onDrawCommit")
-      .filter((n) => !opts.includes(`${n}: args.shapeEdit?.${n}`));
+      .filter((n) => !plugins.includes(`${n}: a.edit?.${n}`));
     expect(missing).toEqual([]);
+    expect(plugins).toContain("onDrawCommit: a.draw?.onDrawCommit");
   });
   it("and the annotation plugin gets every callback AnnotationEditOpts declares", () => {
     const opts = src("uplotOpts.ts");

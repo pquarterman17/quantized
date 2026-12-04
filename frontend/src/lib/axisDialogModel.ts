@@ -10,8 +10,8 @@
 //   minor, ticks,    the same AxisFormat's figures-audit #6 extras
 //   divide, size,    (prefix / suffix: text around each numeric tick label)
 //   prefix, suffix
-//   breakFrom/To     the same AxisFormat's `breaks[0]` (Y and Y2 only: a
-//                    linear axis with that stretch elided, lib/axisBreaks.ts)
+//   breakRows        the same AxisFormat's `breaks` + `breakLook` (lib/axisBreakDraft.ts);
+//                    breakOne: X breaks as one axis
 //   titleSize        axisLabelStyles[axis].size (the axis title font, stored in px,
 //                    shown in pt like the tick-label size -- UX-Q)
 //   reverse          xReversed (X) / the AxisFormat's `reverse` (Y, Y2)
@@ -30,6 +30,8 @@ import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type Lines
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
 import { drawableOn, inProbDomain } from "./axisScales";
+import { labelFor, lookOf, titleHidden, withLook } from "./titleLook";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { AxisFormat, AxisScale, TickMode } from "./types";
 
 /** "plot" = follow the plot-wide grid switch (no per-axis grid). */
@@ -85,6 +87,18 @@ export interface AxisDraft extends LinesDraft {
   anchor: string;
   /** The axis title text (`xAxisLabel` / `yAxisLabel` / `y2AxisLabel`); blank = auto. */
   title: string;
+  /** "Show title" (`TitleLook.hide` + the old single-space mark in the label); a lone space typed as the title unticks it. */
+  titleShow: boolean;
+  /** The title's font family ("" = the plot's), bold, italic, colour (#rrggbb, "" = the axis ink) and angle in degrees (blank = the axis' own). */
+  titleFamily: string;
+  titleBold: boolean;
+  titleItalic: boolean;
+  titleColor: string;
+  titleRotate: string;
+  /** X only: the top axis title's font family, bold and italic (`axisLabelStyles.top`). */
+  topFamily: string;
+  topBold: boolean;
+  topItalic: boolean;
   /** Y2 only: no scale of its own, it follows Y (`y2Scale` null). */
   sameAsY: boolean;
   /** Y2 only: no tick format of its own, it follows Y (`y2Fmt` null). */
@@ -164,7 +178,16 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     tickLabels: joinLabels(fmt.custom?.labels ?? []),
     cross: str(fmt.cross),
     anchor: str(fmt.anchor),
-    title: titleOf(view, axis),
+    title: titleHidden(titleOf(view, axis)) ? "" : titleOf(view, axis),
+    titleShow: !titleHidden(titleOf(view, axis)),
+    titleFamily: lookOf(view.axisLabelStyles[axis]).family ?? "",
+    titleBold: !!view.axisLabelStyles[axis]?.bold,
+    titleItalic: !!view.axisLabelStyles[axis]?.italic,
+    titleColor: lookOf(view.axisLabelStyles[axis]).color ?? "",
+    titleRotate: str(lookOf(view.axisLabelStyles[axis]).rot),
+    topFamily: lookOf(view.axisLabelStyles.top).family ?? "",
+    topBold: !!view.axisLabelStyles.top?.bold,
+    topItalic: !!view.axisLabelStyles.top?.italic,
     sameAsY: axis === "y2" && view.y2Scale == null,
     inheritFmt: axis === "y2" && view.y2Fmt == null,
   };
@@ -237,7 +260,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
 export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): string[] {
   const out: string[] = [];
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
-  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
+  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
   }
   const lo = num(d.from);
@@ -261,6 +284,8 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
     out.push(...breakRowsErrors(d.breakRows));
     if (hasBreakRows(d.breakRows) && d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
+  if (num(d.titleRotate) !== null && Math.abs(num(d.titleRotate) as number) > 360) out.push("Title rotation must be between -360 and 360 degrees.");
+  if (d.titleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.titleColor.trim())) out.push("Title color must be #rrggbb, or blank for the axis color.");
   const rot = num(d.rotate);
   if (rot !== null && Math.abs(rot) > 90) out.push("Rotation must be between -90 and 90 degrees.");
   const off = num(d.offset);
@@ -357,20 +382,34 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   // an empty `{}` (a "style" that differs from the default by structure only).
   const untouched = d.titleSize === pxToPtStr(_old);
   const titlePx = titleSize === null ? null : untouched && _old != null ? _old : round4((titleSize * 96) / 72);
-  const nextStyle = titlePx !== null ? { ...restStyle, size: titlePx } : restStyle;
-  if (Object.keys(nextStyle).length > 0) styles[axis] = nextStyle;
+  // A lone space typed as the title is the hidden mark: it is the same as unticking Show title (one rule, both ways).
+  const show = d.titleShow && d.title !== BLANK_TITLE;
+  const { bold: _b, italic: _i, ...plain } = restStyle;
+  void _b; void _i;
+  const nextStyle = withLook(
+    { ...plain, ...(titlePx !== null ? { size: titlePx } : {}), ...(d.titleBold ? { bold: true } : {}), ...(d.titleItalic ? { italic: true } : {}), look: styles[axis]?.look },
+    { family: d.titleFamily.trim() || undefined, color: d.titleColor.trim() ? d.titleColor.trim().toLowerCase() : undefined, rot: num(d.titleRotate) ?? undefined, hide: show ? undefined : true },
+    axis,
+  );
+  if (nextStyle) styles[axis] = nextStyle;
   else delete styles[axis];
+  if (axis === "x") {
+    const top = withLook({ ...(d.topBold ? { bold: true } : {}), ...(d.topItalic ? { italic: true } : {}), look: styles.top?.look }, { family: d.topFamily.trim() || undefined }, "top");
+    if (top) styles.top = top;
+    else delete styles.top;
+  }
   const lim = lo === null && hi === null ? null : ([lo, hi] as [number | null, number | null]);
   // The title text is written only when edited, so an untouched title is never rewritten.
-  const label = d.title !== titleOf(view, axis);
-  if (axis === "x") return { xScale: scale, xLim: lim, xStep: step, xFmt: fmt, axisLabelStyles: styles, xReversed: d.reverse, ...(label ? { xAxisLabel: d.title } : {}) };
-  if (axis === "y") return { yScale: scale, yLim: lim, yStep: step, yFmt: fmt, axisLabelStyles: styles, ...(label ? { yAxisLabel: d.title } : {}) };
+  const text = labelFor(d.title, show);
+  const label = text !== titleOf(view, axis);
+  if (axis === "x") return { xScale: scale, xLim: lim, xStep: step, xFmt: fmt, axisLabelStyles: styles, xReversed: d.reverse, ...(label ? { xAxisLabel: text } : {}) };
+  if (axis === "y") return { yScale: scale, yLim: lim, yStep: step, yFmt: fmt, axisLabelStyles: styles, ...(label ? { yAxisLabel: text } : {}) };
   return {
     y2Scale: d.sameAsY ? null : scale,
     y2Lim: lo !== null && hi !== null ? [lo, hi] : null,
     y2Step: step,
     y2Fmt: d.inheritFmt ? null : fmt,
     axisLabelStyles: styles,
-    ...(label ? { y2AxisLabel: d.title } : {}),
+    ...(label ? { y2AxisLabel: text } : {}),
   };
 }

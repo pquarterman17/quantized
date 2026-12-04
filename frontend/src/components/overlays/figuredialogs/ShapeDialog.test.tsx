@@ -85,6 +85,32 @@ describe("Shape popup", () => {
     expect(shape()).toEqual(base);
   });
 
+  it("a curve: heads keep its kind, a polygon has a fill tab, the pin carries every point, undo is one step", () => {
+    const curve: Shape = { id: "s1", kind: "curve", x1: 1, y1: 2, x2: 5, y2: 6, pts: [[1, 2], [3, 5], [5, 6]] };
+    useApp.setState({ shapes: [curve] });
+    open({ toPage: { x1: 0.1, y1: 0.2, x2: 0.5, y2: 0.6, pts: [[0.1, 0.2], [0.3, 0.5], [0.5, 0.6]] }, toData: curve } as never);
+    expect(screen.queryByRole("tab", { name: "Fill" })).toBeNull();
+    tab("Heads");
+    fireEvent.change(screen.getByLabelText("Arrow head"), { target: { value: "both" } });
+    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "ci" } });
+    tab("Position");
+    fireEvent.change(screen.getByLabelText("Shape pinned to"), { target: { value: "page" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(shape()).toMatchObject({ kind: "curve", anchor: "page", pts: [[0.1, 0.2], [0.3, 0.5], [0.5, 0.6]], look: { hd: "se", hk: "ci" } });
+    expect(viewOverrides(st())!.shapes![0]).toMatchObject({ kind: "curve", heads: "se", head_kind: "ci", pts: [[0.1, 0.2], [0.3, 0.5], [0.5, 0.6]] });
+    expect(st().history).toHaveLength(1);
+    st().undo();
+    expect(shape()).toEqual(curve);
+  });
+
+  it("a polygon has a Fill tab", () => {
+    const poly: Shape = { id: "s1", kind: "polygon", x1: 0, y1: 0, x2: 4, y2: 4, pts: [[0, 0], [4, 0], [4, 4]] };
+    useApp.setState({ shapes: [poly] });
+    open();
+    tab("Fill");
+    expect(screen.getByRole("tab", { name: "Fill" })).toBeInTheDocument();
+  });
+
   it("head size and an open head are stored when typed, and the usual size is not stored", () => {
     open();
     tab("Heads");

@@ -1,4 +1,4 @@
-// Format a line, arrow, rectangle or ellipse (plan item 56, P69 to P74): the popup of a drawn shape, opened by a double-click on it
+// Format a line, arrow, rectangle, ellipse, polyline, polygon, curve or freehand stroke (plan item 56, P69 to P74): the popup of a drawn shape, opened by a double-click on it
 // or "Format…" in its right-click menu. Same shell as the Note, Axis and Plot details popups: tabs over one draft, Apply writes and
 // keeps it open, OK applies and closes, Cancel keeps what was applied, one undo step for the session. `shapeDraft.ts` turns the
 // draft into the store patch; only what was touched is written.
@@ -17,8 +17,8 @@ import ShapeLineTab, { type SetShape } from "./shape/ShapeLineTab";
 import { isMeasureKind } from "../../../lib/shapeMeasureFields";
 
 export interface ShapeConvArg {
-  toPage: { x1: number; y1: number; x2: number; y2: number };
-  toData: { x1: number; y1: number; x2: number; y2: number };
+  toPage: { x1: number; y1: number; x2: number; y2: number; pts?: [number, number][] };
+  toData: { x1: number; y1: number; x2: number; y2: number; pts?: [number, number][] };
 }
 
 export default function ShapeDialog({ id, conv, onClose }: { id: string; conv?: ShapeConvArg; onClose: () => void }) {
