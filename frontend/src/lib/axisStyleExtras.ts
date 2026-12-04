@@ -24,7 +24,7 @@ export const GRID_DASH: Record<"solid" | "dash" | "dot", number[]> = {
 };
 
 /** The width of a grid line that has none of its own, pt (the export's). */
-const GRID_PT = 0.8;
+export const GRID_PT = 0.8;
 
 /** The css-px dash of a grid kind on a line `pt` wide: the first three are the old table, the rest the shared dash list's,
  *  whose lengths follow the width (`lib/dashList.ts`). Twin: `calc/axis_style.py` `_grid_look`. */

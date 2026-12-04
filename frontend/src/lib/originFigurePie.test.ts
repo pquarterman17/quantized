@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildPieRequest, droppedPieRows } from "../components/workshops/pie/pieRequest";
 import { queueFigurePie } from "./originFigureMap";
+import { ORIGIN_FIGURE_MODE_RESET } from "../store/originApplyState";
 import { takePie } from "./piePending";
 import type { Dataset, DataStruct, OriginFigure } from "./types";
 
@@ -83,5 +84,12 @@ describe("buildPieRequest", () => {
     expect(buildPieRequest(book, { labels: -1, values: [0, 1], hole: 0 }, opts).spec?.hole).toBe(0.2);
     const zero: DataStruct = { ...book, values: [[0, 1], [0, 2], [0, 3]] };
     expect(buildPieRequest(zero, { labels: -1, values: [0], hole: 0 }, opts).spec).toBeNull();
+  });
+});
+
+describe("an applied page and the Pie window's options", () => {
+  it("never inherits the options of a pie drawn before it", () => {
+    expect("pie" in ORIGIN_FIGURE_MODE_RESET && ORIGIN_FIGURE_MODE_RESET.pie).toBeUndefined();
+    expect(Object.keys(ORIGIN_FIGURE_MODE_RESET)).toContain("pie");
   });
 });

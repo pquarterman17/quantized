@@ -50,6 +50,7 @@ from quantized.routes import (
     export_figure_batch,
     export_figures,
     export_figures_aux,
+    export_figures_pie,
     export_fonts,
     export_multivar,
     export_page,
@@ -296,6 +297,7 @@ def create_app(
     application.include_router(export_figure_batch.router)
     application.include_router(export_figures.router)
     application.include_router(export_figures_aux.router)
+    application.include_router(export_figures_pie.router)
     application.include_router(export_ternary_paths.router)
     application.include_router(export_fonts.router)
     application.include_router(export_statplots.router)

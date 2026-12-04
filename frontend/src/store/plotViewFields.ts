@@ -111,6 +111,7 @@ export interface PlotViewFieldsSlice {
   errKeys: Record<number, number>; // y-channel index → channel holding its ± error (error bars)
   seriesOrder: number[] | null; // explicit plotted-channel draw order (null = natural/yKeys order)
   hiddenChannels: number[]; // channels toggled off via the interactive legend (kept in payload, not drawn)
+  pie?: PlotView["pie"]; // the Pie window's options (lib/pieOptions.ts); absent = the plain pie
   waterfall: number; // waterfall offset as a fraction of the y-span (0 = off)
 }
 

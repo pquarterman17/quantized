@@ -126,6 +126,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
   panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
+  pie: canonical("plot.pie", "The Pie window's options (lib/pieOptions.ts), kept in the document's view like the stat options."),
   panelFit: canonical("page.panelFit"),
   pageSetup: canonical("page.setup"),
 } satisfies FieldContractMap<PlotView>;

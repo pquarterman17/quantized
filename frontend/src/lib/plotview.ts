@@ -165,6 +165,7 @@ export interface PlotView {
   axesParked?: ParkedAxes;
   waterfall: number;
   waterfallDx: number; // waterfall X step per series, a fraction of the x-span (0 = off; lib/waterfallX.ts)
+  pie?: import("./pieOptions").PieOptions; // the Pie window's options (lib/pieOptions.ts, validated where read); absent = the plain pie
   panelRowRanges?: Record<string, RowRange>; // a spatial page: each panel's own window (lib/panelRowRanges.ts); absent = none
   rowRange?: RowRange; // draw only these worksheet rows (0-based positions; lib/plotRowWindow.ts); absent = every row, and absent from the file
   /** How a spatial multi-panel composition fills the stage (#54): `"frames"`
@@ -228,7 +229,7 @@ export function defaultPlotView(): PlotView {
     errKeys: {},
     seriesOrder: null,
     hiddenChannels: [],
-    waterfall: 0, waterfallDx: 0, rowRange: undefined, panelRowRanges: undefined, axesParked: undefined,
+    waterfall: 0, waterfallDx: 0, rowRange: undefined, panelRowRanges: undefined, pie: undefined, axesParked: undefined,
     panelFit: "frames",
     pageSetup: null,
   };
@@ -461,6 +462,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     waterfall: num(o.waterfall, fb.waterfall),
     waterfallDx: num(o.waterfallDx, fb.waterfallDx), // additive: an older .dwk has none -> 0
     panelRowRanges: typeof o.panelRowRanges === "object" && o.panelRowRanges !== null ? (o.panelRowRanges as Record<string, RowRange>) : undefined, // each entry validated where it is read (lib/panelRowRanges)
+    pie: typeof o.pie === "object" && o.pie !== null && !Array.isArray(o.pie) ? (o.pie as PlotView["pie"]) : undefined,
     rowRange: sanitizeRowRange(o.rowRange), // additive: none -> every row
     axesParked: o.axesParked as ParkedAxes | undefined, // validated where it is read (lib/statAxisFields.sanitizeParked)
     // Unknown/absent (a pre-#54 .dwk) -> "frames", the PR #47 letterbox default.

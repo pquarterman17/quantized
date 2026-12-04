@@ -24,6 +24,7 @@ import ShapeDialog from "./ShapeDialog";
 import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
 import PanelCurveDialog from "./PanelCurveDialog";
+import PieDialog from "./PieDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
@@ -47,6 +48,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   regionShade: "Shaded region",
   statBar: "Bar look",
   colorMap: "Colour map",
+  pie: "Pie chart",
 };
 
 export default function FigureDialogs() {
@@ -91,6 +93,7 @@ export default function FigureDialogs() {
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
+          : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}
