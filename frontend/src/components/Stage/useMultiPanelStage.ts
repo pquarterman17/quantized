@@ -282,7 +282,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           if (!next) baseInfo[i] = panelBandInfo(opts);
           plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));
           if (p.emptyNote) div.appendChild(spatialEmptyNote(p.emptyNote));
-          if (legendEntries.length > 0 || p.legendTitle) {
+          if ((legendEntries.length > 0 || p.legendTitle) && p.showLegend !== false) {
             const target = document.createElement("div");
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
