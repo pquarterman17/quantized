@@ -2,6 +2,7 @@
 // (`MapViewState.cellLabels`, lib/cellLabels.ts). Format and precision, text
 // colour chosen against each cell's colour, and cells too small to read are
 // skipped on their own. The vector export prints the same labels.
+import "../../store/moreActionsWarm";
 import { CELL_FORMATS, DEFAULT_CELL_LABELS, MAX_CELL_PRECISION, type CellLabelFormat } from "../../lib/cellLabels";
 import { cellGridNote, useCellGridKind } from "../../lib/cellLabelGridKind";
 import { mapViewFor } from "../../lib/mapView";

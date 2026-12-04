@@ -1,0 +1,383 @@
+{
+  "cases": [
+    {
+      "name": "a turned, coloured serif X title and a flat Y title",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "axis_label_styles": {
+          "x": {
+            "family": "DejaVu Serif",
+            "color": "#cc0000",
+            "rotation": 30
+          },
+          "y": {
+            "rotation": 0
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "x": {
+          "hidden": false,
+          "family": "DejaVu Serif",
+          "color": "#cc0000",
+          "rot": 30
+        },
+        "y": {
+          "hidden": false,
+          "family": null,
+          "color": null,
+          "rot": 0
+        }
+      },
+      "plot_title": null
+    },
+    {
+      "name": "Show title off for X and Y: nothing drawn, the old mark kept",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "x_label": " ",
+        "y_label": " ",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "axis_label_styles": {
+          "x": {
+            "hidden": true
+          },
+          "y": {
+            "hidden": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "x": {
+          "hidden": true,
+          "family": null,
+          "color": null,
+          "rot": 0
+        },
+        "y": {
+          "hidden": true,
+          "family": null,
+          "color": null,
+          "rot": 90
+        }
+      },
+      "plot_title": null
+    },
+    {
+      "name": "the right axis title turned to 90 degrees and coloured",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "axis_label_styles": {
+          "y2": {
+            "color": "#0055aa",
+            "rotation": 90,
+            "bold": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "y2": {
+          "hidden": false,
+          "family": null,
+          "color": "#0055aa",
+          "rot": 90
+        }
+      },
+      "plot_title": null
+    },
+    {
+      "name": "the plot title left-aligned and dragged, in a serif face and a colour",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              50
+            ],
+            [
+              2,
+              60
+            ],
+            [
+              3,
+              55
+            ],
+            [
+              4,
+              70
+            ]
+          ],
+          "labels": [
+            "M",
+            "T"
+          ],
+          "units": [
+            "emu",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "My plot",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "title": {
+            "family": "DejaVu Serif",
+            "color": "#116611",
+            "align": "left",
+            "offset": [
+              12,
+              -4
+            ],
+            "size": 15,
+            "bold": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {},
+      "plot_title": {
+        "family": "DejaVu Serif",
+        "color": "#116611",
+        "align": "left",
+        "offset": [
+          12,
+          -4
+        ]
+      }
+    }
+  ]
+}

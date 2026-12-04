@@ -3,6 +3,7 @@
 // The canonical structure remains lib/libraryHierarchy; this component only
 // composes its presentation and the panel-level interaction surfaces.
 
+import "../../store/moreActionsWarm";
 import { useLibraryBackgroundMenu } from "./useLibraryBackgroundMenu";
 import { useEffect, useRef, useState } from "react";
 

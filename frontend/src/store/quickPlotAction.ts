@@ -34,15 +34,9 @@
 // simply restores the snapshot taken before the first (only) recordHistory
 // call, regardless of how many plain `set()`s followed it.
 import type { ErrorBinding } from "../lib/errorRoles";
-import { createFigureDocument } from "../lib/figureDocument";
-import { dedupeWindowTitle } from "../lib/plotview";
-import { quickPlotAvailability, quickPlotFigureSeed } from "../lib/quickPlot";
 import type { QuickPlotSeriesXSeed } from "../lib/quickPlotSeriesX";
-import { quickFigureOverlayDataset } from "../lib/quickFigureSeriesX";
-import { nextFigureId } from "./figureLifecycle";
-import { nextDatasetId } from "./idSeq";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
-import { withPlotWindowDocument } from "./windowDocuments";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -66,38 +60,9 @@ export interface QuickPlotActionSlice {
 }
 
 export function createQuickPlotActionSlice(set: SliceSet, get: SliceGet): QuickPlotActionSlice {
+  // Slice 39: the body runs from store/quickPlotActionRun.ts (only lazy chunks call it).
+  const lz = moreActions(set, get);
   return {
-    quickPlotDataset: (datasetId, withhold, seriesX) => {
-      const state = get();
-      const dataset = state.datasets.find((d) => d.id === datasetId);
-      if (!dataset) {
-        set({ status: "Quick Plot unavailable: dataset not found" });
-        return false;
-      }
-      const availability = quickPlotAvailability(dataset);
-      if (!availability.available) {
-        set({ status: `Quick Plot unavailable for "${dataset.name}": ${availability.reason}` });
-        return false;
-      }
-      const seed = seriesX ?? quickPlotFigureSeed(dataset, state.techniqueViewMemory, withhold);
-      // The overlay joins `datasets` in the SAME set() as the figure, after
-      // createWindow's snapshot, so the one undo removes it too.
-      const overlay = seriesX ? quickFigureOverlayDataset(nextDatasetId(), dataset, seriesX.overlay) : null;
-      const boundId = overlay?.id ?? dataset.id;
-      const name = dedupeWindowTitle(seed.name, state.editableFigures.map((f) => f.name));
-      const windowId = state.createWindow(boundId, seed.view, name); // the gesture's one recordHistory
-      const id = nextFigureId();
-      const document = createFigureDocument({ id, name, datasetId: boundId, view: seed.view, errors: seed.errors });
-      set((current) => ({
-        ...(overlay ? { datasets: [...current.datasets, overlay] } : {}),
-        editableFigures: [...current.editableFigures, document],
-        plotWindows: current.plotWindows.map((w) =>
-          w.id === windowId ? withPlotWindowDocument(w, document) : w,
-        ),
-        status: `created "${document.name}" from Quick Plot`,
-      }));
-      get().focusWindow(windowId);
-      return true;
-    },
+    quickPlotDataset: lz.quickPlotDataset,
   };
 }

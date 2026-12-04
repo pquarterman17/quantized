@@ -97,7 +97,7 @@ export default function ParamDialog() {
       >
         <h2 id={titleId}>{title}</h2>
         {message && <p id={messageId} style={{ margin: 0, whiteSpace: "pre-line" }}>{message}</p>}
-        {fields.map((f, i) => (
+        {fields.filter((f) => !f.showIf || f.showIf.is.includes(values[f.showIf.key])).map((f, i) => (
           <ParamFieldRow
             key={f.key}
             field={f}
