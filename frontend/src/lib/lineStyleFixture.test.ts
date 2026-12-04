@@ -144,7 +144,10 @@ function canvas(c: Case) {
     // The measured gap (a gap-only line: how far the first stroke starts from its symbol centre)
     // and separation (a double-only line: how far apart its two strokes start), in points.
     trim_pt: spec && spec.gap > 0 && spec.sep === 0 && start ? Math.hypot(start[0] - first[0], start[1] - first[1]) : null,
-    sep_pt: spec && spec.sep > 0 && spec.gap === 0 && strokes.length >= 2
+    // A compound kind: is the thick pair of strokes ABOVE the thin one on the page, at the first vertex (rising line)?
+    thick_above: spec && spec.kind === "thick-thin" && strokes.length === 3
+      ? (strokes[1][0][1] + strokes[2][0][1]) / 2 < strokes[0][0][1] : null, // canvas Y runs down: the geometry runs flipped, thick pair last
+    sep_pt: spec && spec.sep > 0 && spec.kind === "thin-thin" && spec.gap === 0 && strokes.length >= 2
       ? Math.hypot(strokes[0][0][0] - strokes[1][0][0], strokes[0][0][1] - strokes[1][0][1]) : null,
   };
 }

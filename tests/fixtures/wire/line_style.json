@@ -674,6 +674,7 @@
           2
         ],
         "trim_pt": 7.999999999999996,
+        "thick_above": null,
         "sep_pt": null
       }
     },
@@ -761,6 +762,7 @@
           6
         ],
         "trim_pt": null,
+        "thick_above": null,
         "sep_pt": null
       }
     },
@@ -847,6 +849,7 @@
           6
         ],
         "trim_pt": null,
+        "thick_above": null,
         "sep_pt": 4.000000000000015
       }
     },
@@ -946,6 +949,7 @@
           2
         ],
         "trim_pt": null,
+        "thick_above": null,
         "sep_pt": null
       }
     },
@@ -1034,7 +1038,8 @@
           6
         ],
         "trim_pt": null,
-        "sep_pt": 1.7999999999999816
+        "thick_above": true,
+        "sep_pt": null
       }
     },
     {
@@ -1119,6 +1124,7 @@
         "front": false,
         "shape": [],
         "trim_pt": null,
+        "thick_above": null,
         "sep_pt": null
       }
     },
@@ -1203,6 +1209,7 @@
         "front": false,
         "shape": [],
         "trim_pt": null,
+        "thick_above": null,
         "sep_pt": null
       }
     }

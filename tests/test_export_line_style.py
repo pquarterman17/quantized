@@ -110,6 +110,9 @@ def test_export_draws_what_the_canvas_draws(
     if want["trim_pt"] is not None:
         start = np.asarray(strokes[0][0])
         assert float(np.hypot(*(start - xy[0]))) == pytest.approx(want["trim_pt"] * ppp, rel=1e-9)
+    if want.get("thick_above") is not None:  # display Y runs up in the export
+        ys = [p[0][1] for p in strokes]
+        assert ((ys[0] + ys[1]) / 2 > ys[2]) is want["thick_above"]
     if want["sep_pt"] is not None:
         a, b = np.asarray(strokes[0][0]), np.asarray(strokes[1][0])
         assert float(np.hypot(*(a - b))) == pytest.approx(want["sep_pt"] * ppp, rel=1e-9)

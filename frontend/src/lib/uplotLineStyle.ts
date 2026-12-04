@@ -19,6 +19,10 @@ export type LineStyledSeries = uPlot.Series & { qzLine?: LineStyleSpec };
 
 const DEFAULT_SYMBOL_PX = 5;
 
+/** The geometry works in a frame where Y runs up (the export's); canvas pixels run down, so "left of the direction of
+ *  travel" is the other side: a compound kind swaps to keep its thick stroke on the same side of the DATA line. */
+const flipKind = (kind: string): string => (kind === "thick-thin" ? "thin-thick" : kind === "thin-thick" ? "thick-thin" : kind);
+
 /** The strokes (polylines in device px) of series `sidx` over rows `i0..i1`. */
 export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: LineStyleSpec): [number, number][][] {
   const s = u.series[sidx];
@@ -49,7 +53,7 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
     } else if (show) marked = () => true;
   }
   const size = typeof pts?.size === "number" ? pts.size : DEFAULT_SYMBOL_PX;
-  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k, spec.kind, (s.width ?? 1) * k);
+  const strokes = lineStrokes(px, py, marked, (size / 2) * k, spec.gap * k, spec.sep * k, flipKind(spec.kind), (s.width ?? 1) * k);
   return strokes.map((piece) => piece.map(([x, y]) => [x, y] as [number, number]));
 }
 
