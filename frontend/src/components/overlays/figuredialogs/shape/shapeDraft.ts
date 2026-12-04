@@ -6,6 +6,7 @@ import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity } from "../../../../lib/shapeL
 import { readShapeLook } from "../../../../lib/objectLookRead";
 import { defaultHeadPt, headEnds, shapeDashId } from "../../../../lib/shapeStyle";
 import type { ShapeDash } from "../../../../lib/shapeStyle";
+import { isPolyKind } from "../../../../lib/shapePath";
 import type { Shape } from "../../../../lib/types";
 
 export type HeadChoice = "none" | "start" | "end" | "both";
@@ -32,8 +33,8 @@ export interface ShapeDraft {
 const HEX = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
 const num = (s: string): number | undefined => (s.trim() !== "" && Number.isFinite(Number(s)) ? Number(s) : undefined);
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-export const isClosedKind = (k: Shape["kind"]): boolean => k === "rect" || k === "ellipse";
-export const isHeadKind = (k: Shape["kind"]): boolean => k === "arrow" || k === "line";
+export const isClosedKind = (k: Shape["kind"]): boolean => k === "rect" || k === "ellipse" || k === "polygon";
+export const isHeadKind = (k: Shape["kind"]): boolean => k === "arrow" || k === "line" || k === "polyline" || k === "curve" || k === "freehand";
 
 export function headChoiceOf(s: Pick<Shape, "kind" | "look">): HeadChoice {
   const { start, end } = headEnds(s);
@@ -94,11 +95,12 @@ export function shapePatch(
     delete look.hw;
     delete look.ho;
     delete look.hk;
-    const other = d.heads !== "none" && d.headShape !== "arrow"; // an older release draws such a line plain, never with an arrowhead
-    out.kind = d.heads === "none" || d.heads === "start" || other ? "line" : "arrow";
+    const many = isPolyKind(s.kind); // a many-point shape keeps its kind and always says its ends
+    const other = many || (d.heads !== "none" && d.headShape !== "arrow"); // an older release draws such a line plain, never with an arrowhead
+    if (!many) out.kind = d.heads === "none" || d.heads === "start" || other ? "line" : "arrow";
     if (d.heads === "start") look.hd = "s";
     if (d.heads === "both") look.hd = "se";
-    if (other) {
+    if (other && d.heads !== "none") {
       look.hd = d.heads === "start" ? "s" : d.heads === "both" ? "se" : "e";
       if (d.headShape !== "arrow") look.hk = d.headShape;
     }

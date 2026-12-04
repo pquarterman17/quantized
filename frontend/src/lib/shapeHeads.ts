@@ -8,11 +8,13 @@
 // diameters turned to the line.
 import type { Shape } from "./types";
 
-export type HeadShape = NonNullable<NonNullable<Shape["look"]>["hk"]>;
+/** The popup's head shapes, and `ar` / `ao`: the arrow head (filled, open) as an outline, for the ends of a path. */
+export type HeadShape = NonNullable<NonNullable<Shape["look"]>["hk"]> | "ar" | "ao";
 export type Pt = readonly [number, number];
 export type HeadOutline =
   | { type: "segment"; points: [Pt, Pt] }
   | { type: "polygon"; points: Pt[] }
+  | { type: "polyline"; points: Pt[] }
   | { type: "ellipse"; cx: number; cy: number; rx: number; ry: number; angle: number };
 
 /** The outline of head `shape` at `tip` of the line coming from `from`; null when the two points coincide. */
@@ -23,6 +25,10 @@ export function headOutline(shape: HeadShape, tip: Pt, from: Pt, len: number, wi
   const [nx, ny] = [-uy, ux];
   const at = (a: number, b: number): Pt => [tip[0] + ux * a + nx * b, tip[1] + uy * a + ny * b];
   const [hl, hw] = [len / 2, wid / 2];
+  if (shape === "ar" || shape === "ao") {
+    const pts = [at(0, 0), at(-len, hw), at(-len, -hw)] as [Pt, Pt, Pt];
+    return shape === "ar" ? { type: "polygon", points: pts } : { type: "polyline", points: [pts[1], pts[0], pts[2]] };
+  }
   if (shape === "bar") return { type: "segment", points: [at(0, hw), at(0, -hw)] };
   if (shape === "sq") return { type: "polygon", points: [at(hl, hw), at(hl, -hw), at(-hl, -hw), at(-hl, hw)] };
   if (shape === "di") return { type: "polygon", points: [at(hl, 0), at(0, hw), at(-hl, 0), at(0, -hw)] };
@@ -33,14 +39,13 @@ export function headOutline(shape: HeadShape, tip: Pt, from: Pt, len: number, wi
 export function paintHeadOutline(ctx: CanvasRenderingContext2D, o: HeadOutline, color: string, width: number, open: boolean): void {
   ctx.setLineDash([]);
   ctx.beginPath();
-  if (o.type === "segment") {
-    ctx.moveTo(...o.points[0]);
-    ctx.lineTo(...o.points[1]);
+  if (o.type === "segment" || o.type === "polyline") {
+    o.points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
   } else if (o.type === "polygon") {
     o.points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
     ctx.closePath();
   } else ctx.ellipse(o.cx, o.cy, o.rx, o.ry, o.angle, 0, Math.PI * 2);
-  if (o.type === "segment" || open) {
+  if (o.type === "segment" || o.type === "polyline" || open) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.stroke();

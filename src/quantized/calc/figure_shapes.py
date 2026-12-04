@@ -34,6 +34,11 @@ from quantized.calc.figure_shape_look import (
     validate_shape_look,
 )
 from quantized.calc.figure_shape_paint import parse_css_color, shape_paint
+from quantized.calc.figure_shape_path import (
+    POLY_KINDS,
+    apply_poly_shape,
+    validate_points,
+)
 
 __all__ = ["ARROW_HEAD_PT", "_apply_shapes", "_validate_shapes"]
 
@@ -41,7 +46,7 @@ __all__ = ["ARROW_HEAD_PT", "_apply_shapes", "_validate_shapes"]
 #: ``figure_page_scale``).
 ARROW_HEAD_PT = 12.0
 
-_SHAPE_KINDS = frozenset({"arrow", "line", "rect", "ellipse"}) | MEASURE_KINDS
+_SHAPE_KINDS = frozenset({"arrow", "line", "rect", "ellipse", *POLY_KINDS}) | MEASURE_KINDS
 
 # Default whole-shape opacity (fill AND stroke, ONE knob) mirroring the
 # screen's `defaultShapeOpacity` (lib/uplotShapes.ts): 1 for line/arrow, 0.35
@@ -67,6 +72,8 @@ def _validate_shapes(shapes: Sequence[Mapping[str, Any]] | None) -> None:
             if not isinstance(v, (int, float)) or isinstance(v, bool):
                 raise ValueError(f"shape {key} must be a number")
         validate_measure(sh)
+        if kind in POLY_KINDS:
+            validate_points(sh)
         validate_shape_look(sh)
         for ckey in ("stroke", "fill"):
             cv = sh.get(ckey)
@@ -144,6 +151,17 @@ def _apply_shapes(
         # SEQUENCE index, which skips unrecognized kinds above exactly as the
         # client's own render does.
         gid = f"shape:{index}"
+        if kind in POLY_KINDS:
+            if any(
+                shape_off_log(ax, {"anchor": sh.get("anchor"), "x1": px, "y1": py})
+                for px, py in sh["pts"]
+            ):
+                continue  # a point with no place on a log axis: the shape is not drawn (F-505)
+            apply_poly_shape(
+                fig, ax, sh, gid, default_width=_DEFAULT_WIDTH,
+                stroke=sh.get("stroke") or _DEFAULT_STROKE,
+            )
+            continue
         if shape_off_log(ax, sh):
             continue  # a zero or negative value on a log axis has no place (F-505)
         if kind in MEASURE_KINDS:

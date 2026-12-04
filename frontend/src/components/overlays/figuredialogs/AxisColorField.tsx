@@ -16,6 +16,7 @@ interface Props {
 
 export default function AxisColorField({ value, onChange, label, fallback = "#808080", disabled }: Props) {
   const hex = /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toLowerCase() : null;
+  const unused = disabled || value === ""; // the theme's already: a disabled button carries no tooltip (a keyboard cannot reach it)
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <input
@@ -36,7 +37,7 @@ export default function AxisColorField({ value, onChange, label, fallback = "#80
         placeholder="theme"
         onChange={(e) => onChange(e.target.value)}
       />
-      <button type="button" className="qz-btn" aria-label={`${label}: theme`} title="Use the theme's color" disabled={disabled || value === ""} onClick={() => onChange("")}>
+      <button type="button" className="qz-btn" aria-label={`${label}: theme`} title={unused ? undefined : "Use the theme's color"} disabled={unused} onClick={() => onChange("")}>
         Theme
       </button>
     </span>
