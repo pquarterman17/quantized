@@ -12172,6 +12172,7 @@ export interface components {
             y_step?: number | null;
             /** Y Step Hint */
             y_step_hint?: number | null;
+            y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
         FileMatchOut: {
@@ -19940,6 +19941,8 @@ export interface components {
             prefix?: string | null;
             /** Prob */
             prob?: ("fraction" | "percent" | "probit" | "logit") | null;
+            /** Recipoffset */
+            recipOffset?: number | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */

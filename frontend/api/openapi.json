@@ -10324,6 +10324,16 @@
               }
             ],
             "title": "Y Step Hint"
+          },
+          "y_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "FigureRequest",
@@ -31058,6 +31068,17 @@
               }
             ],
             "title": "Prob"
+          },
+          "recipOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipoffset"
           },
           "reverse": {
             "anyOf": [

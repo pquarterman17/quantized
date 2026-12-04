@@ -5,7 +5,7 @@
 import type uPlot from "uplot";
 
 import { plotSeries } from "./api";
-import { xTimeFlags } from "./plotXTime";
+import { xTimeFlags, yTimeFlags } from "./plotXTime";
 import { categoryLevels, resolveCategoryLabels } from "./barlayout";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
@@ -79,6 +79,9 @@ export interface PlotPayload {
   xIsDate?: boolean | "clock" | "date";
   /** The X column's own display pattern (a closed list, lib/columnTimeKinds.ts) when the user chose one: its ticks read in it (lib/timeTickLabels.ts). */
   xTimePattern?: string;
+  /** The same for the left Y axis, when every curve on it is a column of one date or time kind (`lib/plotXTime.ts`). */
+  yIsDate?: boolean | "clock" | "date";
+  yTimePattern?: string;
   blockRows?: number; xStep?: number; // waterfall X offset: rows per x block, block b slid by b·xStep (lib/waterfallX.ts)
   yShift?: number[]; // per data column, the waterfall stagger added for display; the cursor readout takes it back off
   rowWindow?: boolean; // hidden rows outside PlotView.rowRange (lib/plotRowWindow.ts): the export holds only the window, so its x is unpadded when ascending
@@ -115,6 +118,7 @@ export function buildColumns(
         : (ds.labels[xKey] ?? "x"),
     xUnit: xKey == null ? String(ds.metadata?.["x_column_unit"] ?? "") : (ds.units[xKey] ?? ""),
     ...xTimeFlags(ds, xKey),
+    ...yTimeFlags(ds, yChannels, y2Keys),
   };
 }
 
@@ -622,7 +626,7 @@ export async function fetchPlot(
       signal,
     );
     const data = r.kept ? (await import("./plotUngap")).ungap(r.data, r.kept) as typeof r.data : r.data;
-    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps) });
+    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps), ...yTimeFlags(ds, yKeys, y2Keys, columnProps) });
   } catch (err) {
     // An intentional cancellation (a newer commit superseded this fetch)
     // must never be treated as "we're offline" -- the offline fallback below

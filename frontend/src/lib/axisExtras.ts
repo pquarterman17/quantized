@@ -35,7 +35,8 @@ import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
 export { pushExtraYAxes } from "./uplotMultiY";
-export { clockXAxis } from "./clockTicks"; // the `clock` X tick mode rides this chunk
+import { clockXAxis } from "./clockTicks";
+export { clockXAxis }; // the `clock` X tick mode rides this chunk
 
 type TickValues = NonNullable<uPlot.Axis["values"]>;
 type ValuesFn = Extract<TickValues, (...args: never[]) => unknown>;
@@ -108,7 +109,9 @@ export function applyAxisExtras(
   const extras: Extra[] = [];
   axes.forEach((axis, idx) => {
     const fmt = fmts[idx];
-    if (idx === 0 && ctx?.payload.xTimePattern && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(ctx.payload.xIsDate === "clock" ? "time" : "date", ctx.payload.xTimePattern); // the column's own pattern
+    const tp = ctx && idx < 2 ? (idx ? [ctx.payload.yIsDate, ctx.payload.yTimePattern] : [ctx.payload.xIsDate, ctx.payload.xTimePattern]) : [];
+    if (idx === 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[1] ?? "linear", ctx?.steps[1], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y
+    if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
     const own = lookFormat(fmt, idx, ctx);
     // G17: log2 and probability scales (a probit axis draws as "probit").

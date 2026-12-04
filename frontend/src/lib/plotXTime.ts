@@ -16,11 +16,28 @@ export function timeKindAt(data: Pick<DataStruct, "metadata" | "labels">, props:
   return k === "date" || k === "time" ? k : null;
 }
 
-export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Record<number, ColumnProps>): Pick<PlotPayload, "xIsDate" | "xTimePattern"> {
-  const kind = timeKindAt(ds, columnProps, xKey ?? -1);
-  const d = kind === "date" ? (isDateOnly(xKey == null ? ds.time : ds.values.map((row) => row[xKey])) ? "date" : true) : kind === "time" && "clock";
-  // The column's own display pattern (a closed list) decides its tick labels; a column with none keeps the automatic look.
-  const f = columnProps?.[xKey ?? -1]?.format;
+type Cols = Record<number, ColumnProps> | undefined;
+type Flags = { is: true | "date" | "clock"; pattern?: string } | null;
+
+/** What column `col` is as an axis: `is` as `xIsDate` says (`true` dates with a time of day, "date" all midnight, "clock"), and
+ *  the column's own display pattern (a closed list) when the user chose one; a column with none keeps the automatic look. */
+function flagsOf(ds: DataStruct, props: Cols, col: number, values: Iterable<number | null | undefined>): Flags {
+  const kind = timeKindAt(ds, props, col);
+  const f = props?.[col]?.format;
   const pattern = f && kind && f.kind === kind && isKnownPattern(kind, f.pattern) ? f.pattern : undefined;
-  return d ? { xIsDate: d, ...(pattern ? { xTimePattern: pattern } : {}) } : {};
+  const is = kind === "date" ? (isDateOnly(values) ? "date" : true) : kind === "time" ? "clock" : null;
+  return is ? { is, pattern } : null;
+}
+
+export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Cols): Pick<PlotPayload, "xIsDate" | "xTimePattern"> {
+  const f = flagsOf(ds, columnProps, xKey ?? -1, xKey == null ? ds.time : ds.values.map((row) => row[xKey]));
+  return f ? { xIsDate: f.is, xTimePattern: f.pattern } : {};
+}
+
+/** The left Y axis is a date (or time-of-day) axis when every curve on it (`yKeys` not in `y2Keys`) is a column of the same kind
+ *  and pattern: a mix, or dates and numbers, stays numeric (`setYKeys` refuses to make one). */
+export function yTimeFlags(ds: DataStruct, yKeys: readonly number[] | null | undefined, y2Keys: readonly number[] | null | undefined, columnProps?: Cols): Pick<PlotPayload, "yIsDate" | "yTimePattern"> {
+  const own = (yKeys ?? []).filter((c) => !y2Keys?.includes(c)).map((c) => flagsOf(ds, columnProps, c, ds.values.map((row) => row[c])));
+  const f = own[0];
+  return f && own.every((o) => o && o.is === f.is && o.pattern === f.pattern) ? { yIsDate: f.is, yTimePattern: f.pattern } : {};
 }

@@ -70,6 +70,25 @@ async function screen(c: Case) {
   return { ticks: [...axis._splits], labels: axis._values, plot_px: u.bbox.width / uPlot.pxRatio };
 }
 
+/** A date Y axis (item 54): the same patterns, ticked at uPlot's own 30 px spacing; the view is the scale uPlot ranged. */
+async function screenY(c: Case) {
+  const data: DataStruct = { time: [0, 1], values: [[c.lo], [c.hi]], labels: ["when"], units: [""], metadata: { time_columns: { when: "datetime" } } } as unknown as DataStruct;
+  const payload = buildColumns(data, null, null, [0]);
+  const opts = buildOpts(payload, {
+    width: 700, height: 500, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(),
+    yFmt: { mode: c.mode, digits: 2 },
+  });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const u = new uPlot(opts, payload.data as uPlot.AlignedData, host);
+  live.push(u);
+  await new Promise((r) => setTimeout(r, 0));
+  u.redraw();
+  u.redraw();
+  const axis = u.axes[1] as unknown as { _splits: number[]; _values: (string | null)[] };
+  return { lo: u.scales.y.min as number, hi: u.scales.y.max as number, ticks: [...axis._splits], labels: axis._values, plot_px: u.bbox.height / uPlot.pxRatio };
+}
+
 async function fresh() {
   const cases = [];
   for (const c of CASES) {
@@ -79,7 +98,12 @@ async function fresh() {
       ticks: s.ticks, label_chars: Math.max(...s.labels.map((l) => l?.length ?? 0)), clock: s.labels.some((l) => /\d:\d\d/.test(l ?? "")),
     });
   }
-  return { cases };
+  const ycases = [];
+  for (const c of CASES) {
+    const s = await screenY(c);
+    ycases.push({ name: c.name, mode: c.mode, lo: s.lo, hi: s.hi, plot_px: Math.round(s.plot_px * 100) / 100, ticks: s.ticks, labels: s.labels });
+  }
+  return { cases, ycases };
 }
 
 describe("a date axis ticks at the same round positions on screen and in export", () => {

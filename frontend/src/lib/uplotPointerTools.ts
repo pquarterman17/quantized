@@ -294,6 +294,14 @@ export function unsortedCursorPlugin(): uPlot.Plugin {
  *  the data, not where the display moved it. `stacks[s]` lists the data columns
  *  a stacked series `s` sits on (`uplotStack.readoutStacks`): its row then also
  *  carries the running `total`. */
+/** `v` as the axis on scale `key` writes a tick (the column's pattern, else the automatic date or clock text, to the second), or
+ *  undefined when that axis is not a date or time axis. The cursor shows dates, not seconds since 1970. */
+function timeText(u: uPlot, key: string, v: number): string | undefined {
+  const i = u.axes.findIndex((a) => a.scale === key);
+  const ax = u.axes[i];
+  return u.scales[key]?.time && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
+}
+
 export function readoutPlugin(
   onReadout: (r: Readout | null) => void,
   shift?: number[],
@@ -327,9 +335,11 @@ export function readoutPlugin(
           const lbl = u.series[s]?.label;
           const own = y - (shift?.[s] ?? 0);
           const below = stacks?.[s] && shown(u, stacks[s]);
+          const text = timeText(u, u.series[s]?.scale ?? "y", own);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
             y: own,
+            ...(text ? { text } : {}),
             ...(below?.length ? { total: own + stackBase(u.data as never, below, idx) } : {}),
           });
         }
@@ -337,7 +347,8 @@ export function readoutPlugin(
           onReadout(null);
           return;
         }
-        onReadout({ x: blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, rows, idx });
+        const xText = timeText(u, "x", x);
+        onReadout({ x: blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), rows, idx });
       },
     },
   };

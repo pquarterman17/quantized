@@ -70,7 +70,7 @@ export const startupOverlayCount = (o: Record<string, object | null | undefined>
 /** The `LazyDecorNeeds` of a viewport's labels, payload and overlays. */
 export function plotDecorNeeds(
   labels: readonly (string | null | undefined)[],
-  payload: { xLabel?: string; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; series: readonly { label: string }[] } | null | undefined,
+  payload: { xLabel?: string; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; yIsDate?: boolean | "clock" | "date"; yTimePattern?: string; series: readonly { label: string }[] } | null | undefined,
   annotations: readonly { text?: string }[] | null | undefined,
   overlays: number,
   styles?: readonly (SeriesStyle | undefined)[],
@@ -81,7 +81,7 @@ export function plotDecorNeeds(
     overlays: overlays > 0,
     ...(isTurned(styles, exchange) ? { turned: true } : {}),
     ...(styles?.some(wantsMarks) ? { marks: true } : {}),
-    ...(payload?.xIsDate === "clock" || payload?.xTimePattern ? { clock: true } : {}),
+    ...(payload?.xIsDate === "clock" || payload?.xTimePattern || payload?.yIsDate ? { clock: true } : {}),
   };
 }
 

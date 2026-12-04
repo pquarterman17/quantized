@@ -92,7 +92,7 @@ from quantized.routes.export_figures_schema import (
     check_overlay_flags,
     reject_document_only_style_keys,
 )
-from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis, x_title_unit
+from quantized.routes.export_figures_xtime import XTimeFields, resolve_axes, x_title_unit
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -308,7 +308,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     if ds is None:
         ds = _request_dataset(req)
 
-    x_dt = resolve_x_axis(ds, req.x_key, req.x_time)  # a date X draws dates, a text X its labels
+    x_dt, yd = resolve_axes(ds, req)  # a date X draws dates, a text X its labels; a date Y too
     if req.encoding is not None and req.encoding.active():  # P1.4, before group_col
         return replace(resolve_encoded_figure(
             ds, req.encoding, x_key=req.x_key, y_keys=req.y_keys, group_col=req.group_col,
@@ -388,7 +388,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     x, series, styles, spans = apply_waterfall_x_offsets(  # Origin's X step: one x block per series
         plot.x, series, styles, spans, req.waterfall_x_offsets
     )
-    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt)
+    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt, yd)
 
 
 def render_figure_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:

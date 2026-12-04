@@ -345,13 +345,15 @@ def apply_tick_formats(
             # hint (`apply_tick_steps`, run first) already placed the ticks.
             locator = axis.get_major_locator()
             if (fmt or {}).get("mode") == CLOCK_MODE and type(locator) is AutoLocator:
-                axis.set_major_locator(ClockLocator())
+                axis.set_major_locator(ClockLocator(vertical=axis is ax.yaxis))
             # A calendar mode puts its ticks where the screen does (09:00,
             # 12:00), not at 5000 s multiples (`calc/date_ticks.py`).
             is_date = (fmt or {}).get("mode") in ("date", "time", "datetime")
             auto = type(locator) is AutoLocator
             if is_date and auto and isinstance(formatter, _AxisTickFormatter):
-                axis.set_major_locator(DateLocator(formatter.text, formatter.label_chars))
+                axis.set_major_locator(
+                    DateLocator(formatter.text, formatter.label_chars, vertical=axis is ax.yaxis)
+                )
     # Figures-audit #6: the Axis dialog's extras ride the same mapping.
     apply_axis_extras(ax, x_fmt, y_fmt)
 
