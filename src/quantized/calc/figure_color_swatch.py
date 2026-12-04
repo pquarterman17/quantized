@@ -86,6 +86,7 @@ def _class() -> type:
                 glyph.set_transform(trans)
                 return [glyph]
 
+        ColourPoints.__name__ = "PathCollection"  # the group name the SVG writer gives the points
         Legend.update_default_handler_map({ColourPoints: _Handler()})
         _cls = ColourPoints
     return _cls
