@@ -41,6 +41,7 @@ import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
 import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
 
+export { polyShapesPlugin } from "./uplotPolyShapes"; // the many-point kinds ride the same chunk
 export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
 /** One shape's on-canvas geometry — the SINGLE implementation shared by the

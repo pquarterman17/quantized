@@ -228,3 +228,29 @@ describe("useShapeDraw — Escape cancels the mode", () => {
     expect(useApp.getState().drawShapeKind).toBeNull();
   });
 });
+
+describe("useShapeDraw — the many-point kinds", () => {
+  it("says how the drawing ends, and a finished one is ONE shape, ONE undo step, selected, back on the pointer", () => {
+    useApp.setState({ drawShapeKind: "polyline", history: [], future: [] });
+    const { result } = renderHook(() => useShapeDraw());
+    expect(useApp.getState().status).toMatch(/double-click or Enter/);
+    act(() => result.current.shapeDraw!.onDrawPoly!("polyline", [[1, 2], [3, 5], [6, 4]]));
+    const st = useApp.getState();
+    expect(st.shapes).toHaveLength(1);
+    expect(st.shapes[0]).toMatchObject({ kind: "polyline", x1: 1, y1: 2, x2: 6, y2: 4, pts: [[1, 2], [3, 5], [6, 4]] });
+    expect(st.history).toHaveLength(1);
+    expect(st.drawShapeKind).toBeNull();
+    expect(st.plotTool).toBe("pointer");
+    expect(st.selectedShapeId).toBe(st.shapes[0]!.id);
+    act(() => st.undo());
+    expect(useApp.getState().shapes).toEqual([]);
+  });
+  it("Escape ends an armed freehand tool without leaving a shape", async () => {
+    useApp.setState({ drawShapeKind: "freehand", history: [] });
+    renderHook(() => useShapeDraw());
+    await pressEscape();
+    expect(useApp.getState().drawShapeKind).toBeNull();
+    expect(useApp.getState().shapes).toEqual([]);
+    expect(useApp.getState().history).toHaveLength(0);
+  });
+});

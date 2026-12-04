@@ -80,6 +80,10 @@ export const shapeSlope = "◿";
 export const shapeDistance = "⟷";
 export const shapeAngle = "∠";
 export const shapeScalebar = "⊣";
+export const shapePolyline = "⤳";
+export const shapePolygon = "⬡";
+export const shapeCurve = "⟿";
+export const shapeFreehand = "✍";
 
 // ── Plot toolbar: view / export actions. ──
 export const actionReset = "⊡";

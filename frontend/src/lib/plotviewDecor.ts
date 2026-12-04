@@ -159,7 +159,15 @@ function sanitizeFrame(
   return out;
 }
 
-const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS];
+const POLY = ["polyline", "polygon", "curve", "freehand"];
+const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS, ...(POLY as Shape["kind"][])];
+
+/** The points of a many-point shape (`Shape.pts`): 2 to 1000 finite pairs (a page anchor's clamped into [0, 1]), else undefined. The ONE reader:
+ *  the sanitizer and the export wire both go through it, so a damaged list is no list and never reaches the canvas or the server. */
+export function cleanPts(v: unknown, page = false): [number, number][] | undefined {
+  const ok = Array.isArray(v) && v.length > 1 && v.length < 1001 && v.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  return ok ? (v as number[][]).map((p) => (page ? [Math.min(1, Math.max(0, p[0]!)), Math.min(1, Math.max(0, p[1]!))] : [p[0]!, p[1]!])) : undefined;
+}
 const SHAPE_ANCHORS: readonly Shape["anchor"][] = ["data", "page"];
 
 /** Validate a persisted shape list (MAIN #27) — the `Shape` analogue of
@@ -188,6 +196,8 @@ export function sanitizeShapes(v: unknown): Shape[] {
       ? (o.anchor as Shape["anchor"])
       : undefined;
     const isPage = anchor === "page";
+    const pts = cleanPts(o.pts, isPage);
+    if (POLY.includes(o.kind as string) && !pts) continue; // no points, no shape
     out.push({
       id: o.id,
       ...(typeof o.groupId === "string" && o.groupId ? { groupId: o.groupId } : {}),
@@ -197,6 +207,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
+      ...(pts && POLY.includes(o.kind as string) ? { pts } : {}),
       ...withLook<Shape["look"]>(o.look), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),

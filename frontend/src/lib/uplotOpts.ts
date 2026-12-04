@@ -1,6 +1,7 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import type { PolyOpts } from "./uplotPolyShapes";
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
 import type { CutPart } from "./axisBreakNote";
@@ -547,11 +548,11 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   /** Pointer-tool direct manipulation for `shapes` — same "non-null only in
    *  pointer mode" convention as `annotationEdit` above (see
    *  `useShapeEdit`, which supplies it). */
-  shapeEdit?: Omit<ShapeEditOpts, "interactive" | "drawKind" | "onDrawCommit"> | null;
+  shapeEdit?: (Omit<ShapeEditOpts, "interactive" | "drawKind" | "onDrawCommit"> & { onReshapePoly?: PolyOpts["onReshape"]; onContextMenuPoly?: PolyOpts["onContextMenu"]; onOpenPoly?: PolyOpts["onOpen"] }) | null;
   /** Drag-to-draw a NEW shape (MAIN #27's dock flyout / Insert menu) —
    *  independent of `tool`/pointer mode, composes like peakWizardEdit/
    *  anchorEdit (see `useShapeDraw`, which supplies it). */
-  shapeDraw?: Pick<ShapeEditOpts, "drawKind" | "onDrawCommit"> | null;
+  shapeDraw?: (Pick<ShapeEditOpts, "drawKind" | "onDrawCommit"> & { onDrawPoly?: PolyOpts["onDrawPoly"] }) | null;
   /** Filled region bands (Origin Rect* shades, decode-plan #41), drawn
    *  translucently behind the grid/data by regionShadePlugin. */
   regionShades?: RegionShade[];
@@ -882,9 +883,27 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // whenever there's something to SHOW (existing shapes) or something to DO
   // (an active draw-new-shape mode, even with zero shapes so far).
   const shapeKind = args.shapeDraw?.drawKind ?? null;
-  if (shapesMod && ((args.shapes && args.shapes.length > 0) || shapeKind)) {
+  const polyDraw = shapeKind === "polyline" || shapeKind === "polygon" || shapeKind === "curve" || shapeKind === "freehand";
+  const plainShapes = (args.shapes ?? []).filter((s) => !s.pts);
+  // The many-point kinds have a plugin of their own, registered first so a press on one of them is its own.
+  if (shapesMod && ((args.shapes && args.shapes.length > plainShapes.length) || polyDraw)) {
     plugins.push(
-      shapesMod.shapesPlugin(args.shapes ?? [], inkColor, {
+      shapesMod.polyShapesPlugin(args.shapes ?? [], inkColor, {
+        interactive: tool === "pointer" && !!args.shapeEdit,
+        selectColor: accentColor,
+        selectedId: args.shapeEdit?.selectedId ?? null,
+        onSelect: args.shapeEdit?.onSelect,
+        onReshape: args.shapeEdit?.onReshapePoly,
+        onContextMenu: args.shapeEdit?.onContextMenuPoly,
+        onOpen: args.shapeEdit?.onOpenPoly,
+        drawKind: shapeKind,
+        onDrawPoly: args.shapeDraw?.onDrawPoly,
+      }),
+    );
+  }
+  if (shapesMod && (plainShapes.length > 0 || (shapeKind && !polyDraw))) {
+    plugins.push(
+      shapesMod.shapesPlugin(plainShapes, inkColor, {
         interactive: tool === "pointer" && !!args.shapeEdit, font,
         selectColor: accentColor,
         selectedId: args.shapeEdit?.selectedId ?? null,
@@ -893,7 +912,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
         onReshape: args.shapeEdit?.onReshape,
         onContextMenu: args.shapeEdit?.onContextMenu,
         onOpen: args.shapeEdit?.onOpen,
-        drawKind: shapeKind,
+        drawKind: polyDraw ? null : shapeKind,
         onDrawCommit: args.shapeDraw?.onDrawCommit,
       }),
     );

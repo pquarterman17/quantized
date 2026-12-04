@@ -1,0 +1,401 @@
+{
+ "_doc": "The path of a polyline, polygon, curve or freehand shape (plan item 56, P75): the points in canvas px -> segments (M, L, C with control points, Z) and, for an open path, both ends as tip and the point it is approached from; and the arrow head as an outline (ar filled, ao open). Asserted by tests/test_figure_shape_path.py (calc/figure_shape_path.py) and frontend/src/lib/shapePath.test.ts (lib/shapePath.ts). A curve is a uniform Catmull-Rom spline through the points as cubic Beziers.",
+ "paths": [
+  {
+   "name": "polyline 3 points",
+   "kind": "polyline",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     10
+    ]
+   ],
+   "segments": [
+    {
+     "t": "M",
+     "p": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      10,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      10,
+      10
+     ]
+    }
+   ],
+   "ends": {
+    "start": {
+     "tip": [
+      0,
+      0
+     ],
+     "from": [
+      10,
+      0
+     ]
+    },
+    "end": {
+     "tip": [
+      10,
+      10
+     ],
+     "from": [
+      10,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "polygon 3 points",
+   "kind": "polygon",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     5,
+     8
+    ]
+   ],
+   "segments": [
+    {
+     "t": "M",
+     "p": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      10,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      5,
+      8
+     ]
+    },
+    {
+     "t": "Z"
+    }
+   ],
+   "ends": null
+  },
+  {
+   "name": "curve 4 points",
+   "kind": "curve",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     6
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     30,
+     6
+    ]
+   ],
+   "segments": [
+    {
+     "t": "M",
+     "p": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": "C",
+     "c1": [
+      1.666667,
+      1.0
+     ],
+     "c2": [
+      6.666667,
+      6.0
+     ],
+     "p": [
+      10,
+      6
+     ]
+    },
+    {
+     "t": "C",
+     "c1": [
+      13.333333,
+      6.0
+     ],
+     "c2": [
+      16.666667,
+      0.0
+     ],
+     "p": [
+      20,
+      0
+     ]
+    },
+    {
+     "t": "C",
+     "c1": [
+      23.333333,
+      0.0
+     ],
+     "c2": [
+      28.333333,
+      5.0
+     ],
+     "p": [
+      30,
+      6
+     ]
+    }
+   ],
+   "ends": {
+    "start": {
+     "tip": [
+      0,
+      0
+     ],
+     "from": [
+      1.666667,
+      1.0
+     ]
+    },
+    "end": {
+     "tip": [
+      30,
+      6
+     ],
+     "from": [
+      28.333333,
+      5.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "curve 2 points",
+   "kind": "curve",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     5
+    ]
+   ],
+   "segments": [
+    {
+     "t": "M",
+     "p": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      10,
+      5
+     ]
+    }
+   ],
+   "ends": {
+    "start": {
+     "tip": [
+      0,
+      0
+     ],
+     "from": [
+      10,
+      5
+     ]
+    },
+    "end": {
+     "tip": [
+      10,
+      5
+     ],
+     "from": [
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "freehand 4 points",
+   "kind": "freehand",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     7,
+     3
+    ]
+   ],
+   "segments": [
+    {
+     "t": "M",
+     "p": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      1,
+      2
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      3,
+      3
+     ]
+    },
+    {
+     "t": "L",
+     "p": [
+      7,
+      3
+     ]
+    }
+   ],
+   "ends": {
+    "start": {
+     "tip": [
+      0,
+      0
+     ],
+     "from": [
+      1,
+      2
+     ]
+    },
+    "end": {
+     "tip": [
+      7,
+      3
+     ],
+     "from": [
+      3,
+      3
+     ]
+    }
+   }
+  }
+ ],
+ "arrow_heads": [
+  {
+   "name": "ar horizontal",
+   "kind": "ar",
+   "tip": [
+    100,
+    50
+   ],
+   "from": [
+    20,
+    50
+   ],
+   "len": 8,
+   "wid": 12,
+   "outline": {
+    "type": "polygon",
+    "points": [
+     [
+      100.0,
+      50.0
+     ],
+     [
+      92.0,
+      56.0
+     ],
+     [
+      92.0,
+      44.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "ao horizontal",
+   "kind": "ao",
+   "tip": [
+    100,
+    50
+   ],
+   "from": [
+    20,
+    50
+   ],
+   "len": 8,
+   "wid": 12,
+   "outline": {
+    "type": "polyline",
+    "points": [
+     [
+      92.0,
+      56.0
+     ],
+     [
+      100.0,
+      50.0
+     ],
+     [
+      92.0,
+      44.0
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -34,6 +34,10 @@ const DRAW_HINTS: Partial<Record<DrawShapeKind, string>> = {
   ellipse: "draw an ellipse",
   angle: "draw its first arm, then move the second",
   scalebar: "draw a scale bar",
+  polyline: "click its points (a double-click or Enter ends it)",
+  polygon: "click its corners (a double-click or Enter closes it)",
+  curve: "click the points the curve passes through (a double-click or Enter ends it)",
+  freehand: "draw freehand",
 };
 
 /** A fresh text box's default frame — a faint solid-ish backing so it reads
@@ -67,7 +71,7 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
   // draw an arrow" stayed in the status bar after the arrow was drawn).
   useEffect(() => {
     if (!drawShapeKind || block()) return; // a refused tool has no hint: the gate below says why
-    const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : `drag to ${DRAW_HINTS[drawShapeKind] ?? `read a ${drawShapeKind}`}`} — Esc cancels`;
+    const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : (drawShapeKind === "polyline" || drawShapeKind === "polygon" || drawShapeKind === "curve") ? DRAW_HINTS[drawShapeKind] : `drag to ${DRAW_HINTS[drawShapeKind] ?? `read a ${drawShapeKind}`}`} — Esc cancels`;
     useApp.getState().setStatus(hint);
     return () => {
       if (useApp.getState().status === hint) useApp.getState().setStatus("");
@@ -140,6 +144,12 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
         }
         const id = addShape({ kind, x1, y1, x2, y2, ...extra });
         setSelectedShapeId(id);
+      },
+      // a finished polyline, polygon, curve or freehand stroke (lib/uplotPolyShapes): one shape, one undo step
+      onDrawPoly: (kind, pts) => {
+        setDrawShapeKind(null);
+        setPlotTool("pointer");
+        setSelectedShapeId(addShape({ kind, x1: pts[0]![0], y1: pts[0]![1], x2: pts[pts.length - 1]![0], y2: pts[pts.length - 1]![1], pts }));
       },
     };
   }, [drawShapeKind, addShape, setSelectedShapeId, setPlotTool, setDrawShapeKind]);
