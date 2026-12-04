@@ -9,8 +9,9 @@
 //
 // Lazy (the marks chunk and the export builders). A saved value is validated where it is read (`cleanColorScale`).
 
-import { type CmapSpec, type ColormapName, type RGB, sampleColormap } from "./colormap";
-import { cleanMapLook, hexOf, type MapPaletteLook, rampColour, rampPosition, resolveCmap, rgbOf } from "./mapLook";
+import { type CmapSpec, type ColormapName, type RGB } from "./colormap";
+import { cleanMapLook, hexOf, type MapPaletteLook, rampColour, resolveCmap, rgbOf } from "./mapLook";
+import { scaleRgb } from "./scaleRgb";
 
 export const SCALE_STOPS = 33;
 export const LEVELS_RANGE = [2, 64] as const;
@@ -69,20 +70,6 @@ export function rampStops(look: ColorScaleLook | undefined, colormap: ColormapNa
 }
 
 const rgbCss = (c: RGB) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-
-/** The colour of value `v` under `s`: the missing colour (or none) for a value that is not a finite number, the colour under / over beyond
- *  an end, else the ramp at v's place (a level's own colour when there are levels). Port: `figure_color_scale.scale_colors`. */
-export function scaleRgb(s: ResolvedColorScale, v: number | null | undefined): RGB | null {
-  if (v == null || !Number.isFinite(v)) return s.bad;
-  if (v < s.lo && s.under) return s.under;
-  if (v > s.hi && s.over) return s.over;
-  let t = Math.min(1, Math.max(0, rampPosition(v, s.lo, s.hi, false, s.centre) ?? 0)); // two linear halves around a centre
-  if (s.levels) {
-    const k = Math.min(s.levels - 1, Math.floor(t * s.levels));
-    t = s.levels === 1 ? 0.5 : k / (s.levels - 1);
-  }
-  return sampleColormap(s.stops, t);
-}
 
 /** `look` over the column's own range `[dataLo, dataHi]`: the object the canvas paints with. */
 export function resolveColorScale(look: ColorScaleLook, colormap: ColormapName, dataLo: number, dataHi: number): ResolvedColorScale {

@@ -5,7 +5,7 @@
 
 import { colormap, normalize } from "./colormap";
 import type { ColorScatterSpec } from "./colorscatter";
-import { scaleRgb } from "./colorScale";
+import { scaleRgb } from "./scaleRgb";
 import { FILLED_SHAPES, markerSubpaths } from "./markers";
 import type { MarkerShape } from "./types";
 
