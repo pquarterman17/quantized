@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_look import apply_look, read_look
 from quantized.calc.figure_labels import shared_axis_title
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.hist_bins import HistRefusal, HistSpec, hist_counts, hist_note, hist_spec
@@ -137,6 +138,7 @@ def draw_hist(
         (line,) = ax.plot([], [], label="_nolegend_")
         return line, line.get_color()
     edges, heights = bins
+    ax.set_xlim(float(edges[0]), float(edges[-1]))  # the bins' own range, as the canvas has it
     bars = ax.bar(
         edges[:-1], heights, width=np.diff(edges), align="edge", label=label,
         color=kw.get("color"), alpha=HIST_ALPHA,
@@ -148,4 +150,9 @@ def draw_hist(
     for patch in bars.patches:
         patch.set_edgecolor(edge)
         patch.set_linewidth(float(kw.get("linewidth", 1.0)))
+    look = read_look(spec)  # fill, opacity, pattern, border (figure_bar_look), as the canvas
+    if look:  # the legend entry is the first patch, so it follows
+        line_pt = float(kw.get("linewidth", 1.0))
+        apply_look(bars.patches, kw.get("color"), look, alpha=HIST_ALPHA, line_pt=line_pt)
+        face = bars.patches[0].get_facecolor()
     return bars, face

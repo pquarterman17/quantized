@@ -148,6 +148,25 @@ describe("Plot details: Draw as histogram", () => {
     expect(styles()[0]?.hist).toBeUndefined();
   });
 
+  it("styles a histogram: fill, pattern and border are enabled, the bar width says why it is not", async () => {
+    useApp.setState({ yKeys: [0] });
+    await openByDoubleClick(0);
+    tab("Fill and bars");
+    expect(screen.getByText(/Turn on Bars or a Fill above/)).toBeInTheDocument(); // a plain line: nothing to fill yet
+    fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
+    expect(screen.queryByText(/Turn on Bars or a Fill above/)).toBeNull();
+    expect(screen.getByLabelText("Fill pattern")).toBeEnabled();
+    expect(screen.getByLabelText("Border width")).toBeEnabled();
+    expect(screen.getByLabelText("Fill colour")).toBeEnabled();
+    expect(screen.getByLabelText("Bar width")).toBeDisabled();
+    expect(screen.getByLabelText("Bar width").closest("div")).toHaveAttribute("title", expect.stringMatching(/as wide as their bins/));
+    select("Fill pattern", "forward");
+    fireEvent.change(screen.getByLabelText("Border width"), { target: { value: "2" } });
+    apply();
+    expect(styles()[0]).toMatchObject({ fillPattern: "forward", edgeWidth: 2 });
+    expect(styles()[0]?.hist).toBeDefined();
+  });
+
   it("is a curve option: copy and paste format and templates carry it as they carry `bars`", () => {
     const hist = { begin: 0, end: 4, width: 1, closed: "left" as const, lastBin: "full" as const, norm: "count" as const };
     expect(seriesKeys(new Set(["curveOptions"]))).toContain("hist");

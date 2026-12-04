@@ -1,0 +1,30 @@
+{
+  "_doc": "The look of a histogram series (SeriesStyle.hist) on both sides: the fill, opacity, pattern and border a bar has (calc/figure_bar_look.py on the export, lib/barLook.ts + lib/barSwatch.ts on the canvas). `wire` is the series style on the wire (lib/barLookWire.lookWire), colour is the series colour. `export` is what the matplotlib bars carry, `swatch` what the legend box carries. Asserted by tests/test_hist_look.py and frontend/src/lib/histLook.test.ts.",
+  "colour": "#336699",
+  "cases": [
+    {
+      "name": "no look: the plain translucent box",
+      "wire": {},
+      "export": {"face": [0.2, 0.4, 0.6, 0.7], "edge": [0.2, 0.4, 0.6, 0.7], "linewidth": 1.5, "hatch": null},
+      "swatch": {"fill": "#336699", "fillOpacity": "0.7", "stroke": "#336699", "pattern": false}
+    },
+    {
+      "name": "fill, hatch, pattern colour and border",
+      "wire": {"fill_color": "#ffd27f", "fill_pattern": "forward", "pattern_color": "#ff0000", "edge_color": "#00aa00", "edge_width": 2},
+      "export": {"face": [1.0, 0.8235294117647058, 0.4980392156862745, 0.7], "edge": "#00aa00", "linewidth": 2, "hatch": "//", "hatchcolor": "#ff0000"},
+      "swatch": {"fill": "#ffd27f", "fillOpacity": "0.7", "stroke": "#00aa00", "pattern": true, "patternStroke": "#ff0000"}
+    },
+    {
+      "name": "no fill and no border",
+      "wire": {"fill_color": "none", "edge_color": "none"},
+      "export": {"face": "none", "edge": "none", "linewidth": 0, "hatch": null},
+      "swatch": {"fill": "none", "fillOpacity": "0", "stroke": null, "pattern": false}
+    },
+    {
+      "name": "opacity",
+      "wire": {"fill_alpha": 0.3},
+      "export": {"face": [0.2, 0.4, 0.6, 0.3], "edge": [0.2, 0.4, 0.6, 1.0], "linewidth": 1.5, "hatch": null},
+      "swatch": {"fill": "#336699", "fillOpacity": "0.3", "stroke": "#336699", "pattern": false}
+    }
+  ]
+}
