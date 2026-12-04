@@ -1,0 +1,88 @@
+"""Origin's other symbol shapes (plan item 55, C14): screen == export, the BACKEND half.
+
+``frontend/src/lib/symbolKindsFixture.test.ts`` records the unit outlines and the requests the app
+sends in ``symbol_kinds.json``. Here the Python twin holds the same outlines and the exported line
+carries them as its marker ``Path`` (not a font glyph), at the size a square of that size has.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path as FsPath
+from typing import Any
+
+import matplotlib.figure
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from matplotlib.path import Path
+
+from quantized.app import app
+from quantized.calc.figure_symbol_kinds import KIND_FALLBACK, KIND_OUTLINE, valid_kind
+
+client = TestClient(app)
+DOC = json.loads(
+    (FsPath(__file__).parent / "fixtures" / "wire" / "symbol_kinds.json").read_text("utf-8")
+)
+
+
+def test_the_outlines_are_the_canvas_outlines() -> None:
+    assert set(KIND_OUTLINE) == set(DOC["outline"])
+    for kind, pts in DOC["outline"].items():
+        np.testing.assert_allclose(KIND_OUTLINE[kind], pts, atol=1e-9)
+    assert KIND_FALLBACK == DOC["fallback"]
+    assert not valid_kind("star") and not valid_kind(3) and valid_kind("hexagon")
+
+
+def _line(monkeypatch: pytest.MonkeyPatch, style: dict[str, Any]) -> Any:
+    kept: list[Any] = []
+    real_save = matplotlib.figure.Figure.savefig
+
+    def save(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real_save(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", save)
+    body = {
+        "dataset": {
+            "time": [0, 1, 2],
+            "values": [[1], [2], [3]],
+            "labels": ["S"],
+            "units": [""],
+            "metadata": {},
+        },
+        "y_keys": [0],
+        "fmt": "svg",
+        "series_styles": [style],
+    }
+    r = client.post("/api/export/figure", json=body)
+    monkeypatch.undo()
+    assert r.status_code == 200, r.text
+    (line,) = [ln for ln in kept[-1].axes[0].get_lines() if not str(ln.get_label()).startswith("_")]
+    return line
+
+
+@pytest.mark.parametrize("kind", sorted(DOC["outline"]))
+def test_the_exported_marker_is_the_outline_as_a_path(
+    monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    line = _line(monkeypatch, DOC["requests"][kind])
+    marker = line.get_marker()
+    assert isinstance(marker, Path), "a Path marker, not a font glyph"
+    verts = marker.vertices[: len(DOC["outline"][kind])]
+    np.testing.assert_allclose(verts, [(x, -y) for x, y in DOC["outline"][kind]], atol=1e-9)
+    assert (kind in DOC["open"]) == (len(marker.codes) == 2)
+    assert line.get_markersize() == 8
+
+
+def test_an_unknown_kind_keeps_the_older_glyph(monkeypatch: pytest.MonkeyPatch) -> None:
+    line = _line(
+        monkeypatch,
+        {"marker": True, "marker_size": 8, "marker_shape": "square", "marker_kind": "bogus"},
+    )
+    assert line.get_marker() == "s"
+
+
+def test_a_kind_without_markers_draws_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    line = _line(monkeypatch, {"marker_kind": "hexagon"})
+    assert line.get_marker() in ("None", None, "", " ")

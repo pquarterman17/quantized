@@ -174,5 +174,7 @@ export function seriesPoints(
     : style?.markerFill === "solid" ? { fill: stroke } : null;
   return paths
     ? { show: true, size, paths, stroke, ...(FILLED_SHAPES.has(shape) ? (interior ?? { fill: stroke }) : {}) }
-    : { show: true, size, ...interior };
+    // A plain circle is FILLED and as wide as the export draws it (item 55): uPlot's circle is `size` wide over its 1 px edge,
+    // matplotlib's `size` wide PLUS its 1 pt edge, so the canvas asks for one more.
+    : { show: true, size: size + 1, ...(interior ?? { fill: stroke }) };
 }

@@ -25,6 +25,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_symbol_kinds import apply_symbol_kind
 from quantized.calc.figure_text_symbols import apply_text_symbols
 from quantized.heavy_import import heavy_imports
 
@@ -77,6 +78,7 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
         apply_text_symbols(line, spec)
     if line.get_marker() in (None, "", " ", "None", "none"):
         return
+    apply_symbol_kind(line, spec)  # item 55: one of Origin's other shapes
     edge = _colour(spec.get("marker_edge"))
     face = _colour(spec.get("marker_face"))
     alpha = _alpha(spec.get("marker_alpha"))

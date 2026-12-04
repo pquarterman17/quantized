@@ -5,13 +5,16 @@
 // 5th point on screen and every point in the PDF, whose `calc.figure_symbols`
 // rejects it). Both sides accept exactly what these accept.
 
-import type { SeriesStyle } from "./seriesStyleTypes";
+import type { MarkerKind, SeriesStyle } from "./seriesStyleTypes";
 
 /** "Symbol every N points": an integer 2..100000 (1 = every point = unset). */
 export const validEvery = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 1 && (v as number) <= 1e5;
 
 /** A fill opacity: a number 0..1. */
 export const validAlpha = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1;
+
+/** One of Origin's other shapes (`lib/symbolGeometry.ts` holds their outlines); anything else reads as absent. */
+export const validKind = (v: unknown): v is MarkerKind => typeof v === "string" && /^(hbar|vbar|(left|right)triangle|hexagon|pentagon|fivestar)$/.test(v);
 
 /** A text symbol: 1-3 characters (plan item 24); anything else draws no text, as the export. */
 export const validText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && [...v].length <= 3;
@@ -26,6 +29,7 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validEvery(out.markerEvery)) delete out.markerEvery;
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
   if (!validText(out.markerText)) delete out.markerText;
+  if (out.markerKind != null && !validKind(out.markerKind)) delete out.markerKind;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
   return out;
 }

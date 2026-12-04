@@ -24,6 +24,12 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
   const cx = 12;
   const cy = 6;
   const common = { stroke: css(style?.markerEdge) ?? color, strokeWidth: 1.5, fillOpacity: style?.markerAlpha };
+  // One of Origin's other shapes (`lib/symbolGeometry.ts`, the outline the canvas and the export draw): once the marks chunk is in.
+  const m = marks();
+  if (style?.markerKind && m?.validKind(style.markerKind)) {
+    const pts = m.KIND_OUTLINE[style.markerKind].map(([x, y]) => `${cx + x * radius},${cy + y * radius}`).join(" ");
+    return m.isOpenKind(style.markerKind) ? <polyline points={pts} fill="none" {...common} /> : <polygon points={pts} fill={face} {...common} />;
+  }
   switch (shape) {
     case "square":
       return <rect x={cx - radius} y={cy - radius} width={radius * 2} height={radius * 2} fill={face} {...common} />;
@@ -42,8 +48,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
       return <path d={`M${cx - radius} ${cy}H${cx + radius}M${cx} ${cy - radius}V${cy + radius}M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx - d} ${cy + d}L${cx + d} ${cy - d}`} fill="none" {...common} />;
     }
     default:
-      // Match uPlot's built-in circle: series-colour stroke with white fill.
-      return <circle cx={cx} cy={cy} r={radius} fill={filled ? color : interior === "solid" || detailed ? face : interior === "hollow" ? "none" : "#fff"} {...common} />;
+      // Match the canvas circle: series-colour stroke, filled like the export draws it.
+      return <circle cx={cx} cy={cy} r={radius} fill={filled ? color : interior === "solid" || detailed ? face : interior === "hollow" ? "none" : face} {...common} />;
   }
 }
 

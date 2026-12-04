@@ -9,6 +9,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
+import { validKind } from "./symbolSanitize";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
@@ -112,6 +113,7 @@ export function buildExportStyles(
       // styles gets it — spatialPageExport, legacyFigure, useGraphTemplates
       // and plotSpecFigure all route through this one builder.
       if (st.markerShape) spec.marker_shape = st.markerShape;
+      if (validKind(st.markerKind)) spec.marker_kind = st.markerKind;
     }
     // Gap audit 2 #6: open symbols and error-bar styling. `marker_fill` rides
     // outside the `marker` branch: a default-trace marker is hollow on the

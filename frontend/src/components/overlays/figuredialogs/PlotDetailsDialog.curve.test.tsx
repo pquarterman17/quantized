@@ -171,6 +171,29 @@ describe("Plot details: the Symbol tab", () => {
     expect(useApp.getState().history).toHaveLength(1);
   });
 
+  it("picks one of Origin's other shapes from the pictures: the kind and the older glyph are stored, any older shape clears it", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    fireEvent.click(screen.getByText("Show symbols"));
+    fireEvent.click(screen.getByRole("radio", { name: "Hexagon symbol" }));
+    expect(screen.getByLabelText("Symbol shape")).toHaveValue("hexagon");
+    expect(screen.getByRole("radio", { name: "Hexagon symbol" })).toHaveAttribute("aria-checked", "true");
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerKind: "hexagon", markerShape: "circle" });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_kind: "hexagon", marker_shape: "circle" });
+    useApp.getState().undo();
+    expect(styles()[0]).toBeUndefined();
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerKind: "fivestar", markerShape: "star" } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Symbol shape", "square");
+    apply();
+    expect(styles()[0]?.markerShape).toBe("square");
+    expect(styles()[0]?.markerKind).toBeUndefined();
+    expect(buildExportStyles([0], styles())[0]).not.toHaveProperty("marker_kind");
+  });
+
   it("shows the cycled glyph marked auto, and picking it stores it", async () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);

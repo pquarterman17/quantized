@@ -44,6 +44,9 @@ export type MarkerShape =
   | "plus"
   | "cross"
   | "star";
+/** The shapes Origin has beyond `MarkerShape` (`lib/symbolGeometry.ts`): stored in `SeriesStyle.markerKind`, beside a
+ *  `markerShape` that holds the nearest older glyph for a release that does not know them. */
+export type MarkerKind = "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
 
 /** A per-channel styling override for the plot. Keyed in the store by the
  *  dataset *channel index* (stable across show/hide). Any field left unset
@@ -60,6 +63,8 @@ export interface SeriesStyle {
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
+  /** One of Origin's other shapes (`MarkerKind`); wins over `markerShape`, which then holds its fallback glyph. */
+  markerKind?: MarkerKind;
   /** Fill under/between curves (MAIN #13). `"none"`/undefined = no fill
    *  (default). `"under"` fills from the line down to a ZERO y baseline —
    *  uPlot's native `series.fill`/`fillTo` on screen, matplotlib
