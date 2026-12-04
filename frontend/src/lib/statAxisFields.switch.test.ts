@@ -14,7 +14,8 @@ import { useApp } from "../store/useApp";
 const DS: Dataset = { id: "sw", name: "s.csv", data: { time: [0, 1, 2], values: [[1, 2], [3, 4], [5, 6]], labels: ["a", "b"], units: ["", ""], metadata: {} } };
 const st = () => useApp.getState();
 /** The window's switch: the store action, then the lazy half that swaps the settings. */
-const setStat = async (on: boolean) => { await act(async () => { st().setStatMode(on); await import("./statAxisFields"); }); };
+const loaded = () => act(async () => { await import("./statAxisFields"); await new Promise((r) => setTimeout(r)); });
+const setStat = async (on: boolean) => { act(() => st().setStatMode(on)); await loaded(); };
 const XY = { yLim: [0, 100] as [number, number], yStep: 20, xLim: [1, 2] as [number, number], yAxisLabel: "Voltage", xAxisLabel: "Time" };
 
 beforeEach(() => {
@@ -46,6 +47,20 @@ describe("range, step and titles belong to one plot", () => {
     await setStat(false);
     expect(st().yLim).toEqual([0, 100]);
     expect(st().axesParked).toBeUndefined();
+  });
+  it("two quick switches, before the lazy half has run, end where they began", async () => {
+    useApp.setState({ ...XY } as never);
+    act(() => { st().setStatMode(true); st().setStatMode(false); });
+    await loaded();
+    expect(st()).toMatchObject({ statMode: false, ...XY });
+    await setStat(true);
+    expect(st()).toMatchObject({ yLim: null, yAxisLabel: "" });
+  });
+  it("the lazy half leaves another window alone that got the focus meanwhile", async () => {
+    useApp.setState({ ...XY } as never);
+    act(() => { st().setStatMode(true); useApp.setState({ focusedWindowId: "other" } as never); });
+    await loaded();
+    expect(st()).toMatchObject(XY);
   });
   it("the plot-type gallery's switch does the same", () => {
     useApp.setState({ ...XY } as never);

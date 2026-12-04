@@ -17527,6 +17527,11 @@
             "title": "Book",
             "type": "string"
           },
+          "book_long": {
+            "default": "",
+            "title": "Book Long",
+            "type": "string"
+          },
           "dataset": {
             "additionalProperties": true,
             "title": "Dataset",
@@ -31838,7 +31843,12 @@
                 "enum": [
                   "solid",
                   "dash",
-                  "dot"
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
                 ],
                 "type": "string"
               },

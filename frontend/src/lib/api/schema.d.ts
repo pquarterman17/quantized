@@ -14866,6 +14866,11 @@ export interface components {
              * @default
              */
             book?: string;
+            /**
+             * Book Long
+             * @default
+             */
+            book_long?: string;
             /** Dataset */
             dataset: {
                 [key: string]: unknown;
@@ -20316,7 +20321,7 @@ export interface components {
             /** Color */
             color?: string | null;
             /** Dash */
-            dash?: ("solid" | "dash" | "dot") | null;
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Major
              * @default false

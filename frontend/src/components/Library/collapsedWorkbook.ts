@@ -76,7 +76,7 @@ export function collapsedWorkbookGroups(
     focus: onFocus ? [{ label: "Focus on this workbook", run: onFocus }] : [],
     // "Browse" is a Tiles-view command (no onBrowse here): never offered on a collapsed row.
     rename: pick(["workbook.rename"]),
-    addSheet: pick(["workbook.addSheet"]),
+    addSheet: pick(["workbook.addSheet", "workbook.shortName"]),
     copyDuplicate: pick(["workbook.copy", "workbook.duplicate"]),
     source: [
       ...pick(["workbook.reimportAll", "workbook.reimportAvailable"]),

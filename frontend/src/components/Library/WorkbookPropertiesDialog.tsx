@@ -55,6 +55,8 @@ export default function WorkbookPropertiesDialog() {
         <h2 id={titleId}>Properties — {properties.name}</h2>
         <p id={descriptionId}>Read-only workbook information.</p>
         <dl className="qzk-workbook-properties-grid">
+          <dt>Long name</dt><dd>{properties.name}</dd>
+          <dt>Short name</dt><dd>{properties.shortName ?? "none set"}</dd>
           <dt>Location</dt><dd>{properties.location}</dd>
           <dt>Worksheets</dt><dd>{count(properties.worksheetCount, "worksheet")}</dd>
           <dt>Artifacts</dt><dd>{count(properties.artifactCount, "artifact")}</dd>
