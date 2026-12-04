@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
 from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
@@ -98,29 +99,31 @@ def _draw_categorical_bars(
     x = np.arange(n_groups, dtype=float)
     if stacked:
         bottom = np.zeros(n_groups)
+        stack_width = bar_geometry(n_series, True)[0][1]
         for si in range(n_series):
             yerr = errs[:, si] if errs is not None and si == n_series - 1 else None
             bars = ax.bar(
-                x, vals[:, si], 0.68, bottom=bottom, yerr=yerr, capsize=3,
+                x, vals[:, si], stack_width, bottom=bottom, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
             bottom = bottom + np.nan_to_num(vals[:, si])
     else:
-        width = 0.8 / n_series
+        width = BAR_CLUSTER / n_series
+        boxes = bar_geometry(n_series, False)
         centers = np.zeros((n_groups, n_series))
         for si in range(n_series):
-            offset = (si - (n_series - 1) / 2) * width
+            offset, bar_width = boxes[si]
             centers[:, si] = x + offset
             yerr = errs[:, si] if errs is not None else None
             bars = ax.bar(
-                x + offset, vals[:, si], width * 0.85, yerr=yerr, capsize=3,
+                x + offset, vals[:, si], bar_width, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
         if bar_marks:
             overlay_bar_marks(
-                ax, centers, width * 0.85 / 2, raw_groups or groups, vals, **bar_marks,
+                ax, centers, boxes[0][1] / 2, raw_groups or groups, vals, **bar_marks,
             )
         if counts is not None:
             _label_bar_counts(ax, x, width, vals, errs, counts, n_series)
