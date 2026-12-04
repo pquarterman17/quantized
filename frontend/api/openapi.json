@@ -21003,6 +21003,22 @@
             ],
             "description": "Draw a polar heatmap/contour (pole figure) instead of polar lines."
           },
+          "r_label_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "const": "off",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Screen angle of the radius labels (90, up, when absent), or 'off'.",
+            "title": "R Label Deg"
+          },
           "r_lim": {
             "anyOf": [
               {
@@ -21024,6 +21040,16 @@
             ],
             "description": "Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).",
             "title": "R Lim"
+          },
+          "r_scale": {
+            "default": "linear",
+            "description": "Radius scale; log needs a positive centre.",
+            "enum": [
+              "linear",
+              "log"
+            ],
+            "title": "R Scale",
+            "type": "string"
           },
           "r_ticks": {
             "anyOf": [
@@ -21050,6 +21076,20 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_step_deg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees between two spokes (45 when absent).",
+            "title": "Theta Step Deg"
+          },
           "theta_unit": {
             "default": "deg",
             "description": "Unit of the angle column (the x channel, or `time`).",
@@ -21071,6 +21111,20 @@
             ],
             "title": "Theta Zero",
             "type": "string"
+          },
+          "theta_zero_deg": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.",
+            "title": "Theta Zero Deg"
           }
         },
         "title": "PolarFigureSpec",

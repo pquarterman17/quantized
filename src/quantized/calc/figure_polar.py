@@ -11,7 +11,13 @@ rather than assumed here, so the two sides cannot disagree about it:
 * ``theta_unit`` -- the unit the angle column is in (the canvas: degrees);
 * ``direction`` -- ``"ccw"`` (the canvas: angle increases counter-clockwise)
   or ``"cw"``;
-* ``zero`` -- where 0 sits: ``"E"`` (the canvas), ``"N"``, ``"W"``, ``"S"``;
+* ``zero`` -- where 0 sits: ``"E"`` (the canvas), ``"N"``, ``"W"``, ``"S"``; ``zero_deg``
+  puts it at any screen angle (degrees counter-clockwise from east) and wins over ``zero``;
+* ``spoke_step_deg`` -- the angle between two spokes (the canvas: 45);
+* ``r_scale`` -- ``"linear"`` or ``"log"`` (the centre must then be positive; a value that
+  is not positive has no place and breaks the line, as on the canvas);
+* ``r_label_deg`` -- the screen angle of the radius labels (the canvas: 90, up), or
+  ``"off"``;
 * ``r_lim`` -- the radial range, CENTRE first. The canvas maps the shared
   minimum of every plotted channel to the centre and the maximum to the rim
   (``[0, 1]`` for a degenerate range) and CLAMPS values outside it
@@ -34,6 +40,7 @@ from typing import Any, cast
 
 import numpy as np
 from matplotlib.projections.polar import PolarAxes
+from matplotlib.ticker import FixedFormatter, NullFormatter, ScalarFormatter
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure import _plot_kwargs, style_rc
@@ -71,11 +78,38 @@ def radial_range(series: Sequence[ArrayLike]) -> tuple[float, float]:
     return float(lo), float(hi)
 
 
-def label_angle_deg(direction: str, zero: str) -> float:
-    """The theta (degrees, in the axes' own frame) that points screen-UP, where
-    the canvas writes its ring labels."""
+def label_angle_deg(
+    direction: str, zero: str, zero_deg: float | None = None, at: float = 90.0
+) -> float:
+    """The theta (degrees, in the axes' own frame) that points at screen angle ``at``
+    (90: UP), where the canvas writes its ring labels."""
     sign = 1.0 if direction == "ccw" else -1.0
-    return ((90.0 - _ZERO_SCREEN_DEG[zero]) * sign) % 360.0
+    zero_screen = _ZERO_SCREEN_DEG[zero] if zero_deg is None else zero_deg
+    return ((at - zero_screen) * sign) % 360.0
+
+
+def _rim_label_inside(
+    ax: PolarAxes, rings: Sequence[float], hi: float, theta_deg: float, at: float
+) -> None:
+    """Draw the outermost ring's value INSIDE the circle (the canvas does: outside it would stand
+    on the angle label of the spoke at the same ray). The other rings keep matplotlib's labels."""
+    sf = ScalarFormatter()
+    sf.create_dummy_axis()
+    sf.axis.set_view_interval(min(rings), max(rings))  # type: ignore[union-attr]
+    sf.set_locs(list(rings))
+    texts = [sf(t) for t in rings]
+    tol = 1e-12 * max(1.0, abs(hi))
+    rim = [i for i, t in enumerate(rings) if np.isclose(t, hi, rtol=0.0, atol=tol)]
+    if not rim:
+        return
+    blanked = ["" if i in rim else t for i, t in enumerate(texts)]
+    ax.yaxis.set_major_formatter(FixedFormatter(blanked))
+    c, s = float(np.cos(np.radians(at))), float(np.sin(np.radians(at)))
+    ax.annotate(
+        texts[rim[0]], xy=(np.radians(theta_deg), hi), xytext=(-4.0 if c >= 0 else 4.0, 0.0),
+        textcoords="offset points", ha="right" if c >= 0 else "left",
+        va="top" if s >= 0 else "bottom",
+    )
 
 
 def _validate(fmt: str, theta_unit: str, direction: str, zero: str) -> None:
@@ -96,6 +130,10 @@ def render_polar_figure(
     theta_unit: str = "deg",
     direction: str = "ccw",
     zero: str = "E",
+    zero_deg: float | None = None,
+    spoke_step_deg: float = SPOKE_STEP_DEG,
+    r_scale: str = "linear",
+    r_label_deg: float | str | None = None,
     r_lim: tuple[float, float] | None = None,
     r_ticks: Sequence[float] | None = None,
     grid: bool = True,
@@ -121,9 +159,15 @@ def render_polar_figure(
     ``ValueError`` on an unknown format/unit/direction/zero or style, or an
     ``r_lim`` whose centre is not below its rim."""
     _validate(fmt, theta_unit, direction, zero)
+    if r_scale not in ("linear", "log"):
+        raise ValueError("r_scale must be 'linear' or 'log'")
+    if not 0.0 < spoke_step_deg <= 360.0:
+        raise ValueError("spoke_step_deg must be in (0, 360]")
     lo, hi = r_lim if r_lim is not None else radial_range([y for _, y in series])
     if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo):
         raise ValueError("r_lim must be two finite numbers, centre below rim")
+    if r_scale == "log" and lo <= 0:
+        raise ValueError("a log radius needs a positive centre")
     warn_marks_not_drawn(series_styles, "polar figures")
     if greyscale:
         series_styles = apply_greyscale(series_styles, len(series))
@@ -136,25 +180,40 @@ def render_polar_figure(
     with render_scope(style_rc(st, {})):
         fig = new_figure(figsize=figsize)
         ax = cast(PolarAxes, fig.subplots(subplot_kw={"projection": "polar"}))
-        ax.set_theta_zero_location(cast(Any, zero))  # validated against _ZERO_SCREEN_DEG
+        if zero_deg is None:
+            ax.set_theta_zero_location(cast(Any, zero))  # validated against _ZERO_SCREEN_DEG
+        else:
+            ax.set_theta_offset(np.radians(zero_deg))
         ax.set_theta_direction(1 if direction == "ccw" else -1)
         for i, (label, y) in enumerate(series):
             spec = series_styles[i] if series_styles and i < len(series_styles) else None
             # Clamped like the canvas' radiusNorm; NaN stays NaN (a line break).
             r = np.clip(np.asarray(y, dtype=float), lo, hi)
+            if r_scale == "log":  # no place for a value that is not positive: a line break
+                r = np.where(np.asarray(y, dtype=float) > 0, r, np.nan)
             kw = _plot_kwargs(st.line_width, st.marker_size, spec)
             ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+        if r_scale == "log":
+            ax.set_rscale("log")
         ax.set_rlim(lo, hi)
-        up = label_angle_deg(direction, zero)
+        labelled = r_label_deg != "off"
+        at = 90.0 if r_label_deg in (None, "off") else float(r_label_deg)
+        up = label_angle_deg(direction, zero, zero_deg, at)
         if r_ticks is not None:
             rings = [float(t) for t in r_ticks if lo <= float(t) <= hi]
             ax.set_rticks(rings)
             # matplotlib never labels the ring AT the centre; the canvas does,
             # and with signed data the centre is not 0, so the label matters.
-            if any(np.isclose(t, lo, rtol=0.0, atol=1e-12 * max(1.0, abs(lo))) for t in rings):
+            tol = 1e-12 * max(1.0, abs(lo))
+            at_centre = any(np.isclose(t, lo, rtol=0.0, atol=tol) for t in rings)
+            if labelled and at_centre:
                 ax.text(np.radians(up), lo, CENTRE_LABEL_FMT.format(lo), ha="center", va="center")
+        if not labelled:
+            ax.yaxis.set_major_formatter(NullFormatter())
+        elif r_label_deg is not None and r_ticks is not None:
+            _rim_label_inside(ax, [float(t) for t in r_ticks if lo <= float(t) <= hi], hi, up, at)
         ax.set_rlabel_position(up)
-        spokes = np.arange(0.0, 360.0, SPOKE_STEP_DEG)
+        spokes = np.arange(0.0, 360.0 - 1e-9, spoke_step_deg)
         ax.set_thetagrids(spokes, [f"{d:g}\N{DEGREE SIGN}" for d in spokes])
         ax.grid(grid)
         if title:

@@ -143,6 +143,12 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
+  // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
+  // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
+  // the plain polar plot. Every value it holds is an angle or radius the plot's own labels still state truthfully (a different orientation or
+  // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
+  // safe-drop can excuse (it needs the next file-version step).
+  polar: S,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 

@@ -8,14 +8,13 @@
 //   - the dataset's analysis view, matching the canvas: manual
 //     exclusions and Data Filter failures are omitted on both paths, and the
 //     plot's row window (`PlotView.rowRange`) narrows it first, as on the canvas;
-//   - `POLAR_CANVAS` (degrees, counter-clockwise, 0 east), the shared radial
-//     range `polarRadialRange` (min at the centre, values clamped) and the
-//     `niceTicks` rings, all sent explicitly (`routes/export_figures_polar`);
-//   - per-series COLOUR, at the canvas' palette positions, and the canvas'
-//     width (`polarLineWidth`: the Series card's width, else `POLAR_LINE_PX`)
-//     — the canvas draws every series as one solid line, so a series' dash and
-//     marker are not sent and the style preset's `line_width` never applies
-//     (`exportLineWidth`'s rule);
+//   - `POLAR_CANVAS` (degrees, counter-clockwise, 0 east) and the geometry the canvas draws, ONE object
+//     (`lib/polarOptions.resolvePolar`): the radial range (centre first, values clamped), its rings, and, when the
+//     user set them, the direction, where zero stands, the spoke step, a log radius and where the radius labels
+//     stand (`polarWire`), all sent explicitly (`routes/export_figures_polar`);
+//   - per-series COLOUR, at the canvas' palette positions, the canvas' width (`polarLineWidth`: the Series card's
+//     width, else `POLAR_LINE_PX`), its dash and its symbols (shape, size) — the style preset's `line_width`
+//     never applies (`exportLineWidth`'s rule);
 //   - the grid toggle; legend renames.
 // Imported only by lazily-loaded export modules (via figureSpecStage).
 
@@ -25,11 +24,11 @@ import type { FigureRenderOpts } from "./figureSpec";
 import { pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { POLAR_CANVAS, polarChannels, polarLineWidth, polarRadialRange } from "./polar";
+import { polarWire, resolvePolar } from "./polarOptions";
 import { rangedAnalysisView } from "./rangedView";
-import { niceTicks } from "./niceTicks";
 import type { Dataset } from "./types";
 
-export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange">;
+export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "polar">;
 
 export function buildPolarFigureSpec(
   st: PolarSpecView,
@@ -43,15 +42,22 @@ export function buildPolarFigureSpec(
   if (view.refusal) throw new Error(`Plot row range: ${view.refusal}.`);
   const data = view.data ?? ds.data;
   const channels = polarChannels(st.yKeys, data.labels.length);
-  const rLim = polarRadialRange(data.values, channels);
+  // The geometry the canvas draws (`PolarStageCore`), sent field by field: one object, so screen and file are told the same.
+  const geo = resolvePolar(st.polar, polarRadialRange(data.values, channels));
   const styles = toWireSeriesStyles(buildExportStyles(channels, st.seriesStyles), false).map((s, i) => {
     const legend = st.seriesLabels[channels[i]];
-    return { ...(s?.color ? { color: s.color } : {}), ...(legend ? { legend } : {}), width: polarLineWidth(st.seriesStyles[channels[i]]) };
+    const own = st.seriesStyles[channels[i]];
+    return {
+      ...(s?.color ? { color: s.color } : {}), ...(legend ? { legend } : {}), width: polarLineWidth(own),
+      // dash and symbols, as the canvas draws them (the symbol's size is sent: the canvas' own default is 5)
+      ...(s?.line ? { line: s.line } : {}), ...(s?.dash ? { dash: s.dash } : {}),
+      ...(own?.marker ? { marker: true, marker_size: own.markerSize ?? 5, ...(own.markerShape ? { marker_shape: own.markerShape } : {}) } : {}),
+    };
   });
   return {
     dataset: data,
     y_keys: channels,
-    polar: { ...POLAR_CANVAS, r_lim: rLim, r_ticks: niceTicks(rLim[0], rLim[1]), grid: st.showGrid },
+    polar: { ...POLAR_CANVAS, r_lim: [geo.rFrom, geo.rTo], r_ticks: geo.rTicks, grid: st.showGrid, ...polarWire(geo) },
     fmt: o.fmt,
     style: o.style,
     dpi: o.dpi,

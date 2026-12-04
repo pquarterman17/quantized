@@ -66,6 +66,23 @@ class PolarFigureSpec(BaseModel):
     theta_zero: Literal["E", "N", "W", "S"] = Field(
         default="E", description="Where 0 sits on the circle."
     )
+    theta_zero_deg: float | None = Field(
+        default=None, ge=0, lt=360,
+        description=(
+            "Where 0 sits, as a screen angle in degrees counter-clockwise from east; "
+            "wins over `theta_zero`."
+        ),
+    )
+    theta_step_deg: float | None = Field(
+        default=None, gt=0, le=360, description="Degrees between two spokes (45 when absent)."
+    )
+    r_scale: Literal["linear", "log"] = Field(
+        default="linear", description="Radius scale; log needs a positive centre."
+    )
+    r_label_deg: float | Literal["off"] | None = Field(
+        default=None,
+        description="Screen angle of the radius labels (90, up, when absent), or 'off'.",
+    )
     r_lim: tuple[float, float] | None = Field(
         default=None,
         description=(
@@ -153,6 +170,10 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         theta_unit=p.theta_unit,
         direction=p.theta_direction,
         zero=p.theta_zero,
+        zero_deg=p.theta_zero_deg,
+        spoke_step_deg=p.theta_step_deg if p.theta_step_deg is not None else 45.0,
+        r_scale=p.r_scale,
+        r_label_deg=p.r_label_deg,
         r_lim=p.r_lim,
         r_ticks=p.r_ticks,
         grid=p.grid,

@@ -788,6 +788,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "InsetView.stat",
       "MapViewState.look",
       "PlotView.pie",
+      "PlotView.polar",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
