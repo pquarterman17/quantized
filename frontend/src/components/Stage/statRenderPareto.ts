@@ -8,6 +8,8 @@ import { paretoGeometry, type ParetoSeries } from "../../lib/statPareto";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statParetoLabels";
 import { drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
+import { clipToView } from "./statViewClip";
 import { LEGACY_TEXT, monoFont, type TextSizes } from "../../lib/niceTicks";
 
 export interface ParetoDraw {
@@ -32,7 +34,7 @@ export interface ParetoDraw {
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title (at the legacy text size)
 const TABLE_ROW = 14;
-const rightMargin = (t: TextSizes): number => Math.max(MARGIN_RIGHT, Math.round(2.4 * t.tick + 7 + t.title + 12)); // never under the legacy room
+export const rightMargin = (t: TextSizes): number => Math.max(MARGIN_RIGHT, Math.round(2.4 * t.tick + 7 + t.title + 12)); // never under the legacy room
 const tableRow = (t: TextSizes): number => Math.round((TABLE_ROW * t.tick) / 10);
 
 /** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
@@ -43,7 +45,7 @@ export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: 
   return { right, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - right, t.tick), t.tick) };
 }
 
-function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
+export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
   const t = rect.t ?? LEGACY_TEXT;
   ctx.font = monoFont(t.tick);
   ctx.fillStyle = muted;
@@ -72,11 +74,13 @@ function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, m
 export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoDraw, ink: string, muted: string) {
   const geo = paretoGeometry(d.series, d.table, d.valueLabel, d.cutoff);
   const sx = (v: number) => rect.x + ((v - geo.x_domain[0]) / (geo.x_domain[1] - geo.x_domain[0])) * rect.w;
-  const sy = (v: number) => rect.y + rect.h - ((v - geo.y_domain[0]) / (geo.y_domain[1] - geo.y_domain[0])) * rect.h;
+  const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
+  const sy = (v: number) => rect.y + rect.h - ((v - yd[0]) / (yd[1] - yd[0])) * rect.h;
   const sy2 = (v: number) => rect.y + rect.h - (v / 100) * rect.h;
-  drawValueAxis(ctx, rect, geo.y_domain, d.valueLabel, ink, muted);
+  drawValueAxis(ctx, rect, yd, d.valueLabel, ink, muted);
   drawRightAxis(ctx, rect, ink, muted, d.rightTitle ?? "Cumulative %");
 
+  const clipped = clipToView(ctx, rect, undefined); // a typed range cuts the bars at the frame
   const barColor = d.barColor ?? seriesColor(0);
   const lineColor = d.lineColor ?? seriesColor(1);
   ctx.fillStyle = barColor;
@@ -105,6 +109,8 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
     }
     ctx.restore();
   }
+
+  if (clipped) ctx.restore();
 
   // The category names under their bars: with no table, upright or turned and thinned to fit (`statParetoLabels`);
   // with it, the table's header (cut to the slot), then its rows.

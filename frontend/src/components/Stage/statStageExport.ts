@@ -39,7 +39,6 @@ import {
   type StatplotFigureSpec,
 } from "../../lib/api/figures";
 import type { BarChartData } from "../../lib/barlayout";
-import type { AxisSlot } from "../../lib/groupAxis";
 import { resolveRug, rugWire, type CdfY, type RugPick } from "../../lib/statCdf";
 import type { StatExportOut, StatStageRequest } from "../../lib/statStageBridge";
 import { axisStyleWire, categoricalErrorWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
@@ -62,6 +61,9 @@ import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
 export { canvasYDomain } from "./statExportDomain";
+export { onAxis } from "./statOnAxis";
+import { onAxis } from "./statOnAxis";
+import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
 
@@ -186,29 +188,6 @@ export interface FacetedExportInputs {
   errorNote?: string | null;
 }
 
-/** Restate raw groups on the draw's axis (P2.6 box 2): one entry per AXIS
- *  slot, an empty slot as `[]` (the backend keeps its tick and marks it
- *  `n=0`), under the SLOT labels — the same ones the screen relabelled its
- *  groups to — plus where the connect-means line must lift (`breaks`: a
- *  hidden empty level sat before that slot). Returns null — keep the groups
- *  as they are — when there is no axis or it does not place exactly these
- *  groups in order. A stale draw never gets here with slots: the stage only
- *  decorates draws computed for the current picks (`useStatStageDraws`). */
-export function onAxis<T>(
-  slots: readonly AxisSlot[] | null | undefined,
-  perGroup: readonly T[],
-  empty: T,
-): { labels: string[]; values: T[]; breaks: boolean[] } | null {
-  if (!slots) return null;
-  const filled = slots.filter((s) => s.group !== null);
-  if (filled.length !== perGroup.length || filled.some((s, i) => s.group !== i)) return null;
-  return {
-    labels: slots.map((s) => s.label),
-    values: slots.map((s) => (s.group === null ? empty : perGroup[s.group])),
-    breaks: slots.map((s) => s.gapBefore === true),
-  };
-}
-
 /** A bar matrix on the wire: NaN means become null (JSON has no NaN; the
  *  route draws no bar for them), and `counts` rides only when n is shown.
  *  `errors` are the half-widths of the error-bar kind on screen (P2.6 box 1:
@@ -251,8 +230,9 @@ function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: St
   // follow the plot's own legend setting; on is the route's default, so a request that is on is byte-identical to one before.
   const legend = out.showLegend === false ? { show_legend: false } : {};
   const title = out.title ? { title: out.title } : {}; // the plot's title: a flat figure and a facet grid both draw it
+  const axes = out.statAxes ? { stat_axes: out.statAxes } : {}; // the page's axis settings, as the canvas drew them (lib/statAxisView)
   const r: StatStageRequest =
-    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend } };
+    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title, ...axes } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend, ...axes } };
   if (out.deliver) return out.deliver(r, signal);
   return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
 }
@@ -410,6 +390,8 @@ export async function exportStatStage(
   fmt: string, o: StatStageExportInputs, signal?: AbortSignal, out: StatExportOut = {},
 ): Promise<void> {
   const { mode, draw } = o;
+  const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
+  out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
   const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)

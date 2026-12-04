@@ -40,6 +40,7 @@ from quantized.routes._export_common import (
 )
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
+from quantized.routes.export_statplots_axes import StatInsetAxesFields
 from quantized.routes.export_statplots_cdf import CdfOptions, RugOptions
 from quantized.routes.export_statplots_cdf import dump as _dump
 from quantized.routes.export_statplots_dist2 import MarginalOptions, RidgelineOptions
@@ -52,7 +53,6 @@ from quantized.routes.export_statplots_dist3 import (
     render_facets,
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
-from quantized.routes.export_statplots_inset import StatInsetFields
 from quantized.routes.export_statplots_marks import (
     BoxRuleFields,
     ComparisonMarks,
@@ -103,7 +103,7 @@ def _axis_style(style: CategoryAxisStyle | None) -> dict[str, Any] | None:
     return style.model_dump() if style is not None else None
 
 
-class StatplotFigureRequest(StatInsetFields):
+class StatplotFigureRequest(StatInsetAxesFields):
     kind: str  # box|violin|qq|probability|histogram|strip|cdf|+ the item 20 kinds
     # groups (box/violin/strip), columns (cdf, histogram of several) or one sample
     data: list[list[float]] | list[float]
@@ -277,12 +277,12 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             data: Any = req.data
             # a histogram of several columns sends one list per column (shared bins)
             multi = req.kind == "histogram" and bool(data) and isinstance(data[0], list)
-            lone = req.kind == "histogram" and not multi and req.fit is None and bool(data)
+            lone = req.kind == "histogram" and not multi and bool(data)
             grouped = multi or req.kind in LISTED_KINDS
             data = [list(g) for g in data] if grouped else list(data)
             # the plotted values inside an elided count stretch (calc.axis_break_cut)
             hist_note = (
-                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3))
+                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3), req.fit)
                 if (multi or lone) and req.dist3 else None
             )
             img = render_statplot_figure(
@@ -365,7 +365,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(StatInsetFields):
+class CategoricalFigureRequest(StatInsetAxesFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that

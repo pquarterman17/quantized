@@ -99,6 +99,13 @@ describe("a note with a look", () => {
     expect(annotationFont(base, 16, { b: true, i: true, family: "Arial" })).toBe('italic bold 16px "Arial", sans-serif');
     expect(annotationRichFont(base, 16, { b: true, i: true, family: "Arial" })).toEqual({ px: 16, family: '"Arial", sans-serif', weight: "bold", italic: true });
     expect(annotationRichFont(base, 16)).toEqual({ px: 16, family: "sans-serif" });
+    // A serif or fixed-width family the browser lacks falls back within its class, a sans one to the plot's own.
+    const fam = (family: string) => annotationRichFont(base, 16, { family }).family;
+    expect(fam("DejaVu Serif")).toBe('"DejaVu Serif", serif, sans-serif');
+    expect(fam("Times New Roman")).toBe('"Times New Roman", serif, sans-serif');
+    expect(fam("Courier New")).toBe('"Courier New", monospace, sans-serif');
+    expect(fam("DejaVu Sans Mono")).toBe('"DejaVu Sans Mono", monospace, sans-serif');
+    expect(fam("Microsoft Sans Serif")).toBe('"Microsoft Sans Serif", sans-serif');
   });
   it("draws bold, italic and in its own colour, and turns the canvas about its pivot", () => {
     const { u, ctx, rec } = stub();

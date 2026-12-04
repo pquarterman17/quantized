@@ -5,19 +5,10 @@
 
 import type { ColormapName, RGB } from "../../lib/colormap";
 import { MORE_PALETTES } from "../../lib/colormapMore";
-import { type MapLook, resolveBar } from "../../lib/mapLook";
+import { type MapLook, MPL_CMAP, mplName, resolveBar } from "../../lib/mapLook";
+import type { ResolvedContours } from "../../lib/mapLookContour";
+import { barLabel } from "./mapColorbarLook";
 import type { MapFigureSpec } from "../../lib/api/mapFigure";
-
-export const MPL_CMAP: Record<string, string> = {
-  viridis: "viridis", magma: "magma", gray: "gray", rdbu: "RdBu_r", plasma: "plasma", inferno: "inferno", cividis: "cividis",
-  rainbow: "rainbow", jet: "jet", coolwarm: "coolwarm", pig: "PiYG", terrain: "terrain",
-};
-
-/** matplotlib's name for palette `key`, reversed on request (`name` <-> `name_r`). */
-export function mplName(key: string, reverse: boolean): string {
-  const base = MPL_CMAP[key] ?? "viridis";
-  return !reverse ? base : base.endsWith("_r") ? base.slice(0, -2) : `${base}_r`;
-}
 
 const hex = ([r, g, b]: RGB) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 
@@ -28,7 +19,7 @@ export const lookEnds = (look: MapLook | undefined): { under: boolean; over: boo
 
 /** The body fields for `colormap` + `look`: `pageStops` is an imported page's own list, drawn while the default is chosen
  *  (the body's `page.palette`), so only a reversed one needs stops of its own. `logZ`: z goes out as log10, so does the centre. */
-export function lookBody(colormap: ColormapName, pageStops: readonly RGB[] | null, logZ: boolean, look: MapLook | undefined): Wire {
+export function lookBody(colormap: ColormapName, pageStops: readonly RGB[] | null, logZ: boolean, look: MapLook | undefined, contours?: ResolvedContours | null): Wire {
   const p = look?.palette;
   const name = p?.name;
   const own = p?.stops;
@@ -64,6 +55,17 @@ export function lookBody(colormap: ColormapName, pageStops: readonly RGB[] | nul
       ...(bar.format !== null ? { format: bar.format } : {}),
       ...(bar.size !== null ? { size_pt: Math.round(bar.size * 75) / 100 } : {}),
       bold: bar.bold, italic: bar.italic,
+    };
+  }
+  if (contours && contours.kind !== "heat") {
+    const lg = (v: number) => (logZ ? Math.log10(v) : v); // z goes out as log10 under a log colour scale, so do the levels
+    out.contour = {
+      kind: contours.kind, levels: contours.levels.map(lg), tiers: contours.tiers, palette: contours.palette, width: contours.width, alpha: contours.alpha,
+      ...(contours.colour ? { colour: contours.colour } : {}),
+      ...(contours.dashes.some(Boolean) ? { dashes: contours.dashes } : {}),
+      // the filled kinds: the band edges, and the ticks of the banded colour bar (texts by the bar's own number format)
+      ...(contours.fill ? { fill_levels: contours.fill.map(lg), bar_ticks: contours.majors.map(lg), bar_tick_text: contours.majors.map((v) => barLabel(v, resolveBar(look?.bar ?? {}) as NonNullable<ReturnType<typeof resolveBar>>, false)) } : {}),
+      ...(contours.labels ? { label_text: contours.labels.texts, label_size_pt: Math.round(contours.labels.sizePx * 75) / 100, ...(contours.labels.colour ? { label_colour: contours.labels.colour } : {}) } : {}),
     };
   }
   return { cmap, ...(Object.keys(out).length ? { look: out } : {}) };

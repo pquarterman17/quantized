@@ -20,7 +20,9 @@ export default function RefLinesCard() {
   const removeRefLine = useApp((s) => s.removeRefLine);
   const recordHistory = useApp((s) => s.recordHistory);
   const recordHistoryCoalesced = useApp((s) => s.recordHistoryCoalesced);
-  const [axis, setAxis] = useState<"x" | "y">("x");
+  const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0);
+  const [picked, setAxis] = useState<"x" | "y" | "y2">("x");
+  const axis = picked === "y2" && !hasY2 ? "y" : picked; // the second axis went away: a new line is a plain Y one
   const [value, setValue] = useState("0");
   // Focus-safety anchor (lib/focusGuard) — the per-line ✕ below unmounts
   // its own row; without this, focus falls to <body> and a follow-up Delete
@@ -56,10 +58,11 @@ export default function RefLinesCard() {
   return (
     <Card title="Reference lines" count={objectCount || undefined} defaultOpen={false}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <SegmentedControl<"x" | "y">
+        <SegmentedControl<"x" | "y" | "y2">
           options={[
             { value: "x", label: "X", ariaLabel: "X axis" },
             { value: "y", label: "Y", ariaLabel: "Y axis" },
+            ...(hasY2 ? [{ value: "y2" as const, label: "Y2", ariaLabel: "Second Y axis" }] : []),
           ]}
           value={axis}
           onChange={setAxis}
@@ -77,6 +80,7 @@ export default function RefLinesCard() {
         </Button>
       </div>
 
+      {!hasY2 && <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>A line on the second Y axis needs a series plotted on it.</div>}
       {refLines.length > 0 && (
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>
           Drag a line on the plot (zoom/cursor tool) to move it.

@@ -94,7 +94,11 @@ def text_fonts_of(req: Any) -> dict[str, Any] | None:
     """``req.text_fonts`` as the plain ``{"legend": {...}, "title": {...}}`` map
     ``calc.figure_text_fonts`` reads, or ``None`` when the request names none."""
     fonts: dict[str, AxisLabelStyle] = req.text_fonts or {}
-    return {k: v.model_dump(exclude_none=True) for k, v in fonts.items()} or None
+    out: dict[str, Any] = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
+    axes = getattr(req, "stat_axes", None)  # the statistics requests only
+    if axes is not None:
+        out["axes"] = axes.model_dump()
+    return out or None
 
 
 def facet_overrides(req: Any) -> dict[str, Any] | None:

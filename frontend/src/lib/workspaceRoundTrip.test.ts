@@ -39,6 +39,7 @@ function everyFieldChanged(): PlotView {
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
     axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true }, y: { bold: true } },
     legendFont: { size: 13, bold: true }, titleFont: { size: 20, italic: true },
+    axesParked: { xLim: [1, 2], yLim: [null, 9], xStep: 0.5, yStep: 2, xAxisLabel: "Time", yAxisLabel: "Voltage" },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true,
     inset: { x: [1, 2], y: [3, 4], yZoom: true, at: [0.1, 0.2, 0.3, 0.4], lines: false },
     // Origin gap audit 3 #15: one of each layer kind, every field non-default.
@@ -71,6 +72,8 @@ function everyFieldChanged(): PlotView {
     seriesStyles: { 1: { color: "#123456", width: 3 } }, seriesRamp: { map: "plasma", reverse: true, order: "value" }, overlays: { line: { band: "prediction", level: 0.9 }, smoother: { span: 0.4 }, ellipse: { level: 0.68 } }, pointLabels: { key: 2, mode: "selected", topN: 7, avoid: { leaderDistance: 2.5, leaderWidth: 1.25, leaderDashed: true } }, seriesLabels: { 1: "lab" }, errKeys: { 1: 2 },
     seriesOrder: [1], hiddenChannels: [2],
     waterfall: 0.3, waterfallDx: 0.1, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelFit: "window",
+    pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
+    polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0 },
     pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
   };
 }

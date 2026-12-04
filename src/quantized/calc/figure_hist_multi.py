@@ -15,12 +15,15 @@ import numpy as np
 from matplotlib.colors import to_rgba
 
 from quantized.calc.axis_breaks import apply_y_breaks
+from quantized.calc.figure_hist_opts import draw_extras, uses_options
+from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots import histogram_multi
 from quantized.calc.statplots_breaks import breaks_apply
 from quantized.calc.statplots_hist_breaks import hist_tops, hist_value_domain
+from quantized.calc.statplots_hist_opts import histogram_options
 from quantized.calc.statplots_stack import stack_geometry
 
-__all__ = ["draw_histogram_multi", "is_multi"]
+__all__ = ["draw_histogram_multi", "draw_histogram_one", "is_multi"]
 
 
 def is_multi(data: Any) -> bool:
@@ -38,6 +41,8 @@ def draw_histogram_multi(
     stack: bool = False,
     percent: bool = False,
     opts: dict[str, Any] | None = None,
+    fit: str | None = None,
+    line_width: float = 1.5,
 ) -> None:
     """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags,
     ``legend`` (False: no series legend, the plot's own legend setting) and ``breaks``: elided
@@ -47,7 +52,15 @@ def draw_histogram_multi(
     percent = percent or bool((opts or {}).get("percent"))
     if percent and not stack:
         raise ValueError("a 100 % histogram is a stacked one")
-    h = histogram_multi([np.asarray(g, dtype=float).ravel() for g in data], bins=bins)
+    cols = [np.asarray(g, dtype=float).ravel() for g in data]
+    o = opts or {}
+    if uses_options(o):  # fixed bins, a height, a cumulative line, a fitted curve (one module)
+        h = histogram_options(
+            cols, bins=bins, fixed=o.get("fixed"), height=o.get("height"),
+            cumulative=bool(o.get("cumulative")), fit=fit,
+        )
+    else:
+        h = histogram_multi(cols, bins=bins)
     edges = np.asarray(h["edges"])
     bars = stack_geometry(h, percent)["bars"] if stack else None
     for i, s in enumerate(h["series"]):
@@ -63,7 +76,9 @@ def draw_histogram_multi(
         )
         for p in cont.patches:
             p.set_gid(f"hist-bar-{i}")
-    if len(h["series"]) > 1 and (opts or {}).get("legend", True):
+    if uses_options(o):
+        draw_extras(ax, h, labels, colors, o, line_width)
+    elif len(h["series"]) > 1 and o.get("legend", True):
         ax.legend()
     breaks = (opts or {}).get("breaks")
     if breaks:
@@ -72,3 +87,19 @@ def draw_histogram_multi(
         domain = hist_value_domain(hist_tops(h, stack, percent), percent)
         ax.set_ylim(*domain)
         apply_y_breaks(ax, breaks, extent=domain)
+
+
+def draw_histogram_one(
+    ax: Any, sample: Any, bins: str | int, fit: str | None, color: str | None, line_width: float
+) -> None:
+    """The plain one-column histogram: the named bin rule, a density when a fit is drawn."""
+    h = _histogram(sample, bins=bins, density=fit is not None, fit=fit)
+    edges = np.asarray(h["edges"])
+    # The canvas: each bin filled at alpha 0.45, edged opaque, in that colour.
+    colors: dict[str, Any] = (
+        {"color": to_rgba(color, 0.45), "edgecolor": color} if color
+        else {"color": "0.6", "edgecolor": "white"}
+    )
+    ax.hist(sample, bins=edges, density=fit is not None, linewidth=0.5, **colors)
+    if fit is not None and "fit" in h:
+        ax.plot(h["fit"]["x"], h["fit"]["pdf"], color="0.1", linewidth=line_width)

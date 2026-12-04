@@ -699,7 +699,7 @@ function scaleDistrProps(
 export const fontStepped = (px: number | undefined, a: number, b: number): boolean => fitTickPx(px ?? 12, a) !== fitTickPx(px ?? 12, b);
 
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
-  const args = orientArgs(given), { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
+  const base = orientArgs(given), args = marks()?.percentArgs(base, payload.series) ?? base, { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
   const xAscending = xSortedFast(payload.data[0] as (number | null)[]); // false: a loop, or an x blank at either end
   // This window's EFFECTIVE background (item 18) drives both the axis/grid/
@@ -747,6 +747,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if ((which === 0 && isBlankTitle(args.yAxisLabel)) || (which === 1 && isBlankTitle(args.y2AxisLabel))) return undefined;
     if (which === 0 && args.yAxisLabel?.trim()) return args.yAxisLabel.trim();
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
+    if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
     return idxs.length === 1 ? labels[idxs[0]] : sharedAxisTitle(idxs.map((i) => payload.series[i]));
   };
@@ -1118,7 +1119,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box: args.axisBox });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
 

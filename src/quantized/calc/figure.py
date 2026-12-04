@@ -18,6 +18,8 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure_axes_late import apply_late_layers
+from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
@@ -163,7 +165,10 @@ def draw_series_axes(
     artists: list[Any] = []
     drops: list[DropLine] = []
     ax = oriented(ax, series_styles, bool(ov.get("exchange_xy")))  # bars / exchange_xy
-    series, series_styles = stacked_series(xv, series, series_styles)
+    resolved_x_scale = resolve_axis_scale(x_scale, x_log)
+    resolved_y_scale = resolve_axis_scale(y_scale, y_log)
+    plain = resolved_y_scale == "log"  # a 100 % stack cannot show 0 on a log axis
+    series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not plain)
     for i, (label, y) in enumerate(series):
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
@@ -182,8 +187,6 @@ def draw_series_axes(
         artists.append(line)
     apply_error_bars(ax, xv, series, error_spans, artists, series_styles)
     tag_series_slots(artists)  # the legend's waterfall row order (figure_legend_order)
-    resolved_x_scale = resolve_axis_scale(x_scale, x_log)
-    resolved_y_scale = resolve_axis_scale(y_scale, y_log)
     apply_axis_scale(ax, "x", resolved_x_scale)
     apply_axis_scale(ax, "y", resolved_y_scale)
     apply_tick_steps(ax, x_step, y_step, resolved_x_scale, resolved_y_scale)
@@ -210,6 +213,9 @@ def draw_series_axes(
     # After the limits and the plot-wide grid, each of which these replace.
     apply_axis_style(ax, "x", x_fmt, side="bottom", grid_alpha=st.grid_alpha)
     apply_axis_style(ax, "y", y_fmt, side="left", grid_alpha=st.grid_alpha)
+    apply_percent_limits(ax, ov, series_styles, resolved_y_scale)  # a 100 % stack runs 0 to 100
+    apply_axis_fills(ax)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax)  # the value on each bar, where the limits are final
     apply_drop_lines(ax, drops)  # needs the final limits
     if ov.get("inset"):
         warn_marks_not_drawn(series_styles, "the inset", ("size_by", "drop_lines"))

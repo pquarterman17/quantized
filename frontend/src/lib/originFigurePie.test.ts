@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildPieRequest, droppedPieRows } from "../components/workshops/pie/pieRequest";
-import { queueFigurePie } from "./originFigureMap";
+import { figurePieState, queueFigurePie } from "./originFigureMap";
+import { ORIGIN_FIGURE_MODE_RESET } from "../store/originApplyState";
 import { takePie } from "./piePending";
 import type { Dataset, DataStruct, OriginFigure } from "./types";
 
@@ -83,5 +84,33 @@ describe("buildPieRequest", () => {
     expect(buildPieRequest(book, { labels: -1, values: [0, 1], hole: 0 }, opts).spec?.hole).toBe(0.2);
     const zero: DataStruct = { ...book, values: [[0, 1], [0, 2], [0, 3]] };
     expect(buildPieRequest(zero, { labels: -1, values: [0], hole: 0 }, opts).spec).toBeNull();
+  });
+});
+
+describe("an applied page and the Pie window's options", () => {
+  it("never inherits the options of a pie drawn before it", () => {
+    expect("pie" in ORIGIN_FIGURE_MODE_RESET && ORIGIN_FIGURE_MODE_RESET.pie).toBeUndefined();
+    expect(Object.keys(ORIGIN_FIGURE_MODE_RESET)).toContain("pie");
+  });
+});
+
+describe("the start angle and direction of an Origin pie (F-730)", () => {
+  const pie = (extra: Record<string, unknown>) => figure({ book: "soildeep", x: "A", y: ["B"], hole: 0, ...extra } as OriginFigure["pie"]);
+  it("opens the Pie window on the start the file holds: Origin counts clockwise from 3 o'clock, the options counter-clockwise", () => {
+    expect(figurePieState(pie({ azimuth: 45 }))).toEqual({ pie: { startAngle: 315 } });
+    expect(figurePieState(pie({ azimuth: 200 }))).toEqual({ pie: { startAngle: 160 } });
+    expect(figurePieState(pie({ azimuth: 300 }))).toEqual({ pie: { startAngle: 60 } });
+    expect(figurePieState(pie({ azimuth: 0 }))).toEqual({ pie: { startAngle: 0 } });
+  });
+  it("and on its direction", () => {
+    expect(figurePieState(pie({ ccw: true }))).toEqual({ pie: { clockwise: false } });
+    expect(figurePieState(pie({ azimuth: 45, ccw: true }))).toEqual({ pie: { startAngle: 315, clockwise: false } });
+  });
+  it("sets nothing for 12 o'clock clockwise, for no field and for a value that is not an angle", () => {
+    expect(figurePieState(pie({}))).toEqual({});
+    expect(figurePieState(pie({ azimuth: 270, ccw: false }))).toEqual({});
+    expect(figurePieState(pie({ azimuth: 400 }))).toEqual({});
+    expect(figurePieState(pie({ azimuth: Number.NaN }))).toEqual({});
+    expect(figurePieState(figure(undefined))).toEqual({});
   });
 });

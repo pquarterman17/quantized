@@ -16,26 +16,72 @@ side along it).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import hashlib
+import json
+import threading
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+import numpy as np
 from matplotlib import colormaps
 from matplotlib.colors import Colormap, LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.ticker import FuncFormatter
 
 from quantized.calc.cell_labels import format_cell_value
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_map_contour import band_bar_kwargs, style_band_bar
 from quantized.calc.figure_map_page import page_ticks
 
-__all__ = ["look_bar", "look_colormap", "look_centre", "place_look_bar"]
+__all__ = [
+    "check_z_limits",
+    "look_bar",
+    "look_centre",
+    "look_cmap_name",
+    "look_colormap",
+    "place_look_bar",
+]
 
+_REGISTERED: list[str] = []
+_REGISTER_LOCK = threading.Lock()
+_MAX_REGISTERED = 32
 _GAP = 0.012  # figure fraction between the plot's decorations and the bar
+
+
+def check_z_limits(z_limits: Sequence[float] | None) -> tuple[float, float] | None:
+    """Validate ``z_limits``: two finite numbers, ascending, or ``None``."""
+    if z_limits is None:
+        return None
+    lim = [float(v) for v in z_limits]
+    if len(lim) != 2 or not all(np.isfinite(lim)) or not lim[0] < lim[1]:
+        raise ValueError("z_limits must be two finite numbers [lo, hi] with lo < hi")
+    return lim[0], lim[1]
 
 
 def look_bar(look: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
     """The look's bar settings, or ``None`` when no bar option is saved (the legacy bar)."""
     bar = (look or {}).get("bar")
     return bar if bar else None
+
+
+def look_cmap_name(cmap: str, look: Mapping[str, Any] | None) -> str:
+    """``cmap``, or the registry name of the look's own stops.
+
+    The 3-D renderers look a colormap up by NAME, so the user's list is registered under a name
+    made from its content (at most 32 are kept)."""
+    stops = (look or {}).get("stops")
+    if not stops:
+        return cmap
+    key = hashlib.sha1(json.dumps(stops, sort_keys=True).encode()).hexdigest()[:12]  # noqa: S324
+    name = f"qz_look_{key}"
+    with _REGISTER_LOCK:
+        if name not in _REGISTERED:
+            cm = look_colormap(cmap, {"stops": stops})
+            assert isinstance(cm, Colormap)
+            colormaps.register(cm, name=name, force=True)
+            _REGISTERED.append(name)
+            while len(_REGISTERED) > _MAX_REGISTERED:
+                colormaps.unregister(_REGISTERED.pop(0))
+    return name
 
 
 def look_colormap(colors: Colormap | str, look: Mapping[str, Any] | None) -> Colormap | str:
@@ -63,7 +109,9 @@ def look_centre(mappable: Any, look: Mapping[str, Any] | None, span: tuple[float
     """Centre the ramp on ``look["centre"]`` (two linear halves, ``TwoSlopeNorm``); ignored when it
     is not inside ``span``, as on the canvas."""
     centre = (look or {}).get("centre")
-    if centre is None or not span[0] < float(centre) < span[1]:
+    if getattr(mappable, "qz_band", False) or centre is None:
+        return
+    if not span[0] < float(centre) < span[1]:
         return
     mappable.set_norm(TwoSlopeNorm(vcenter=float(centre), vmin=span[0], vmax=span[1]))
 
@@ -118,6 +166,7 @@ def place_look_bar(
     *,
     log10: bool = False,
     log_ticks: Callable[[float, float], list[tuple[int, str]]],
+    contour: Mapping[str, Any] | None = None,
 ) -> None:
     """Draw the colour bar on ``bar["side"]`` of ``ax``, ``length`` percent of the plot's side and
     ``width`` percent of its own length thick, and make room for it by narrowing the plot. Called
@@ -131,8 +180,13 @@ def place_look_bar(
     length = float(bar.get("length", 100.0)) / 100.0
     thick_pct = float(bar.get("width", 5.0)) / 100.0
     cax = fig.add_axes((0.0, 0.0, 0.1, 0.1))
-    cb = fig.colorbar(mappable, cax=cax, orientation="vertical" if vertical else "horizontal")
+    cb = fig.colorbar(
+        mappable, cax=cax, orientation="vertical" if vertical else "horizontal",
+        **band_bar_kwargs(mappable),
+    )
     _style_bar(cb, bar, label, log10, log_ticks)
+    if not bar.get("step"):  # a filled kind's bar is ticked at its major levels
+        style_band_bar(cb, contour)
     fig_w, fig_h = fig.get_size_inches()
     renderer = fig.canvas.get_renderer()
     inv = fig.transFigure.inverted()

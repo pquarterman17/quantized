@@ -72,6 +72,9 @@ export interface FigureOverrides {
      *  (`calc.figure_note_text`); absent = the dot-and-label look. `"tc"` / `"bc"`: the point is the top /
      *  bottom CENTRE of the box (Origin's anchor 4 / 6, F-365). */
     corner?: true | "tc" | "bc";
+    /** The note's own look, the nested shape of `Annotation.look` (the Figure Builder's annotation editor writes it; `calc.figure_note_look`
+     *  reads it beside the flat keys a plot's own notes send). Read key by key (`lib/objectLookRead`) where it is used. */
+    look?: import("./types").Annotation["look"];
   }[];
   /** Manual axis breaks (gap #21, export-side): elided `[lo, hi]` x-ranges,
    *  rendered as twinned panels with diagonal break glyphs
@@ -109,7 +112,7 @@ export interface FigureOverrides {
    *  secondary-axis concept, unlike `RegionShade` below. See
    *  `calc.figure_decor._apply_ref_lines`. */
   ref_lines?: {
-    axis: "x" | "y";
+    axis: "x" | "y" | "y2";
     value: number;
     label?: string;
     /** UI-only identity retained when a saved export is reopened as an

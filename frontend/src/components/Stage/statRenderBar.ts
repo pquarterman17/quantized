@@ -28,6 +28,8 @@ import { drawJitteredPoints, drawSummaryGlyph } from "./statRenderBox";
 import { drawLegendKey } from "./statLegendFont";
 import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
+import { axisDomain, axisSide, valueY } from "./statAxisPaint";
+import { barDrawn } from "./statScaleValues";
 
 /** A vertical error-bar whisker (± the draw's error-bar kind — SEM by
  *  default, or SD / 95% t-CI, P2.6 box 1) with end caps, matching box mode's
@@ -91,7 +93,7 @@ export function drawBar(
 
   // Domain: every drawn extent (bar top/bottom ± error), always including 0,
   // or the draw's fixed `valueRange` — shared with the click hit-test.
-  const domain = d.view?.y ?? barDomain(d, m);
+  const domain = d.view?.y ?? axisDomain("y", barDomain(d, m), barDrawn(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const slots = categorySlots(groups.length);
   drawCategoryAxis(ctx, rect, slots, groups.map((g) => g.label), d.groupLabel, ink, muted, axisStyleOf(d));
@@ -99,7 +101,8 @@ export function drawBar(
   drawEmptySlotMarkers(ctx, rect, slots, empty, muted);
   const showN = d.showN !== false;
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
+  const baseY = vy(axisSide("y")?.scale === "linear" || !axisSide("y") ? 0 : Math.min(domain[0], domain[1])); // bars rise from zero, or from the lower end of a log axis
   // A fixed range (an Origin layer's zoomed Y) cuts bars at the frame, as Origin does.
   const clip = !!d.valueRange || !!d.view;
   if (clip) {
@@ -122,7 +125,7 @@ export function drawBar(
         const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
         const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(seg.top);
-        const yBot = vy(seg.base);
+        const yBot = seg.base === 0 ? baseY : vy(seg.base);
         paintStatBar(ctx, color, look, cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
       });
       const last = g.series[g.series.length - 1];
@@ -143,7 +146,7 @@ export function drawBar(
         const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
         const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(Math.max(s.mean, 0));
-        const yBot = vy(Math.min(s.mean, 0));
+        const yBot = s.mean < 0 ? vy(s.mean) : baseY;
         paintStatBar(ctx, color, look, barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
         if (Number.isFinite(half)) {
           drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), hw * 0.6, ink);

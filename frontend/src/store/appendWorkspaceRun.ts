@@ -6,6 +6,7 @@
 // history, so a chunk that will not load leaves the project and its undo
 // stack untouched, as before.
 
+import { dropClashingShortNames } from "../lib/bookShortName";
 import { mergeProjectNotes } from "../lib/projectNotesMerge";
 import { mergeWorkspace } from "../lib/workspaceMerge";
 import type { LoadedWorkspace } from "../lib/workspace";
@@ -58,7 +59,7 @@ export function appendWorkspaceRun(set: SliceSet, get: SliceGet, ws: LoadedWorks
   const carry = ws.fitModelCarry ?? [];
   set({
     datasets,
-    workbooks: [...get().workbooks, ...workbooks],
+    workbooks: [...get().workbooks, ...dropClashingShortNames(get().workbooks, workbooks)],
     analysisResults: [...get().analysisResults, ...analysisResults],
     ...(namedRanges.length ? { namedRanges: [...get().namedRanges, ...namedRanges] } : {}),
     ...(Object.keys(ternaryFigures).length ? { ternaryFigures: { ...get().ternaryFigures, ...ternaryFigures } } : {}),

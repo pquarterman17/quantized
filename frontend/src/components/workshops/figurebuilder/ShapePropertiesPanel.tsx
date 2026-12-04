@@ -22,9 +22,9 @@ import { deriveShapeRows, SHAPE_KIND_GLYPH, shapeSupportsFill } from "./canonica
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import type { Shape } from "../../../lib/types";
 import { resolveShapeOpacity } from "../../../lib/uplotShapes";
-import { Checkbox } from "../../primitives/Checkbox";
 import { IconButton } from "../../primitives/IconButton";
 import PropertyNumberField from "./PropertyNumberField";
+import ShapeLookFields from "./ShapeLookFields";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -170,9 +170,7 @@ export default function ShapePropertiesPanel({
                 label="width" ariaLabel={`${row.label} width`} value={shape.width} min={0}
                 onValue={(width) => onStyle(row.id, { width })}
               />
-              <Checkbox checked={!!shape.dash} onChange={(dash) => onStyle(row.id, { dash })}>
-                dashed
-              </Checkbox>
+              <ShapeLookFields shape={shape} label={row.label} onStyle={(patch) => onStyle(row.id, patch)} />
             </div>
             <div className="qzk-ds-meta">{`resolved opacity: ${resolveShapeOpacity(shape)}`}</div>
           </div>

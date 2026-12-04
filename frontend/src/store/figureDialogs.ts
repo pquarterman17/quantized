@@ -29,6 +29,10 @@ export type FigureDialog =
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
+  /** Plan item 59: the Pie window's options: the chart's categories (in order), the colour each has without an override, and the slice that was double-clicked. */
+  /** Plan item 59: the polar plot's options; `part` is the section the double-click landed on. */
+  | { kind: "polar"; part: "angle" | "radius" }
+  | { kind: "pie"; labels: string[]; keys: string[]; colors: string[]; slice: number | null }
   /** Plan item 56: one note's popup (text, font, colour, rotation, frame, pin); `conv` is its data<->page conversion where it was opened from the plot. */
   | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }
   /** Plan item 56: one drawn shape's popup (line, heads, fill, pin); `conv` as for a note. */

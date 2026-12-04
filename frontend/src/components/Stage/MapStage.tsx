@@ -156,6 +156,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     cellLabels: mapView.cellLabels,
     scaleBar: mapView.scaleBar,
     extras: page.paint,
+    look: page.look,
     cellNative,
     theme,
     accent,
@@ -382,7 +383,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       )}
 
       {mapView.view3d && payload && (
-        <Map3dStageView datasetId={dsId} payload={payload} fresh={payloadFresh} view3d={mapView.view3d} cmap={cmap} logZ={logZ} colorLimits={mapView.colorLimits} top={hostTop} data={mapActive?.data} keys={keys} docked={docked} />
+        <Map3dStageView datasetId={dsId} payload={payload} fresh={payloadFresh} view3d={mapView.view3d} cmap={cmap} look={page.look} logZ={logZ} colorLimits={mapView.colorLimits} top={hostTop} data={mapActive?.data} keys={keys} docked={docked} />
       )}
       {docked && active && enoughChannels && <Map3dDock datasetId={dsId} top={hostTop} host={hostRef} />}
       {payload?.interpolated && <MapInterpolatedBadge nPoints={payload.interpolated.nPoints} />}

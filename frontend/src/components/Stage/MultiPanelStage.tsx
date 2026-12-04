@@ -64,7 +64,7 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
@@ -230,6 +230,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   });
   // the panels the hook laid out (it drops one whose sheet is gone), in its order: `pageText.frames` index them
   const labelled = (spatialPanelsOf(spatialWin?.composition ?? drawn) ?? []).filter((p) => spatialSheets.some((d) => d.id === p.datasetId));
+  const [typingLabel, setTypingLabel] = useState<string | null>(null); // the page label just added, open for typing across the layer rebuild
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
   const isBreak = !!breakPanelsOf(composition);
 
@@ -239,8 +240,8 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
-      {pageText && labelled.some((p) => p.pageLabels?.length)
-        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} inkColor={inkColor} fontSize={template.fontSize} />, pageText.target)
+      {pageText && labelled.length
+        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={inkColor} fontSize={template.fontSize} />, pageText.target)
         : null}
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}

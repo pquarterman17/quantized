@@ -154,7 +154,7 @@ export interface CanonicalDecor {
   /** `dot`: whether the anchor dot is drawn (absent = drawn) -- screen and export must agree. */
   annotations: { x: number; y: number; text: string; dot: boolean; size: number | null }[];
   shapes: { kind: string; x1: number; y1: number; x2: number; y2: number }[];
-  refLines: { axis: "x" | "y"; value: number }[];
+  refLines: { axis: "x" | "y" | "y2"; value: number }[];
   regionShades: { x1: number; x2: number; y1: number; y2: number; fill: string }[];
 }
 

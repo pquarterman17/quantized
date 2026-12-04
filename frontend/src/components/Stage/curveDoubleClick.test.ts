@@ -34,6 +34,38 @@ describe("plotDoubleClick", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
+  describe("a shaded region", () => {
+    const rect = { left: 100, top: 100, right: 500, bottom: 400, width: 400, height: 300 };
+    const plot = () => ({ ...fakePlot(), over: { getBoundingClientRect: () => rect } }) as unknown as uPlot;
+    const shades = [
+      { id: "wide", x1: 0, x2: 400, y1: 0, y2: 300, fill: "#336699" },
+      { id: "top", x1: 100, x2: 200, y1: 0, y2: 100, fill: "#993333" },
+    ];
+
+    it("opens its popup where it lies, the topmost one first, and where nothing else is", () => {
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 350, 350, [], reset, shades); // local (250, 250): only the wide one
+      expect(useFigureDialog.getState().open).toEqual({ kind: "regionShade", id: "wide" });
+      plotDoubleClick(plot(), 250, 150, [], reset, shades); // local (150, 50): both, the later is on top
+      expect(useFigureDialog.getState().open).toEqual({ kind: "regionShade", id: "top" });
+      expect(reset).not.toHaveBeenCalled();
+    });
+    it("a curve under the shade still opens Plot Details, and the empty area outside every shade re-fits the view", () => {
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 300, 250, [4, 7], reset, shades);
+      expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 4 });
+      useFigureDialog.setState({ open: null });
+      plotDoubleClick(plot(), 450, 380, [4, 7], reset, [shades[1]!]);
+      expect(useFigureDialog.getState().open).toBeNull();
+      expect(reset).toHaveBeenCalledOnce();
+    });
+    it("a plot nobody shaded re-fits the view as before", () => {
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 350, 350, [], reset);
+      expect(reset).toHaveBeenCalledOnce();
+    });
+  });
+
   it("on empty plot area re-fits the view", () => {
     const reset = vi.fn();
     plotDoubleClick(fakePlot(), 300, 330, [4, 7], reset); // local y 230: 80 px from either curve

@@ -21,6 +21,7 @@ from quantized.calc.statplots import (
     violin_kde,
 )
 from quantized.calc.statplots_cdf import cdf_series
+from quantized.calc.statplots_hist_opts import has_options, histogram_options
 from quantized.calc.statplots_marginal import marginal_series
 from quantized.calc.statplots_ridgeline import (
     RIDGE_CUT,
@@ -32,6 +33,7 @@ from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._payload import to_jsonable
 from quantized.routes.export_statplots_dist2 import BinWidth
 from quantized.routes.export_statplots_marks import BoxRuleFields
+from quantized.routes.statplots_hist_models import HistOptionFields
 
 router = APIRouter(prefix="/api/statplots", tags=["statplots"])
 
@@ -103,7 +105,7 @@ def qq_route(req: QQRequest) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-class HistogramRequest(BaseModel):
+class HistogramRequest(HistOptionFields):
     data: list[float]
     # calc.statplots.histogram passes an int `bins` straight to
     # np.histogram, which allocates `bins + 1` edges; bins=1e9 never returns
@@ -120,6 +122,9 @@ class HistogramRequest(BaseModel):
 def histogram_route(req: HistogramRequest) -> dict[str, Any]:
     """Histogram with a data-driven bin rule and an optional fit overlay."""
     try:
+        if has_options(req.fixed, req.height, req.cumulative):
+            opts = req.hist_kwargs()
+            return _wrap(histogram_options([req.data], bins=req.bins, fit=req.fit, **opts))
         return _wrap(
             histogram(
                 np.asarray(req.data, dtype=float),
@@ -130,7 +135,7 @@ def histogram_route(req: HistogramRequest) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-class HistogramMultiRequest(BaseModel):
+class HistogramMultiRequest(HistOptionFields):
     columns: list[list[float]] = Field(min_length=1, max_length=64)
     bins: str | Annotated[int, Field(ge=1, le=100_000)] = "fd"
 
@@ -139,6 +144,8 @@ class HistogramMultiRequest(BaseModel):
 def histogram_multi_route(req: HistogramMultiRequest) -> dict[str, Any]:
     """Several columns binned on shared edges (one graph, one bin rule)."""
     try:
+        if has_options(req.fixed, req.height, req.cumulative):
+            return _wrap(histogram_options(req.columns, bins=req.bins, **req.hist_kwargs()))
         columns = [np.asarray(c, dtype=float) for c in req.columns]
         return _wrap(histogram_multi(columns, bins=req.bins))
     except CALC_ERRORS as exc:

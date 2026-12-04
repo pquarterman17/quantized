@@ -6,8 +6,8 @@
 import { createElement as h, useId } from "react";
 import type { ReactElement } from "react";
 
-import { barLookSpec } from "./barLook";
-import { dotRadius, snappedGap } from "./fillPattern";
+import { barLookSpec, type BarLook } from "./barLook";
+import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, dotRadius, snappedGap } from "./fillPattern";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 const css = (c: string): string => (c.startsWith("--") ? `var(${c})` : c);
@@ -27,14 +27,17 @@ interface SwatchProps {
   color: string;
 }
 
+/** A histogram series with no look of its own: the plain translucent box in its colour, as the export draws it. */
+const PLAIN: BarLook = { patternWidth: DEFAULT_PATTERN_WIDTH, patternGap: DEFAULT_PATTERN_GAP };
+
 /** The swatch as a component (it needs a unique id for its pattern). */
 export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
   const id = useId();
-  const look = barLookSpec(style);
+  const look = barLookSpec(style) ?? (style.hist ? PLAIN : null);
   if (!look) return null;
   const alpha = look.alpha ?? 0.7;
   const fill = look.fill === "none" ? "none" : css(look.fill ?? color);
-  const bars = !!style.bars; // an area has no border of its own: the box is edged with its line
+  const bars = !!style.bars || !!style.hist; // an area has no border of its own: the box is edged with its line; a histogram's bars have
   const edge = bars && look.edge === "none" ? "none" : css((bars && look.edge) || color);
   const w = (bars ? look.edgeWidth : null) ?? Math.min(2, style.width ?? 1.5);
   const g = snappedGap(look.patternGap);
@@ -55,6 +58,6 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
 
 /** The swatch element of a bar / area series that has a look, else null (the plain swatch is drawn). */
 export function barSwatch(style: SeriesStyle | undefined, color: string): ReactElement | null {
-  if (!style || !(style.bars || (style.fill && style.fill !== "none")) || !barLookSpec(style)) return null;
+  if (!style || !(style.bars || style.hist || (style.fill && style.fill !== "none")) || !(barLookSpec(style) || style.hist)) return null;
   return h(BarSwatch, { style, color });
 }

@@ -15,7 +15,8 @@ import { useEffect, useRef, type MouseEvent } from "react";
 import { observeResizePaint } from "../../lib/frameCoalesce";
 import type { AxisLabelStyle } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
-import { draw, type StatDrawData } from "./statRender";
+import { draw, plotRect, type StatDrawData } from "./statRender";
+import { axisAtPoint } from "./statAxisHit";
 import { paintWithLegendFont } from "./statLegendFont";
 import { textSizes } from "../../lib/niceTicks";
 import { barSeriesAt } from "./statBarHit";
@@ -31,13 +32,15 @@ export interface StatStageCanvasProps {
   /** How many category slots `data` draws (0 = not clickable). */
   slotCount?: number;
   onSlotClick?: (slot: number, e: MouseEvent) => void;
+  /** A double-click on an axis' band (`statAxisHit`): the focused stage opens the Axis popup. Absent = not editable here. */
+  onAxis?: (axis: "x" | "y") => void;
   /** A double-click on a bar of a bar chart: the series' name (wave 50: opens that series' look dialog). */
   onBarDoubleClick?: (series: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont, onAxis }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -71,19 +74,24 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
 
   function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;
-    if (!host || !onBarDoubleClick) return;
+    if (!host || !data || (!onAxis && !onBarDoubleClick)) return;
+    const [w, h] = [host.clientWidth || 600, host.clientHeight || 400];
     const box = host.getBoundingClientRect();
-    const series = barSeriesAt(data, host.clientWidth || 600, host.clientHeight || 400, e.clientX - box.left, e.clientY - box.top);
-    if (series !== null) onBarDoubleClick(series);
+    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    const series = onBarDoubleClick ? barSeriesAt(data, w, h, x, y) : null;
+    if (series !== null) return onBarDoubleClick?.(series); // a bar first, then the axis bands
+    const axis = onAxis ? axisAtPoint(plotRect(w, h, data), w, h, x, y) : null;
+    if (axis) onAxis?.(axis);
   }
 
   return (
     <div
       ref={hostRef}
       style={{ position: "absolute", inset: 8 }}
+      data-axis-edit={onAxis ? "" : undefined}
       data-testid={onSlotClick ? "stat-canvas-host" : undefined}
       onClick={onSlotClick ? onClick : undefined}
-      onDoubleClick={onBarDoubleClick ? onDoubleClick : undefined}
+      onDoubleClick={onAxis || onBarDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
     </div>

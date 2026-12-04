@@ -271,7 +271,7 @@ export default function AnalysisResultPanel() {
     : isSnapshot
     ? SNAPSHOT_RESULT_STATUS[snapshotState ?? "source-missing"]
     : isFit
-    ? !source ? "Source missing" : !fitSpec ? "Incomplete" : fitStale ? "Out of date" : "Current"
+    ? !source ? "Source missing" : !fitSpec ? "Incomplete" : fitSpec.recalc === "off" ? (fitFingerprintStale ? "Frozen, data changed" : "Frozen") : fitStale ? "Out of date" : "Current"
     : isPeak
     ? !source ? "Source missing" : !peakTable ? "Incomplete" : peakStale ? "Out of date" : "Current"
     : sourceMissing ? "Source missing" : !source || !output || missingOutputs ? "Incomplete" : anyOutputStale || (stale && !output.derivedFrom) ? "Out of date" : "Current";
@@ -290,7 +290,7 @@ export default function AnalysisResultPanel() {
           mode={isSnapshot ? "snapshot" : isRefl ? "reflectivity" : isPeak ? "peaks" : isFit ? "fit" : "linked"}
           snapshotState={snapshotState ?? "source-missing"}
           recipeReady={!!reopenTool}
-          hasReflFit={!!reflFit} hasFitSpec={!!fitSpec} fitReplayable={fitReplayable}
+          hasReflFit={!!reflFit} hasFitSpec={!!fitSpec} fitReplayable={fitReplayable} fitFrozen={fitSpec?.recalc === "off"}
           hasOutput={!!output} outputHasRecipe={!!output?.analysisRecipe} outputRecomputable={!!output?.derivedFrom} blocked={blocked} setBusy={setBusy}
           onOpenSource={() => { if (source) openTable(source.id); }} onOpenOutput={openOutput}
           onEdit={isSnapshot ? editSnapshot : isRefl ? editReflFit : isPeak ? editPeaks : editFit}
