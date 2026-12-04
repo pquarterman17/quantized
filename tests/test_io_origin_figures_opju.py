@@ -1230,6 +1230,8 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
         pytest.skip("fig_pairs specimen not present on this machine")
     figs = extract_figures_opju(src.read_bytes())
     assert len(figs) == 4
+    # a scatter's automatic symbol colour follows its stored line colour: the list's first,
+    # #515151, which the packing's misread had hidden in .opju (F-580)
     # Every curve record names its own X (column A, the only X in these specimens), so each
     # carries ``xRecorded`` (owner decision B-01, #779): the X is recorded, not inferred.
     expected = [
@@ -1242,6 +1244,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         {
@@ -1253,6 +1256,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         # the deliberate A-C diff
@@ -1265,6 +1269,7 @@ def test_realdata_fig_pairs_curve_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         # graph4's line plot is a standalone auto/increment placeholder ->
@@ -1320,6 +1325,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         {
@@ -1331,6 +1337,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         {
@@ -1342,6 +1349,7 @@ def test_realdata_curves_multi_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
     ]
@@ -1368,6 +1376,7 @@ def test_realdata_curves_2books_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
         {
@@ -1379,6 +1388,7 @@ def test_realdata_curves_2books_bindings() -> None:
             "symbol": "square",
             "lineWidth": 0.5,
             "symbolSize": 9.0,
+            "color": "#515151",
             "markerFill": "solid",
         },
     ]

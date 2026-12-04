@@ -29,7 +29,7 @@ sys.path.insert(0, str(TOOLS))
 import curve_style_compare as ccmp  # noqa: E402
 
 AUTO = 0xFFFFFFF7
-PLACEHOLDER = 0x81010151
+PLACEHOLDER = 0x01515151  # the list's first colour, as a head and an old-form member store it
 LINE, SCATTER, LINE_SYMBOL = 0xC8, 0xC9, 0xCA
 HEAD, MEMBER = 0x20, 0x10
 
@@ -68,7 +68,7 @@ def layer_colours(records: list[bytes]) -> list[str | None]:
 
 
 @pytest.mark.parametrize("symbol_color", [AUTO, 0])
-def test_a_symbol_with_no_own_colour_takes_its_placeholder_line_colour(symbol_color: int) -> None:
+def test_a_symbol_with_no_own_colour_takes_its_group_list_colour(symbol_color: int) -> None:
     """The group list's colour, by the plot's place in the group: the head the first."""
     recs = [
         record(role=HEAD, symbol_color=symbol_color),
@@ -86,15 +86,18 @@ def test_a_zero_symbol_on_a_placeholder_line_has_a_black_edge() -> None:
     assert "markerEdge" not in style_fields(record(role=HEAD, symbol_color=AUTO))
 
 
-def test_a_scatter_with_an_automatic_symbol_colour_is_not_given_the_list_colour() -> None:
-    """Origin draws a scatter's automatic symbols dark and reads back "auto"; no read-back says
-    the list's colour, so the rule is for line + symbol plots only."""
-    assert layer_colours([record(style=SCATTER, role=HEAD)]) == [None]
+def test_a_scatter_with_an_automatic_symbol_colour_follows_its_stored_line_colour() -> None:
+    """The line colour field stores the list's first colour as a plain grey, which an automatic
+    symbol colour follows, in ``.opju`` as in ``.opj`` (whose record is stored plain and always
+    read it so): ``#515151`` (F-580). It was lost for ``.opju`` only, to the packing's misread."""
+    assert layer_colours([record(style=SCATTER, role=HEAD)]) == [SYSTEM_COLOR_LIST[0]]
 
 
 def test_a_symbol_with_its_own_explicit_colour_keeps_it() -> None:
     explicit = record(role=HEAD, symbol_color=0x01DF6F1A)
-    assert layer_colours([explicit]) == ["#1A6FDF"]
+    out = style_fields(explicit)
+    # the line is the list's first colour as stored, the symbols are drawn in their own (F-434)
+    assert out["color"] == SYSTEM_COLOR_LIST[0] and out["markerEdge"] == "#1A6FDF"
 
 
 def test_a_black_zero_symbol_beside_an_explicit_line_stays_black_on_a_scatter() -> None:
@@ -103,21 +106,34 @@ def test_a_black_zero_symbol_beside_an_explicit_line_stays_black_on_a_scatter() 
     assert out["color"] == "#000000"
 
 
-def test_a_head_with_the_0x83_placeholder_takes_the_first_list_colour() -> None:
-    """``F-544``: 7 of 7 heads and standalone plots with ``0x83010151`` read back the list's first
-    colour; no member of that form was read back, so a member stays unresolved."""
-    head = record(style=LINE, kind=0, role=HEAD, line_color=0x83010151)
-    standalone = record(style=LINE, kind=0, role=0x00, line_color=0x83010151)
-    member = record(style=LINE, kind=0, role=0x19, line_color=0x83010151)
-    assert layer_colours([head, member]) == [SYSTEM_COLOR_LIST[0], None]
-    assert layer_colours([standalone]) == [SYSTEM_COLOR_LIST[0]]
-
-
-def test_a_member_form_0x10_is_not_resolved_by_its_place() -> None:
-    """``RPRA`` Graph2: the member in third place reads back the FIRST colour (its group steps the
-    colour inside a subgroup of two): the group record, not the count, says it, so it is left."""
+def test_a_member_form_0x10_reads_as_stored_not_by_its_place() -> None:
+    """``RPRA`` Graph2 and ``WB_updated26October2023`` Graph2: a member of the newer form stores
+    its own colour, and one that stores the first colour is drawn in it at any place (the group
+    steps the colour inside a subgroup of two, or not at all). Only the ``0x19`` form of the
+    specimens stores the head's colour and walks the list at draw time (F-580)."""
     recs = [record(role=HEAD), record(role=MEMBER), record(role=MEMBER)]
-    assert layer_colours(recs) == [SYSTEM_COLOR_LIST[0], None, None]
+    assert layer_colours(recs) == [SYSTEM_COLOR_LIST[0]] * 3
+
+
+def test_a_0x19_member_that_stores_its_own_colour_keeps_it() -> None:
+    """``style_mixed``: members 3 and 4 of the group are set by hand and read as stored."""
+    recs = [
+        record(role=HEAD),
+        record(role=0x19),
+        record(role=0x19, line_color=0x01DF6F1A, symbol_color=0x01DF6F1A),
+        record(role=0x19),
+    ]
+    assert layer_colours(recs) == [
+        SYSTEM_COLOR_LIST[0], SYSTEM_COLOR_LIST[1], "#1A6FDF", SYSTEM_COLOR_LIST[3],
+    ]  # fmt: skip
+
+
+def test_a_0x19_member_past_the_verified_list_is_unresolved_and_without_a_head_too() -> None:
+    members = [record(role=0x19)] * 3
+    assert layer_colours(members) == [None, None, None]  # no head: its place is unknown
+    big = [record(role=HEAD)] + [record(role=0x19)] * 13
+    assert layer_colours(big)[:12] == list(SYSTEM_COLOR_LIST)
+    assert layer_colours(big)[12:] == [None, None]
 
 
 # ----------------- a restyled line + symbol record, a restyled line (F-542, F-543)
