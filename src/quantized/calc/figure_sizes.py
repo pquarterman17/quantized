@@ -62,7 +62,39 @@ def _size_lim(spec: Mapping[str, Any]) -> tuple[float, float] | None:
     return (lo if lo is not None else float(fin.min()), hi if hi is not None else float(fin.max()))
 
 
+def _row_sizes(spec: Mapping[str, Any], n: int) -> NDArray[np.float64] | None:
+    """The per-row diameters of "Format this point" (``row_sizes``), or ``None``.
+
+    One entry per row, in points; an entry that is not a number of 0.5 to 40 reads as none."""
+    raw = spec.get("row_sizes")
+    if not isinstance(raw, (list, tuple)) or len(raw) != n:
+        return None
+    out = np.full(n, np.nan)
+    for i, v in enumerate(raw):
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0.5 <= v <= 40:
+            out[i] = float(v)
+    return out if np.isfinite(out).any() else None
+
+
 def size_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64] | None:
+    """Per-point marker diameters (points) for ``n`` rows, or ``None``.
+
+    The size-by column's, with a row's own size (``row_sizes``, "Format this point") laid over it;
+    a row without one reads the series' size (``marker_size``, default 4). NaN where a size is
+    non-finite or missing; ``None`` when neither applies."""
+    by_column = _column_diameters(spec, n)
+    own = _row_sizes(spec, n) if spec else None
+    if own is None:
+        return by_column
+    base = (
+        by_column
+        if by_column is not None
+        else np.full(n, float((spec or {}).get("marker_size") or 4.0))
+    )
+    return np.asarray(np.where(np.isfinite(own), own, base), dtype=float)
+
+
+def _column_diameters(spec: Mapping[str, Any] | None, n: int) -> NDArray[np.float64] | None:
     """Per-point marker diameters (points) for ``n`` rows, NaN where the size
     value is non-finite or missing; ``None`` when the style has no ``size_by``."""
     if not spec or not isinstance(spec.get("size_by"), (list, tuple, np.ndarray)):
@@ -105,14 +137,26 @@ def add_size_legend(ax: Any, spec: Mapping[str, Any], color: Any, marker: str = 
         from matplotlib.lines import Line2D
         from matplotlib.transforms import ScaledTranslation
     handles = [
-        Line2D([], [], linestyle="none", marker=marker, markersize=d, color=color,
-               markerfacecolor="none" if spec.get("marker_fill") == "hollow" else color)
+        Line2D(
+            [],
+            [],
+            linestyle="none",
+            marker=marker,
+            markersize=d,
+            color=color,
+            markerfacecolor="none" if spec.get("marker_fill") == "hollow" else color,
+        )
         for d in diam
     ]
     below = sum(h for _, h in placed)  # points already used by earlier keys
     leg = Legend(
-        ax, handles, [f"{v:.3g}" for v in vals], title=title or None,
-        loc="lower right", frameon=False, labelspacing=1.0,
+        ax,
+        handles,
+        [f"{v:.3g}" for v in vals],
+        title=title or None,
+        loc="lower right",
+        frameon=False,
+        labelspacing=1.0,
         bbox_to_anchor=(1.0, 0.0),
         bbox_transform=ax.transAxes + ScaledTranslation(0.0, below / 72.0, fig.dpi_scale_trans),
     )

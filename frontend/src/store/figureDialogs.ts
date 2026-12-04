@@ -29,6 +29,8 @@ export type FigureDialog =
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
+  /** Wave 53: one point's colour, shape and size, by dataset, plotted channel and SOURCE row (`store/pointFormat.ts`). */
+  | { kind: "pointFormat"; datasetId: string; channel: number; row: number }
   /** Plan item 59: the Pie window's options: the chart's categories (in order), the colour each has without an override, and the slice that was double-clicked. */
   /** Plan item 59: the polar plot's options; `part` is the section the double-click landed on. */
   | { kind: "polar"; part: "angle" | "radius" }
