@@ -21,7 +21,10 @@ export interface ReferenceStick {
  * Rendered by the uPlot refLinePlugin. */
 export interface RefLine {
   id: string;
-  axis: "x" | "y";
+  /** `"y2"`: a horizontal line on the second Y axis of a double-Y plot (plan item 56, P77). v0.46.0's sanitizeRefLines keeps an entry only
+   *  when its axis is "x" or "y" (`git show v0.46.0:frontend/src/lib/plotviewDecor.ts`), so it DROPS such a line on open + save: never drawn on the first
+   *  axis, never its neighbour lost (SAFE-DROP, `workspaceForwardCompat.ts`). A plot without a second Y axis draws no such line. */
+  axis: "x" | "y" | "y2";
   value: number;
   /** Optional scientific identity for generated lines (for example hkl). */
   label?: string;
@@ -190,8 +193,8 @@ export interface Shape {
   originWidth?: number;
   /** The shape's own arrow heads and dash (plan item 56, P69 and P72), in ONE nested key as `Annotation.look` is: `hd` the ends
    *  that carry a head ("s", "e" or "se"; absent = an arrow's end head, a line none), `hl` / `hw` the head's length and full width in
-   *  points, `ho` an open head (two strokes, not a filled triangle), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
+   *  points, `ho` an open head (two strokes, not a filled triangle; an outline for a shape head), `hk` a head of another shape than the arrow (`bar` a cross bar `hw` long, `sq` square, `ci` circle, `di` diamond: centred on the end point, `hl` along the line and `hw` across; absent = the arrow), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
    *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
-   *  draws a head at the wrong end (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
-  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; ds?: import("./objectLookRead").DashKind };
+   *  draws a head at the wrong end, and writes a head of another shape as kind "line" so that it draws a plain line, never an arrowhead where a bar was (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; hk?: "bar" | "sq" | "ci" | "di"; ds?: import("./objectLookRead").DashKind };
 }
