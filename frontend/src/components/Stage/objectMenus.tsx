@@ -111,7 +111,7 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
   const updateShape = useApp.getState().updateShape;
   const opacity = resolveShapeOpacity(s);
   const width = s.width ?? DEFAULT_SHAPE_WIDTH;
-  const canFill = s.kind === "rect" || s.kind === "ellipse";
+  const canFill = s.kind === "rect" || s.kind === "ellipse" || s.kind === "polygon";
   const target = { id, conv };
   // The "ink" swatch shows the app's general foreground token as a stand-in
   // (the REAL resolved plot ink color depends on this window's background

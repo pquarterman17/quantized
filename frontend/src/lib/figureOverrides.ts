@@ -85,7 +85,9 @@ export interface FigureOverrides {
    *  `calc.figure_shapes._apply_shapes`. Mirrors `Shape` minus the `id`
    *  (the wire shape needs no identity, unlike the screen's editable list). */
   shapes?: {
-    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar";
+    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar" | "polyline" | "polygon" | "curve" | "freehand";
+    /** A many-point shape's points (`Shape.pts`), 2 to 1000 pairs. */
+    pts?: [number, number][];
     x1: number;
     y1: number;
     x2: number;
@@ -158,7 +160,9 @@ export interface FigureOverrides {
    *  (`lib/figurePointLabels.ts`), drawn by `calc.figure_point_labels`; `s` is the
    *  index among the shown curves, `note` the line printed under the plot. */
   point_labels?: {
-    points: { x: number; y: number; text: string; s: number }[]; note?: string;
+    points: { x: number; y: number; text: string; s: number; av?: true }[]; note?: string;
+    /** Wave 53: a curve's own look by series index (`position`, `offset`, `size`, `font`, `color`, `angle`; `calc.figure_point_labels.read_look`). */
+    looks?: Record<number, { position?: string; offset?: number; size?: number; font?: string; color?: string; angle?: number }>;
     /** Plan item 18: place the labels so they avoid each other (`calc.label_placement`); absent = off. */
     avoid?: { leader_distance: number; leader_width: number; leader_dashed: boolean };
   };

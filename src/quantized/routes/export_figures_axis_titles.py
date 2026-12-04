@@ -40,6 +40,35 @@ class AxisLabelStyle(BaseModel):
     )
     bold: bool | None = None
     italic: bool | None = None
+    family: str | None = Field(
+        default=None, pattern=r"^[\w .,()+-]{1,64}$",
+        description="Font family name (the export's font list); absent keeps the preset's.",
+    )
+    color: str | None = Field(
+        default=None, pattern=r"^#[0-9a-fA-F]{6}$",
+        description="Title colour `#rrggbb`; absent keeps the axis ink.",
+    )
+    rotation: float | None = Field(
+        default=None, ge=-360, le=360,
+        description="An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); "
+        "absent keeps the axis' own.",
+    )
+    rich: str | None = Field(
+        default=None, min_length=1, max_length=600,
+        description="An axis title's text with colour / size / font / underline span tags "
+        "(`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+    )
+    hidden: bool | None = Field(
+        default=None,
+        description="An axis title that is not shown: no text, its room goes to the plot.",
+    )
+    align: Literal["left", "right"] | None = Field(
+        default=None, description="The plot title's alignment over the axes (absent: centred).",
+    )
+    offset: tuple[float, float] | None = Field(
+        default=None,
+        description="The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+    )
 
 
 class TextFontStyle(AxisLabelStyle):

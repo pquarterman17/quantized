@@ -11,6 +11,7 @@
 // hook) supply the plotted channel order (`effectiveChannels`) and decide how
 // to commit the returned patch.
 
+import { portableTitleStyles } from "./titleLook";
 import { isAxisScale } from "./plotviewAxis";
 import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
@@ -19,7 +20,7 @@ import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
-import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { cleanSymbols, dropFromWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -55,7 +56,8 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
  *  index from one dataset means nothing on another. */
 export function portableStyle(style: SeriesStyle | undefined): SeriesStyle | null {
   if (!style) return null;
-  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, fill, ...rest } = style;
+  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, labels: _labels, fill, ...rest } = style;
+  void _labels; // a label column is one sheet's layout (wave 53), like the plot-wide `pointLabels`, which a format never carried
   void _colorBy;
   void _colormap;
   void _sizeBy;
@@ -98,7 +100,7 @@ export function captureGraphFormat(
     legendPos: view.legendPos,
     legendStatic: view.legendStatic,
     plotTemplate: view.plotTemplate,
-    axisLabelStyles: structuredClone(view.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(view.axisLabelStyles),
     series: plotted.map((ch) => {
       const style = portableStyle(view.seriesStyles[ch]);
       return style ? structuredClone(style) : null;
@@ -143,7 +145,7 @@ export function graphFormatPatch(
     legendPos: format.legendPos,
     legendStatic: format.legendStatic,
     plotTemplate: format.plotTemplate,
-    axisLabelStyles: structuredClone(format.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(format.axisLabelStyles),
     seriesStyles,
     ...(format.seriesRamp === undefined ? {} : { seriesRamp: format.seriesRamp ? { ...format.seriesRamp } : null }),
     ...multiYPatch(format, plotted, current ?? {}),
@@ -186,7 +188,7 @@ export function sanitizeGraphFormat(v: unknown): GraphFormat | null {
     legendStatic: bool(o.legendStatic, false),
     plotTemplate: typeof o.plotTemplate === "string" ? o.plotTemplate : "screen",
     axisLabelStyles: typeof o.axisLabelStyles === "object" && o.axisLabelStyles !== null
-      ? (structuredClone(o.axisLabelStyles) as PlotView["axisLabelStyles"])
+      ? portableTitleStyles(o.axisLabelStyles as PlotView["axisLabelStyles"])
       : {},
     series: o.series.map((s) => (typeof s === "object" && s !== null ? portableStyle(s as SeriesStyle) : null)),
     ...(o.seriesRamp === undefined ? {} : { seriesRamp: sanitizeSeriesRamp(o.seriesRamp) }),
@@ -213,7 +215,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
   // N5/N6: size-by is channel-bound (not restored); drop lines and the spline connect are.
-  if (style.drop_lines) out.dropLines = style.drop_lines;
+  if (style.drop_lines) Object.assign(out, { dropLines: style.drop_lines }, dropFromWire(style));
   if (style.rug) Object.assign(out, { rug: style.rug, rugLength: style.rug_length, rugOpacity: style.rug_opacity });
   if (style.connect) out.connect = style.connect;
   // Sanitized on load (`sanitizeExportSeriesStyles`): only real values remain.

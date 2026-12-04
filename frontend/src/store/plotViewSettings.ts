@@ -47,6 +47,7 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
+import { timeKindAt } from "../lib/plotXTime";
 import type { HalfLim } from "../lib/axisLim";
 import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
@@ -257,7 +258,15 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       set({ groupKey });
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
-    setYKeys: (yKeys) => {
+    setYKeys: (picked) => {
+      // A date or time column is never a Y curve (Y has no date axis yet): refused, with the reason.
+      const d = get().datasets.find((x) => x.id === get().activeId);
+      const keep = d && picked?.filter((c) => !timeKindAt(d.data, d.columnProps, c));
+      if (d && keep && keep.length < picked!.length) {
+        get().setStatus("not plotted on Y: a date or time column has no Y axis yet, use it as X");
+        if (!keep.length) return;
+      }
+      const yKeys = keep ?? picked;
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },

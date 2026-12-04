@@ -110,7 +110,7 @@ export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
   equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
-  size: "fontTicks", grid: "colorGrid", breaks: "never",
+  size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 
 export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } as const satisfies Record<string, FormatPartId>;
@@ -131,12 +131,14 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
+  dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
+  labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
   xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 
-/** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic and bold are one font. */
-export const AXIS_LABEL_STYLE_OWNER: Record<keyof AxisLabelStyle, "fontTitles"> = { size: "fontTitles", italic: "fontTitles", bold: "fontTitles" };
+/** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */
+export const AXIS_LABEL_STYLE_OWNER: Record<keyof AxisLabelStyle, "fontTitles"> = { size: "fontTitles", italic: "fontTitles", bold: "fontTitles", look: "fontTitles" };
 
 // ── What the ticked parts select ─────────────────────────────────────────────
 

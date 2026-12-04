@@ -11,12 +11,12 @@ route layer can resolve it before the heavy renderer loads.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
-__all__ = ["date_aware_x_fmt", "is_date_only", "x_is_datetime"]
+__all__ = ["date_aware_x_fmt", "is_date_only", "x_is_datetime", "x_time_kind"]
 
 
 def x_is_datetime(metadata: Mapping[str, Any], x_key: object) -> bool:
@@ -24,6 +24,31 @@ def x_is_datetime(metadata: Mapping[str, Any], x_key: object) -> bool:
     (``x_key`` None) recognised as dates on import."""
     return x_key is None and metadata.get("time_is_datetime") is True
 
+
+def x_time_kind(
+    metadata: Mapping[str, Any],
+    x_key: object,
+    labels: Sequence[str] = (),
+    x_time: Mapping[str, Any] | None = None,
+) -> str | None:
+    """What the plotted X holds: ``"date"`` (epoch seconds), ``"time"`` (seconds since
+    midnight) or ``None``. The request's own ``x_time`` (the kind and pattern the screen
+    reads from the worksheet's column format, which the server never sees) wins; without
+    it the importers' flags decide: ``time_is_datetime`` / ``time_is_clock`` for the sheet's
+    own X, ``time_columns`` (by column label) for a value column picked as X."""
+    if x_time is not None:
+        kind = x_time.get("kind")
+        return kind if kind in ("date", "time") else None
+    if x_key is None:
+        if metadata.get("time_is_datetime") is True:
+            return "date"
+        return "time" if metadata.get("time_is_clock") is True else None
+    label = x_key if isinstance(x_key, str) else None
+    if isinstance(x_key, int) and not isinstance(x_key, bool) and 0 <= x_key < len(labels):
+        label = labels[x_key]
+    named = metadata.get("time_columns")
+    entry = named.get(label) if isinstance(named, Mapping) and label is not None else None
+    return {"clock": "time", "datetime": "date"}.get(entry) if isinstance(entry, str) else None
 
 
 def is_date_only(time: Iterable[float]) -> bool:

@@ -23,7 +23,7 @@ import type { ExportSeriesStyle } from "../exportStyles";
 import type { FigureOverrides } from "../figureOverrides";
 import type { FigureHitmap } from "../previewmap";
 import type { ExtraYAxisWire } from "../multiYWire";
-import type { AxisFormat, AxisKey, AxisLabelStyle, AxisScale, DataStruct } from "../types";
+import type { AxisFormat, AxisKey, AxisScale, DataStruct } from "../types";
 import type { ErrorPair } from "../api";
 import type { components } from "./schema";
 
@@ -71,12 +71,24 @@ export interface FigureEncodingSpec {
   text_columns?: string[];
 }
 
+/** One title's font on the wire: size in points, bold / italic, and the look (`lib/exportAxisTitles.ts`). */
+export interface TitleWire {
+  size?: number; bold?: boolean; italic?: boolean; family?: string; color?: string;
+  /** An axis title's angle, degrees counter-clockwise; `hidden`: no title (the room goes to the plot). */
+  rotation?: number; hidden?: boolean;
+  /** An axis title's text with colour / size / font / underline span tags (`lib/richSpans.ts`), sent only while it is the plain label's text. */
+  rich?: string;
+  /** The plot title's alignment over the axes and its dragged offset (`[dx, dy]` screen px read as points). */
+  align?: "left" | "right"; offset?: [number, number];
+}
 /** One text font on the wire: size (points) / bold / italic, and for the legend its look keys (`lib/legendLookWire.ts`). */
 export type TextFontWire = { size?: number; bold?: boolean; italic?: boolean } & Record<string, unknown>;
 
 export interface FigureSpec {
   dataset: DataStruct;
   x_key?: number | string;
+  /** The plotted X column's kind (date, time of day) from the worksheet's column format (lib/figureXTime.ts). */
+  x_time?: { kind: "date" | "time"; pattern: string };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;
@@ -219,7 +231,7 @@ export interface FigureSpec {
   /** Property-panel overrides (#11): fonts/legend/ticks/spines/limits/margins. */
   overrides?: FigureOverrides | null;
   /** Axis-title Format (`PlotView.axisLabelStyles`); size in points (canvas px x 0.75). */
-  axis_label_styles?: Partial<Record<AxisKey, AxisLabelStyle>>;
+  axis_label_styles?: Partial<Record<AxisKey, TitleWire>>;
   /** The axis titles' dragged offsets (`PlotView.axisLabelOffsets`), `[dx, dy]`
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;

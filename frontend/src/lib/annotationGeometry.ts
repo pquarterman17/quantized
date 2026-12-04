@@ -9,6 +9,7 @@
 import type uPlot from "uplot";
 import { canvasToOverCss } from "./annotationHit";
 import { canvasToView } from "./uplotTurnView";
+import { richLines, spanAst } from "./richSpans";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
@@ -226,7 +227,7 @@ export function annotationLayout(
   u.ctx.font = font;
   if (a.corner && a.text) {
     // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
-    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, look));
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, look), richLines(look?.rich, a.text));
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
     // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
@@ -239,7 +240,8 @@ export function annotationLayout(
   // parse + validate) every rich surface uses, so invalid markup falls back
   // to null (plain-text measurement/draw) exactly like the canvas/DOM/export
   // renderers already do.
-  const rich = a.text ? richLabelAst(a.text) : null;
+  const spans = richLines(look?.rich, a.text);
+  const rich = a.text ? (spans?.length === 1 ? spanAst(spans[0]) : richLabelAst(a.text)) : null;
   const textWidth = !a.text
     ? 0
     : rich

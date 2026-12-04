@@ -9,7 +9,7 @@
 // when it fits the laid-out export axes (`calc.tick_hint`). Export-only, so
 // it rides the lazy export path rather than the startup bundle.
 
-import { xFlagTime } from "./columnKind";
+import { xFlagTime } from "./columnTimeKinds";
 import type { FigureSpec } from "./api/figures";
 import { liveTickSteps, type LiveTickSteps } from "./liveTickSteps";
 

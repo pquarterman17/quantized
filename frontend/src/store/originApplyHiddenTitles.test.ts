@@ -55,6 +55,15 @@ describe("a single layer", () => {
     expect(useApp.getState().xAxisLabel).toBe("Field (T)");
   });
 
+  it("writes the Show title switch beside the old mark, and a later figure does not inherit it", () => {
+    useApp.setState({ originFigures: [layer("A", 1, "B", { ...HID }, frame, "gA"), layer("B", 1, "B", {}, frame, "gB")] });
+    useApp.getState().applyOriginFigure("A");
+    expect(useApp.getState().axisLabelStyles).toMatchObject({ x: { look: { hide: true } }, y: { look: { hide: true } } });
+    useApp.getState().applyOriginFigure("B");
+    expect(useApp.getState().axisLabelStyles.x).toBeUndefined();
+    expect(useApp.getState().axisLabelStyles.y).toBeUndefined();
+  });
+
   it("a title typed afterwards replaces the blank one", () => {
     useApp.setState({ originFigures: [layer("A", 1, "B", { ...HID }, frame, "gA")] });
     useApp.getState().applyOriginFigure("A");

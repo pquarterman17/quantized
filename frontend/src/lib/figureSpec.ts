@@ -11,6 +11,7 @@
 // Which of the two a Stage command gets is decided in lib/figureSpecStage.ts
 // (BUG-016 round 5: routing there, building here).
 
+import { xTimeSpec } from "./figureXTime";
 import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
@@ -350,6 +351,7 @@ function buildFigureSpecForView(
   const spec: FigureSpec = {
     dataset: wireDataset,
     x_key: st.xKey ?? undefined,
+    ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
     x_scale: st.xScale,
     y_scale: st.yScale,

@@ -69,6 +69,8 @@
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
+// NEW KINDS `Shape.kind` = polyline / polygon / curve / freehand and the key `Shape.pts` (their points): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`:
+// its sanitizeShapes `continue`s past a shape whose kind is not in its list, so the whole shape is dropped on open + save: never drawn as a line between its ends, no neighbour lost.
 // NEW VALUE `RefLine.axis = "y2"` (a line on the second Y axis): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`: its
 // sanitizeRefLines `continue`s past an entry whose axis is neither "x" nor "y", so the line is dropped on open + save, never drawn on the first axis, no neighbour lost.
 // NESTED KEYS `color` / `family` / `bold` / `italic` / `rotate` and `frame.width` of an override annotation: SAFE-DROP, see workspaceForwardCompatOverrides.ts.
@@ -190,7 +192,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
-  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, fillBase: K, stackPercent: K, barSide: K, barGap: K, barValue: K, barValueFmt: K, barValueDigits: K, barValueSize: K, barValueColor: K, barValueTurn: K, barValueShare: K, // wave 52 (fillBase ... barGap): v0.46.0 spreads the style too and draws the fill to zero, a plain stack of true values, bars overlapping as before: nothing wrong, nothing lost. Wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
+  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, fillBase: K, stackPercent: K, barSide: K, barGap: K, barValue: K, barValueFmt: K, barValueDigits: K, barValueSize: K, barValueColor: K, barValueTurn: K, barValueShare: K, dropColor: K, dropWidth: K, dropDash: K, dropEvery: K, labels: K, // wave 53 `labels` (per-curve point labels): v0.46.0 spreads the style and ignores the key, so its plot shows the plot-wide labels of the file, or none: never a wrong label, nothing lost; wave 53 drop line look: v0.46.0 spreads the style (cleanSymbols) and draws the plain dotted drop line in the curve's colour: nothing wrong, nothing lost; // wave 52 (fillBase ... barGap): v0.46.0 spreads the style too and draws the fill to zero, a plain stack of true values, bars overlapping as before: nothing wrong, nothing lost. Wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
 };
 
 // The point-label setting (`PlotView.pointLabels`). v0.41.0 reads a `{ key, mode, topN }` label and its
@@ -201,6 +203,9 @@ export const POINT_LABELS: Classify<PointLabels> = { key: V, mode: V, topN: V, a
 export const AXIS_FORMAT: Classify<AxisFormat> = {
   mode: V, digits: V, divide: V, minor: V, ticks: V, size: V, base: V, breaks: V,
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
+  // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
+  // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
+  breakLook: S,
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
@@ -210,7 +215,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
   marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, fill_base: S, stack_percent: S, bar_side: S, bar_gap: S, bar_value: S, bar_value_fmt: S, bar_value_digits: S, bar_value_size: S, bar_value_color: S, bar_value_turn: S, bar_value_share: S, // wave 50 and 52 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, fill_base: S, stack_percent: S, bar_side: S, bar_gap: S, bar_value: S, bar_value_fmt: S, bar_value_digits: S, bar_value_size: S, bar_value_color: S, bar_value_turn: S, bar_value_share: S, drop_color: S, drop_width: S, drop_dash: S, drop_every: S, // wave 53 drop look: v0.46.0 lists keys (it reads drop_lines only) so the plain drop line returns; // wave 50 and 52 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.
@@ -268,7 +273,7 @@ export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fi
 // fields themselves are "kept-by-034" only in the sense that they need no gate of their own.
 export const SHAPE: Classify<Shape> = {
   id: V, groupId: V, kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, look: S, // `look` (heads, dash; plan item 56): rc3 and v0.46.0 read listed keys only and drop it, the popup keeps kind consistent with the head (lib/shapeStyle.ts): plainer, never wrong. originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
+  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, pts: S, look: S, // `look` (heads, dash; plan item 56): rc3 and v0.46.0 read listed keys only and drop it, the popup keeps kind consistent with the head (lib/shapeStyle.ts): plainer, never wrong. originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
 };
 export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V, look: S }; // look (plan item 56): v0.46.0 drops it, a plainer line
 export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V, opacity: S }; // opacity (plan item 56): v0.46.0 draws 0.25

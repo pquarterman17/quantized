@@ -16,11 +16,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from matplotlib.transforms import ScaledTranslation
+
 from quantized.calc.figure_legend_look import style_look, validate_legend_look
+from quantized.calc.figure_rich_runs import attach_runs
+from quantized.calc.rich_spans import parse_spans
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "apply_text_fonts",
+    "apply_title_runs",
+    "place_title",
     "reserve_title_room",
     "style_figure",
     "style_legend",
@@ -48,6 +54,10 @@ def validate_text_fonts(spec: Any) -> None:
 
 
 def _style(artist: Any, entry: Mapping[str, Any]) -> None:
+    if entry.get("family"):
+        artist.set_fontfamily(entry["family"])
+    if entry.get("color"):
+        artist.set_color(entry["color"])
     size = entry.get("size")
     if size is not None:
         artist.set_fontsize(float(size))
@@ -64,6 +74,7 @@ def apply_text_fonts(ax: Any, spec: Any) -> None:
         return
     if ax.get_title():
         style_title(ax.title, spec)
+        place_title(ax.title, spec, ax.figure)
     style_legend(ax.get_legend(), spec)
     for artist in ax.artists:  # a key built with ``add_artist`` (the marginal's corner key)
         if hasattr(artist, "get_texts") and artist is not ax.get_legend():
@@ -80,6 +91,36 @@ def style_title(artist: Any, spec: Any) -> None:
     title = spec.get("title") if isinstance(spec, Mapping) else None
     if artist is not None and isinstance(title, Mapping):
         _style(artist, title)
+
+
+def apply_title_runs(ax: Any, spec: Any) -> None:
+    """The flat plot's title with colour / size / font / underline runs (``spec["title"]["rich"]``,
+    the tagged source beside the plain title, sent only while it is that text): drawn by an overlay
+    at the title's place and alignment (``calc.figure_rich_runs``). A panel grid's titles never
+    take runs (the stage does not offer them there)."""
+    entry = spec.get("title") if isinstance(spec, Mapping) else None
+    rich = entry.get("rich") if isinstance(entry, Mapping) else None
+    runs = parse_spans(rich) if isinstance(rich, str) else None
+    if runs and ax.get_title():
+        attach_runs(ax.title, runs, True, True)
+
+
+def place_title(artist: Any, spec: Any, fig: Any) -> None:
+    """Align a plot title over its axes (``align`` left / right; centred when absent) and move it by
+    its dragged ``offset`` (screen px read as points, y DOWN). For the flat plot's axes title; a
+    panel grid's titles take the font look only."""
+    entry = spec.get("title") if isinstance(spec, Mapping) else None
+    if artist is None or not isinstance(entry, Mapping):
+        return
+    align = entry.get("align")
+    if align in ("left", "right"):
+        artist.set_x(0.0 if align == "left" else 1.0)
+        artist.set_horizontalalignment(align)
+    offset = entry.get("offset")
+    if offset is not None and (offset[0] or offset[1]):
+        dx, dy = float(offset[0]) / 72.0, -float(offset[1]) / 72.0
+        shift = ScaledTranslation(dx, dy, fig.dpi_scale_trans)
+        artist.set_transform(artist.get_transform() + shift)
 
 
 def style_legend(legend: Any, spec: Any) -> None:
@@ -109,6 +150,7 @@ def style_figure(fig: Any, spec: Any) -> None:
     for ax in fig.axes:
         apply_text_fonts(ax, spec)
     style_title(getattr(fig, "_suptitle", None), spec)
+    place_title(getattr(fig, "_suptitle", None), spec, fig)  # alignment and drag
     if spec.get("axes"):  # the page's axis settings (calc.figure_stat_axes)
         with heavy_imports("quantized.calc.figure_stat_axes"):
             from quantized.calc.figure_stat_axes import apply_stat_axes

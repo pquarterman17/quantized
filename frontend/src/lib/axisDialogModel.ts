@@ -10,8 +10,8 @@
 //   minor, ticks,    the same AxisFormat's figures-audit #6 extras
 //   divide, size,    (prefix / suffix: text around each numeric tick label)
 //   prefix, suffix
-//   breakFrom/To     the same AxisFormat's `breaks[0]` (Y and Y2 only: a
-//                    linear axis with that stretch elided, lib/axisBreaks.ts)
+//   breakRows        the same AxisFormat's `breaks` + `breakLook` (lib/axisBreakDraft.ts);
+//                    breakOne: X breaks as one axis
 //   titleSize        axisLabelStyles[axis].size (the axis title font, stored in px,
 //                    shown in pt like the tick-label size -- UX-Q)
 //   reverse          xReversed (X) / the AxisFormat's `reverse` (Y, Y2)
@@ -24,11 +24,15 @@
 
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
-import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, normalizeBreaks, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
+import { breakFmtOf, breakRowsErrors, breakRowsOf, emptyBreakRow, hasBreakRows, type BreakRowDraft } from "./axisBreakDraft";
+import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
 import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
 import { drawableOn, inProbDomain } from "./axisScales";
+import { hasSpans, RICH_MAX, richFor, stripSpans } from "./richSpans";
+import { labelFor, lookOf, titleHidden, withLook } from "./titleLook";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { AxisFormat, AxisScale, TickMode } from "./types";
 
 /** "plot" = follow the plot-wide grid switch (no per-axis grid). */
@@ -53,9 +57,10 @@ export interface AxisDraft extends LinesDraft {
   suffix: string;
   size: string;
   titleSize: string;
-  /** The elided stretch of a broken Y / Y2 axis; both blank = no break. */
-  breakFrom: string;
-  breakTo: string;
+  /** The break table (`lib/axisBreakDraft.ts`): one row per break; all blank = no break. */
+  breakRows: BreakRowDraft[];
+  /** X only: break as ONE axis with a gap (not the side-by-side panels). */
+  breakOne: boolean;
   reverse: boolean;
   /** Y only: one X unit as long as one Y unit (`AxisFormat.equal`). */
   equal: boolean;
@@ -81,8 +86,21 @@ export interface AxisDraft extends LinesDraft {
   cross: string;
   /** Plan item 24: anchored majors, `anchor + k * step` (blank = off; linear axes only). */
   anchor: string;
-  /** The axis title text (`xAxisLabel` / `yAxisLabel` / `y2AxisLabel`); blank = auto. */
+  /** The axis title SOURCE (`xAxisLabel` / `yAxisLabel` / `y2AxisLabel`, with its span tags when the title has colour, size, font or
+   *  underline runs: `TitleLook.rich`); blank = auto. The plain text is the source without its tags. */
   title: string;
+  /** "Show title" (`TitleLook.hide` + the old single-space mark in the label); a lone space typed as the title unticks it. */
+  titleShow: boolean;
+  /** The title's font family ("" = the plot's), bold, italic, colour (#rrggbb, "" = the axis ink) and angle in degrees (blank = the axis' own). */
+  titleFamily: string;
+  titleBold: boolean;
+  titleItalic: boolean;
+  titleColor: string;
+  titleRotate: string;
+  /** X only: the top axis title's font family, bold and italic (`axisLabelStyles.top`). */
+  topFamily: string;
+  topBold: boolean;
+  topItalic: boolean;
   /** Y2 only: no scale of its own, it follows Y (`y2Scale` null). */
   sameAsY: boolean;
   /** Y2 only: no tick format of its own, it follows Y (`y2Fmt` null). */
@@ -143,8 +161,8 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     suffix: fmt.suffix ?? "",
     size: str(fmt.size),
     titleSize: pxToPtStr(view.axisLabelStyles[axis]?.size),
-    breakFrom: axis === "x" ? "" : str(fmt.breaks?.[0]?.[0]),
-    breakTo: axis === "x" ? "" : str(fmt.breaks?.[0]?.[1]),
+    breakRows: axis === "x" && !fmt.breakLook?.one ? [emptyBreakRow()] : breakRowsOf(fmt).concat(breakRowsOf(fmt).length ? [] : [emptyBreakRow()]),
+    breakOne: axis === "x" && fmt.breakLook?.one === true,
     reverse: axis === "x" ? !!view.xReversed : !!fmt.reverse,
     equal: axis === "y" && !!fmt.equal,
     gridLines: !fmt.grid ? "plot" : fmt.grid.major && fmt.grid.minor ? "both" : fmt.grid.major ? "major" : fmt.grid.minor ? "minor" : "none",
@@ -162,7 +180,16 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     tickLabels: joinLabels(fmt.custom?.labels ?? []),
     cross: str(fmt.cross),
     anchor: str(fmt.anchor),
-    title: titleOf(view, axis),
+    title: titleHidden(titleOf(view, axis)) ? "" : (richFor(lookOf(view.axisLabelStyles[axis]).rich, titleOf(view, axis)) ?? titleOf(view, axis)),
+    titleShow: !titleHidden(titleOf(view, axis)),
+    titleFamily: lookOf(view.axisLabelStyles[axis]).family ?? "",
+    titleBold: !!view.axisLabelStyles[axis]?.bold,
+    titleItalic: !!view.axisLabelStyles[axis]?.italic,
+    titleColor: lookOf(view.axisLabelStyles[axis]).color ?? "",
+    titleRotate: str(lookOf(view.axisLabelStyles[axis]).rot),
+    topFamily: lookOf(view.axisLabelStyles.top).family ?? "",
+    topBold: !!view.axisLabelStyles.top?.bold,
+    topItalic: !!view.axisLabelStyles.top?.italic,
     sameAsY: axis === "y2" && view.y2Scale == null,
     inheritFmt: axis === "y2" && view.y2Fmt == null,
   };
@@ -208,7 +235,7 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
   const prob = probOf(d.scale);
   const span = prob === "percent" ? "0 and 100 %" : "0 and 1";
   if (prob && ((lo !== null && !inProbDomain(lo, prob)) || (hi !== null && !inProbDomain(hi, prob)))) out.push(`A probability axis needs limits strictly between ${span}.`);
-  if (prob && axis !== "x" && (d.breakFrom.trim() !== "" || d.breakTo.trim() !== "")) out.push("A probability axis cannot have a break.");
+  if (prob && hasBreakRows(d.breakRows)) out.push("A probability axis cannot have a break.");
   const at = listOf(d.tickAt);
   const labels = splitLabels(d.tickLabels);
   const vals = at.map((t) => (t === "" ? NaN : Number(t)));
@@ -234,8 +261,9 @@ function scaleExtraErrors(d: AxisDraft, axis: AxisId, other: string | undefined,
  *  `otherAxisKind` of the axis the crossing would sit on (absent = linear). */
 export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): string[] {
   const out: string[] = [];
+  if (d.title.length > RICH_MAX && hasSpans(d.title)) out.push("A title with colour, size, font or underline runs is limited to 600 characters.");
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
-  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Minor ticks", d.minor], ["Digits", d.digits], ["Break from", d.breakFrom], ["Break to", d.breakTo], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
+  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
   }
   const lo = num(d.from);
@@ -245,7 +273,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
     out.push("A log, ln, log2 or reciprocal axis needs positive limits.");
   }
   out.push(...scaleExtraErrors(d, axis, other, lo, hi));
-  const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", d.breakFrom.trim() !== "" || d.breakTo.trim() !== "") : null;
+  const why0 = d.anchor.trim() !== "" && num(d.anchor) !== null ? anchorProblem(d.scale, d.tickAt.trim() !== "", hasBreakRows(d.breakRows)) : null;
   if (why0) out.push(why0);
   if (axis === "y2" && (lo === null) !== (hi === null)) out.push("The Y2 axis takes both limits or neither.");
   const inc = num(d.increment);
@@ -254,13 +282,13 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (div !== null && div <= 0) out.push("Divide by must be positive.");
   const minor = num(d.minor);
   if (minor !== null && (!Number.isInteger(minor) || minor < 0 || minor > 20)) out.push("Minor ticks must be a whole number from 0 to 20.");
-  const bLo = num(d.breakFrom);
-  const bHi = num(d.breakTo);
-  if (axis !== "x" && (d.breakFrom.trim() !== "" || d.breakTo.trim() !== "")) {
-    if (bLo === null || bHi === null) out.push("An axis break needs both Break from and Break to.");
-    else if (bLo >= bHi) out.push("Break from must be below Break to.");
-    if (d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
+  if (axis === "x" && d.breakOne && d.topKind !== "none") out.push("A top axis cannot be drawn on an X axis broken as one axis.");
+  if (axis !== "x" || d.breakOne) {
+    out.push(...breakRowsErrors(d.breakRows));
+    if (hasBreakRows(d.breakRows) && d.scale !== "linear" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
+  if (num(d.titleRotate) !== null && Math.abs(num(d.titleRotate) as number) > 360) out.push("Title rotation must be between -360 and 360 degrees.");
+  if (d.titleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.titleColor.trim())) out.push("Title color must be #rrggbb, or blank for the axis color.");
   const rot = num(d.rotate);
   if (rot !== null && Math.abs(rot) > 90) out.push("Rotation must be between -90 and 90 degrees.");
   const off = num(d.offset);
@@ -312,11 +340,9 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   const div = num(d.divide);
   const minor = num(d.minor);
   const size = num(d.size);
-  const bLo = num(d.breakFrom);
-  const bHi = num(d.breakTo);
-  // The dialog edits the FIRST break; any further ones a file or template
-  // carried stay, as long as they still sit clear of it.
-  const breaks = axis === "x" ? base.breaks : bLo !== null && bHi !== null ? normalizeBreaks([[bLo, bHi], ...(base.breaks ?? []).slice(1)]) : undefined;
+  // The table edits every break. An X axis that is not drawn as one axis keeps the breaks a file carried, as before.
+  const brk = axis === "x" && !d.breakOne ? { ...(base.breaks ? { breaks: base.breaks } : {}) } : breakFmtOf(d.breakRows, axis === "x");
+  const breaks = brk.breaks;
   const prob = probOf(d.scale);
   const at = listOf(d.tickAt).map(Number);
   const labels = splitLabels(d.tickLabels);
@@ -339,6 +365,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(cross !== null ? { cross } : {}),
     ...(num(d.anchor) !== null ? { anchor: num(d.anchor) as number } : {}),
     ...(breaks ? { breaks } : {}),
+    ...(brk.breakLook ? { breakLook: brk.breakLook } : {}),
     ...(axis !== "x" && d.reverse ? { reverse: true } : {}),
     ...(axis === "y" && d.equal ? { equal: true } : {}),
     ...(num(d.rotate) ? { rotate: num(d.rotate) as number } : {}), // any axis (item 54, P24)
@@ -358,20 +385,36 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   // an empty `{}` (a "style" that differs from the default by structure only).
   const untouched = d.titleSize === pxToPtStr(_old);
   const titlePx = titleSize === null ? null : untouched && _old != null ? _old : round4((titleSize * 96) / 72);
-  const nextStyle = titlePx !== null ? { ...restStyle, size: titlePx } : restStyle;
-  if (Object.keys(nextStyle).length > 0) styles[axis] = nextStyle;
+  // A lone space typed as the title is the hidden mark: it is the same as unticking Show title (one rule, both ways).
+  const show = d.titleShow && d.title !== BLANK_TITLE;
+  const plainTitle = stripSpans(d.title); // the plain key never holds span tags (release v0.46.0 would print them)
+  const rich = show && hasSpans(d.title) ? d.title : undefined;
+  const { bold: _b, italic: _i, ...plain } = restStyle;
+  void _b; void _i;
+  const nextStyle = withLook(
+    { ...plain, ...(titlePx !== null ? { size: titlePx } : {}), ...(d.titleBold ? { bold: true } : {}), ...(d.titleItalic ? { italic: true } : {}), look: styles[axis]?.look },
+    { rich, family: d.titleFamily.trim() || undefined, color: d.titleColor.trim() ? d.titleColor.trim().toLowerCase() : undefined, rot: num(d.titleRotate) ?? undefined, hide: show ? undefined : true },
+    axis,
+  );
+  if (nextStyle) styles[axis] = nextStyle;
   else delete styles[axis];
+  if (axis === "x") {
+    const top = withLook({ ...(d.topBold ? { bold: true } : {}), ...(d.topItalic ? { italic: true } : {}), look: styles.top?.look }, { family: d.topFamily.trim() || undefined }, "top");
+    if (top) styles.top = top;
+    else delete styles.top;
+  }
   const lim = lo === null && hi === null ? null : ([lo, hi] as [number | null, number | null]);
   // The title text is written only when edited, so an untouched title is never rewritten.
-  const label = d.title !== titleOf(view, axis);
-  if (axis === "x") return { xScale: scale, xLim: lim, xStep: step, xFmt: fmt, axisLabelStyles: styles, xReversed: d.reverse, ...(label ? { xAxisLabel: d.title } : {}) };
-  if (axis === "y") return { yScale: scale, yLim: lim, yStep: step, yFmt: fmt, axisLabelStyles: styles, ...(label ? { yAxisLabel: d.title } : {}) };
+  const text = labelFor(plainTitle, show);
+  const label = text !== titleOf(view, axis);
+  if (axis === "x") return { xScale: scale, xLim: lim, xStep: step, xFmt: fmt, axisLabelStyles: styles, xReversed: d.reverse, ...(label ? { xAxisLabel: text } : {}) };
+  if (axis === "y") return { yScale: scale, yLim: lim, yStep: step, yFmt: fmt, axisLabelStyles: styles, ...(label ? { yAxisLabel: text } : {}) };
   return {
     y2Scale: d.sameAsY ? null : scale,
     y2Lim: lo !== null && hi !== null ? [lo, hi] : null,
     y2Step: step,
     y2Fmt: d.inheritFmt ? null : fmt,
     axisLabelStyles: styles,
-    ...(label ? { y2AxisLabel: d.title } : {}),
+    ...(label ? { y2AxisLabel: text } : {}),
   };
 }

@@ -5,9 +5,11 @@
 // returned list (`overrides.point_labels`, `calc/figure_point_labels.py`).
 
 import { hasCurveOffset } from "./curveOffsetSet";
+import type { CurveLabels, LabelLook } from "./curveLabels";
 import type { FigureOverrides } from "./figureOverrides";
-import { layoutMessage, layoutPointLabels } from "./pointLabelLayout";
+import { curveLabelRecords, layoutMessage, layoutPointLabels } from "./pointLabelLayout";
 import { NO_LABELS, type LabelLayout } from "./pointLabelText";
+import type { LabelAvoid } from "./pointLabelAvoid";
 import type { PointLabels } from "./pointLabels";
 import type { PlotView } from "./plotview";
 import { droppedRows } from "./rowstate";
@@ -27,6 +29,7 @@ export interface LabelContext {
   data?: Dataset["data"];
   roles?: Dataset["channelRoles"];
   view: LabelView;
+  /** The plot-wide setting of an older file (the default of curves without a record of their own). */
   spec: PointLabels | null | undefined;
   groupKey: number | null | undefined;
   encoding: object | undefined;
@@ -38,7 +41,8 @@ export interface LabelContext {
 export function pointLabelLayoutFor(ctx: LabelContext): LabelLayout {
   const { spec, view } = ctx;
   const data = ctx.dataset?.data ?? ctx.data;
-  if (!spec || !data) return NO_LABELS;
+  const curves = curveLabelRecords(view.seriesStyles);
+  if ((!spec && curves.size === 0) || !data) return NO_LABELS;
   const roles = ctx.dataset?.channelRoles ?? ctx.roles;
   const channels = shownCurves(data, view, roles);
   const styles = channels.map((c) => view.seriesStyles[c]);
@@ -59,10 +63,18 @@ export function pointLabelLayoutFor(ctx: LabelContext): LabelLayout {
         ctx.groupKey != null || view.facetKey != null || (view.y2Keys?.length ?? 0) > 0 ||
         (!!ctx.encoding && Object.keys(ctx.encoding).length > 0),
     },
-    spec,
+    spec: spec ?? null,
+    curves,
     selected: ctx.selected ? new Set(ctx.selected) : null,
   });
-  return spec.avoid ? { ...layout, avoid: spec.avoid } : layout;
+  const avoid = shownAvoid(channels, curves, spec);
+  return avoid ? { ...layout, avoid } : layout;
+}
+
+/** The leader look of "avoid overlaps" (the first curve asking for it sets it for all), or none. */
+function shownAvoid(channels: readonly number[], curves: ReadonlyMap<number, CurveLabels>, spec: PointLabels | null | undefined): LabelAvoid | undefined {
+  const rules = channels.map((c) => curves.get(c) ?? (spec && spec.key !== c ? spec : null)).filter((r): r is CurveLabels => !!r && r.mode !== "off");
+  return rules.find((r) => r.avoid)?.avoid;
 }
 
 /** `ov` plus `point_labels` when the figure labels any point (never with x
@@ -72,21 +84,27 @@ export function pointLabelsOverride(
   ctx: Omit<LabelContext, "selected">,
   breaks: boolean,
 ): FigureOverrides | undefined {
-  if (!ctx.spec || breaks) return ov;
+  const curves = curveLabelRecords(ctx.view.seriesStyles);
+  if ((!ctx.spec && curves.size === 0) || breaks) return ov;
   const sel = useApp.getState().selection;
-  const selected = ctx.spec.mode === "selected" && ctx.dataset && sel?.datasetId === ctx.dataset.id ? sel.rows : null;
+  const wantsSelection = ctx.spec?.mode === "selected" || [...curves.values()].some((c) => c.mode === "selected");
+  const selected = wantsSelection && ctx.dataset && sel?.datasetId === ctx.dataset.id ? sel.rows : null;
   // "Selected rows" with no selection (or a saved figure, which has no worksheet) labels nothing and
   // prints no "select rows" hint: that note is for the live plot, not for a figure.
-  if (ctx.spec.mode === "selected" && !selected?.length) return ov;
+  if (wantsSelection && !selected?.length && (!ctx.spec || ctx.spec.mode === "selected") && [...curves.values()].every((c) => c.mode === "selected")) return ov;
   const layout = pointLabelLayoutFor({ ...ctx, selected });
   const note = layoutMessage(layout);
   if (layout.points.length === 0 && !note) return ov;
-  const { avoid } = ctx.spec;
+  const { avoid } = layout;
+  const looks: Record<number, LabelLook> = {};
+  for (const p of layout.points) if (p.look) looks[p.s] = p.look;
   return {
     ...ov,
     point_labels: {
-      points: layout.points.map(({ x, y, text, s }) => ({ x, y, text, s })),
+      points: layout.points.map(({ x, y, text, s, av }) => ({ x, y, text, s, ...(av ? { av } : {}) })),
       ...(note ? { note } : {}),
+      // Wave 53: the curves' own looks (position, offset, size, font, colour, angle), by series index.
+      ...(Object.keys(looks).length ? { looks } : {}),
       // Plan item 18: the export places the labels itself (calc.label_placement), with its own text metrics.
       ...(avoid ? { avoid: { leader_distance: avoid.leaderDistance, leader_width: avoid.leaderWidth, leader_dashed: avoid.leaderDashed } } : {}),
     },

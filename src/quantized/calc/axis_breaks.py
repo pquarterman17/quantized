@@ -29,9 +29,18 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from matplotlib.ticker import AutoMinorLocator, Locator, MultipleLocator, NullLocator
+from matplotlib.ticker import AutoMinorLocator, Formatter, Locator, MultipleLocator, NullLocator
 from numpy.typing import NDArray
 
+from quantized.calc.axis_break_look import (
+    BreakModel,
+    break_model,
+    model_auto_range,
+    model_backward,
+    model_forward,
+    model_ticks,
+    read_break_look,
+)
 from quantized.calc.axis_break_math import (
     BREAK_GAP_FRACTION,
     MAX_AXIS_BREAKS,
@@ -61,6 +70,7 @@ __all__ = [
     "elide",
     "auto_break_step",
     "axis_break_info",
+    "axis_break_model",
     "is_broken_axis",
     "nice_break_step",
     "normalize_breaks",
@@ -77,6 +87,14 @@ _BreakInfo = tuple[list[tuple[float, float]], float]
 _BROKEN: weakref.WeakKeyDictionary[Any, _BreakInfo] = weakref.WeakKeyDictionary()
 
 
+_MODELS: weakref.WeakKeyDictionary[Any, BreakModel] = weakref.WeakKeyDictionary()
+
+
+def axis_break_model(axis: Any) -> BreakModel | None:
+    """The typed-look model a broken ``axis`` was drawn with, else None."""
+    return _MODELS.get(axis)
+
+
 def is_broken_axis(axis: Any) -> bool:
     """Whether :func:`apply_y_breaks` turned ``axis`` (a matplotlib Axis) into
     a broken linear axis."""
@@ -91,9 +109,10 @@ def axis_break_info(axis: Any) -> _BreakInfo | None:
 class _BreakLocator(Locator):
     """Major ticks of the broken axis for whatever range it finally shows."""
 
-    def __init__(self, breaks: Breaks, step: float | None) -> None:
+    def __init__(self, breaks: Breaks, step: float | None, model: BreakModel | None = None) -> None:
         self.breaks = list(breaks)
         self.step = step
+        self.model = model
 
     def __call__(self) -> Any:
         assert self.axis is not None
@@ -102,6 +121,8 @@ class _BreakLocator(Locator):
 
     def tick_values(self, vmin: float, vmax: float) -> Any:
         lo, hi = (vmin, vmax) if vmin <= vmax else (vmax, vmin)
+        if self.model is not None:
+            return np.asarray(model_ticks(float(lo), float(hi), self.model, self.step), dtype=float)
         return np.asarray(break_ticks(float(lo), float(hi), self.breaks, self.step), dtype=float)
 
 
@@ -118,6 +139,37 @@ class _KeptMinorLocator(AutoMinorLocator):
         for lo, hi in self.breaks:
             keep &= ~((locs > lo) & (locs < hi))
         return locs[keep]
+
+
+class _DrawnStepFormatter(Formatter):
+    """Labels with the decimals the finest DRAWN step needs. matplotlib's default formatter
+    sizes them from the axis range, so a part ticked finely on a wide axis (an own step of
+    0.5 beside 1000) read "1000, 1000, 1000" (the canvas does the same: ``applyAxisBreaks``)."""
+
+    def __init__(self) -> None:
+        self.decimals = 0
+
+    def set_locs(self, locs: Any) -> None:
+        arr = np.sort(np.asarray(locs, dtype=float))
+        gaps = np.diff(arr)
+        gaps = gaps[gaps > 0]
+        step = float(gaps.min()) if gaps.size else 1.0
+        d = 0
+        while d < 6 and abs(round(step, d) - step) > 1e-9 * max(1.0, abs(step)):
+            d += 1
+        self.decimals = d
+
+    def __call__(self, x: float, pos: int | None = None) -> str:
+        return f"{x:.{self.decimals}f}"
+
+
+def own_step_formatter(formatter: Any, model: BreakModel | None) -> Any:
+    """``formatter``, or the drawn-step one when ``model`` has an own step and ``formatter`` is
+    matplotlib's own default (a formatter this app installed already reads its own way)."""
+    if model is None or not any(model.steps):
+        return formatter
+    default = type(formatter).__module__.startswith("matplotlib")
+    return _DrawnStepFormatter() if default else formatter
 
 
 def _series_values(ax: Any) -> NDArray[np.float64]:
@@ -165,6 +217,7 @@ def apply_y_breaks(
     minor: Any = None,
     data_axes: Sequence[Any] | None = None,
     extent: tuple[float, float] | None = None,
+    look: Any = None,
 ) -> bool:
     """Break ``ax``'s Y axis at ``raw_breaks`` (module doc). Returns whether a
     break was applied -- nothing happens off a linear scale or with no valid
@@ -187,26 +240,39 @@ def apply_y_breaks(
     pts = np.empty(0) if extent else _series_values(list(data_axes) if data_axes else ax)
     d_lo, d_hi = extent or ((float(pts.min()), float(pts.max())) if pts.size else (0.0, 0.0))
     gap = break_gap(breaks, d_lo, d_hi)
+    rows = read_break_look(look, breaks)[1]
+    # Typed gap / share / own step (``calc.axis_break_look``); none typed = the look below.
+    model = break_model(breaks, rows, d_lo, d_hi) if any(rows) else None
     lim = ax.get_ylim()
-    ax.set_yscale(
-        "function",
-        functions=(
+    if model is not None:
+        functions: tuple[Any, Any] = (
+            lambda v: model_forward(v, model),
+            lambda p: model_backward(p, model),
+        )
+    else:
+        functions = (
             lambda v: break_forward(v, breaks, gap),
             lambda p: break_backward(p, breaks, gap),
-        ),
-    )
-    axis.set_major_formatter(formatter)
-    axis.set_major_locator(_BreakLocator(breaks, step))
+        )
+    ax.set_yscale("function", functions=functions)
+    axis.set_major_formatter(own_step_formatter(formatter, model))
+    axis.set_major_locator(_BreakLocator(breaks, step, model))
     if isinstance(minor, int) and not isinstance(minor, bool) and 0 < minor <= 20:
         axis.set_minor_locator(_KeptMinorLocator(minor + 1, breaks))
     else:
         axis.set_minor_locator(NullLocator())
     if pts.size:
-        new_lo, new_hi = break_auto_range(d_lo, d_hi, breaks)
+        new_lo, new_hi = (
+            model_auto_range(d_lo, d_hi, model)
+            if model is not None
+            else break_auto_range(d_lo, d_hi, breaks)
+        )
         if new_hi > new_lo:
             lim = (new_hi, new_lo) if lim[0] > lim[1] else (new_lo, new_hi)
     ax.set_ylim(*lim)
     right = axis.get_ticks_position() == "right"
     _draw_marks(ax, breaks, right)
     _BROKEN[axis] = (breaks, gap)
+    if model is not None:
+        _MODELS[axis] = model
     return True

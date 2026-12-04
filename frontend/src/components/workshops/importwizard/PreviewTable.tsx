@@ -8,6 +8,7 @@
 // its own.
 
 import { fmtNum } from "../../../lib/format";
+import { DEFAULT_PATTERN, formatTimeCell } from "../../../lib/columnTime";
 import { clockCell, timeFormatOptions } from "../../../lib/importTimeFormats";
 import type { ImportTimeFormat } from "../../../lib/importTypes";
 import { ROLE_OPTIONS, xRoleColumns } from "../../../lib/importwizard";
@@ -116,7 +117,7 @@ export default function PreviewTable({
               <tr key={i}>
                 {row.map((v, j) => (
                   // A time-of-day column previews as the clock it will plot as.
-                  <td key={j}>{preview.columns[j]?.time_format === "clock" ? clockCell(v) : fmtNum(v)}</td>
+                  <td key={j}>{preview.columns[j]?.time_format === "clock" ? clockCell(v) : preview.columns[j]?.time_format === "date" ? formatTimeCell(v ?? undefined, { kind: "date", pattern: DEFAULT_PATTERN.date }) : fmtNum(v)}</td>
                 ))}
               </tr>
             ))}

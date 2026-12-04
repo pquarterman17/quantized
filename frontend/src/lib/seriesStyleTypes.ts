@@ -50,6 +50,8 @@ export type MarkerShape =
  *  falls back to the default (palette color by display position, 1.5 px,
  *  solid). `color` is either a token name (`"--series-3"`, re-themeable) or a
  *  literal hex (`"#ff8800"`, from the custom picker). */
+import type { CurveLabels } from "./curveLabels";
+
 export interface SeriesStyle {
   color?: string;
   width?: number;
@@ -209,6 +211,16 @@ export interface SeriesStyle {
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */
   dropLines?: DropLines;
+  /** The look of the drop lines (wave 53; absent = today's thin dotted line in the curve's colour, under the curves in the export): colour
+   *  (`#rrggbb`), width (0.25 to 8; screen px read as export pt), dash (`DROP_DASHES`) and "every n-th point" (2 and more). Any of them
+   *  also draws the export's drop lines over the curves, as the canvas does. Rules `lib/symbolSanitize.ts`, `calc/figure_drop_look.py`. */
+  dropColor?: string;
+  dropWidth?: number;
+  dropDash?: "dotted" | "solid" | "dashed" | "dashdot";
+  dropEvery?: number;
+  /** The labels on this curve's points (wave 53): what, which rows, format, place, size, font, colour, angle (`lib/curveLabels.ts`). Absent = the
+   *  plot-wide setting of an older file (`PlotView.pointLabels`), if any. Layout `lib/pointLabelLayout.ts`, export `calc/figure_point_labels.py`. */
+  labels?: CurveLabels;
   /** How the points are joined (gap audit 3 N6, plan item 55's Line tab; absent = straight, a step is `step`):
    *  `"spline"` a natural cubic spline through the points and `"monotone"` a PCHIP curve through them (no
    *  overshoot): both only where X is strictly monotonic, else straight in row order; `"bspline"` a clamped

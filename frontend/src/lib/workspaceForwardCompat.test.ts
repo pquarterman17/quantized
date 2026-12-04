@@ -695,8 +695,8 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", // wave 50, 52
-      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -770,6 +770,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     expect(safe.sort()).toEqual([
       "Annotation.corner",
       "Annotation.look",
+      "AxisFormat.breakLook",
       "AxisFormat.lines",
       "Dataset.frozenRows",
       "Dataset.protectedSheet",
@@ -785,6 +786,10 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "ExportSeriesStyle.bar_width",
       "ExportSeriesStyle.dash",
       "ExportSeriesStyle.double_kind",
+      "ExportSeriesStyle.drop_color",
+      "ExportSeriesStyle.drop_dash",
+      "ExportSeriesStyle.drop_every",
+      "ExportSeriesStyle.drop_width",
       "ExportSeriesStyle.edge_color",
       "ExportSeriesStyle.edge_width",
       "ExportSeriesStyle.fill_alpha",
@@ -808,6 +813,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "RegionShade.opacity",
       "Shape.look",
       "Shape.originWidth",
+      "Shape.pts",
       "StatMarks.boxRule",
       "StatMarks.seriesLooks",
       "Workspace.projectComment",
@@ -966,7 +972,7 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2, look: { hd: "se", ds: "dotted" },
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2, pts: [[0, 0], [1, 1]], look: { hd: "se", ds: "dotted" },
   };
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",
@@ -993,7 +999,7 @@ function populate(ws: LoadedWorkspace): void {
   const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true, look: { b: true } };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, pts: [[0, 0], [1, 1]],
   };
   const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick };
   const ovShade: Required<OvList<"region_shades">> = { x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, full_height: true };

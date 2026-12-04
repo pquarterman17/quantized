@@ -13,6 +13,7 @@ import { fromMultiplier, toMultiplier, type ScaleOp } from "../../lib/rescale";
 import RescaleFields from "./RescaleFields";
 import type { CorrectionParams, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { setAxisTitleText } from "../../store/axisTitleText";
 
 const NORM_METHODS = [
   "None",
@@ -215,8 +216,8 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
       // the figure export already read, and they record their own undo entry.
       const xl = form.xLabelText.trim();
       const yl = form.yLabelText.trim();
-      if (xl) useApp.getState().setXAxisLabel(xl);
-      if (yl) useApp.getState().setYAxisLabel(yl);
+      if (xl) setAxisTitleText("x", xl);
+      if (yl) setAxisTitleText("y", yl);
     } finally {
       setBusy(false);
     }

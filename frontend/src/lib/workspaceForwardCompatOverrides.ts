@@ -17,7 +17,7 @@ export type OvList<K extends keyof FigureOverrides> = NonNullable<FigureOverride
 // The wire elements inside an overrides object (snake_case, no ids). Same story.
 export const OVERRIDE_SHAPE: Classify<OvList<"shapes">> = {
   kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, // see SHAPE: gated by the kind value
+  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, pts: K, // see SHAPE: gated by the kind value (a many-point kind is unknown to v0.46.0, which drops the shape whole)
 };
 export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V };
 export const OVERRIDE_REGION_SHADE: Classify<OvList<"region_shades">> = { x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, full_height: V };
