@@ -24,6 +24,15 @@ export const colorGradientCommand: Action = {
   run: () => openFigureDialog({ kind: "colorGradient" }),
 };
 
+/** Stack curves (plan item 55, Origin's Stack Lines): the dialog is in the lazy FigureDialogs host. */
+export const stackCurvesCommand: Action = {
+  id: "stack-curves",
+  group: "Plot",
+  section: "Layout",
+  label: "Stack curves…",
+  run: () => openFigureDialog({ kind: "stackCurves" }),
+};
+
 /** Paste format (choose parts)... (plan item 42): `run` is the Plot menu's lazy graph-format loader
  *  (commands/plotCommands.ts `graphFormatCommand`), shared with the graph right-click menu. */
 export const pasteFormatPartsCommand = (run: () => void): Action => ({

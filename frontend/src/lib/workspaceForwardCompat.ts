@@ -142,7 +142,7 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
   // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
   // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
-  axesParked: S,
+  axesParked: S, panelViews: S, // panelViews: SAFE-DROP against v0.46.0 (its sanitizePlotView picks known keys, so a page it opens draws Origin's panel values with truthful axes; see lib/panelViews.ts)
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
@@ -188,7 +188,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
   markerFill: K, markerKind: K, markerEdgeWidth: K, markerInterior: K, jitterX: K, jitterY: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
-  sizeBy: K, sizeRange: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
+  sizeBy: K, sizeRange: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, // wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K, markerTextColor: K, markerTextBold: K, markerTextFont: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)

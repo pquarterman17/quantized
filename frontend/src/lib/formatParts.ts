@@ -93,7 +93,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   seriesLabels: "never",
   // What is plotted, and from where: data, never pasted.
   xKey: "never", yKeys: "never", groupKey: "never", facetKey: "never", errKeys: "never", seriesOrder: "never",
-  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
+  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
@@ -133,6 +133,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
+  xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 

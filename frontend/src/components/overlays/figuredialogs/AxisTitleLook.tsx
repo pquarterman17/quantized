@@ -52,9 +52,11 @@ interface Props {
   /** Why the look does not apply on this plot (null = it does), and why bold / italic do not. */
   lookWhy: string | null;
   styleWhy: string | null;
+  /** The reason Show title is off, when it differs from the rest of the look (a panel of an imported page may show or hide its own title, nothing else). */
+  showWhy?: string | null;
 }
 
-export default function AxisTitleLook({ axis, name, draft, set, lookWhy, styleWhy }: Props) {
+export default function AxisTitleLook({ axis, name, draft, set, lookWhy, styleWhy, showWhy = lookWhy }: Props) {
   const t = `${name} title`;
   const check = (k: "titleShow" | "titleBold" | "titleItalic", label: string, why: string | null) => (
     <Row label={label}>
@@ -63,7 +65,7 @@ export default function AxisTitleLook({ axis, name, draft, set, lookWhy, styleWh
   );
   return (
     <>
-      {check("titleShow", "Show title", lookWhy)}
+      {check("titleShow", "Show title", showWhy)}
       <FontSelect name={t} value={draft.titleFamily} onChange={(v) => set("titleFamily", v)} disabled={!!lookWhy} title={lookWhy ?? undefined} />
       {check("titleBold", "Bold", styleWhy)}
       {check("titleItalic", "Italic", styleWhy)}

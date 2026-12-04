@@ -75,6 +75,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_title,
 )
 from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
+from quantized.io.origin_project.opju_text_marks import Geometry, framed_mark
 from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
@@ -174,6 +175,8 @@ def routed_figure_text(
     axes: tuple[float, float, float, float] | None = None,
     x_log: bool = False,
     y_log: bool = False,
+    geometry: Geometry | None = None,
+    page: tuple[int, int] | None = None,
 ) -> FigureText | None:
     """Route one figure window's text objects into the ``.opj``-shaped buckets.
 
@@ -242,6 +245,13 @@ def routed_figure_text(
             mark = build_mark(
                 record_fractions(rec) if rec else None, lines, *axes, x_log, y_log
             )
+            if mark is None and rec is not None and geometry is not None:
+                # a note centred on a point of the data or the axes: a typed axis title (F-665)
+                where = framed_mark(rec, geometry, page)
+                if where is not None and where[2] == "cc":
+                    shown = build_mark((0.0, 0.0), lines, *axes, x_log, y_log)
+                    if shown is not None:
+                        mark = {"text": shown["text"], "x": where[0], "y": where[1], "anchor": "cc"}
             if mark is not None:
                 marks.append(mark | (text_look(rec) if rec else {}))
         if bucket == "legend":

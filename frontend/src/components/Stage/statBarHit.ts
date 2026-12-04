@@ -2,7 +2,8 @@
 // geometry `statRenderBar.drawBar` paints (plot rect, value domain, category slots, grouped sub-slots or stacked segments), so a
 // double-click can never disagree with what was drawn. Pure, no React.
 
-import { groupedBarSlots, stackedSegments } from "../../lib/barMatrix";
+import { barGeometry } from "../../lib/barGeometry";
+import { stackedSegments } from "../../lib/barMatrix";
 import { categorySlots } from "../../lib/statstage";
 import { barDomain } from "./statDrawMarks";
 import { plotRect, type StatDrawData } from "./statRender";
@@ -22,17 +23,17 @@ export function barSeriesAt(data: StatDrawData | null, width: number, height: nu
     const slot = slots[gi];
     const cx = rect.x + slot.cx * rect.w;
     if (data.stacked) {
-      const hw = slot.halfWidth * 0.85 * rect.w;
+      const hw = (barGeometry(labels.length, true)[0]!.width * rect.w / groups.length) / 2;
       const segs = stackedSegments(g.series);
       for (let si = 0; si < segs.length; si++) {
         if (Number.isFinite(g.series[si].mean) && inside(cx, hw, vy(segs[si].top), vy(segs[si].base))) return labels[si] ?? null;
       }
     } else {
-      const catFullW = slot.halfWidth * 2 * rect.w;
-      const sub = groupedBarSlots(labels.length);
+      const slotW = rect.w / groups.length;
+      const sub = barGeometry(labels.length, false);
       for (let si = 0; si < g.series.length; si++) {
         const s = g.series[si];
-        if (Number.isFinite(s.mean) && inside(cx + sub[si].offset * catFullW, sub[si].halfWidth * catFullW, vy(Math.max(s.mean, 0)), vy(Math.min(s.mean, 0)))) return labels[si] ?? null;
+        if (Number.isFinite(s.mean) && inside(cx + sub[si].offset * slotW, (sub[si].width * slotW) / 2, vy(Math.max(s.mean, 0)), vy(Math.min(s.mean, 0)))) return labels[si] ?? null;
       }
     }
   }

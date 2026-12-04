@@ -12,7 +12,8 @@ export type AxisId = "x" | "y" | "y2";
  *  bars, by dataset channel index — opened by double-clicking the curve or
  *  from its right-click menu. */
 export type FigureDialog =
-  | { kind: "axis"; axis: AxisId }
+  /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
+  | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
   | { kind: "plotType" }
   | { kind: "plotDetails"; channel: number }
   /** Gap audit 3 N1: the focused graph's curves — add, remove, reorder, re-bind. */
@@ -23,6 +24,7 @@ export type FigureDialog =
   | { kind: "graphLayer"; id: string; draft?: import("../lib/graphLayers").GraphLayer }
   /** Gap audit 4 G1: the focused graph's colour gradient across its curves. */
   | { kind: "colorGradient" }
+  | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
   | { kind: "legend"; id?: string } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */

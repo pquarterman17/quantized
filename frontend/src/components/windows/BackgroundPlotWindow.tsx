@@ -236,6 +236,7 @@ function BackgroundXYWindow({
       active: dataset,
       yScale: view.yScale,
       xScale: view.xScale,
+      y2Scale: view.y2Scale,
       xKey: view.xKey,
       yKeys: view.yKeys,
       groupKey: view.groupKey,

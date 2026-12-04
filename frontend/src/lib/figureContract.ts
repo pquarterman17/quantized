@@ -127,6 +127,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
   axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
+  panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),
   panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
   polar: canonical("plot.polar", "The polar view's options (lib/polarOptions.ts), kept in the document's view like the pie's."),
   pie: canonical("plot.pie", "The Pie window's options (lib/pieOptions.ts), kept in the document's view like the stat options."),
@@ -254,6 +255,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
     "series.styles",
     "P2.3: each plotted series' whole-decade offset, read at render time from its canonical series style (SeriesStyle.logOffset, lib/logOffset.ts) -- not a second copy of it. Nothing here is stored on the document.",
   ),
+  curve_offsets: derived("series.styles"), // wave 53: resolved at render time from the styles (lib/curveOffsets.ts); nothing is stored
   analysis_overlays: derived(
     "overlays",
     "Gap audit 6 lane K: which appended series are analysis overlays (fit, band, baseline, peaks), set by lib/figureSpecOverlays when it appends them, so they never feed an auto Y title. Nothing here is stored on the document.",

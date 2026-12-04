@@ -14,6 +14,7 @@ import { useDialogFocus } from "../useDialogFocus";
 import AxisDialog from "./AxisDialog";
 import { DiscardBar, useDiscardGuard } from "./DiscardGuard";
 import { AppliedContext } from "../../../lib/useApplySession";
+import StackCurvesDialog from "./StackCurvesDialog";
 import ColorGradientDialog from "./ColorGradientDialog";
 import GraphLayerDialog from "./GraphLayerDialog";
 import LegendDialog from "./LegendDialog";
@@ -41,6 +42,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   plotSetup: "Plot setup",
   plotType: "Plot type",
   colorGradient: "Color gradient",
+  stackCurves: "Stack curves",
   legend: "Legend",
   panelCurve: "Panel curve",
   note: "Note",
@@ -83,7 +85,7 @@ export default function FigureDialogs() {
         <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
-        {open.kind === "axis" ? <AxisDialog key={open.axis} axis={open.axis} onClose={close} />
+        {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
           : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
@@ -98,6 +100,7 @@ export default function FigureDialogs() {
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
+          : open.kind === "stackCurves" ? <StackCurvesDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}
         </AppliedContext.Provider>

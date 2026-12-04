@@ -38,7 +38,7 @@ function freeName(base: string, book: string, taken: ReadonlySet<string>): strin
 
 /** The book `ds` is in. A lone worksheet that was never wrapped (a new or demo workbook) gets one named after it, the way an import
  *  or a restored sheet does (`deriveWorkbooks`), expanded so the new row is not hidden. Returns the patch to apply with the new sheet. */
-function bookOf(ds: Dataset): { workbookId: string; patch: Partial<AppState>; name: string } {
+export function bookOf(ds: Dataset): { workbookId: string; patch: Partial<AppState>; name: string } {
   const s = get();
   if (ds.workbookId && s.workbooks.some((w) => w.id === ds.workbookId)) {
     return { workbookId: ds.workbookId, patch: {}, name: s.workbooks.find((w) => w.id === ds.workbookId)!.name };
@@ -60,7 +60,7 @@ function show(id: string): void {
 }
 
 /** Insert `sheet` right after the last sheet of its book. */
-function insertAfterBook(datasets: Dataset[], workbookId: string, sheet: Dataset): Dataset[] {
+export function insertAfterBook(datasets: Dataset[], workbookId: string, sheet: Dataset): Dataset[] {
   let at = -1;
   datasets.forEach((d, i) => { if (d.workbookId === workbookId) at = i; });
   const next = [...datasets];
