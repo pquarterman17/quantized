@@ -42,7 +42,8 @@
 // paste?), a typed LABEL is always resolvable to one of the first two
 // options, so nothing is ever silently dropped.
 
-import { isCategoricalChannel, categoricalLevels } from "../lib/categorical";
+import { categoricalLevels } from "../lib/categorical";
+import { withEditTexts } from "../lib/cellText";
 import { insertRowIndexes, sidecarRowCount, sliceRowSidecars } from "../lib/rowSidecars";
 import { sliceRowStyle } from "../lib/rowStyle";
 import { resolvePendingEdit } from "./pendingEdit";
@@ -60,6 +61,8 @@ import { noteCellEdit } from "../lib/api/datasetCache";
 import type { CellEdit } from "../lib/clipboardGrid";
 import type { Dataset } from "../lib/types";
 import { shiftRowRangesForDelete, shiftRowRangesForInsert } from "./rowRangeShift";
+import { installMissingSweep } from "./missingSweep";
+import { isValidExistingCode, withNewLevels } from "./cellEditLevels";
 import { recompute, type AppState } from "./useApp";
 
 /** setCellValue/setCategoricalCell's fast path (PERF item, 2026-09): try the
@@ -98,29 +101,8 @@ function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
   };
 }
 
-/** Is `value` a code the categorical level table at `col` already has an
- *  entry for? NaN (missing) is handled by the CALLER, not here — this only
- *  judges a real, finite candidate code. */
-function isValidExistingCode(ds: Dataset, col: number, value: number): boolean {
-  if (col < 0 || !isCategoricalChannel(ds.data, col)) return true; // guard doesn't apply
-  const levels = categoricalLevels(ds.data, col)!;
-  return Number.isInteger(value) && value >= 0 && value < levels.length;
-}
-
-/** `cat_levels` with a paste's new labels appended (lib/clipboardGrid's
- *  `newLevels`, whose codes already point past the current table), or null
- *  when the paste adds none. Mirrors setCategoricalCell's "extend" branch. */
-function withNewLevels(ds: Dataset, added?: Readonly<Record<number, readonly string[]>>) {
-  let out: Record<number, string[]> | null = null;
-  for (const [key, labels] of Object.entries(added ?? {})) {
-    const levels = categoricalLevels(ds.data, Number(key));
-    if (levels && labels.length) out = { ...(out ?? ds.data.cat_levels), [key]: [...levels, ...labels] };
-  }
-  return out;
-}
-
 export interface CellEditSlice {
-  setCellValue: (id: string, row: number, col: number, value: number) => void;
+  setCellValue: (id: string, row: number, col: number, value: number, text?: string) => void;
   /** Apply MANY edits as ONE operation — one undo entry, one recompute, one
    *  macro line. As N setCellValue calls a paste would need N presses of
    *  Ctrl+Z to reverse, which is not an undo model anyone can use.
@@ -155,6 +137,7 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice {
+  installMissingSweep(); // a missing-value code stays true for every cell typed or pasted from here on (store/missingSweep.ts)
   return {
     insertRows: (id, at, count) => {
       const ds = get().datasets.find((d) => d.id === id);
@@ -293,7 +276,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       get().recordMacro(`Delete ${deleted.size} row(s) from ${ds.name}`, `qz.deleteRows(${lit(ds.name)}, ${deleted.size})`);
       get().touchDataset(id);
     },
-  setCellValue: (id, row, col, value) => {
+  setCellValue: (id, row, col, value, text) => {
     const ds = get().datasets.find((d) => d.id === id);
     if (!ds || refuseRederived(get, ds)) return;
     // PENDING FIRST, ALWAYS. A previous round moved this below the row check for
@@ -342,6 +325,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
           data = { ...d.data, time };
         } else {
           data = { ...d.data, values: patchCell(d.data.values, row, col, value) };
+          data = withEditTexts(data, [{ row, col, text }]); // a Text or Text and numbers cell (lib/cellText.ts)
         }
         // peakTable (audit P2.1 review round 2): a typed-over value is a
         // change to the data any saved fit was measured from, so the durable
@@ -425,7 +409,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // CONFIRMED 1 — a paste is the BULK sibling of typing a value, one
         // keystroke away from the path that already cleared. An interior x
         // (2θ) cell in particular moved the fit's own abscissa.
-        const data = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
+        const grid = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
+        const data = withEditTexts(grid, usable); // Text cells (lib/cellText.ts): `text` is written, any other write ends a cell's text
         return noted(d, recompute({ ...d, data, peakTable: undefined }));
       }),
     }));

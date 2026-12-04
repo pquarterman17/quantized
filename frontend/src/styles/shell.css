@@ -1240,6 +1240,8 @@ body {
 /* A cell with a note (lib/cellNotes.ts): a corner mark; the note itself is the cell tooltip. */
 /* A masked cell (W25): its number struck through in the danger colour; it is left out of analysis, not out of the sheet. */
 .qzk-cell-masked { color: var(--danger); text-decoration: line-through; }
+.qzk-cell-code { color: var(--text-dim); opacity: 0.6; }
+.qzk-cell-text { text-align: left; }
 /* Frozen rows (W31) sit in flow under the sticky header and stay there; a row after hidden rows (W27) has an accent line above it. */
 .qzk-frozen-row { position: sticky; z-index: 4; min-width: max-content; background: var(--surface-0); }
 .qzk-grid-row.qzk-row-gap { box-shadow: inset 0 2px 0 var(--accent); }

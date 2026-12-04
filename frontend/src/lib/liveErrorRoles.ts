@@ -9,7 +9,7 @@ import type { Dataset, DataStruct } from "./types";
  *  is gone. A mask is a statement about analysis, not about the measurement, so an export writes the number, as it does
  *  for an excluded row (an excluded row is exported too). Lives here, not in cellMask.ts, so the export commands that
  *  already share this module pull no further chunk. The same object when nothing is masked. */
-export function unmaskedForExport(data: DataStruct): DataStruct {
+export function unmaskedForExport(data: DataStruct, props?: Dataset["columnProps"]): DataStruct {
   const side = data.metadata?.["__quantized_masked_cells"] as Record<string, unknown> | undefined;
   if (!side) return data;
   const values = data.values.map((row) => row.slice());
@@ -17,7 +17,8 @@ export function unmaskedForExport(data: DataStruct): DataStruct {
     const c = Number(col);
     if (c >= 0 && Array.isArray(cells)) {
       cells.forEach((v, r) => {
-        if (typeof v === "number" && Number.isFinite(v) && Number.isNaN(values[r]?.[c] ?? Number.NaN)) values[r][c] = v; // still blank: restore
+        const code = props?.[c]?.missing?.includes(v as number); // a cell missing by the column's code stays missing in a file (lib/missingCodes.ts)
+        if (typeof v === "number" && Number.isFinite(v) && !code && Number.isNaN(values[r]?.[c] ?? Number.NaN)) values[r][c] = v; // still blank: restore
       });
     }
   }
@@ -37,7 +38,7 @@ export function unmaskedForExport(data: DataStruct): DataStruct {
  *  app export: with no live bindings, a parser-declared `error_roles` list is
  *  kept as is, and a dataset with neither sends `[]` (no error columns). */
 export function withLiveErrorRoles(ds: Dataset): DataStruct {
-  return unmaskedForExport(withRoles(ds)); // a masked cell is exported with its number
+  return unmaskedForExport(withRoles(ds), ds.columnProps); // a masked cell is exported with its number
 }
 
 function withRoles(ds: Dataset): DataStruct {

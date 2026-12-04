@@ -14,6 +14,7 @@
 // A warning with `confirm: true` is a UNIT mismatch: the dialogs must not let
 // it through on a plain "OK" — they ask for an explicit confirm naming it.
 
+import { typeNotes } from "./transformTypeNotes";
 import type { DataStruct } from "./types";
 import { joinKeyColumn, planCarriedText, type JoinKey, type JoinKeyMode, type JoinMode } from "./worksheetJoin";
 import type { AggregateMode } from "./worksheetTransforms";
@@ -32,6 +33,7 @@ export type TransformWarningCode =
   | "rows-dropped"
   | "missing-columns"
   | "text-column-dropped"
+  | "text-cells-dropped"
   // Resample / align (calc.resample_align, sent by the backend):
   | "duplicate-x"
   | "blank-values"
@@ -117,7 +119,7 @@ function keySide(values: readonly (string | null)[]): KeySide {
  *  Row accounting per side: every source row is either KEPT (first row of a
  *  key that survives the mode), a later duplicate of a kept key, blank-keyed,
  *  or unmatched-and-dropped by the mode. */
-export function analyzeJoin(
+function analyzeJoinBase(
   left: DataStruct,
   right: DataStruct,
   leftKey: JoinKey,
@@ -202,7 +204,7 @@ export function analyzeJoin(
 
 /** Warnings for `stackWorksheet(ds, channels)`: stacking channels whose units
  *  differ writes them all into ONE Value column (units "mixed"). */
-export function analyzeStack(ds: DataStruct, channels: readonly number[]): TransformWarning[] {
+function analyzeStackBase(ds: DataStruct, channels: readonly number[]): TransformWarning[] {
   const picked = [...new Set(channels)].filter((c) => c >= 0 && c < ds.labels.length);
   const units = new Map<string, string[]>();
   for (const c of picked) {
@@ -221,7 +223,7 @@ export function analyzeStack(ds: DataStruct, channels: readonly number[]): Trans
 }
 
 /** Warnings for `unstackWorksheet(ds, key, category, value, aggregate)`. */
-export function analyzeUnstack(
+function analyzeUnstackBase(
   ds: DataStruct,
   key: number,
   category: JoinKey,
@@ -265,7 +267,7 @@ export function analyzeUnstack(
 }
 
 /** Warnings for `transposeWorksheet(ds)`: per-column units cannot survive. */
-export function analyzeTranspose(ds: DataStruct): TransformWarning[] {
+function analyzeTransposeBase(ds: DataStruct): TransformWarning[] {
   const withUnits = ds.labels.map((_, c) => c).filter((c) => columnUnitOf(ds, c) !== "");
   if (!withUnits.length) return [];
   return [{
@@ -416,3 +418,9 @@ export function stampWarnings(
     },
   };
 }
+
+// The reshape analyzers also say what they do to Text and numbers columns and missing-value codes (lib/transformTypeNotes.ts).
+export const analyzeJoin = (...a: Parameters<typeof analyzeJoinBase>): TransformWarning[] => [...analyzeJoinBase(...a), ...typeNotes(a[0]), ...typeNotes(a[1])];
+export const analyzeStack = (...a: Parameters<typeof analyzeStackBase>): TransformWarning[] => [...analyzeStackBase(...a), ...typeNotes(a[0])];
+export const analyzeUnstack = (...a: Parameters<typeof analyzeUnstackBase>): TransformWarning[] => [...analyzeUnstackBase(...a), ...typeNotes(a[0])];
+export const analyzeTranspose = (...a: Parameters<typeof analyzeTransposeBase>): TransformWarning[] => [...analyzeTransposeBase(...a), ...typeNotes(a[0])];

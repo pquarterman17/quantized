@@ -39,6 +39,10 @@ export interface ColumnProps {
   tags?: string[];
   /** The column's width in pixels (-1 = X), saved with the sheet; absent = the default width. View only. */
   width?: number;
+  /** The column's type when it is not Number: Text, or Text and numbers (lib/cellText.ts). Absent = Number. */
+  type?: "text" | "mixed";
+  /** Missing-value codes (lib/missingCodes.ts): numbers and words that mean "no value" in this column. Absent = none. */
+  missing?: (number | string)[];
 }
 
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own
@@ -80,6 +84,8 @@ export function patchColumnProps(
   if (next.comment === undefined || next.comment === "") delete next.comment;
   if (next.format === undefined) delete next.format;
   if (next.width === undefined) delete next.width;
+  if (next.type === undefined) delete next.type;
+  if (!next.missing?.length) delete next.missing;
   const spec = cleanSpec(next.spec);
   if (spec) next.spec = spec;
   else delete next.spec;
@@ -101,7 +107,7 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const c = Number(k);
     if (!Number.isInteger(c) || c < -1 || c >= width || !v || typeof v !== "object") continue;
-    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
+    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; type?: unknown; missing?: unknown; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
     const kind = entry.format?.kind;
     const format =
       isTimeKind(kind) && isKnownPattern(kind, entry.format?.pattern) // an unknown kind or pattern from a file shows the number
@@ -116,7 +122,8 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
         : undefined;
     const comment = typeof entry.comment === "string" && entry.comment !== "" ? entry.comment : undefined;
     const px = typeof entry.width === "number" && entry.width > 0 && entry.width < 1e5 ? Math.round(entry.width) : undefined; // clamped where it is read
-    out = patchColumnProps(out, c, { comment, format, width: px, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
+    const missing = Array.isArray(entry.missing) ? [...new Set(entry.missing.filter((m) => (typeof m === "number" && Number.isFinite(m)) || (typeof m === "string" && m !== "" && m.length <= 32)))].slice(0, 8) : [];
+    out = patchColumnProps(out, c, { missing, comment, format, width: px, type: entry.type === "text" || entry.type === "mixed" ? entry.type : undefined, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
   }
   return out;
 }

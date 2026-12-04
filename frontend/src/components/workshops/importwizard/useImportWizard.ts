@@ -35,6 +35,7 @@ import type {
 import { notifyParserNotes, parserNotes } from "../../../store/importNotes";
 import { toast } from "../../../store/toasts";
 import { nextDatasetId, useApp } from "../../../store/useApp";
+import { applyImportCodes } from "../../../lib/missingCodes";
 import { useImportErrorBindings } from "./useImportErrorBindings";
 
 const PREVIEW_ROWS = 30;
@@ -83,6 +84,9 @@ export interface ImportWizardState {
   applyFilter: (name: string) => Promise<void>;
   saveAsFilter: (name: string, glob: string) => Promise<void>;
   removeFilter: (name: string) => Promise<void>;
+  /** The Missing-value code field ("-9999, NA"): applied to every value column on import. */
+  missingText: string;
+  setMissingText: (v: string) => void;
   doImport: () => Promise<void>;
   reset: () => void;
 }
@@ -91,6 +95,7 @@ export function useImportWizard(): ImportWizardState {
   const addDataset = useApp((s) => s.addDataset);
   const pushRecent = useApp((s) => s.pushRecent);
   const setStatus = useApp((s) => s.setStatus);
+  const [missingText, setMissingText] = useState("");
 
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState<string>("");
@@ -191,6 +196,7 @@ export function useImportWizard(): ImportWizardState {
     setPreview(null);
     setColumns([]);
     setImported(false);
+    setMissingText("");
     setAcceptedRaw([]);
     setFile(f);
     setBusy(true);
@@ -377,15 +383,17 @@ export function useImportWizard(): ImportWizardState {
         acceptedCategorical.length ? { ...settings, allow_large_categorical: acceptedCategorical } : settings,
       );
       const id = nextDatasetId();
+      const coded = applyImportCodes(data, missingText); // Missing-value code field: those cells are left out (lib/missingCodes.ts)
+      if (coded.error) throw new Error(`Missing-value code: ${coded.error}`);
       // P1.6 item 2: only EXPLICITLY assigned error rows (target !== null)
       // become Dataset.errorRoles — an unassigned suggestion contributes
       // nothing, so a column the user never confirmed a target for imports
       // as a plain, unbound channel rather than guessing one.
       const errorRoles = confirmedErrorBindings(errorRows);
-      addDataset({ id, name: file.name, data, ...(errorRoles.length ? { errorRoles } : {}) });
+      addDataset({ id, name: file.name, data: coded.data, ...(coded.columnProps ? { columnProps: coded.columnProps } : {}), ...(errorRoles.length ? { errorRoles } : {}) });
       pushRecent(file.name, file.size);
       rememberImport(settings); // Preferences ▸ General (opt-in)
-      setStatus(`imported ${file.name} via Import wizard`);
+      setStatus(`imported ${file.name} via Import wizard${coded.missing ? ` — ${coded.missing} cell${coded.missing === 1 ? "" : "s"} missing by the code` : ""}`);
       toast(`imported ${file.name}`, "ok");
       notifyParserNotes([{ name: file.name, notes: parserNotes(data) }]);
       setImported(true);
@@ -452,6 +460,8 @@ export function useImportWizard(): ImportWizardState {
     applyFilter,
     saveAsFilter,
     removeFilter,
+    missingText,
+    setMissingText,
     doImport,
     reset,
   };
