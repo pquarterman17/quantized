@@ -19,15 +19,22 @@ export function cleanQQStats(v: unknown): QQStatRow[] | undefined {
   return rows.length ? [...rows] : undefined;
 }
 
+/** ln of the normal distribution function; the asymptotic series where the function itself underflows, so a far outlier stays finite. */
+function logNormCdf(z: number): number {
+  if (z > -30) return Math.log(normCdf(z));
+  const r = 1 / (z * z);
+  return -(z * z) / 2 - Math.log(-z) - 0.5 * Math.log(2 * Math.PI) + Math.log1p(-r + 3 * r * r);
+}
+
 /** A2 of a sample for the normal with the sample's own mean and SD (n >= 3). */
 export function andersonDarlingA2(x: readonly number[]): number {
   const v = [...x].sort((a, b) => a - b);
   const n = v.length;
   const mean = v.reduce((s, a) => s + a, 0) / n;
   const sd = Math.sqrt(v.reduce((s, a) => s + (a - mean) ** 2, 0) / (n - 1));
-  const cdf = v.map((a) => normCdf((a - mean) / sd));
+  const z = v.map((a) => (a - mean) / sd);
   let sum = 0;
-  for (let i = 0; i < n; i++) sum += (2 * (i + 1) - 1) * (Math.log(cdf[i]) + Math.log(1 - cdf[n - 1 - i]));
+  for (let i = 0; i < n; i++) sum += (2 * (i + 1) - 1) * (logNormCdf(z[i]) + logNormCdf(-z[n - 1 - i]));
   return -n - sum / n;
 }
 
@@ -62,6 +69,7 @@ export function qqStatsLines(obs: readonly number[], rows: readonly QQStatRow[],
   if (want.includes("ad") || want.includes("p")) {
     if (dist !== "norm") out.push("A-D, p: normal distribution only");
     else if (n < AD_MIN_N) out.push(`A-D, p: need N >= ${AD_MIN_N}`);
+    else if (!(sd > 0)) out.push("A-D, p: all values are equal");
     else {
       const a2 = andersonDarlingA2(v);
       const p = adPValue(a2, n);

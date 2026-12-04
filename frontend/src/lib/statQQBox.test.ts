@@ -19,6 +19,11 @@ describe("the shared wire fixture", () => {
   });
 });
 
+it("a far outlier keeps A2 finite, as in the export", () => {
+  const obs = [...Array.from({ length: 1999 }, (_, i) => ((i * 37) % 101) / 10), 5000];
+  expect(andersonDarlingA2(obs)).toBeCloseTo(725.115774353575, 4);
+});
+
 it("saved rows are validated: unknown names dropped, canonical order, nothing left = undefined", () => {
   expect(cleanQQStats(["p", "bogus", "mean", "p"])).toEqual(["mean", "p"]);
   expect(cleanQQStats(["x"])).toBeUndefined();

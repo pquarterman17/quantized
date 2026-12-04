@@ -271,6 +271,35 @@
    "lines": [
     "N = 3"
    ]
+  },
+  {
+   "name": "all values equal",
+   "obs": [
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5,
+    2.5
+   ],
+   "rows": [
+    "mean",
+    "sd",
+    "n",
+    "ad",
+    "p"
+   ],
+   "dist": "norm",
+   "lines": [
+    "Mean = 2.5",
+    "SD = 0",
+    "N = 10",
+    "A-D, p: all values are equal"
+   ]
   }
  ],
  "breakpoints": [

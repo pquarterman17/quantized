@@ -44,6 +44,11 @@ def test_a2_is_scipys_and_p_is_the_formulas(case: dict[str, Any]) -> None:
         assert ad_p_value(case["a2"], len(obs)) == pytest.approx(lib, abs=0.01)
 
 
+def test_a_far_outlier_keeps_a2_finite() -> None:
+    obs = [(i * 37) % 101 / 10 for i in range(1999)] + [5000.0]  # the vitest's twin
+    assert anderson_darling_a2(obs) == pytest.approx(725.115774353575, rel=1e-9)
+
+
 def test_the_published_breakpoints() -> None:
     for b in FIX["breakpoints"]:
         assert ad_p_value(b["astar"] / (1 + 0.75 / 20 + 2.25 / 400), 20) == pytest.approx(

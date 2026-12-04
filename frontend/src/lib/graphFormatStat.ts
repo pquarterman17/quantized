@@ -56,8 +56,8 @@ export function statLookPatch(look: unknown, current: { statMarks?: StatMarksByM
     const look = format[mode];
     if (!look) continue;
     const kept: Record<string, unknown> = { ...next[mode] };
-    for (const k of LOOK_KEYS) delete kept[k];
-    next[mode] = { ...kept, ...look } as StatMarks;
+    for (const k of LOOK_KEYS) if (!(k === "errorBars" && kept[k] === "column")) delete kept[k]; // error bars read from a column are the target's data
+    next[mode] = { ...kept, ...look, ...(kept.errorBars === "column" ? { errorBars: "column" } : {}) } as StatMarks;
   }
   return { statMarks: next };
 }

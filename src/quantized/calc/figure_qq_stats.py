@@ -82,6 +82,8 @@ def qq_stats_lines(obs: Sequence[float], rows: Sequence[str], dist: str) -> list
             out.append("A-D, p: normal distribution only")
         elif n < AD_MIN_N:
             out.append(f"A-D, p: need N >= {AD_MIN_N}")
+        elif not sd > 0:
+            out.append("A-D, p: all values are equal")
         else:
             a2 = anderson_darling_a2(v)
             p = ad_p_value(a2, n)

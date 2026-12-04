@@ -20,6 +20,10 @@ const source: StatMarksByMode = {
 };
 const view = (statMarks: StatMarksByMode) => ({ ...defaultPlotView(), statMarks });
 
+it("a paste keeps the target's error bars read from a column", () => {
+  expect(statLookPatch({ box: { points: "all", errorBars: "sd" } }, { statMarks: { box: { errorBars: "column", points: "none" } } }).statMarks!.box).toEqual({ errorBars: "column", points: "all" });
+});
+
 describe("what is captured", () => {
   it("is the look keys, never the test, the p-values or a column read", () => {
     const look = captureStatLook(source)!;
