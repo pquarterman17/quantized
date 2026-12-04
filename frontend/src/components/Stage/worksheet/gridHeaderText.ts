@@ -20,12 +20,13 @@ export function roleText(
   role: ChannelRole | undefined,
   meta: ColumnMeta | undefined,
   userSet?: OriginDesignation,
+  short?: string,
 ): string {
   if (computed) return "ƒx";
   if (userSet) return DESIGNATION_BADGE[userSet];
   if (role) return role;
   if (meta?.designation) return DESIGNATION_BADGE[meta.designation];
-  return channelLetter(col);
+  return short ?? channelLetter(col); // the short name stands for the letter, which stays valid in formulas (the tooltip says both)
 }
 
 export function headerTitle(
@@ -33,11 +34,13 @@ export function headerTitle(
   computed: boolean,
   role: ChannelRole | undefined,
   meta: ColumnMeta | undefined,
+  short?: string,
 ): string {
+  const shown = short ? `${short} (${channelLetter(col)})` : channelLetter(col); // both names work in a formula
   const base = computed
-    ? `${channelLetter(col)} — computed column`
+    ? `${shown} — computed column`
     : role
-      ? `${channelLetter(col)} — ${role} column`
-      : channelLetter(col);
+      ? `${shown} — ${role} column`
+      : shown;
   return meta?.comment ? `${base}\n${meta.comment}` : base;
 }

@@ -107,7 +107,7 @@ export function deriveColumns(ds: Dataset, req: DeriveRequest): DeriveOutcome {
   // col("Long Name") is stored as the column's letter (lib/formulaRefs.ts).
   let expr: string;
   try {
-    expr = resolveColumnNames(req.expr.trim(), ds.data.labels);
+    expr = resolveColumnNames(req.expr.trim(), ds.data.labels, ds.columnProps);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "formula error" }; // an ambiguous col("Name")
   }

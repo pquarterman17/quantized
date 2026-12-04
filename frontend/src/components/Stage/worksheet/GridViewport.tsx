@@ -36,6 +36,7 @@ import type { MirrorStatus } from "../../../lib/mirrorColumn";
 import type { CellTint } from "../../../lib/worksheetRules";
 import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
 import GridHeader from "./GridHeader";
+import { shortNames } from "../../../lib/columnShortNames";
 import type { LabelHeaderProps } from "./useLabelHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
@@ -222,6 +223,7 @@ export default function GridViewport({
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
   // Per-column number precision (each drawn column is scanned once per data change); a user display format wins.
   const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
+  const shorts = useMemo(() => shortNames(columnProps, data.labels.length), [columnProps, data.labels.length]); // short names (lib/columnShortNames.ts)
   const tally = useMemo(() => columnTally(data, columnProps), [data, columnProps]); // text cells and code cells per column, for the footer
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
@@ -350,6 +352,7 @@ export default function GridViewport({
         commentOf={(c) => columnProps?.[c]?.comment}
         labelView={labelView}
         onEditLabel={onEditLabel}
+        shortOf={(c) => shorts.get(c)}
         frozenCols={pinnedCols}
         frozenLeft={axis.frozenLeft}
         hiddenRuns={runs}

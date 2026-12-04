@@ -84,6 +84,8 @@ import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
 import { categoricalLevels } from "./categorical";
 import { channelIndexOf } from "./formulaRename";
+import { shortIndex } from "./columnShortNames";
+import type { ColumnShorts } from "./formulaExt";
 import { mirrorLink } from "./mirrorColumn";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 
@@ -96,7 +98,7 @@ const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && 
  *  will then report — are left as written. THROWS when a name is shared by
  *  more than one column (exactly, or case-insensitively with no exact match):
  *  picking the first would silently compute from the wrong column. */
-export function resolveColumnNames(expr: string, labels: readonly string[]): string {
+export function resolveColumnNames(expr: string, labels: readonly string[], props?: ColumnShorts): string {
   let toks: Tok[];
   try {
     toks = tokenize(expr);
@@ -107,11 +109,11 @@ export function resolveColumnNames(expr: string, labels: readonly string[]): str
   for (let i = 0; i + 3 < toks.length; i++) {
     const [t, open, name, close] = [toks[i], toks[i + 1], toks[i + 2], toks[i + 3]];
     if (!(t.t === "name" && t.v === "col" && isOp(open, "(") && name.t === "str" && isOp(close, ")"))) continue;
-    const idx = indexOfName(labels, name.v);
+    const idx = shortIndex(props, labels.length, name.v) ?? indexOfName(labels, name.v);
     if (idx < 0 || t.p === undefined || close.p === undefined) continue;
     edits.push({ from: t.p, to: close.p + 1, text: channelLetter(idx) });
   }
-  edits.push(...bareNameEdits(toks, labels));
+  edits.push(...bareNameEdits(toks, labels, props));
   edits.sort((a, b) => a.from - b.from);
   let out = expr;
   for (const e of edits.reverse()) out = out.slice(0, e.from) + e.text + out.slice(e.to);
@@ -124,11 +126,13 @@ export function resolveColumnNames(expr: string, labels: readonly string[]): str
  *  spelled the same), `x`, a constant, a function call `name(…)`, and the
  *  column argument of `sheet("Name", L)`, which names the OTHER worksheet's
  *  column. Two columns with the name: THROWS, like col("Name"). */
-function bareNameEdits(toks: readonly Tok[], labels: readonly string[]): { from: number; to: number; text: string }[] {
+function bareNameEdits(toks: readonly Tok[], labels: readonly string[], props?: ColumnShorts): { from: number; to: number; text: string }[] {
   const out: { from: number; to: number; text: string }[] = [];
   toks.forEach((t, i) => {
     if (t.t !== "name" || t.p === undefined || /^[A-Z]+$/.test(t.v) || ["x", "and", "or", "not"].includes(t.v) || Object.hasOwn(CONSTS, t.v)) return;
     if (isOp(toks[i + 1], "(") || (isOp(toks[i - 1], ",") && toks[i - 2]?.t === "str" && isOp(toks[i - 3], "(") && toks[i - 4]?.v === "sheet")) return;
+    const short = shortIndex(props, labels.length, t.v); // a short name is the user's own choice for the column: it wins over a long name
+    if (short !== undefined) return out.push({ from: t.p, to: t.p + t.v.length, text: channelLetter(short) });
     const hits = labels.flatMap((l, k) => (l === t.v ? [k] : []));
     if (hits.length > 1) {
       const letters = hits.map(channelLetter);

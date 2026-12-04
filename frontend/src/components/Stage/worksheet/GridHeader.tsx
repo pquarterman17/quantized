@@ -118,6 +118,8 @@ export interface GridHeaderProps extends LabelHeaderProps {
   colPos?: ColumnAria;
   /** Which columns hold dates / times (lib/columnKind.ts): an Origin day-number column that is not one yet carries a mark. */
   kindOf?: (col: number) => ColumnTime | null;
+  /** A column's short name (lib/columnShortNames.ts); the header shows it where it showed the letter. */
+  shortOf?: (col: number) => string | undefined;
 }
 
 /** Narrowest column (px) that still shows the modeling-type chip beside the role line. */
@@ -161,6 +163,7 @@ export default function GridHeader({
   kindOf,
   labelView,
   onEditLabel,
+  shortOf,
 }: GridHeaderProps) {
   const custom = labelView?.custom === true; // a sheet whose label rows were chosen: the long name and units show only when listed
   const listed = (k: string) => !custom || labelView!.rows.some((r) => r.key === k);
@@ -266,7 +269,7 @@ export default function GridHeader({
           onDoubleClick={onHeaderDoubleClick && ((e) => onHeaderDoubleClick(c, e))}
           data-col={c}
           aria-colindex={colPos?.value[c]}
-          title={headerTitle(c, computed, channelRoles[c], meta) + (mirrors?.[c] ? `
+          title={headerTitle(c, computed, channelRoles[c], meta, shortOf?.(c)) + (mirrors?.[c] ? `
 Mirror: ${mirrors[c].detail}` : "")}
         >
           {listed("longName") && data.labels[c]}
@@ -281,7 +284,7 @@ Mirror: ${mirrors[c].detail}` : "")}
           {(() => {
             const role = (
               <span className="role">
-                {roleText(c, computed, channelRoles[c], meta, userSet)}
+                {roleText(c, computed, channelRoles[c], meta, userSet, shortOf?.(c))}
                 {data.units[c] && listed("units") && (
                   <>
                     {" · "}
