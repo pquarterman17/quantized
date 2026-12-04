@@ -30,7 +30,7 @@ const sawCode = () => seenStates.some((ds) => ds.some((d) => d.data.values.some(
 beforeEach(async () => {
   await workspaceCodec(); // what Open, Open Recent and the autosave restore wait for
   vi.mocked(fitModel).mockReset();
-  vi.mocked(fitModel).mockResolvedValue({ params: [1, 0], R2: 1, yFit: [1, 2, 3] });
+  vi.mocked(fitModel).mockResolvedValue({ params: [7, 7], R2: 1, yFit: [1, 2, 3] });
   useApp.setState({ datasets: [], activeId: "a", history: [], future: [], status: "", recalcMode: "manual", staleDatasets: [], staleFits: [] });
   seenStates = [];
   useApp.subscribe((s, prev) => {
@@ -114,7 +114,7 @@ describe("a project with codes is never in the store with a code in a cell", () 
       st().setCellBlock("a", [{ row: 1, col: 0, value: CODE }], "paste");
       await vi.advanceTimersByTimeAsync(1500);
       vi.useRealTimers();
-      await vi.waitFor(() => expect(fitModel).toHaveBeenCalled());
+      await vi.waitFor(() => expect(st().datasets[0].fitSpec?.params).toEqual([7, 7])); // the refit landed
       const sent = vi.mocked(fitModel).mock.calls.map(([req]) => (req as { y: number[] }).y);
       expect(sent.length).toBeGreaterThanOrEqual(1);
       expect(sent.flat().filter((v) => v === CODE)).toHaveLength(0); // the count of fit calls that held the code

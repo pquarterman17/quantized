@@ -10,6 +10,7 @@
 
 import type { StateCreator } from "zustand";
 
+import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { Dataset } from "../lib/types";
 
 let sweep: ((ds: readonly Dataset[]) => Dataset[]) | null = null;
@@ -26,11 +27,11 @@ export const withMissingCodes =
   (set, get, api) => {
     const gated = ((p: unknown, r?: boolean) =>
       set(((s: T) => {
-        const x = (typeof p === "function" ? p(s) : p) as Partial<T> | null;
+        const x = (typeof p === "function" ? (p as (t: T) => Partial<T>)(s) : p) as Partial<T> | null;
         const ds = x?.datasets;
         if (!ds || ds === s.datasets || !ds.some(coded)) return x;
         if (sweep) return { ...x, datasets: sweep(ds) };
-        void import("./missingSweep");
+        runLazy("Loading missing-value codes…", () => import("./missingSweep")).then(() => undefined, onLoadFailure);
         return x;
       }) as never, r as never)) as typeof set;
     api.setState = gated;
