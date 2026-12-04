@@ -6,9 +6,9 @@
 //               on from Text and numbers.
 
 import { cellTextAt, withCellTexts } from "./cellText";
-import { type ComplexEdit, formatComplex, imagColumn, readComplex, withComplexCells, withoutImag } from "./complexColumn";
+import { type ComplexEdit, complexBase, IMAG_KEY, formatComplex, imagColumn, readComplex, withComplexCells, withoutImag } from "./complexColumn";
 import type { ConvertOptions } from "./columnTypeData";
-import type { DataStruct } from "./types";
+import type { DataStruct, Dataset } from "./types";
 
 /** The cells of `col` that are complex numbers once read: one entry per row (null = blank), `bad` the rows whose text is not one. */
 export function readCells(data: DataStruct, col: number): { cells: ({ re: number; im: number } | null)[]; bad: { row: number; shown: string; reason: string }[] } {
@@ -45,4 +45,28 @@ export function complexToMixed(data: DataStruct, col: number): DataStruct {
     values[r][col] = Number.NaN;
   });
   return withCellTexts({ ...withoutImag(data, col), values }, texts);
+}
+
+/** `data` for a FILE export (.opj, .ogs, CSV of the consolidated writers): every complex column is written as the PAIR the
+ *  formats know, its real part where it stands and its imaginary part as a plain column `Im(Z)` appended after the last
+ *  channel (so no index moves). Metadata lists that line up with the channels get a matching entry. The same object when
+ *  there is no complex column. */
+export function expandComplexForExport(data: DataStruct, props: Dataset["columnProps"]): DataStruct {
+  const cols = Object.keys(props ?? {}).map(Number).filter((c) => props?.[c]?.type === "complex" && c >= 0 && c < data.labels.length).sort((a, b) => a - b);
+  if (cols.length === 0) return data;
+  const n = data.labels.length;
+  const labels = [...data.labels];
+  const units = [...data.units];
+  const extra: { label: string; col: number }[] = cols.map((c) => ({ label: `Im(${complexBase(data.labels[c])})`, col: c }));
+  for (const e of extra) {
+    labels.push(e.label);
+    units.push(data.units[e.col] ?? "");
+  }
+  const values = data.values.map((row, r) => [...row, ...extra.map((e) => imagColumn(data, e.col)?.[r] ?? Number.NaN)].map((v) => (typeof v === "number" ? v : Number.NaN)));
+  const metadata: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data.metadata ?? {})) {
+    if (k === IMAG_KEY) continue;
+    metadata[k] = Array.isArray(v) && v.length === n ? [...v, ...extra.map((e) => (typeof v[e.col] === "string" ? e.label : v[e.col] === null ? null : ""))] : v;
+  }
+  return { ...data, labels, units, values, metadata };
 }

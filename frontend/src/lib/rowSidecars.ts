@@ -46,7 +46,7 @@ export const ROW_INDEXED_SIDECARS = [
  *  parts are NUMBERS, one per row, where the backend writes a blank as `null`
  *  (JSON's NaN); a `""` there would be a string in a numeric column. */
 export function sidecarBlank(key: string): "" | null {
-  return key === "origin_complex_imaginary" || key === "__quantized_imaginary" ? null : "";
+  return key.includes("imaginary") ? null : ""; // origin_complex_imaginary and __quantized_imaginary: numbers, blank = null
 }
 
 /** Slice ONE column's cells to `rowIndexes`.

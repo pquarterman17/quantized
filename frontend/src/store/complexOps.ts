@@ -8,11 +8,13 @@
 import { categoricalLevels } from "../lib/categorical";
 import { patchColumnProps } from "../lib/columnProps";
 import { complexBase, complexPart, imagColumn, isComplexColumn, partLabel, partUnit, realLabel, type ComplexPartName, withComplexCells, withoutImag } from "../lib/complexColumn";
+import { complexFromOrigin } from "../lib/complexImport";
 import { deleteColumnEdit, insertColumnEdit } from "../lib/worksheetColumnOps";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { PROTECTED_NOTICE } from "../lib/sheetProtection";
 import type { Dataset } from "../lib/types";
 import "./missingSweep"; // registers the gate's sweep, which keeps a part column current
+import { resolvePendingEdit } from "./pendingEdit";
 import { commitSteps, withColumnEdit } from "./worksheetColumns";
 import { useApp } from "./useApp";
 
@@ -119,4 +121,20 @@ export function ensurePartColumn(id: string, col: number, part: ComplexPartName)
   ]);
   ds = get().datasets.find((d) => d.id === id);
   return ds ? ds.data.labels.indexOf(partLabel(base, part)) : null;
+}
+
+/** The complex columns of an Origin book (`metadata.origin_complex_imaginary`, lib/complexImport.ts) made complex columns of
+ *  this app. Quiet like the import itself: no undo step (nothing the user did), and the status line says what it made and
+ *  anything it could not keep. Waits for a lazy book's data. Returns whether anything was converted. */
+export function convertOriginComplex(id: string): boolean {
+  const ds = get().datasets.find((d) => d.id === id);
+  if (!ds || !ds.data.metadata?.["origin_complex_imaginary"]) return false;
+  if (resolvePendingEdit(get, ds, "reading complex columns", () => void convertOriginComplex(id))) return false; // a lazy book: once its data have landed
+  const r = complexFromOrigin(ds);
+  if (!r) return false;
+  useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, data: r.ds.data, columnProps: r.ds.columnProps } : d)) }));
+  const kept = r.maskedReal ? `; ${r.maskedReal} real number${r.maskedReal === 1 ? "" : "s"} without an imaginary partner ${r.maskedReal === 1 ? "is" : "are"} masked, not lost` : "";
+  const lost = r.droppedImaginary ? `; ${r.droppedImaginary} imaginary number${r.droppedImaginary === 1 ? "" : "s"} without a real part ${r.droppedImaginary === 1 ? "was" : "were"} not kept` : "";
+  get().setStatus(`${r.columns} complex column${r.columns === 1 ? "" : "s"} of "${ds.name}" ${r.columns === 1 ? "is" : "are"} now complex (the real part is named Re(...))${kept}${lost}`, lost ? "warn" : "ok");
+  return true;
 }

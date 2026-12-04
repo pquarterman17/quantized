@@ -66,8 +66,9 @@ CELL_NOTES_KEY = "__quantized_cell_notes"
 #: like the notes: project file only, no export writes it.
 CELL_MASK_KEY = "__quantized_masked_cells"
 
-#: A complex column's imaginary part (frontend ``lib/complexColumn.ts``), ``{channel: [number or None per row]}``;
-#: the real part is the channel itself. Row-indexed, PRIVATE like the mask: the file exports write the pair as two columns.
+#: A complex column's imaginary part (frontend ``lib/complexColumn.ts``),
+#: ``{channel: [number or None per row]}``; the real part is the channel itself.
+#: Row-indexed, PRIVATE like the mask: the file exports write the pair as two columns.
 IMAG_KEY = "__quantized_imaginary"
 
 #: A subset worksheet's link back to its source rows,

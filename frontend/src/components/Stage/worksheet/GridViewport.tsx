@@ -40,8 +40,7 @@ import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
-import { columnTypeOf } from "../../../lib/cellText";
-import { useCellExtras } from "./useCellExtras";
+import { typeOfFor, useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
@@ -218,9 +217,8 @@ export default function GridViewport({
     { toggle: onToggleColSelect, range: onSelectColRange },
   );
   const kindOf = useColumnKinds(data, columnProps); // dates, times, months and weekdays show and edit as such
-  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, (c) => columnTypeOf({ data, columnProps }, c));
+  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, typeOfFor(data, columnProps));
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
-  // Per-column number precision (each drawn column is scanned once per data change); a user display format wins.
   const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
   const { tally, complexOf } = useCellExtras(data, columnProps, shownFmt); // text and code counts for the footer, a complex cell as text
