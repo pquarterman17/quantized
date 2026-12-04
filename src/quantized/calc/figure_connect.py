@@ -35,6 +35,7 @@ from quantized.heavy_import import heavy_imports
 __all__ = [
     "CONNECT_KINDS",
     "FITTED_KINDS",
+    "ROWS_ATTR",
     "SPLINE_MAX_ROWS",
     "SUBSTEPS",
     "connect_dense",
@@ -43,6 +44,9 @@ __all__ = [
     "spline_dense",
 ]
 
+#: A dense curve (NaN separators, extra samples) keeps the series' data rows under this attribute of
+#: its ``Line2D``: the screen ranges and orders X by the rows, so the export reads them too.
+ROWS_ATTR = "_qz_rows"
 CONNECT_KINDS = ("spline", "monotone", "bspline", "segments2", "segments3")
 FITTED_KINDS = ("spline", "monotone", "bspline")
 #: Spline samples per segment -- ``lib/connectCurve.ts``'s ``SUBSTEPS``.

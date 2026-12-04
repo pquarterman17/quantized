@@ -36,6 +36,7 @@ from quantized.calc.figure_colorscatter import MARKER_CODES
 from quantized.calc.figure_connect import (
     CONNECT_KINDS,
     FITTED_KINDS,
+    ROWS_ATTR,
     SPLINE_MAX_ROWS,
     SUBSTEPS,
     connect_dense,
@@ -160,6 +161,8 @@ def _draw_marked(
     if mark is not None and "marker" in kw:
         kw["markevery"] = mark
     (line,) = ax.plot(px, py, label=label, **kw)
+    if px is not xv or curve is not None:  # a dense curve: the autoscale reads the rows
+        setattr(line, ROWS_ATTR, (xv, yv))
     if curve is not None:
         stroke_with_curve(line, *curve)
     apply_symbol_details(line, spec)  # gap audit 4 G10: edge / fill / opacity / every N
