@@ -8,10 +8,11 @@
 // so light mode keeps a TRUE black line and a later theme/background switch
 // re-resolves live (see `uplotOpts.ts`'s callers).
 //
-// An achromatic colour (black/white/grey) is swapped for the caller's ink
-// token: researchers expect "the black curve" to stay black-ish/grey (just
-// inverted for legibility). A chromatic colour keeps its hue and is only
-// darkened (lightened on a dark canvas) until it reaches the threshold.
+// A dark grey on a dark canvas and near-white on a light one are swapped for the
+// caller's ink token: researchers expect "the black curve" to stay the ordinary
+// ink, inverted for legibility. Every other colour, a light grey included, keeps its
+// hue and is only darkened (lightened on a dark canvas) when it is too close to
+// the background: a silver background curve must not become a black one.
 //
 // Deliberately does NOT depend on canvas (unlike `lib/color.ts`'s
 // `resolveToHex`, which paints a 1x1 canvas to resolve OKLCH design tokens)
@@ -121,15 +122,24 @@ function contrastRatio(l1: number, l2: number): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Below this, a literal colour reads as "the same colour as the
- *  background" at a glance — the Origin-black-line-on-our-dark-canvas bug.
- *  Deliberately stricter than WCAG AA body text (4.5:1) would suggest for
- *  SMALL text, but a 1-2px plot stroke over a grid needs less headroom than
- *  that, and "any perceptible line" is the actual bar here, not AA text
- *  compliance — 2.2 catches true black/white and near-black/near-white
- *  while leaving genuinely mid-toned colours (any hue at ~40-60% lightness)
- *  untouched in either mode. */
-const MIN_CONTRAST = 2.2;
+/** Below this contrast a literal colour reads as "the same colour as the
+ *  background" at a glance. The dark canvas asks for more than the light one:
+ *  a dark line on near-black disappears sooner than a pale line on white
+ *  paper, where silver (#C0C0C0, 1.7) is a common, plainly visible choice for
+ *  curves that stand behind the others. */
+const MIN_CONTRAST_ON_DARK = 2.2;
+const MIN_CONTRAST_ON_LIGHT = 1.5;
+
+/** How far past the legibility limit a shifted colour may go, as a share of the
+ *  room left: shifted colours stay in this narrow band, so a light green does
+ *  not land on the dark green beside it. */
+const SHIFT_BAND = 0.15;
+
+/** On the light canvas a grey this light is the "white" curve of another page and
+ *  becomes the ink; a darker one is a curve meant to stand back and stays grey.
+ *  On the dark canvas every grey too dark to see becomes the ink: there the
+ *  darkest curve is the one meant to stand out. */
+const NEAR_WHITE_L = 0.92;
 
 /** Fallback achromatic ink when a caller doesn't supply a live design-token
  *  value (e.g. a unit test, or a non-DOM caller) — approximates `--text` in
@@ -139,9 +149,8 @@ const MIN_CONTRAST = 2.2;
 const DEFAULT_INK_ON_DARK = "#eef0f6";
 const DEFAULT_INK_ON_LIGHT = "#1e1e26";
 
-/** Below this channel spread (0-255) a colour is achromatic: it has no hue to
- *  keep, so it is swapped for the ink token (Origin's black on a dark canvas
- *  must read as the ordinary ink, as it always has). */
+/** Below this channel spread (0-255) a colour is achromatic: black, white or a
+ *  grey, with no hue to keep. */
 const ACHROMATIC_SPREAD = 12;
 
 function rgbToHsl([r, g, b]: [number, number, number]): [number, number, number] {
@@ -162,15 +171,15 @@ function toHex(rgb: [number, number, number]): string {
   return `#${rgb.map((v) => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Keep the hue and saturation of a chromatic colour that is too close to the
- *  background and move only its lightness: darker on a light canvas, lighter
- *  on a dark one. The limit is the most extreme lightness that still meets
- *  `MIN_CONTRAST` for this hue/saturation (found by bisection); the colour's
- *  lightness is then scaled toward that limit proportionally, not clamped to
- *  it, so two pale colours of one hue that differ in lightness stay distinct. */
-function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: number): string {
+/** Keep the hue and saturation of a colour that is too close to the background
+ *  and move only its lightness: darker on a light canvas, lighter on a dark
+ *  one. The limit is the most extreme lightness that still meets the contrast
+ *  for this hue and saturation (found by bisection); the colours beyond it are
+ *  spread, in their own order, over a narrow band inside the limit, so two
+ *  pale colours of one hue that differ in lightness stay distinct. */
+function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: number, min: number): string {
   const [h, s, l] = rgbToHsl(rgb);
-  const passes = (lt: number) => contrastRatio(relativeLuminance(hslToRgb(h, s, lt)), bgL) >= MIN_CONTRAST;
+  const passes = (lt: number) => contrastRatio(relativeLuminance(hslToRgb(h, s, lt)), bgL) >= min;
   // Light canvas: largest passing lightness (0 -> black always passes).
   // Dark canvas: smallest passing lightness (1 -> white always passes).
   let pass = isDarkBg ? 1 : 0;
@@ -181,7 +190,9 @@ function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: 
     else fail = mid;
   }
   const limit = pass;
-  const out = isDarkBg ? 1 - (1 - l) * (1 - limit) : l * limit;
+  const out = isDarkBg
+    ? limit + SHIFT_BAND * (1 - limit) * (l / limit)
+    : limit * (1 - SHIFT_BAND * ((1 - l) / (1 - limit)));
   return toHex(hslToRgb(h, s, out));
 }
 
@@ -201,19 +212,23 @@ function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: 
  *    (mid-tones, saturated colours, anything already visible — including a
  *    literal true black against a LIGHT background, so light mode keeps
  *    real black lines).
- *  - Contrast is poor and the colour is achromatic (near-black-on-dark /
- *    near-white-on-light) → substitute `inkColor` (or the built-in
- *    fallback), so "the black curve" reads as the ordinary ink.
- *  - Contrast is poor and the colour is chromatic (#00FF00 or #FFFF80 on a
- *    light canvas) → keep its hue and saturation and darken it (lighten it
- *    on a dark canvas) just far enough to reach the contrast threshold;
- *    returned as `#rrggbb`. */
+ *  - Contrast is poor and the colour is a dark grey on dark or near-white on
+ *    light → substitute `inkColor` (or the built-in fallback), so "the black
+ *    curve" reads as the ordinary ink.
+ *  - Contrast is poor otherwise (#00FF00, #FFFF80 or a very light grey on a
+ *    light canvas) → keep its hue and saturation and darken it (lighten it on
+ *    a dark canvas) just far enough to reach the contrast threshold; returned
+ *    as `#rrggbb`. */
 export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: string): string {
   const rgb = parseColor(color);
   if (!rgb) return color;
   const fgL = relativeLuminance(rgb);
   const bgL = isDarkBg ? DARK_BG_LUMINANCE : LIGHT_BG_LUMINANCE;
-  if (contrastRatio(fgL, bgL) >= MIN_CONTRAST) return color;
-  if (Math.max(...rgb) - Math.min(...rgb) >= ACHROMATIC_SPREAD) return shiftKeepingHue(rgb, isDarkBg, bgL);
-  return inkColor || (isDarkBg ? DEFAULT_INK_ON_DARK : DEFAULT_INK_ON_LIGHT);
+  const min = isDarkBg ? MIN_CONTRAST_ON_DARK : MIN_CONTRAST_ON_LIGHT;
+  if (contrastRatio(fgL, bgL) >= min) return color;
+  const mx = Math.max(...rgb), mn = Math.min(...rgb);
+  if (mx - mn < ACHROMATIC_SPREAD && (isDarkBg || (mx + mn) / 510 > NEAR_WHITE_L)) {
+    return inkColor || (isDarkBg ? DEFAULT_INK_ON_DARK : DEFAULT_INK_ON_LIGHT);
+  }
+  return shiftKeepingHue(rgb, isDarkBg, bgL, min);
 }

@@ -37,8 +37,8 @@ export interface ExportSeriesStyle {
   width?: number;
   /** `none` is the publication-renderer representation of point-only scatter. */
   line?: LineStyle | "none";
-  /** The custom dash list when `line` is `"custom"` (points; `calc.figure_dash`). */
-  dash?: number[];
+  /** The custom dash list when `line` is `"custom"` (points; `calc.figure_dash`), or `"origin"` on a dashed / dotted line. */
+  dash?: number[] | "origin";
   marker?: boolean;
   marker_size?: number;
   /** The wire form of `SeriesStyle.markerShape`, mapped to a matplotlib marker

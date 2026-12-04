@@ -46,5 +46,5 @@ export function refreshFitRefsFor(id: string): void {
   const staleFits = markStale(s.staleFits, down.fits.filter((f) => f !== id));
   if (staleDatasets === s.staleDatasets && staleFits === s.staleFits) return;
   useApp.setState({ staleDatasets, staleFits });
-  if (s.recalcMode === "auto") void get().recalcNow();
+  if (s.recalcMode === "auto") void get().recalcNow({ auto: true });
 }

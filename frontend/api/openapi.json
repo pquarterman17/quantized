@@ -1218,6 +1218,16 @@
       "AxisLinesSpec": {
         "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
         "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLabelsSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "line": {
             "anyOf": [
               {
@@ -1257,6 +1267,21 @@
                 "type": "null"
               }
             ]
+          },
+          "special": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SpecialTickSpec"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Special"
           }
         },
         "title": "AxisLinesSpec",
@@ -17516,6 +17541,11 @@
             "title": "Book",
             "type": "string"
           },
+          "book_long": {
+            "default": "",
+            "title": "Book Long",
+            "type": "string"
+          },
           "dataset": {
             "additionalProperties": true,
             "title": "Dataset",
@@ -26318,6 +26348,107 @@
         "title": "SourceStatResponse",
         "type": "object"
       },
+      "SpecialGridSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "SpecialGridSpec",
+        "type": "object"
+      },
+      "SpecialTickSpec": {
+        "description": "One typed tick with a look of its own (``calc.axis_lines``), found by its position.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecialGridSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SpecialTickSpec",
+        "type": "object"
+      },
       "SpectraPcaRequest": {
         "properties": {
           "center": {
@@ -30308,6 +30439,58 @@
           }
         },
         "title": "TickFormatSpec",
+        "type": "object"
+      },
+      "TickLabelsSpec": {
+        "properties": {
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          }
+        },
+        "title": "TickLabelsSpec",
         "type": "object"
       },
       "TickLookSpec": {
