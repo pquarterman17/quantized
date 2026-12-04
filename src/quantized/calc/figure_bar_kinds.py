@@ -203,8 +203,8 @@ def bar_slot(xv: NDArray[np.float64]) -> float | None:
     return float(gaps.min()) if gaps.size else None
 
 
+def _real(ax: Any) -> tuple[Any, str, bool]:
     """``(real axes, physical axis of the logical X, turned)``, as ``figure_autoscale._real``."""
-    """``(real axes, the physical axis of the logical X, turned)`` (as ``figure_autoscale._real``)."""
     real = getattr(ax, "real", None)  # only a turned wrapper has one
     return (real, "y", True) if real is not None else (ax, "x", False)
 
