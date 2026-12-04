@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from quantized.heavy_import import heavy_imports
 
@@ -28,6 +28,12 @@ class BoxRuleFields(BaseModel):
     k: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
     lo: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
     hi: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
+    # the box edges as percentiles (``calc.box_rule``); the wire names are ``boxLo`` / ``boxHi``
+    box_lo: float | None = Field(default=None, ge=0.0, lt=50.0, allow_inf_nan=False, alias="boxLo")
+    box_hi: float | None = Field(
+        default=None, gt=50.0, le=100.0, allow_inf_nan=False, alias="boxHi"
+    )
+    model_config = ConfigDict(populate_by_name=True)
 
     def rule(self) -> dict[str, Any] | None:
         out = {k: v for k, v in self.model_dump().items() if v is not None}

@@ -9437,6 +9437,10 @@ export interface components {
          *     linear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.
          */
         BoxRuleFields: {
+            /** Boxhi */
+            boxHi?: number | null;
+            /** Boxlo */
+            boxLo?: number | null;
             /** Hi */
             hi?: number | null;
             /** K */

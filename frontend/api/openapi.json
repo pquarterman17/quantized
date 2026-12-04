@@ -2627,6 +2627,32 @@
       "BoxRuleFields": {
         "description": "A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:\nlinear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.",
         "properties": {
+          "boxHi": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 50.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxhi"
+          },
+          "boxLo": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 50.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxlo"
+          },
           "hi": {
             "anyOf": [
               {
