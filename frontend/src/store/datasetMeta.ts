@@ -12,6 +12,7 @@
 import { lit } from "../lib/macro";
 import { refuseProtected } from "../lib/sheetProtection";
 import type { ChannelRole, ModelingType } from "../lib/types";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 // LIBRARY_WORKBOOK_UX_PLAN PR L / L0.56 — batch project-metadata edit. Every
@@ -64,6 +65,8 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMetaSlice {
+  // Slice 39: four single-row edits only lazy chunks call run from store/datasetMetaRun.ts.
+  const lz = moreActions(set, get);
   return {
     // P2-2 (Sol's Day-6 audit): every single-row action below computes its
     // effective change FIRST and bails before recordHistory on a no-op --
@@ -71,50 +74,10 @@ export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMet
     // never push a phantom undo entry, the same discipline
     // batchEditDatasetMetadata already applies (and is tested for) just
     // below.
-    setDatasetNotes: (id, notes) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const next = notes.trim() ? notes : undefined;
-      if (d.notes === next) return; // unchanged value -- no-op
-      get().recordHistory("edit notes");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, notes: next } : x)),
-      }));
-    },
-    addDatasetTag: (id, tag) => {
-      const t = tag.trim();
-      if (!t) return; // blank tag -- no-op
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const tags = d.tags ?? [];
-      if (tags.includes(t)) return; // duplicate tag -- no-op
-      get().recordHistory("add tag");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, tags: [...(x.tags ?? []), t] } : x)),
-      }));
-    },
-    removeDatasetTag: (id, tag) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d || !d.tags || !d.tags.includes(tag)) return; // no such dataset / absent tag -- no-op
-      get().recordHistory("remove tag");
-      set((s) => ({
-        datasets: s.datasets.map((x) => {
-          if (x.id !== id || !x.tags) return x;
-          const tags = x.tags.filter((v) => v !== tag);
-          return { ...x, tags: tags.length ? tags : undefined };
-        }),
-      }));
-    },
-    setDatasetGroup: (id, group) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const next = group.trim() ? group.trim() : undefined;
-      if (d.group === next) return; // unchanged value -- no-op
-      get().recordHistory("set group");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, group: next } : x)),
-      }));
-    },
+    setDatasetNotes: lz.setDatasetNotes,
+    addDatasetTag: lz.addDatasetTag,
+    removeDatasetTag: lz.removeDatasetTag,
+    setDatasetGroup: lz.setDatasetGroup,
     batchEditDatasetMetadata: (ids, patch) => {
       const idSet = new Set(ids);
       const addTags = [...new Set((patch.addTags ?? []).map((t) => t.trim()).filter(Boolean))];

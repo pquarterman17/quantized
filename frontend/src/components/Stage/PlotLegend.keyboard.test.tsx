@@ -41,14 +41,14 @@ describe("PlotLegend entries by keyboard", () => {
     expect(useApp.getState().hiddenChannels).toEqual([]);
   });
 
-  it("other keys pass through, and the context-menu key reaches Rename", () => {
+  it("other keys pass through, and the context-menu key reaches Rename", async () => {
     render(legend());
     const a = screen.getByRole("checkbox", { name: "A" });
     expect(fireEvent.keyDown(a, { key: "x" })).toBe(true);
     expect(useApp.getState().hiddenChannels).toEqual([]);
     // Shift+F10 / the Menu key fire `contextmenu` at the focused element.
     fireEvent.contextMenu(a);
-    fireEvent.click(screen.getByRole("menuitem", { name: /Rename/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Rename/ })); // the menu is a lazy chunk
     expect(screen.getByPlaceholderText("A")).toHaveFocus();
   });
 

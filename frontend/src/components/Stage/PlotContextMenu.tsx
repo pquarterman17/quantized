@@ -6,6 +6,7 @@
 // object of EXISTING store actions, and renders <ContextMenu>. Origin-imported
 // and native plots share every store field, so both edit identically here.
 
+import "../../store/moreActionsWarm";
 import { type RefObject, useMemo } from "react";
 import type uPlot from "uplot";
 

@@ -4,6 +4,7 @@
 // masked -- or, with Shift, unmasked -- in ONE `setRowsExcluded`, so one undo
 // step. (The Pick tool's click has its own channel: lib/pickPointAt.ts.) Loaded on demand from `Stage/usePlotStageActions.ts`.
 
+import "../store/moreActionsWarm";
 import type uPlot from "uplot";
 
 import { toast } from "../store/toasts";
