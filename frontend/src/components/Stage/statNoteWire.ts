@@ -7,7 +7,7 @@ import { readNoteLook } from "../../lib/objectLookRead";
 import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
 import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
-import { hasFrame, noteFrame } from "./statNoteFrame";
+import { hasFrame, noteFrame, noteSizePx } from "./statNoteFrame";
 import { draw, type StatDrawData } from "./statRender";
 
 /** An axis the page set nothing on (`lib/statAxisView`). */
@@ -33,9 +33,11 @@ export interface StatNoteExport {
 
 /** The note's size as a fraction of the plot's width, when the screen draws it at a size of its own (an imported note's point size over Origin's
  *  frame width, or a size the user dragged); the figure draws it at the same fraction of ITS plot (`calc.figure_stat_notes`). A plain note sends none. */
-function sizeFrac(a: Annotation, plotW: number, tick: number): { size_frac?: number } {
+function sizeFrac(a: Annotation, plotW: number, tick: number): { size_frac?: number; size_title?: number } {
   if (plotW <= 0) return {};
   if (a.size) return { size_frac: a.size / plotW };
+  const own = noteSizePx(a, 1); // an imported note is sized against the axis title: the figure takes the same share of ITS title size
+  if (own) return { size_title: own };
   const look = readNoteLook(a.look);
   return look?.pt && look.fw ? { size_frac: Math.max(tick, (look.pt * plotW) / look.fw) / plotW } : {};
 }

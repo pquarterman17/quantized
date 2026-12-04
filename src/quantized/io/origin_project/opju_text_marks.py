@@ -12,8 +12,10 @@ condition the oracle did not confirm leaves the object unplaced (it stays a list
   3, 0.5,0.5 for 5, 1,0 for 7, 1,1 for 9, and for anchor 0 0,0 with a left ``halign`` and the centre
   with a centred one). Drawn: the top-left corner (anchor 1, and anchor 0 with a left ``halign``)
   and, for a note on the axes or the data, the top-centre (4) and bottom-centre (6) of a
-  significance plot. Not drawn: 3, 5, 7, 9 and a centred anchor 0, because the text box has no such
-  corner;
+  significance plot, and (F-665) the CENTRE of a DATA-attached note of anchor 0 and a centred
+  ``halign`` (a typed axis title: its pair is the centre of the box, 4 of 4 visible ones equal
+  Origin's own x and y; the layer-fraction ones are not judged and stay unplaced). Not drawn:
+  3, 5, 7, 9, because the text box has no such corner;
 - the box is the header's page box (F-441: it equals Origin's ``width`` and ``height`` of a note
   and a legend); a note must have one and a rotation of 0 (the box is the unrotated text). The old
   rule that refused a legend wider than half the frame is gone: it guarded a legend whose stored
@@ -52,6 +54,10 @@ OVERHANG = 0.04
 # bottom-centre (3 bottom-left, 5 centre, 7 top-right, 9 bottom-right, and the centre for 0 with a
 # centred ``halign``, are decoded and not drawn: the text box has no such corner yet)
 _KIND = {1: "tl", 4: "tc", 6: "bc"}
+# A centred note (``cc``, F-665) is a typed axis title or a label centred on a point: its centre
+# lies over the frame's width and at most this far (fractions of the frame, from its top) below
+# the frame's bottom edge, the room of an axis title
+_CENTRE_BELOW = 1.3
 
 
 def _data_fractions(
@@ -71,7 +77,7 @@ def _data_fractions(
 
 def _kind(r: TextRecord) -> str | None:
     if r.anchor == 0:
-        return "tl" if r.halign == 0 else None
+        return "tl" if r.halign == 0 else "cc" if r.halign == 1 else None
     return _KIND.get(r.anchor)
 
 
@@ -107,9 +113,18 @@ def _place(
         if fa is None or fb is None:
             return None
         a, b_ = fa, fb
+    wf, hf = size[0] / width, size[1] / height
+    if kind == "cc":
+        if r.attach != 2 or (r.a == 0.0 and r.b == 0.0):
+            return None  # only the data-attached pair is judged (4 of 4); a = b = 0 never decoded
+        # the box stays within the frame's width, its centre between the frame's top and the band
+        # of an axis title
+        inside = 0.0 <= a <= 1.0 and 0.0 <= b_ <= _CENTRE_BELOW
+        if not inside or a - wf / 2 < -OVERHANG or a + wf / 2 > 1 + OVERHANG:
+            return None
+        return (*frac_to_data(a, b_, *axes, x_log, y_log), kind)
     if not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0):
         return None
-    wf, hf = size[0] / width, size[1] / height
     x0, x1 = (a, a + wf) if kind == "tl" else (a - wf / 2, a + wf / 2)
     y0, y1 = (b_ - hf, b_) if kind == "bc" else (b_, b_ + hf)
     limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN

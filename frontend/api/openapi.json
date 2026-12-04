@@ -33455,6 +33455,11 @@
       },
       "_Side": {
         "properties": {
+          "blank": {
+            "default": false,
+            "title": "Blank",
+            "type": "boolean"
+          },
           "domain": {
             "anyOf": [
               {

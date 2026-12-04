@@ -1,0 +1,82 @@
+{
+ "_doc": "The bars of one category of a statistics bar chart, in slots (a bar's centre from the slot's centre, and its width): the canvas (frontend/src/lib/barGeometry.ts, drawn by statRenderBar and hit by statBarHit) and the export (calc/figure_bar_geometry.py, drawn by figure_categorical) both read this rule. cluster 0.8 of the slot, each bar 0.85 of its share, a stack one bar of 0.68; the cap is 0.06 of the slot. Origin's picture of `zongdanbai` (three series): the bars span 0.81 of a slot.",
+ "cluster": 0.8,
+ "fill": 0.85,
+ "cap": 0.06,
+ "cases": [
+  {
+   "n_series": 1,
+   "stacked": false,
+   "bars": [
+    {
+     "offset": 0.0,
+     "width": 0.68
+    }
+   ]
+  },
+  {
+   "n_series": 2,
+   "stacked": false,
+   "bars": [
+    {
+     "offset": -0.2,
+     "width": 0.34
+    },
+    {
+     "offset": 0.2,
+     "width": 0.34
+    }
+   ]
+  },
+  {
+   "n_series": 3,
+   "stacked": false,
+   "bars": [
+    {
+     "offset": -0.26666666666666666,
+     "width": 0.22666666666666666
+    },
+    {
+     "offset": 0.0,
+     "width": 0.22666666666666666
+    },
+    {
+     "offset": 0.26666666666666666,
+     "width": 0.22666666666666666
+    }
+   ]
+  },
+  {
+   "n_series": 4,
+   "stacked": false,
+   "bars": [
+    {
+     "offset": -0.30000000000000004,
+     "width": 0.17
+    },
+    {
+     "offset": -0.1,
+     "width": 0.17
+    },
+    {
+     "offset": 0.1,
+     "width": 0.17
+    },
+    {
+     "offset": 0.30000000000000004,
+     "width": 0.17
+    }
+   ]
+  },
+  {
+   "n_series": 3,
+   "stacked": true,
+   "bars": [
+    {
+     "offset": 0.0,
+     "width": 0.68
+    }
+   ]
+  }
+ ]
+}

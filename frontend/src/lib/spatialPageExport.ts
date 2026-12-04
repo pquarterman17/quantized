@@ -133,7 +133,7 @@ function panelOverrides(
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
-      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" ? ann.corner : (true as const) } : {}),
+      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" || ann.corner === "cc" ? ann.corner : (true as const) } : {}),
     }));
   // The lines drawn on this panel's layer (always finite data units): the window export's wire shape.
   const shapes = panel.shapes?.map(({ originWidth, ...s }) => ({
