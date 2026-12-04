@@ -3,12 +3,12 @@
 An Origin page leaves its own room under a panel's frame, for its own (narrower, smaller) labels.
 The category names of a statistics panel ("Hyperspectral optical sensors") are longer than that
 room at our size, and the page edge cut them. They are broken at their word breaks to the slot's
-width first (``figure_label_fit.wrap_to_width``, at most three lines), drawn smaller (down to the
-last of ``LABEL_SCALES``) when a word is wider than the slot, else drawn smaller on one line down
-to ``MIN_SCALE`` of their size, and only names still too long are cut with an ellipsis, none
-dropped. The generic tick thinning of ``figure_page_polish`` is not applied to a statistics axis
-(it blanks a name that touches its neighbour; the category axis has its own rule). A panel that
-already fits is not touched.
+width first (``figure_label_fit.wrap_to_width``, at most ``_PAGE_LINES`` lines, never over another
+panel), drawn smaller (down to the last of ``_PAGE_SCALES``) when a word is wider than the slot or
+the lines need more room, else drawn smaller on one line down to ``MIN_SCALE`` of their size, and
+only names still too long are cut with an ellipsis, none dropped. The generic tick thinning of
+``figure_page_polish`` is not applied to a statistics axis (it blanks a name that touches its
+neighbour; the category axis has its own rule). A panel that already fits is not touched.
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -32,6 +32,7 @@ _PAD_PT = 2.0
 _STEP = 0.05
 _MIN_CHARS = 4  # the shortest a name is cut to
 _PAGE_SCALES = (*LABEL_SCALES, 0.7, 0.65, 0.6, 0.55, 0.5)  # a page tick font is large
+_PAGE_LINES = 5  # Origin breaks a page's names over four and five lines (soil deep Graph10)
 _SLOT_FILL = 0.94  # a wrapped line fills this much of its slot: neighbours never touch
 
 
@@ -69,6 +70,15 @@ def _fits(fig: Any, renderer: Any, ax: Any) -> bool:
     return _inside(fig, renderer, kept) and _apart(renderer, kept)
 
 
+def _clear_of_panels(fig: Any, renderer: Any, ax: Any) -> bool:
+    """No label of ``ax`` stands over another panel (a name of many lines above a lower row)."""
+    own = ax.get_window_extent(renderer)
+    others = [a.get_window_extent(renderer) for a in fig.axes if a is not ax and a.get_visible()]
+    below = [o for o in others if not o.fully_overlaps(own)]  # a twin or an inset shares the panel
+    boxes = [t.get_window_extent(renderer) for t in _labels(ax)]
+    return not any(b.fully_overlaps(o) for b in boxes for o in below)
+
+
 def _slot_pitch_px(ax: Any, renderer: Any) -> float:
     """One category slot's width in pixels: the axes width over the tick spacing."""
     ticks = sorted(float(t) for t in ax.get_xticks())
@@ -93,14 +103,18 @@ def _wrapped(fig: Any, renderer: Any, ax: Any, every: list[str], base: list[floa
         def width(text: str, prop: FontProperties = prop) -> float:
             return float(renderer.get_text_width_height_descent(text, prop, False)[0])
 
-        lines = [wrap_to_width(t, width, pitch * _SLOT_FILL) if t else [""] for t in plain]
+        slot = pitch * _SLOT_FILL
+        lines = [wrap_to_width(t, width, slot, _PAGE_LINES) if t else [""] for t in plain]
         if any(ln is None for ln in lines):
+            continue
+        tall = max(len(ln) for ln in lines if ln is not None) * size * scale * fig.dpi / 72.0
+        if tall > ax.get_window_extent(renderer).y0:  # more lines than the page has room for
             continue
         ax.set_xticklabels(["\n".join(ln) for ln in lines if ln is not None])
         for t, b in zip(ax.get_xticklabels(), base, strict=False):
             t.set_fontsize(b * scale)
         fig.canvas.draw()
-        if _fits(fig, renderer, ax):
+        if _fits(fig, renderer, ax) and _clear_of_panels(fig, renderer, ax):
             return True
     ax.set_xticklabels(plain)  # no wrap fits: back to one line for the shrink and shorten steps
     for t, b in zip(ax.get_xticklabels(), base, strict=False):
