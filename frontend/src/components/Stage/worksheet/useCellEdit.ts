@@ -20,6 +20,8 @@ import { parseCell } from "../../../lib/clipboardGrid";
 import { type ColumnTime, formatTimeCell } from "../../../lib/columnTime";
 import { parseTimeCell } from "../../../lib/columnTimeParse";
 import { fmtClockCell, fmtDateCell } from "./cellFormat";
+import type { ColumnType } from "../../../lib/cellText";
+import { readMixedCell } from "../../../lib/columnTypeConvert";
 
 export interface CellEditTarget {
   row: number;
@@ -38,7 +40,7 @@ export interface CellEditApi {
   isEditing: (row: number, col: number) => boolean;
   /** `typed` replaces the value (type-to-edit, "enter" mode); without it the
    *  current value is kept for editing ("edit" mode). */
-  startEdit: (row: number, col: number, current: number | undefined, typed?: string) => void;
+  startEdit: (row: number, col: number, current: number | undefined, typed?: string, text?: string) => void;
   /** Commit the draft; false (editor left open) when it is not a number. */
   commit: () => boolean;
   cancel: () => void;
@@ -58,9 +60,11 @@ export function editText(v: number | undefined, ct: ColumnTime): string {
 /** `kindOf`: which columns hold dates, times, months or weekdays (lib/columnKind.ts); their cells are edited as such,
  *  and a text that cannot be read is refused with the reason (`onReject(text, reason)`). */
 export function useCellEdit(
-  onCommit: (row: number, col: number, value: number) => void,
+  onCommit: (row: number, col: number, value: number, text?: string) => void,
   onReject?: (text: string, reason?: string) => void,
   kindOf?: (col: number) => ColumnTime | null,
+  /** A Text or Text and numbers column takes text (lib/cellText.ts): its draft is read as text, or as a number or text. */
+  typeOf?: (col: number) => ColumnType,
 ): CellEditApi {
   const [target, setTarget] = useState<CellEditTarget | null>(null);
   const [draft, setDraft] = useState("");
@@ -80,19 +84,28 @@ export function useCellEdit(
     setDraft,
     mode,
     isEditing: (row, col) => live.current != null && live.current.row === row && live.current.col === col,
-    startEdit: (row, col, current, typed) => {
+    startEdit: (row, col, current, typed, text) => {
       live.current = { row, col };
       setTarget({ row, col });
       setMode(typed === undefined ? "edit" : "enter");
       const ct = kindOf?.(col);
       const shown = ct ? editText(current, ct) : String(current);
-      setDraft(typed ?? (current != null && Number.isFinite(current) ? shown : ""));
+      setDraft(typed ?? text ?? (current != null && Number.isFinite(current) ? shown : ""));
     },
     commit: () => {
       const at = live.current;
       if (!at) return true;
       // Blank -> NaN (a deliberate "missing" marker); otherwise the number,
       // read the way a paste reads it ("1,500" yes, "1,5" or "abc" no).
+      const type = typeOf?.(at.col) ?? "number";
+      if (type !== "number") {
+        const m = type === "mixed" ? readMixedCell(draft) : null; // a Text column keeps every draft as typed
+        close();
+        if (m && "number" in m) onCommit(at.row, at.col, m.number);
+        else if (m === null && type === "mixed") onCommit(at.row, at.col, Number.NaN);
+        else onCommit(at.row, at.col, Number.NaN, m ? m.text : draft);
+        return true;
+      }
       const ct = kindOf?.(at.col);
       const read = ct ? parseTimeCell(draft, ct) : null;
       const v = read ? ("value" in read ? read.value : null) : parseCell(draft);

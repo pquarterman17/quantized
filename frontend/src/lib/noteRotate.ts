@@ -19,6 +19,7 @@ export function noteRotation(a: Pick<Annotation, "look">, turned = false): numbe
 export function notePivot(corner: Annotation["corner"], box: Box): Pt {
   if (corner === "tc") return { x: box.left + box.width / 2, y: box.top };
   if (corner === "bc") return { x: box.left + box.width / 2, y: box.top + box.height };
+  if (corner === "cc") return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   return corner ? { x: box.left, y: box.top } : { x: box.left, y: box.top + box.height };
 }
 

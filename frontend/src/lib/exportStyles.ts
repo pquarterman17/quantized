@@ -10,6 +10,8 @@ import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
 import { copyLook } from "./symbolLook";
+import { cleanColorScale, colorScaleWire } from "./colorScale";
+import { sizeFixedWire } from "./sizescatter";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";
@@ -154,7 +156,7 @@ export function buildExportStyles(
     if (st?.step) spec.step = st.step;
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph
     // rides with it: a size-by series draws its points whether or not `marker` is on.
-    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape });
+    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape }, sizeFixedWire(st)); // wave 53: + the fixed range and the square root
     if (st?.dropLines) Object.assign(spec, { drop_lines: st.dropLines }, dropWire(st)); // wave 53: + colour, width, dash, every n-th
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
@@ -167,6 +169,8 @@ export function buildExportStyles(
     if (st?.colorBy != null) {
       spec.color_by = st.colorBy;
       spec.colormap = st.colormap ?? "viridis";
+      const look = cleanColorScale(st.colorScale); // wave 53: palette, range, levels, colours beyond it, the key
+      if (look) spec.color_scale = colorScaleWire(look, st.colormap ?? "viridis");
     }
     return Object.keys(spec).length > 0 ? spec : null;
   });

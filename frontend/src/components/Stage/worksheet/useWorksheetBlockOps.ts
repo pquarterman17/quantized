@@ -11,6 +11,7 @@
 // Ctrl+Z to reverse would not be a usable undo model.
 
 import { copyText } from "../../../lib/clipboard";
+import { cellTextAt, columnTypeOf } from "../../../lib/cellText";
 import { columnTimeKind } from "../../../lib/columnKind";
 import { isoText } from "../../../lib/columnTime";
 import { parseTimeCell } from "../../../lib/columnTimeParse";
@@ -35,6 +36,7 @@ import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
 import { runSeriesFill } from "./seriesFillRun";
 import { maskOps, type MaskOps } from "./cellMaskOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export interface BlockOpsSource {
   datasetId: string;
@@ -79,6 +81,9 @@ export interface BlockOpsApi {
   deleteRows: () => void;
   /** Mask Cells over the selected block (W25; ./cellMaskOps.ts). */
   mask?: MaskOps;
+  /** Matrix from the selected block (its SOURCE rows, ascending) and from three XYZ columns (plan item 58). */
+  mapRange?: () => void;
+  xyzToMatrix?: () => void;
   /** True when a rectangular selection exists to act on. */
   hasBlock: boolean;
   /** True when rows are selected — the row operations need rows, not a block. */
@@ -94,6 +99,9 @@ export const LARGE_PASTE_CELLS = 5_000;
 function ordered(xs: readonly number[]): number[] {
   return [...new Set(xs)].sort((a, b) => a - b);
 }
+
+// The matrix questions load on first use (store/matrixDialogs.ts).
+const asking = () => runLazy("Loading matrix tools…", () => import("../../../store/matrixDialogs"));
 
 export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   const setCellBlock = useApp((s) => s.setCellBlock);
@@ -128,6 +136,10 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       const ct = ds ? columnTimeKind(ds, c) : null;
       return ct ? parseTimeCell(text, ct) : null; // dates, times, months and weekdays are read as such
     },
+    typeAt: (c) => {
+      const t = ds && c >= 0 ? columnTypeOf(ds, c) : "number";
+      return t === "number" ? undefined : t; // a Text or Text and numbers column takes text
+    },
   };
   const hasBlock = rows.length > 0 && cols.length > 0;
 
@@ -142,7 +154,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   /** The block as the grid displays it (categorical labels, blanks). */
   function displayGrid(block: number[]): string[][] {
     // A date goes out as ISO text (lossless, and any pattern reads it back); a time, month or weekday as its number.
-    return block.map((r) => cols.map((c) => (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
+    return block.map((r) => cols.map((c) => (ds && c >= 0 && cellTextAt(ds.data, r, c)) || (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
   }
 
   function copyBlock() {
@@ -268,7 +280,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
 
   function fillDown() {
     if (refused() || mirrorRefused(cols)) return;
-    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt);
+    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt, (r, c) => (ds && c >= 0 ? cellTextAt(ds.data, r, c) : undefined));
     if (edits.length === 0) {
       src.setStatus("select at least two rows to fill down");
       return;
@@ -350,6 +362,8 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     insertRows,
     deleteRows,
     mask: maskOps(ds, viewRows(), cols),
+    mapRange: () => void asking().then((m) => m.mapFromRangeAsking(src.datasetId, rows, cols), onLoadFailure),
+    xyzToMatrix: () => void asking().then((m) => m.xyzToMatrixAsking(src.datasetId), onLoadFailure),
     hasBlock,
     hasRows: rows.length > 0,
   };

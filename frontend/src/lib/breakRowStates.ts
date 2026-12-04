@@ -43,7 +43,7 @@ export function withBreakRowStates(
   const panels = cut.map((p, i): BreakPanel => {
     const base = panelMarkSpecs(p, view, styles);
     const rows = rs ? panelSheetRows({ full: undefined, ...p }, view, xKey, offset) : null;
-    const colorBy = rs && rows ? rowStateSpecs(base, rs, rows, p.channels, styles) : base;
+    const colorBy = rs && rows ? rowStateSpecs(base, { ...rs, size: undefined }, rows, p.channels, styles) /* a panel draws no row sizes (its export does not) */ : base;
     if (colorBy.size === 0) return p;
     changed = true;
     return { ...p, colorBy: i === cut.length - 1 ? colorBy : withoutSizeKey(colorBy) };

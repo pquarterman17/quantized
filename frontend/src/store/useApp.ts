@@ -1,6 +1,7 @@
 // Central app store (Zustand). Mirrors fermiviewer's single-hook convention.
 // Holds loaded datasets, the active selection, panel + theme view state.
 import { create } from "zustand";
+import { withMissingCodes } from "./missingGate";
 import type { WorkbookNode } from "../lib/workbooks";
 import { snapshotView } from "../lib/plotview";
 import { nextStageTab, type StageTab } from "../lib/stagetab";
@@ -247,7 +248,7 @@ export interface AppState extends WindowsSlice, HistorySlice, ReductionsSlice, R
 const _initialPrefs = loadPrefs();
 
 
-export const useApp = create<AppState>((set, get) => ({
+export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   // Composed slices — one create*Slice per store/ file, each self-documented.
   ...createWindowsSlice(set, get),
   ...createWorksheetSelectionSlice(set),
@@ -406,7 +407,7 @@ export const useApp = create<AppState>((set, get) => ({
   // (startMacro … setPipelineRunning bodies moved to
   // createMacroPipelineSlice, spread into this literal above.)
   setStatus: (status, tone = "ok") => set({ status, statusDanger: tone === "danger" ? status : null, statusWarn: tone === "warn" ? status : null }),
-}));
+})));
 
 // Apply the persisted prefs to <html> + the number formatter on load (set* only
 // ran on change, so without this the first paint had no theme/accent/density/

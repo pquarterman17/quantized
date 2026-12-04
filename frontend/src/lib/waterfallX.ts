@@ -46,7 +46,8 @@ import type uPlot from "uplot";
 
 import type { ColorScatterSpec } from "./colorscatter";
 import type { ErrorSpan } from "./errorbars";
-import type { PlotPayload, PlotSeriesSpec } from "./plotdata";
+import type { PlotPayload } from "./plotdata";
+import { curveStage, place, slotsOf, type CurveOpts } from "./curveStage";
 import { waterfallSpan, waterfallXApplies } from "./waterfallOffset";
 
 type Col = (number | null)[];
@@ -55,25 +56,6 @@ export interface WaterfallXCompanions {
   errorBars: Map<number, Col>;
   errorSpans: Map<number, ErrorSpan[]>;
   colorByColumns: Map<number, ColorScatterSpec>;
-}
-
-/** The display slot of every value column (index 0 = data column 1). */
-function slotsOf(series: readonly PlotSeriesSpec[], base: number): number[] {
-  const firstMark = series.findIndex((s) => s.selected);
-  const out: number[] = [];
-  series.forEach((s, i) => {
-    if (i < base) out.push(i);
-    else if (s.selected && firstMark >= 0) out.push(out[i - firstMark] ?? 0);
-    else out.push(s.muted && i < 2 * base ? i - base : 0);
-  });
-  return out;
-}
-
-/** `col` (row-aligned, `rows` long) inside block `slot` of `blocks` blocks. */
-function place<T>(col: readonly T[], slot: number, rows: number, blocks: number): (T | null)[] {
-  const out: (T | null)[] = new Array<T | null>(rows * blocks).fill(null);
-  for (let r = 0; r < rows && r < col.length; r++) out[slot * rows + r] = col[r];
-  return out;
 }
 
 /** Expand a COMPOSED display payload (and its row-aligned companions) into the
@@ -88,7 +70,9 @@ export function expandWaterfallX(
   fraction: number,
   companions: WaterfallXCompanions,
   xSpan?: number,
+  cur?: CurveOpts, // the curves' own offsets and factors in place of the step (lib/curveStage.ts)
 ): WaterfallXCompanions & { displayPayload: PlotPayload } {
+  if (cur) return curveStage(payload, base, companions, cur);
   const [x, ...ys] = payload.data as unknown as Col[];
   const step = fraction * (xSpan ?? waterfallSpan([x]));
   if (!waterfallXApplies(fraction) || base < 2 || !step) return { displayPayload: payload, ...companions };

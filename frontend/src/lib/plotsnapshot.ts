@@ -198,6 +198,7 @@ export function sanitizeFrozenBundle(v: unknown): FrozenPlotBundle | null {
               hi: spec.hi,
               z: (spec.z as unknown[]).map(persistedCell),
               ...(spec.flat === true && Array.isArray(spec.fills) ? { flat: true } : {}),
+              ...(spec.scale ? { scale: spec.scale as ColorScatterSpec["scale"] } : {}), // wave 53: the series' own colour scale, checked by the lazy window (`colorScale.thawScales`)
               ...(["fills", "shapes"] as const).reduce((o2, k) => (Array.isArray(spec[k]) ? { ...o2, [k]: (spec[k] as unknown[]).map((c) => (typeof c === "string" ? c : null)) } : o2), {}), // G24 row states
             },
           ]);

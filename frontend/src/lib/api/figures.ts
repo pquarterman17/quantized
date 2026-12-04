@@ -89,6 +89,8 @@ export interface FigureSpec {
   x_key?: number | string;
   /** The plotted X column's kind (date, time of day) from the worksheet's column format (lib/figureXTime.ts). */
   x_time?: { kind: "date" | "time"; pattern: string };
+  /** The left Y axis' kind, when every curve on it is a date or time column (lib/figureXTime.ts). */
+  y_time?: { kind: "date" | "time"; pattern: string };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;
@@ -224,6 +226,9 @@ export interface FigureSpec {
    *  series i at y · 10^k with " ×10^k" in its legend, exactly as the canvas does
    *  (`lib/logOffset.ts`). Omitted when nothing is offset, with a waterfall, and for group_col/facets. */
   log_offsets?: number[];
+  /** Per-curve offset and factor aligned to `y_keys`, RESOLVED (a log axis's decades folded into the factor): drawn at `v * factor + offset`
+   *  (`lib/curveOffsets.ts`, `calc.plot_curve_offsets`). Omitted with a waterfall, a group split, facets or an encoding. */
+  curve_offsets?: import("../curveOffsets").CurveOffsetWire[];
   analysis_overlays?: boolean[]; // per y_keys: an analysis overlay (lib/figureSpecOverlays), never in an auto Y title
   /** Property-panel overrides (#11): fonts/legend/ticks/spines/limits/margins. */
   overrides?: FigureOverrides | null;

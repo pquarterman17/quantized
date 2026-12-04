@@ -1,0 +1,456 @@
+{
+  "cases": [
+    {
+      "name": "colours, dashes and symbols in turn over five curves",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            [
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          ],
+          "labels": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#cc3311",
+            "line": "solid",
+            "marker": true,
+            "marker_shape": "square",
+            "marker_size": 5,
+            "width": 1.5
+          },
+          {
+            "color": "#0077bb",
+            "line": "dashed",
+            "marker": true,
+            "marker_shape": "circle",
+            "marker_kind": "hexagon",
+            "marker_size": 5,
+            "width": 1.5
+          },
+          {
+            "color": "#009988",
+            "line": "dotted",
+            "marker": true,
+            "marker_shape": "square",
+            "marker_size": 5,
+            "width": 1.5
+          },
+          {
+            "color": "#cc3311",
+            "line": "dashdot",
+            "marker_kind": "hexagon",
+            "width": 1.5
+          },
+          {
+            "color": "#0077bb",
+            "line": "solid",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "lists"
+      },
+      "canvas": [
+        {
+          "color": "#cc3311",
+          "dashed": false,
+          "line": "solid",
+          "shape": "square"
+        },
+        {
+          "color": "#0077bb",
+          "dashed": true,
+          "line": "dashed",
+          "shape": "circle"
+        },
+        {
+          "color": "#009988",
+          "dashed": true,
+          "line": "dotted",
+          "shape": "square"
+        },
+        {
+          "color": "#cc3311",
+          "dashed": true,
+          "line": "dashdot",
+          "shape": "circle"
+        },
+        {
+          "color": "#0077bb",
+          "dashed": false,
+          "line": "solid",
+          "shape": "square"
+        }
+      ]
+    },
+    {
+      "name": "a curve's own colour, dash and symbol win over the lists",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            [
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          ],
+          "labels": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#cc3311",
+            "line": "dashed",
+            "marker": true,
+            "marker_shape": "diamond",
+            "marker_size": 5,
+            "width": 1.5
+          },
+          {
+            "color": "#88aadd",
+            "line": "solid",
+            "marker": true,
+            "marker_shape": "star",
+            "marker_size": 5,
+            "width": 1.5
+          },
+          {
+            "color": "#cc3311",
+            "line": "dashed",
+            "width": 1.5
+          },
+          {
+            "color": "#0077bb",
+            "line": "dotted",
+            "width": 1.5
+          },
+          {
+            "color": "#cc3311",
+            "line": "dashed",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "lists"
+      },
+      "canvas": [
+        {
+          "color": "#cc3311",
+          "dashed": true,
+          "line": "dashed",
+          "shape": "diamond"
+        },
+        {
+          "color": "#88aadd",
+          "dashed": false,
+          "line": "solid",
+          "shape": "star"
+        },
+        {
+          "color": "#cc3311",
+          "dashed": true,
+          "line": "dashed",
+          "shape": "diamond"
+        },
+        {
+          "color": "#0077bb",
+          "dashed": true,
+          "line": "dotted",
+          "shape": "diamond"
+        },
+        {
+          "color": "#cc3311",
+          "dashed": true,
+          "line": "dashed",
+          "shape": "diamond"
+        }
+      ]
+    },
+    {
+      "name": "a dash list alone leaves the palette colours",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            [
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          ],
+          "labels": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ],
+          "units": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "line": "dotted",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "line": "dashed",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "line": "dotted",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "line": "dashed",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "line": "dotted",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "lists"
+      },
+      "canvas": [
+        {
+          "color": "#8b5cf6",
+          "dashed": true,
+          "line": "dotted",
+          "shape": null
+        },
+        {
+          "color": "#8b5cf6",
+          "dashed": true,
+          "line": "dashed",
+          "shape": null
+        },
+        {
+          "color": "#8b5cf6",
+          "dashed": true,
+          "line": "dotted",
+          "shape": null
+        },
+        {
+          "color": "#8b5cf6",
+          "dashed": true,
+          "line": "dashed",
+          "shape": null
+        },
+        {
+          "color": "#8b5cf6",
+          "dashed": true,
+          "line": "dotted",
+          "shape": null
+        }
+      ]
+    }
+  ]
+}

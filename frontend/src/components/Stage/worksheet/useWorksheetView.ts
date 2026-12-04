@@ -137,7 +137,7 @@ export interface WorksheetView {
   addColumnPending: boolean;
   err: string | null;
 
-  onEditCell: (row: number, col: number, value: number) => void;
+  onEditCell: (row: number, col: number, value: number, text?: string) => void;
   onRemoveFormula: (index: number) => void;
 
   xKey: number | null;
@@ -526,7 +526,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     addColumn,
     addColumnPending,
     err,
-    onEditCell: (row, col, value) => setCellValue(ds.id, row, col, value),
+    onEditCell: (row, col, value, text) => setCellValue(ds.id, row, col, value, text),
     onRemoveFormula: (index) => removeFormula(ds.id, index),
     xKey: menuXKey,
     yKeys: menuYKeys,

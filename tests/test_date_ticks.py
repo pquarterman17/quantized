@@ -88,3 +88,16 @@ def test_a_real_figure_ticks_on_round_times(monkeypatch: pytest.MonkeyPatch) -> 
     body["dataset"]["values"] = [[float(i)] for i in range(17)]
     labels = _labels(_axes(monkeypatch, body))
     assert labels and all(lbl.endswith((":00", ":30")) for lbl in labels), labels
+
+
+YCASES = json.loads(FIXTURE.read_text("utf-8"))["ycases"]
+
+
+@pytest.mark.parametrize("case", YCASES, ids=lambda c: c["name"])
+def test_a_date_y_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None:
+    """A date Y axis: the same round ticks as uPlot, which keeps its labels 30 px apart."""
+    formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
+    ticks = date_tick_values(
+        case["lo"], case["hi"], case["plot_px"], 12, formatter.text, vertical=True
+    )
+    assert ticks == pytest.approx(case["ticks"], abs=1e-3)

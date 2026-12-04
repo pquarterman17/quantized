@@ -25,6 +25,7 @@ from matplotlib.ticker import Locator
 from numpy.typing import NDArray
 
 from quantized.calc.axis_breaks import is_broken_axis
+from quantized.calc.axis_offset_recip import in_recip_domain, recip_offset_of
 from quantized.calc.axis_scales import in_prob_domain, prob_unit_of
 from quantized.calc.figure_autoscale import mask_nonpositive, shared_autoscale
 from quantized.calc.figure_bar_kinds import bar_room, x_autoscaled
@@ -127,6 +128,13 @@ def drawable_lim(
     target = ax.xaxis if axis == "x" else ax.yaxis
     if scale == "function" and is_broken_axis(target):
         return lo, hi
+    c = recip_offset_of(target) if scale == "function" else None
+    if (
+        c is not None
+    ):  # an Offset reciprocal axis (calc.axis_offset_recip): a side off its domain is auto
+        return (lo if lo is not None and in_recip_domain(lo, c) else None), (
+            hi if hi is not None and in_recip_domain(hi, c) else None
+        )
     unit = prob_unit_of(target) if scale == "function" else None
     if unit is not None:
         # A probability axis (calc.axis_scales): a side off its open domain is auto.

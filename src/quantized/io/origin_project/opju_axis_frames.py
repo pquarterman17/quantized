@@ -58,6 +58,7 @@ from typing import Any
 
 from quantized.io.origin_project.opju_auto_titles import auto_code
 from quantized.io.origin_project.opju_figure_text import _object_headers
+from quantized.io.origin_project.opju_text_records import text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
 __all__ = ["axis_title_fields", "framed_axis_titles", "hidden_axis_titles"]
@@ -98,10 +99,13 @@ def hidden_axis_titles(b: bytes, start: int, end: int) -> frozenset[str]:
     for pos, name in _object_headers(b, start, end):
         if name in _BUCKET:
             seen.setdefault(name, []).append(_flag(b, pos))
+    # the object's own record says so too (F-415: header bit 10, F-666): a title whose rectangle
+    # flag does not read is still proven hidden by it
+    recorded = {r.name for r in text_records(b, start, end) if r.name in _BUCKET and r.hidden}
     return frozenset(
         _BUCKET[n].removesuffix("_title")
         for n, flags in seen.items()
-        if len(flags) == 1 and flags[0] in _HIDDEN
+        if len(flags) == 1 and (flags[0] in _HIDDEN or (flags[0] is None and n in recorded))
     )
 
 

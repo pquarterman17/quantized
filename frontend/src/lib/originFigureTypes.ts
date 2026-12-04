@@ -41,6 +41,9 @@ export interface OriginCurve {
    *  fields (92/92 exact across both containers). */
   lineWidth?: number;
   symbolSize?: number;
+  /** Where Origin DRAWS this curve above (or below) its data, in data units (curve_style_offset.py, F-450; never its data): the curve's own
+   *  `SeriesStyle.yOffset`, set only on a linear Y axis (on a log axis Origin's unit is not proven). */
+  yOffset?: number;
   /** How the curve looks beyond colour, width and shape (io/origin_project/curve_style_look.py,
    *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
    *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
@@ -109,7 +112,7 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc"; font?: number; color?: string }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc"; font?: number; color?: string }[];
   /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";

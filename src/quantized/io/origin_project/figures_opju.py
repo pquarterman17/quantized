@@ -375,9 +375,11 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
             [t for t in texts if not _AUTO_TITLE.match(t) and "\\l(" not in t]
         )
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
-        routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
-        # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
+        routed = routed_figure_text(
+            b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log, geometry, size
+        )
+        # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
         routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
         shapes, shapes_refused = drawn_shapes(b, anchor, window_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven

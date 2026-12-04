@@ -122,7 +122,7 @@ export interface Annotation {
    *  annotation key by key and read no `corner`, so rc3 drops it on open + save and draws the dot and the label at
    *  the same point as it always did, lines flattened. A plainer figure, never a wrong value or a wider range:
    *  SAFE-DROP (workspaceForwardCompat.ts), so no new rung. */
-  corner?: true | "tc" | "bc";
+  corner?: true | "tc" | "bc" | "cc";
   /** An imported Origin note's look (F-471), in ONE key so the eager sanitizer needs one line: `pt` is its font size in
    *  points of Origin's page (an export draws it at Origin's size times the page scale, `calc/figure_page_scale.py`; the
    *  screen at that size over the frame's width, never below the plot's own note size) and `color` its text colour
@@ -133,6 +133,10 @@ export interface Annotation {
     pt?: number;
     color?: string;
     fw?: number;
+    /** The font size, in points of Origin's page, of the page's own axis title next to this note (`figure.text_pt`): a statistics plot draws the
+     *  note at `pt / tp` times ITS axis-title size (Origin's letters over bars are a little smaller than its axis titles), so a note keeps its place
+     *  among the plot's own texts at the app's sizes. Absent = sized by `pt` and `fw`. v0.46.0 ignores it (SAFE-DROP). */
+    tp?: number;
     /** The note popup's own look (plan item 56, P62 to P65): font family, bold, italic, rotation in degrees (counter-clockwise,
      *  as matplotlib's `rotation`, about the point the note is placed by) and the frame's line width in points. Every key
      *  absent = today's pixels. Kept as they are by the eager sanitizer (`look` is passed through whole). v0.46.0 keeps `look`

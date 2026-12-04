@@ -17,8 +17,18 @@ export function drawMapScaleBar(
   bar: MapScaleBar,
 ): void {
   const e = mapExtent(p); // the X span the frame shows, a page's frame included
-  const span = Math.abs(e.xmax - e.xmin);
-  const r = resolveScaleBar(bar, span, p.xUnit);
+  paintScaleBar(ctx, Math.abs(e.xmax - e.xmin), p.xUnit, rect, bar);
+}
+
+/** The bar over an X axis `span` wide in `unit`, in the plot `rect`: the one painter the map and a true-colour picture share. */
+export function paintScaleBar(
+  ctx: CanvasRenderingContext2D,
+  span: number,
+  unit: string,
+  rect: { x: number; y: number; w: number; h: number },
+  bar: MapScaleBar,
+): void {
+  const r = resolveScaleBar(bar, span, unit);
   if (!r) return;
   ctx.save();
   ctx.beginPath();

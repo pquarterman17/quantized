@@ -5,7 +5,7 @@
 import { gridDash } from "../../lib/axisStyleExtras";
 import { LEGACY_TEXT, monoFont, niceTicks } from "../../lib/niceTicks";
 import type { AxisGrid } from "../../lib/axisFormat";
-import { axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
+import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
 
@@ -70,7 +70,7 @@ export function drawValueAxis(
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(side?.title || caption, 0, 0);
+  ctx.fillText(axisCaption(side, caption), 0, 0);
   ctx.restore();
 }
 
@@ -112,7 +112,7 @@ export function drawNumericXAxis(
   }
   ctx.fillStyle = ink;
   ctx.font = monoFont(t.title, side?.titleStyle);
-  ctx.fillText(side?.title || caption, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
+  ctx.fillText(axisCaption(side, caption), rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
 }
 
 /** The page's typed title for an axis whose painter draws no caption of its own: the group axis of a half / split violin,

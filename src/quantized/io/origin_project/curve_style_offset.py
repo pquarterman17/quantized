@@ -20,8 +20,9 @@ Census (``curve_style_oracle.py`` read-back of every plot of every ``.opju``, th
 ``origin.opju`` ``Graph1`` and three ``cleaned_data`` pages; 6 under 3: the XRD template), none with
 a non-zero X offset and none with a scaler other than 1.
 
-The offset changes where the curve is drawn and never its data: the app does not draw it yet, so
-a figure carries ``yOffset`` and says that Origin shifts these curves (``fidelity``,
+The offset changes where the curve is drawn and never its data: the app draws it as the curve's own
+Y offset (``SeriesStyle.yOffset``) on a linear Y axis. Where the figure's Y axis is logarithmic
+Origin's unit is not proven, so the figure carries ``yOffset`` and says so (``fidelity``,
 ``curve_offset_not_drawn``). Pure library: bytes in, a dict out.
 """
 
