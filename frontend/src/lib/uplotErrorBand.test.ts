@@ -105,7 +105,7 @@ describe("symbol details (G10)", () => {
     expect(pts({ marker: true, markerAlpha: 0.5 })).toMatchObject({ stroke: "#f00", fill: "color-mix(in oklab, #f00 50%, transparent)" });
     expect(pts({ marker: true, markerFill: "hollow", markerEdge: "#00f" })).toMatchObject({ stroke: "R#00f", fill: "transparent" });
     expect(pts({ marker: true, markerShape: "plus", markerFillColor: "#0f0" }).fill).toBeUndefined(); // an open glyph has no fill
-    expect(pts({ marker: true })).toEqual({ show: true, size: 6, fill: "#f00" }); // unset: a filled circle one px wider (the export's edge)
+    expect(pts({ marker: true })).toMatchObject({ show: true, size: 6, qzSize: 5, fill: "#f00" }); // unset: a filled circle one px wider (the export's edge)
     expect(usesMarks({ markerAlpha: 0.5 }) && !usesMarks({ marker: true })).toBe(true);
   });
 
