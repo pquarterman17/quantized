@@ -23,12 +23,12 @@
 // ("dirty") check via lib/plotspec.plotSpecsEqual.
 
 import type { PlotSpec, SavedPlotSpec } from "../lib/plotspec";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-let _specSeq = 0;
 
 export interface GraphBuilderSlice {
   graphBuilderOpen: boolean; // the drag-columns-to-wells plot-spec builder (#51)
@@ -66,6 +66,8 @@ export interface GraphBuilderSlice {
 }
 
 export function createGraphBuilderSlice(set: SliceSet, get: SliceGet): GraphBuilderSlice {
+  // Slice 39: the five saved-graph writers only lazy chunks call run from store/graphBuilderRun.ts.
+  const lz = moreActions(set, get);
   return {
     graphBuilderOpen: false,
     graphBuilderSeed: null,
@@ -75,65 +77,11 @@ export function createGraphBuilderSlice(set: SliceSet, get: SliceGet): GraphBuil
 
     savedPlotSpecs: [],
     activePlotSpecId: null,
-    savePlotSpec: (spec) => {
-      const id = get().activePlotSpecId;
-      if (!id) return null;
-      if (!get().savedPlotSpecs.some((p) => p.id === id)) return null;
-      get().recordHistory("Update graph specification");
-      const now = new Date().toISOString();
-      set((s) => ({
-        savedPlotSpecs: s.savedPlotSpecs.map((p) => (p.id === id ? { ...p, spec, modifiedAt: now } : p)),
-      }));
-      return id;
-    },
-    saveAsPlotSpec: (name, spec) => {
-      get().recordHistory("Save graph specification");
-      const id = `pspec-${Date.now().toString(36)}-${++_specSeq}`;
-      const now = new Date().toISOString();
-      const nm = name.trim() || "Untitled graph";
-      set((s) => ({
-        savedPlotSpecs: [...s.savedPlotSpecs, { id, name: nm, createdAt: now, modifiedAt: now, spec }],
-        activePlotSpecId: id,
-      }));
-      return id;
-    },
-    duplicatePlotSpec: (id) => {
-      const src = get().savedPlotSpecs.find((p) => p.id === id);
-      if (!src) return null;
-      get().recordHistory("Duplicate graph specification");
-      const newId = `pspec-${Date.now().toString(36)}-${++_specSeq}`;
-      const now = new Date().toISOString();
-      const names = new Set(get().savedPlotSpecs.map((p) => p.name));
-      let name = `${src.name} copy`;
-      let n = 2;
-      while (names.has(name)) name = `${src.name} copy ${n++}`;
-      set((s) => ({
-        savedPlotSpecs: [
-          ...s.savedPlotSpecs,
-          { id: newId, name, createdAt: now, modifiedAt: now, spec: src.spec },
-        ],
-        activePlotSpecId: newId,
-      }));
-      return newId;
-    },
-    renamePlotSpec: (id, name) => {
-      const nm = name.trim();
-      if (!nm) return;
-      const src = get().savedPlotSpecs.find((p) => p.id === id);
-      if (!src || src.name === nm) return;
-      get().recordHistory("Rename graph specification");
-      set((s) => ({
-        savedPlotSpecs: s.savedPlotSpecs.map((p) => (p.id === id ? { ...p, name: nm } : p)),
-      }));
-    },
-    deletePlotSpec: (id) => {
-      if (!get().savedPlotSpecs.some((p) => p.id === id)) return;
-      get().recordHistory("Delete graph specification");
-      set((s) => ({
-        savedPlotSpecs: s.savedPlotSpecs.filter((p) => p.id !== id),
-        activePlotSpecId: s.activePlotSpecId === id ? null : s.activePlotSpecId,
-      }));
-    },
+    savePlotSpec: lz.savePlotSpec,
+    saveAsPlotSpec: lz.saveAsPlotSpec,
+    duplicatePlotSpec: lz.duplicatePlotSpec,
+    renamePlotSpec: lz.renamePlotSpec,
+    deletePlotSpec: lz.deletePlotSpec,
     setActivePlotSpecId: (activePlotSpecId) => set({ activePlotSpecId }),
   };
 }
