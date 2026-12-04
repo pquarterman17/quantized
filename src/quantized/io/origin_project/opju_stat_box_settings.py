@@ -11,8 +11,11 @@ NOT read: an index into a list with a hole would name the wrong layer.
 ``WhiskerRange``), ``box_range``, ``whisker_coeff``, ``outliers``, ``box_type``, ``box_style``,
 ``mean`` (effective: a dots or bar layer reads every symbol off), ``symbols`` (the other enabled
 percentile symbols), ``symbol_size`` (points), ``quantile`` ("default": Origin's own rule, EDF with
-averaging, on every plot of the page). ``box_whisker_rule_differs`` marks a page whose whiskers are
-proven not to be 1.5 x IQR.
+averaging, on every plot of the page). The whisker and quantile rules ride with the figure into the
+stage's box rule (F-620). ``box_whisker_rule_differs`` marks a page whose box is proven not to be
+the app's (a box range other than 25 to 75 percent, or a box style the stage does not draw);
+``box_quantile_not_read`` marks a page whose quantile rule was not read, so the stage keeps its
+linear quartiles.
 
 Pure library: bytes and figures in, figures out.
 """
@@ -29,14 +32,17 @@ from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
 
 __all__ = [
+    "QUANTILE_NOT_READ",
     "WHISKER_DIFFERS",
     "WHISKER_NAMES",
     "apply_stat_box_settings",
     "page_box_layers",
 ]
 
-#: Figure-level fidelity note: Origin's whiskers are not the 1.5 x IQR rule the app draws.
+#: Figure-level fidelity note: Origin's box is not the app's (box range or box style).
 WHISKER_DIFFERS = "box_whisker_rule_differs"
+#: Figure-level fidelity note: the quantile rule was not read, so the app's linear quartiles stand.
+QUANTILE_NOT_READ = "box_quantile_not_read"
 WHISKER_NAMES = {0: "none", 4: "sd", 5: "se", 6: "iqr", 7: "range"}
 _ANCHOR = re.compile(rb"\x03\x00\x00[\x1f\x5f]")
 _SYMBOLS = {0x01: "min", 0x02: "p1", 0x08: "p99", 0x10: "max", 0x40: "median"}
@@ -86,11 +92,10 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
 
 
 def _differs(opts: dict[str, Any]) -> bool:
+    """A box the stage cannot draw as Origin does: another box range, a box style other than the
+    plain box, or a whisker setting outside the ones ``boxRuleSeed`` maps."""
     return bool(
-        opts["whisker"] != 6
-        or opts["whisker_coeff"] != 1.5
-        or opts["box_range"] != 2
-        or opts["box_style"] != 1
+        opts["whisker"] not in range(8) or opts["box_range"] != 2 or opts["box_style"] != 1
     )
 
 
@@ -127,5 +132,7 @@ def apply_stat_box_settings(figs: list[dict[str, Any]], b: bytes) -> list[dict[s
         patch: dict[str, Any] = {"stat_box": opts}
         if _differs(opts):
             patch[WHISKER_DIFFERS] = True
+        if kinds == {"box"} and not opts.get("quantile"):
+            patch[QUANTILE_NOT_READ] = True
         out.append({**fig, **patch})
     return out

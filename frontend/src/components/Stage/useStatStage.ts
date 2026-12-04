@@ -64,17 +64,16 @@ import {
   computeStripDraw,
   computeViolinDraw,
 } from "./useStatStageCompute";
-import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
-import { computeGroupedDraw, computePairedDraw } from "./statDist3Draw";
+import { computeColumnDraw } from "./statColumnDraw";
+import { computeRidgelineDraw } from "./statDist2Draw";
+import { computeGroupedDraw } from "./statDist3Draw";
 import { isDistGroupMode } from "./statDrawKinds";
 import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
-import { computeParetoDraw } from "./statParetoDraw";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
-import { computeSampleDraw } from "./statSampleDraw";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
 import { useStatStageDraws } from "./useStatStageDraws";
@@ -135,7 +134,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2, setDist2Extra,
   } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange });
   // P2.6 box 1: the categorical marks (state: useStatMarksState.ts).
-  const { marksMode, marks, patchMarks } = useStatMarksState(mode, params);
+  const { marksMode, marks, patchMarks, boxRule } = useStatMarksState(mode, params);
   const grouped = effectiveGroupCol != null;
   const splitHist = mode === "histogram" && dist2.histSplit && grouped; // a histogram series per "group by" level
   const splitMarginal = mode === "marginal" && dist2.marginalSplit && grouped; // the marginal's strips split by the "group by" level (its own pick, not the histogram's `histSplit`)
@@ -257,7 +256,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       setDrawData(null);
       runFacetCompute({
         slices: slices ?? [], marksMode, variant: facetVar, groupCol: effectiveGroupCol, nestCol, nestLabel, valueCol, plotted,
-        valueLabel, groupLabel, points: wantPoints ? { rowIds } : null,
+        valueLabel, groupLabel, points: wantPoints ? { rowIds } : null, boxRule,
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
           groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra,
@@ -289,7 +288,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // re-fetches the box stats.
       setBusy(true);
       if (mode === "box") {
-        void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)
+        void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts, boxRule)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
             setDrawData(withNestLabel(withValueRange(draw, valueRange), nestLabel));
@@ -297,7 +296,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
       } else if (mode === "strip") {
-        void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel)
+        void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel, boxRule)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
             setDrawData(withNestLabel(draw, nestLabel));
@@ -316,7 +315,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         // Never fabricate a KDE offline — computeViolinDraw itself degrades
         // to the exact same box stats Box mode would show for these groups
         // (its `mode: "box"` on the returned draw IS the degrade signal).
-        void computeViolinDraw(finiteGroups, valueLabel, groupLabel)
+        void computeViolinDraw(finiteGroups, valueLabel, groupLabel, boxRule)
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
@@ -336,13 +335,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     } else {
       // Q-Q / histogram / CDF: one backend call for the picked column(s).
       setBusy(true);
-      (mode === "pareto"
-        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra }))
-        : mode === "paired"
-        ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
-        : mode === "marginal"
-        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
-        : computeSampleDraw(mode, data, { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
+      computeColumnDraw(mode, data, {
+        pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
+        paired: { yCol: valueCol, histCols, ci: dist2.pairedCi },
+        marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
+        sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined },
+      })
         .then((d) => { if (!cancelled) { setDrawData(d); const n = drawNote(d); if (n) setNote(n); } }) // item 20: no server
         .catch(failed)
         .finally(() => !cancelled && setBusy(false));
@@ -379,6 +377,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.pairedCi,
     dist2.paretoSum,
     dist2.paretoTable,
+    boxRule,
     splitHist,
     dist,
     bins,
