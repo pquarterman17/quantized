@@ -11,6 +11,8 @@ export { SPLINE_PATHS } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
+export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
+export { barSwatch } from "./barSwatch"; // ... and its legend swatch
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)

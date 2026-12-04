@@ -9,6 +9,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { lineStyleSpec } from "./lineStyleSanitize";
+import { lookWire } from "./barLookWire";
 import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";
@@ -147,6 +148,7 @@ export function buildExportStyles(
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
     if (st?.bars) spec.bars = st.bars;
+    if (st && (st.bars || st.fill)) Object.assign(spec, lookWire(st, pos[i] ?? i)); // wave 50: fill, pattern, border, bar width
     if (st?.stack) spec.stack = true;
     if (st?.stack && st.stackTotal) spec.stack_total = true; // item 24
     if (st?.float) spec.float = st.float; // floating column: low / high end (calc.figure_bars.floating_series)

@@ -1,4 +1,5 @@
 import { markerDecision, seriesTrace } from "../../lib/markers";
+import { marks } from "../../lib/marksLoader";
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "../../lib/types";
 
 interface LegendSampleProps {
@@ -75,6 +76,8 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
  *  filed under byte-identical — the 32-combination differential OFF proof beside
  *  it compares this component against ITSELF and structurally cannot see it. */
 export default function LegendSample({ color, style, defaultTrace = "Line", filled }: LegendSampleProps) {
+  const bar = marks()?.barSwatch(style, color); // wave 50: a bar / an area with a look: box, border, pattern
+  if (bar) return bar;
   const width = style?.width ?? (seriesTrace(style, defaultTrace) === "Scatter" ? 0 : 1.5);
   const showLine = width > 0;
   const { show: showMarker, shape, size } = markerDecision(style, defaultTrace);

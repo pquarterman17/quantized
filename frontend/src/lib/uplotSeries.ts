@@ -282,6 +282,7 @@ export function buildSeriesDefs(
   // `fill: {vs: channel}` — see uplotFill.resolveFillBands's doc for the
   // "vs must be currently plotted" fallback.
   const bands = resolveFillBands(args.plotted ?? [], seriesStyles ?? [], (i) => strokes[i] ?? accentColor);
+  marks()?.applyLooks(seriesArr, bands, args, strokes, colors); // wave 50: fill, pattern, border, bar width
   // Analysis overlays stay out of the Y autoscale (lib/overlayAutoscale.ts).
   offAutoscale(payload.series, args.hidden).forEach((off, i) => {
     if (off) seriesArr[i + 1]!.auto = false;
