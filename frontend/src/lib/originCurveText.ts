@@ -6,6 +6,7 @@
 // `./originFigures`: either folds it back into the eager bundle.
 
 import { originBarLookFields } from "./originBarLook";
+import { KIND_FALLBACK, validKind } from "./symbolGeometry";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
 
 const MARKER_SHAPES: ReadonlySet<string> = new Set([
@@ -61,6 +62,11 @@ export function originCurveSeriesStyle(
   if (curve.symbol && MARKER_SHAPES.has(curve.symbol)) {
     out.marker = true;
     out.markerShape = curve.symbol as MarkerShape;
+  } else if (validKind(curve.symbol)) {
+    // One of Origin's other shapes (kinds 9, 10, 15 to 19, F-713): the kind, with the older glyph for a release without it.
+    out.marker = true;
+    out.markerKind = curve.symbol;
+    out.markerShape = KIND_FALLBACK[curve.symbol];
   }
   // Decoded 2026-07-06 (u16@21/25 of the shared curve record, 1/500 pt,
   // 92/92 oracle-exact). A "scatter" curve keeps width 0: Origin stores the

@@ -15,6 +15,10 @@
 
 import type uPlot from "uplot";
 
+import { MIN_MARKER_PX } from "./markers";
+import { plotStyle } from "./plotStylePrefs";
+import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
+import { validEdgeWidth } from "./symbolLook";
 import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
 import { translucent } from "./uplotFill";
@@ -35,6 +39,32 @@ export function everyNth(n: number): uPlot.Series.Points.Filter {
   };
 }
 
+/** One of Origin's other shapes (`markerKind`): a paths builder of its own, filled like a closed glyph. */
+function kindPoints(points: uPlot.Series.Points, style: SeriesStyle, stroke: string): uPlot.Series.Points {
+  const kind = style.markerKind;
+  if (!validKind(kind)) return { ...points };
+  const half = Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) / 2; // the drawn size (a circle fallback is one px wider, `markers.seriesPoints`)
+  const open = isOpenKind(kind);
+  const paths: uPlot.Series.Points.PathBuilder = (u, sidx, i0, i1, filt) => {
+    const r = half * (window.devicePixelRatio || 1); // positions are device px, and so is uPlot's own circle
+    const path = new Path2D();
+    const xd = u.data[0] as (number | null)[];
+    const yd = u.data[sidx] as (number | null)[];
+    const yScale = u.series[sidx].scale ?? "y";
+    for (let k = filt ? 0 : i0; k <= (filt ? filt.length - 1 : i1); k++) {
+      const i = filt ? filt[k] : k;
+      const xv = xd[i];
+      const yv = yd[i];
+      if (xv == null || yv == null) continue;
+      const pts = kindSubpath(kind, u.valToPos(xv, "x", true), u.valToPos(yv, yScale, true), r);
+      pts.forEach(([px, py], j) => (j === 0 ? path.moveTo(px, py) : path.lineTo(px, py)));
+      if (!open) path.closePath();
+    }
+    return { stroke: path, fill: open ? null : path };
+  };
+  return { ...points, paths, stroke, ...(open ? {} : { fill: style.markerFill === "hollow" ? "transparent" : stroke }) };
+}
+
 /** `points` (what `markers.seriesPoints` built for this series, drawn in
  *  `stroke`) with the style's symbol details laid over it. `color` resolves a
  *  stored edge / fill colour (a token or hex) for this canvas, contrast-checked
@@ -47,7 +77,7 @@ export function symbolPoints(
 ): uPlot.Series.Points {
   if (!style || !points.show) return points;
   if ((validText(style.markerText) || (style as { markerTexts?: unknown }).markerTexts) && !style.bars) return { ...points, show: false }; // the text replaces the glyph (item 24)
-  const out = { ...points };
+  const out = kindPoints(points, style, stroke);
   const alpha = validAlpha(style.markerAlpha) ? style.markerAlpha : undefined; // as the export (review L5)
   if (style.markerEdge || style.markerFillColor || alpha != null) {
     out.stroke = style.markerEdge ? color(style.markerEdge) : stroke;
@@ -58,5 +88,11 @@ export function symbolPoints(
     }
   }
   if (validEvery(style.markerEvery)) out.filter = everyNth(style.markerEvery);
+  if (validEdgeWidth(style.markerEdgeWidth)) {
+    // The edge is `markerEdgeWidth` wide (0 = none); a glyph is `size` across PLUS its edge, as matplotlib draws it, so the
+    // circle (uPlot's own, `size` across in all) asks for that much more, and a path glyph already grows with its stroke.
+    out.width = style.markerEdgeWidth;
+    if (!out.paths) out.size = Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) + style.markerEdgeWidth;
+  }
   return out;
 }

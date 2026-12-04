@@ -8924,6 +8924,11 @@ export interface components {
                 number
             ] | null;
             /**
+             * Rich
+             * @description An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.
+             */
+            rich?: string | null;
+            /**
              * Rotation
              * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
              */
@@ -19890,6 +19895,11 @@ export interface components {
             /** One Row */
             one_row?: boolean | null;
             /**
+             * Rich
+             * @description An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.
+             */
+            rich?: string | null;
+            /**
              * Rotation
              * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
              */
@@ -19950,6 +19960,10 @@ export interface components {
             anchor?: number | null;
             /** Base */
             base?: ("e" | "2") | null;
+            /** Breaklook */
+            breakLook?: {
+                [key: string]: unknown;
+            } | null;
             /** Breaks */
             breaks?: [
                 number,

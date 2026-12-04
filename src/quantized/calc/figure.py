@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
+from quantized.calc.axis_x_breaks import drawn_x, set_x_rows
 from quantized.calc.figure_axes_late import apply_late_layers
 from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
 from quantized.calc.figure_bar_values import apply_bar_values
@@ -44,6 +45,7 @@ from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
+from quantized.calc.figure_symbol_kinds import asterisk_path
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.heavy_import import heavy_imports
 
@@ -97,6 +99,8 @@ def _plot_kwargs(
     if spec.get("marker"):
         shape = spec.get("marker_shape")
         kw["marker"] = _MARKER.get(shape, "o") if isinstance(shape, str) else "o"
+        if shape == "star":  # the canvas's asterisk, not matplotlib's "*" (item 55)
+            kw["marker"] = asterisk_path()
         ms = spec.get("marker_size")
         kw["markersize"] = default_marker_size if ms is None else max(float(ms), _MIN_MARKER_PT)
         if spec.get("marker_fill") == "hollow":  # an open symbol (gap audit 2 #6)
@@ -192,6 +196,8 @@ def draw_series_axes(
     apply_axis_scale(ax, "x", resolved_x_scale)
     apply_axis_scale(ax, "y", resolved_y_scale)
     apply_tick_steps(ax, x_step, y_step, resolved_x_scale, resolved_y_scale)
+    if x_fmt and x_fmt.get("breakLook"):  # a broken X axis is sized from the drawn rows
+        set_x_rows(ax, drawn_x(xv, series, series_styles))
     apply_tick_formats(ax, x_fmt, y_fmt)
     if title:
         ax.set_title(title)
@@ -226,7 +232,7 @@ def draw_series_axes(
     )
     apply_late_layers(
         ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale, y_fmt,
-        error_spans,
+        error_spans, x_fmt,
     )
     return artists
 

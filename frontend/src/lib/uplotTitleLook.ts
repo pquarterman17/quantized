@@ -3,10 +3,11 @@
 
 import type uPlot from "uplot";
 
-import { setTextFont } from "../store/textFonts";
 import { cssFamily } from "./annotationFont";
 import type { RichNode } from "./richtext";
-import { ASCENT_EM, DESCENT_EM, drawRich, measureRich, type RichFont } from "./richtextCanvas";
+import { flatText, spanAst } from "./richSpans";
+import { ASCENT_EM, DESCENT_EM, drawRich, measureRich, measureRichBox, type RichFont } from "./richtextCanvas";
+import { onLoadFailure, runLazy } from "./runLazy";
 import { defaultRot, lookOf, turnedBox } from "./titleLook";
 import type { AxisKey, AxisLabelStyle, AxisLabelStyles } from "./types";
 
@@ -48,11 +49,12 @@ export function fitTitleBands(opts: uPlot.Options, asts: (RichNode[] | null | un
     }
     const st = styles[key];
     const look = lookOf(st);
-    const ctx = look.rot === undefined ? null : measurer();
+    const ctx = look.rot === undefined && !look.rich ? null : measurer();
     if (!ctx) return;
     const f: RichFont = { ...font, px: st?.size ?? px, family: familyOf(look.family, font.family), weight: weightOf(st, font.weight ?? "600"), italic: st?.italic };
     ctx.save();
-    const box = turnedBox(measureRich(ctx, ast, f), f.px, rotOf(key, st));
+    const m = measureRichBox(ctx, ast, f); // a run set larger than the title makes its line taller
+    const box = turnedBox(m.width, Math.max(f.px, m.ascent + m.descent), rotOf(key, st));
     ctx.restore();
     const need = (i === 0 ? box.h : box.w) - px;
     if (need > 0) axis.labelSize = (axis.labelSize ?? 30) + Math.ceil(need);
@@ -110,7 +112,11 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
       document.removeEventListener("mouseup", onUp);
       if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < DRAG_MIN) return;
       const [dx, dy] = at(ev);
-      setTextFont("title", { look: { ...base, dx: Math.round(dx), dy: Math.round(dy) } });
+      // Loaded at the drop: this module loads at app start, and a static link would pull the whole store into every plot's title drawing.
+      void runLazy("Loading title drag…", () => import("../store/textFonts")).then(
+        (m) => m.setTextFont("title", { look: { ...base, dx: Math.round(dx), dy: Math.round(dy) } }),
+        onLoadFailure,
+      );
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
@@ -123,4 +129,11 @@ export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefine
   const axis = opts.axes?.find((a) => (a.side as number | undefined) === 0 && a.label);
   if (!axis || !st) return;
   axis.labelFont = `${st.italic ? "italic " : ""}${weightOf(st, "600")} ${px}px ${familyOf(lookOf(st).family, plotFamily)}`;
+}
+
+/** `ast` as its span version when the style carries span tags for exactly this text, else `ast` as it was. */
+export function withSpans(ast: RichNode[] | null | undefined, st: AxisLabelStyle | undefined): RichNode[] | null | undefined {
+  const rich = lookOf(st).rich;
+  const spans = rich && ast ? spanAst(rich) : null;
+  return spans && flatText(spans) === flatText(ast!) ? spans : ast;
 }

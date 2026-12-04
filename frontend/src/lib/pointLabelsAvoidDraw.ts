@@ -9,7 +9,8 @@ import { placeLabels, type PlaceItem, type PlaceRect } from "./labelPlacement";
 import type { LabelAvoid } from "./pointLabelAvoid";
 import type { LabelMetrics } from "./pointLabelMetrics";
 
-export interface AvoidAnchor { text: string; x: number; y: number; importance: number; color: string; markerR: number }
+/** One label to place; `font` (a CSS font) and `fontPx` are the curve's own size and family, absent = the caller's. */
+export interface AvoidAnchor { text: string; x: number; y: number; importance: number; color: string; markerR: number; font?: string; fontPx?: number }
 
 /** The note appended to the layout message when some labels found no free slot. */
 export function overlapNote(n: number): string | null {
@@ -32,7 +33,12 @@ export function drawAvoiding(u: uPlot, anchors: readonly AvoidAnchor[], avoid: L
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
   const h = m.h;
-  const items: PlaceItem[] = anchors.map((a) => ({ ax: a.x, ay: a.y, w: ctx.measureText(a.text).width, h, importance: a.importance }));
+  const base = ctx.font;
+  const items: PlaceItem[] = anchors.map((a) => {
+    ctx.font = a.font ?? base;
+    return { ax: a.x, ay: a.y, w: ctx.measureText(a.text).width, h: a.fontPx ? a.fontPx * 1.2 : h, importance: a.importance };
+  });
+  ctx.font = base;
   const placed = placeLabels(items, { left, top, right: left + width, bottom: top + height - reserveBottom }, {
     gap: m.gap,
     markerR: Math.max(m.markerR, ...anchors.map((a) => a.markerR)),
@@ -62,7 +68,9 @@ export function drawAvoiding(u: uPlot, anchors: readonly AvoidAnchor[], avoid: L
       ctx.restore();
     }
     ctx.fillStyle = a.color;
+    if (a.font) ctx.font = a.font;
     ctx.fillText(a.text, p.left, p.top);
+    ctx.font = base;
   });
   ctx.textBaseline = "alphabetic";
   return overlapping;

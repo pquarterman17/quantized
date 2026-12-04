@@ -44,12 +44,17 @@ export type MarkerShape =
   | "plus"
   | "cross"
   | "star";
+/** The shapes Origin has beyond `MarkerShape` (`lib/symbolGeometry.ts`): stored in `SeriesStyle.markerKind`, beside a
+ *  `markerShape` that holds the nearest older glyph for a release that does not know them. */
+export type MarkerKind = "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
 
 /** A per-channel styling override for the plot. Keyed in the store by the
  *  dataset *channel index* (stable across show/hide). Any field left unset
  *  falls back to the default (palette color by display position, 1.5 px,
  *  solid). `color` is either a token name (`"--series-3"`, re-themeable) or a
  *  literal hex (`"#ff8800"`, from the custom picker). */
+import type { CurveLabels } from "./curveLabels";
+
 export interface SeriesStyle {
   color?: string;
   width?: number;
@@ -60,6 +65,10 @@ export interface SeriesStyle {
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
+  /** The width of the symbol's edge, points (Origin's Symbol > Edge Thickness); unset = auto, today's 1 pt line. */
+  markerEdgeWidth?: number;
+  /** One of Origin's other shapes (`MarkerKind`); wins over `markerShape`, which then holds its fallback glyph. */
+  markerKind?: MarkerKind;
   /** Fill under/between curves (MAIN #13). `"none"`/undefined = no fill
    *  (default). `"under"` fills from the line down to a ZERO y baseline —
    *  uPlot's native `series.fill`/`fillTo` on screen, matplotlib
@@ -178,6 +187,11 @@ export interface SeriesStyle {
    *  (marks chunk), export `calc/figure_text_symbols.py` (wire `marker_text`, `marker_text_size`). */
   markerText?: string;
   markerTextSize?: number;
+  /** The look of a text symbol (item 55): its colour (#rrggbb; unset = the series colour), bold, and a generic font
+   *  family (`sans-serif` default). Canvas `lib/uplotTextSymbols.ts`, export `calc/figure_text_symbols.py`. */
+  markerTextColor?: string;
+  markerTextBold?: boolean;
+  markerTextFont?: "sans-serif" | "serif" | "monospace";
   /** Per-point text source (plan item 24): "letters" marks the points A, B, C... (AA after Z) and "rows" with
    *  the 1-based SOURCE worksheet row, whatever the filter hides; a number is a channel and `{ name }` a text
    *  column, whose text on that row is the symbol (blank = none). It wins over `markerText`; the size and
@@ -202,6 +216,16 @@ export interface SeriesStyle {
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */
   dropLines?: DropLines;
+  /** The look of the drop lines (wave 53; absent = today's thin dotted line in the curve's colour, under the curves in the export): colour
+   *  (`#rrggbb`), width (0.25 to 8; screen px read as export pt), dash (`DROP_DASHES`) and "every n-th point" (2 and more). Any of them
+   *  also draws the export's drop lines over the curves, as the canvas does. Rules `lib/symbolSanitize.ts`, `calc/figure_drop_look.py`. */
+  dropColor?: string;
+  dropWidth?: number;
+  dropDash?: "dotted" | "solid" | "dashed" | "dashdot";
+  dropEvery?: number;
+  /** The labels on this curve's points (wave 53): what, which rows, format, place, size, font, colour, angle (`lib/curveLabels.ts`). Absent = the
+   *  plot-wide setting of an older file (`PlotView.pointLabels`), if any. Layout `lib/pointLabelLayout.ts`, export `calc/figure_point_labels.py`. */
+  labels?: CurveLabels;
   /** How the points are joined (gap audit 3 N6, plan item 55's Line tab; absent = straight, a step is `step`):
    *  `"spline"` a natural cubic spline through the points and `"monotone"` a PCHIP curve through them (no
    *  overshoot): both only where X is strictly monotonic, else straight in row order; `"bspline"` a clamped

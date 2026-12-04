@@ -37,7 +37,7 @@ function everyFieldChanged(): PlotView {
   return {
     yScale: "log", xScale: "reciprocal", showGrid: false, showLegend: false, legendPos: "sw",
     legendXY: [0.2, 0.3], legendSize: [200, 100], legendFrameXY: [0.1, 0.4], legendStatic: true, legendTitle: "T",
-    axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true, look: { family: "DejaVu Serif", color: "#cc0000", rot: 30, hide: true } }, y: { bold: true, look: { rot: 0 } }, top: { bold: true, look: { family: "DejaVu Sans" } } },
+    axisLabelOffsets: { x: [3, 4], y2: [1, 2] }, axisLabelStyles: { x: { size: 14, italic: true, look: { family: "DejaVu Serif", color: "#cc0000", rot: 30, hide: true, rich: "<u>Field</u> (T)" } }, y: { bold: true, look: { rot: 0 } }, top: { bold: true, look: { family: "DejaVu Sans" } } },
     legendFont: { size: 13, bold: true }, legendLook: { frameColor: "#336699", frameWidth: 2, bg: "#ffffee", bgOpacity: 0.5, columns: 2, family: "Georgia", color: "#112233", swatch: 3, gap: 1, hide: [1], order: [2, 0] }, titleFont: { size: 20, italic: true, look: { family: "DejaVu Serif", color: "#116611", al: "r", dx: 5, dy: -3 } },
     axesParked: { xLim: [1, 2], yLim: [null, 9], xStep: 0.5, yStep: 2, xAxisLabel: "Time", yAxisLabel: "Voltage" },
     plotTemplate: "aps", showAxisBox: false, xReversed: true, exchangeXY: false, stackMode: true, insetMode: true, polarMode: true, statMode: true,
@@ -60,7 +60,7 @@ function everyFieldChanged(): PlotView {
       cols: { group: [0, "a"], group2: [2, "c"], value: [1, "b"], facet: [2, "c"], color: [0, "a"] },
     },
     xLim: [1, 2], yLim: [3, 4], xStep: 0.5, yStep: 2,
-    xFmt: { mode: "sci", digits: 3 }, yFmt: { mode: "eng", digits: 1 }, y2Fmt: { mode: "fixed", digits: 4 },
+    xFmt: { mode: "sci", digits: 3, breaks: [[1, 2]], breakLook: { one: true, rows: [{ at: 1, gap: 5, share: 20, step: 0.1 }] } }, yFmt: { mode: "eng", digits: 1 }, y2Fmt: { mode: "fixed", digits: 4 },
     plotTitle: "Ti", xAxisLabel: "X", yAxisLabel: "Y",
     xKey: 0, yKeys: [1], groupKey: 2, facetKey: 2, y2Keys: [2],
     y2Lim: [5, 6], y2Scale: "log", y2Step: 1, y2AxisLabel: "Y2",

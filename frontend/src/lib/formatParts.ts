@@ -110,7 +110,7 @@ export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
   equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
-  size: "fontTicks", grid: "colorGrid", breaks: "never",
+  size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 
 export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } as const satisfies Record<string, FormatPartId>;
@@ -119,8 +119,8 @@ export const AXIS_SCALES_PART = { x: "scalesX", y: "scalesY", y2: "scalesY2" } a
  *  another (`portableStyle` strips them from a format too). `rampRank` is derived, never stored. */
 export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   color: "colorCurves",
-  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerFill: "symbols", markerEdge: "symbols",
-  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
+  marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerKind: "symbols", markerEdgeWidth: "symbols", markerFill: "symbols", markerEdge: "symbols",
+  markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols", markerTextColor: "symbols", markerTextBold: "symbols", markerTextFont: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
   width: "lines", lineAlpha: "lines", line: "lines", dash: "lines", step: "lines", connect: "lines", doubleLine: "lines", doubleKind: "lines", lineFront: "lines",
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
@@ -131,6 +131,8 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fillBase: "curveOptions", stackPercent: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
   barValueTurn: "curveOptions", barValueShare: "curveOptions",
+  dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
+  labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 

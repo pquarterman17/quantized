@@ -25,8 +25,9 @@ import { axisLabelRect, hitAxisLabel, type LabelRect } from "./axisLabelHit";
 import type { RichNode } from "./richtext";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
 import { textFontCss } from "./textFontCss";
+import { runCss } from "./richSpans";
 import { lookOf } from "./titleLook";
-import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf } from "./uplotTitleLook";
+import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
@@ -74,7 +75,14 @@ export function richDomFragment(nodes: RichNode[], doc: Document): DocumentFragm
   const frag = doc.createDocumentFragment();
   for (const n of nodes) {
     if (n.kind === "text") {
-      if (n.italic || n.bold) {
+      if (n.st) {
+        const s = doc.createElement("span");
+        Object.assign(s.style, runCss(n.st));
+        if (n.italic) s.style.fontStyle = "italic";
+        if (n.bold) s.style.fontWeight = "700";
+        s.textContent = n.text;
+        frag.appendChild(s);
+      } else if (n.italic || n.bold) {
         const i = doc.createElement(n.bold ? "b" : "i");
         i.textContent = n.text;
         frag.appendChild(i);
@@ -158,7 +166,8 @@ export function richLabelsPlugin(
   drawn?: Partial<Record<AxisKey, boolean>>,
 ): uPlot.Plugin {
   // Axis index convention fixed by buildOpts: 0 = x, 1 = y, 2 = y2.
-  const byAxis: (RichNode[] | null | undefined)[] = [asts.x, asts.y, asts.y2];
+  // A title with colour / size / font / underline spans swaps its AST (lib/richSpans.ts) while it is the same text as the plain one.
+  const byAxis: (RichNode[] | null | undefined)[] = [asts.x, asts.y, asts.y2].map((a, i) => withSpans(a, edit?.styles?.[AXIS_KEYS[i]]));
   // CSS-px hit boxes for each drawn title, refreshed every draw (drag reads them).
   const rects: Partial<Record<AxisKey, LabelRect>> = {};
   // Live drag preview: overrides the committed offset for the dragged axis.
@@ -177,9 +186,13 @@ export function richLabelsPlugin(
       init: (u: uPlot): void => {
         const el = u.root.querySelector<HTMLElement>(".u-title");
         if (el && style.titleFont) Object.assign(el.style, textFontCss(style.titleFont));
-        if (!asts.title || !el) return;
+        if (!el) return;
+        // The title with colour / size / font / underline spans swaps in while the tagged source is exactly this text.
+        const plain = asts.title ?? ((el.textContent ?? "").trim() ? [{ kind: "text" as const, text: (el.textContent ?? "").trim(), italic: false }] : null);
+        const title = withSpans(plain, style.titleFont);
+        if (!title || (!asts.title && title === plain)) return;
         el.textContent = "";
-        el.appendChild(richDomFragment(asts.title, el.ownerDocument));
+        el.appendChild(richDomFragment(title, el.ownerDocument));
       },
       draw: (u: uPlot): void => {
         const pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;

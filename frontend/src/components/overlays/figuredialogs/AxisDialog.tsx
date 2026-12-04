@@ -23,6 +23,7 @@ import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../.
 import ApplyButtons from "./ApplyButtons";
 import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
+import AxisBreakTable from "./AxisBreakTable";
 import AxisColorField from "./AxisColorField";
 import AxisTitleField from "./AxisTitleField";
 import AxisTitleLook, { TopTitleLook } from "./AxisTitleLook";
@@ -115,7 +116,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
     <Row label={label}>
       <input
         className="qz-input qz-num"
@@ -197,7 +198,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         <AxisLinesTab axis={current} draft={draft} set={set} rightTaken={rightTaken} frame={frame} blocked={blocked} />
       ) : (<>
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
-      <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
+      <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} spansWhy={lookWhy} />
       <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} />
       <Row label="Type">
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
@@ -228,17 +229,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           />
         </Row>
       )}
-      {current === "x" ? (
-        <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
-          To break the X axis, use Plot ▸ Layout ▸ Break x-axis at gaps…
-        </div>
-      ) : (
-        <>
-          <h3 style={{ margin: "4px 0" }}>Break</h3>
-          {text("breakFrom", "Break from", "none")}
-          {text("breakTo", "Break to", "none")}
-        </>
-      )}
+      <AxisBreakTable axis={current} draft={draft} set={set} why={why("breakRows")} name={AXIS_NAMES[current]} />
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
       {text("increment", "Major increment")}
       {text("anchor", "Anchor ticks at", "off, e.g. 0.5")}

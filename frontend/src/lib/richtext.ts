@@ -45,8 +45,11 @@
 
 import { ORIGIN_ESCAPE, originRewrite } from "./originEscapeLoader";
 
+/** A text run's own look (`lib/richSpans.ts`): colour `#rrggbb`, size in points, font family, underline. */
+export interface RunStyle { color?: string; pt?: number; family?: string; u?: true }
+
 export type RichNode =
-  | { kind: "text"; text: string; italic: boolean; bold?: boolean }
+  | { kind: "text"; text: string; italic: boolean; bold?: boolean; st?: RunStyle }
   | { kind: "sub"; children: RichNode[] }
   | { kind: "sup"; children: RichNode[] }
   | { kind: "frac"; num: RichNode[]; den: RichNode[] }
