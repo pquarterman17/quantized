@@ -835,9 +835,8 @@ describe("categoricalXPayload (gap #20 producer — wires a categorical x channe
     expect(out.xCategories).toBeUndefined();
   });
 
-  it("is a passthrough no-op when xKey is null (time axis is never categorical)", () => {
-    const out = categoricalXPayload(base, ds, null, "nominal");
-    expect(out).toBe(base);
+  it("is a passthrough no-op when xKey is null and the user picked no Category (the time axis is not categorical)", () => {
+    expect(categoricalXPayload(base, ds, null, "continuous")).toBe(base);
   });
 
   it("is a passthrough no-op when the channel has no finite levels", () => {

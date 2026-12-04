@@ -254,6 +254,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   "Map3dView.ext": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "bars3d", ext: { barW: 0.5 } } } }; },
   "Map3dView.kind=bars_vectors": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "vectors3d" } } }; },
+  "AxisFormat.category=ordinals": (ws) => editView(ws, (v) => { v.yFmt = { ...v.yFmt, category: true }; v.yLim = [0, 3]; }), // positions v0.46.0 would draw as values
   "PlotOverlays.groupShapes": (ws) => editView(ws, (v) => { v.overlays = { line: null, smoother: null, ellipse: { level: 0.95, kind: "mean" }, hull: true }; }),
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
   "Dataset.hiddenCols": (ws) => { dataset(ws, "c").hiddenCols = [0]; },
@@ -535,6 +536,17 @@ describe("forward compatibility with v0.34.0", () => {
     for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
   });
 
+  it("a Category axis alone reads as plain numbers in v0.46.0 (not gated); with limits, ticks, notes, shapes or lines it is v11", () => {
+    const v11 = (edit: (v: View) => void): number => { const ws = load(); editView(ws, edit); return version(serializeWorkspace(ws)); };
+    const base = version(serializeWorkspace(load()));
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; })).toBe(base); // a text column: its codes, as v0.46.0 draws today
+    expect(v11((v) => { v.xFmt = { ...v.xFmt, category: true }; v.xLim = [0, 3]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.yStep = 1; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true, custom: { at: [1, 2] } }; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.refLines = [{ id: "r", axis: "y", value: 2 }]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.xLim = [0, 3]; })).toBe(base); // limits on a plain axis are as before
+  });
+
   it("a workspace with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
     const text = serializeWorkspace(load());
     expect(featuresV034WouldDrop(JSON.parse(text))).toEqual([]);
@@ -782,6 +794,8 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.corner",
       "Annotation.look",
       "AxisFormat.breakLook",
+      "AxisFormat.category",
+      "AxisFormat.labelFrom",
       "AxisFormat.lines",
       "AxisFormat.pattern",
       "AxisFormat.percent",

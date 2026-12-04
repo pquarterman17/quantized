@@ -6,6 +6,7 @@
 
 import { curveRowsLayoutRefusal, inSpan, resolveCurveRows } from "./curveRows";
 import type { FigureSpec } from "./api/figures";
+import { windowFigureInputs } from "./figureRowRange";
 import { effectiveChannels } from "./plotdata";
 import { activeRowIndices, droppedRows } from "./rowstate";
 import type { PlotView } from "./plotview";
@@ -46,6 +47,12 @@ export function maskCurveRows(st: View, data: DataStruct, roles?: Record<number,
   }
   if (masks.size === 0) return data;
   return { ...data, values: data.values.map((rowValues, row) => (rowValues.some((_v, ch) => masks.get(ch)?.(row) === false) ? rowValues.map((v, ch) => (masks.get(ch)?.(row) === false ? Number.NaN : v)) : rowValues)) };
+}
+
+/** The figure's data and extras holding the rows the canvas draws. Curves with rows of their own: the window is a mask for the others,
+ *  never a cut. None: the plot's row window, facet grid and axis break panels included (lib/figureRowRange.ts). */
+export function figureRows<E extends Parameters<typeof windowFigureInputs>[2]>(st: PlotView, data: DataStruct, extras: E, roles?: Record<number, ChannelRole>): [DataStruct, E] {
+  return ownRowsOn(st.seriesStyles) ? [maskCurveRows(st, data, roles), extras] : (windowFigureInputs(st, data, extras) as [DataStruct, E]);
 }
 
 /** `spec` with the rows a plain LINE curve's "every n-th row" skips named in its style (`skip_rows`, `calc.figure_skip_rows`): the export

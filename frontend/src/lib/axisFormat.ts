@@ -52,6 +52,10 @@ export interface AxisFormat {
    *  that drops them still draws the true values as plain decimals. */
   /** Origin's Offset reciprocal scale on a LINEAR axis (`lib/axisOffsetRecip.ts`, `calc/axis_offset_recip.py`): a value v sits at -1 / (v + c); c is this number. */
   recipOffset?: number;
+  /** The axis shows its column's levels as categories (P6, `lib/catLevels.ts`): a numeric column picked as Category. A text column needs no key. */
+  category?: boolean;
+  /** Tick labels from a column (P29, `lib/labelColumn.ts`): the column's NAME; a tick at each row's axis value, labelled with the row's text. */
+  labelFrom?: string;
   thousands?: boolean;
   percent?: boolean;
   pattern?: string;
@@ -216,6 +220,8 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(breaks ? { breaks } : {}),
     ...(fmt.breakLook && typeof fmt.breakLook === "object" ? { breakLook: fmt.breakLook } : {}),
     ...(fin(fmt.recipOffset) ? { recipOffset: fmt.recipOffset } : {}),
+    ...(fmt.category === true && { category: true }),
+    ...(typeof fmt.labelFrom === "string" && fmt.labelFrom && fmt.labelFrom.length <= 100 && { labelFrom: fmt.labelFrom }),
     ...(fmt.reverse === true ? { reverse: true } : {}),
     ...(fmt.equal === true ? { equal: true } : {}),
     ...(fin(fmt.anchor) ? { anchor: fmt.anchor } : {}),
@@ -242,7 +248,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
   return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
-    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern) || fmt.recipOffset !== undefined);
+    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern) || fmt.recipOffset !== undefined || !!fmt.labelFrom);
 }
 
 /** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`

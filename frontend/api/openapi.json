@@ -2837,6 +2837,35 @@
         "title": "CarrierConcRequest",
         "type": "object"
       },
+      "CatAxis": {
+        "description": "The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and\ntheir labels.",
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "labels"
+        ],
+        "title": "CatAxis",
+        "type": "object"
+      },
       "CategoricalFacet": {
         "description": "One bar-chart small-multiple panel (GUI_INTERACTION #12 slice 4b \u2014\nStatStage bar mode's faceted export). Self-contained (own ``groups``):\na facet-column level can be absent from one slice, so panels never share\none category set.",
         "properties": {
@@ -10148,6 +10177,16 @@
             ],
             "title": "Width In"
           },
+          "x_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "x_fmt": {
             "anyOf": [
               {
@@ -10325,6 +10364,16 @@
             ],
             "description": "Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.",
             "title": "Y Axes"
+          },
+          "y_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y_fmt": {
             "anyOf": [

@@ -91,7 +91,7 @@ from quantized.routes.export_figures_schema import (
     check_overlay_flags,
     reject_document_only_style_keys,
 )
-from quantized.routes.export_figures_xtime import XTimeFields, resolve_axes, x_title_unit
+from quantized.routes.export_figures_xtime import XTimeFields, map_cats, resolve_axes, x_title_unit
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -384,6 +384,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     x, series, styles, spans = apply_curve_offsets(
         x, series, styles, spans, curve, x_blocks=not req.waterfall_x_offsets
     )
+    x, series = map_cats(x, series, y2_mask, req)  # a category X / Y: positions
     return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt, yd)
 
 

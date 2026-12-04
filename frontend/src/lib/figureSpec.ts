@@ -12,6 +12,7 @@
 // (BUG-016 round 5: routing there, building here).
 
 import { xTimeSpec, yTimeSpec } from "./figureXTime";
+import { axisFmtSpec, catSpec } from "./figureCatSpec";
 import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
@@ -23,8 +24,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
-import { maskCurveRows, ownRowsOn, withSkipRows } from "./figureCurveRows";
-import { windowFigureInputs } from "./figureRowRange";
+import { figureRows, withSkipRows } from "./figureCurveRows";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
   exportErrorSpans,
@@ -63,7 +63,6 @@ import { withFillOverride } from "./waterfallFill";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
-import { axisFmtParam } from "./types";
 import { exportExtraYAxes } from "./multiYWire";
 import { withDocumentOverlays } from "./figureDocumentOverlaySpec";
 import { polarDocumentSpec } from "./radarFigureSpec";
@@ -205,8 +204,7 @@ function buildFigureSpecForView(
   } = {},
 ): FigureSpec {
   const textSrc = extras.liveDataset; // item 24: per-point texts number the SHEET's rows, before any window or per-series-X view
-  if (ownRowsOn(st.seriesStyles)) data = maskCurveRows(st, data, channelRoles); // curves with rows of their own: the window is a mask for the others, never a cut (lib/figureCurveRows.ts)
-  else [data, extras] = windowFigureInputs(st, data, extras); // the plot's row window: the figure holds the rows the canvas draws, facet grid and axis break panels included (lib/figureRowRange.ts)
+  [data, extras] = figureRows(st, data, extras, channelRoles); // the rows the canvas draws: the plot's row window, or each curve's own rows (lib/figureCurveRows.ts)
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view
@@ -358,10 +356,10 @@ function buildFigureSpecForView(
     ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
     ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys), // a date or time-of-day Y column draws as one
+    ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null), // a category X / Y
     x_scale: st.xScale,
     y_scale: st.yScale,
-    x_fmt: axisFmtParam(st.xFmt),
-    y_fmt: axisFmtParam(st.yFmt),
+    ...axisFmtSpec(st, extras.liveDataset?.data, plotted),
     x_step: st.xStep,
     y_step: st.yStep,
     // y2Fmt/y2Scale null inherit yFmt/yScale on screen — `resolveSecondaryAxis`

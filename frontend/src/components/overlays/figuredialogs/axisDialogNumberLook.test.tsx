@@ -87,3 +87,44 @@ describe("Axis popup: Offset reciprocal", () => {
     expect(useApp.getState().yFmt).not.toHaveProperty("recipOffset");
   });
 });
+
+describe("Axis popup: Category and labels from a column", () => {
+  const sheet: Dataset = { id: "c", name: "c.csv", data: { time: [1, 2, 3], values: [[0, 5, 1], [1, 7, 2], [0, 9, 3]], labels: ["Word", "Num", "Rank"], units: ["", "", ""], metadata: {}, cat_levels: { 0: ["b", "a"] } } };
+  beforeEach(() => useApp.setState({ ...defaultPlotView(), datasets: [sheet], activeId: "c", xKey: 1, yKeys: [2], history: [], future: [], status: "", stageTab: "plot" }));
+
+  it("picks Category on X in one undo step, refuses it where the column has no levels, and Linear takes it back", () => {
+    openFigureDialog({ kind: "axis", axis: "x" });
+    render(<FigureDialogs />);
+    const type = screen.getByRole("combobox", { name: "X axis Type" });
+    fireEvent.change(type, { target: { value: "category" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState()).toMatchObject({ xScale: "linear", xFmt: { category: true } });
+    expect(useApp.getState().history.length).toBe(1);
+    fireEvent.change(type, { target: { value: "linear" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().xFmt).not.toHaveProperty("category");
+    // two text columns on the left Y have codes that mean different texts
+    useApp.setState({ yKeys: [0, 0] });
+    fireEvent.click(screen.getByRole("tab", { name: "Y" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Y axis Type" }), { target: { value: "category" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("one text column");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("the Y2 axis offers no Category", () => {
+    useApp.setState({ y2Keys: [1] });
+    openFigureDialog({ kind: "axis", axis: "y2" });
+    render(<FigureDialogs />);
+    expect(screen.getByRole("combobox", { name: "Y2 (right) axis Type" }).innerHTML).not.toContain("category");
+  });
+
+  it("takes the tick labels from a column by name, in one step; typed tick positions win", () => {
+    openFigureDialog({ kind: "axis", axis: "x" });
+    render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Labels" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "X axis Labels from column" }), { target: { value: "Word" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().xFmt).toMatchObject({ labelFrom: "Word" });
+    expect(useApp.getState().history.length).toBe(1);
+  });
+});
